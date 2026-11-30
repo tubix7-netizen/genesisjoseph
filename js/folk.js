@@ -1,9 +1,7 @@
-/* 약속의 길 — v23 마을 사람 (Folk): every person in the story is drawn from the Joseph GLB model (assets/heroes/joseph*),
-   so the whole cast shares his hand-painted, toon-shaded look — but nobody is Joseph:
+/* 약속의 길 — textured NPCs (Folk): the shared painted mesh uses each person's face proportions, palette and costume.
    1. RECOLOUR  the shader repaints skin, hair, the outer coat (two-tone bands), the light under-tunic and trousers, the leather,
                 stubble, lips and cheeks per person (masks from tools/folkmask.py, palette from the person's old look).
-   2. BUILD     each person is a little taller or shorter, broader or slimmer, with a slightly different head size; children are
-                small with bigger heads.
+   2. BUILD     each person's jaw, cheek, nose and eyelids deform independently of their clothes and pose.
    3. GEAR      what made the old code-built people recognisable is rebuilt around the GLB head and body (their outlines are
                 measured from the mesh once): beards (short, long, the false Egyptian one), moustaches, cloth headdresses with a
                 band, turbans, veils, wigs, linen caps, the nemes, round caps, long robes and dresses, shawls, sashes, Egyptian
@@ -96,7 +94,7 @@ function palette(L) {
   p = { skin: hex3(L.skin === undefined ? 0xd29a6c : L.skin), hair: hex3(L.hairStyle === 'bald' ? mixHex(L.skin || 0xb07448, 0x000000, 0.25) : hair), coatA: hex3(coatA), coatB: hex3(coatB),
     cloth: hex3(under), leath: hex3(L.belt || L.sandal || (egy ? 0x8a6a40 : 0x5a3a24)),
     rosy: fem ? [1.0, 0.66, 0.64] : kid ? [1.0, 0.8, 0.76] : [0.96, 0.76, 0.72],
-    k: [egy ? 0.28 : stripes ? 0.4 : 0.55, fem || kid ? 0 : L.beard ? 0.75 : egy ? 0.12 : 0.32, fem ? 0.7 : kid ? 0.5 : 0.3, 1] };
+    k: [egy ? 0.28 : stripes ? 0.4 : 0.55, fem || kid || old ? 0 : L.beard ? 0.65 : egy ? 0.12 : 0.25, old ? 0 : fem ? 0.7 : kid ? 0.5 : 0.3, old ? 1 : 0] };
   PAL.set(L, p); return p;
 }
 F.palette = palette;
@@ -108,22 +106,34 @@ const EXPR = { // tilt (+ inner ends up), smile, brow raise
   sad: [0.9, -0.7, 0], cry: [1.1, -0.9, 0], weary: [0.5, -0.4, -0.1], tired: [0.3, -0.3, -0.2], fear: [1, -0.4, 0.5], angry: [-1.2, -0.6, -0.3], shout: [-0.9, -0.2, 0],
   urgent: [-0.4, -0.1, 0.2], happy: [0.15, 1, 0.1], laugh: [0.2, 1.2, 0.2], tender: [0.35, 0.6, 0], solemn: [-0.25, -0.15, -0.1], pray: [0.3, 0.1, 0], awe: [0.6, 0.2, 0.6],
   whisper: [0.2, 0, 0], calm: [0, 0.25, 0], cold: [0.5, -0.4, 0], surprise: [0.7, 0, 0.9], startle: [0.8, -0.2, 0.8], think: [-0.45, -0.1, -0.1] };
-const FACE = new WeakMap();
 const EYES = [0x4a2e1c, 0x5a3a20, 0x3a2416, 0x6a4a2a, 0x4a2e1c, 0x5a3a20, 0x2e2018, 0x6a4a2a, 0x6e5a30, 0x4a5638]; // mostly browns, a hazel and a dark green now and then
-function faceOf(L, id) {
-  let f = FACE.get(L); if (f) return f; const h = hash(id + '#f'), fem = F.isFem(L), kid = !!L.kid, old = L.age === 'old';
+function faceOf(n) {
+  const L = n.d.look, identity = n.d.faceId || n.id;
+  if (n.folkFace?.look === L && n.folkFace.identity === identity) return n.folkFace;
+  const h = hash(identity + '#f'), fem = F.isFem(L), kid = !!L.kid, old = L.age === 'old', shape = L.faceShape || {};
+  const vary = (k, spread) => (rnd(h, k) - 0.5) * spread;
   const hair = L.hair !== undefined ? L.hair : old ? 0xc8c0b4 : 0x2a1a12, hl = ((hair >> 16 & 255) + (hair >> 8 & 255) + (hair & 255)) / 765;
   const brow = hl > 0.6 ? mixHex(hair, 0x8a8078, 0.35) : mixHex(hair, 0x000000, 0.35);
-  const thick = fem ? 0.005 + rnd(h, 1) * 0.0018 : kid ? 0.006 + rnd(h, 1) * 0.0018 : 0.0078 + rnd(h, 1) * 0.0045 + (old ? 0.001 : 0);
+  const thick = (fem || kid ? 0.0055 + rnd(h, 1) * 0.002 : 0.0067 + rnd(h, 1) * 0.004) * (shape.brow ?? 1);
   const tilt = (L.browAng !== undefined ? -L.browAng * 1.1 : 0) + (rnd(h, 2) - 0.5) * 0.7;
   const arch = fem ? 1.2 + rnd(h, 3) * 0.5 : 0.25 + rnd(h, 3) * 0.8;
   const eye = L.eye !== undefined ? L.eye : EYES[Math.floor(rnd(h, 4) * EYES.length)];
   const smile = L.smile !== undefined ? L.smile * 0.9 : (rnd(h, 5) - 0.4) * 0.6;
-  const age = old ? 0.85 + rnd(h, 6) * 0.15 : kid || fem ? 0 : Math.max(0, rnd(h, 6) - 0.55) * (L.beard ? 0.9 : 0.6);
-  const freck = !old && !F.isEgy(L) && rnd(h, 7) < (kid ? 0.35 : 0.18) ? 0.6 + rnd(h, 8) * 0.4 : 0;
-  f = { dy: (rnd(h, 9) - 0.45) * 0.005, thick, tilt, arch, smile, age, lash: fem ? (kid ? 0.6 : 1) : 0, freck, brow: hex3(brow), eye: hex3(eye),
+  const age = old ? 0.8 + rnd(h, 6) * 0.2 : 0;
+  const freck = !old && !F.isEgy(L) && rnd(h, 7) < (kid ? 0.28 : 0.12) ? 0.36 + rnd(h, 8) * 0.28 : 0;
+  const faceWidth = shape.width ?? 1 + vary(10, 0.26) - (fem ? 0.04 : 0);
+  const jaw = shape.jaw ?? 1 + vary(11, 0.33) + (L.jaw || 0) * 0.12 - (fem ? 0.08 : 0);
+  const lid = (shape.eyeOpen ?? 1 + vary(17, 0.32)) * (old ? 0.66 : L.narrow ? 0.83 : 1);
+  const head = [faceWidth - 1, jaw - 1, (shape.length ?? 1 + vary(12, 0.24)) - 1, (shape.mouth ?? 1 + vary(13, 0.36)) - 1];
+  const features = [((shape.nose ?? 1 + vary(14, 1.3)) - 1) * 0.022, (shape.noseWidth ?? 1 + vary(15, 0.45)) - 1,
+    (shape.eyeWidth ?? 1 + vary(16, 0.34)) - 1, ((shape.eyeSpacing ?? 1 + vary(18, 0.26)) - 1) * 0.05];
+  const crown = { bald: -0.18, tied: -0.15, short: -0.09, wild: 0.18, curly: 0.11 }[L.hairStyle] ?? vary(20, 0.12);
+  const eyes = [lid - 1, shape.eyeTilt ?? vary(19, 0.011), crown, 1];
+  const warp = { head, features, eyes }, gearWarp = { head, features, eyes: [eyes[0], eyes[1], 0, 1] };
+  const f = { look: L, identity, warp, gearWarp, dy: (rnd(h, 9) - 0.45) * 0.005, thick, tilt, arch, smile, age, lash: fem && !old ? (kid ? 0.4 : 0.72) : 0, freck, brow: hex3(brow), eye: hex3(eye),
     out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0], brow: null, eye: null } };
-  FACE.set(L, f); return f;
+  n.folkFace = f;
+  return f;
 }
 function act(f, rig) { // the face of this moment: the person's own face, bent by the feeling of the scene
   const o = f.out, k = rig && rig.emF ? EXPR[rig.emF] : null, w = k ? Math.min(1, rig.emW || 0) : 0;
@@ -136,7 +146,7 @@ F.heroFace = rig => (F.ready ? act(HERO_F, rig) : null);
 // ------------------------------------------------------------------ gear
 const GEAR = {};
 const gearKey = L => JSON.stringify([L.beard, L.beardCol, L.hair, L.headwear, L.hairStyle, L.clothCol, L.clothStripe, L.bandCol, L.capCol, L.mantle, L.mantleTrim, L.mantleShort, L.long, L.fem, L.kid,
-  L.collar, L.collar2, L.sash, L.top, L.under, L.bottom, L.headband, L.stripesB, L.goatskin, L.age, L.skin]);
+  L.collar, L.collar2, L.sash, L.top, L.under, L.bottom, L.headband, L.stripesB, L.goatskin, L.age, L.skin, L.faceShape?.moustache, L.faceShape?.beardLength]);
 function gearMesh(L) {
   const key = gearKey(L); if (GEAR[key] !== undefined) return GEAR[key];
   /* v24 최적화: at most two new gear meshes in any ~16 ms (≈0.7 ms each here, several times that on a phone), so walking into a crowd
@@ -160,7 +170,7 @@ function build(g, L) {
   const beardRaw = L.beardCol !== undefined ? L.beardCol : hair, bl = ((beardRaw >> 16 & 255) + (beardRaw >> 8 & 255) + (beardRaw & 255)) / 765, beardC = bl < 0.3 ? mixHex(beardRaw, 0x7a5638, 0.3) : beardRaw, /* a dark beard is lifted a little (in cel shade a black beard read as a mask) */ cloth = L.clothCol !== undefined ? L.clothCol : 0xe8e0cc, band = L.bandCol !== undefined ? L.bandCol : 0x5a3a24;
   const top = L.top === undefined ? 0xd9c9a6 : L.top;
   // ---- beards
-  if (L.beard && L.beard !== 'false' && !L.kid && !fem) {
+  if (L.beard && L.beard !== 'false' && L.beard !== 'none' && !L.kid && !fem) {
     const long = L.beard === 'long', A0 = 1.42;
     const yT = az => { const s = Math.abs(az) / A0; return 1.551 + (1.628 - 1.551) * sst(0.32, 1, s); }; // under the lower lip in front, up the jaw to the sideburns
     const yB = az => { const s = Math.abs(az) / A0, jl = jawY(az); return long ? jl - 0.15 * (1 - sst(0.1, 0.8, s)) - 0.02 : jl - 0.02 * (1 - 0.5 * s); };
@@ -170,14 +180,19 @@ function build(g, L) {
       return r0 + 0.0065 + (y < jl ? 0.004 : 0); },
     24, 6, { c: (x, y) => mixHex(beardC, 0x000000, ((Math.floor(y * 140 + x * 60) % 3) === 0) ? 0.12 : 0), bf: headToChest(1.46, 1.3), soft: 0.45, j: 0.06 });
     else { // a long beard: on the jaw like the short one, then a full rounded mass that narrows to a point on the chest
-      const yE = 1.36;
+      const yE = 1.51 - 0.15 * (L.faceShape?.beardLength ?? 1);
       g.surf((u, v) => { const az0 = -A0 + 2 * A0 * u, y0 = yT(az0), jl = jawY(az0), y = y0 + (yE - y0) * v, t = clamp((jl - y) / (jl - yE), 0, 1),
         az = az0 * (1 - 0.62 * Math.pow(t, 0.8)), rj = skinR(jl + 0.005, az0), r = y >= jl ? Math.max(skinR(y, az), 0.05) + 0.012 : rj * (1 - 0.3 * t) + 0.016 + 0.035 * Math.sin(t * PI * 0.85) * Math.max(0, Math.cos(az0 * 0.9));
         return at(az, r, y - 0.012 * t * t * Math.abs(az0) / A0); }, 24, 12,
         { c: (x, y, z) => mixHex(beardC, Math.abs(Math.floor(Math.atan2(x, z - ZC) * 30)) % 3 === 0 ? 0x000000 : 0xffffff, Math.abs(Math.floor(Math.atan2(x, z - ZC) * 30)) % 3 === 0 ? 0.14 : 0.04), bf: headToChest(1.47, 1.33), soft: 0.45, j: 0.05, ds: true });
     }
     // moustache
-    g.surf((u, v) => { const az = -0.62 + 1.24 * u, droop = Math.pow(Math.abs(az) / 0.62, 2) * 0.014, y = 1.58 - droop - v * 0.01; return at(az, skinR(y, az) + 0.006 - v * 0.003, y); }, 10, 2, { c: beardC, b: BN.head, ds: true, soft: 0.45 });
+    const stache = L.faceShape?.moustache ?? 0.84;
+    if (stache > 0) g.surf((u, v) => {
+      const az = (u - 0.5) * 1.22 * stache, droop = Math.pow(Math.abs(2 * u - 1), 2) * 0.011 * stache;
+      const y = 1.58 - droop - v * (0.004 + 0.005 * stache) * Math.sin(u * PI);
+      return at(az, skinR(y, az) + 0.006 - v * 0.002, y);
+    }, 12, 3, { c: beardC, b: BN.head, ds: true, soft: 0.45 });
   }
   if (L.beard === 'false') { // the plaited false beard of a pharaoh
     for (let i = 0; i < 6; i++) g.cyl(0.018 - i * 0.0015, 0.02 - i * 0.0015, 0.022, 8, { at: [0, 1.5 - i * 0.02, ZC + headR(1.5, 0) - 0.006 - i * 0.004], rx: 0.2, c: i % 2 ? 0x15100c : 0x3a2a1a, b: BN.head });
@@ -218,7 +233,7 @@ function build(g, L) {
   // ---- hair styles (only when the head is uncovered)
   if (!hw || hw === 'band') {
     if (hs === 'wig') { cap(g, 0x15100c, 1.715, 1.56, 0.02, { j: 0.02 }); sheet(g, 0.95, TAU - 0.95, () => 1.62, az => 1.5 + 0.03 * Math.abs(Math.cos(az)), (az, y) => headR(Math.max(y, 1.55), az) + 0.026, 22, 3, { c: (x, y) => Math.floor(x * 120) % 2 ? 0x15100c : 0x221812, b: BN.head }); }
-    else if (hs === 'bald') cap(g, egy ? LINEN : mixHex(L.skin || 0xb07448, 0x000000, 0.1), 1.735, 1.6, 0.012); // a close linen cap over the hair (shaven Egyptians)
+    else if (hs === 'bald') cap(g, egy ? LINEN : mixHex(L.skin || 0xb07448, 0x000000, 0.1), 1.695, 1.587, 0.02); // a close linen cap over the hair (shaven Egyptians)
     else if (fem && (hs === 'long' || hs === 'braid' || !hs)) sheet(g, PI - 1.25, PI + 1.25, () => 1.66, () => 1.18, (az, y) => Math.max(headR(Math.max(y, 1.5), az) * (y < 1.5 ? 0.9 : 1), bodyR(Math.min(y, 1.5), az) + 0.02) + 0.008, 14, 9,
       { c: (x, y) => mixHex(hair, 0x000000, Math.floor(x * 90) % 2 ? 0.1 : 0), bf: headToChest(1.58, 1.4), soft: 0.45 });
     else if (hs === 'bun') g.sph(0.06, 10, 7, { at: [0, 1.7, ZC - headR(1.7, PI) - 0.03], s: [1, 0.9, 0.8], c: hair, b: BN.head, soft: 0.45 });
@@ -258,35 +273,37 @@ function heroine(n, sk, d, list, name) {
   if (n.rig.def !== a.def) { n.rig = HA.swapRig(n.rig, a.def); n.sk = null; sk = null; n.fk = null; n.scale0 = n.d.scale || 1; n.scale = n.scale0 * 0.92;
     if (n.M) n.rig.update(G.m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); }
   if (!sk) sk = n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] };
-  const C = G.Game.COARSE; sk.mesh = a.mesh; sk.meshO = null; sk.tex = a.tex; sk.rc = null; sk.fx = null; sk.bones = n.rig.bones;
+  const C = G.Game.COARSE; sk.mesh = a.mesh; sk.meshO = null; sk.tex = a.tex; sk.rc = null; sk.fx = null; sk.faceWarp = null; sk.bones = n.rig.bones;
   sk.outline = d < (C ? 24 : 40) && !n.d.emis; sk.shadow = !!(d < (C ? 22 : 34) || n.follow || G.Game.cineOn); sk.meshS = null;
   sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.9 * (n.scale || 1);
   list.push(sk); return true;
 }
 F.dress = function (n, sk, d, list) {
-  if (!F.on || n.d.animal || !n.d.look || n.d.noFolk) return false;
+  if (!F.on || G.HeroAsset.off || n.d.animal || !n.d.look || n.d.noFolk) return false;
   { const hn = F.HEROINES[n.id]; if (hn && !(G.HeroAsset && G.HeroAsset.off)) return heroine(n, sk, d, list, hn); }
   if (!F.ready) { F.load(); return false; }
   const L = n.d.look;
   if (n.rig.def !== F.def) { // first time: move them onto the GLB rig, pick their build
-    n.rig = G.HeroAsset.swapRig(n.rig, F.def); n.sk = null; const h = hash(n.id), fem = F.isFem(L), kid = !!L.kid;
+    n.rig = G.HeroAsset.swapRig(n.rig, F.def); n.sk = null; const h = hash(n.d.faceId || n.id), fem = F.isFem(L), kid = !!L.kid;
     const bld = L.build === undefined ? 1 : L.build;
     n.fk = { w: clamp(1 + (bld - 1) * 0.1 + (rnd(h, 1) - 0.5) * 0.06 - (fem ? 0.05 : 0), 0.9, 1.12), hd: (kid ? 1.16 : 1) * (1 + (rnd(h, 2) - 0.5) * 0.06), hx: 1 + (rnd(h, 4) - 0.5) * 0.12 - (fem ? 0.03 : 0), hy: 1 + (rnd(h, 5) - 0.5) * 0.08,
-      ex: 0.9 + rnd(h, 6) * 0.18 + (fem ? 0.04 : 0), ey: (L.age === 'old' ? 0.8 : 0.88) + rnd(h, 7) * 0.2 + (fem || kid ? 0.06 : 0), mx: 0.88 + rnd(h, 8) * 0.24 - (fem ? 0.06 : 0) }; // the face: eye spacing and size, mouth width
+      mx: 0.91 + rnd(h, 8) * 0.18 }; // mouth animation keeps its small individual variation
     n.scale0 = n.d.scale || 1; n.scale = kid ? (n.d.scale || 0.7) * (0.97 + rnd(h, 3) * 0.06) /* children were already sized by their own scale */ : n.scale0 * (fem ? 0.95 : 1) * (0.95 + rnd(h, 3) * 0.1) * (L.age === 'old' ? 0.98 : 1);
     if (n.M) n.rig.update(G.m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale));
     sk = null;
   }
   if (!sk) { sk = n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] }; }
   const C = G.Game.COARSE, lv = d > (C ? 19 : 34) ? F.lo2 : d > (C ? 9 : 18) ? F.lo : F.hi; // 15.5k / 7.5k / 3k triangles
+  const face = faceOf(n);
   sk.mesh = lv.mesh; sk.tex = F.hi.tex; sk.rc = palette(L); sk.bones = n.rig.bones;
-  sk.fx = lv === F.lo2 ? null : act(faceOf(L, n.id), n.rig); // (far away the face is a few pixels)
+  sk.fx = lv === F.lo2 ? null : act(face, n.rig); // (far away the face is a few pixels)
+  sk.faceWarp = face.warp;
   sk.outline = d < (G.Game.COARSE ? 17 : 40) && !n.d.emis; sk.shadow = !!(d < (G.Game.COARSE ? 22 : 34) || n.follow || G.Game.cineOn); sk.meshS = sk.shadow ? F.lo2.mesh : null;
   sk.meshO = lv === F.hi && d > 7 ? F.lo.mesh : null; // v24 the outline pass draws the body again: beyond 7 m the 10k copy draws the same line
   sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.9 * (n.scale || 1);
   list.push(sk);
   const gm = d < (C ? 44 : 70) ? gearMesh(L) : null; // far away the headdress and beard are a few pixels
-  if (gm) { const gk = n.skG || (n.skG = { bs: sk.bs }); gk.meshO = null; gk.mesh = gm; gk.bones = n.rig.bones; gk.outline = sk.outline; gk.shadow = sk.shadow && d < 16; gk.meshS = null; gk.emis = sk.emis; gk.tint = sk.tint; gk.bs = sk.bs; list.push(gk); }
+  if (gm) { const gk = n.skG || (n.skG = { bs: sk.bs }); gk.meshO = null; gk.mesh = gm; gk.bones = n.rig.bones; gk.faceWarp = face.gearWarp; gk.outline = sk.outline; gk.shadow = sk.shadow && d < 16; gk.meshS = null; gk.emis = sk.emis; gk.tint = sk.tint; gk.bs = sk.bs; list.push(gk); }
   return true;
 };
 /* after the pose: a broader or slimmer frame, a bigger or smaller head (the shoulders carry the arms out without thickening them) */
@@ -295,7 +312,7 @@ F.shape = function (n) {
   s[BN.chest * 3] *= w; s[BN.chest * 3 + 2] *= 0.5 + 0.5 * w;
   for (const b of [BN.uArmL, BN.uArmR]) { s[b * 3] /= w; s[b * 3 + 2] /= 0.5 + 0.5 * w; }
   s[BN.head * 3] *= k.hd * (k.hx || 1) / w; s[BN.head * 3 + 1] *= k.hd * (k.hy || 1); s[BN.head * 3 + 2] *= k.hd / (0.5 + 0.5 * w);
-  s[15 * 3] *= k.ex || 1; s[15 * 3 + 1] *= k.ey || 1; s[16 * 3] *= k.mx || 1; // eyes and mouth bones (blinking and speech scale them too)
+  s[16 * 3] *= k.mx;
 };
 if (F.on) setTimeout(() => { F.load(); if (G.HeroAsset && !G.HeroAsset.off) for (const k in F.HEROINES) G.HeroAsset.load(F.HEROINES[k]); }, 0); // start fetching while the title screen shows, so nobody first appears in the old look
 })(window.G);

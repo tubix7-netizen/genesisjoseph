@@ -20,12 +20,110 @@ npcs.push(
   { id: 'prDotW2', name: '물동이 진 소녀', look: KID({ fem: true, top: 0xb8a47e, hairStyle: 'braid' }), scale: 0.78, x: SPOTS.dothanWell[0] - 1.4, z: SPOTS.dothanWell[1] + 1.2, face: 1.2, talkR: 2.4, noBond: true, show: S => S.step === 'p_dothan', chat: ['언니, 물동이가 너무 무거워요.', '아저씨 옷 진짜 예쁘다!'] });
 for (let i = 0; i < 5; i++) npcs.push({ id: 'prFlock' + i, name: '미가네 양', animal: i === 3 ? 'goat' : 'sheep', pattern: i === 1 ? 'black' : 'plain', x: SPOTS.micah[0] - 6 + (i % 3) * 2.2, z: SPOTS.micah[1] - 4 + Math.floor(i / 3) * 2, wander: 4, noTalk: true, noTag: true, show: S => between(S, 'p_road', 'p_road2') });
 /* the old pick-ups are now part of the scenes: the bread comes from Leah, the straw bed is not where he sleeps (he sleeps by his fire) */
-{ for (const sp of specials) { if (sp.id === 'restBed') sp.on = () => false; if (sp.id === 'bread') { sp.label = '양식 챙기기 (빵 · 무화과 · 보리 · 렌틸)'; const u0 = sp.use; sp.use = (S, G) => { u0(S, G); G.give('barley', 2); G.give('lentil', 3); G.UI.toast('빵 · 무화과 · 보리 · 렌틸을 가방에 넣었어요'); }; } } } /* v18.72 he packs his own food (Leah's bundle was not in Scripture) */
+{ const bed = specials.find(sp => sp.id === 'restBed'); if (bed) bed.on = () => false; }
 
 const PR = S => S.q.pr || (S.q.pr = { mi: 0, br: {}, fb: {}, clue4: 0 });
 const nearG = (x, z, r) => Math.hypot(Gm().P.x - x, Gm().P.z - z) < r;
 const prPop = (t, s, ic) => (GG.UI.pop || GG.UI.toast)(t, s, ic || 'star');
 const mg = (k, o, cb) => GG.UI.minigame(k, o, cb);
+const MICAH_ROADSIDE = [157.5, 118.3];
+const LOST_LAMB = [148.2, 111.8];
+const SHECHEM_TRACK = [[149.5, 18.5], [154, 16.5], [160, 14], [165.2, 11.2], [169.4, 6.1], [172.5, 1.3], [175.3, -2.5], [178, -6]];
+
+function roadsideLamb(S, G) {
+  let lamb = G.npc('roadLamb');
+  if (!lamb) {
+    const [x, z] = LOST_LAMB;
+    lamb = G.spawnNPC({ id: 'roadLamb', name: '새끼양', animal: 'sheep', pattern: 'black',
+      scale: 0.62, x, z, face: 1.1, noTalk: true, noTag: true });
+  }
+  if (PR(S).rescue === 'escort') G.npcFollow(lamb.id, true);
+  return lamb;
+}
+
+function roadsideJackal(G) {
+  const C = GG.Combat;
+  if (C.wild().some(a => a.special === 'roadJackal' && a.st !== 'gone')) return;
+  const a = C.spawn('jackal', LOST_LAMB[0] - 5, LOST_LAMB[1] + 1, { special: 'roadJackal', scale: 0.9 });
+  a.d = { ...a.d, hp: 18, dmg: 6, beh: 'hunt', aggro: 15 };
+  a.hp = a.hpMax = a.d.hp;
+  a.face = Math.atan2(G.P.x - a.x, G.P.z - a.z);
+  a.angry = true;
+}
+
+function leadRoadsideLamb(S, G) {
+  PR(S).rescue = 'escort';
+  roadsideLamb(S, G);
+  G.sfx('bleat', { x: LOST_LAMB[0], z: LOST_LAMB[1], vol: 0.55 });
+  G.UI.toast('새끼양이 따라와요. 길가의 미가에게 데려가세요.');
+  G.UI.quest();
+  G.save(true);
+}
+
+function roadsideTick(S, G) {
+  if (S.step !== 'p_road' || !S.q.pr) return;
+  const q = S.q.pr;
+  if (!q.rescue && !q.micahCalled && G.dist(...MICAH_ROADSIDE) < 15 && !G.UI.busy()) {
+    q.micahCalled = 1;
+    GG.Life.bubble('shepBoy', '저기요! 새끼양 못 보셨어요?', 4);
+  }
+  if (q.rescue !== 'fight') return;
+  const a = GG.Combat.wild().find(w => w.special === 'roadJackal');
+  if (G.dist(...LOST_LAMB) > 24) {
+    if (a) a.st = 'gone';
+    q.rescue = 'search';
+    G.UI.quest();
+    return;
+  }
+  if (!a) { roadsideJackal(G); return; }
+  if (a.st !== 'stun' && a.st !== 'dead' && a.hp > a.hpMax * 0.5) return;
+  if (a.st !== 'dead') {
+    a.d = { ...a.d, beh: 'flee' };
+    a.angry = false;
+    a.alert = 0;
+    a.st = 'flee';
+    a.t = 6;
+  }
+  leadRoadsideLamb(S, G);
+}
+
+function roadsideTalk(S, G) {
+  const q = PR(S);
+  const micah = G.npc('shepBoy');
+  if (q.rescue === 'done') { say([N('shepBoy', '이 녀석, 이제 눈 떼면 안 되겠어요.')]); return; }
+  if (q.rescue === 'escort') {
+    const lamb = roadsideLamb(S, G);
+    if (Math.hypot(lamb.x - MICAH_ROADSIDE[0], lamb.z - MICAH_ROADSIDE[1]) > 7) {
+      if (micah) micah.talking = false;
+      G.UI.toast('새끼양이 따라올 때까지 잠시 기다려 주세요.');
+      return;
+    }
+    q.rescue = 'done';
+    G.npcFollow(lamb.id, false);
+    G.npcWalk(lamb.id, MICAH_ROADSIDE[0] + 3.5, MICAH_ROADSIDE[1] - 1.2, null, 1.5);
+    G.give('fig', 2);
+    GG.Deeds?.char?.('care', 'micah');
+    G.UI.quest();
+    G.save(true);
+    say([N('shepBoy', '까망아! …형, 이거 받아요. 아침에 딴 무화과예요.', '', 'happy')]);
+    return;
+  }
+  if (q.rescue) {
+    if (micah) micah.talking = false;
+    GG.Life.bubble('shepBoy', '덤불 너머에 있어요!', 3);
+    return;
+  }
+  say([Object.assign(N('shepBoy', '새끼양이 아래 덤불에 숨었어요. 자칼이 가까이 있어서 저 혼자 못 가겠어요.'), { choices: [
+    { t: '찾아볼게', then: () => {
+      q.rescue = 'search';
+      roadsideLamb(S, G);
+      G.UI.quest();
+      G.save(true);
+    } },
+    { t: '지금은 길을 가야 해' }
+  ] })]);
+}
+
 const BRANCH_M = [[168, 104], [161, 108], [170, 95]]; /* round Micah's camp · v18.80 three different things (not six of the same): a long pole, pegs, a stone */
 const FIND_M = [['쓰러진 나무에서 긴 장대 끌어오기', 'gather', 1.4, 'branch', 2, '기둥 할 장대예요.'], ['마른 덤불에서 말뚝감 꺾기', 'pick', 1, 'branch', 2, '짧고 단단한 가지 넷, 말뚝감이에요.'], ['말뚝 박을 납작한 돌 줍기', 'pick', 0.9, 'stone', 1, '손에 꼭 맞는 납작한 돌이에요.']];
 const BRANCH_O = [[SPOTS.restOak[0] - 4, SPOTS.restOak[1] + 3], [SPOTS.restOak[0] + 3.5, SPOTS.restOak[1] + 4.5], [SPOTS.restOak[0] - 2.5, SPOTS.restOak[1] - 4.5]];
@@ -45,6 +143,14 @@ function proBuild(W, P) {
   P('rockField', SPOTS.waystone[0], SPOTS.waystone[1], { s: 0.45 }); W.addCol({ x: SPOTS.waystone[0], z: SPOTS.waystone[1], r: 0.7, h: 1 });
   P('fence', SPOTS.micah[0] - 6, SPOTS.micah[1] - 7.5, { args: [7] }); P('trough', SPOTS.micah[0] - 3, SPOTS.micah[1] - 6.2, { ry: 0.3 }); P('sacks', SPOTS.micahTent[0] - 2.4, SPOTS.micahTent[1] + 2.2); P('woodStack', SPOTS.micahTent[0] + 3.4, SPOTS.micahTent[1] - 1.6, { ry: 0.4 });
   for (const [x, z] of [[SPOTS.micahLamb[0] - 1.2, SPOTS.micahLamb[1] + 0.8], [SPOTS.micahLamb[0] + 1.1, SPOTS.micahLamb[1] - 0.6], [SPOTS.micahLamb[0], SPOTS.micahLamb[1] + 1.6]]) P('caperBush', x, z, { s: 1.2 });
+  for (const [dx, dz, s] of [[-1.5, 0.8, 1.08], [1.1, -1, 0.9], [-0.9, -1.7, 0.72]]) {
+    P('caperBush', LOST_LAMB[0] + dx, LOST_LAMB[1] + dz, { s, detail: 1 });
+  }
+  const wildflowers = rng(9081);
+  for (const [x, z] of [[151, 123], [143.5, 118], [140.8, 93], [143.8, 78], [142.2, 58], [143.2, 22], [152, 20], [162, 18], [167, 9]]) {
+    for (let i = 0; i < 5; i++) P('flowers', x + (wildflowers() - 0.5) * 3.3, z + (wildflowers() - 0.5) * 2.1,
+      { s: 0.85 + wildflowers() * 0.5, detail: 1, args: [i < 3 ? 0xe8b448 : 0xa66fc3] });
+  }
   for (let i = 0; i < 12; i++) { const x = 150 + (i % 4) * 6.5, z = 54 + Math.floor(i / 4) * 6; P('olive', x, z, { s: 0.9 }); } /* an olive grove beside the second day's road */
   const [hx, hz] = SPOTS.hamlet; P('house', hx - 4, hz + 3, { ry: 0.3, args: [{ w: 5, d: 4.5, h: 2.6, c: 0xc4b08c }], col: { w: 5, d: 4.5, h: 2.9, cam: true } }); P('house', hx + 3, hz + 6, { ry: -0.2, args: [{ w: 4.5, d: 4, h: 2.5, c: 0xb8a684 }], col: { w: 4.5, d: 4, h: 2.8, cam: true } });
   P('well', SPOTS.hamletWell[0], SPOTS.hamletWell[1]); W.addCol({ x: SPOTS.hamletWell[0], z: SPOTS.hamletWell[1], r: 1.6, h: 1.1 }); P('jars', SPOTS.hamletWell[0] + 2.2, SPOTS.hamletWell[1] - 1.4, { args: [3] });
@@ -56,19 +162,29 @@ function proBuild(W, P) {
 // ------------------------------------------------------------------ hands-on things (CTX)
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.act || G.cineOn || GG.UI.busy()) return null; const st = S.step, q = PR(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); }; /* (the scene's own thing wins over chatting with whoever stands by the well) */
-  if (st === 'p_wake') {
-    if (!q.fold) at(SPOTS.bedHeb[0], SPOTS.bedHeb[1], 2.4, { label: '이부자리 개기', key: 'prFold', use: () => { p.emote = { k: 'gather', t: 0, dur: 1.6 }; G.sfx('rustle', { vol: 0.5 }); q.fold = 1; GG.UI.quest(); setTimeout(() => GG.Life.bubble('hServ', '도련님, 일어나셨어요?', 3), 900); } });
-    if (q.ask && !q.water) at(160, 150, 3, { label: '우물에서 세숫물 긷기', key: 'prDraw', use: () => mg('balance', { title: '물동이 이고 가기', hint: '물이 넘치지 않게 가운데를 맞춰요. 아버지의 세숫물이에요.', dur: 7 }, ok => { if (!ok) { GG.UI.toast('물이 출렁 넘쳤어요 · 다시 길어요'); return; } q.water = 1; G.sfx('splash', { vol: 0.5 }); GG.UI.quest(); GG.UI.toast('물동이를 들었어요 · 아버지 장막 앞 대야로 가요'); }) });
-    if (q.water && !q.wash) at(172.4, 149.2, 2.6, { label: '대야에 세숫물 붓기', key: 'prWash', use: () => { p.emote = { k: 'pick', t: 0, dur: 1.2 }; G.sfx('splash', { vol: 0.6 }); q.wash = 1; q.washAt = RT.t; G.FX.burst(172.4, hAt(172.4, 149.9) + 0.75, 149.9, 18, { c: [0.6, 0.78, 0.92], sp: 0.7, up: 1, size: 0.06, g: 6, life: 0.7 }); GG.UI.quest(); } }); } /* v18.78 the water rises in the basin (no made-up word of Jacob's) */
-  if (st === 'p_provision' && !q.staff) at(SPOTS.bedHeb[0], SPOTS.bedHeb[1], 2.4, { label: '목자 지팡이 챙기기', key: 'prStaff', use: () => { G.giveTool ? G.giveTool('staff') : (S.tools.staff = true); S.hand = 'staff'; q.staff = 1; p.emote = { k: 'pick', t: 0, dur: 0.9 }; GG.UI.hud && GG.UI.hud(); GG.UI.quest(); GG.UI.toast('지팡이를 손에 들었어요 · 들짐승을 쫓을 때 「공격」 단추'); G.checkStep(); } });
-  if (st === 'p_provision' && q.skinGot && !q.skinFull) at(160, 150, 3, { label: '물가죽 부대에 물 채우기', key: 'prSkin', use: () => { p.emote = { k: 'gather', t: 0, dur: 1.4 }; G.sfx('splash', { vol: 0.5 }); S.water = S.jarMax || 12; q.skinFull = 1; GG.UI.quest(); GG.UI.hud && GG.UI.hud(); GG.UI.toast('물가죽 부대가 가득 찼어요 · 왼쪽의 물 단추로 마셔요'); } });
-  if (st === 'p_road') {
-    if (!q.stone) at(SPOTS.waystone[0], SPOTS.waystone[1], 3, { label: '길 표시 돌무더기 살피기', key: 'prStone', use: () => { q.stone = 1; GG.UI.quest(); say([T('목자들이 쌓아 둔 길 표시예요. 맨 위 돌이 북쪽을 가리켜요.'), T('눈 모양 「집중」 단추를 누르면 갈 길과 살펴볼 것이 빛나요. 길이 헷갈릴 때 써 보세요.')]); } });
-    if (q.stone && !q.shade) at(SPOTS.shadeOak[0], SPOTS.shadeOak[1], 4.2, { label: '그늘에 앉아 물 마시기', key: 'prShade', use: () => { if (G.hour() < 12) S.time = GG.Game.clockTo(S, 12.3, 0); p.emote = { k: 'sitg', t: 0, dur: 4 }; S.water = Math.max(0, (S.water || 0) - 1); G.sfx('drink', { vol: 0.5 }); q.shade = 1; GG.UI.quest(); setTimeout(() => say([T('한낮에 햇볕 아래 오래 있으면 더위가 차올라요. 나무나 건물 그림자 속에 들면 식어요.')]), 1800); } }); }
   if (st === 'p_road' || st === 'p_micah') {
-    if (q.mi === 3) BRANCH_M.forEach(([x, z], i) => { const f = FIND_M[i]; if (!q.br[i] && f) at(x, z, 2, { label: f[0], key: 'prBr' + i, use: () => { q.br[i] = 1; p.emote = { k: f[1], t: 0, dur: f[2] }; G.give(f[3], f[4]); G.sfx(i === 1 ? 'rustle' : 'pickup'); GG.UI.toast(f[5]); GG.UI.quest(); const n = [0, 1, 2].filter(k => q.br[k]).length; if (n === 1) GG.Life.bubble('shepBoy', '맞아요, 그거예요!', 2.6); if (n >= 3) { q.mi = 4; GG.UI.quest(); prPop('장대 · 말뚝감 · 돌을 모았어요', '텐트 자리(평평한 풀밭)에서 「텐트 세우기」', 'house'); } } }); });
-    if (q.mi === 4) at(SPOTS.micahTent[0], SPOTS.micahTent[1], 3.2, { label: '텐트 세우기', key: 'prTent', use: buildTent });
-    if (q.mi === 1 && !q.lamb) at(SPOTS.micahLamb[0], SPOTS.micahLamb[1], 2.8, { label: '가시덤불에서 새끼양 떼어 내기', key: 'prLamb', use: () => mg('push', { title: '가시에 걸린 털 떼어 내기', hint: '살살 당겨요. 너무 세게 당기면 새끼양이 놀라요.', btn: '살살 당기기' }, ok => { if (!ok) { GG.UI.toast('새끼양이 버둥거려요 · 다시 살살'); return; } q.lamb = 1; q.mi = 2; lambFollow(); GG.UI.quest(); say([J('쉿, 괜찮아. 이제 미가에게 가자.', '', 'tender'), T('새끼양이 요셉을 따라와요. 미가에게 데려가요.')]); }) });
+    if (st === 'p_road' && q.rescue === 'search') {
+      const [x, z] = LOST_LAMB;
+      at(x, z, 3.5, { label: p.crouch ? '몸을 낮춰 새끼양 달래기' : '새끼양에게 다가가기', key: 'roadLamb',
+        use: () => {
+          if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
+          say([{ n: '요셉', t: '새끼양은 덤불 뒤에 있다. 자칼을 쫓으려면 지팡이가 필요하다.', choices: [
+            { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
+              if (!G.tool('staff')) { G.UI.toast('지팡이가 필요해요. 몸을 낮추면 조용히 접근할 수 있어요.'); return; }
+              G.hold('staff');
+              q.rescue = 'fight';
+              roadsideJackal(G);
+              G.UI.quest();
+              G.save(true);
+              G.UI.toast(G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
+            } },
+            { t: '물러나 몸을 낮춘다', then: () => GG.Vitals?.crouch(true) }
+          ] }]);
+        } });
+    }
+    if (st === 'p_micah' && q.mi === 3) BRANCH_M.forEach(([x, z], i) => { const f = FIND_M[i]; if (!q.br[i] && f) at(x, z, 2, { label: f[0], key: 'prBr' + i, use: () => { q.br[i] = 1; p.emote = { k: f[1], t: 0, dur: f[2] }; G.give(f[3], f[4]); G.sfx(i === 1 ? 'rustle' : 'pickup'); GG.UI.toast(f[5]); GG.UI.quest(); const n = [0, 1, 2].filter(k => q.br[k]).length; if (n === 1) GG.Life.bubble('shepBoy', '맞아요, 그거예요!', 2.6); if (n >= 3) { q.mi = 4; GG.UI.quest(); prPop('장대 · 말뚝감 · 돌을 모았어요', '텐트 자리(평평한 풀밭)에서 「텐트 세우기」', 'house'); } } }); });
+    if (st === 'p_micah' && q.mi === 4) at(SPOTS.micahTent[0], SPOTS.micahTent[1], 3.2, { label: '텐트 세우기', key: 'prTent', use: buildTent });
+    if (st === 'p_micah' && q.mi === 1 && !q.lamb) at(SPOTS.micahLamb[0], SPOTS.micahLamb[1], 2.8, { label: '가시덤불에서 새끼양 떼어 내기', key: 'prLamb', use: () => mg('push', { title: '가시에 걸린 털 떼어 내기', hint: '살살 당겨요. 너무 세게 당기면 새끼양이 놀라요.', btn: '살살 당기기' }, ok => { if (!ok) { GG.UI.toast('새끼양이 버둥거려요 · 다시 살살'); return; } q.lamb = 1; q.mi = 2; lambFollow(); GG.UI.quest(); say([J('쉿, 괜찮아. 이제 미가에게 가자.', '', 'tender'), T('새끼양이 요셉을 따라와요. 미가에게 데려가요.')]); }) });
   }
   if (st === 'p_micah') { q.cb = q.cb || {};
     BRANCH_C.forEach(([x, z], i) => { if (!q.cb[i]) at(x, z, 1.9, { label: `마른 나뭇가지 줍기 (${Object.keys(q.cb).length}/3)`, key: 'prCb' + i, use: () => { q.cb[i] = 1; p.emote = { k: 'pick', t: 0, dur: 0.9 }; G.sfx('pickup'); GG.UI.quest(); } }); });
@@ -95,7 +211,7 @@ function jackals() { const S = Gm().S(), q = PR(S), C = GG.Combat; if (!C || !C.
   GG.UI.hint && GG.UI.hint('지팡이를 들고 「공격」 단추로 자칼을 쫓아요', 'sword', 'atk'); }
 function jackalsLeft() { const C = GG.Combat; if (!C || !C.wild) return 0; const P = Gm().P; return C.wild().filter(a => a.special === 'prJackal' && a.hp > 0 && Math.hypot(a.x - P.x, a.z - P.z) < 45).length; }
 function sleepTent(S) { const G = Gm(), q = PR(S); fade(() => { G.P.emote = null; G.teleport(SPOTS.micahTent[0], SPOTS.micahTent[1], TENT_RY + Math.PI); }, () => {
-    GG.Sleep && GG.Sleep.sky ? GG.Sleep.sky('미가네 장막에서 첫 밤을 보냅니다. 염소털 천 너머로 양들이 뒤척이는 소리가 들려요.', () => { q.mi = 8; S.time = 6.2; S.day += 1; G.teleport(SPOTS.micahTent[0] - Math.sin(TENT_RY) * 2.8, SPOTS.micahTent[1] - Math.cos(TENT_RY) * 2.8, TENT_RY); G.go('p_road2'); }) : (q.mi = 8, G.go('p_road2')); }); }
+    GG.Sleep && GG.Sleep.sky ? GG.Sleep.sky('미가네 장막에서 첫 밤을 보냅니다. 염소털 천 너머로 양들이 뒤척이는 소리가 들려요.', () => { q.mi = 8; S.time = 6.2; S.day += 1; G.teleport(SPOTS.micahTent[0] - Math.sin(TENT_RY) * 2.8, SPOTS.micahTent[1] - Math.cos(TENT_RY) * 2.8, TENT_RY); G.go('p_shechem'); }) : (q.mi = 8, G.go('p_shechem')); }); }
 function lightFire(S, which) { const G = Gm();
   say([T('둥글게 놓은 돌 가운데 마른 풀과 잔가지를 모았어요. 부싯돌로 불씨를 만들어요.')], () =>
     mg('rhythm', { title: '부싯돌 치기', hint: '불똥이 마른 풀에 떨어지게, 줄에 닿을 때 쳐요.', need: 5, onHit: () => { G.sfx('flint', { pitch: 0.9 + Math.random() * 0.25 }); const p = Gm().P; G.FX.burst(p.x + Math.sin(p.face) * 0.5, hAt(p.x, p.z) + 0.25, p.z + Math.cos(p.face) * 0.5, 8, { c: [1, 0.75, 0.3], sp: 1, up: 1.2, size: 0.04, g: 4, life: 0.4 }); } }, ok => { /* v18.78 팅! — the flint (it used to be silent: rhythm calls onHit) */ if (!ok) { GG.UI.toast('불똥이 튀지 않았어요 · 다시 쳐요'); return; }
@@ -122,39 +238,50 @@ const MICAH_TALK = {
           N('prDad', '해 지기 전에 길을 서두르시오. 불을 꼭 피우고 주무시오. 자칼은 불을 무서워하오.')], () => { G.give('barley', 2); if (G.ITEMS && G.ITEMS.salt) G.give('salt', 1); G.give('lentil', 3); q.mi = 8; GG.UI.quest(); prPop('곁이야기 · 목동 아이 미가', '보리 2 · 렌틸 3 (소금)을 받았어요', 'bag'); }); }
 };
 const MICAH_OBJ = { 0: '길가에서 우는 아이', 1: '덤불 골짜기에서 새끼양 찾기 (집중)', 2: '새끼양을 미가에게 데려가기', 3: '장대 · 말뚝감 · 돌 찾기', 4: '텐트 자리에서 텐트 세우기', 5: '자칼이 다가와요!', 5.5: '지팡이로 자칼 쫓기 (공격 단추)', 6: '미가의 아버지와 이야기하기' };
-function micahList(S) { const q = PR(S); return q.mi > 0 && q.mi < 8 && MICAH_OBJ[q.mi] ? [{ t: '곁이야기 · ' + MICAH_OBJ[q.mi], ok: false }] : []; }
 function micahJackals(S) { const q = PR(S); if (q.mi !== 5.5 || jackalsLeft() > 0) return; q.mi = 6; GG.UI.hint && GG.UI.hint(null); GG.UI.quest(); prPop('자칼을 쫓아냈어요', '미가의 아버지가 돌아와요', 'star'); const G = Gm(); if (G.npc('prDad')) { const d = G.npc('prDad'); d.x = SPOTS.micah[0] + 18; d.z = SPOTS.micah[1] - 12; G.npcWalk('prDad', SPOTS.micahTent[0] + 3, SPOTS.micahTent[1] + 1.5, null, 1.8); } const b = G.npc('shepBoy'); if (b) b.act = null; }
 const PRO_STEPS = {
-  p_wake: { ch: 1, obj: S => { const q = PR(S); return !q.fold ? '장막에서 일어나 이부자리 개기' : !q.wash ? '아버지의 세숫물 떠다 드리기' : '아버지 야곱께 가기'; },
-    list: S => { const q = PR(S); return [{ t: '이부자리 개기', ok: !!q.fold }, { t: '종 엘닷과 이야기하기', ok: !!q.ask }, { t: '우물에서 세숫물 긷기', ok: !!q.water }, { t: '아버지 장막 앞 대야에 붓기', ok: !!q.wash }]; },
-    target: S => { const q = PR(S); return !q.fold ? { x: SPOTS.bedHeb[0], z: SPOTS.bedHeb[1] } : !q.ask ? 'npc:hServ' : !q.water ? { x: 160, z: 150 } : !q.wash ? { x: 172.4, z: 149.2 } : 'npc:jacob'; },
-    enter(S, G, re) { S.q.tut = S.q.tut || 'move'; if (!re) { if (G.hour() > 7 || G.hour() < 5) S.time = 5.6; G.teleport(SPOTS.bedHeb[0] - 0.8, SPOTS.bedHeb[1] - 0.8, -2.4); setTimeout(() => GG.UI.hint && GG.UI.hint('동이 텄어요. 장막 안 이부자리에 다가가 A(행동)로 개요', 'sun', 'act'), 1400); } },
-    talk: {
-      hServ(S, G) { const q = PR(S); if (!q.fold || q.ask) return false; say([N('hServ', '도련님, 일어나셨어요? 주인어른께서도 막 깨셨어요.'), N('hServ', '우물에서 세숫물을 떠다 드리면 좋아하실 거예요. 물동이는 우물가에 있어요.')], () => { q.ask = 1; GG.UI.quest(); }); },
-      jacob(S, G) { const q = PR(S); if (!q.wash) { say([T('아버지 장막 앞 대야가 비어 있어요. 우물에서 세숫물을 떠다 부어요.')]); return; }
-        say([T('요셉이 떠 온 물로 야곱이 얼굴을 씻었습니다.'),
-          N('jacob', '네 형들이 세겜에서 양을 치지 아니하느냐? 너를 그들에게로 보내리라.', '창세기 37:13'), J('내가 그리하겠나이다.', '창세기 37:13', 'calm'),
-          N('jacob', '가서 네 형들과 양떼가 다 잘 있는 여부를 보고 돌아와 내게 고하라.', '창세기 37:14'),
-          T('이스라엘이 여러 아들보다 요셉을 깊이 사랑하므로 그를 위하여 채색옷을 지었더니', '창세기 37:3'), T('채색옷은 따뜻하지만, 멀리서도 눈에 잘 띄어요. 세겜까지는 사흘 길이에요. 길 떠날 채비를 해요.')], () => { S.q.tut = 'items'; G.go('p_provision'); }); } } },
-  p_provision: { ch: 1, obj: S => { const q = PR(S); return !S.q.bread ? '길 떠날 채비 · 양식 챙기기' : !q.skinFull ? (S.q.skin ? '우물에서 물가죽 부대 채우기' : '물가죽 부대 챙기기') : !q.staff ? '장막에서 지팡이 챙기기' : '길 떠날 채비'; },
-    list: S => { const q = PR(S); return [{ t: '양식 챙기기 (불가의 바구니)', ok: !!S.q.bread }, { t: '물가죽 부대 챙겨 우물에서 채우기', ok: !!q.skinFull }, { t: '장막에서 지팡이 챙기기', ok: !!q.staff }]; },
-    target: S => { const q = PR(S); return !S.q.bread ? { x: 178.9, z: 152.2 } : !S.q.skin ? { x: 182.2, z: 155.2 } : !q.skinFull ? { x: 160, z: 150 } : !q.staff ? { x: SPOTS.bedHeb[0], z: SPOTS.bedHeb[1] } : null; },
-    enter(S) { const q = PR(S); if (S.q.skin) q.skinGot = 1; },
-    check: S => { const q = PR(S); if (S.q.skin) q.skinGot = 1; return !!S.q.bread && !!q.skinFull && !!q.staff; },
-    done(S, G, next) { S.q.tut = 'run'; const P = G.P;
-      cine([{ cam: [P.x + 2.4, hAt(P.x, P.z) + 1.6, P.z - 3], look: [170.6, hAt(170.6, 150.8) + 1.4, 150.8], dur: 5, t: '그를 헤브론 골짜기에서 보내니, 그가 세겜으로 가니라.', ref: '창세기 37:14' }], () => { G.UI.toast('오른쪽 위 작은 지도를 누르면 큰 지도가 열려요 · 노란 화살표가 갈 곳이에요'); next(); }); },
-    next: 'p_road' },
-  p_road: { ch: 1, obj: S => { const q = PR(S); return !q.stone ? '북쪽 세겜으로 · 길 표시 돌무더기 살피기' : !q.shade ? '한낮 · 길가 상수리나무 그늘에서 쉬기' : '큰길 따라 북쪽으로 · 길가 야영 자리'; },
-    list: S => { const q = PR(S); return [{ t: '길 표시 돌무더기 살피기 (집중)', ok: !!q.stone }, { t: '상수리나무 그늘에서 쉬기', ok: !!q.shade }, { t: '해 질 녘까지 길가 야영 자리로', ok: false }].concat(q.shade ? [{ t: '지친 나그네 (그냥 지나가도 돼요)', ok: !!q.trav }] : []).concat(micahList(S)); },
-    target: S => { const q = PR(S); return !q.stone ? { x: SPOTS.waystone[0], z: SPOTS.waystone[1] } : !q.shade ? { x: SPOTS.shadeOak[0], z: SPOTS.shadeOak[1] } : { x: CAMP1[0], z: CAMP1[1] }; },
-    enter(S, G, re) { micahEnter(S, G, re); if (!re) G.UI.toast('큰길은 언덕을 굽이굽이 돌아 북쪽으로 이어져요'); },
-    check: (S, G) => { const q = PR(S); return !!q.stone && !!q.shade && G.dist(CAMP1[0], CAMP1[1]) < 8; },
-    talk: { prTrav(S, G) { const q = PR(S); if (q.trav) { say([N('prTrav', '조심해서 가시오, 젊은이.')]); return; }
+  p_wake: { ch: 1, obj: '아버지 야곱께 가기', list: () => [], target: 'npc:jacob',
+    enter(S) { S.q.tut = 'move'; },
+    talk: { jacob(S, G) {
+      say([N('jacob', '네 형들이 세겜에서 양을 치지 아니하느냐? 너를 그들에게로 보내리라.', '창세기 37:13'),
+        J('내가 그리하겠나이다.', '창세기 37:13', 'calm'),
+        N('jacob', '가서 네 형들과 양떼가 다 잘 있는 여부를 보고 돌아와 내게 고하라.', '창세기 37:14')],
+        () => { S.q.tut = 'items'; G.go('p_provision'); });
+    } } },
+  p_provision: { ch: 1, obj: '길 떠날 채비 챙기기', list: () => [], target: { x: 178.9, z: 152.2 },
+    enter(S) { S.q.tut = 'items'; },
+    check: S => !!PR(S).packed,
+    done(S, G, next) { S.q.tut = 'run'; next(); }, next: 'p_road' },
+  p_road: { ch: 1, obj: '고갯길을 따라 세겜으로 가기',
+    list: S => { const rescue = PR(S).rescue; const task = { search: '덤불 아래에서 새끼양 찾기', fight: '자칼 쫓기', escort: '새끼양을 미가에게 돌려주기' }[rescue]; return task ? [{ t: task, ok: false }] : []; },
+    target: { x: SPOTS.shechemView[0], z: SPOTS.shechemView[1] },
+    enter(S, G) {
+      const q = PR(S);
+      const n = G.npc('shepBoy');
+      if (n) {
+        G.npcTo(n.id, ...MICAH_ROADSIDE, 0.8, false);
+        n.act = null;
+      }
+      if (q.rescue) roadsideLamb(S, G);
+      if (q.rescue === 'fight') roadsideJackal(G);
+    },
+    check: (S, G) => G.dist(...SPOTS.shechemView) < 13 || (G.P.x > 115 && G.P.z < 18),
+    talk: { shepBoy: roadsideTalk, prTrav(S, G) { const q = PR(S); if (q.trav === 2) { say([N('prTrav', '세겜에 닿으면 발굽 자국을 살펴보시오. 마른 개울 북쪽에 있소.')]); return; }
       say([N('prTrav', '…물… 물 한 모금만 얻을 수 있겠소? 해가 이리 뜨거울 줄 몰랐구려.', '', 'sad'), { n: '요셉', t: '(물가죽 부대의 물을 나눌까?)', choices: [
-        { t: '물을 나눠 드린다', then: () => { S.water = Math.max(0, (S.water || 0) - 2); q.trav = 2; GG.Deeds && GG.Deeds.char && GG.Deeds.char('care', 'water'); setTimeout(() => say([T('나그네가 물을 천천히 마십니다.'), N('prTrav', '고맙소… 살 것 같구려.', '', 'tender'),
-          N('prTrav', '보답으로 하나 일러 주리다. 세겜 들판에 히브리 목자들 양 떼가 있었는데, 며칠 전 북쪽으로 옮긴다는 말이 돌더군.'), J('북쪽으로요? 고맙습니다. 평안히 가세요.')], () => GG.UI.quest()), 30); } },
-        { t: '물이 넉넉하지 않아 미안하다고 한다', then: () => { q.trav = 1; setTimeout(() => say([N('prTrav', '허허, 그렇지. 먼 길엔 물이 목숨이지. 조심해 가시오.')], () => GG.UI.quest()), 30); } }] }]); } },
-    done(S, G, next) { GG.UI.hint && GG.UI.hint(null); next(); }, next: 'p_micah' },
+        ...((S.water || 0) >= 2 ? [{ t: '물 두 모금을 나눈다', then: () => {
+          S.water -= 2;
+          q.trav = 2;
+          GG.Deeds?.char?.('care', 'water');
+          G.save(true);
+        }, lines: [N('prTrav', '고맙소. 세겜 고개를 넘어 맨 처음 만나는 양 떼 발자국을 따라가 보시오. 히브리 목자들이 그 끝에 불을 피웠다오.', '', 'tender')] }] : []),
+        { t: '이대로 길을 간다' }] }]); } },
+    done(S, G, next) {
+      S.q.tut = null;
+      G.removeNPC('roadLamb');
+      G.removeNPC('prLamb');
+      for (const a of GG.Combat.wild()) if (a.special === 'roadJackal' || a.special === 'prJackal') a.st = 'gone';
+      next();
+    }, next: 'p_shechem' },
   p_micah: { ch: 1, obj: S => { const q = PR(S), n = Object.keys(q.cb || {}).length; return n < 3 ? '첫날 밤 · 마른 나뭇가지 셋 줍기' : !S.q.camp1Lit ? '돌 둘레 한가운데에 불 피우기' : !q.cooked1 ? '불가에 앉아 「활동하기」 → 「요리하기」' : !q.ate1 ? '만든 음식 먹기 (가방)' : '불가에 앉아 「활동하기」 → 「불가에서 자기」'; },
     list: S => { const q = PR(S), n = Object.keys(q.cb || {}).length; return [{ t: `마른 나뭇가지 (${Math.min(3, n)}/3)`, ok: n >= 3 }, { t: '불 피우기', ok: !!S.q.camp1Lit }, { t: '같은 불에 요리하기', ok: !!q.cooked1 }, { t: '먹기', ok: !!q.ate1 }, { t: '불가에서 자기 (맑은 밤)', ok: false }]; },
     target: S => { const q = PR(S); const i = BRANCH_C.findIndex((b, k) => !(q.cb || {})[k]); return i >= 0 ? { x: BRANCH_C[i][0], z: BRANCH_C[i][1] } : { x: CAMP1[0], z: CAMP1[1] }; },
@@ -177,12 +304,24 @@ const PRO_STEPS = {
     list: S => { const f = (S.flags.ex && S.flags.ex.stars) || {}; return [{ t: '불 피우기', ok: !!S.q.oakLit }, { t: '열한 별 찾기', ok: !!f.eleven }, { t: '불가에서 자기', ok: false }]; },
     target: () => ({ x: SPOTS.restOak[0], z: SPOTS.restOak[1] }),
     enter(S, G, re) { if (!re) { if (G.hour() < 18.6) S.time = GG.Game.clockTo(S, 18.7, 0); S.q.tut = null; G.UI.hint(null); narr([{ kick: '창세기 37:14', title: '세겜 들판 어귀', t: '해가 서쪽 산 너머로 넘어갔습니다. 들판 어귀의 큰 상수리나무 아래, 형들은 보이지 않았습니다. 요셉은 여기서 밤을 지내고 내일 찾아보기로 했습니다.', ref: '' }]); } } },
-  p_shechem: { ch: 1, obj: S => (S.q.clues || 0) >= 4 ? (S.q.prLost ? '어느 쪽일까…' : '세겜 들판에서 형들 찾기') : '세겜 들판에서 형들 찾기',
-    list: S => [{ t: `형들의 흔적 살피기 (${Math.min(4, S.q.clues || 0)}/4)`, ok: (S.q.clues || 0) >= 4 }],
-    enter(S, G, re) { if (!re) narr([{ kick: '창세기 37:14', title: '세겜 들판', t: '아침 해가 들판을 비추자, 요셉은 불에 흙을 덮고 짐을 쌌습니다. 형들의 양 떼는 보이지 않았습니다. 흔적을 찾아보세요. (「집중」이 도와줘요)', ref: '' }]); },
-    target: S => { if ((S.q.clues || 0) >= 4) return null; const c = ['clue1', 'clue2', 'clue3'].find(k => !(S.q.cl || {})[k]); return c ? 'spot:' + c : !PR(S).clue4 ? { x: SPOTS.clue4[0], z: SPOTS.clue4[1] } : null; },
-    check: S => { if ((S.q.clues || 0) < 4) return false; const q = PR(S); if (!S.q.prLost) { S.q.prLost = 1; q.lostT = 0; GG.UI.quest(); say([T('발자국이 여기저기로 흩어져 있어요. 어느 쪽인지 알 수 없어요.'), T('그가 들에서 방황하는지라', '창세기 37:15')]); } return q.lostT > 14; },
-    done(S, G, next) { G.UI.hint(null); GG.Game.npcShow('man', true); /* v18.73 (no made-up call: 37:15 「어떤 사람이 그를 만난즉」) */ next(); }, next: 'p_man' },
+  p_shechem: { ch: 1, obj: '발굽 자국을 따라 형들의 흔적 찾기', list: () => [],
+    enter(S, G, re) {
+      S.q.tut = null;
+      if (G.npc('prLamb')?.follow) G.removeNPC('prLamb');
+      if (!re) {
+        G.CAM.arrival = 4.2;
+        G.UI.arrive('세겜', '형들이 떠난 들판 · 창세기 37:14');
+      }
+    },
+    target(S, G) {
+      if (PR(S).trav === 2 || G.dist(...SPOTS.clue1) < 10) return 'spot:clue1';
+      if (SHECHEM_TRACK.some(point => G.dist(...point) < 12)) return null;
+      const [x, z] = SHECHEM_TRACK[0];
+      return { x, z };
+    },
+    focusTarget: () => ({ x: SPOTS.clue1[0], z: SPOTS.clue1[1] }),
+    check: S => (S.q.clues || 0) >= 1,
+    done(S, G, next) { G.npcShow('man', true); next(); }, next: 'p_man' },
   p_man: { ch: 1, obj: '들판의 어떤 사람과 이야기하기', target: 'npc:man',
     talk: { man(S, G) { if (S.q.prWalkDone) return false;
       say([T('어떤 사람이 그를 만난즉, 그가 들에서 방황하는지라.', '창세기 37:15'), N('man', '네가 무엇을 찾느냐?', '창세기 37:15'),
@@ -191,8 +330,7 @@ const PRO_STEPS = {
         T('요셉이 그 형들의 뒤를 따라가서 도단에서 그들을 만나니라. 도단은 북쪽 골짜기 너머예요.', '창세기 37:17')], () => { S.q.prWalkDone = 1; GG.UI.quest(); G.npcWalk('man', 214, -30, () => G.npcShow('man', false), 1.5); G.checkStep(); }); } },
     check: S => !!S.q.prWalkDone, next: 'p_dothan' },
   p_dothan: { ch: 1, obj: S => { const q = PR(S); return !q.gorge ? '도단으로 · 바위 골짜기 지나기' : '언덕 너머 도단 평원으로'; },
-    list: S => { const q = PR(S); return [{ t: '바위 골짜기 지나기 (바위는 점프로 넘어요)', ok: !!q.gorge }, { t: '도단 우물가 (물을 얻어도 되고 지나가도 돼요)', ok: !!q.dwell }]; },
-    target: S => { const q = PR(S); return !q.gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : !q.dwell ? 'npc:prDotW1' : 'spot:dothanView'; },
+    target: S => !PR(S).gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : 'spot:dothanView',
     talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', '저 아래 들판이에요. 조심해서 가요.')]); return; }
       say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('고맙습니다. 혹시 히브리 목자들을 보셨나요? 제 형들이에요.'),
         N('prDotW1', '아, 열 명쯤 되는 형제들 말이지요? 어제 이 우물에서 양을 먹이고 저 아래 들판에 장막을 쳤어요.'),

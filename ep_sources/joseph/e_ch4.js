@@ -12,19 +12,25 @@ const CITIES4 = [{ id: 'A', n: '성읍', x: SPOTS.granaryA[0], z: SPOTS.granaryA
 const WED_GUESTS = [['wg0', '궁의 신하', LOOK.official, 'sit'], ['wg1', '궁의 신하', LOOK.official, 'clap'], ['wg2', '온의 제사장', LOOK.priest, 'sit'], ['wg3', '궁의 여인', LOOK.woman, 'clap'], ['wg4', '궁의 여종', LOOK.maid, 'dance'], ['wg5', '궁의 어른', LOOK.elder, 'sit'], ['wg6', '궁의 여인', LOOK.woman, 'cheer'], ['wg7', '궁의 신하', LOOK.official, 'clap']];
 
 // ------------------------------------------------------------------ ① in haste (41:14)
-{ const sp = specials.find(q => q.id === 'shave'); if (sp) { sp.label = S => !C4(S).shaved ? '물로 씻고 수염 깎기' : '깨끗한 옷으로 갈아입기'; sp.on = S => S.step === 'c4_shave' && !(C4(S).shaved && C4(S).dressed); sp.use = (S, G) => C4(S).shaved ? dress4(S, G) : shave4(S, G); } }
-function shave4(S, G) { const [bx, bz] = SPOTS.basin; G.teleport(bx + 1.2, bz, -1.57); act('gather', 1.2); G.sfx('water');
-  GG.UI.minigame('balance', { title: '수염 깎기', hint: '대야 물로 얼굴을 씻었어요. 구리 칼이 흔들리지 않게 가운데를 지켜요. 서두르면 베여요.', dur: 8 }, ok => {
-    if (!ok) { G.sfx('fail', { vol: 0.4 }); GG.UI.toast('앗, 살짝 베였어요 · 천천히 다시 해요'); return; }
-    const h = hAt(bx, bz); cine([
-      { fn: () => cpose('shave', 0, true), cam: [bx + 2.2, h + 1.6, bz - 0.6], look: [bx + 1.2, h + 1.5, bz], dur: 4.5, fov: 0.6, t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' }], () => { cpose(null); C4(S).shaved = 1; GG.UI.quest(); }); }); }
-function dress4(S, G) { const [bx, bz] = SPOTS.basin, h = hAt(bx, bz);
-  cine([{ fn: () => { G.setOutfit('josephShaved'); G.sfx('whoosh'); G.FX.burst(bx + 1.2, h + 1, bz, 18, { c: [1, 0.95, 0.8], sp: 1.4, up: 1.4 }); }, cam: [bx + 3.4, h + 1.5, bz + 1.4], look: [bx + 1.2, h + 1.1, bz], dur: 4.5, t: '그 옷을 갈아입고', ref: '창세기 41:14' }],
-    () => { C4(S).dressed = 1; GG.UI.quest(); G.checkStep(); }); }
-Object.assign(steps.c4_shave, { obj: S => { const c = C4(S); return !c.shaved ? '대야에서 씻고 수염 깎기' : '깨끗한 옷으로 갈아입기'; },
-  list: S => { const c = C4(S); return [{ t: '씻고 수염 깎기', ok: !!c.shaved }, { t: '옷 갈아입기', ok: !!c.dressed }]; },
-  enter(S, G, re) { if (!re) say([N('messenger', '히브리 사람 요셉! 바로께서 너를 부르신다. 서둘러라!', '', 'urgent')], () => GG.UI.toast('옥 마당 대야에서 씻고 수염을 깎아요')); },
-  check: S => !!C4(S).shaved && !!C4(S).dressed, next: 'c4_go' });
+{ const sp = specials.find(q => q.id === 'shave'); if (sp) {
+  sp.label = '바로 앞에 나아갈 채비하기';
+  sp.on = S => S.step === 'c4_shave' && !C4(S).dressed;
+  sp.use = (S, G) => {
+    const [x, z] = SPOTS.basin, h = hAt(x, z);
+    G.teleport(x + 1.2, z, -1.57);
+    cine([
+      { fn: () => cpose('shave', 0, true), cam: [x + 2.2, h + 1.6, z - 0.6], look: [x + 1.2, h + 1.5, z], dur: 4.5, fov: 0.6,
+        t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' },
+      { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); }, cam: [x + 3.4, h + 1.5, z + 1.4], look: [x + 1.2, h + 1.1, z],
+        dur: 4, t: '그 옷을 갈아입고', ref: '창세기 41:14' }
+    ], () => { C4(S).dressed = 1; G.checkStep(); });
+  };
+} }
+Object.assign(steps.c4_shave, {
+  obj: '옥 마당 대야에서 바로 앞에 갈 채비하기', list: () => [],
+  enter(S, G) { stage(S, G); },
+  check: S => !!C4(S).dressed, next: 'c4_go'
+});
 { const m = npcs.find(n => n.id === 'messenger'); if (m) m.show = S => S.step === 'c4_shave' || S.step === 'c4_go' || S.step === 'c4_court'; }
 
 // ------------------------------------------------------------------ ⑤ the plan: one fifth, and the cities (41:34–35)
@@ -96,7 +102,6 @@ function cinParade4(S, G, next) {
 }
 
 // ------------------------------------------------------------------ ⑦ the wedding feast: the feast tutorial (the village feast's own table, food and dance)
-const ateW = S => (S.flags.feastAte || -1) === S.day, dancedW = S => !!C4(S).danced;
 function wedStart(S, G, re) { const c = C4(S);
   const setUp = () => { if (S.time < 17.6) S.time = 17.6; G.teleport(WED.x, WED.z + 7, Math.PI); G.setOutfit('josephVizier');
     GG.Feast && GG.Feast.stage({ x: WED.x, z: WED.z, v: { id: 'royalWed', n: '잔치 자리', folk: WED_GUESTS.map(([id]) => ({ id })) } });
@@ -104,9 +109,13 @@ function wedStart(S, G, re) { const c = C4(S);
       if (!G.npc(id)) G.spawnNPC({ id, name, look, x, z, face: Math.atan2(WED.x - x, WED.z - z), noTalk: true, noTag: true, act: mode === 'sit' ? null : mode }); if (mode === 'sit') place(id, x, z, Math.atan2(WED.x - x, WED.z - z), { sit: true }); });
     if (!G.npc('potipherah')) G.spawnNPC({ id: 'potipherah', name: '온의 제사장 보디베라', look: LOOK.priest, x: WED.x + 2.2, z: WED.z - 2.4, face: 0, noTalk: true });
     place('potipherah', WED.x + 2.2, WED.z - 2.4, 0, { sit: true }); place('asenath', WED.x - 2.2, WED.z - 2.4, 0, { sit: true }); };
-  if (re) { setUp(); return; }
-  fade(setUp, () => { GG.Game.musicOverride = 'j_plenty'; narr([{ kick: '창세기 41:45', title: '혼인 잔치', t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하였습니다. 궁 뜰에 잔치 상이 차려졌어요.', ref: '창세기 41:45' },
-    { kick: '잔치 배우기 · 1', title: '잔치 자리', t: '잔치는 해 질 녘에 열리고, 상 둘레에 사람들이 모여요. 상 앞으로 가서 「잔치 음식 먹기」를 해 보세요.', ref: '' }], () => { c.wedIn = 1; GG.UI.quest(); }); }); }
+  setUp();
+  if (c.wedIn) return;
+  GG.Game.musicOverride = 'j_plenty';
+  narr([{ kick: '창세기 41:45', title: '혼인 잔치',
+    t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하였습니다.', ref: '창세기 41:45' }],
+  () => { c.wedIn = 1; G.checkStep(); });
+}
 function wedEnd(S, G, next) { const c = C4(S);
   cine([{ cam: [WED.x + 8, hAt(WED.x, WED.z) + 4, WED.z + 10], cam2: [WED.x + 6, hAt(WED.x, WED.z) + 6, WED.z + 8], look: [WED.x, hAt(WED.x, WED.z) + 1, WED.z], dur: 7, t: '요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:46', fadeOut: 1.6 }, /* (「애굽 온 땅을 순찰하니」는 5장 첫머리에 나와요) */
     { black: true, title: '5장 · 일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { GG.Feast && GG.Feast.stage(null); WED_GUESTS.forEach(([id]) => { if (G.npc(id)) G.removeNPC(id); }); if (G.npc('potipherah')) G.removeNPC('potipherah'); } }],
@@ -116,28 +125,28 @@ function wedEnd(S, G, next) { const c = C4(S);
 // ------------------------------------------------------------------ the new steps
 const CH4 = {
   c4_go: { ch: 5, obj: '바로의 사자를 따라 궁으로', target: 'npc:messenger', need: ['messenger'],
-    enter(S, G, re) { const c = C4(S); if (re) { G.teleport(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 2, Math.PI); c.atGate = 1; return; } place('messenger', -30, 12.6, Math.PI); escort('messenger', MSG_PATH, () => { c.atGate = 1; G.checkStep(); }, 1.9, '서둘러라!'); },
+    enter(S, G) {
+      C4(S).atGate = 0;
+      fade(() => { G.teleport(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 2, Math.PI); }, () => {
+        C4(S).atGate = 1; G.checkStep();
+      });
+    },
     check: S => !!C4(S).atGate, done(S, G, next) { GG.Game.musicOverride = 'j_court'; next(); }, next: 'c4_court' },
   c4_robe: { ch: 5, obj: S => { const c = C4(S), r = ROBE4.find(q => !c[q[0]]); return r ? r[1] : '바로 앞에서'; },
     list: S => { const c = C4(S); return [{ t: '인장 반지', ok: !!c.ring }, { t: '세마포 옷', ok: !!c.linen }, { t: '금사슬', ok: !!c.chain }]; },
     target: () => ({ x: SPOTS.court[0], z: SPOTS.court[1] }), need: ['pharaoh'],
     enter(S, G, re) { stage(S, G); if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
     check: S => { const c = C4(S); return !!(c.ring && c.linen && c.chain); }, done(S, G, next) { cinParade4(S, G, next); }, next: 'c4_wedding' },
-  c4_wedding: { ch: 5, obj: S => { const c = C4(S); return !c.wedIn ? '혼인 잔치' : !ateW(S) ? '잔치 음식 먹기' : !dancedW(S) ? '마당 가운데에서 함께 춤추기' : '잔치 알림과 초대 편지'; },
-    list: S => [{ t: '잔치 음식 먹기', ok: ateW(S) }, { t: '함께 춤추기', ok: dancedW(S) }, { t: '잔치 알림과 초대 편지', ok: !!C4(S).told }],
-    target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
-    enter(S, G, re) { wedStart(S, G, re); },
-    check: S => ateW(S) && dancedW(S) && !!C4(S).told, done(S, G, next) { wedEnd(S, G, next); }, next: 'c5_patrol' }
+  c4_wedding: { ch: 5, obj: '아스낫과의 혼인', target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
+    enter(S, G) { wedStart(S, G); },
+    check: S => !!C4(S).wedIn, done(S, G, next) { wedEnd(S, G, next); }, next: 'c5_patrol' }
 };
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || S.step !== 'c4_robe') return null; const c = C4(S), r = ROBE4.find(q => !c[q[0]]); if (!r) return null;
   const [x, z] = SPOTS.court, d = Math.hypot(p.x - x, p.z - z); if (d > 4.5) return null; return [{ d: d - 0.8, x: p.x, z: p.z, y: 1.2, story: true, noMagnet: true, key: 'c4Robe', label: r[1], use: () => robe4(S, G, r[0]) }]; });
 function ch4Tick(dt, S) { if (!S || !/^c4_/.test(S.step || '')) return; try { const G = Gm(), c = C4(S);
     if (S.step === 'c4_go') escTick(dt);
     if ((S.step === 'c4_robe' && c.linen) || S.step === 'c4_wedding') { if (!GG.Cine.on && S.outfit !== 'josephVizier') G.setOutfit('josephVizier'); }
-    if (S.step === 'c4_wedding' && c.wedIn && !GG.UI.busy() && !GG.Cine.on) {
-      if (ateW(S) && !c.t2) { c.t2 = 1; GG.UI.quest(); narr([{ kick: '잔치 배우기 · 2', title: '함께 춤추기', t: '잔치 음식을 먹으면 체력 · 기력 · 정신력이 차고, 함께한 사람들과 조금씩 가까워져요(잔치마다 한 번). 이번엔 마당 가운데에서 「함께 춤추기」! 북소리에 맞춰 화면(또는 A)을 톡 눌러요.', ref: '' }]); }
-      if (!c.danced && GG.Feast && GG.Feast.lastDance === S.day) { c.danced = 1; GG.UI.quest(); }
-      if (c.danced && !c.told) { c.told = 1; narr([{ kick: '잔치 배우기 · 3', title: '잔치 알림과 초대 편지', t: '앞으로 애굽의 마을마다 잔치가 열려요(거둠 잔치 · 아기 이름 짓는 날 · 집들이 · 나일 강 새해 맞이 …). 그날 아침 「오늘 저녁 ○○ 마을에서 잔치!」 알림이 뜨고, 친한 사람은 전날 초대 편지를 보내요.', ref: '' }], () => { GG.UI.quest(); G.checkStep(); }); } } } catch (e) { console.error('ch4', e); } }
+  } catch (e) { console.error('ch4', e); } }
 /* put the new steps in order (c4_answer now ends in c4_robe; the old cinInvest is no longer used) */
 { const keys = Object.keys(steps), cut = keys.indexOf('c4_shave'), tail = keys.slice(cut + 1).map(k => [k, steps[k]]); for (const [k] of tail) delete steps[k];
   steps.c4_go = CH4.c4_go; for (const [k, v] of tail) { steps[k] = v; if (k === 'c4_answer') { steps.c4_robe = CH4.c4_robe; steps.c4_wedding = CH4.c4_wedding; } }

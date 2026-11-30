@@ -58,6 +58,71 @@ const SAVE = new Float32Array(LOWER.length * 3), SOFF = [0, 0, 0];
 const P = M.POSES = {};
 const pose = (name, up, fn) => { P[name] = fn; fn.up = !!up; };
 
+pose('swingStaffGuard', true, (rig, p) => {
+  const recoil = p;
+  rig.off[1] -= 0.045 + recoil * 0.025;
+  set(rig, B.pelvis, 0.08, -0.1, -0.07);
+  set(rig, B.chest, 0.13 + recoil * 0.14, -0.18, 0.06 + recoil * 0.08);
+  set(rig, B.head, -0.19, 0.14, -0.03);
+  set(rig, B.uArmR, -0.5 + recoil * 0.22, -0.2, -0.5);
+  set(rig, B.uArmL, -0.66 + recoil * 0.2, 0.16, 0.55);
+  set(rig, B.fArmR, -1.28 + recoil * 0.2, 0.22, -0.13);
+  set(rig, B.fArmL, -1.14 + recoil * 0.14, -0.27, 0.21);
+  add(rig, B.thighL, -0.28 - recoil * 0.13, -0.08, 0.15, 1);
+  add(rig, B.thighR, -0.17 - recoil * 0.08, 0.17, -0.13, 1);
+  add(rig, B.shinL, 0.49 + recoil * 0.25, 0, 0, 1);
+  add(rig, B.shinR, 0.33 + recoil * 0.16, 0, 0, 1);
+});
+
+// Diagonal forehand and a low reverse sweep. The hips turn before the shoulders,
+// and the free arm counterbalances the weight shift across the planted feet.
+for (const [name, side] of [['swingStaff', 1], ['swingStaff2', -1]]) {
+  pose(name, false, (rig, p) => {
+    const reverse = side < 0, wind = ph01(p, 0, 0.19);
+    const hips = ph01(p, 0.17, 0.47), follow = ph01(p, 0.22, 0.56), rest = 1 - ph01(p, 0.66, 1);
+    const weight = wind * rest, twist = side * lerp(0.58, -0.6, hips) * weight;
+    const lead = reverse ? B.thighR : B.thighL, leadShin = reverse ? B.shinR : B.shinL;
+    const rear = reverse ? B.thighL : B.thighR, rearShin = reverse ? B.shinL : B.shinR;
+    add(rig, B.pelvis, 0.1 * follow, twist, -side * 0.09 * hips, weight);
+    add(rig, B.chest, (reverse ? 0.31 : 0.17) * follow, side * lerp(0.6, -0.78, follow), side * lerp(0.13, -0.22, follow), weight);
+    add(rig, B.head, -0.14 * follow, -side * lerp(0.58, -0.68, follow), side * 0.12 * follow, weight);
+    add(rig, B.uArmR, lerp(reverse ? -0.22 : -1.2, -0.66, follow), side * lerp(0.71, -0.77, follow), lerp(0.77, -0.46, follow) * side, weight);
+    add(rig, B.fArmR, lerp(-0.44, 0.88, follow), -twist * 0.36, 0, weight);
+    add(rig, B.handR, 0.36 * follow, 0, -side * 0.36 * follow, weight);
+    add(rig, B.uArmL, lerp(-0.67, 0.26, follow), -twist * 0.6, lerp(-0.21, -1.22, follow), weight);
+    add(rig, B.fArmL, lerp(-0.75, -0.12, follow), 0, 0, weight);
+    add(rig, lead, lerp(-0.12, reverse ? -0.82 : -0.65, hips), side * 0.17, side * 0.19, weight);
+    add(rig, leadShin, lerp(0.26, reverse ? 1.23 : 0.96, hips), 0, 0, weight);
+    add(rig, rear, lerp(-0.51, 0.22, hips), -side * 0.24, -side * 0.17, weight);
+    add(rig, rearShin, lerp(0.83, 0.18, hips), 0, 0, weight);
+    rig.off[0] += side * lerp(-0.075, 0.11, hips) * weight;
+    rig.off[1] -= lerp(0.07, reverse ? 0.16 : 0.105, hips) * weight;
+    rig.off[2] += 0.075 * hips * weight;
+  });
+}
+
+// The overhead guard is a stable hold. On release the hips unwind, then the
+// raised staff comes down as the knees take the weight of the strike.
+pose('swingStaff3', false, (rig, p) => {
+  const wind = ph01(p, 0, 0.29), pivot = ph01(p, 0.29, 0.46), drop = ph01(p, 0.37, 0.56);
+  const weight = wind * (1 - ph01(p, 0.7, 1)), rise = bell((p - 0.29) / 0.26);
+  add(rig, B.pelvis, 0.13 * drop, lerp(0.59, -0.38, pivot), -0.08 * drop, weight);
+  add(rig, B.chest, lerp(-0.19, 0.53, drop), lerp(0.72, -0.26, pivot), lerp(0.12, -0.22, drop), weight);
+  add(rig, B.head, -0.27 * drop, lerp(-0.73, 0.27, pivot), 0, weight);
+  add(rig, B.uArmR, lerp(-1.91, -0.55, drop) - rise * 0.26, lerp(0.51, -0.19, pivot), lerp(0.42, -0.2, drop), weight);
+  add(rig, B.fArmR, lerp(-0.57, 0.86, drop), lerp(0.2, -0.13, drop), 0, weight);
+  add(rig, B.handR, lerp(-0.43, 0.53, drop), 0, 0, weight);
+  add(rig, B.uArmL, lerp(-1.43, 0.29, drop), 0.18, lerp(-0.31, -0.95, drop), weight);
+  add(rig, B.fArmL, lerp(-1.1, -0.25, drop), 0, 0, weight);
+  add(rig, B.thighL, lerp(-0.31, -0.91, drop), 0.16 * pivot, 0.18, weight);
+  add(rig, B.shinL, lerp(0.57, 1.22, drop), 0, 0, weight);
+  add(rig, B.thighR, lerp(-0.35, 0.14, drop), -0.25 * pivot, -0.18, weight);
+  add(rig, B.shinR, lerp(0.66, 0.31, drop), 0, 0, weight);
+  rig.off[0] += lerp(-0.055, 0.07, pivot) * weight;
+  rig.off[1] += (-lerp(0.084, 0.185, drop) + 0.09 * rise) * weight;
+  rig.off[2] += lerp(-0.04, 0.17, drop) * weight;
+});
+
 // ---- melee: three-hit combos. Anticipation → fast strike (contact ≈ 0.42) → follow-through → recover
 pose('swing', true, (rig, p) => { // forehand diagonal cut, hips lead the shoulders
   const w = ph01(p, 0, 0.3), h = ph01(p, 0.3, 0.44), k = 1 - ph01(p, 0.7, 1);

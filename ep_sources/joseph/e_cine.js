@@ -138,11 +138,11 @@ function cinPlot(S, G, next) {
   const P = G.P, px = P.x, pz = P.z, ph = hAt(px, pz), fx = DOTHAN.x, fz = DOTHAN.z, fh = hAt(fx, fz);
   stage(S, G); GG.UI.hint(null);
   cine([
-    { cam: [fx - 1.2, fh + 1.9, fz - 6.4], cam2: [fx - 0.8, fh + 1.8, fz - 5.8], look: [px, ph + 1.2, pz], dur: 5, fov: 0.55, t: '도단 들판. 형들이 저 멀리 언덕길을 내려오는 한 사람을 보았습니다. 햇빛에 무지갯빛 옷자락이 반짝였습니다.', music: 'j_dread' },
-    { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 5, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
-    { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 7, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
-    { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 6, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
-    { cam: [PIT.x + 6, PIT.rim + 2.4, PIT.z + 6], cam2: [PIT.x + 4, PIT.rim + 3, PIT.z + 4], look: [PIT.x, PIT.floor + 1, PIT.z], dur: 6, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
+    { cam: [px + 2.6, ph + 2.35, pz + 4.3], cam2: [px + 1.65, ph + 2.6, pz + 3.6], look: [fx, fh + 1.1, fz], dur: 3.2, fov: 0.76, t: '도단 들판. 형들은 요셉을 먼저 보았습니다.', music: 'j_dread' },
+    { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 2.8, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
+    { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
+    { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 5.5, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
+    { cam: [PIT.x + 6, PIT.rim + 2.4, PIT.z + 6], cam2: [PIT.x + 4, PIT.rim + 3, PIT.z + 4], look: [PIT.x, PIT.floor + 1, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
   ], next);
 }
 /* v18.13 the garment motif: three clothes carry the story — the coat torn off (37:23), the cloak left behind (39:12), the linen
@@ -293,45 +293,17 @@ function stageCar(x, z, a, bound) { CAR_IDS.forEach(id => { const g = CAR_GAP[id
   const g = CAR_ME * 0.6; Gm().teleport(x - Math.sin(a) * g, z - Math.cos(a) * g, a); if (bound) cpose('bound', 0, true); }
 function cinJourney(S, G) {
   if (GG.Cine.on) return; if (S.q.reveal) { if (S.step === 'c1_caravan') Gm().go('c1_market'); return; } /* v18.24 (a save from after the border goes on to the market) */ RT.car = null; S.q.caravanOn = 1; S.q.bound = 1; GG.UI.hint(null); GG.Cine.hold = true; // one long cutscene to the market
-  const a1 = Math.atan2(LEG1[1][0] - LEG1[0][0], LEG1[1][1] - LEG1[0][1]), m = LEG1[3], a2 = Math.atan2(LEG1[4][0] - m[0], LEG1[4][1] - m[1]);
-  const p0 = LEG1[0], h0 = hAt(p0[0], p0[1]), hm = hAt(m[0], m[1]);
-  const jx = () => Gm().P.x, jz = () => Gm().P.z;
   if (S.q.night) { afterNight(S, G); return; }
-  cine([
-    { fn: () => stageCar(p0[0], p0[1], a1, true), cam: [p0[0] + 9, h0 + 5, p0[1] - 8], cam2: [p0[0] + 6, h0 + 3.6, p0[1] - 5], look: [p0[0] - 4, h0 + 1, p0[1] + 4], dur: 6, music: 'j_caravan',
-      t: '요셉은 줄에 묶인 채, 이스마엘 대상을 따라 남쪽으로 끌려갔습니다.', ref: '창세기 37:28' },
-    { cam: () => [jx() + 1.8, hAt(jx(), jz()) + 1.4, jz() + 2.2], look: () => [jx(), hAt(jx(), jz()) + 1.3, jz()], dur: 4.5, fov: 0.62 }, /* v18.76 (the trader's made-up words are gone: the walk on the rope, silent) */
-    { fn: () => { stageCar(m[0], m[1], a2, true); GG.Cine.hold = false; }, cam: [m[0] - 30, hm + 14, m[1] - 10], cam2: [m[0] - 22, hm + 10, m[1] - 4], look: [m[0], hm + 1, m[1]], dur: 6, t: '고향 가나안의 언덕은 멀어지고, 끝없는 광야가 펼쳐졌습니다.' },
-  ], () => { /* v18.38 this stretch is yours to walk */ RT.legOver = [LEG1[3], LEG1[4], LEG1[5]]; RT.lookBack = 1; RT.ropeT = 0; caravanStart(S, G, false); RT.ropeDone = () => cine([
-    { fn: () => { GG.Cine.hold = true; const P = Gm().P; P.face = a2 + Math.PI * 0.85; }, cam: () => [jx() - Math.sin(a2) * 2.2 + 0.6, hAt(jx(), jz()) + 1.5, jz() - Math.cos(a2) * 2.2], look: () => [jx(), hAt(jx(), jz()) + 1.45, jz()], dur: 5.5, fov: 0.6,
-      n: '요셉', t: '(뒤를 돌아본다) …저 산 너머가 헤브론인데. 아버지…', e: 'sad' },
-  ], () => cinCaravanNight(S, G, () => afterNight(S, G)), { noSkip: false }); setTimeout(() => GG.UI.hint('줄이 당겨요 · 스틱으로 낙타를 따라 걸어요', 'rope', 'tap'), 300); }, { noSkip: false });
+  const [x, z] = LEG1[0], h = hAt(x, z);
+  const angle = Math.atan2(LEG1[1][0] - x, LEG1[1][1] - z);
+  cine([{ fn: () => stageCar(x, z, angle, true), cam: [x + 9, h + 5, z - 8], look: [x - 4, h + 1, z + 4],
+    dur: 6, music: 'j_caravan', t: '요셉은 줄에 묶인 채 이스마엘 대상을 따라 광야를 건넜습니다.', ref: '창세기 37:28' }],
+  () => cinCaravanNight(S, G, () => afterNight(S, G)));
 }
 function afterNight(S, G) {
   const a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]), h = hAt(a[0], a[1]);
   cine([{ fn: () => stageCar(a[0], a[1], ang, true), cam: [a[0] + 14, h + 6, a[1] - 6], cam2: [a[0] + 8, h + 4, a[1] - 2], look: [a[0] - 2, h + 1, a[1] + 3], dur: 5.5, music: 'j_caravan', t: '여러 날을 걸어 광야를 건넜습니다. 모래 너머로 초록빛이 비치기 시작했습니다.' }],
     () => { const g = SPOTS.egyptGate; stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
-}
-function cinCaravanNight(S, G, then) {
-  const [cx, cz] = SPOTS.caravanNight, h = hAt(cx, cz);
-  RT.car = null; const fd = (a, b) => { if (GG.Cine.hold) { a(); b(); } else fade(a, b); }; fd(() => { S.time = GG.Game.clockTo(S, 20.6, 0); place('ishmael', cx + 2, cz + 1.4, -2.2, { sit: true }); place('midian', cx - 1.8, cz + 1.8, 2.4, { sit: true }); place('ishBoy', cx + 1.6, cz - 2.2, -0.6);
-    ['camel1', 'camel2', 'camel3'].forEach((id, i) => place(id, cx + 6 + i * 2.6, cz - 3 + i, -1.2)); G.teleport(cx - 0.4, cz - 2.6, 0.2); cpose('sitg', 0, true); /* v18.38 on the ground, not on an invisible chair */ },
-  () => cine([
-    { cam: [cx - 9, h + 3.6, cz - 7], cam2: [cx - 6, h + 2.4, cz - 4.6], look: [cx, h + 0.8, cz], dur: 6, t: '광야의 밤. 대상은 길가에 불을 피우고 쉬었습니다.', music: 'j_night' },
-    { fn: () => walkTo('ishBoy', cx + 0.6, cz - 2.8, 1.2, n => { face('ishBoy', G.P.x, G.P.z); n.act = 'present'; }), cam: [cx + 2.4, h + 1.1, cz - 4.4], look: [cx - 0.2, h + 0.8, cz - 2.4], dur: 5, n: '대상의 아이', t: '…물. 마셔.', e: 'tender', ask: [{ t: '두 손으로 받아 마신다', fn: s => { s.q.tookWater = 1; G.sfx('pour'); } }, { t: '고개를 돌린다', fn: s => { s.q.tookWater = 0; } }] },
-    { at: s => s.q.tookWater ? { n: '요셉', t: '…고마워.' } : { n: '', t: '요셉은 고개를 돌렸습니다. 아이는 말없이 물을 곁에 두었고, 한참 뒤 요셉은 그 물을 집어 들었습니다.' }, cam: [cx - 2.6, h + 1.0, cz - 3.4], look: [cx + 0.2, h + 0.9, cz - 2.6], dur: 4.5, e: 'weary' },
-    { fn: () => { const n = G.npc('ishBoy'); if (n) { n.act = null; n.sit = true; } }, cam: [cx + 1.8, h + 1.0, cz - 1.0], look: [cx - 0.2, h + 0.7, cz - 2.6], dur: 5, n: '대상의 아이', t: '너 어디서 왔어?' },
-    { cam: [cx - 1.6, h + 0.9, cz - 4.0], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 6, n: '요셉', t: '헤브론. 저 산 너머에… 아버지가 계셔. 동생도.', e: 'sad' },
-    { cam: [cx + 2.0, h + 0.9, cz - 3.6], look: [cx + 0.6, h + 0.7, cz - 2.8], dur: 7, n: '대상의 아이', t: '애굽에 가면 팔린대. 아빠가 그러는데, 너는 은 스물 줬으니까 애굽에서는 더 받을 거래.' },
-    { cam: [cx - 0.8, h + 0.6, cz - 3.6], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 4.5, t: '요셉은 대답하지 못했습니다.', ask: [{ t: '별을 올려다보며 기도하기' }] },
-    { cam: [cx - 0.2, h + 0.5, cz - 3.2], look: [cx - 6, h + 30, cz + 14], dur: 8, n: '요셉', t: '하나님… 아버지가 들려주셨던 벧엘 이야기를 기억해요. 형을 피해 도망치던 밤, 돌을 베고 누운 아버지에게 하나님이 말씀하셨다고.', e: 'pray' },
-    { cam: [cx + 0.6, h + 0.7, cz - 4.2], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 8, n: '요셉', t: '「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…」', ref: '창세기 28:15', e: 'pray' },
-    { cam: [cx - 1.2, h + 0.8, cz - 3.4], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 6, fov: 0.6, n: '요셉', t: '저도… 지켜 주실 거죠? 이렇게 멀리 가도요.', e: 'cry' },
-    { cam: [cx - 0.6, h + 0.55, cz - 3.0], look: [cx - 0.4, h + 0.75, cz - 2.6], dur: 6, fov: 0.55, t: '요셉은 품 안의 매끈한 돌멩이를 꼭 쥐었습니다. 「형, 약속!」 베냐민의 목소리가 들리는 것 같았습니다.' }, /* v18.56 */
-    { cam: [cx, h + 2, cz], cam2: [cx, h + 3, cz], look: [cx + 10, h + 40, cz - 30], look2: [cx - 10, h + 44, cz - 30], dur: 8, t: '그날 밤 광야의 하늘에도, 헤브론에서 보던 그 별들이 떠 있었습니다.', fadeOut: 2 },
-    { black: true, title: '여러 날 후', sub: '광야를 건너 애굽으로', cam: [cx, h + 2, cz], look: [cx, h, cz - 3], dur: 3.6,
-      fn: () => { cpose(null); S.q.night = 1; S.day += 4; S.time = GG.Game.clockTo(S, 8.4, 1); if (!then) caravanStart(S, G, false); } },
-  ], () => { GG.Game.musicOverride = null; G.UI.quest(); if (then) then(); }));
 }
 function cinReveal(S, G, then) {
   S.q.reveal = 1; const P = G.P, h = P.y;
@@ -382,9 +354,6 @@ function cinPotiphar(S, G, next) {
   fade(() => { S.time = GG.Game.clockTo(S, 17.6, 0); place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); }, () => cine([
     { cam: [hx + 4, hh + 2, hz + 6], cam2: [hx + 2.6, hh + 1.6, hz + 4.4], look: [hx, hh + 1.1, hz - 1], dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
     { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통하게 하심을 보았더라.', ref: '창세기 39:3' },
-    { cam: [hx + 1.6, hh + 1.3, hz - 0.4], look: [-28, hh + 1.3, 43.4], dur: 6, n: '요셉', t: '나리, 제가 한 것이 아닙니다. 제 하나님 여호와께서 함께 하셔서 그렇습니다.', e: 'calm', fn: () => cpose('bow', 1.6) },
-    { cam: [hx - 1.4, hh + 1.1, hz + 1.8], look: [hx, hh + 1.0, hz - 2.2], dur: 7, t: '주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
-    { cam: [hx + 2, hh + 1.4, hz + 2.8], look: [hx, hh + 1.1, hz - 1.6], dur: 7, n: '보디발', t: '이레 뒤에 바로의 궁에서 손님들이 온다. 잔치 시중은 네가 들어라. 애굽 말로 주문을 받아야 할 게다.' },
   ], next));
 }
 const WANT = { guest1: { eg: '이르프!', ko: '포도주!', item: '포도주 항아리', prop: 'jar', arms: true }, guest2: { eg: '무… 무 네페르.', ko: '물… 좋은 물.', item: '물동이', prop: 'jarHead' },

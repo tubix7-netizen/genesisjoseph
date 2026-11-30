@@ -79,7 +79,13 @@ if (hot && hot.snapshot) hot.snapshot(() => { if (playing) Game.save(true); retu
 /* v18.12: building the world takes seconds and blocks the page, so the title card is painted first (buttons wait, with a note), then the world is built. */
 const tn = $('tNote'), tnText = tn ? tn.textContent : '';
 $('eps').classList.add('wait'); if (tn) tn.textContent = '불러오는 중…';
-const go = d => { try { if (!playing) boot(d); } finally { $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; } };
+const go = async d => {
+  try {
+    const models = G.Folk?.load();
+    if (!playing) boot(d);
+    await models;
+  } finally { $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
+};
 const later = f => requestAnimationFrame(() => setTimeout(f, 30));
 if (hot && hot.ready) hot.ready(d => later(() => go(d))); else later(() => go((hot && hot.data) || {}));
 addEventListener('pagehide', () => { if (playing) Game.save(true); });

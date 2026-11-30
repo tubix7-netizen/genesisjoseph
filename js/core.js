@@ -293,6 +293,29 @@ layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
 #ifdef SKIN
 uniform mat4 uBones[20];
+uniform vec4 uFaceContour,uFaceFeatures,uFaceEyes;
+// Deform the bind pose so the UVs, animation, outlines and shadows follow the same face.
+void sculptFace(inout vec3 p,inout vec3 n){
+  float x=abs(p.x),y=p.y,z=p.z,s=sign(p.x);
+  float head=smoothstep(1.462,1.55,y)*(1.0-smoothstep(0.13,0.22,x));
+  float jaw=1.0-smoothstep(1.545,1.632,y);
+  float width=mix(uFaceContour.x,uFaceContour.y,jaw);
+  float crown=smoothstep(1.671,1.795,y);
+  p.x*=1.0+head*(width+uFaceEyes.z*crown*0.75);
+  p.x+=uFaceEyes.z*crown*smoothstep(-0.075,0.08,z)*0.08;
+  p.y+=(y-1.642)*head*(uFaceContour.z+uFaceEyes.z*crown);
+  n.x/=1.0+head*width;
+  n.y/=1.0+head*uFaceContour.z;
+  float front=smoothstep(0.019,0.067,z),eyeX=x-0.047,eyeY=y-1.634;
+  float eye=(1.0-smoothstep(0.32,1.0,length(vec2(eyeX/0.048,eyeY/0.043))))*front;
+  p.x+=s*(eyeX*uFaceFeatures.z+uFaceFeatures.w)*eye;
+  p.y+=(eyeY*uFaceEyes.x + clamp(eyeX/0.024,-1.1,1.1)*uFaceEyes.y)*eye;
+  float nose=(1.0-smoothstep(0.18,1.0,length(vec2(x/0.032,(y-1.607)/0.037))))*front;
+  p.z+=nose*uFaceFeatures.x;
+  p.x+=s*x*nose*uFaceFeatures.y;
+  float mouth=(1.0-smoothstep(0.28,1.0,length(vec2(x/0.055,(y-1.566)/0.030))))*front;
+  p.x+=s*x*mouth*uFaceContour.w;
+}
 #endif
 #ifdef TEX
 layout(location=6) in vec2 aUV;out vec2 vUV;out vec3 vBP; // v19 GLB 캐릭터: 텍스처 좌표 (assets/heroes, js/heroasset.js) · v24 vBP: the bind-pose position (the face is drawn on in these metres)
@@ -307,6 +330,7 @@ void main(){
   vUV=aUV;vBP=aPos;
 #endif
 #ifdef SKIN
+  if(uFaceEyes.w>0.5 && p.y>1.462)sculptFace(p.xyz,n);
   int bi=int(aBone+0.5);int b0=bi&31;int b1=(bi>>5)&31;float bw=float(bi>>10)/255.0;
   mat4 B=uBones[b0]*(1.0-bw)+uBones[b1]*bw;p=B*p;n=mat3(B)*n;
 #endif
@@ -387,11 +411,13 @@ out vec4 o;
 ` + NOISE + FS_COMMON + `
 void main(){
   vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
-  vec3 col=vC;
+  vec3 col=vC;float faceAge=0.0;
 #ifdef TEX
   col=texture(uTex,vUV).rgb; // v19: the painted texture replaces the vertex colour (same cel shading below)
+  vec3 painted=col;
   vec3 mask0=vec3(0.0);
   if(uRe>0.5){
+    faceAge=uRcK.w;
     mask0=texture(uMask,vec3(vUV,0.0)).rgb;
     vec3 t=col;float L=dot(t,vec3(0.3,0.59,0.11));
     vec3 ma=mask0,mb=texture(uMask,vec3(vUV,1.0)).rgb,mf=texture(uMask,vec3(vUV,2.0)).rgb;
@@ -400,9 +426,26 @@ void main(){
     float sel=smoothstep(-0.07,0.07,t.b+t.g*0.35-t.r*0.92); // blue and green bands take the second colour, red, orange and yellow the first
     col=mix(col,mix(uRcCoatA,uRcCoatB,sel)*mix(1.0,clamp(L/uRefL.y,0.5,1.6),uRcK.x),ma.b);
     col=mix(col,uRcCloth*clamp(mix(1.0,L/uRefL.z,0.85),0.55,1.2),mb.r);
-    col=mix(col,uRcLeath*clamp(L/uRefL.w,0.45,1.7),mb.g*uRcK.w);
+    col=mix(col,uRcLeath*clamp(L/uRefL.w,0.45,1.7),mb.g);
     col=mix(col,mix(col,uRcHair,0.6),mb.b*uRcK.y); // stubble / the edge of a beard
     col=mix(col,col*uRcRosy,mf.r*uRcK.z); // lips and cheeks
+    // Repaint just the facial skin with low-contrast painted light. Keep the source eyes and lips.
+    vec2 f=vec2(abs(vBP.x),vBP.y);
+    float front=smoothstep(0.016,0.059,vBP.z)*(1.0-smoothstep(0.088,0.124,f.x));
+    float face=front*smoothstep(1.469,1.511,f.y)*(1.0-smoothstep(1.689,1.741,f.y));
+    float neck=faceAge*front*smoothstep(1.393,1.442,f.y)*(1.0-smoothstep(1.493,1.52,f.y))*(1.0-smoothstep(0.053,0.084,f.x));
+    if(max(face,neck)>0.01){
+      vec2 eye=(f-vec2(0.047,1.633))/vec2(0.025,0.0142);
+      vec2 mouth=(f-vec2(0.0,1.566))/vec2(0.028,0.0078);
+      float skinHue=smoothstep(0.13,0.22,t.r-t.b)*smoothstep(0.065,0.12,t.r-t.g)*smoothstep(0.38,0.63,L);
+      float art=max(1.0-smoothstep(0.82,1.2,length(eye)),1.0-smoothstep(0.55,1.05,length(mouth)));
+      float hair=1.0-smoothstep(0.21,0.75,ma.g);
+      float coverage=max(neck*ma.r,face*(1.0-art*(1.0-max(skinHue,ma.r*0.72))))*hair;
+      float refL=dot(uRefS,vec3(0.3,0.59,0.11));
+      float detail=mix(0.60,0.19,faceAge)*(1.0-0.55*art);
+      float softTone=1.0+detail*(clamp(L/refL,0.72,1.13)-1.0);
+      col=mix(col,uRcSkin*softTone,coverage);
+    }
   }
   if(uFx>0.5&&vBP.z>0.03&&vBP.y>1.535&&vBP.y<1.7&&abs(vBP.x)<0.1){
     vec2 f=vec2(abs(vBP.x),vBP.y);float px=max(fwidth(f.y),0.00025);
@@ -412,16 +455,16 @@ void main(){
     float u=(f.x-0.011)/0.068,yc=1.6635+uFx0.x+uFx0.w*0.026*u*(1.0-u)+uFx0.z*(0.5-u)*0.013,th=uFx0.y*(1.0-0.5*u)*smoothstep(-0.03,0.07,u);
     float bw=(1.0-smoothstep(th*0.5-px,th*0.5+px,abs(f.y-yc)))*step(0.0,u)*(1.0-smoothstep(0.88,1.02,u))*max(mm.r,eb);
     col=mix(col,uBrowC,bw*0.95);
-    float Lt=dot(col,vec3(0.3,0.59,0.11)),ir=length(vec2((f.x-0.0472)/0.0125,(f.y-1.6325)/0.0135));
-    col=mix(col,uEyeC*clamp(Lt/0.36,0.4,1.5),(1.0-smoothstep(0.8,1.0,ir))*smoothstep(0.07,0.15,Lt)*(1.0-smoothstep(0.48,0.6,Lt))*0.85*step(0.001,uEyeC.r+uEyeC.g+uEyeC.b)); // iris colour (pupil and highlights stay)
+    float Lt=dot(painted,vec3(0.3,0.59,0.11)),ir=length(vec2((f.x-0.0472)/0.0125,(f.y-1.6325)/0.0135));
+    col=mix(col,uEyeC*clamp(Lt/0.36,0.4,1.5),(1.0-smoothstep(0.8,1.0,ir))*smoothstep(0.07,0.15,Lt)*(1.0-smoothstep(0.48,0.6,Lt))*(1.0-mm.r)*0.85*step(0.001,uEyeC.r+uEyeC.g+uEyeC.b));
     vec3 dk=col*0.45;float sm=uFx1.x,ag=uFx1.y,la=uFx1.z;
     if(la>0.0){float eyeX=(f.x-0.047)/0.0245;float lid=1.6325+0.0148*sqrt(max(0.0,1.0-eyeX*eyeX));
       float w=(1.0-smoothstep(0.0018*la-px,0.0018*la+px,f.y-lid))*step(lid-0.0005,f.y)*step(0.024,f.x)*step(f.x,0.072)+line(f,vec2(0.066,1.6435),vec2(0.0765,1.6505),0.0017,px)+line(f,vec2(0.069,1.6395),vec2(0.079,1.6435),0.0014,px);
       col=mix(col,vec3(0.08,0.05,0.05),clamp(w,0.0,1.0)*la*mm.r);}
-    if(ag>0.0){float w=line(f,vec2(0.075,1.6375),vec2(0.085,1.6415),0.0011,px)+line(f,vec2(0.075,1.6325),vec2(0.084,1.6295),0.0011,px)
-        +line(f,vec2(0.031,1.6175),vec2(0.047,1.6145),0.001,px)+line(f,vec2(0.047,1.6145),vec2(0.063,1.618),0.001,px)
-        +line(f,vec2(0.0205,1.5965),vec2(0.032,1.584),0.0013,px)+line(f,vec2(0.032,1.584),vec2(0.0375,1.5665),0.0013,px);
-      col=mix(col,col*0.62,clamp(w,0.0,1.0)*ag*mm.r);}
+    if(ag>0.0){float w=line(f,vec2(0.073,1.638),vec2(0.084,1.641),0.0012,px)+line(f,vec2(0.073,1.631),vec2(0.082,1.628),0.0011,px)
+        +line(f,vec2(0.033,1.6165),vec2(0.047,1.614),0.0011,px)+line(f,vec2(0.047,1.614),vec2(0.061,1.617),0.0011,px)
+        +line(f,vec2(0.006,1.690),vec2(0.034,1.687),0.0011,px);
+      col=mix(col,col*0.76,clamp(w,0.0,1.0)*ag*mm.r);}
     if(abs(sm)>0.05){
       float u=clamp((f.x-0.025)/0.011,0.0,1.0);
       float lipY=1.567+0.006*sm*u*u;
@@ -456,7 +499,7 @@ void main(){
   // instead of grey, lit areas are flat and bright, and a soft rim outlines the silhouette.
   float faceK=smoothstep(0.6,1.0,vSoft);
   float bodyLit=(0.19+0.51*smoothstep(-0.23,0.17,ndl)+0.30*smoothstep(0.18,0.86,ndl))*mix(sh,1.0,0.12); // v16.6: a smoother body terminator (still two-tone, no hard facets)
-  float faceLit=mix(0.66,1.0,smoothstep(-0.34,0.28,ndl))*mix(sh,1.0,0.3); // v17.0 얼굴 그늘: one clean, softly edged cel shade on the far side (the smoothed face normals keep it from blotching) // v16.6: faces darken in shade with the body (no floating bright face) // faces: a wide, soft gradient (no hard edge, no facets) and no cast-shadow blotches
+  float faceLit=mix(mix(0.66,0.77,faceAge),1.0,smoothstep(-0.34,0.28,ndl))*mix(sh,1.0,mix(0.30,0.52,faceAge));
   float lit=mix(bodyLit,faceLit,faceK);
   vec3 tintS=mix(vec3(0.78,0.74,0.84),vec3(0.94,0.77,0.73),faceK);
   vec3 cS=col*tintS*(amb*0.95+0.12);
@@ -848,8 +891,8 @@ R.texArray = function (img, layers) {
 };
 R.dummyArr = function () { if (R._da) return R._da; const t = R._da = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
   gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return t; };
-R.texture = function (img) { // an sRGB-ish colour texture with mipmaps (glTF uv: no y flip)
-  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+R.texture = function (img, reuse) { // an sRGB-ish colour texture with mipmaps (glTF uv: no y flip)
+  const t = reuse || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -1003,8 +1046,18 @@ R.dummyShadow = function () {
    so with ~16 m the tallest caster that matters, D ≤ ext·1.42 + 16/tan(sun) (cells wholly beyond that are skipped; R.noShadowFar = true draws them all, for comparing) */
 function shFarOf(sd, ext) { const sunH = Math.hypot(sd[0], sd[2]); return R.noShadowFar ? 0 : Math.min(150, ext * 1.42 + 16 * sunH / Math.max(sd[1], 0.08)); }
 function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
+const NO_FACE_WARP = [0, 0, 0, 0];
+function skinBones(P, k) {
+  gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
+  const warp = k.faceWarp;
+  if (P.faceWarp === warp) return;
+  gl.uniform4fv(P.U.uFaceContour, warp ? warp.head : NO_FACE_WARP);
+  gl.uniform4fv(P.U.uFaceFeatures, warp ? warp.features : NO_FACE_WARP);
+  gl.uniform4fv(P.U.uFaceEyes, warp ? warp.eyes : NO_FACE_WARP);
+  P.faceWarp = warp;
+}
 function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setCommonDepth(P, SV);
-  for (const k of S.skinned) { if (k.shadow === false || (k.bs && !visible(k.bs))) continue; const mm = k.meshS || k.mesh; gl.uniformMatrix4fv(P.U.uBones, false, k.bones); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
+  for (const k of S.skinned) { if (k.shadow === false || (k.bs && !visible(k.bs))) continue; const mm = k.meshS || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
 /* scene: {cam:[x,y,z], target:[x,y,z], fov, near, far, env:{...}, time, focus:[x,y,z], shadowOn,
    terrain:[mesh], statics:[mesh], insts:[inst], dyn:[{mesh, m, tint, emis, outline}], skinned:[{mesh, bones, outline, tint}],
    grass:{on, center, player, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
@@ -1094,7 +1147,7 @@ R.render = function (S, W, H) {
   for (const k of S.skinned) { k.cull = !!(k.bs && !visible(k.bs)); }
   let nTex = 0;
   for (const k of S.skinned) {
-    if (k.cull) continue; if (k.tex) { nTex++; continue; } gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
+    if (k.cull) continue; if (k.tex) { nTex++; continue; } skinBones(P, k);
     if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
     gl.bindVertexArray(k.mesh.vao); R.draw(k.mesh);
     if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
@@ -1105,7 +1158,7 @@ R.render = function (S, W, H) {
     if (R.folkRef) { gl.uniform3fv(P.U.uRefS, R.folkRef.s); gl.uniform4fv(P.U.uRefL, R.folkRef.l); } let re = -1;
     gl.activeTexture(gl.TEXTURE3);
     for (const k of S.skinned) {
-      if (k.cull || !k.tex) continue; gl.uniformMatrix4fv(P.U.uBones, false, k.bones); gl.bindTexture(gl.TEXTURE_2D, k.tex);
+      if (k.cull || !k.tex) continue; skinBones(P, k); gl.bindTexture(gl.TEXTURE_2D, k.tex);
       const rc = k.rc && R.folkMask ? k.rc : null; if (rc || re !== 0) { gl.uniform1f(P.U.uRe, rc ? 1 : 0); re = rc ? 1 : 0; }
       const fx = k.fx && R.folkMask ? k.fx : null; gl.uniform1f(P.U.uFx, fx ? 1 : 0);
       if (fx) { gl.uniform4fv(P.U.uFx0, fx.f0); gl.uniform4fv(P.U.uFx1, fx.f1); gl.uniform3fv(P.U.uBrowC, fx.brow); gl.uniform3fv(P.U.uEyeC, fx.eye); }
@@ -1120,7 +1173,7 @@ R.render = function (S, W, H) {
   // outlines (back faces)
   gl.cullFace(gl.FRONT);
   P = R.P.outSkin; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.0058); gl.uniform3fv(P.U.uLineCol, [0.27, 0.18, 0.15]); // v16.7 야숨: a finer, warmer line round the characters
-  for (const k of S.skinned) { if (!k.outline || k.cull) continue; const mo = k.meshO || k.mesh; /* v24 a lighter body is enough for the ink line beyond a few metres */ gl.uniformMatrix4fv(P.U.uBones, false, k.bones); gl.bindVertexArray(mo.vao); R.draw(mo); }
+  for (const k of S.skinned) { if (!k.outline || k.cull) continue; const mo = k.meshO || k.mesh; /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
   P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
   for (const d of S.dyn) { if (!d.outline || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
   for (const m of S.statics) { if (!m.outline || !visible(m.bs)) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
@@ -1169,7 +1222,17 @@ R.render = function (S, W, H) {
   if (S.flats && S.flats.length) {
     P = R.P.flat; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
-    for (const f of S.flats) { gl.uniformMatrix4fv(P.U.uModel, false, f.m); gl.uniform4fv(P.U.uColor, f.color); gl.bindVertexArray(f.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, f.mesh.count); }
+    let alpha = false;
+    for (const f of S.flats) {
+      if (!!f.alpha !== alpha) {
+        alpha = !!f.alpha;
+        gl.blendFunc(gl.SRC_ALPHA, alpha ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+      }
+      gl.uniformMatrix4fv(P.U.uModel, false, f.m);
+      gl.uniform4fv(P.U.uColor, f.color);
+      gl.bindVertexArray(f.mesh.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, f.mesh.count);
+    }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
   // v18.35 fire

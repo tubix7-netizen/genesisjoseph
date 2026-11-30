@@ -126,17 +126,22 @@ function humanoid(o, lod) {
   const bustF = (a, y) => BUST ? 1 + 0.27 * BUST * G2(y - 1.258, 0.044) * (G2(a - 1.1, 0.34) + G2(a - 2.04, 0.34)) * (Math.sin(a) > 0 ? 1 : 0)
     : MUS ? 1 + 0.045 * MUS * G2(y - 1.315, 0.05) * (G2(a - 1.2, 0.45) + G2(a - 1.94, 0.45)) * (Math.sin(a) > 0 ? 1 : 0) + 0.03 * MUS * G2(y - 1.25, 0.08) * G2(Math.abs(Math.cos(a)) - 0.85, 0.2) : 1; // pecs + lats
   const strong = o.jaw === undefined ? 0.3 * MUS : o.jaw; // -1 delicate … +1 heavy jaw
-  const ST = o.realFace ? 1 : old ? 0.9 : 0.74; // v12 stylisation (BotW-like): a smaller nose, softer brow and jaw, no hollow cheeks in the young
-  const F = { nose: (kid ? 0.0092 : fem ? 0.0142 : 0.0205 + (old ? 0.0018 : 0)) * ST, noseW: (kid ? 0.6 : fem ? 0.72 : 1) * (0.5 + 0.5 * ST), brow: (fem || kid ? 0.45 : 1 + 0.3 * strong) * ST,
-    chin: (kid ? 0.45 : fem ? 0.6 : 1 + 0.25 * strong) * (0.4 + 0.6 * ST), cheek: kid ? 0.5 : fem ? 0.8 : 1, hollow: kid || fem ? 0 : old ? 0.0026 : 0 };
-  const YOUNG = !old && !o.realFace; // v16.3 미형: young faces get a smaller nose, softer brow ridge, flatter muzzle and smoother cheeks
-  if (YOUNG) { F.nose *= fem ? 0.5 : 0.45; F.noseW *= 0.7; F.brow *= fem ? 0.8 : 0.72; F.chin *= fem ? 0.3 : 0.75; F.cheek *= fem ? 0.4 : 0.65; }
-  const MUZ = YOUNG ? (fem ? 0.12 : 0.4) : 1;
+  const ST = o.realFace ? 1 : 0.74;
+  const F = { nose: (kid ? 0.0092 : fem ? 0.0142 : 0.0205) * ST, noseW: (kid ? 0.6 : fem ? 0.72 : 1) * (0.5 + 0.5 * ST), brow: (fem || kid ? 0.45 : 1 + 0.3 * strong) * ST,
+    chin: (kid ? 0.45 : fem ? 0.6 : 1 + 0.25 * strong) * (0.4 + 0.6 * ST), cheek: kid ? 0.5 : fem ? 0.8 : 1 };
+  if (!o.realFace) { F.nose *= fem ? 0.5 : 0.45; F.noseW *= 0.7; F.brow *= fem ? 0.8 : 0.72; F.chin *= fem ? 0.3 : 0.75; F.cheek *= fem ? 0.4 : 0.65; }
+  const MUZ = o.realFace ? 1 : fem ? 0.12 : 0.4;
   /* v17.0 얼굴 개성: every NPC gets small, fixed differences (eye size and spacing, eye tilt, brow angle, nose, chin, face and jaw
      width) from a hash of its look, so a crowd of pretty faces is not one face. Hand-designed faces opt out with vary: false. */
-  const VARY = o.vary !== false && !o.realFace && (G.FACE || {}).vary !== 0, vKey = JSON.stringify([o.seed, o.skin, o.hair, o.top, o.trim, o.eye, o.hairStyle, o.fem, o.kid, o.beard, o.age]);
+  const VARY = o.vary !== false && !o.realFace && (G.FACE || {}).vary !== 0;
+  const vKey = String(o.faceSeed ?? JSON.stringify([o.seed, o.skin, o.hair, o.top, o.trim, o.eye, o.hairStyle, o.fem, o.kid, o.beard, o.age]));
   const vh = k => { if (!VARY) return 0; let h = 2166136261 ^ k * 7919; for (let i = 0; i < vKey.length; i++) h = Math.imul(h ^ vKey.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 2654435761); h ^= h >>> 16; return (h >>> 0) / 4294967296 - 0.5; };
-  F.nose *= 1 + vh(4) * 1.0; F.chin *= 1 + vh(7) * 0.9; /* v18.34 wider differences (they were too small to notice) */
+  const shape = o.faceShape || {};
+  const faceWidth = shape.width ?? 1 + vh(5) * 0.29, jawWidth = shape.jaw ?? 1 + vh(6) * 0.34;
+  const length = shape.length ?? 1 + vh(7) * 0.2;
+  F.nose *= shape.nose ?? 1 + vh(4) * 0.94;
+  F.noseW *= shape.noseWidth ?? 1 + vh(12) * 0.45;
+  F.chin *= 1 + vh(7) * 0.55;
   const HSc = kid ? KIDS : AHS, SC = p => [KNP[0] + (p[0] - KNP[0]) * HSc, KNP[1] + (p[1] - KNP[1]) * HSc, KNP[2] + (p[2] - KNP[2]) * HSc];
   const HYs = y => KNP[1] + (y - KNP[1]) * HSc, HRs = HR.map(r => r * HSc), HZs = KNP[2] + (HZ - KNP[2]) * HSc;
   // ---------------------------------------------------------------- head shape
@@ -146,19 +151,22 @@ function humanoid(o, lod) {
      a jaw that tapers to a defined chin, deep occiput. Features (brow, nose, lips, chin) are relief in face-plane coords. */
   const HP = kid ? { cw: 0.083, c2: 0.081, ck: 0.0775, jw: 0.0695, j2: 0.0605, j3: 0.049, chW: 0.034, ch2: 0.021, chinY: -0.106, zf: 0.087, Ef: 2.15 }
     : fem ? { cw: 0.0738, c2: 0.0722, ck: 0.0668, jw: 0.0578, j2: 0.0478, j3: 0.0372, chW: 0.0285, ch2: 0.017, chinY: -0.1055, zf: 0.0838, Ef: 2.45 } // v16.3 미형: shorter, softer chin; slimmer jaw
-      : !o.realFace && !old ? { cw: 0.0778, c2: 0.0766, ck: 0.0722, jw: 0.0652 + 0.003 * strong, j2: 0.0578 + 0.003 * strong, j3: 0.0492 + 0.003 * strong, chW: 0.0352 + 0.003 * strong, ch2: 0.0232 + 0.002 * strong, chinY: -0.1075, zf: 0.0878, Ef: 2.3, jE: 1.9 } // v16.3 미형: a cleaner V-line // v12: young men — shorter, rounder lower face and a softer chin (BotW proportions)
+      : !o.realFace ? { cw: 0.0778, c2: 0.0766, ck: 0.0722, jw: 0.0652 + 0.003 * strong, j2: 0.0578 + 0.003 * strong, j3: 0.0492 + 0.003 * strong, chW: 0.0352 + 0.003 * strong, ch2: 0.0232 + 0.002 * strong, chinY: -0.1075, zf: 0.0878, Ef: 2.3, jE: 1.9 }
       : { cw: 0.0795, c2: 0.0768, ck: 0.0712, jw: 0.0672 + 0.004 * strong, j2: 0.0592 + 0.004 * strong, j3: 0.0478 + 0.004 * strong, chW: 0.0338 + 0.004 * strong, ch2: 0.0222 + 0.003 * strong, chinY: -0.1305, zf: 0.0905, Ef: 2.5, jE: 2.15, long: 1 };
-  HP.cw *= 1 + vh(5) * 0.13; HP.jw *= 1 + vh(6) * 0.2; HP.j2 *= 1 + vh(6) * 0.17; // v17.0 얼굴 개성: face and jaw width
-  const CJ = old || o.realFace || kid ? 1 : fem ? 0.92 : 0.96;
-  if (!old && !o.realFace && !kid) { const t = fem ? 0.9 : 0.87; HP.jw *= 0.94; HP.j2 *= t; HP.j3 *= t * 0.96; HP.chW *= t * 0.93; HP.ch2 *= t * 0.9; HP.chinY += fem ? 0.002 : 0.003; } // v16.7 미형: a slimmer, tapered lower face under the same skull
-  if (!old && !o.realFace) { HP.Ef = fem || kid ? 2.02 : 2.08; if (HP.jE) HP.jE = 1.78; } // v16.5 보들보들: round (not boxy) cross-sections for young faces // v16.4: the chin sits back under the face instead of jutting forward
+  HP.cw *= faceWidth; HP.c2 *= faceWidth; HP.ck *= lerp(faceWidth, jawWidth, 0.55);
+  HP.jw *= jawWidth; HP.j2 *= jawWidth; HP.j3 *= jawWidth; HP.chW *= jawWidth; HP.ch2 *= jawWidth;
+  const CJ = o.realFace || kid ? 1 : fem ? 0.92 : 0.96;
+  if (!o.realFace && !kid) { const t = fem ? 0.9 : 0.87; HP.jw *= 0.94; HP.j2 *= t; HP.j3 *= t * 0.96; HP.chW *= t * 0.93; HP.ch2 *= t * 0.9; HP.chinY += fem ? 0.002 : 0.003; }
+  if (!o.realFace) { HP.Ef = fem || kid ? 2.02 : 2.08; if (HP.jE) HP.jE = 1.78; }
+  const chinShoulder = HP.long ? -0.1125 : -0.104, chinTip = Math.min(HP.chinY, chinShoulder - 0.009);
   const hk0 = [ // [y, W, zW, zF, zB, Ef, Eb] ascending y (chin -> crown)
-    [HP.chinY, 0.002, 0.05, 0.062 * CJ, 0.046, 2, 2], [HP.chinY + 0.007, HP.ch2, 0.043, 0.074 * CJ, 0.026, 1.9, 2], [HP.long ? -0.1125 : -0.108, HP.chW, 0.03, 0.081 * CJ, 0.002, 1.75, 2],
+    [chinTip, 0.002, 0.05, 0.062 * CJ, 0.046, 2, 2], [chinTip + 0.006, HP.ch2, 0.043, 0.074 * CJ, 0.026, 1.9, 2], [chinShoulder, HP.chW, 0.03, 0.081 * CJ, 0.002, 1.75, 2],
     [HP.long ? -0.097 : -0.094, HP.j3, 0.012, HP.zf - 0.004, -0.024, 1.7, 2], [HP.long ? -0.082 : -0.08, HP.j2, -0.003, HP.zf - 0.003, -0.05, HP.jE ? 1.95 : 1.75, 2], [-0.066, HP.jw, -0.012, HP.zf - 0.002, -0.07, HP.jE || 1.85, 2.2],
     [-0.05, HP.ck, -0.009, HP.zf - 0.001, -0.083, HP.Ef - 0.4, 2.2], [-0.032, HP.c2, -0.007, HP.zf, -0.093, HP.Ef - 0.15, 2.2], [-0.012, HP.cw * 0.985, -0.007, HP.zf + 0.001, -0.1, HP.Ef, 2.15],
     [0.01, HP.cw, -0.008, HP.zf + 0.002, -0.105, HP.Ef, 2.1], [0.032, HP.cw * 0.995, -0.01, HP.zf - 0.001, -0.107, HP.Ef - 0.1, 2], [0.058, HP.cw * 0.96, -0.011, HP.zf - 0.007, -0.104, 2.3, 2],
     [0.083, HP.cw * 0.865, -0.012, HP.zf - 0.017, -0.097, 2.2, 2], [0.103, HP.cw * 0.715, -0.013, HP.zf - 0.032, -0.085, 2.1, 2], [0.117, HP.cw * 0.52, -0.014, HP.zf - 0.052, -0.066, 2, 2],
     [0.125, HP.cw * 0.3, -0.014, HP.zf - 0.08, -0.04, 2, 2], [0.1285, 0.0015, -0.014, -0.012, -0.016, 2, 2]];
+  for (const row of hk0) if (row[0] < -0.012) row[0] = -0.012 + (row[0] + 0.012) * length;
   const HSP = spline(hk0), hY0 = hk0[0][0], hY1 = hk0[hk0.length - 1][0], NSEC = 400, SEC = new Float32Array((NSEC + 1) * 6);
   for (let i = 0; i <= NSEC; i++) { const r = HSP(hY0 + (hY1 - hY0) * i / NSEC); for (let k = 0; k < 6; k++) SEC[i * 6 + k] = r[k]; }
   const sec = (y, out) => { const f = clamp((y - hY0) / (hY1 - hY0), 0, 1) * NSEC, i = Math.min(NSEC - 1, Math.floor(f)), t = f - i;
@@ -180,7 +188,7 @@ function humanoid(o, lod) {
     const tN = clamp((0.013 - Y) / 0.042, 0, 1), wN = 0.0042 + 0.0036 * tN;                                                        // nose: bridge -> tip -> base
     const hN = Y > -0.029 ? F.nose * (0.16 + 0.84 * Math.pow(tN, 1.7)) * sst(0.02, 0.009, Y) : F.nose * sst(-0.0385, -0.029, Y);
     d += hN * G2(X, wN) + 0.0042 * F.noseW * G2(Y + 0.0335, 0.0042) * G2(ax - 0.0098, 0.0042);
-    d += 0.0034 * F.cheek * G2(Y + 0.019, 0.012) * G2(ax - 0.049, 0.013) - F.hollow * G2(Y + 0.053, 0.012) * G2(ax - 0.052, 0.012);  // cheekbones / hollows
+    d += 0.0034 * F.cheek * G2(Y + 0.019, 0.012) * G2(ax - 0.049, 0.013); // cheekbones
     d += MUZ * (0.0046 * G2(Y + 0.058, 0.018) * G2(X, 0.021) + 0.0013 * G2(Y + 0.0565, 0.0034) * G2(X, 0.011) + (fem ? 0.0024 : 0.0019) * G2(Y + 0.0675, 0.0037) * G2(X, 0.0095)); // muzzle, lips
     d -= 0.0006 * G2(Y + 0.047, 0.005) * G2(X, 0.0022) + 0.0012 * G2(Y + (HP.long ? 0.081 : 0.079), 0.0045) * G2(X, 0.013);                            // philtrum, lip-chin groove
     d += 0.0046 * F.chin * G2(Y + (HP.long ? 0.103 : 0.099), 0.011) * G2(X, 0.015);                                                                     // chin
@@ -355,7 +363,7 @@ function humanoid(o, lod) {
     if (o.bands) g.tube(y => armR(y, 0.008), 1.2, 1.235, Q(12, 8), 1, J({ c: o.bands, b: U, cap0: 0.004, cap1: 0.004, capN: 1 }));
     if (o.goatskin) g.tube(y => armR(y, 0.017), 0.92, 1.06, Q(12, 8), 3, J({ c: 0x4a3b30, b: Fb, j: 0.12, mod: a => 1 + 0.12 * Math.abs(Math.sin(a * 5)), cap0: 0.01, cap1: 0.01 }));
     // hand: palm block + four curled fingers + thumb (palm faces the body)
-    const hx = 0.2025 * s, hz = 0.008, hc = o.gloves || skin;
+    const handStart = g.d.length, hx = 0.2025 * s, hz = 0.008, hc = o.gloves || skin;
     if (lo) { g.surf((u, v) => { const th = v * PI, ph = u * PI * 2, sx = Math.sin(th) * Math.cos(ph), sz = Math.sin(th) * Math.sin(ph), sy = -Math.cos(th); const t = (sy + 1) / 2;
         return [hx + sx * 0.016 * am * (0.85 + 0.3 * t) - s * (1 - t) * (1 - t) * 0.02, 0.805 + sy * 0.065, hz + sz * (0.035 + 0.004 * Math.sin(t * PI)) * am]; }, Q(8, 7, 5), Q(6, 5, 3), J({ c: skin, b: H, soft: 1 })); }
     else {
@@ -368,6 +376,14 @@ function humanoid(o, lod) {
           J({ c: (x, y) => o.gloves && y > 0.79 ? o.gloves : skin, b: H, soft: 1 })); }
       const TP = crv([[hx - s * 0.006, 0.868, hz + 0.024], [hx - s * 0.014, 0.842, hz + 0.042], [hx - s * 0.02, 0.815, hz + 0.05], [hx - s * 0.026, 0.796, hz + 0.05]]);
       strand(g, TP, () => [-s, 0, 0.0001], t => 0.0105 * am * (1 - 0.3 * t) * (t > 0.88 ? Math.sqrt(Math.max(0, (1 - t) / 0.12)) * 0.9 + 0.1 : 1), t => 0.0095 * am * (1 - 0.3 * t) * (t > 0.88 ? Math.sqrt(Math.max(0, (1 - t) / 0.12)) * 0.9 + 0.1 : 1), 6, 5, J({ c: skin, b: H, soft: 1 }));
+    }
+    if (o.smallHands) {
+      const [, , x, y, z] = HB[H];
+      for (let i = handStart; i < g.d.length; i += 11) {
+        g.d[i] = lerp(x, g.d[i], 0.86);
+        g.d[i + 1] = lerp(y, g.d[i + 1], 0.86);
+        g.d[i + 2] = lerp(z, g.d[i + 2], 0.86);
+      }
     }
   }
   // ---------------------------------------------------------------- mantle (simlah) — heavy wool cloth over the shoulders, open at the front, deep folds
@@ -393,16 +409,21 @@ function humanoid(o, lod) {
   const hb = 2, J2 = x => J(Object.assign({ b: hb }, x));
   const lipC = mixHex(skin, fem ? 0xc04a44 : 0xa8584a, fem ? 0.7 : 0.32);
   const headCol = (th, ph) => { const b = hbase(th, ph), X = b[0], Y = b[1], d = b[3], fr = frontness(b[0], b[1], b[2]), ax = Math.abs(X); let c = skin;
-    c = mixHex(c, 0xe07a68, (fem || kid ? 0.3 : 0.07) * G2(Y + 0.024, 0.011) * G2(ax - 0.045, 0.014) * fr);                                  // cheeks
-    c = mixHex(c, lipC, Math.min(1, (fem ? (old ? 0.85 : 0.42) : 0.55) * G2(Y + 0.0563, 0.0026) * G2(X, 0.0102) + (fem ? (old ? 0.95 : 0.5) : 0.6) * G2(Y + 0.0668, 0.0032) * G2(X, 0.0092)) * fr); // lips
-    c = shade(c, -0.08 * G2(Y + 0.0385, 0.0028) * G2(X, 0.0085) * fr - 0.1 * sst(-0.55, -0.9, d[1]));                                     // under the nose, under the jaw
+    if (!old) c = mixHex(c, 0xe07a68, (fem || kid ? 0.3 : 0.07) * G2(Y + 0.024, 0.011) * G2(ax - 0.045, 0.014) * fr);
+    const lip = (fem ? 0.42 : 0.55) * G2(Y + 0.0563, 0.0026) * G2(X, 0.0102) + (fem ? 0.5 : 0.6) * G2(Y + 0.0668, 0.0032) * G2(X, 0.0092);
+    c = mixHex(c, lipC, Math.min(1, lip) * fr * (old ? 0.72 : 1));
+    c = shade(c, -(old ? 0.04 : 0.08) * G2(Y + 0.0385, 0.0028) * G2(X, 0.0085) * fr - (old ? 0.06 : 0.1) * sst(-0.55, -0.9, d[1]));
     return c; };
   /* v17.0 얼굴 그늘 (2차 연구 1장): the lighting normal of the head skin is blended toward a smooth ellipsoid around the skull, so
      nose, brow and eye-socket relief no longer paint blotchy shade; the shapes stay in the silhouette and the outline. */
-  const FX = G.FACE || {}, NMIX = FX.nmix !== undefined ? FX.nmix : old || o.realFace ? 0.45 : 0.7;
+  const FX = G.FACE || {}, NMIX = FX.nmix !== undefined ? FX.nmix : old ? 0.84 : o.realFace ? 0.45 : 0.7;
   const EC = SC0([0, -0.004, -0.012]), ER = [HP.cw * HSc, 0.118 * HSc, 0.098 * HSc];
   const faceN = NMIX > 0 ? (p, n) => { let ex = (p[0] - EC[0]) / (ER[0] * ER[0]), ey = (p[1] - EC[1]) / (ER[1] * ER[1]), ez = (p[2] - EC[2]) / (ER[2] * ER[2]); const el = Math.hypot(ex, ey, ez) || 1;
     ex = n[0] + (ex / el - n[0]) * NMIX; ey = n[1] + (ey / el - n[1]) * NMIX; ez = n[2] + (ez / el - n[2]) * NMIX; const l = Math.hypot(ex, ey, ez) || 1; return [ex / l, ey / l, ez / l]; } : null;
+  function crease(curve, strength, flip) {
+    g.surf((u, v) => { const [x, y] = curve(u); return dp(x, y + (v - 0.5) * 0.0012, 0.0016); }, 8, 2,
+      J2({ cuv: (u, v) => shade(skin, -strength * Math.sin(u * PI) * Math.sin(v * PI)), nrm: faceN, ol: 0, flip }));
+  }
   g.surf((u, v) => hp(PI * (lo ? v : AT_ROWS(v)), lo ? u * PI * 2 : PHI_COL(u)), Q(56, 24, 12), Q(56, 20, 10), J2({ cuv: (u, v) => headCol(PI * (lo ? v : AT_ROWS(v)), lo ? u * PI * 2 : PHI_COL(u)), soft: 1, nrm: faceN }));
   // ears: on the side of the skull between brow and nose base, leaning back a little
   for (const s of [1, -1]) {
@@ -416,7 +437,7 @@ function humanoid(o, lod) {
   const eyeC = o.eye || [0x6e4426, 0x4a2c18, 0x7a5a2a, 0x5a4a30, 0x3a2414, 0x6a5038][Math.floor((vh(11) + 0.5) * 5.999)], /* v17.0: eye colour varies when not set */ lidC = o.lid || (fem ? 0x1a100c : 0x24160f), browC = o.brow || shade(hair, old ? 0.1 : -0.1);
   /* v16.9 미형 (얼굴미형 연구 보고서 1·2장): young eyes were 35% of the face width with a third of an eye between them. Only the young
      non-realFace adults change; kids, the old and realFace keep their v16.8 values. */
-  const YA = !old && !o.realFace && !kid; // young adult, stylised face
+  const YA = !o.realFace && !kid;
   const EYE2 = (G.FACE || {}).eye !== undefined ? !!G.FACE.eye : !old && !o.realFace; // v17.0 눈 (2차 연구 2장): anime eye drawing for young stylised faces (kids too)
   const ES0 = (kid ? 1.2 : fem ? 1.1 : old ? 0.9 : 1.27) * (o.realFace ? 1 : old ? 1.06 : 1.16); // v16.8 value (kids, old, realFace)
   const KID2 = kid && (G.FACE || {}).kid !== 0; // v17.0 아이 미형: kids' eyes were 34% of the face with only a fifth of an eye between them
@@ -424,15 +445,24 @@ function humanoid(o, lod) {
   const huK = !old && !o.realFace ? (fem ? 0.97 : YA ? 1.0 : 1.2) : 1; // v16.9 미형: 연구 보고서 2-1 — 젊은 남성 위 눈꺼풀 추가 배율 1.2→1.0
   const riK = o.realFace ? 1 : old ? 1.07 : KID2 ? 1.45 : !YA ? (fem ? 1.14 : 1.3) : fem ? 1.2 : 1.4; // v17.0: kids' iris 1.3 -> 1.45 (big, glassy irises in a smaller eye) // v16.9 미형: 연구 보고서 2-1 — 홍채 남 1.3→1.4, 여 1.14→1.2
   const MALE = !fem && !kid; const E = { x: (MALE ? 0.0333 : 0.0338) * (kid ? 0.97 : 1), y: !old && !o.realFace ? -0.0048 : -0.003, w: (MALE ? 0.0187 : 0.0198) * ES, hu: (fem || kid ? 0.0126 : 0.0109) * ES * (o.narrow ? 0.78 : 1) * huK, hl: 0.0071 * ES * (!old && !o.realFace ? 0.92 : 1), tilt: (o.tilt === undefined ? (!old && !o.realFace ? 0.0022 : 0.0012) : o.tilt), ri: (MALE ? 0.0111 : 0.0116) * ES * riK };
-  if (YA) E.x = fem ? 0.0372 : 0.038; if (KID2) E.x = 0.0425; E.x *= 1 + vh(2) * 0.16; if (o.tilt === undefined) E.tilt += vh(3) * 0.0034; E.hu *= 1 + vh(9) * 0.3; // round or narrow eyes // v17.0: kid spacing 0.19 -> ~0.7 eye; per-person spacing and tilt // v16.9 미형: 연구 보고서 2-1 — 미간 남 0.0362→0.038, 여 0.0352→0.0372 (표의 0.036은 미간÷눈 0.65라 목표 0.8에 맞춤)
+  if (YA) E.x = fem ? 0.0372 : 0.038;
+  if (KID2) E.x = 0.0425;
+  E.x *= (shape.eyeSpacing ?? 1 + vh(2) * 0.24) * (0.7 + 0.3 * faceWidth);
+  E.w *= shape.eyeWidth ?? 1 + vh(13) * 0.28;
+  E.hu *= shape.eyeOpen ?? 1 + vh(9) * 0.45;
+  if (o.tilt === undefined) E.tilt = shape.eyeTilt ?? E.tilt + vh(3) * 0.0042;
   // Readable at the portrait camera distance, with separate child proportions.
   if (!o.realFace) {
     E.w *= kid ? 1.06 : fem ? 1.10 : 1.08;
-    E.hu *= old ? 1.03 : kid ? 1.11 : 1.09;
+    E.hu *= kid ? 1.11 : 1.09;
     E.ri *= old ? 1.03 : 1.07;
   }
-  if (G.faceLog) G.faceLog.push({ fem, kid, old, real: !!o.realFace, ES, Ex: E.x, Ew: E.w, W: sec(E.y, [0, 0, 0, 0, 0, 0])[0], W2: sec(-0.011, [0, 0, 0, 0, 0, 0])[0] }); // dev: face proportions (set G.faceLog = [] before building a look)
-  if (!lo2) for (const s of [1, -1]) {
+  const eyeEdge = sec(E.y, [0, 0, 0, 0, 0, 0])[0] * 0.94;
+  E.x = clamp(E.x, E.w + 0.005, Math.max(E.w + 0.005, eyeEdge - E.w));
+  // Keep the eye width and lower the upper lid for the gentle, half-open resting eye.
+  if (old) { E.hu *= 0.64; E.hl *= 0.73; E.tilt *= 0.72; }
+  if (G.faceLog) G.faceLog.push({ fem, kid, old, real: !!o.realFace, ES, Ex: E.x, Ew: E.w, Eh: E.hu + E.hl, W: sec(E.y, [0, 0, 0, 0, 0, 0])[0], W2: sec(-0.011, [0, 0, 0, 0, 0, 0])[0] });
+  for (const s of [1, -1]) {
     const top = x => { const q = (x - 0.12 * E.w) / (1.06 * E.w); return E.hu * Math.pow(Math.max(0, 1 - q * q), 0.62) + E.tilt * x / E.w; };
     const botf = x => { const q = x / E.w; return -E.hl * Math.pow(Math.max(0, 1 - q * q), 0.85) + E.tilt * x / E.w * 0.45; };
     const P = (x, y, add) => dp(s * (E.x + x), E.y + y, add);
@@ -449,7 +479,7 @@ function humanoid(o, lod) {
     const HK = EYE2 ? 1.3 : 1; // v17.0 눈: a bigger key catch-light (same spot, so the lid does not hide it), a small fill one low on the other side
     if (!lo) { disc(ic[0] + s * 0 + 0.0042, ic[1] + 0.0042, 0.0026 * ES * HK, 0.0022 * ES * HK, 0.0033, () => 0xffffff, 8, 1); disc(ic[0] - 0.0036, ic[1] - 0.004, 0.0011 * HK, 0.0011 * HK, 0.0033, () => 0xe8f0ff, 6, 1); }
     // upper lid line (thick, with a slight flick past the outer corner), lower lid, crease, brow
-    const TK = EYE2 ? 1.55 : 1; // v17.0 눈: a bolder upper lash line (thin at the inner corner, heaviest toward the outer third)
+    const TK = EYE2 ? 1.55 : old ? 0.86 : 1; // thickness of the main lid line
     const tk = x => { const q = (x + E.w) / (2.1 * E.w); return (0.0013 + (fem ? 0.0028 : 0.0022) * Math.pow(Math.sin(PI * clamp(q * 0.9 + 0.1, 0, 1)), 0.7) * (EYE2 ? 0.75 + 0.6 * q : 1)) * TK + (x > E.w * 0.6 ? (x - E.w * 0.6) * (fem ? 0.11 : 0.06) * (EYE2 ? 1.2 : 1) : 0); };
     const topX = x => x <= E.w ? top(Math.max(-E.w, x)) : top(E.w) + (x - E.w) * 0.42;
     g.surf((u, v) => { const xl = E.w * 1.14 - u * E.w * 2.17; return dp(s * (E.x + xl), E.y + topX(xl) - 0.0005 + v * tk(xl), 0.0036); }, lo ? 6 : 14, 1, J2({ b: EB, ol: 0, c: lidC, flip: s < 0 }));
@@ -458,22 +488,25 @@ function humanoid(o, lod) {
     if (!lo) {
       const LL = EYE2 ? 0.85 : 1.3; // v17.0 눈: the lower lash line only on the outer half, lighter, so the eye stays open
       g.surf((u, v) => { const xl = E.w * 1.0 - u * E.w * LL; return dp(s * (E.x + xl), E.y + botf(xl) + 0.0002 - (1 - v) * (0.0005 + 0.0006 * (1 - u)), 0.0034); }, 8, 1, J2({ b: EB, ol: 0, c: mixHex(skin, 0x3a2018, EYE2 ? 0.5 : 0.62), flip: s < 0 }));
-      g.surf((u, v) => { const xl = E.w * 0.95 - u * E.w * 1.35; return dp(s * (E.x + xl), E.y + top(xl) + 0.0046 + v * 0.0007, 0.0022); }, 8, 1, J2({ c: shade(skin, -0.2), ol: 0, flip: s < 0 }));
+      crease(u => { const x = E.w * (0.95 - 1.35 * u); return [s * (E.x + x), E.y + top(x) + (old ? 0.0039 : 0.0046)]; }, old ? 0.17 : 0.2, s < 0);
     }
-    const ba = o.browAng === undefined ? 0.35 + vh(8) * 0.7 : o.browAng, bth = 1 + vh(10) * 0.6; // v17.0: per-person brow angle // >0: inner end lower (determined), <0: worried
+    const ba = (o.browAng === undefined ? 0.24 + vh(8) * 1.2 : o.browAng) * (old ? 0.76 : 1), bth = shape.brow ?? 1 + vh(10) * 0.75;
     g.surf((u, v) => { const xl = E.w * 1.22 - u * E.w * 2.3, q = (xl + E.w * 1.08) / (E.w * 2.3), arc = 0.0026 * Math.pow(Math.sin(PI * clamp(q * 0.85 + 0.1, 0, 1)), 0.8) - ba * 0.0032 * (1 - q);
-      const th = bth * (0.0052 - 0.0028 * q) * (old ? 1.35 : fem ? 0.58 : kid ? 0.8 : !o.realFace ? 0.9 : 1.18); return dp(s * (E.x + xl), E.y + E.hu + (fem ? 0.0088 : kid ? 0.0078 : !old && !o.realFace ? 0.0085 : 0.0064) + arc + v * th, 0.0026); }, lo ? 5 : 10, 1, J2({ c: browC, ol: 0, flip: s < 0 }));
-    if (old && !lo) for (const k of [0, 1]) // crow's feet
-      g.surf((u, v) => { const xl = E.w * 1.25 + u * 0.008; return dp(s * (E.x + xl), E.y + 0.001 - k * 0.0035 + u * (k ? -0.003 : 0.002) + v * 0.0006, 0.0006); }, 4, 1, J2({ c: shade(skin, -0.22), ol: 0, flip: s > 0 }));
+      const th = bth * (0.0052 - 0.0028 * q) * (old ? 1.06 : fem ? 0.58 : kid ? 0.8 : !o.realFace ? 0.9 : 1.18); return dp(s * (E.x + xl), E.y + E.hu + (fem ? 0.0088 : kid ? 0.0078 : !old && !o.realFace ? 0.0085 : 0.0082) + arc + v * th, 0.0026); }, lo ? 5 : 10, 1, J2({ c: browC, ol: 0, flip: s < 0 }));
+    if (old && !lo) {
+      crease(u => [s * (E.x + E.w * (0.85 - 1.5 * u)), E.y - 0.0057 - 0.0034 * Math.sin(u * PI)], 0.19, s < 0);
+      for (const k of [0, 1]) crease(u => [s * (E.x + E.w + (0.0035 + 0.0075 * (1 - u))), E.y - k * 0.0035 + (1 - u) * (k ? -0.0026 : 0.0025)], 0.19, s < 0);
+    }
   }
-  if (!lo2) {
+  if (old && !lo) for (const k of [0, 1]) crease(u => [(0.5 - u) * (0.061 - k * 0.011), 0.037 + k * 0.009 + Math.sin(u * PI) * 0.003], 0.14, false);
+  {
     // mouth: a dark opening on the speech bone (rest scale ~0.16 reads as a line) + soft nose shadow
-    const MY = MOUTH_PY0 - HY, mw = (fem ? 0.0118 : kid ? 0.011 : 0.0136) * (!old && !o.realFace ? (fem ? 0.98 : 0.84) : 1), sm = o.smile === undefined ? 0.0006 : o.smile * 0.0014;
+    const MY = MOUTH_PY0 - HY, mw = (fem ? 0.0118 : kid ? 0.011 : 0.0136) * (!o.realFace ? (fem ? 0.98 : 0.88) : 1) * (shape.mouth ?? 1 + vh(14) * 0.38), sm = o.smile === undefined ? 0.0006 + vh(15) * 0.0018 : o.smile * 0.0014;
     const mh = !old && !o.realFace && fem ? 0.0036 : 0.0058, sm2 = sm + (!old && !o.realFace && fem ? 0.0011 : 0); // v16.5: a soft closed smile, not an 「o」
     g.surf((u, v) => { const a = -u * 2 * PI, x = Math.cos(a) * mw * v, y = Math.sin(a) * mh * v * (Math.sin(a) > 0 ? 0.75 : 1) + sm2 * (x / mw) * (x / mw); return dp(x, MY + y, 0.002); }, lo ? 8 : 14, lo ? 1 : 2, J2({ b: MB, ol: 0, cuv: (u, v) => v > 0.75 ? mixHex(0x4a1e1a, lipC, 0.25) : 0x3a1412 }));
     if (!lo) {
       g.surf((u, v) => { const a = -u * 2 * PI; return dp(Math.cos(a) * 0.0072 * v, -0.0355 + Math.sin(a) * 0.0016 * v, 0.0016); }, 10, 1, J2({ c: shade(skin, -0.13), ol: 0 }));
-      if (old) for (const s of [1, -1]) g.surf((u, v) => dp(s * (0.017 + 0.006 * v + u * 0.0008), -0.03 - 0.03 * v, 0.0005), 1, 5, J2({ c: shade(skin, -0.2), ol: 0, flip: s < 0 }));
+      if (old) for (const s of [1, -1]) crease(u => [s * (0.014 + 0.008 * u + 0.002 * Math.sin(u * PI)), -0.039 - 0.024 * u], 0.14, s > 0);
     }
   }
   // ---------------------------------------------------------------- hair: a voluminous mass + thick tapered clumps
@@ -593,17 +626,21 @@ function humanoid(o, lod) {
   /* v18.42 the king's beard is a false one: a thin plaited piece tied under a clean-shaven chin (Egyptian men shaved, 창 41:14) */
   if (o.beard === 'false') { const base = hp(0.2 * PI, PI / 2, 0.003);
     lock3([hp(0.24 * PI, PI / 2, 0.002), base, [base[0] * 0.96, base[1] - 0.05, base[2] + 0.012], [base[0] * 0.92, base[1] - 0.105, base[2] + 0.022]], 0.017, 0.015, { ref: p => vnrm([p[0], -0.2, p[2] - HZ]), b: hb, sharp: 6, nv: 6, tone: -0.12 }); }
-  else if (o.beard) {
+  else if (o.beard && o.beard !== 'none') {
     const bc = o.beardCol || hair, long = o.beard === 'long', thHi = ph => 0.305 * PI + 0.125 * PI * sst(0.22, 1.15, Math.abs(ph - PI / 2)) + 0.008 * PI * Math.sin(ph * 23);
+    const beardLength = shape.beardLength ?? 1 + vh(17) * 0.25, moustache = shape.moustache ?? 0.8 + vh(16) * 0.33;
     g.surf((u, v) => { const ph = PI / 2 - 1.42 + u * 2.84, th = 0.03 + (thHi(ph) - 0.03) * v; const tp = hp(th, ph, 0.0035 + 0.004 * Math.sin(ph * 9) * Math.sin(th * 5) * (1 - v));
       return tp; }, Q(24, 12, 6), Q(8, 4, 2), J2({ cuv: (u, v) => { const ph = PI / 2 - 1.42 + u * 2.84, side = sst(0.5, 1.2, Math.abs(ph - PI / 2)); let c = mixHex(shade(bc, -0.2), bc, Math.min(1, v * 1.4)); return mixHex(c, mixHex(bc, skin, 0.3), sst(0.8, 1, v) * (0.3 + 0.4 * side)); }, ds: true }));
     if (!lo2) {
       const n = lo ? 5 : 11;
       for (let i = 0; i < n; i++) { const ph = PI / 2 + (i / (n - 1) - 0.5) * 2.5, base = hp(0.2 * PI, ph, 0.003), mid = Math.abs(ph - PI / 2) < 0.5;
-        const L = long ? (mid ? 0.2 : 0.11) * (1 - 0.3 * Math.abs(ph - PI / 2)) : 0.035 + (mid ? 0.02 : 0.005);
+        const L = beardLength * (long ? (mid ? 0.2 : 0.11) * (1 - 0.3 * Math.abs(ph - PI / 2)) : 0.035 + (mid ? 0.02 : 0.005));
         lock3([hp(0.28 * PI, ph, 0.002), base, [base[0] * 0.92, base[1] - L * 0.55, base[2] + 0.012], [base[0] * 0.8, base[1] - L, base[2] + (long ? 0.03 : 0.006)]], long ? 0.034 : 0.026, 0.01,
           { ref: p => vnrm([p[0], -0.2, p[2] - HZ]), cuvTone: 0, b: long ? undefined : hb, bf: long ? jY(1, 2, 1.38, 1.5) : undefined, sharp: 1.6, nv: long ? 7 : 4, tone: -0.05 }); }
-      for (const s of [1, -1]) lock3([dp(s * 0.002, -0.041, 0.004), dp(s * 0.014, -0.0445, 0.0045), dp(s * 0.026, -0.05, 0.004), dp(s * 0.034, -0.058, 0.003)], 0.0085, 0.0042, { ref: p => vnrm(vsub(p, HC)), nv: 6, sharp: 1.4 }); // moustache
+      if (moustache > 0) for (const s of [1, -1]) lock3([
+        dp(s * 0.002, -0.041, 0.004), dp(s * 0.014 * moustache, -0.0445, 0.0045),
+        dp(s * 0.026 * moustache, -0.05, 0.004), dp(s * 0.034 * moustache, -0.049 - 0.009 * moustache, 0.003)
+      ], 0.0085 * moustache, 0.0042, { ref: p => vnrm(vsub(p, HC)), nv: 6, sharp: 1.4 });
     }
   }
   if (o.patriarch) {

@@ -15,15 +15,14 @@ const CROWD6 = [[-6, 0, 'raiseHands'], [-4.4, 1.6, 'weep'], [-2.6, 0.4, 'raiseHa
 function crowd6(on) { const G = Gm(), [gx, gz] = SPOTS.palaceGate; CROWD6.forEach(([dx, dz, a], i) => { const id = 'cr6_' + i; if (on) { if (!G.npc(id)) G.spawnNPC({ id, name: '굶주린 백성', look: i % 3 === 1 ? LOOK.woman : LOOK.farmerThin, x: gx + dx, z: gz + 8 + dz, face: Math.PI, noTalk: true, noTag: true, noBond: true, act: a }); } else if (G.npc(id)) G.removeNPC(id); }); }
 /* the buyers keep to the granary front from the first sale on (they used to come only at the end) */
 for (const id of ['byFarmer', 'byWoman', 'buyElder']) { const d = npcs.find(n => n.id === id); if (d) d.show = S => between(S, 'c6_open', 'c6_open') && !(C6(S).sold || {})[id]; }
-for (const id of ['bySidon', 'byEdom']) { const d = npcs.find(n => n.id === id); if (d) d.show = S => S.step === 'c6_sell' && !(C6(S).sold || {})[id]; }
 { const d = npcs.find(n => n.id === 'overseerW'); if (d) { const s0 = d.show; d.show = S => S.step === 'c6_west' || s0(S); } }
 { const d = npcs.find(n => n.id === 'byAmeni'); if (d) d.show = S => S.step === 'j_end'; } /* (the old servant is met after the story now · see the side story at the end of this file) */
 
 // ------------------------------------------------------------------ ① 기근 (41:54–55)
 const CH6 = {};
-CH6.c6_dry = { ch: 7, obj: S => !C6(S).nile ? '북쪽 나루 · 나일 자로 물 높이 보기' : '바로의 궁으로', list: S => { const c = C6(S); return [{ t: '나일 자로 물 높이 보기 (북쪽 나루)', ok: !!c.nile }, { t: '바로의 궁 앞으로', ok: !!c.cry }]; },
+CH6.c6_dry = { ch: 7, obj: '바로의 궁으로',
   enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } crowd6(true); if (!re) narr([{ kick: '창세기 41:54', title: '흉년의 첫해', t: '애굽 땅에 칠 년 풍년이 그치고 요셉의 말과 같이 칠 년 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니.', ref: '창세기 41:54' }]); },
-  target: S => !C6(S).nile ? { x: NILO6[0], z: NILO6[1] } : { x: SPOTS.palaceGate[0], z: SPOTS.palaceGate[1] + 14 }, check: S => !!C6(S).cry,
+  target: () => ({ x: SPOTS.palaceGate[0], z: SPOTS.palaceGate[1] + 14 }), check: S => !!C6(S).cry,
   done(S, G, next) { crowd6(false); next(); }, next: 'c6_open' };
 function nile6(S, G) { const [x, z] = NILO6, h = hAt(x, z); act('gather', 1); cine([{ cam: [x + 3, h + 1.6, z + 3.4], look: [x - 3, h - 0.6, z - 1], dur: 6, t: '나일 강둑의 자에는 해마다 물이 오른 높이를 새겨 두었어요. 올해 물은 가장 아랫금에도 닿지 않았어요.' }],
   () => { C6(S).nile = 1; GG.UI.quest(); }); }
@@ -34,21 +33,48 @@ function cry6(S, G) { const [gx, gz] = SPOTS.palaceGate, h = hAt(gx, gz + 6); C6
   () => { const n = G.npc('pharaoh'); if (n) G.npcTo('pharaoh', -30, -177.2, 0, false); G.checkStep(); }); }
 
 // ------------------------------------------------------------------ ② 성읍 곳간 · 파는 법 배우기 (41:56)
-const SELL6A = [['byFarmer', '총리님, 곡식을 사러 왔습니다. 은은 이만큼 있습니다.', 'measure'], ['byWoman', '아이들이 배고파해요. 한 자루만 사게 해 주세요.', 'ledger'], ['buyElder', '이 늙은이도 한 자루 사겠소. 은은 정직하게 달아 주시오.', 'weigh']]; /* v18.80 measure · ledger · weigh, each once (no repeats) */
-CH6.c6_open = { ch: 7, obj: S => { const c = C6(S); return !c.seal ? '성읍 곳간 · 진흙 봉인 떼고 문 열기' : !c.look ? '곳간 안 곡식 한 줌 살피기' : `곳간 앞 백성에게 곡식 팔기 (${Object.keys(c.sold || {}).filter(k => SELL6A.some(b => b[0] === k)).length}/3)`; },
-  list: S => { const c = C6(S), s = c.sold || {}; return [{ t: '진흙 봉인 떼고 문 열기', ok: !!c.seal }, { t: '곡식 한 줌 살피기', ok: !!c.look }].concat(SELL6A.map(([id], i) => ({ t: ['농부에게 팔기 · 됫박으로 되기', '여인에게 팔기 · 장부에 적기', '노인에게 팔기 · 저울에 은 달기'][i], ok: !!s[id] }))); },
-  enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } },
-  target: S => { const c = C6(S), g = GRA6('A'); if (!c.seal || !c.look) return { x: g.x, z: g.z + 3.4 }; const b = SELL6A.find(q => !(c.sold || {})[q[0]]); return b ? 'npc:' + b[0] : null; },
-  check: S => SELL6A.every(([id]) => (C6(S).sold || {})[id]),
-  done(S, G, next) { narr([{ kick: '창세기 41:56', title: '모든 창고를 열고', t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며. 이제 서쪽 마을 곳간으로 가요.', ref: '창세기 41:56' }], next); }, next: 'c6_west',
-  talk: Object.fromEntries(SELL6A.map(([id, line, how]) => [id, (S, G) => { const c = C6(S); if ((c.sold || {})[id] || !c.look) return false; sell6(S, G, id, [N(id, line)], how); }])) };
-function seal6(S, G) { const g = GRA6('A'), h = hAt(g.x, g.z); act('pick', 1.2);
-  MG6('wrestle', { title: '진흙 봉인 떼기', hint: '곳간 문 빗장에 붙여 둔 진흙 봉인을 조심조심 떼어 내요.', need: 6, dur: 12, btn: '떼기', unit: '번' }, () => {
-    cine([{ cam: [g.x + 4.5, h + 2, g.z + 8.5], look: [g.x, h + 1.8, g.z + 1], dur: 5, sfx: 'door', t: '일곱 해 동안 닫혀 있던 곳간 문이 열렸어요.', fn: () => { G.FX.burst(g.x, h + 1.5, g.z + 2.5, 26, { c: [0.95, 0.82, 0.45], sp: 2, up: 2 }); } }], () => { C6(S).seal = 1; (S.q.opened = S.q.opened || {}).A = 1; GG.UI.quest(); }); }); }
-function look6(S, G) { act('gather', 1.4); say([T('곳간 안으로 들어가 곡식을 한 줌 쥐어 보았어요. 마르고 단단해요. 벌레 먹은 낟알이 없어요.'), T('하얀 석회를 바른 벽이 일곱 해 동안 쥐와 습기를 막아 주었어요.'), T('곳간 앞에는 벌써 사람들이 줄을 섰어요. 됫박으로 곡식을 되고, 저울에 은을 달아 팔아요.')], () => { C6(S).look = 1; GG.UI.quest(); }); }
+CH6.c6_open = {
+  ch: 7, obj: S => !C6(S).seal ? '성읍 곳간 문 열기' : '기다리던 농부에게 곡식 나누기',
+  enter(S, G) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } },
+  target: S => { const g = GRA6('A'); return C6(S).seal ? 'npc:byFarmer' : { x: g.x, z: g.z + 3.4 }; },
+  check: S => !!(C6(S).sold || {}).byFarmer,
+  done(S, G, next) {
+    for (const id of ['A', 'B', 'C']) (S.q.opened = S.q.opened || {})[id] = 1;
+    narr([{ kick: '창세기 41:56', title: '모든 창고를 열고', t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며.', ref: '창세기 41:56' }], next);
+  },
+  next: 'c6_sell',
+  talk: { byFarmer(S, G) {
+    const c = C6(S);
+    if (!c.seal || (c.sold || {}).byFarmer) return false;
+    let allocation;
+    say([N('byFarmer', '밭이 말랐습니다. 이 은으론 집에서 먹을 곡식만 겨우 사겠습니다.'),
+      { n: '왕궁 서기관', t: '총리님, 오늘 풀 수 있는 여분은 한 자루입니다. 어떻게 나눌까요?', choices: [
+        { t: '끼니를 못 챙긴 집들에 나눠 준다', then: () => { allocation = 'meals'; },
+          lines: [N('buyElder', '오늘은 집에 돌아가서 물이라도 끓일 수 있겠군요. 고맙습니다.')] },
+        { t: '다음 파종을 위해 씨곡식을 남겨 둔다', then: () => { allocation = 'seed'; },
+          lines: [N('byFarmer', '비가 오는 날, 다시 밭에 뿌릴 것이 남겠군요.')] }
+      ] }
+    ], () => {
+      if (!allocation) return;
+      c.allocation = allocation;
+      (c.sold = c.sold || {}).byFarmer = 1;
+      G.sfx('coins');
+      emote('byFarmer', 'bow', 1.6);
+      G.save(true);
+      G.UI.quest();
+      G.checkStep();
+    });
+  } }
+};
+function seal6(S, G) {
+  const g = GRA6('A'), h = hAt(g.x, g.z);
+  cine([{ cam: [g.x + 4.5, h + 2, g.z + 8.5], look: [g.x, h + 1.8, g.z + 1], dur: 5, sfx: 'door',
+    t: '곳간 문이 열리자, 기다리던 사람들이 줄을 섰습니다.' }],
+  () => { C6(S).seal = 1; (S.q.opened = S.q.opened || {}).A = 1; GG.UI.quest(); });
+}
 /* one sale: the buyer's words (background people), then the work itself — Joseph says nothing */
 function sell6(S, G, id, lines, how, after) { const c = C6(S);
-  const measure = then => MG6('count', { title: '됫박으로 되기', hint: '됫박에 곡식을 수북이 담고 손바닥으로 위를 깎아 고르게 되어요.', need: 8, dur: 12, btn: '되기', unit: '됫박' }, then);
+  const measure = then => MG6('count', { title: '됫박으로 되기', hint: '됫박에 곡식을 수북이 담고 손바닥으로 위를 깎아 고르게 되어요.', need: 3, dur: 10, btn: '되기', unit: '됫박' }, then);
   const weigh = (then, hard) => MG6('balance', { title: hard ? '먼 나라의 은 달기' : '저울에 은 달기', hint: hard ? '은의 모양이 달라 무게를 가늠하기 어려워요. 저울대가 수평이 되게 추를 옮겨요.' : '저울 한쪽에 은을, 다른 쪽에 추를 올려 저울대가 수평이 되게 맞춰요.', dur: hard ? 11 : 8 }, then);
   const ledger = then => say([N('scribeR', '총리님, 장부에 적겠습니다. 이 손님은 몇 자루입니까?'), { n: '', t: '애굽 숫자로 「한 자루」는?', choices: [{ t: '│', ok: true }, { t: '∩', ok: false, fb: '∩는 열이에요. 한 자루는 막대 하나 │예요.' }] }, N('scribeR', '한 자루. 적었습니다.', '', 'happy')], then);
   const fin = () => { (c.sold = c.sold || {})[id] = 1; G.sfx('coins'); emote(id, 'bow', 2); G.FX.burst(G.P.x, hAt(G.P.x, G.P.z) + 1, G.P.z, 14, { c: [0.95, 0.85, 0.55], sp: 1.2, up: 1.4 }); GG.UI.quest(); after ? after() : G.checkStep(); };
@@ -75,14 +101,23 @@ CH6.c6_south = { ch: 7, obj: S => { const c = C6(S); return !c.sOpen ? '남쪽 �
 function donkey6(on) { const G = Gm(), g = GRA6('C'); if (on) { if (!G.npc('don6')) G.spawnNPC({ id: 'don6', name: '나귀', animal: 'donkey', x: g.x + 3, z: g.z + 5, face: 0, noTalk: true, noTag: true, noBond: true }); G.npcFollow('don6', true); } else if (G.npc('don6')) { G.npcFollow('don6', false); G.removeNPC('don6'); } }
 
 // ------------------------------------------------------------------ ⑤ 각국 백성 (41:57) · c6_sell keeps its old name (old saves)
-const FAR6 = [['bySidon', '바다 건너 시돈에서 왔소. 은고리로 값을 치르겠소. 잘 달아 주시오.', 'far'], ['byEdom', '에돔 땅에서 왔습니다. 가나안도 기근이 아주 심하지요. 은 덩이가 이것뿐입니다.', { shape: '덩이' }], ['byMid6', '미디안 대상이오. 우리 은은 잘게 쪼갠 조각이오.', { shape: '조각' }]]; /* v18.80 one weighing; the other two: the silver's shape for the ledger */
-CH6.c6_sell = { ch: 7, obj: S => `성읍 곳간 · 먼 나라 사람들에게 팔기 (${FAR6.filter(([id]) => (C6(S).sold || {})[id]).length}/3)`,
-  list: S => FAR6.map(([id], i) => ({ t: ['시돈 상인 · 은고리 달기', '에돔 목자 · 은 모양 살피기', '미디안 대상 · 은 모양 살피기'][i], ok: !!(C6(S).sold || {})[id] })),
-  enter(S, G, re) { const g = GRA6('A'); if (!G.npc('byMid6')) G.spawnNPC({ id: 'byMid6', name: '미디안 대상', look: LOOK.midian, x: g.x - 2.6, z: g.z + 8.6, face: Math.PI, noBond: true }); if (!re) narr([{ kick: '창세기 41:57', title: '각국 백성', t: '각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니, 기근이 온 세상에 심함이었더라.', ref: '창세기 41:57' }]); },
-  target: S => { const f = FAR6.find(([id]) => !(C6(S).sold || {})[id]); return f ? 'npc:' + f[0] : null; },
-  check: S => FAR6.every(([id]) => (C6(S).sold || {})[id]), done(S, G, next) { const G2 = Gm(); if (G2.npc('byMid6')) G2.removeNPC('byMid6'); cinBrothers(S, G, next); }, next: 'g1_spy',
-  talk: Object.fromEntries(FAR6.map(([id, line, how]) => [id, (S, G) => { if ((C6(S).sold || {})[id]) return false; sell6(S, G, id, [N(id, line)], how); }])) };
-
+CH6.c6_sell = {
+  ch: 7, obj: '성읍 곳간으로 오는 사람들 만나기',
+  enter(S, G, re) {
+    const g = GRA6('A');
+    if (!re && G.dist(g.x, g.z) > 115) fade(() => { G.teleport(g.x, g.z + 12, Math.PI); G.save(true); });
+    if (!re && C6(S).allocation) G.UI.toast(C6(S).allocation === 'meals'
+      ? '서기관이 끼니가 필요한 집에 곡식을 나누고 있어요.'
+      : '서기관이 다음 파종에 쓸 씨곡식을 따로 옮겼어요.');
+  },
+  target: () => { const g = GRA6('A'); return { x: g.x, z: g.z + 7 }; },
+  check: (S, G) => { const g = GRA6('A'); return G.dist(g.x, g.z + 7) < 8; },
+  done(S, G, next) {
+    narr([{ kick: '창세기 41:57', title: '각국 백성', t: '각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니, 기근이 온 세상에 심함이었더라.', ref: '창세기 41:57' }],
+    () => cinBrothers(S, G, next));
+  },
+  next: 'g1_spy'
+};
 // ------------------------------------------------------------------ ⑥ the brothers (42:1–9) · only the Bible's words, ending where he remembers the dreams
 function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
   const heb = SPOTS.jacobTent, hh = hAt(heb[0], heb[1] + 4), gx = 16, gz = -58, gh = hAt(gx, gz), jx = gx, jz = gz - 1.6, road = [104, 46], rh = hAt(road[0], road[1]);
@@ -111,7 +146,7 @@ function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c6_/.test(S.step || '')) return null; const st = S.step, c = C6(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.6)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   if (st === 'c6_dry' && !c.nile) at(NILO6[0], NILO6[1], 3.4, { label: '나일 자로 물 높이 보기', key: 'c6Nile', use: () => nile6(S, G) });
-  if (st === 'c6_open') { const g = GRA6('A'); if (!c.seal) at(g.x, g.z + 3.4, 3.6, { label: '진흙 봉인 떼고 곳간 문 열기', key: 'c6Seal', use: () => seal6(S, G) }); else if (!c.look) at(g.x, g.z + 3.4, 3.6, { label: '곳간 곡식 한 줌 살피기', key: 'c6Look', use: () => look6(S, G) }); }
+  if (st === 'c6_open') { const g = GRA6('A'); if (!c.seal) at(g.x, g.z + 3.4, 3.6, { label: '진흙 봉인 떼고 곳간 문 열기', key: 'c6Seal', use: () => seal6(S, G) }); }
   if (st === 'c6_west') { const g = GRA6('B'); if (!c.wOpen) at(g.x, g.z + 3.4, 4, { label: '진흙 봉인 떼고 곳간 문 열기', key: 'c6WOpen', use: () => open6(S, G, 'B', () => { c.wOpen = 1; GG.UI.quest(); }) });
     else if (c.wMet && (c.post || 0) < 2) { if (!S.q.c6carry) at(g.x - 6, g.z + 5, 3, { label: (c.post || 0) === 0 ? '짐수레에서 됫박 들기' : '짐수레에서 저울 들기', key: 'c6Take', use: () => { S.q.c6carry = 1; p.carry = 'basket'; act('pick', 0.8); } });
       else at(g.x + 6, g.z + 4, 3, { label: (c.post || 0) === 0 ? '둘째 자리에 됫박 놓기' : '둘째 자리에 저울 세우기', key: 'c6Put', use: () => { S.q.c6carry = 0; p.carry = null; act('pick', 0.8); G.sfx('thud', { vol: 0.5 }); c.post = (c.post || 0) + 1; GG.UI.quest(); if (c.post >= 2) GG.UI.toast('둘째 파는 자리가 섰어요 · 줄의 반이 이쪽으로 왔어요'); } }); }
@@ -121,7 +156,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
     else if (!c.down) { const d = Math.hypot(RIVER6[0] - p.x, RIVER6[1] - p.z); if (d < 9) { c.down = 1; GG.UI.toast('강가 마을에 닿았어요'); GG.UI.quest(); } }
     else if (!c.sSold) at(RIVER6[0], RIVER6[1], 5, { label: '나귀 짐에서 자루 내려 팔기', key: 'c6SSell', use: () => sell6(S, G, 'south2', [T('언덕을 오를 힘이 없던 강가 마을 사람들이 나귀 곁으로 모여들었어요.')], 'unload', () => { c.sSold = 1; GG.UI.quest(); G.checkStep(); }) }); }
   return out.length ? out : null; });
-function ch6Tick(dt, S) { if (!S || S.step !== 'c6_dry') return; try { const c = C6(S); if (c.nile && !c.cry && !GG.UI.busy() && !GG.Cine.on && Gm().dist(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 10) < 14) cry6(S, Gm()); if (!Gm().npc('cr6_0')) crowd6(true); } catch (e) { console.error('ch6', e); } }
+function ch6Tick(dt, S) { if (!S || S.step !== 'c6_dry') return; try { const c = C6(S); if (!c.cry && !GG.UI.busy() && !GG.Cine.on && Gm().dist(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 10) < 14) cry6(S, Gm()); if (!Gm().npc('cr6_0')) crowd6(true); } catch (e) { console.error('ch6', e); } }
 
 // ------------------------------------------------------------------ the side story after the main one: the old servant Ameni (moved out of chapter 6 · it is not in the Bible)
 EP_TALK6: { const t0 = talk.byAmeni; talk.byAmeni = function (S, G) { if (S.step !== 'j_end' || S.flags.ameniMet) return t0 ? t0(S, G) : false;

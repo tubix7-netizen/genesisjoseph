@@ -300,7 +300,7 @@ function build(W, Game) {
   around(176, 152, 38, 14, ['fig', 'olive', 'deadwood', 'rock']); around(188, -12, 30, 8, ['olive', 'fig', 'deadwood']);
   { const r2 = GG.rng(9001); let nsid = 0; const near = (cx, cz, rr, n, types) => { for (let i = 0; i < n; i++) { const a = r2() * 6.28, d = rr * (0.4 + r2() * 0.6), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (roadD(x, z) < 4.5 || PADS.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 0.75)) continue; if (waterDist(x, z) >= 4) W.nodes.push({ id: 'ns' + (nsid++), type: types[i % types.length], x, y: W.heightAt(x, z), z, ry: r2() * 6, s: 0.85 + r2() * 0.3 }); } }; // v18.12 stones: creek pebbles near the well, flint and black rock out on the hills
     near(160, 150, 26, 5, ['creek']); near(176, 152, 40, 4, ['flintrock', 'rock']); near(188, -12, 32, 6, ['creek', 'flintrock', 'blackrock']); near(150, 40, 40, 5, ['rock', 'creek', 'blackrock']); }
-  if (typeof proBuild === 'function') proBuild(W, P); if (typeof ch1Build === 'function') ch1Build(W, P); if (typeof ch2Build === 'function') ch2Build(W, P); if (typeof ch3Build === 'function') ch3Build(W, P); if (typeof ch5Build === 'function') ch5Build(W, P); if (typeof ch8Build === 'function') ch8Build(W, P); /* v18.67 the prologue's road places (e_prologue.js) */
+  if (typeof proBuild === 'function') proBuild(W, P); if (typeof ch2Build === 'function') ch2Build(W, P); if (typeof ch3Build === 'function') ch3Build(W, P); if (typeof ch5Build === 'function') ch5Build(W, P); if (typeof ch8Build === 'function') ch8Build(W, P); /* v18.67 the prologue's road places (e_prologue.js) */
   furnish(P, W);
 }
 
@@ -311,6 +311,7 @@ const EGM = (o) => Object.assign({ linenPanel: true, skin: 0xb07448, bare: true,
 const EGF = (o) => Object.assign({ linenPanel: true, skin: 0xd8a070, fem: true, long: true, top: LINEN, under: LINEN, trim: 0xe8dcc0, hair: 0x15100c, hairStyle: 'wig', collar: TURQ, collar2: GOLD }, o);
 const COAT = [0xb3472e, 0xe8dcc0, 0x2e4a78, 0xe0b040, 0x3e8a66, 0xe8dcc0, 0x8a3a8a, 0xd86a2a];   // 채색옷 (창 37:3)
 const JO = { skin: 0xe2ab7c, hair: 0x2a1810, hairStyle: 'curly', eye: 0x5a3a20, build: 0.62, jaw: -0.25, browAng: 0.1, vary: false }; // v17.0: Joseph's face is hand-set (no per-NPC variation)
+const JACOB_FACE = { width: 0.95, jaw: 1.02, length: 1.08, nose: 1.34, noseWidth: 0.98, eyeWidth: 1.08, brow: 0.83, moustache: 0.76 };
 const LOOK = {
   // Joseph through the years
   // 채색옷 v12: a plain cream tunic, with the long striped coat worn open over it — three colours in vertical bands
@@ -320,19 +321,19 @@ const LOOK = {
   josephServant: Object.assign({}, JO, { top: LINEN, sleeveless: true, skin: 0xd09868, kilt: true, kiltLong: true, bottom: LINEN, collar: 0xb8a070, build: 0.82, hairStyle: 'short' }),
   josephSteward: Object.assign({}, JO, { skin: 0xd09868, top: LINEN, sleeveless: true, kilt: true, bottom: LINEN, collar: TURQ, collar2: GOLD, sash: GOLD, build: 0.85, hairStyle: 'short', bands: GOLD }),
   josephFled: Object.assign({}, JO, { top: LINEN, sleeveless: true, skin: 0xd09868, kilt: true, kiltLong: true, bottom: LINEN, build: 0.85, hairStyle: 'short' }),
-  josephPrisoner: Object.assign({}, JO, { top: 0x9a8a6a, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x9a8a6a, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true }),
-  josephFettered: Object.assign({}, JO, { top: 0x9a8a6a, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x9a8a6a, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true, gloves: 0x4a4440, legWrap: 0x4a4440, limp: true }),
+  josephPrisoner: Object.assign({}, JO, { top: 0x857965, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x8c806d, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true }),
+  josephFettered: Object.assign({}, JO, { top: 0x857965, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x8c806d, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true, gloves: 0x4a4440, legWrap: 0x4a4440, limp: true }),
   josephShaved: Object.assign({}, JO, { skin: 0xd09868, bare: true, kilt: true, bottom: LINEN, hairStyle: 'short', build: 0.9, jaw: 0 }),
   josephVizier: Object.assign({}, JO, { skin: 0xd09868, long: true, top: LINEN, under: LINEN, trim: GOLD, trim2: LAPIS, collar: GOLD, collar2: LAPIS, sash: GOLD, bands: GOLD, hairStyle: 'wig', hair: 0x15100c, build: 0.95, jaw: 0.05, sandal: GOLD }),
   // family in Canaan
-  jacob: { patriarch: true, wrap: 0x275765, yoke: 0x9e734a, skin: 0xd8a070, top: 0xc49c70, trim: 0x315b65, trim2: 0xd8c49a, under: 0xd8c49a, hair: 0xd8d0c4, hairStyle: 'short', beard: 'long', beardCol: 0xf1e5cf, mantle: 0x334e5a, mantleShort: true, mantleTrim: 0xc39651,
+  jacob: { faceShape: JACOB_FACE, patriarch: true, wrap: 0x275765, yoke: 0x9e734a, skin: 0xd8a070, top: 0xc49c70, trim: 0x315b65, trim2: 0xd8c49a, under: 0xd8c49a, hair: 0xd8d0c4, hairStyle: 'short', beard: 'long', beardCol: 0xf1e5cf, mantle: 0x334e5a, mantleShort: true, mantleTrim: 0xc39651,
     headwear: 'turban', clothCol: 0xcbae78, clothStripe: 0x3a6aa0, bandCol: 0x5a3a24, belt: 0x5a3a24, legWrap: 0x8a7458, limp: true, age: 'old', eye: 0x6a3e22, browAng: -0.1, long: true },
-  jacobMourn: { patriarch: true, wrap: 0x635548, skin: 0xd8a070, top: 0x5a4e40, trim: 0x3a3228, hair: 0xd8d0c4, hairStyle: 'wild', beard: 'long', beardCol: 0xece6dc, belt: 0x3a3228, age: 'old', long: true, eye: 0x6a3e22, browAng: -0.45 },   // 굵은 베 (창 37:34)
+  jacobMourn: { faceShape: JACOB_FACE, patriarch: true, wrap: 0x635548, skin: 0xd8a070, top: 0x5a4e40, trim: 0x3a3228, hair: 0xd8d0c4, hairStyle: 'wild', beard: 'long', beardCol: 0xece6dc, belt: 0x3a3228, age: 'old', long: true, eye: 0x6a3e22, browAng: -0.45 },   // 굵은 베 (창 37:34)
   benjamin: KID({ yoke: 0x509473, top: 0xe0c8a0, trim: 0x3e8a66, sash: 0x3e8a66, hairStyle: 'curly', skin: 0xe8b48a }),
-  reuben: HEB({ top: 0x9a5a3a, trim: 0x5a3a22, under: 0xd8c8a8, mantle: 0x6a5a40, mantleShort: true, hairStyle: 'short', beard: 'long', beardCol: 0x3a2414, browAng: -0.1, build: 1.1 }),
-  simeon: HEB({ top: 0x6a5a48, trim: 0x2a2018, sleeveless: true, hairStyle: 'wild', browAng: 0.65, build: 1.25, wraps: 0x4a3426 }),
-  levi: HEB({ top: 0x5a6a7a, trim: 0x2a3a4a, hairStyle: 'tied', browAng: 0.5, build: 1.1 }),
-  judah: HEB({ top: 0xa8402e, trim: 0xe0b040, sash: 0xe0b040, hairStyle: 'tied', beard: 'long', browAng: 0.25, build: 1.3, bag: 0x6a4428 }),
+  reuben: HEB({ faceShape: { width: 1.08, jaw: 1.03, length: 1.13, nose: 1.22, eyeSpacing: 1.07, eyeOpen: 0.96, eyeTilt: -0.0015, moustache: 0.93 }, top: 0x9a5a3a, trim: 0x5a3a22, under: 0xd8c8a8, mantle: 0x6a5a40, mantleShort: true, hairStyle: 'short', beard: 'long', beardCol: 0x3a2414, browAng: -0.1, build: 1.1 }),
+  simeon: HEB({ faceShape: { width: 1.02, jaw: 1.21, length: 0.94, nose: 1.29, noseWidth: 1.23, eyeOpen: 0.76, brow: 1.2, eyeTilt: 0.0052, moustache: 0.48, beardLength: 1.12 }, top: 0x6a5a48, trim: 0x2a2018, sleeveless: true, hairStyle: 'wild', browAng: 0.65, build: 1.25, wraps: 0x4a3426 }),
+  levi: HEB({ faceShape: { width: 0.90, jaw: 0.83, length: 1.13, nose: 1.39, noseWidth: 0.86, eyeSpacing: 0.95, eyeWidth: 0.91, eyeOpen: 0.87, eyeTilt: 0.0007, moustache: 0.66 }, top: 0x5a6a7a, trim: 0x2a3a4a, hairStyle: 'tied', browAng: 0.5, build: 1.1 }),
+  judah: HEB({ faceShape: { width: 1.15, jaw: 1.17, length: 1.00, nose: 1.05, noseWidth: 1.2, eyeSpacing: 1.09, eyeWidth: 1.1, eyeTilt: 0.0012, eyeOpen: 1.1, mouth: 1.15, moustache: 1.04, beardLength: 0.88 }, top: 0xa8402e, trim: 0xe0b040, sash: 0xe0b040, hairStyle: 'tied', beard: 'long', browAng: 0.25, build: 1.3, bag: 0x6a4428 }),
   dan: HEB({ top: 0x8aa0b8, trim: 0x4a5a7a, headwear: 'band', bandCol: 0x4a5a7a, browAng: 0.3 }),
   naphtali: HEB({ top: 0xa0b888, trim: 0x5a6a3a, hairStyle: 'curly', browAng: 0.2, build: 0.9 }),
   gad: HEB({ top: 0xb89a6a, trim: 0x5a3a22, headwear: 'cloth', clothCol: 0xd8ccb0, bandCol: 0x5a3a22, browAng: 0.4 }),
@@ -340,7 +341,7 @@ const LOOK = {
   issachar: HEB({ top: 0x8a7a5a, trim: 0x4a3a2a, hairStyle: 'short', build: 1.35, browAng: 0.15 }),
   zebulun: HEB({ top: 0x7a9ab8, trim: 0x3a5a7a, headwear: 'cloth', clothCol: 0xe0d8c8, bandCol: 0x3a5a7a, browAng: 0.3 }),
   servantH: HEB({ top: 0xb8a888, trim: 0x6a4a30, headwear: 'cloth', clothCol: 0xd8ccb0, bandCol: 0x6a4a30, beard: 'short' }),
-  leah: { wrap: 0x844d68, yoke: 0xb28c98, skin: 0xe0b088, top: 0x98708e, long: true, trim: 0x5a3a5a, trim2: 0xe0c070, under: 0x98708e, hair: 0x6a5a50, hairStyle: 'bun', headwear: 'veil', clothCol: 0xd8c8a0, clothStripe: 0xa86a8a, age: 'old', browAng: -0.3 },
+  leah: { faceShape: { width: 1.03, jaw: 0.92, length: 0.94, nose: 1.15, eyeWidth: 1.06, eyeOpen: 1.02, brow: 0.95 }, wrap: 0x844d68, yoke: 0xb28c98, skin: 0xe0b088, top: 0x98708e, long: true, trim: 0x5a3a5a, trim2: 0xe0c070, under: 0x98708e, hair: 0x6a5a50, hairStyle: 'bun', headwear: 'veil', clothCol: 0xd8c8a0, clothStripe: 0xa86a8a, age: 'old', browAng: -0.3 },
   dinah: { wrap: 0xb86354, skin: 0xe2ab7c, top: 0xd88a9a, long: true, trim: 0xa84a5a, hair: 0x2a1810, hairStyle: 'long', headwear: 'veil', clothCol: 0xe8dcc0, clothStripe: 0xa84a5a, fem: true, sash: 0xe0b040 },
   man: { skin: 0xc8a080, top: 0xd8d0c0, long: true, trim: 0x8a7a60, under: 0xd8d0c0, hair: 0x3a3028, headwear: 'cloth', clothCol: 0xe8e4dc, bandCol: 0x8a7a60, mantle: 0xb8b0a0, beard: 'short', beardCol: 0x5a5048, browAng: 0.2, age: 'old' },
   ishmael: { skin: 0xa86e44, long: true, stripes: [0x8a7458, 0x8a7458, 0x3a2a1a, 0x8a7458, 0xc8a050, 0x8a7458], stripesB: [0x8a7458, 0x3a2a1a, 0x8a7458, 0x8a7458, 0xc8a050, 0x8a7458], beard: 'long', beardCol: 0x1a1410, hair: 0x1a1410, headwear: 'turban', clothCol: 0xf0e8d8, bandCol: 0x3a2a1a, sash: 0xb3472e, boots: 0x4a3426, browAng: 0.3 },
@@ -348,9 +349,9 @@ const LOOK = {
   ishBoy: KID({ skin: 0xb07848, top: 0xc8b890, trim: 0x7a3b2a, headwear: 'cloth', clothCol: 0xf0e8d8, bandCol: 0x7a3b2a, hairStyle: 'short' }),
   // Egypt
   auctioneer: EGM({ skin: 0xa86a40, hairStyle: 'bald', /* v18.42 Egyptians shaved */ collar: 0xb3472e, browAng: 0.4, build: 1.2 }),
-  potiphar: EGM({ skin: 0xa86a40, top: 0xd8b878, sleeveless: true, bare: false, collar: GOLD, collar2: LAPIS, bands: GOLD, sash: OCHRE, build: 1.35, jaw: 0.6, browAng: 0.35, bottom: LINEN }),
+  potiphar: EGM({ faceShape: { width: 1.13, jaw: 1.16, length: 1.12, nose: 1.30, eyeOpen: 0.92, brow: 1.19 }, skin: 0xa86a40, top: 0xd8b878, sleeveless: true, bare: false, collar: GOLD, collar2: LAPIS, bands: GOLD, sash: OCHRE, build: 1.35, jaw: 0.6, browAng: 0.35, bottom: LINEN }),
   wife: EGF({ skin: 0xe0aa78, top: 0xf8f2e6, collar: GOLD, collar2: LAPIS, sash: 0xb3472e, headband: GOLD, smile: 0.2, browAng: 0.1, bust: 1.0 }),
-  ameni: EGM({ skin: 0x9a6038, hairStyle: 'bald', age: 'old', bottom: 0xe0d4b8, hair: 0x9a9088, browAng: -0.2, smile: 0.5, build: 0.6 }),
+  ameni: EGM({ faceShape: { width: 0.95, jaw: 0.86, length: 1.02, nose: 0.98, noseWidth: 1.16, eyeOpen: 1.12, mouth: 1.11 }, skin: 0x9a6038, hairStyle: 'bald', age: 'old', bottom: 0xe0d4b8, hair: 0x9a9088, browAng: -0.2, smile: 0.5, build: 0.6 }),
   neb: EGM({ top: LINEN, sleeveless: true, bare: false, collar: TURQ, browAng: 0.45, narrow: true }),
   cook: EGM({ hairStyle: 'bald', build: 1.3, top: 0xe8dcc0, sleeveless: true, bare: false, sash: OCHRE, smile: 0.7 }),
   gardener: EGM({ hairStyle: 'short', skin: 0x9a6038, bottom: 0xd8c8a0, browAng: 0.1 }),
@@ -367,7 +368,7 @@ const LOOK = {
   prisoner: EGM({ bottom: 0x9a8a6a, hairStyle: 'wild', beard: 'short', beardCol: 0x2a1810, skin: 0x9a6038 }),
   oldPrisoner: EGM({ bottom: 0x8a7a5a, hairStyle: 'wild', hair: 0xc8c0b8, beard: 'long', beardCol: 0xd8d0c8, age: 'old', skin: 0x9a6038 }),
   youngPrisoner: KID({ skin: 0xb07448, bare: true, kilt: true, bottom: 0x9a8a6a, hairStyle: 'wild', top: 0x9a8a6a }),
-  pharaoh: EGM({ headwear: 'nemes', collar: GOLD, collar2: LAPIS, bands: GOLD, top: LINEN, bare: false, sleeveless: true, sash: GOLD, beard: 'false', beardCol: 0x15100c, /* v18.42 a false plaited beard, not a real one */ build: 1.1, jaw: 0.3, browAng: 0.2, sandal: GOLD }),
+  pharaoh: EGM({ faceShape: { width: 0.95, jaw: 0.99, length: 1.15, nose: 1.38, noseWidth: 0.87, eyeWidth: 1.1, eyeOpen: 0.85 }, headwear: 'nemes', collar: GOLD, collar2: LAPIS, bands: GOLD, top: LINEN, bare: false, sleeveless: true, sash: GOLD, beard: 'false', beardCol: 0x15100c, /* v18.42 a false plaited beard, not a real one */ build: 1.1, jaw: 0.3, browAng: 0.2, sandal: GOLD }),
   magician: EGM({ hairStyle: 'bald', top: LINEN, long: true, bare: false, collar: 0x2a1810, sash: 0x2a1810, browAng: 0.35, age: 'old', hair: 0xb8b0a8 }),
   messenger: EGM({ collar: TURQ, bands: GOLD, top: LINEN, bare: false, sleeveless: true, build: 1.0 }),
   asenath: EGF({ skin: 0xe0aa78, top: 0xf8f2e6, collar: GOLD, collar2: TURQ, sash: TURQ, headband: GOLD, smile: 0.55, browAng: 0.05 }),

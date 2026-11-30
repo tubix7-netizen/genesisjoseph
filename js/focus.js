@@ -65,7 +65,9 @@ F.press = function () { if (Game.mode !== 'play' || calm()) return; const S = Ga
     G.UI.toast(F.aim ? (mind() >= 6 ? '집중 조준 · 「쏘기」를 누르고 있으면 시간이 느려져요 (정신력 5/초)' : '정신력이 모자라요 · 음식을 먹고 쉬어요 · 기도하면 마음도 새로워져요') : '집중 조준을 껐어요'); return; }
   if (!(V() && V().mindUse && V().mindUse(15))) { G.UI.toast('정신력이 모자라요 (15) · 음식·기도·모닥불·잠으로 채워요'); sfx('click', { pitch: 0.7 }); return; }
   fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('quest', { pitch: 1.3, vol: 0.5 });
-  const t = Game.target(); let said = '';
+  const goal = Game.target();
+  const t = (goal?.wp || goal?.side) ? goal : Game.step()?.focusTarget?.(S, Game) || goal;
+  let said = '';
   if (t) { const pts = F.path(t.x, t.z); if (pts && pts.length > 1) { F.trail = { pts: resample(pts, 0.55, 140), head: 0, t: 0, side: !!t.side }; const far = Math.hypot(t.x - Game.P.x, t.z - Game.P.z); said = (t.side ? '푸른 빛이 부탁한 곳으로 ' : '빛이 ') + (far > 140 ? '가야 할 길의 앞부분을 비춰요' : '가야 할 곳까지 길을 비춰요'); } }
   else said = '지금 꼭 가야 할 곳은 없어요';
   // treasure nearby

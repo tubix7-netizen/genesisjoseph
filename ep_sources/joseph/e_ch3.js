@@ -30,19 +30,9 @@ function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) ret
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c3_/.test(S.step)) return null; const st = S.step, c = C3(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   const bed = (label, text, nap, after) => at(BED3[0], BED3[1], 1.6, { label, key: 'c3Bed', use: () => prisonSleep(text, nap, after) });
-  if (st === 'c3_cell') { if (!c.nb) LOOKS3.forEach(([k, x, z, lb, L]) => { if (!c.look[k]) at(x, z, 1.25, { label: `살펴보기 · ${lb}`, key: 'c3L' + k, use: () => { c.look[k] = 1; GG.UI.quest(); say(L); } }); });
-    if (c.prayed) bed('짚자리에 누워 자기', '「곧 여호와의 말씀이 응할 때까지라. 그의 말씀이 그를 단련하였도다.」', false); }
-  if (st === 'c3_keeper') { if (!c.por) at(LAMP3[0], LAMP3[1], 2.4, { label: '간수장에게 보리죽 한 그릇 받기', key: 'c3Por', use: () => say([T('하루 한 그릇 보리죽이에요.'),
-      { n: '요셉', t: '보리죽을 어떻게 할까? (어느 쪽도 정답은 아니에요)', choices: [{ t: '먹는다', then: () => { c.por = 1; p.emote = { k: 'eat', t: 0, dur: 2 }; G.sfx('eat'); GG.UI.quest(); } }, { t: '구석에서 앓는 늙은 죄수 몫으로 남겨 둔다', then: () => { c.por = 2; GG.UI.quest(); } }] }]) });
-    if (S.q.oldCare && (c.vig || 0) < 3) { const [x, z] = bars3(2); at(x, z, 2.2, { label: ['한밤 · 젖은 천으로 이마 닦아 주기', '새벽 전 · 물 떠 먹이기', '동틀 녘 · 짚 거적 덮어 주기'][c.vig || 0], key: 'c3Vig', use: () => vigil(S, c) }); }
-    if ((c.vig || 0) >= 3 && !c.nap) bed('짚자리에서 쪽잠 자기', '요셉은 짚자리에 쓰러지듯 누웠습니다. 밤새 지킨 눈이 스르르 감겼습니다.', true, () => { c.nap = 1; }); }
   if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기 · 떡과 물그릇 견주어 보기', key: 'c3Fight', use: () => fight(S, G) });
     if (S.q.fight && !c.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '케티 · 메루와 감방 짚 갈기', key: 'c3Straw', use: () => GG.UI.minigame('count', { title: '짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요. 케티와 메루가 함께해요.', need: 6, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, ok => { if (!ok) return;
       say([N('prisA', '어이, 메루. 그쪽 짚 좀 넘겨.'), N('prisB', '여기 있다, 케티. …어제 일은 잊자.'), N('oldP', '짚이 마르면 병도 덜 난다. 잘했다, 얘들아.', '', 'tender')], () => { c.straw = 1; GG.UI.quest(); G.checkStep(); }); }) }); }
-  if (st === 'c3_officers') { const pr = c.prep || (c.prep = {}), [bx, bz] = bars3(3);
-    if (!prepDone3(c)) { if (!c.carry) { if (!pr.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '마른 짚 한 아름 들기', key: 'c3PS', use: () => carry3(c, 'straw') }); if (!pr.jar) at(JARS3[0], JARS3[1], 2.4, { label: '물 항아리 들기', key: 'c3PJ', use: () => carry3(c, 'jar') }); if (!pr.lamp) at(LAMP3[0], LAMP3[1], 2.4, { label: '간수장 집에서 등잔 들기', key: 'c3PL', use: () => carry3(c, 'lamp') }); }
-      else at(bx, bz, 2.4, { label: `빈 감방에 ${({ straw: '짚', jar: '물 항아리', lamp: '등잔' })[c.carry]} 놓기`, key: 'c3Put', use: () => { pr[c.carry] = 1; c.carry = null; p.carry = null; act('pick', 0.7); G.sfx('thud', { vol: 0.4 }); GG.UI.quest(); if (prepDone3(c)) setTimeout(() => cinOfficers3(S, G), 600); } }); }
-    if (false) at(SPOTS.basin[0], SPOTS.basin[1], 2.6, { label: '모래로 잔 닦기', key: 'c3Cup', use: () => { c.cupClean = 1; act('gather', 1.2); G.sfx('water'); GG.UI.quest(); GG.UI.toast('잔이 깨끗해졌어요 · 술 맡은 관원장에게 드려요'); } }); }
   if (st === 'c3_days') { const D = DAYS3[c.d3 || 0], [bx, bz] = bars3(3);
     if (D && !c.d3done) at(bx, bz, 2.4, { label: D.t, key: 'c3Day', use: () => { act('pick', 0.7); say(D.lines, () => { c.d3done = 1; GG.UI.quest(); if ((c.d3 || 0) === 2) toTime(S, 23.5, () => say([T('한밤중이 되었어요. 등잔을 들고 감방을 둘러봐요.')])); }); } });
     if (c.d3done && (c.d3 || 0) === 2 && !c.patrol) at(bx, bz, 2.4, { label: '등잔 들고 밤 순찰 · 관원장들의 감방 살피기', key: 'c3Pat', use: () => say([T('한밤중, 요셉은 등잔을 들고 감방을 돌았습니다.'), T('두 관원장이 끙끙 앓는 소리를 내며 뒤척이고 있었습니다.'), T('옥에 갇힌 애굽 왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니, 각기 몽조가 다르더라.', '창세기 40:5')], () => { c.patrol = 1; GG.UI.quest(); }) });
@@ -96,7 +86,7 @@ SEASON[1].t = '들판에 씨를 뿌리는 철이 왔습니다. 옥 밖에서는 
 SEASON[2].t = '거두는 철. 한 해가 지나고 또 한 해가 흘렀습니다. 세금을 채우지 못한 농부들이 옥으로 끌려오는 철이기도 했습니다.';
 function waitSetup(S, G, re) { S.q.wait = S.q.wait || 0; if (S.q.wait === 0) S.q.youngIn = 1; if (!re) { if (S.q.wait === 0) { S.day += 20; S.time = 8.5; } narr([SEASON[S.q.wait]]); } }
 { const sc = specials.find(q => q.id === 'scratch'); if (sc) { const on0 = sc.on; sc.on = S => on0(S) && !!C3(S).w.door2; } }
-{ const sp = specials.find(q => q.id === 'prayWin'); if (sp) sp.on = S => (S.step === 'c3_cell' && !!C3(S).nb && !C3(S).prayed) || (S.step === 'c3_wait' && !!S.q.wReady); }
+{ const sp = specials.find(q => q.id === 'prayWin'); if (sp) sp.on = S => (S.step === 'c3_cell' && !C3(S).prayed) || (S.step === 'c3_wait' && !!S.q.wReady); }
 { const T0 = steps.c3_wait.talk, y0 = T0.youngP, o0 = T0.oldP;
   T0.youngP = function (S, G) { const W = C3(S).w; if ((S.q.wait || 0) !== 0) return false;
     if (!W.door0) { say([N('youngP', '…엄마…', '', 'cry')]); return; }
@@ -120,12 +110,13 @@ function waitNext(S, G) { if (waitNextGate(S, G)) return;
 
 // ------------------------------------------------------------------ the steps
 /* ① the first night */
-Object.assign(steps.c3_cell, { obj: S => { const c = C3(S), n = Object.keys(c.look).length; return !c.nb ? `감방 살펴보기 (${Math.min(n, 4)}/4)` : !c.prayed ? '창으로 드는 달빛 아래에서 기도하기' : '짚자리에 누워 자기'; },
-  target: S => { const c = C3(S); if (!c.nb) { const k = LOOKS3.find(l => !c.look[l[0]]); return k ? { x: k[1], z: k[2] } : null; } return !c.prayed ? { x: WIN3[0], z: WIN3[1] } : { x: BED3[0], z: BED3[1] }; },
-  enter(S, G, re) { const c = C3(S); S.q.cellLock = 1; S.q.chain = 1; G.setOutfit('josephFettered'); if (!c.d0) c.d0 = S.day; if (!re) setTimeout(() => say([T('발목의 차꼬가 걸을 때마다 철컥거렸습니다. 천천히만 걸을 수 있어요.'), T('좁은 감방을 둘러봐요.')]), 500); },
-  check: S => !!C3(S).prayed && S.day > (C3(S).d0 || 1e9), next: 'c3_keeper' });
-function neighbor3(S, c) { c.nb = 1; GG.UI.quest();
-  say([T('벽 너머에서 누군가 뒤척이는 소리가 들려왔습니다. 어디선가 앓는 소리도 들렸습니다.'), T('창으로 드는 달빛 아래에서 무릎을 꿇어요.')]); }
+Object.assign(steps.c3_cell, {
+  obj: '창가에서 기도하기', list: () => [], target: { x: WIN3[0], z: WIN3[1] },
+  enter(S, G) { stage(S, G); S.q.cellLock = 1; S.q.chain = 1; G.setOutfit('josephFettered'); },
+  check: S => !!C3(S).prayed,
+  done(S, G, next) { S.q.cellLock = 0; S.q.chain = 0; S.day++; S.time = 7; next(); },
+  next: 'c3_keeper'
+});
 /* the moonlight prayer: the first night now ends at the straw bed (the old one went on to the morning) */
 function windowPray(S, G) {
   const h = hAt(PRAY[0], PRAY[1]);
@@ -133,7 +124,7 @@ function windowPray(S, G) {
     cine([
       { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 1.0, -8.6], dur: 6, t: '요셉은 창으로 드는 달빛 아래 무릎을 꿇고 하나님을 불렀습니다.', music: 'j_prison' },
       { cam: [-18.6, h + 0.5, -6.4], cam2: [-18.5, h + 0.7, -6.8], look: [-18.4, h + 2.6, -9.6], look2: [-18.4, h + 1.4, -8.4], dur: 8, music: 'j_hope', each: t => { RT.grace = Math.min(1, t / 6); }, t: '창으로 든 달빛이 요셉의 얼굴을 비추었습니다. 그 밤, 요셉은 혼자가 아니었습니다.' },
-    ], () => { cpose(null); RT.grace = 0; C3(S).prayed = 1; GG.UI.quest(); GG.UI.toast('짚자리에 누워 자요'); });
+    ], () => { cpose(null); RT.grace = 0; C3(S).prayed = 1; GG.UI.quest(); G.checkStep(); });
   } else {
     cine([
       { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 1.0, -8.6], dur: 6.5, t: '술 맡은 관원장이 떠난 지 두 해가 다 되어 갔습니다. 요셉은 그날 밤도 창가에 무릎을 꿇었습니다.' },
@@ -141,19 +132,15 @@ function windowPray(S, G) {
     ], () => { cpose(null); RT.grace = 0; S.q.wReady = 0; waitNext(S, G); });
   }
 }
-/* ② the jailer's day */
-{ const e0 = steps.c3_keeper.enter; steps.c3_keeper.enter = function (S, G, re) { S.q.cellLock = 0; if (re) return e0.apply(this, arguments); const a = arguments;
-    say([T('새벽, 간수장이 감방마다 죄수를 세었습니다.'), T('옥 마당 대야에서 물을 길어 감방마다 나눠 줘요. 구석에서 앓는 늙은 죄수도 살펴봐요.')], () => { if (!G.tool('jar')) G.giveTool('jar'); }); }; }
-Object.assign(steps.c3_keeper, { obj: S => { const c = C3(S), g = Object.keys(S.q.gave || {}).length; return g < 4 ? '간수장이 맡긴 일 · 감방마다 물 나눠 주기' : !c.por ? '보리죽 한 그릇 받기' : !S.q.oldCare ? '앓는 늙은 죄수 돌보기' : (c.vig || 0) < 3 ? '밤새 늙은 죄수 곁 지키기' : '짚자리에서 쪽잠 자기'; },
-  list: S => { const c = C3(S), g = Object.keys(S.q.gave || {}).length; return [{ t: `감방의 죄수들에게 물 나눠 주기 (${Math.min(4, g)}/4)`, ok: g >= 4 }, { t: '보리죽 한 그릇', ok: !!c.por }, { t: '앓는 늙은 죄수 돌보기', ok: qd(S, 'oldCare') }, { t: `밤샘 (${Math.min(3, c.vig || 0)}/3)`, ok: (c.vig || 0) >= 3 }, { t: '쪽잠', ok: !!c.nap }]; },
-  target: S => { const c = C3(S), g = Object.keys(S.q.gave || {}).length; if (g < 4) return S.water > 0 ? { x: -33, z: -4.6 } : 'spot:basin'; if (!c.por) return { x: LAMP3[0], z: LAMP3[1] }; if (!S.q.oldCare) return 'npc:oldP'; if ((c.vig || 0) < 3) return { x: bars3(2)[0], z: bars3(2)[1] }; return { x: BED3[0], z: BED3[1] }; },
-  check: S => { const c = C3(S); return Object.keys(S.q.gave || {}).length >= 4 && qd(S, 'oldCare') && (c.vig || 0) >= 3 && !!c.nap; },
-  done(S, G, next) { say([T('간수장이 요셉의 차꼬를 풀어 주었습니다.'), T('여호와께서 요셉과 함께하시고 그에게 인자를 더하사, 전옥에게 은혜를 받게 하시매…', '창세기 39:21')], () => { G.sfx('chain'); S.q.chain = 0; G.setOutfit('prisoner'); G.give('bread', 1, true); next(); }); } });
-steps.c3_keeper.talk.oldP = (S, G) => { const c = C3(S); if (S.q.oldCare) return false; if (Object.keys(S.q.gave || {}).length < 4) { say([N('oldP', '…물… 물을…', '', 'weary')]); return; }
-  say([N('oldP', '…누구냐… 간수냐…?', '', 'weary'), T(c.por === 2 ? '요셉은 물과 남겨 둔 보리죽을 늙은 죄수에게 건넸습니다.' : '요셉은 물과 자기 몫의 떡을 늙은 죄수에게 건넸습니다.'),
-    N('oldP', '네 몫을…? 여기서 남에게 먹을 것을 주는 사람은 처음 보는구나…', '', 'weary'), T('늙은 죄수의 몸이 불덩이 같았습니다. 요셉은 오늘 밤 그 곁을 지키기로 했습니다.')],
-    () => { S.q.oldCare = 1; fade(() => { if (S.time < 21.5) S.time = 21.5; }, () => { GG.UI.quest(); say([T('밤이 깊었어요. 창살 곁에서 늙은 죄수를 세 번 살펴요.')]); }); }); };
-/* ③ the overseer of the prison */
+Object.assign(steps.c3_keeper, {
+  obj: '간수장에게 가기', list: () => [], target: 'npc:keeper',
+  enter(S, G) { stage(S, G); S.q.cellLock = 0; S.q.chain = 0; },
+  talk: { keeper(S, G) {
+    say([T('여호와께서 요셉과 함께하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', '창세기 39:21'),
+      T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22')],
+    () => G.go('c3_officers'));
+  } }, check: null
+});
 Object.assign(steps.c3_charge, { obj: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return !c.keys ? '간수장에게 가기' : f < 4 ? '감방마다 떡 나눠 주기' : !qd(S, 'fight') ? '두 죄수의 싸움 말리기' : !c.straw ? '케티 · 메루와 짚 갈기' : (c.neh || 0) < 3 ? '풀려나는 네헤시 배웅하기' : '옥중의 일을 맡다'; },
   list: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return [{ t: '간수장에게 열쇠와 명부 받기', ok: !!c.keys }, { t: `감방마다 떡 나눠 주기 (${Math.min(4, f)}/4)`, ok: f >= 4 }, { t: '두 죄수의 싸움 말리기', ok: qd(S, 'fight') }, { t: '케티 · 메루와 짚 갈기', ok: !!c.straw }].concat(c.tips ? [] : [{ t: '곁이야기 · 늙은 죄수 파네브', ok: false }]).concat(c.straw && (c.neh || 0) < 3 ? [{ t: '곁이야기 · 풀려나는 네헤시', ok: false }] : []); },
   target: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; if (!c.keys) return 'npc:keeper'; if (f < 4) return Gm().P.carry === 'basket' ? { x: -33, z: -4.6 } : { x: -33.7, z: 7 }; if (!qd(S, 'fight')) return { x: FIGHT3.mid[0], z: FIGHT3.mid[1] }; if (!c.straw) return { x: STRAW3[0], z: STRAW3[1] }; return 'npc:prisD'; },
@@ -171,16 +158,18 @@ Object.assign(steps.c3_charge.talk, {
       () => { G.npcShow('prisD', false); S.q.nehGone = 1; c.neh = 3; GG.UI.quest(); say([T('네헤시가 옥 문을 나섰습니다. 요셉은 처음으로 그 문이 열리는 것을 보았습니다.')], () => G.checkStep()); })); }); } });
 { const d = npcs.find(n => n.id === 'prisD'); if (d) { const s0 = d.show; d.show = S => s0(S) && !S.q.nehGone; } }
 /* ④ the two chief officials: the cell is made ready first; the cup is cleaned before the water */
-Object.assign(steps.c3_officers, { enter(S, G, re) { const c = C3(S); c.prep = c.prep || {};
-    if (!re) { GG.Life.bubble('pg1', '궁에서 높은 분들이 온다더라.', 3.4); setTimeout(() => GG.Life.bubble('pg2', '쉿. 무슨 일인지는 아무도 모른다.', 3.4), 1800); say([T('간수장이 빈 감방을 치우게 했어요. 새 짚 · 물 항아리 · 등잔을 들여놓아요.')]); }
-    else if (prepDone3(c) && !c.offIn) cinOfficers3(S, G); },
-  obj: S => { const c = C3(S); return !prepDone3(c) ? (c.carry ? '빈 감방에 가져다 놓기' : '빈 감방 준비하기 (짚 · 물 항아리 · 등잔)') : !qd(S, 'cupW') ? '술 맡은 관원장에게 물 드리기' : '떡 굽는 관원장에게 떡 드리기'; },
-  list: S => { const c = C3(S), pr = c.prep || {}; return [{ t: '짚', ok: !!pr.straw }, { t: '물 항아리', ok: !!pr.jar }, { t: '등잔', ok: !!pr.lamp }].concat(c.offIn ? [{ t: '술 맡은 관원장에게 물 드리기', ok: qd(S, 'cupW') }, { t: '떡 굽는 관원장에게 떡 드리기', ok: qd(S, 'bakeW') }] : []); },
-  target: S => { const c = C3(S), pr = c.prep || {}; if (!prepDone3(c)) { if (c.carry) return { x: bars3(3)[0], z: bars3(3)[1] }; return !pr.straw ? { x: STRAW3[0], z: STRAW3[1] } : !pr.jar ? { x: JARS3[0], z: JARS3[1] } : { x: LAMP3[0], z: LAMP3[1] }; }
-    if (!qd(S, 'cupW')) return 'npc:cupbearer'; return 'npc:baker'; },
-  check: S => { const c = C3(S); return prepDone3(c) && !!c.offIn && qd(S, 'cupW') && qd(S, 'bakeW'); }, done(S, G, next) { next(); }, next: 'c3_days' });
-steps.c3_officers.talk.cupbearer = function (S, G) { if (S.q.cupW || !C3(S).offIn) return false; act('pick', 0.7); say([T('요셉은 술 맡은 관원장에게 물을 드렸습니다.')], () => tick(S, 'cupW')); }; /* (v18.72 his invented words and the chosen answer were not in Scripture) */
-steps.c3_officers.talk.baker = function (S, G) { if (S.q.bakeW || !C3(S).offIn) return false; act('pick', 0.7); say([T('요셉은 떡 굽는 관원장에게 떡을 드렸습니다.')], () => tick(S, 'bakeW')); };
+Object.assign(steps.c3_officers, {
+  obj: '왕의 옥에 갇힌 두 관원장', list: () => [], target: null, talk: {},
+  enter(S, G, re) {
+    stage(S, G); G.P.carry = null;
+    if (!re || !C3(S).offIn) cinOfficers3(S, G);
+  },
+  check: S => !!C3(S).offIn,
+  done(S, G, next) {
+    say([T('그들이 옥에 갇힌 지 여러 날이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+  },
+  next: 'c3_dreams'
+});
 ['cupbearer', 'baker'].forEach(id => { const d = npcs.find(n => n.id === id); if (d) d.show = S => between(S, 'c3_officers', 'c3_three') && (S.step !== 'c3_officers' || !!(S.q.c3 && S.q.c3.offIn)); });
 /* ⑤ many days (40:4) · one thing a day, then the night watch (40:5) */
 const CH3 = {
@@ -222,12 +211,8 @@ function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) ret
 function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
     if (S.q.chain && !GG.Cine.on && S.outfit !== 'josephFettered') G.setOutfit('josephFettered');
     if (!/^c3_/.test(S.step || '')) return; const c = C3(S);
-    if (S.step === 'c3_cell' && !c.nb && Object.keys(c.look).length >= 2 && !GG.UI.busy() && !GG.Cine.on) neighbor3(S, c);
     if (S.step === 'c3_days') daysTick3(S, c);
     if (S.step === 'c3_charge') fightTick3(dt, S);
-    if (S.step === 'c3_wait') { const w = S.q.wait || 0; if (w <= 2 && !c.w['rang' + w] && !GG.UI.busy() && !GG.Cine.on) { c.w['rang' + w] = 1; G.sfx('door'); GG.UI.toast('옥 문이 열리는 소리가 났어요'); GG.UI.quest(); }
-      if (w === 1 && c.w.door1 && !c.w.placed1) { c.w.placed1 = 1; place('oldP', PATCH3[0] + 1.4, PATCH3[1] + 0.6, -1.6); }
-      if (c.w.going && !ESC3) { c.w.going = 0; c.w.gone = 1; S.q.oldGone = 1; G.npcShow('oldP', false); GG.UI.quest(); } /* a game loaded during the walk to the gate: he has gone */ }
     escTick(dt); } catch (e) { console.error('ch3', e); } }
 function ch3Build(W, P) { try { /* v18.76 the 「손바닥만 한 창」 of Joseph's cell: a small barred window high in the back wall, where the sleep and prayer scenes look (there was only plain wall) */
     { const wy = W.heightAt(-18.2, -9.5) + 1.85; P((g, M) => { g.box(0.78, 0.66, 0.1, { m: M, at: [0, 0.33, 0], c: 0x8a6a48, j: 0 }); g.box(0.56, 0.44, 0.04, { m: M, at: [0, 0.33, 0.04], c: 0xa9c8e8, j: 0 });
@@ -249,3 +234,12 @@ function roll3(S, G) { const h = hAt(ROLL3[0], ROLL3[1]); G.teleport(CELL[0][0] 
     () => { S.q.fed = { 0: 1, 1: 1, 2: 1, 3: 1 }; G.P.carry = null; GG.UI.quest(); G.checkStep(); }); }
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c3_charge' || G.cineOn || GG.UI.busy() || !C3(S).keys || p.carry !== 'basket' || Object.keys(S.q.fed || {}).length >= 4) return null;
   const d = Math.hypot(ROLL3[0] - p.x, ROLL3[1] - p.z); if (d > 3.6) return null; return [{ d: d - 1.2, x: ROLL3[0], z: ROLL3[1], y: 1, story: true, noMagnet: true, key: 'c3Roll', label: '명부를 펴고 이름 부르기 · 떡 나눠 주기', use: () => roll3(S, G) }]; });
+
+Object.assign(steps.c3_wait, {
+  obj: '술 맡은 관원장이 요셉을 잊다', list: () => [], target: null, talk: {},
+  enter(S, G) { stage(S, G); S.q.wReady = 0; },
+  check: () => true,
+  done(S, G) {
+    say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => cinPharaohDream(S, G));
+  }
+});

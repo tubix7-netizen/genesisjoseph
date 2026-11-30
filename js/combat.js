@@ -26,7 +26,7 @@ Object.assign(Game.ITEMS, {
 
 // =================================================================== GEAR
 const GEAR = C.GEAR = {
-  staff: { n: '목자의 지팡이', kind: 'melee', dmg: 6, rate: 0.5, reach: 2.0, arc: 1.7, prop: 'staff', anim: 'swing', d: '가볍고 빠른 지팡이' },
+  staff: { n: '목자의 지팡이', kind: 'melee', dmg: 6, rate: 0.54, reach: 2.0, arc: 1.7, prop: 'staff', anim: 'swingStaff', d: '3타를 길게 누른 뒤 놓으면 강하게 내려쳐요' },
   club: { n: '뼈 몽둥이', kind: 'melee', dmg: 12, rate: 0.72, reach: 1.8, arc: 1.5, prop: 'club', anim: 'swing', recipe: { wood: 1, bone: 4 }, d: '묵직한 한 방' },
   knife: { n: '구리 칼', kind: 'melee', dmg: 9, rate: 0.36, reach: 1.45, arc: 1.3, prop: 'knife', anim: 'thrust', crit: 0.08, butcher: 1, d: '빠르고, 도축할 때 가죽을 하나 더 얻어요' },
   spear: { n: '사냥 창', kind: 'melee', dmg: 15, rate: 0.7, reach: 2.7, arc: 0.9, prop: 'spear', anim: 'thrust', recipe: { wood: 2, stone: 2, sinew: 1 }, d: '멀리서 찌르는 긴 창' },
@@ -124,6 +124,13 @@ C.sense = function (a, dist, dt, night) {
 C.panic = function (a) { for (const b of C.wild()) if (b !== a && b.st !== 'dead' && b.sp === a.sp && Math.hypot(b.x - a.x, b.z - a.z) < 16) b.alert = Math.max(b.alert || 0, 1.05); };
 C.update = function (dt, t) {
   const S = Game.S(), P = Game.P, W = Game.W(), EP = Game.EP(); if (!S || !S.hero) return;
+  if (P.staffGuard) {
+    if (!C.canGuard()) C.endGuard();
+    else {
+      P.staffGuard.age += dt;
+      P.staffGuard.recoil = Math.max(0, P.staffGuard.recoil - dt * 4);
+    }
+  }
   const h = S.hero, list = C.wild(), hour = S.time % 24, night = hour < 5.2 || hour > 20.2;
   // spawning in zones
   C.spT = (C.spT || 0) - dt;
@@ -154,10 +161,10 @@ C.update = function (dt, t) {
       if (hostile && a.hp < a.hpMax * 0.22 && d.beh === 'hunt' && !d.big) { a.st = 'flee'; aggro = false; }
       if (C.busy || Game.cineOn || Game.mode !== 'play' || G.UI.busy() || Game.P.downed) aggro = false;
       if (aggro && G.Chem && G.Chem.scared && G.Chem.scared(a)) { aggro = false; a.angry = false; if (a.st !== 'flee') { a.st = 'flee'; a.t = 3 + Math.random() * 2; } } // v17.9 P5: beasts keep away from fire and from a lit torch
-      if (a.st === 'windup') { a.t -= 0; wantFace = Math.atan2(P.x - a.x, P.z - a.z); if (a.t <= 0) { a.st = 'attack'; a.t = 0.32; a.lx = Math.sin(a.face); a.lz = Math.cos(a.face); sfx(d.snd || 'grunt', { x: a.x, z: a.z, pitch: d.big ? 0.8 : 1.1 }); } }
+      if (a.st === 'windup') { wantFace = Math.atan2(P.x - a.x, P.z - a.z); if (a.t <= 0) { a.st = 'attack'; a.t = 0.32; a.hitDone = false; a.lx = Math.sin(a.face); a.lz = Math.cos(a.face); sfx(d.snd || 'grunt', { x: a.x, z: a.z, pitch: d.big ? 0.8 : 1.1 }); } }
       else if (a.st === 'attack') { speed = d.speed * 1.9; a.x += a.lx * speed * dt; a.z += a.lz * speed * dt; speed = 0;
-        if (!a.hitDone && dist < (d.big ? 2.1 : 1.5)) { a.hitDone = true; C.hurtPlayer(d.dmg, a); }
-        if (a.t <= 0) { a.st = 'recover'; a.t = d.big ? 0.9 : 0.7; a.hitDone = false; } }
+        if (!a.hitDone && Math.hypot(a.x - P.x, a.z - P.z) < (d.big ? 2.1 : 1.5)) { a.hitDone = true; C.hurtPlayer(d.dmg, a); }
+        if (a.st === 'attack' && a.t <= 0) { a.st = 'recover'; a.t = d.big ? 0.9 : 0.7; a.hitDone = false; } }
       else if (a.st === 'recover') { if (a.t <= 0) a.st = aggro ? 'chase' : 'idle'; }
       else if (a.st === 'stun') { speed = 0; if ((a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
       else if (a.st === 'hurt') { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
@@ -193,9 +200,8 @@ C.update = function (dt, t) {
   C.inCombat = threat; C.calmT = threat ? 0 : (C.calmT || 0) + dt;
   // player regen out of combat
   if (!threat && !(G.Climate && (G.Climate.cold || (G.Climate.heat || 0) > 70)) /* v18.58 no mending while heat-struck */ && h.hp < h.hpMax && (C.lastHurt || 0) + 6 < t) { h.hp = Math.min(h.hpMax, h.hp + dt * 1.2); C.hpDirty = 1; }
-  // attack timing
-  if (P.atk) { P.atk.t += dt; if (!P.atk.fired && P.atk.t >= P.atk.hit) { P.atk.fired = true; fireAttack(P.atk); } if (P.atk.t >= P.atk.dur) { P.lastAtk = { k: P.atk.k, combo: P.atk.combo || 0, end: C.tAll || 0 }; P.atk = null; if (P.dodgeQ) { P.dodgeQ = 0; P.atkQ = false; C.dodge(); } /* v18.34 a roll pressed mid-swing comes right after it */ if (P.atkQ) { P.atkQ = false; C.attack(); } } } else P.atkQ = false;
   C.tAll = t;
+  updateAttack(dt);
   updateProjectiles(dt);
   if (C.fish) fishUpdate(dt, t);
 };
@@ -210,24 +216,118 @@ C.pickTarget = function () {
 };
 
 // =================================================================== PLAYER COMBAT
-C.attack = function () {
-  const P = Game.P, S = Game.S(), h = S.hero; if (P.atk && P.atk.g.kind === 'melee' && P.atk.t > P.atk.dur * 0.4 && (P.atk.combo || 0) < 2) { P.atkQ = true; return; } /* v18.12i a press near the end of a swing is remembered and starts the next hit at once */ if (P.atk || P.dodgeT > 0 || G.UI.busy() || P.act || P.downed || P.climb || P.swim) return; /* v18.34 no sword swings while swimming */
+const COMBO_WINDOW = 0.8, STAFF_CHARGE_TIME = 0.85, STAFF_BRACE = 0.29;
+function canWindStaff(P) {
+  return Game.mode === 'play' && !Game.cineOn && !(G.Cine && G.Cine.on) && !G.UI.busy() && !P.act && !P.downed && !P.climb && !P.swim && !P.ride && !P.lock && !P.magnet && P.grounded;
+}
+C.canGuard = function () {
+  const P = Game.P;
+  return canWindStaff(P) && C.armedK() === 'staff' && !P.carry && !P.crouch &&
+    !P.sleeping && !P.sit && !P.kneel && !(P.dodgeT > 0) && !(G.Phys && G.Phys.held);
+};
+C.beginGuard = function () {
+  const P = Game.P;
+  if (P.staffGuard || !C.canGuard() || (P.atk && !P.atk.charging) || P.stam < 4) return false;
+  if (P.atk?.charging) C.releaseAttack(true);
+  if (G.Acts) G.Acts.stop();
+  P.sprint = false;
+  P.staffGuard = { age: 0, recoil: 0 };
+  return true;
+};
+C.endGuard = () => { Game.P.staffGuard = null; };
+function guardHit(P, src) {
+  const guard = P.staffGuard;
+  if (!guard || !C.canGuard() || src?.st !== 'attack') return 0;
+  const dx = src.x - P.x, dz = src.z - P.z;
+  const facing = (dx * Math.sin(P.face) + dz * Math.cos(P.face)) / (Math.hypot(dx, dz) || 1);
+  if (facing < 0.25) return 0;
+  const timed = guard.age < 0.31 && guard.recoil === 0;
+  const cost = timed ? 4 : 12;
+  if (P.stam < cost) {
+    C.endGuard();
+    G.UI.toast('막을 기력이 모자라요');
+    return 0;
+  }
+  P.stam -= cost;
+  P.stamT = 0;
+  guard.recoil = 1;
+  if (timed) {
+    stun(src, src.d.big ? 0.9 : 1.25);
+    C.hitStop = 0.055;
+  } else sfx('thud', { pitch: 0.9, vol: 0.8 });
+  Game.CAM.shake = Math.max(Game.CAM.shake || 0, timed ? 0.4 : 0.24);
+  Game.haptic && Game.haptic(timed ? 'hit' : 'thud');
+  G.UI.dmg && G.UI.dmg(P.x, P.y + 1.85, P.z, timed ? '받아치기' : '막기', 'guard');
+  G.UI.hud();
+  return timed ? 2 : 1;
+}
+function nextCombo(P, k) {
+  const last = P.lastAtk;
+  return last && last.k === k && (C.tAll || 0) - last.end < COMBO_WINDOW ? (last.combo + 1) % 3 : 0;
+}
+function canQueue(atk) {
+  return atk.g.kind === 'melee' && atk.combo < 2 && atk.t >= atk.dur * (atk.k === 'staff' ? 0.32 : 0.4);
+}
+function playSwing(atk) {
+  const { g, fin, combo } = atk;
+  sfx(g.kind === 'ranged' ? (g.ammo === 'stone' ? 'sling' : 'bow') : 'swing', { pitch: (0.9 + Math.random() * 0.2) * (fin ? 0.8 : 1 + combo * 0.08) });
+}
+function updateAttack(dt) {
+  const P = Game.P, atk = P.atk;
+  if (!atk) { P.atkQ = false; return; }
+  if (atk.charging) {
+    if (!canWindStaff(P) || C.armedK() !== 'staff') { C.releaseAttack(true); return; }
+    atk.t = Math.min(atk.t + dt, atk.dur * STAFF_BRACE);
+    atk.charge = Math.min(1, atk.charge + dt / STAFF_CHARGE_TIME);
+    return;
+  }
+  atk.t += dt;
+  if (!atk.fired && atk.t >= atk.hit) { atk.fired = true; fireAttack(atk); }
+  if (atk.t < atk.dur) return;
+  P.lastAtk = { k: atk.k, combo: atk.combo || 0, end: C.tAll };
+  P.atk = null;
+  const queued = P.atkQ;
+  P.atkQ = false;
+  if (P.dodgeQ) { P.dodgeQ = 0; C.dodge(); }
+  else if (queued) C.attack(queued === 'held');
+}
+C.releaseAttack = function (cancel = false) {
+  const P = Game.P, atk = P.atk;
+  if (P.atkQ === 'held') P.atkQ = cancel ? false : 'tap';
+  if (!atk || !atk.charging) return;
+  if (cancel || !canWindStaff(P) || C.armedK() !== 'staff') { P.atk = P.lastAtk = null; P.dodgeQ = 0; return; }
+  atk.charging = false;
+  atk.power = clamp((atk.charge - 0.12) / 0.88, 0, 1);
+  playSwing(atk);
+};
+C.staffComboReady = function () {
+  const P = Game.P, atk = P.atk;
+  return !P.staffGuard && canWindStaff(P) && C.armedK() === 'staff' && (atk ? atk.k === 'staff' && atk.combo === 1 && canQueue(atk) && !P.atkQ : nextCombo(P, 'staff') === 2);
+};
+C.attack = function (held = false) {
+  const P = Game.P, S = Game.S();
+  if (!S || !S.hero || Game.mode !== 'play' || Game.cineOn || (G.Cine && G.Cine.on) || G.UI.busy() || P.act || P.downed || P.climb || P.swim) return;
+  if (P.atk) { if (canQueue(P.atk)) P.atkQ = held ? 'held' : 'tap'; return; }
+  if (P.dodgeT > 0 || P.staffGuard) return;
   const k = C.armedK(); if (!k) { const any = C.hasWeapon() || Game.tool('staff'); G.UI.toast(Game.handLock() ? '지금은 손에 아무것도 들 수 없어요' : Game.hand() === 'torch' ? '횃불을 들고 있어요 · 싸우려면 왼쪽 손 단추로 지팡이를 들어요' : any ? '빈손으로는 공격할 수 없어요 · 왼쪽 손 단추로 지팡이나 무기를 들어요' : '무기가 없어요. 지팡이를 만들거나 메뉴 → 장비에서 만들어요'); return; } /* v18.14 only with a staff or weapon in hand */
   const g = GEAR[k];
   if (g.kind === 'ranged') { if (!(g.ammo === 'stone' && G.Stones ? G.Stones.has() : Game.have(g.ammo))) { G.UI.toast(g.ammo === 'stone' ? '물매에 쓸 돌이 없어요 (돌무더기에서 주워요)' : '화살이 없어요 (제작에서 만들어요)'); return; } }
-  if (P.stam < 3) return; P.stam -= g.kind === 'ranged' ? 3 : 5; P.stamT = 0;
-  const tg = tgt; if (tg) { P.face = Math.atan2(tg.x - P.x, tg.z - P.z); const d = Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 0.6 : 0.2);
+  const cost = g.kind === 'ranged' ? 3 : 5;
+  if (P.stam < cost) return;
+  P.stam -= cost; P.stamT = 0;
+  const tg = tgt && tgt.st !== 'dead' && tgt.st !== 'gone' ? tgt : null;
+  if (k === 'staff') { P.lungeT = 0; P.magnet = null; }
+  else if (tg) { P.face = Math.atan2(tg.x - P.x, tg.z - P.z); const d = Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 0.6 : 0.2);
     if (g.kind === 'melee' && d > g.reach * 0.6 && d < g.reach + 2.2) { P.lungeT = 0.2; P.lungeV = Math.min(9, (d - g.reach * 0.55) / 0.2); P.lungeDir = [Math.sin(P.face), Math.cos(P.face)]; } }
   // melee combo: attacks chained within a short window cycle through three moves; the third is a heavier finisher
-  const now = C.tAll || 0, chain = g.kind === 'melee' && P.lastAtk && P.lastAtk.k === k && now - P.lastAtk.end < 0.8;
-  const combo = chain ? (P.lastAtk.combo + 1) % 3 : 0, fin = g.kind === 'melee' && combo === 2;
+  const combo = g.kind === 'melee' ? nextCombo(P, k) : 0, fin = combo === 2;
   const rate = g.rate * (P.limp ? 1.15 : 1) * (fin ? 1.22 : combo === 1 ? 0.92 : 1);
   const anim = g.kind === 'melee' ? g.anim + (combo ? String(combo + 1) : '') : g.anim;
-  if (fin && !(P.lungeT > 0) && !tg) { P.lungeT = 0.16; P.lungeV = 3.2; P.lungeDir = [Math.sin(P.face), Math.cos(P.face)]; }
+  if (fin && k !== 'staff' && !(P.lungeT > 0) && !tg) { P.lungeT = 0.16; P.lungeV = 3.2; P.lungeDir = [Math.sin(P.face), Math.cos(P.face)]; }
   if (G.Acts) G.Acts.stop();
-  P.atk = { k, g, t: 0, dur: rate, hit: g.kind === 'ranged' ? rate * 0.55 : rate * (fin ? 0.46 : 0.42), fired: false, tg, anim, combo, fin };
-  sfx(g.kind === 'ranged' ? (g.ammo === 'stone' ? 'sling' : 'bow') : 'swing', { pitch: (0.9 + Math.random() * 0.2) * (fin ? 0.8 : 1 + combo * 0.08) });
-  /* v18.13b the 「2타/3타」 words are gone (sound and motion still mark each hit) */
+  const charging = k === 'staff' && fin && held && canWindStaff(P);
+  P.atk = { k, g, t: 0, dur: rate, hit: g.kind === 'ranged' ? rate * 0.55 : rate * (fin ? 0.46 : 0.42), fired: false, tg, anim, combo, fin, charging, charge: 0, power: 0 };
+  if (!charging) playSwing(P.atk);
 };
 let pip = null, pipT = 0;
 C.comboPip = function (n) { if (!pip) { pip = document.createElement('div'); pip.style.cssText = 'position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:30;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#ffe9a8;text-shadow:0 2px 6px #000a;opacity:0;transition:opacity .15s'; document.body.appendChild(pip); } pip.textContent = n === 2 ? '3타! 마무리' : n + 1 + '타'; pip.style.opacity = '1'; clearTimeout(pipT); pipT = setTimeout(() => { pip.style.opacity = '0'; }, 550); };
@@ -238,11 +338,11 @@ function fireAttack(atk) {
     let vx = Math.sin(P.face + (atk.miss ? (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.12) : 0)), vz = Math.cos(P.face + (atk.miss ? 0.1 : 0)), vy = atk.short ? -0.05 : 0.08; const spd = g.ammo === 'arrow' ? 34 : 26;
     if (tg) { const tx = tg.x + Math.sin(tg.face) * (tg.speed || 0) * 0.25, tz = tg.z + Math.cos(tg.face) * (tg.speed || 0) * 0.25, ty = tg.y + tg.fy + (tg.d.big ? 0.9 : 0.5); const dx = tx - P.x, dz = tz - P.z, dd = Math.hypot(dx, dz); vx = dx / dd; vz = dz / dd; const tt = dd / spd; vy = (ty - sy) / dd + 0.5 * 9.8 * tt / spd; }
     proj.push({ x: P.x + vx * 0.6, y: sy, z: P.z + vz * 0.6, vx: vx * spd, vy: vy * spd, vz: vz * spd, t: 0, dmg: C.wdmg(atk.k) * (1 + h.sk.aim * 0.12) * (atk.mul === undefined ? 1 : atk.mul) * (ST ? ST.mul : 1), crit: (atk.crit === undefined ? critRoll(g) : atk.crit) || !!(ST && ST.crit && Math.random() < ST.crit), stun: ST && ST.stun || 0, sk: sk || 'stone', head: !!atk.head, kind: g.ammo, range: (g.range + h.sk.aim * 2) * (atk.short ? 0.6 : 1) }); return; }
-  const reach = g.reach + 0.3, fx = Math.sin(P.face), fz = Math.cos(P.face); let hit = false;
+  const power = atk.power || 0, reach = g.reach + 0.3 + power * 0.65, fx = Math.sin(P.face), fz = Math.cos(P.face); let hit = false;
   for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone') continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz) - (a.d.big ? 0.6 : 0.2); if (d > reach) continue;
-    const ang = Math.acos(clamp((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), -1, 1)); if (ang > g.arc * 0.5 + (atk.fin ? 0.4 : 0) + (d < 1 ? 0.6 : 0)) continue;
-    const cr = critRoll(g); damage(a, C.wdmg(atk.k) * (1 + h.sk.str * 0.12) * (cr ? 1.8 : 1) * (atk.fin ? 1.35 : 1), cr, fx, fz); hit = true; }
-  if (atk.fin) { Game.CAM.shake = Math.max(Game.CAM.shake || 0, 0.45); G.FX.burst(P.x + fx * 1.1, P.y + 0.08, P.z + fz * 1.1, 10, { c: [0.8, 0.72, 0.58], sp: 1.8, up: 0.7, size: 0.22 }); }
+    const ang = Math.acos(clamp((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), -1, 1)); if (ang > g.arc * 0.5 + (atk.fin ? 0.4 : 0) + power * 0.15 + (d < 1 ? 0.6 : 0)) continue;
+    const cr = critRoll(g); damage(a, C.wdmg(atk.k) * (1 + h.sk.str * 0.12) * (cr ? 1.8 : 1) * (atk.fin ? 1.35 : 1) * (1 + power * 0.85), cr, fx, fz); hit = true; }
+  if (atk.fin) { Game.CAM.shake = Math.max(Game.CAM.shake || 0, 0.45 + power * 0.16); G.FX.burst(P.x + fx * 1.1, P.y + 0.08, P.z + fz * 1.1, 10 + Math.round(power * 12), { c: [0.8 + 0.2 * power, 0.72, 0.58 - 0.3 * power], sp: 1.8 + power * 1.7, up: 0.7, size: 0.22 }); }
   if (Game.EP().onSwing) Game.EP().onSwing(atk, hit);
 }
 // v16.9 sling head shot: the beast staggers and stands dazed for a moment (stars over its head), then comes back angry
@@ -268,6 +368,15 @@ C.kill = kill;
 C.hurtPlayer = function (dmg, src) {
   const P = Game.P, h = C.hero(); if (P.dodgeT > 0.05 || Game.mode !== 'play' || G.UI.busy() || Game.cineOn || P.downed) { if (P.dodgeT > 0) { G.UI.dmg && G.UI.dmg(P.x, P.y + 2, P.z, 0, 'dodge'); } return; }
   const red = Math.min(0.65, C.def() * 0.035 + h.sk.guard * 0.06); dmg = Math.max(1, Math.round(dmg * (1 - red)));
+  const defended = guardHit(P, src);
+  if (defended === 2) return;
+  if (defended === 1) {
+    h.hp = Math.max(0, h.hp - Math.max(1, Math.floor(dmg * 0.25)));
+    C.lastHurt = C.tAll || 0;
+    if (h.hp <= 0) C.faint();
+    G.UI.hud();
+    return;
+  }
   h.hp -= dmg; C.lastHurt = C.tAll || 0; P.tint = [1.6, 0.6, 0.55]; P.tintT = 0.25; sfx('hurt'); Game.haptic && Game.haptic('hurt'); Game.CAM.shake = 0.8;
   G.UI.dmg && G.UI.dmg(P.x, P.y + 2.1, P.z, dmg, 'me');
   if (src) { const dx = P.x - src.x, dz = P.z - src.z, d = Math.hypot(dx, dz) || 1; P.vx += dx / d * 7; P.vz += dz / d * 7; G.Motion && G.Motion.react(P.rig, dx, dz, P.face, Math.min(1.4, 0.4 + dmg / (h.hpMax || 100) * 3)); } // v18.1 P8: a spring reaction away from the blow
@@ -280,11 +389,13 @@ C.faint = function () {
     G.UI.toast(lost ? `쓰러졌다가 장막에서 깨어났다… (은 ${lost}을 잃었다)` : '쓰러졌다가 장막에서 깨어났다…'); }, () => { C.busy = false; });
 };
 C.dodge = function () {
-  const P = Game.P, h = C.hero(); if (P.dodgeT > 0 || P.atk || G.UI.busy() || P.ride || P.climb || P.downed || P.act || P.lock || P.swim || (Game.S().q && Game.S().q.riding)) return false; /* v18.34 no rolling on a donkey, a ladder or the floor */ const cost = Math.round(18 * (1 - h.sk.agi * 0.15)); if (P.stam < cost) return false;
+  const P = Game.P, h = C.hero(); if (P.dodgeT > 0 || (P.atk && !P.atk.charging) || G.UI.busy() || P.ride || P.climb || P.downed || P.act || P.lock || P.swim || (Game.S().q && Game.S().q.riding)) return false; /* v18.34 no rolling on a donkey, a ladder or the floor */ const cost = Math.round(18 * (1 - h.sk.agi * 0.15)); if (P.stam < cost) return false;
+  if (P.atk && P.atk.charging) C.releaseAttack(true);
+  C.endGuard();
   P.stam -= cost; P.stamT = 0; P.dodgeT = P.dodgeDur = 0.42 + h.sk.agi * 0.03; P.dodgeDir = null; sfx('dodge'); return true;
 };
 C.toggleMode = function () { const h = C.hero(); if (!h.ranged) { G.UI.toast('물매나 활이 있어야 바꿀 수 있어요'); return; } h.mode = h.mode === 'ranged' ? 'melee' : 'ranged'; G.UI.toast(h.mode === 'ranged' ? `원거리 · ${GEAR[h.ranged].n}` : `근접 · ${GEAR[h.weapon || 'staff'].n}`); sfx('click'); G.UI.hud(); };
-C.heldProp = function () { const P = Game.P, h = C.hero(); if (!h) return null; if (P.atk) return P.atk.g.prop; if (C.inCombat || (C.calmT || 0) < 4) { const k = C.armedK(); return k ? GEAR[k].prop : null; } return null; };
+C.heldProp = function () { const P = Game.P, h = C.hero(); if (!h) return null; if (P.atk) return P.atk.g.prop; if (P.staffGuard) return 'staff'; if (C.inCombat || (C.calmT || 0) < 4) { const k = C.armedK(); return k ? GEAR[k].prop : null; } return null; };
 /* v18.14 what is in the hand decides the attack: the staff (a tool) or 'weapon' (the gear-menu weapon; the sling/bow in ranged mode) */
 C.hasWeapon = function () { const h = C.hero(); return !!(h && ((h.weapon && h.weapon !== 'staff') || h.ranged)); };
 C.curK = function () { const h = C.hero(); if (!h) return null; return h.mode === 'ranged' && h.ranged ? h.ranged : h.weapon || (Game.tool('staff') ? 'staff' : null); };
@@ -406,5 +517,6 @@ C.render = function (scene) {
 };
 
 C.onDay = function () { for (const a of C.wild()) if (a.st === 'dead' && !a.special) a.st = 'gone'; };
-C.reset = function (S) { if (!S.hero) S.hero = C.newHero(); ENT().wild = []; proj.length = 0; tgt = null; C.fish = null; C.inCombat = false; };
+C.reset = function (S) { if (!S.hero) S.hero = C.newHero(); ENT().wild = []; proj.length = 0; tgt = null; C.fish = null; C.inCombat = false;
+  const P = Game.P; P.atk = P.lastAtk = null; P.atkQ = false; P.dodgeQ = P.lungeT = 0; C.endGuard(); };
 })(window.G);

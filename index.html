@@ -163,6 +163,17 @@ body.desk #controls .stick,body.desk #controls .cbtn,body.desk #btnLock{display:
 #tgtBar{position:fixed;left:0;top:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-100%)}
 #tgtBar span{font-size:12px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.8)}#tgtBar .hpb{width:78px;height:7px}
 #btnAtk{width:64px;height:64px;right:calc(var(--gr) + 230px);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);background:radial-gradient(circle at 40% 30%,#a0442e,#5a1c14);font-size:12.5px}
+#btnGuard{width:52px;height:52px;right:calc(var(--gr) + 300px);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);background:radial-gradient(circle at 40% 30%,#517d72,#24423c);font-size:12.5px}
+.dmg.guard{color:#bdf3de;font-size:15px}
+#strikePrompt{position:fixed;z-index:6;top:58%;left:50%;transform:translateX(-50%);padding:4px 10px;color:#fff4cc;background:#2b201aeb;border:1px solid #e4b45a;border-radius:4px;font-size:13px;font-weight:700;pointer-events:none}
+#arrival{position:fixed;z-index:6;inset:18% 12% auto;display:grid;justify-items:center;gap:7px;text-align:center;color:#fff2d4;text-shadow:0 2px 10px #1d211e,0 0 28px #272014;pointer-events:none}
+#arrival strong{font:700 clamp(28px,6vw,60px)/1.15 var(--serif);letter-spacing:.14em}
+#arrival span{font:600 clamp(12px,2.5vw,16px)/1.5 var(--serif)}
+body.cine #arrival,body.photo #arrival,body.photo #strikePrompt{visibility:hidden}
+#staffCharge{position:fixed;z-index:7;left:50%;bottom:max(60px,calc(env(safe-area-inset-bottom,0px) + 19vh));transform:translateX(-50%);display:grid;gap:5px;min-width:146px;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(20,16,17,.88);color:#ffdfa0;text-align:center;font-size:12px;font-weight:700;pointer-events:none}
+#staffCharge progress{display:block;width:100%;height:5px;appearance:none;border:0;background:#51453d;border-radius:9px;overflow:hidden}
+#staffCharge progress::-webkit-progress-bar{background:#51453d}#staffCharge progress::-webkit-progress-value{background:#e6ae54}#staffCharge progress::-moz-progress-bar{background:#e6ae54}
+#staffCharge.full{color:#fff4bc;border-color:#f0bf64;box-shadow:0 0 13px #f0bf6438}
 .q-side{margin-top:4px;padding-top:4px;border-top:1px solid rgba(229,181,82,.25);font-size:12px;color:var(--sand);display:flex;flex-direction:column;gap:1px}
 .q-side b{font-size:12px;color:#9be0ff;letter-spacing:.04em}
 .q-side span.ok{color:var(--leaf)}.q-side span.next{color:#ffe08a;font-weight:600}
@@ -353,6 +364,7 @@ body.cine #hud,body.cine #controls,body.cine #tags,body.cine #prompt,body.cine #
   #btnRun{width:50px;height:50px;right:calc(var(--gr) + 82px);bottom:calc(env(safe-area-inset-bottom,0px) + 228px)}
   #btnCrouch{width:44px;height:44px;right:calc(var(--gr) + 124px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   #btnAtk{width:62px;height:62px;right:calc(var(--gr) + 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
+  #btnGuard{width:48px;height:48px;right:calc(var(--gr) + 160px);bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}
   .hpb{width:92px}.pills .hpw{margin-right:auto}
   .hot{left:var(--gl);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 140px);flex-direction:column-reverse;align-items:flex-start;gap:6px}
   .hot button{padding:7px 9px;max-width:74px} .hot .wbar{width:18px} /* v16.9 the left column stays narrow so it never runs under 집중 / 조준 (the water pill grew when the jar filled) */
@@ -455,6 +467,8 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div id="tags"></div>
 <div id="bubbles"></div>
 <div id="dmgs"></div>
+<div id="arrival" hidden role="status"><strong></strong><span></span></div>
+<div id="strikePrompt" hidden aria-hidden="true"></div>
 <div id="tgtBar" hidden><span id="tgtName"></span><div class="hpb"><i id="tgtFill"></i></div></div>
 <div id="hud" hidden>
   <div class="quest" id="questBox"><div class="q-ch" id="qCh"></div><div class="q-obj" id="qObj"></div><div class="q-list" id="qList"></div><div class="q-side" id="qSide" hidden></div></div>
@@ -465,12 +479,14 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
   </div>
 </div>
 <div id="prompt" hidden><b id="promptK">A</b><span id="promptT"></span></div>
+<div id="staffCharge" hidden><span id="staffChargeText" role="status"></span><progress id="staffChargeFill" max="1" value="0" aria-label="지팡이 충전량"></progress></div>
 <div id="greyOut"></div><div id="noiseRing" hidden><i></i></div><svg id="stam" viewBox="0 0 44 44" hidden><circle cx="22" cy="22" r="17" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/><circle id="stamCap" cx="22" cy="22" r="17" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5" transform="rotate(-90 22 22)" stroke-dasharray="106.8" stroke-dashoffset="0"/><circle id="stamArc" cx="22" cy="22" r="17" fill="none" stroke="#9be07a" stroke-width="5" stroke-linecap="round" transform="rotate(-90 22 22)" stroke-dasharray="106.8" stroke-dashoffset="0"/></svg>
 <div id="controls" hidden>
   <div class="zone" id="zoneL"><div class="stick" id="stickL"><div class="knob"></div></div></div>
   <div class="zone" id="zoneR"><div class="stick" id="stickR"><div class="knob"></div></div></div>
   <button class="cbtn off" id="btnA"><span id="btnAL">행동</span></button>
   <button class="cbtn" id="btnAtk" hidden><span id="btnAtkL">공격</span></button>
+  <button class="cbtn" id="btnGuard" hidden>막기</button>
   <button class="cbtn" id="btnJump">점프</button>
   <button class="cbtn" id="btnRun">달리기</button>
   <button class="cbtn" id="btnCrouch" aria-label="앉기">앉기</button>
@@ -518,17 +534,17 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div id="fader"></div>
 <div id="loadErr" hidden>이 기기에서는 3D 그래픽(WebGL2)을 사용할 수 없어요. 최신 브라우저에서 다시 열어 주세요.</div>
 
-<script src="js/core.js?v=28g"></script>
-<script src="js/audio.js?v=27a"></script>
-<script src="js/models.js?v=28g"></script>
-<script src="js/motion.js?v=27a"></script>
-<script src="js/heroasset.js?v=28g"></script>
-<script src="js/folk.js?v=27a"></script>
+<script src="js/core.js?v=28k"></script>
+<script src="js/audio.js?v=28i"></script>
+<script src="js/models.js?v=28j"></script>
+<script src="js/motion.js?v=28i"></script>
+<script src="js/heroasset.js?v=28i"></script>
+<script src="js/folk.js?v=28k"></script>
 <script src="js/world.js?v=28g"></script>
-<script src="js/game.js?v=27b"></script>
-<script src="js/ui.js?v=27b"></script>
+<script src="js/game.js?v=28k"></script>
+<script src="js/ui.js?v=28i"></script>
 <script src="js/pop.js?v=27a"></script>
-<script src="js/combat.js?v=27a"></script>
+<script src="js/combat.js?v=28i"></script>
 <script src="js/life.js?v=27a"></script>
 <script src="js/shots.js?v=27a"></script>
 <script src="js/mood.js?v=27a"></script>
@@ -558,7 +574,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/hurl.js?v=27a"></script>
 <script src="js/acts.js?v=27a"></script>
 <script src="js/opening.js?v=27a"></script>
-<script src="js/ep_joseph.js?v=28g"></script>
+<script src="js/ep_joseph.js?v=28j"></script>
 <script src="js/ep_joseph_life.js?v=27a"></script>
 <script src="js/pantry.js?v=27a"></script>
 <script src="js/fireside.js?v=27a"></script>
@@ -573,7 +589,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/palace.js?v=27a"></script>
 <script src="js/persona.js?v=27a"></script>
 <script src="js/sayon.js?v=27a"></script>
-<script src="js/carry.js?v=27a"></script>
+<script src="js/carry.js?v=28i"></script>
 <script src="js/storage.js?v=27a"></script>
 <script src="js/homes.js?v=27a"></script>
 <script src="js/rooms.js?v=27a"></script>
@@ -616,7 +632,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/trail.js?v=27a"></script>
 <script src="js/hudfold.js?v=27a"></script>
 <script src="js/chapters.js?v=27a"></script>
-<script src="js/voice.js?v=27b"></script>
+<script src="js/voice.js?v=28i"></script>
 <script src="js/caphtor.js?v=27a"></script>
 <script src="js/lands.js?v=27a"></script>
 <script src="js/land_haran.js?v=27a"></script>
@@ -631,7 +647,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/travel.js?v=27a"></script>
 <script src="js/rest.js?v=27a"></script>
 <script src="js/lore.js?v=27a"></script>
-<script src="js/slash.js?v=27a"></script>
+<script src="js/slash.js?v=28i"></script>
 <script src="js/dlc.js?v=27a"></script>
 <script src="js/dlcep.js?v=27a"></script>
 <script src="js/dlc_jacob.js?v=27a"></script>
@@ -646,6 +662,6 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/buildings.js?v=27a"></script>
 <script src="js/pace.js?v=27a"></script>
 <script src="js/sleepsys.js?v=27a"></script><script src="js/quiet.js?v=27a"></script>
-<script src="js/main.js?v=27a"></script>
+<script src="js/main.js?v=28k"></script>
 
 </body></html>

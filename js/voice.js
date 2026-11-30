@@ -13,13 +13,10 @@
      - 높은 음 = 작고 순하고 다정한 느낌, 낮은 음 = 크고 힘센 느낌 (Ohala 1984, Phonetica 41) · 떨림이 불규칙할수록 괴롭게 들려요(울음).
      - 말 없는 감탄(웃음·한숨·안도·울음·놀람)은 음높이·소리 빛깔·세기 모양이 저마다 달라요 (Sauter, Eisner, Calder & Scott 2010, QJEP 63)
    · 짐승 소리도 같은 엔진으로, 웹에서 찾은 연구값을 따라 만들었어요(아래 AN 참고).
-   · 설정 → 「추임새 소리」로 사람 소리를 끌 수 있어요(짐승 소리는 효과음 크기를 따라요). 끄기(이 방문만): ?voice=0 */
+   · 사람의 반응은 몸짓으로 표현해요. 짐승 소리는 효과음 크기를 따라요. */
 'use strict';
 (function (G) {
 const Game = G.Game, UI = G.UI, Au = G.Audio; if (!Game || !UI) return;
-const MUTE = /[?&]voice=0\b/.test(location.search);
-const on = () => !MUTE && Game.SET.voice !== 'off' && Game.SET.sfx !== 0;
-const hash = s => { let h = 2166136261; s = String(s || ''); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 const pick = (a, r) => a[Math.floor((r === undefined ? Math.random() : r) * a.length) % a.length];
 const R_ = (a, b) => a + Math.random() * (b - a), ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -216,11 +213,6 @@ const LIB = {
     () => [S('eo', 0.07, 1.2, 1.3, { to: 'i', att: 0.005 }), S('i', 0.06, 1.3, 1.25, { gap: 0.05 }), S('eo', 0.07, 1.25, 1.3, { to: 'i' }), S('i', 0.08, 1.3, 1.15)] /* 어이, 어이! */] } };
 const FALL = { oldman: ['man'], oldwoman: ['woman'], kid: ['woman'], woman: [], man: [] };
 function phrase(kind, vt) { const L = LIB[kind]; if (!L) return null; let list = L[vt]; if (!list) for (const f of FALL[vt] || []) if (L[f]) { list = L[f]; break; } list = list || L.all || L.man; return list ? pick(list)() : null; }
-/* 쯧쯧: two tongue clicks */
-function tsk(vol, pan) { const A = Au && Au.core && Au.core(); if (!A) return; const c = A.ctx, t0 = c.currentTime + 0.02, d = Math.round(SR * 0.4), data = new Float32Array(d);
-  for (const k of [0, 0.17]) { const i0 = Math.round(k * SR); for (let i = 0; i < 300; i++) data[i0 + i] = (Math.random() * 2 - 1) * Math.exp(-i / 45) * 0.8; }
-  let a = 0, b = 0; for (let i = 0; i < d; i++) { const x = data[i]; a += (x - a) * 0.6; data[i] = x - a; b = data[i]; } /* bright: high-passed */
-  playBuf(data, null, t0, (vol || 1) * 0.9, pan); }
 /* a murmur of speech: random syllables falling in pitch through the phrase, like talk heard from across a yard */
 function babble() { const s = [], n = ri(3, 7); let p = R_(1.0, 1.15);
   for (let i = 0; i < n; i++) { const c = pick(['h', 'm', 'n', 'k', 't', 'g', '_', '_']), v = pick(['a', 'eo', 'o', 'u', 'eu', 'i', 'e', 'a']);
@@ -257,31 +249,10 @@ const STRONG = { laugh: 1, surprise: 1, cry: 1, angry: 1, fear: 1, sigh: 1, reli
 // ------------------------------------------------------------------ react
 const V = G.Voice = { stats: { said: 0, acted: 0, beasts: 0, clips: 0 } };
 let lastSay = -Infinity, talkKey = null;
-// Bound the sample cache. Two takes per voice keep repeated greetings varied.
-const samples = new Map();
-function speak(kind, vt, seed, vol, pan, dest, when, pos) {
-  if (!Au || !Au.core || !Au.core()) return 0;
-  if (pos && Au.space && Au.space.dist(pos.x, pos.y, pos.z) > 40) return 0;
-  const pitchBand = Math.round((seed === undefined ? Math.random() : seed) * 3);
-  const key = [kind, vt, pitchBand, ri(0, 1)].join('/');
-  let sound = samples.get(key);
-  if (!sound) {
-    const ph = phrase(kind, vt);
-    if (!ph) return 0;
-    if (ph === 'tsk') { tsk(vol, pan); return 0.4; }
-    const vo = voiceFor(vt, kind, pitchBand / 3);
-    sound = { data: render(shape(ph, kind), vo), gain: vo.loud * 0.42 };
-    if (samples.size >= 32) samples.delete(samples.keys().next().value);
-    samples.set(key, sound);
-  }
-  const duration = playBuf(sound.data, dest, when, (vol ?? 1) * sound.gain, pan, pos);
-  if (duration) V.stats.said++;
-  return duration;
-}
-V.say = function (kind, vt, seed, vol, pan, pos) { if (!on()) return 0; return speak(kind, vt, seed, vol, pan, null, 0, pos); };
-V.react = function (n, kind, o) { o = o || {}; if (!n || !kind) return; const a = ACT[kind];
-  if (a && !o.noAct) { const vt = voiceOf(n); let g = a[0]; if (g === 'surprise' && (vt === 'man' || vt === 'oldman')) g = 'startle'; n._va = { k: g, dur: a[1], hops: vt === 'oldman' || vt === 'oldwoman' ? Math.min(1, a[2]) : vt === 'kid' && a[2] ? a[2] + 1 : a[2], t0: undefined }; V.stats.acted++; }
-  if (!o.mute) V.say(kind, voiceOf(n), hash(n.id || n.name), o.vol || 1, 0, { x: n.x, y: (n.y || 0) + 1.55, z: n.z, npc: n }); };
+V.say = () => 0;
+V.react = function (n, kind, o) { if (!n || !kind || o?.noAct) return; const a = ACT[kind];
+  if (a) { const vt = voiceOf(n); let g = a[0]; if (g === 'surprise' && (vt === 'man' || vt === 'oldman')) g = 'startle'; n._va = { k: g, dur: a[1], hops: vt === 'oldman' || vt === 'oldwoman' ? Math.min(1, a[2]) : vt === 'kid' && a[2] ? a[2] + 1 : a[2], t0: undefined }; V.stats.acted++; }
+};
 /* called by game.js for every person in sight while a reaction lasts: the gesture, and a hop (n.hopY, metres) */
 V.act = function (n, t, inScene) { if (n.talking && !inScene && !n.st.sit && !n.st.kneel && !n.st.sleep) { if (n.st.act) n.st.act = null; /* someone bent over their work straightens up to talk with the 총리 */ } const a = n._va; if (!a) return; n.st.act = null; /* the reaction takes the whole body */ if (a.t0 === undefined) a.t0 = t; const e = t - a.t0;
   if (e > a.dur || e < 0) { n._va = null; n.hopY = 0; if (n.rig) n.rig.hopK = 0; return; }
@@ -302,9 +273,6 @@ if (G.Cine) G.Cine.onShot = function (sh) { if (heroName(sh.n)) return; const ki
 if (G.Life && G.Life.bubble) { const b0 = G.Life.bubble; let lastB = 0; G.Life.bubble = function (who, text) { const r = b0.apply(this, arguments);
   try { const now = performance.now(); if (now - lastB > 5000 && !UI.busy()) { const n = typeof who === 'string' ? (Game.ENT.npcs[who] || null) : who, P = Game.P; if (n && n.vis && Math.hypot(n.x - P.x, n.z - P.z) < 18) { const k = feelOf({ t: text }) || (Math.random() < 0.45 ? 'greet' : null); if (k) { lastB = now; V.react(n, k, { vol: 0.7 }); } } } } catch (e) { }
   return r; }; }
-/* a sample when the setting is switched on */
-V.demo = function () { const k = pick(['man', 'woman', 'oldman', 'kid']); setTimeout(() => V.say('laugh', k, 0.5, 0.9), 60); };
-
 // ================================================================== 3. beasts
 /* formants (Hz) by animal: longer throats, lower resonances */
 const AF = { cowM: [230, 650, 1500, 2300, 3100], cowO: [480, 1050, 1900, 2600, 3200], shM: [320, 1250, 2300, 3200, 4000], shO: [650, 1600, 2550, 3400, 4200], goatO: [720, 1750, 2700, 3600, 4400],
@@ -401,10 +369,6 @@ V.animal = function (k, o, dest, when) { if (!AN[k]) return 0; o = o || {}; cons
 // ------------------------------------------------------------------ plug into the sound effects (audio.js looks in Au.ext first)
 if (Au) { const X0 = Au.ext = Au.ext || {}, sub = (d, v) => { const g = d.context.createGain(); g.gain.value = v; g.connect(d); return g; };
   for (const k in AN) X0[k] = (d, t, p, o) => { const n = k === 'howl' ? ri(2, 4) : 1; for (let i = 0; i < n; i++) V.animal(k, Object.assign({}, o, { p }), i ? sub(d, R_(0.4, 0.8)) : d, t + (i ? R_(0.3, 1.8) : 0)); };
-  /* a crowd: many voices — a murmur of talk, or a cheer of 「와아!」 「오오!」 */
-  X0.crowd = (d, t, p, o, SFX) => { if (SFX && SFX.crowd) SFX.crowd(sub(d, 0.45), t, p, o); };
-  X0.cheerC = (d, t, p, o, SFX) => { if (SFX && SFX.cheerC) SFX.cheerC(sub(d, 0.4), t, p, o); };
-  X0.sob = (d, t, p, o, SFX) => { if (!on()) { if (SFX && SFX.sob) SFX.sob(d, t, p, o); return; } speak('cry', p > 1.05 ? 'woman' : 'man', Math.random(), 1, 0, d, t); };
   /* the world's own animals, now and then, from where they stand */
   let nextAni = 0, nextNight = 0, nextDove = 0;
   const CALL = { sheep: ['bleat', 1], goat: ['goat', 1], cow: ['moo', 0.6], ox: ['moo', 0.6], camel: ['camel', 0.45], donkey: ['bray', 0.15], horse: ['neigh', 0.18], goose: ['honk', 0.6], dove: ['coo', 0.4] };

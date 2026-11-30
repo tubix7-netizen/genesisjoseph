@@ -146,7 +146,53 @@ const relA = () => { Game.INPUT.actHeld = false; if (mgHold) mgHold(false); };
 btnA.addEventListener('pointerup', relA); btnA.addEventListener('pointercancel', relA); btnA.addEventListener('pointerleave', relA);
 $('btnJump').addEventListener('pointerdown', e => { e.preventDefault(); const C = G.Combat, P0 = Game.P; if (C && C.inCombat && !P0.climb) { if (!C.dodge()) { if (P0.atk) P0.dodgeQ = 1; else if (!P0.ride && P0.stam < 18 && P0.dodgeT <= 0) G.UI.toast('기력이 모자라요 · 구르기'); } return; } Game.jump(); }); /* v18.34 on a ladder it still lets go; the stamina message only when it is the stamina */ /* v18.34 「구르기」 is never a hop: during a swing it waits for the swing to end */
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('btnJump').addEventListener(t, () => Game.jumpRelease()); // hold for a full jump, tap for a hop
-$('btnAtk').addEventListener('pointerdown', e => { e.preventDefault(); G.Combat && G.Combat.attack(); });
+const btnAtk = $('btnAtk'), staffCharge = $('staffCharge'), staffChargeText = $('staffChargeText'), staffChargeFill = $('staffChargeFill');
+const btnGuard = $('btnGuard'), strikePrompt = $('strikePrompt'), arrival = $('arrival');
+let guardSource = null;
+function beginGuard(source) {
+  if (guardSource !== null || !G.Combat?.beginGuard()) return false;
+  guardSource = source;
+  return true;
+}
+function endGuard(source) {
+  if (source === null || guardSource !== source) return;
+  guardSource = null;
+  G.Combat.endGuard();
+}
+btnGuard.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.button === 0 && beginGuard(e.pointerId)) btnGuard.setPointerCapture(e.pointerId);
+});
+for (const event of ['pointerup', 'pointercancel']) addEventListener(event, e => endGuard(e.pointerId));
+btnGuard.addEventListener('lostpointercapture', e => endGuard(e.pointerId));
+UI.arrive = (name, detail) => {
+  arrival.querySelector('strong').textContent = name;
+  arrival.querySelector('span').textContent = detail;
+  arrival.hidden = false;
+  arrival.getAnimations().forEach(animation => animation.cancel());
+  const reveal = arrival.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 4200);
+  reveal.onfinish = () => { arrival.hidden = true; };
+};
+let attackSource = null;
+function beginAttack(source) {
+  if (attackSource !== null || !G.Combat || Game.mode !== 'play') return false;
+  attackSource = source;
+  G.Combat.attack(true);
+  return true;
+}
+function endAttack(source, cancel = false) {
+  if (source === null || attackSource !== source) return;
+  attackSource = null;
+  G.Combat.releaseAttack(cancel);
+}
+btnAtk.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.button !== 0 || !beginAttack(e.pointerId)) return;
+  try { btnAtk.setPointerCapture(e.pointerId); } catch (_) { }
+});
+addEventListener('pointerup', e => endAttack(e.pointerId));
+addEventListener('pointercancel', e => endAttack(e.pointerId, true));
+btnAtk.addEventListener('lostpointercapture', e => endAttack(e.pointerId, true));
 $('wpnBtn').onclick = () => G.Combat && G.Combat.toggleMode();
 $('btnRun').addEventListener('pointerdown', e => { e.preventDefault(); Game.toggleSprint(); });
 $('btnCrouch').addEventListener('pointerdown', e => { e.preventDefault(); if (!UI.busy()) G.Vitals && G.Vitals.crouch(); });
@@ -172,20 +218,27 @@ addEventListener('keydown', e => {
   else if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); if (busyFlags.panel) { if (!panelLock) UI.closePanel(); } else if (!UI.busy()) UI.menu('bag'); }
   else if (e.code === 'Escape') { if (busyFlags.panel) { if (!panelLock) UI.closePanel(); } else if (!UI.busy()) UI.menu('journal'); }
   else if (e.code === 'KeyQ') Game.cycleSeed();
-  else if (e.code === 'KeyF') { G.Combat && G.Combat.attack(); }
+  else if (e.code === 'KeyX') { e.preventDefault(); if (!e.repeat) beginGuard('key'); }
+  else if (e.code === 'KeyF') {
+    e.preventDefault();
+    if (!e.repeat) beginAttack('key');
+    else if (attackSource === 'key' && G.Combat.armedK() !== 'staff') G.Combat.attack();
+  }
   else if (e.code === 'KeyC') { if (G.Combat && G.Combat.inCombat) G.Combat.dodge(); else if (!UI.busy()) G.Vitals && G.Vitals.crouch(); }
   else if (e.code === 'ControlLeft') { if (!UI.busy()) G.Vitals && G.Vitals.crouch(); }
   else if (e.code === 'KeyT') { G.Combat && G.Combat.toggleMode(); }
   else if (e.code === 'KeyM') { if (!UI.busy()) UI.bigMap(); }
   else if (e.code === 'KeyR') { if (G.Phys && G.Phys.held) { if (!e.repeat && !UI.busy() && !Game.cineOn) G.Phys.place(); return; } if (G.Build && G.Build.placing) G.Build.rotate(); else UI.rideBtn(); }
 });
-addEventListener('keyup', e => { Game.INPUT.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'Enter') { Game.INPUT.actHeld = false; if (mgHold) mgHold(false); } if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') Game.P.sprint = !!(Game.INPUT.keys.ShiftLeft || Game.INPUT.keys.ShiftRight); if (e.code === 'Space') Game.jumpRelease(); });
+addEventListener('keyup', e => { Game.INPUT.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'Enter') { Game.INPUT.actHeld = false; if (mgHold) mgHold(false); } if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') Game.P.sprint = !!(Game.INPUT.keys.ShiftLeft || Game.INPUT.keys.ShiftRight); if (e.code === 'Space') Game.jumpRelease(); if (e.code === 'KeyF') endAttack('key'); if (e.code === 'KeyX') endGuard('key'); });
 function releaseHeldInput() {
   const keys = Game.INPUT.keys;
   if (keys.ShiftLeft || keys.ShiftRight) Game.P.sprint = false;
   for (const k in keys) keys[k] = false;
   if (Game.INPUT.actHeld) relA();
   if (Game.INPUT.jumpHeld) Game.jumpRelease();
+  endAttack(attackSource, true);
+  endGuard(guardSource);
 }
 addEventListener('blur', releaseHeldInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseHeldInput(); });
@@ -217,7 +270,7 @@ UI.txt = s => { if (!s) return s; if (UI.isDesk()) return String(s).replace(/(^|
   s = s.replace(/(^|[^A-Za-z])([AB])\s?키(로|를|는|가|와)?/g, (m, a, b, j) => a + b + ' 버튼' + (j ? ({ '로': '으로', '를': '을', '는': '은', '가': '이', '와': '과' })[j] : '')); /* v18.42 the particle follows the word: 「A 버튼로」 → 「A 버튼으로」 */ /* v18.29 on a phone they are buttons, not keys */
   s = s.replace(/\s*\(([^()]*)\)/g, (m, inner) => KEYRX.test(inner) || /^\s*[A-Z][a-z]{0,5}\s*$/.test(inner) ? '' : m); s = s.replace(/\s*·\s*키보드[^·]*/g, ''); s = s.replace(/\s*키보드\s*:[^·)]*/g, ''); return s.trim(); };
 UI.applyMode = () => { const d = UI.isDesk(); const pk = $('promptK'); if (pk) pk.textContent = d ? 'E' : 'A'; document.body.classList.toggle('desk', d); let lg = $('keyLegend'); if (d && !lg) { lg = document.createElement('div'); lg.id = 'keyLegend'; document.body.appendChild(lg); }
-  if (lg) lg.innerHTML = 'WASD 이동 · 마우스 끌기 시점 · <b>E</b> 행동 · <b>Space</b> 점프 · <b>Shift</b> 달리기 · <b>C</b> 앉기 · <b>F</b> 공격 · <b>V</b> 조준 · <b>M</b> 지도 · <b>Tab</b> 가방'; };
+  if (lg) lg.innerHTML = 'WASD 이동 · 마우스 끌기 시점 · <b>E</b> 행동 · <b>Space</b> 점프 · <b>Shift</b> 달리기 · <b>C</b> 앉기 · <b>F</b> 공격 · <b>X</b> 막기 · <b>V</b> 조준 · <b>M</b> 지도 · <b>Tab</b> 가방'; };
 setTimeout(() => UI.applyMode(), 0);
 /* v16.9 도움말 「간단히」 (the default): tips, toasts and new-feature cards keep only their first part(s) — the "·" pieces that fit
    in about one line — so the screen isn't covered in text. 「자세히」 shows everything, 「끄기」 hides the tips. */
@@ -379,7 +432,6 @@ function renderMenu(tab, body) {
       <div class="set"><span>카메라 거리</span><input type="range" id="sDist" min="0.7" max="1.5" step="0.05" value="${SET.dist}"></div>
       <div class="set"><span>음악</span><input type="range" id="sMus" min="0" max="1" step="0.05" value="${SET.music === undefined ? 0.6 : SET.music}"></div>
       <div class="set"><span>효과음</span><input type="range" id="sSfx" min="0" max="1" step="0.05" value="${SET.sfx === undefined ? 0.8 : SET.sfx}"></div>
-      <div class="set"><span>대화 추임새</span><div class="seg"><button data-vc="on" class="${SET.voice !== 'off' ? 'on' : ''}">켜기</button><button data-vc="off" class="${SET.voice === 'off' ? 'on' : ''}">끄기</button></div></div>
       ${navigator.vibrate ? `<div class="set"><span>진동</span><div class="seg"><button data-hp="on" class="${SET.haptic !== 'off' ? 'on' : ''}">켜기</button><button data-hp="off" class="${SET.haptic === 'off' ? 'on' : ''}">끄기</button></div></div>` : ''}
       <div class="set"><span>연출 색감 (컷신 분위기 색)</span><div class="seg"><button data-cg="on" class="${SET.cgrade !== 'off' ? 'on' : ''}">켜기</button><button data-cg="off" class="${SET.cgrade === 'off' ? 'on' : ''}">끄기</button></div></div>
       <div class="set"><span>대사 자동 넘김</span><div class="seg"><button data-au="on" class="${SET.auto === 'on' ? 'on' : ''}">켜기</button><button data-au="off" class="${SET.auto !== 'on' ? 'on' : ''}">끄기</button></div></div>
@@ -403,7 +455,6 @@ function renderMenu(tab, body) {
       if (b.dataset.in) { SET.input = b.dataset.in; Game.saveSettings(); UI.applyMode(); renderMenu('set', body); }
       if (b.dataset.cg) { SET.cgrade = b.dataset.cg; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.hp) { SET.haptic = b.dataset.hp; Game.saveSettings(); G.haptic && G.haptic('hit'); renderMenu('set', body); }
-      if (b.dataset.vc) { SET.voice = b.dataset.vc; Game.saveSettings(); if (SET.voice !== 'off' && G.Voice) G.Voice.demo(); renderMenu('set', body); }
       if (b.dataset.au) { SET.auto = b.dataset.au; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.v) { SET.view = b.dataset.v; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.sd) { SET.side = b.dataset.sd; Game.saveSettings(); renderMenu('set', body); }
@@ -604,7 +655,7 @@ UI.hud = function () { try { /* v18.34 the right-hand column follows the map and
   { const hk = Game.hand(), any = (Object.keys(S.tools).some(k => S.tools[k] && Game.TOOL_PROP[k]) || (G.Combat && G.Combat.hasWeapon())) && !(Game.handLock && Game.handLock()); $('handBtn').hidden = !any; if (any) { const lab = hk ? Game.handName(hk) : '빈손'; if ($('handBtn').dataset.l !== lab) { $('handBtn').dataset.l = lab; $('handBtn').innerHTML = icon('tool', hk ? '#f0d8b0' : '#8a8070') + esc(lab); } } }
   $('seedBtn').hidden = !Object.keys(S.inv).some(k => Game.ITEMS[k] && Game.ITEMS[k].cat === 'seed') && !Game.tool('hoe');
   const H = S.hero; if (H) { $('hpFill').style.width = (H.hp / H.hpMax * 100).toFixed(1) + '%'; $('hpTxt').textContent = `${Math.ceil(H.hp)} / ${H.hpMax}`; $('lvlTxt').textContent = `체력 Lv${H.lvl}`; $('menuDot').hidden = !(H.ip > 0);
-    const C = G.Combat, mel = H.weapon || (Game.tool('staff') ? 'staff' : null); $('btnAtk').hidden = (!mel && !H.ranged) || (!(C && C.inCombat) && ((G.Cart && G.Cart.town && G.Cart.town(Game.P.x, Game.P.z)) || (S.flags && S.flags.inHouse))); /* v18.42 no red attack button in town or indoors unless a fight is on */
+    const C = G.Combat, mel = H.weapon || (Game.tool('staff') ? 'staff' : null); btnAtk.hidden = !Game.P.atk?.charging && ((!mel && !H.ranged) || (!(C && C.inCombat) && ((G.Cart && G.Cart.town && G.Cart.town(Game.P.x, Game.P.z)) || (S.flags && S.flags.inHouse)))); /* v18.42 no red attack button in town or indoors unless a fight is on */
     const rng = H.mode === 'ranged' && H.ranged; $('wpnBtn').hidden = !H.ranged; if (H.ranged) $('wpnBtn').innerHTML = icon(rng ? (C.GEAR[H.ranged].ammo === 'stone' ? 'sling' : 'bow') : 'sword', '#f0d8b0') + (rng ? (C.GEAR[H.ranged].ammo === 'stone' && G.Stones ? G.Stones.label() : `${C.GEAR[H.ranged].ammo === 'stone' ? '돌' : '화살'} ${Game.inv(C.GEAR[H.ranged].ammo)}`) : '근접'); if (G.Stones) G.Stones.hud();
     $('btnAtkL').textContent = rng ? '쏘기' : '공격'; }
   extraBtns(); UI.quest();
@@ -742,6 +793,26 @@ UI.frame = function (dt) {
   btnA.classList.toggle('off', !c && !busyFlags.dialog); btnA.classList.toggle('on', !!c && !c.disabled && !UI.busy());
   $('btnRun').classList.toggle('on', P.sprint || !!(G.Cart && G.Cart.feeding && G.Cart.feeding())); $('btnJump').hidden = P.swim; { const sw = !!P.swim; if (sw !== UI._swimL) { UI._swimL = sw; if (!(G.Cart && G.Cart.jumpLabel && G.Cart.jumpLabel())) $('btnRun').textContent = sw ? '가속' : '달리기'; } } /* v18.35 in the water it is 「가속」 */
   const C = G.Combat, inC = C && C.inCombat; const jl = (G.Cart && G.Cart.jumpLabel && G.Cart.jumpLabel()) || (inC ? '구르기' : '점프'); /* v18.25 on the wagon: 짐칸 / 태우기 */ if ($('btnJump').textContent !== jl) $('btnJump').textContent = jl;
+  const withStaff = C?.armedK() === 'staff';
+  btnGuard.hidden = !withStaff || (!inC && !P.staffGuard) || P.ride || P.swim;
+  btnGuard.classList.toggle('on', !!P.staffGuard);
+  const threat = withStaff && inC && !UI.busy() && C.wild().find(a => Game.dist(a.x, a.z) < 4.5 &&
+    ((a.st === 'windup' && a.t < 0.18) || (a.st === 'attack' && !a.hitDone)));
+  strikePrompt.hidden = !threat;
+  if (threat) {
+    const label = UI.isDesk() ? 'X · 막기' : '막기';
+    if (strikePrompt.textContent !== label) strikePrompt.textContent = label;
+  }
+  const charging = P.atk?.charging, canCharge = C?.staffComboReady();
+  staffCharge.hidden = !charging && !canCharge;
+  if (charging || canCharge) {
+    const value = charging ? P.atk.charge : 0, full = value === 1;
+    const label = full ? '최대 충전 · 놓아서 내려치기' : charging ? '힘 모으는 중' : '3타 · 공격 길게 누르기';
+    if (staffChargeText.textContent !== label) staffChargeText.textContent = label;
+    staffChargeFill.hidden = !charging;
+    staffChargeFill.value = value;
+    staffCharge.classList.toggle('full', full);
+  }
   if (C && C.fish) { const f = C.fish, l2 = f.st === 'bite' ? '챔질!' : f.st === 'reel' ? '당기기' : '거두기';  btnA.classList.toggle('on', f.st === 'bite'); btnA.classList.remove('off'); }
   if (C && C.hpDirty) { C.hpDirty = 0; const H = S.hero; $('hpFill').style.width = (H.hp / H.hpMax * 100).toFixed(1) + '%'; $('hpTxt').textContent = `${Math.ceil(H.hp)} / ${H.hpMax}`; }
   const ctg = C && C.target(), tb = $('tgtBar');

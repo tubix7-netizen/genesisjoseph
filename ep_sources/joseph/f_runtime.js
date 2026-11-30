@@ -32,6 +32,20 @@ function mood(S, G) {
   if (LAND === 'famine' && between(S, 'c6_open', 'c6_sell')) return { mod(e) { const k = 1 - (e.night || 0) * 0.7; e.fogCol = e.fogCol.map((v, i) => lerp(v, [0.82, 0.64, 0.44][i], 0.55 * k)); e.skyHor = e.skyHor.map((v, i) => lerp(v, [0.9, 0.72, 0.5][i], 0.5 * k)); e.fogDen = (e.fogDen || 1 / 300) * 1.8; e.sunCol = e.sunCol.map((v, i) => v * [1.04, 0.94, 0.8][i]); } };
   return null;
 }
+function grade(env, S, G) {
+  if (G.P.indoor || G.P.x > 1500 || S.q.inPit) return;
+  const canaan = canaanK(G.P.x);
+  const daylight = 1 - env.night;
+  const dusk = (1 - smooth(0.12, 0.48, env.sunDir[1])) * daylight;
+  const dust = GG.Weather?.cur.dust || 0;
+  const clarity = (1 - dust) * daylight;
+  for (let i = 0; i < 3; i++) {
+    env.fogCol[i] = lerp(env.fogCol[i], [0.53, 0.70, 0.82][i], 0.28 * canaan * clarity * (1 - dusk));
+    env.skyHor[i] = lerp(env.skyHor[i], [0.98, 0.68, 0.46][i], 0.22 * dusk * (1 - dust));
+    env.gndAmb[i] *= lerp([1.02, 0.95, 0.90][i], [0.8, 0.98, 1.13][i], canaan * clarity);
+  }
+  env.fogDen *= 1 - 0.17 * canaan * clarity;
+}
 
 // ------------------------------------------------------------------ RUNTIME UPDATE
 const FIELD_N = { pflax: 32, royal: 40 };
@@ -86,15 +100,15 @@ const SCENE_ONLY = { c1_market: 1, c4_answer: 1, c5_years: 1 };
 function quarrelStage(S, G, dt) { const c = G.npc('cook'), g = G.npc('gardener'); if (!c || !g) return; const near = G.dist(-13, 54) < 16; if (!RT.qsOn) { RT.qsOn = 1; if (near) { G.npcWalk('cook', -13.4, 53.6, null, 1.6, GG.NpcAI && GG.NpcAI.pathTo ? GG.NpcAI.pathTo(c.x, c.z, -13.4, 53.6) : null); G.npcWalk('gardener', -15.2, 54.6, null, 1.6); } else { place('cook', -13.4, 53.6, -2.2); place('gardener', -15.2, 54.6, 0.9); } c.act = null; g.act = null; } if (c.walk || g.walk) return; c.face = c.homeFace = Math.atan2(g.x - c.x, g.z - c.z); g.face = g.homeFace = Math.atan2(c.x - g.x, c.z - g.z); c.act = g.act = 'point'; if (near && RT.t - (RT.qsB || 0) > 5) { RT.qsB = RT.t; const k = Math.floor(RT.t / 5) % 2; bubble(k ? 'gardener' : 'cook', k ? '연못 물은 안 되오!' : '물이 모자라단 말이오!', 3); } }
 function update(dt, S, G, t) {
   if (S.step === 'j_end' && !S.flags.clearMark) { S.flags.clearMark = 1; clearMark(S); } /* v18.73 (the vizier title) */
-  if (typeof proTick === 'function') proTick(dt, S); if (typeof ch1Tick === 'function') ch1Tick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
+  if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
   const P = G.P, st = S.step; RT.t += dt;
+  roadsideTick(S, G);
   if (P.cpose) { P.cpose.t += dt; if (P.cpose.dur && !P.cpose.hold && P.cpose.t > P.cpose.dur) P.cpose = null; }
   if (P.cpose && P.spd > 0.6 && !GG.Cine.on && ['reach', 'scratchWall', 'shave', 'think', 'bow', 'gather'].includes(P.cpose.k)) P.cpose = null;
   if (P.cpose && P.cpose.hold && !GG.Cine.on && P.spd > 0.6 && !['bound'].includes(P.cpose.k)) P.cpose = null;
   if (S.step === 'c2_flee' && !S.q.jail && !GG.Cine.on && !GG.UI.busy()) chase(dt, S, G); /* v18.69 not once he is out of the gate (the walk to the prison) */
   if (S.step === 'c3_dreams' && S.q.dreamGo && GG.DW && GG.DW.on() && !GG.Cine.on && !GG.UI.busy() && !RT.dreamFx && G.dist(DREAM.x, DREAM.z) < 6.5) { if (S.q.dreamGo === 'vine') vineVision(S, G); else basketVision(S, G); }
   if (S.step === 'c2_tempt3' && S.q.called && !S.q.grab && P.z < 31.2 && P.x > -36.6 && P.x < -24.6 && !GG.Cine.on && !GG.UI.busy()) { S.q.grab = 1; cinGrab(S, G); }
-  if (S.step === 'c2_manage' && S.q.assign && !S.q.quarrel && !GG.Cine.on && !GG.UI.busy()) quarrelStage(S, G, dt);
   if (P.spd > 0.8 && P.grounded && !P.ride) for (const p of GG.WADE || []) if (Math.abs(P.x - p.x) < p.w / 2 && Math.abs(P.z - p.z) < p.d / 2) { if ((RT.wadeT = (RT.wadeT || 0) - dt) <= 0) { RT.wadeT = P.spd > 3.5 ? 0.22 : 0.38; G.sfx('step', { surf: 'water', vol: 0.5 }); if (GG.FX && GG.FX.burst) GG.FX.burst(P.x, p.y + 0.4, P.z, 4, { c: [0.75, 0.88, 0.95], sp: 0.7, up: 0.8, size: 0.06, g: 5 }); } break; }
   if (S.q.chain && !between(S, 'c3_cell', 'c3_keeper')) S.q.chain = 0; /* v18.70 the fetters are back for the first night and day (시 105:18); old saves that kept them on lose them */
   if (S.outfit === 'josephFettered' && !GG.Cine.on && !S.q.chain) G.setOutfit('josephPrisoner');
@@ -102,12 +116,6 @@ function update(dt, S, G, t) {
   if (!S.q.bound && P.cpose && P.cpose.k === 'bound' && !GG.Cine.on) P.cpose = null;
   if (S.q.bound || S.q.chain) P.sprint = false;
   tutorial(dt, S, G);
-  // the pit: trying to climb out
-  if (S.q.inPit && st === 'c1_pit' && !GG.Cine.on) { if (!P.grounded && P.vy > 5 && !RT.jmp) { RT.jmp = 1; S.q.climb = (S.q.climb || 0) + 1; G.sfx('scratch'); setTimeout(() => {
-      cpose('reach', 1.6); G.FX.burst(P.x + Math.sin(P.face) * 0.6, P.y + 1.6, P.z + Math.cos(P.face) * 0.6, 14, { c: [0.6, 0.5, 0.38], sp: 1, up: -0.5, g: 6 });
-      G.UI.toast(S.q.climb === 1 ? '손이 닿지 않아요… 벽이 너무 높아요' : S.q.climb === 2 ? '흙벽이 무너져 내려요. 혼자서는 나갈 수 없어요' : '…');
-      if (S.q.climb === 2) GG.UI.hint('구덩이 한가운데에서 형들을 불러 보세요', 'pitCall', 'tap'); G.UI.quest(); G.checkStep(); }, 380); }
-    if (P.grounded) RT.jmp = 0; }
   caravanUpdate(dt, S, G);
   visionUpdate(dt, S, G, t);
   /* v16.8 a story scene that only starts when its step begins (노예 장터 · 바로의 꿈 해석 · 일곱 해 풍년) must never hang: if the
@@ -144,8 +152,7 @@ function tutorial(dt, S, G) {
     if (dl < 11 && P.z > SPOTS.log[1] - 1) GG.UI.hint('쓰러진 나무가 길을 막았어요 · 점프 버튼(스페이스)으로 넘어요', 'jump', 'jump');
     else if (!RT.ran && P.z > SPOTS.log[1]) { if (P.sprint && P.spd > 5) RT.ran = 1; GG.UI.hint('달리기 버튼을 누른 채 걸으면 빨리 달려요 (키보드: Shift)', 'run', 'run'); }
     else GG.UI.hint(null); }
-  else if (st === 'c2_work' && !S.q.w1 && S.water < 4) GG.UI.hint('물이 모자라요 · 우물에서 더 길어 오세요 (4번 부을 물)', 'w1water', 'drop');
-  else if (st === 'c1_pit') { if ((S.q.climb || 0) < 2) GG.UI.hint('구덩이 벽이 높아요 · 점프 버튼으로 기어올라 보세요', 'pitJump', 'jump'); else if (S.q.shout && !S.q.pitPray) GG.UI.hint('무릎 꿇고 하나님께 부르짖어요', 'pitPray', 'pray'); }
+  else if (st === 'c2_work' && !S.q.w1 && S.water < 4) GG.UI.hint('물이 모자라요 · 우물에서 더 길어 오세요', 'w1water', 'drop');
 }
 
 // ------------------------------------------------------------------ BOUNDS · CAMERA · MOVEMENT · POSE
@@ -284,8 +291,40 @@ function skinned(list, S, G, t) {
 // light: the moonlight shaft in Joseph's cell, the dream glows
 let shaftMesh = null;
 let godMesh = null;
+let shechemHooves;
+function drawShechemTracks(list, G, t) {
+  const W = G.W();
+  if (!shechemHooves) {
+    const builder = new GG.GB(7);
+    const random = rng(735);
+    const hoof = [[-0.08, -0.15], [-0.16, -0.03], [-0.12, 0.16], [-0.045, 0.21], [0, 0.08], [0.045, 0.21], [0.12, 0.16], [0.16, -0.03], [0.08, -0.15]];
+    for (let i = 1; i < SHECHEM_TRACK.length; i++) {
+      const [ax, az] = SHECHEM_TRACK[i - 1], [bx, bz] = SHECHEM_TRACK[i];
+      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+      const fx = dx / len, fz = dz / len;
+      for (let along = 0.45, j = 0; along < len; along += 0.84, j++) {
+        const side = (j % 2 ? 1 : -1) * (0.23 + random() * 0.19);
+        const x = ax + fx * along + fz * side, z = az + fz * along - fx * side;
+        const point = (u, v) => {
+          const px = x + fz * u + fx * v, pz = z - fx * u + fz * v;
+          return [px, W.heightAt(px, pz) + 0.045, pz];
+        };
+        const center = point(0, -0.025);
+        const edge = hoof.map(([u, v]) => point(u * 1.36, v * 1.3));
+        for (let p = 0; p < edge.length; p++) builder.tri(center, edge[p], edge[(p + 1) % edge.length], { c: 0xffffff });
+      }
+    }
+    shechemHooves = { mesh: R.mesh(builder), m: m4(), alpha: true };
+  }
+  const sense = GG.Focus?.sense;
+  const highlight = sense && sense.t < 8;
+  shechemHooves.color = highlight ? [0.93, 0.78, 0.43, 0.85 + Math.sin(t * 4) * 0.1] : [0.18, 0.11, 0.065, 0.77];
+  list.push(shechemHooves);
+}
+
 function flats(list, S, G, t) {
   const hr = S.time % 24;
+  if (S.step === 'p_shechem' && G.dist(...SPOTS.shechem) < 85) drawShechemTracks(list, G, t);
   if (RT.godRay > 0) { if (!godMesh) { const g = new GG.GB(7); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r0 = 3.4, r1 = 1.1, H = 34; g.tri([Math.cos(a) * r0, H, Math.sin(a) * r0], [Math.cos(b) * r0, H, Math.sin(b) * r0], [Math.cos(b) * r1, 0, Math.sin(b) * r1], { c: 0xffffff }); g.tri([Math.cos(a) * r0, H, Math.sin(a) * r0], [Math.cos(b) * r1, 0, Math.sin(b) * r1], [Math.cos(a) * r1, 0, Math.sin(a) * r1], { c: 0xffffff }); } godMesh = R.mesh(g); } list.push({ mesh: godMesh, m: mat('gray', DREAM.x, hAt(DREAM.x, DREAM.z), DREAM.z, t * 0.2), color: [1, 0.95, 0.78, 0.34 * RT.godRay] }); }
   if (between(S, 'c3_cell', 'c4_shave') && (hr > 19 || hr < 5.5 || RT.grace > 0)) {
     if (!shaftMesh) { const g = new GG.GB(2); const top = [[-0.28, 0, -0.1], [0.28, 0, -0.1], [0.28, 0, 0.1], [-0.28, 0, 0.1]], bot = [[-0.7, -2.6, 1.2], [0.7, -2.6, 1.2], [0.7, -2.6, 1.9], [-0.7, -2.6, 1.9]];
@@ -300,7 +339,36 @@ function flats(list, S, G, t) {
 }
 
 // ------------------------------------------------------------------ LOAD · DAY
+const SHORTER_STEPS = {
+  p_micah: 'p_shechem', p_road2: 'p_shechem', p_night: 'p_shechem',
+  c2_tour: 'c2_work', c2_supper: 'c2_work',
+  c2_quiz: 'c2_store', c2_story: 'c2_store', c2_night1: 'c2_store',
+  c2_days: 'c2_store', c2_field: 'c2_store', c2_flax2: 'c2_store',
+  c2_banquet: 'c2_manage', c2_seasons: 'c2_tempt1',
+  c3_charge: 'c3_officers', c3_days: 'c3_dreams',
+  c5_year1: 'c5_build', c5_farm: 'c5_build',
+  c5_year2: 'c5_ephraim', c5_haul: 'c5_ephraim', c5_count: 'c5_years',
+  c6_west: 'c6_sell', c6_south: 'c6_sell'
+};
+function resumeShorterStory(S, G) {
+  const next = SHORTER_STEPS[S.step];
+  if (next) {
+    if (S.step === 'c3_charge') S.q.chain = S.q.cellLock = 0;
+    if (S.step === 'c6_west' || S.step === 'c6_south') {
+      S.q.c6carry = 0;
+      const opened = S.q.opened || (S.q.opened = {});
+      opened.A = opened.B = opened.C = 1;
+    }
+    S.step = next;
+  }
+  if (S.step === 'c2_flee' && S.q.jail) {
+    S.q.jail = null; S.q.bound = 0; S.step = 'c3_cell';
+    G.teleport(-18.4, -6.2, Math.PI);
+  }
+}
 function onLoad(S, G) {
+  if (shechemHooves) { R.free(shechemHooves.mesh); shechemHooves = null; }
+  if (G.mode === 'play') resumeShorterStory(S, G);
   RT.car = null; RT.cows.length = 0; RT.ears = null; RT.dreamFx = null; RT.dust = 0; RT.sacks = 0; RT.grace = 0; RT.lookBack = 0; RT.tut0 = null; RT.preStep = null; GG.Game.musicOverride = null; G.CAM.zoom = 1;
   const want = between(S, 'c6_open') ? 'famine' : between(S, 'c5_years') ? 'plenty' : 'normal';
   if (LAND !== want) { LAND = want; G.W().recolor(color); }
@@ -345,7 +413,18 @@ function calmWeather(S) { return !!(S.step === 'p_micah' || S.step === 'p_night'
 function calmSurv() { return true; }
 function climate(S, x, z, hr) { if (canaanK(x) > 0.5) return null; return { clear: 0.66, cloudy: 0.12, rain: 0.004, storm: 0, wind: 0.12, dust: LAND === 'famine' ? 0.22 : 0.06, fog: hr > 4 && hr < 8 && fert(x, z) > 0.5 ? 0.08 : 0 }; }
 function quiet(S) { return !!(S.q.inPit || S.q.vision || between(S, 'c2_tempt3', 'c3_cell') || S.step === 'c1_caravan' || S.step === 'c3_wait'); }
-function ledger(S, G) { const w = Object.keys(S.q.words || {}).length; return { title: '요셉의 기록', rows: [['배운 애굽 말', w + '개'], ['지은 곳간', ['granA', 'granB', 'granC'].filter(k => S.built[k]).length + '채'], ['곡식을 판 사람', Object.keys(S.q.sold || {}).length + '명'], ['지난 날', S.day + '일']] }; }
+function ledger(S) {
+  const buyers = { ...S.q.sold, ...S.q.c6?.sold };
+  const rows = [
+    ['배운 애굽 말', Object.keys(S.q.words || {}).length + '개'],
+    ['지은 곳간', ['granA', 'granB', 'granC'].filter(k => S.built[k]).length + '채'],
+    ['곡식을 판 사람', Object.keys(buyers).length + '명']
+  ];
+  const allocation = S.q.c6?.allocation;
+  if (allocation) rows.push(['첫 곡식 배급', allocation === 'seed' ? '다음 파종용 씨곡식을 남김' : '끼니가 필요한 집에 나눔']);
+  rows.push(['지난 날', S.day + '일']);
+  return { title: '요셉의 기록', rows };
+}
 function worldFacts(S) {
   if (before(S, 'c1_caravan')) return '요셉은 헤브론에 사는 야곱의 열한째 아들로, 채색옷을 입은 열일곱 살 목자 소년이다.';
   if (before(S, 'c3_cell')) return '여기는 애굽 땅이다. 요셉은 가나안에서 팔려 온 히브리 종으로, 시위대장 보디발의 집에서 일한다. 애굽 말을 배우는 중이다.';
@@ -430,7 +509,7 @@ G.EP.joseph = {
   recipes: ['bread', 'bbread', 'linen', 'brick', 'grain', 'grainW', 'hay', 'torch'],
   showStaff: false, rain: 0.02, sleepFrom: 17, titleCam: { x: 176, z: 152, r: 32, h: 9, ty: 1.5 }, titleTime: 17.6, titleMusic: 'j_theme', timeScale: 1,
   openWardrobe, wardOk: S => !before(S, 'c5_patrol'),
-  mood, update, skinned, dyn, flats, bounds, camera, speedMul, pose, rootY, extra, onDay, onLoad, canSleep, music, ledger, aridAt, waterDist, climate, noRain: false,
+  mood, grade, update, skinned, dyn, flats, bounds, camera, speedMul, pose, rootY, extra, onDay, onLoad, canSleep, music, ledger, aridAt, waterDist, climate, noRain: false,
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',

@@ -25,7 +25,6 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   if (st === 'c2_supper') { if (!c.ate) at(-44, 52, 3.4, { label: '보리빵과 양파 받아 먹기', key: 'c2Eat', use: () => { c.ate = 1; p.emote = { k: 'eat', t: 0, dur: 2 }; G.sfx('eat'); GG.UI.quest(); say([T('종들이 둘러앉아 보리빵과 양파를 나눠 먹었습니다. 요셉에게도 한 조각이 돌아왔어요.'), T('숙소 짚자리에서 자요.')]); } });
     if (c.ate) at(BED[0], BED[1], 2.6, { label: '숙소 짚자리에서 자기', key: 'c2Sleep1', use: () => sleepHere('요셉은 짚자리에 누워 낯선 하늘의 별을 바라보았습니다. 고향의 별과 같은 별이었습니다.') }); }
-  if (st === 'c2_work' && c.pour >= 1 && !c.amJar && !S.q.w1) { const a = G.npc('ameni'); if (a) at(a.x, a.z, 2.4, { label: '아메니의 물동이 대신 들어 드리기', key: 'c2AmJar', use: () => { c.amJar = 1; S.water = Math.min(S.jarMax || 12, (S.water || 0) + 4); G.UI.hud(); GG.Bond && GG.Bond.add && GG.Bond.add('ameni', 6, '물동이'); GG.UI.quest(); say([N('ameni', '어허, 늙은이 허리를 알아주는구나. …고맙다, 얘야.', '', 'tender')]); } }); }
   if (st === 'c2_days') daysCtx(S, c, at);
   if (st === 'c2_flax2') { const cx = SPOTS.canal[0], cz = SPOTS.canal[1];
     if (c.fl === 0) at(cx, cz, 3.2, { label: '아마 다발 운하 물에 담그기', key: 'c2Soak', use: () => { c.fl = 1; p.emote = { k: 'gather', t: 0, dur: 1.6 }; G.sfx('splash'); GG.UI.quest(); say([N('gardener', '이렇게 돌로 눌러 두면 이틀 뒤에 껍질이 물러지지.'), N('ameni', '세마포 한 필이 되려면 이 고생을 다 해야 한단다.')], () => { fade(() => { S.day += 2; S.time = 9; }, () => { c.fl = 2; GG.UI.quest(); GG.UI.toast('이틀이 지났어요'); }); }); } });
@@ -35,9 +34,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
     if (!pr.bread) at(-10.6, 43.6, 2.6, { label: '헤누와 잔치 빵 굽기', key: 'c2Bread', use: () => GG.UI.minigame('rhythm', { title: '빵 굽기', hint: '동그라미가 금에 닿을 때 반죽을 화덕 벽에서 떼어 내요.', need: 5 }, ok => { if (!ok) { GG.UI.toast('빵이 조금 탔어요 · 다시 구워요'); return; } pr.bread = 1; G.sfx('eat'); GG.UI.quest(); prepDone(S); }) });
     if (!pr.wine) at(SPOTS.store[0], SPOTS.store[1], 3, { label: '포도주 단지 대청으로 나르기', key: 'c2Wine', use: () => GG.UI.minigame('balance', { title: '포도주 단지 나르기', hint: '넘치지 않게 가운데를 맞춰요.', dur: 7 }, ok => { if (!ok) { GG.UI.toast('조금 흘렸어요 · 다시 들어요'); return; } pr.wine = 1; GG.UI.quest(); prepDone(S); }) });
     if (!pr.lotus) at(SPOTS.pool[0], SPOTS.pool[1], 3.4, { label: '연못에서 연꽃 꺾어 상에 꽂기', key: 'c2Lotus', use: () => { pr.lotus = 1; p.emote = { k: 'pick', t: 0, dur: 1.2 }; GG.UI.quest(); prepDone(S); } }); }
-  if (st === 'c2_manage' && S.q.amHurt && !c.herb) at(C2SPOT.herb[0], C2SPOT.herb[1], 3, { label: '정원에서 약초 캐기', key: 'c2Herb', use: () => { c.herb = 1; p.emote = { k: 'pick', t: 0, dur: 1.2 }; GG.UI.quest(); say([N('gardener', '허리 아픈 데는 이 풀을 짓찧어 붙이는 게 최고지요. 아메니 영감께 갖다 드리세요.')]); } });
   if (st === 'c2_seasons') seasonCtx(S, c, at);
-  if (st === 'c2_tempt2' && c.td >= 3 && !c.prayN) at(C2SPOT.prayer[0], C2SPOT.prayer[1], 2.6, { label: '숙소에서 무릎 꿇고 기도하기', key: 'c2Pray', use: () => { c.prayN = 1; p.emote = { k: 'pray', t: 0, dur: 4 }; GG.UI.quest(); say([T('요셉은 무릎을 꿇었습니다. 「내가 어찌 이 큰 악을 행하여 하나님께 득죄하리이까」', '창세기 39:9')], () => G.checkStep()); } });
   return out.length ? out : null; });
 function prepDone(S) { const pr = C2(S).prep; if (pr.bread && pr.wine && pr.lotus && !S.q.prepDone) { S.q.prepDone = 1; say([N('cook', '다 됐다! 손님들이 오신다!', '', 'happy')], () => banquetStart(S, Gm(), false)); } }
 
@@ -118,77 +115,59 @@ const CH2 = {
     check: S => C2(S).se >= 3, done(S, G, next) { cinBless(S, G, next); }, next: 'c2_tempt1' }
 };
 /* ① Ameni's welcome now ends with 「따라오너라」 and the tour (the jar comes in the morning) */
-steps.c2_arrive.talk.ameni = (S, G) => { say([EG('ameni', '엠 헤테프… 이-크 레크?', '평안하냐… 어디서 왔느냐?'), T('요셉은 고개를 저었습니다. 한 마디도 알아들을 수 없었습니다.', '시편 81:5 참고'),
-  N('ameni', '…가나안 말을 하는구나? 나도 조금 할 줄 안다. 젊을 적에 대상을 따라 다녔거든.', '', 'tender'), N('ameni', '여기는 바로의 신하, 시위대장 보디발 나리의 집이다. 나리는 바로를 지키는 호위대의 우두머리시지. 이제 너는 이 집의 종이다. 나는 아메니라고 한다.'),
-  N('ameni', '울지 마라, 얘야. 종의 하루는 길단다. 살아남으려면 먼저 이 집을 알고, 애굽 말부터 익혀야 해. 내가 가르쳐 주마.', '', 'tender'),
-  N('ameni', '자, 따라오너라. 이 집을 한 바퀴 보여 주마. 길을 잃으면 매 맞는다, 하하.')], () => { learn('hotep'); G.go('c2_tour'); }); };
-/* ② the first day: Ameni works beside him */
-Object.assign(steps.c2_work, { need: ['ameni', 'cook', 'boy'],
-  enter(S, G, re) { if (!G.tool('jar')) G.giveTool('jar'); G.hold('jar'); if (!re) say([N('ameni', '일어나라, 얘야. 첫닭이 울었다. 자, 이 물항아리는 이제 네 것이다.'), N('ameni', '우물에서 물을 길어 부엌 항아리를 세 번 채우고, 맷돌에 보리를 갈고, 외양간 소들에게 꼴을 주자. 오늘은 내가 곁에서 같이 하마.'),
-    T('「애굽 말 배우기」 · 일을 하면 애굽 말을 하나씩 익혀요. 익힌 말은 사람들의 말을 알아듣는 데 도움이 돼요.')], () => amWalk(SPOTS.well[0] + 1.6, SPOTS.well[1] - 1, '두레박은 무릎을 굽히고 허리를 펴서 당겨라.')); },
-  list: S => { const c = C2(S); return [{ t: `우물물 길어 부엌 항아리 채우기 (${qd(S, 'w1') ? 3 : Math.min(3, c.pour)}/3)`, ok: qd(S, 'w1') }, { t: '헤누와 맷돌로 보리 갈기', ok: qd(S, 'w2') }, { t: '외양간 소들에게 꼴 주기', ok: qd(S, 'w3') }]; } });
-{ const sp = specials.find(q => q.id === 'kJars'); if (sp) { sp.label = S => S.water >= 4 ? `부엌 항아리에 물 붓기 (${Math.min(3, C2(S).pour + 1)}/3)` : '물이 부족해요 (우물에서 길어 와요)';
-    const use0 = sp.use; sp.use = (S, G) => { const c = C2(S); if (c.pour >= 2) { c.pour = 3; return use0(S, G); } if (S.water < 4) { G.UI.toast('우물에서 물을 길어 와요 (한 번 부을 물)'); return; } if (G.hand() !== 'jar') { G.hold('jar'); return; }
-      S.water -= 4; act('water', 0.8, 'jar'); G.sfx('pour'); G.UI.hud(); c.pour++; GG.UI.quest(); if (c.pour === 1) { GG.Life.bubble('ameni', '좋다. 두 번만 더.', 3); amWalk(SPOTS.well[0] + 1.4, SPOTS.well[1] - 1.4); } if (c.pour === 2) GG.Life.bubble('ameni', '…어이쿠, 허리야.', 3); }; } }
-{ const sq = specials.find(q => q.id === 'quern'); if (sq) { const u0 = sq.use; sq.use = (S, G) => { amWalk(SPOTS.quern[0] - 1.6, SPOTS.quern[1] + 1.4, '헤누가 노래를 부르면 맷돌이 잘 돈다더라.'); return u0(S, G); }; } }
-{ const so = specials.find(q => q.id === 'feedOx'); if (so) { const u0 = so.use; so.use = (S, G) => { amWalk(7.4, 68.4, '아픈 소는 눈부터 봐라. 눈이 맑으면 괜찮다.'); return u0(S, G); }; } }
+steps.c2_arrive.talk.ameni = (S, G) => {
+  say([EG('ameni', '엠 헤테프… 이-크 레크?', '평안하냐… 어디서 왔느냐?'),
+    T('요셉은 한 마디도 알아들을 수 없었습니다.', '시편 81:5 참고'),
+    N('ameni', '가나안 말을 하는구나. 여기는 시위대장 보디발 나리의 집이다. 자, 물항아리를 받으렴. 첫 일은 내가 알려 주마.', '', 'tender')],
+  () => { learn('hotep'); G.go('c2_work'); });
+};
+Object.assign(steps.c2_work, {
+  obj: '부엌에 물 한 번 가져다주기', list: () => [],
+  enter(S, G) { stage(S, G); if (!G.tool('jar')) G.giveTool('jar'); G.hold('jar'); },
+  check: S => qd(S, 'w1'),
+  done(S, G, next) { next(); }, next: 'c2_store'
+});
+for (const sp of specials) if (['quern', 'feedOx'].includes(sp.id)) sp.on = () => false;
 /* the night line of the old c2_quiz moves to the first night (it now leads to Ameni's evening story) */
 { const say0 = GG.UI.say; GG.UI.say = function (lines, cb) { const S = GG.Game.S && GG.Game.S(); if (S && S.step === 'c2_quiz' && Array.isArray(lines)) lines = lines.filter(l => !(l && /그날 밤, 요셉은 종들의 숙소에 누워/.test(l.t || ''))); return say0.call(this, lines, cb); }; }
 /* (v18.72 Ameni's evening story — his past and Joseph's words about his father — was not in Scripture: c2_quiz goes straight on to the night) */
 steps.c2_night1.done = (S, G, next) => next();
-/* ⑤ the ledger, then Egyptian numbers from the scribe */
-Object.assign(steps.c2_store, { list: S => [{ t: `곳간 선반 살피기 (${Object.keys(S.q.shelf || {}).length}/4)`, ok: Object.keys(S.q.shelf || {}).length >= 4 }, { t: '서기관에게 틀린 곳 알려 주기', ok: qd(S, 'ledger') }, { t: '서기관 이피에게 애굽 숫자 배우기', ok: !!S.q.numbers }],
-  target: S => Object.keys(S.q.shelf || {}).length < 4 ? 'spot:store' : 'npc:scribe', check: S => qd(S, 'ledger') && !!S.q.numbers });
-{ const t0 = steps.c2_store.talk.scribe; steps.c2_store.talk.scribe = function (S, G) { if (S.q.ledger && !S.q.numbers) { numbersLesson(S, G); return; } return t0.apply(this, arguments); }; }
-function numbersLesson(S, G) { say([N('scribe', '자네 셈이 밝군. 그럼 애굽 숫자도 배워 두게. 막대 하나가 하나, 말발굽처럼 굽은 뒤꿈치뼈가 열, 감긴 밧줄이 백일세.'),
-  { n: '서기관 이피', t: '곡식 자루 스물둘을 장부에 어떻게 쓰겠나?', choices: [{ t: '뒤꿈치뼈 둘, 막대 둘', ok: true }, { t: '막대 스물둘', ok: false, fb: '이피가 껄껄 웃었습니다. 「그러다 장부가 막대 숲이 되겠네! 열은 뒤꿈치뼈 하나로 쓰지.」' }, { t: '감긴 밧줄 둘, 막대 둘', ok: false, fb: '「밧줄은 백이라네. 그럼 이백둘이 되지.」' }] },
-  N('scribe', '옳지! 오늘부터 곳간 장부 한 장은 자네가 쓰게. 이 늙은 눈이 한결 편하겠구먼.', '', 'happy')], () => { S.q.numbers = 1; GG.UI.quest(); G.checkStep(); }); }
+Object.assign(steps.c2_store, {
+  obj: '서기관 이피와 곳간 장부 맞추기', list: () => [], target: 'npc:scribe',
+  enter(S, G) { stage(S, G); },
+  check: S => qd(S, 'ledger'),
+  talk: { scribe(S, G) {
+    if (S.q.ledger) return false;
+    S.q.shelf = { wine: 14, oil: 9, grain: 22, figs: 6 };
+    ledgerPuzzle(S, G);
+  } }
+});
+for (const sp of specials) if (sp.id.startsWith('sh_')) sp.on = () => false;
 /* ⑥ the feast is prepared first: bread with Henu, wine jars, lotus */
 Object.assign(steps.c2_banquet, { enter(S, G, re) { setTimeout(() => { if (G.S().step === 'c2_banquet') G.go('c2_manage'); }, 0); /* v18.72 (Potiphar's feast was not in Scripture: an old save here goes on to 39:4) */ },
   obj: S => S.q.prepDone ? `잔치에서 보디발과 손님들 섬기기 (${Math.min(4, S.q.served || 0)}/4)` : '잔치 준비 · 헤누를 돕기',
   target: S => { if (!S.q.prepDone) { const pr = C2(S).prep || {}; return !pr.bread ? { x: -10.6, z: 43.6 } : !pr.wine ? { x: SPOTS.store[0], z: SPOTS.store[1] } : { x: SPOTS.pool[0], z: SPOTS.pool[1] }; } return S.q.carry ? 'npc:' + (S.q.want || 'guest1') : { x: -39.2, z: 43.1 }; } });
 { const l0 = steps.c2_banquet.list; steps.c2_banquet.list = (S, G) => S.q.prepDone ? l0(S, G) : (pr => [{ t: '헤누와 빵 굽기', ok: !!pr.bread }, { t: '포도주 단지 나르기', ok: !!pr.wine }, { t: '연꽃 꽂기', ok: !!pr.lotus }])(C2(S).prep || {}); }
-/* ⑦ the overseer's days, and Ameni's back */
-Object.assign(steps.c2_manage, { list: S => [{ t: '일꾼들에게 맞는 일 맡기기', ok: qd(S, 'assign') }, { t: '요리사와 정원지기의 다툼 풀기', ok: qd(S, 'quarrel') }, { t: '청지기 네브와 이야기하기', ok: qd(S, 'nebOk') }].concat(S.q.amHurt ? [{ t: '곁이야기 · 아메니의 허리', ok: !!S.q.amCare }] : []),
-  target: S => !qd(S, 'assign') ? { x: -30, z: 44.9 } : !qd(S, 'quarrel') ? 'npc:cook' : !qd(S, 'nebOk') ? 'npc:neb' : !S.q.amCare ? (C2(S).herb ? 'npc:ameni' : { x: C2SPOT.herb[0], z: C2SPOT.herb[1] }) : null,
-  check: S => { const base = qd(S, 'assign') && qd(S, 'quarrel') && qd(S, 'nebOk'); if (base && !S.q.amHurt) { S.q.amHurt = 1; GG.UI.quest(); say([{ n: '어린 종', t: '총무님! 아메니 영감이 물동이를 들다 허리를 삐끗했어요!', e: 'fear' }, T('곁이야기 · 정원에서 약초를 캐어 드릴 수 있어요(안 해도 이야기는 이어져요).')]); return false; } return base; },
-  done(S, G, next) { next(); }, next: 'c2_seasons' });
-steps.c2_manage.talk.ameni = (S, G) => { if (!S.q.amHurt || S.q.amCare) return false; if (!C2(S).herb) { say([N('ameni', '아이고… 괜찮다, 괜찮아. 늙으면 다 이렇지.', '', 'weary'), T('정원지기에게 약초를 얻어 오면 좋겠어요.')]); return; }
-  say([T('정원지기가 준 약초를 아메니의 허리에 붙여 드렸어요.'), N('ameni', '…네가 나를 돌보는구나. 처음 이 집에 왔을 때는 내가 너를 돌봤는데.', '', 'cry'), N('ameni', '고맙다, 총무. 아니… 고맙다, 요셉아.', '', 'tender')], () => { S.q.amCare = 1; GG.UI.quest(); G.checkStep(); }); };
-/* ⑨ day after day (39:10): three days, each day the summons, and he picks a place among people */
-Object.assign(steps.c2_tempt2, { list: S => { const c = C2(S); return [{ t: `날마다 사람들 곁에서 일하기 (${Math.min(3, c.td)}/3일)`, ok: c.td >= 3 }, { t: '숙소에서 무릎 꿇기 (창 39:9)', ok: !!c.prayN }]; },
-  target: S => { const c = C2(S); return c.td < 3 ? null : { x: C2SPOT.prayer[0], z: C2SPOT.prayer[1] }; },
-  check: S => { const c = C2(S); return c.td >= 3 && !!c.prayN; } });
-{ const e0 = steps.c2_tempt2.enter; steps.c2_tempt2.enter = function (S, G, re) { if (e0) e0.apply(this, arguments); if (C2(S).td < 3) setTimeout(() => temptDay(S), re ? 1500 : 4000); }; }
-steps.c2_tempt2.talk.ameni = () => false; /* (Ameni's warning and Joseph's answer were not in Scripture) */
-const TEMPT_JOBS = [['밭에서 일꾼들과 아마 거두기', [6, 44]], ['대청에서 서기와 장부 맞추기', [-22, 41.5]], ['외양간에서 소 치는 아이와 소 돌보기', [8, 73]], ['곳간에서 짐꾼들과 곡식 세기', [-13, 62]]];
-function temptDay(S) { const c = C2(S), G = Gm(); if (S.step !== 'c2_tempt2' || c.td >= 3 || c.tdBusy) return; if (GG.UI.busy() || GG.Cine.on) { setTimeout(() => temptDay(S), 1500); return; } c.tdBusy = 1;
-  say([T('여인이 날마다 요셉에게 청하였습니다.', '창세기 39:10'), { n: '', t: '오늘은 어디서 일할까요? (사람들이 있는 곳)', choices: TEMPT_JOBS.map(([t, at]) => ({ t, then: () => setTimeout(() => {
-    fade(() => { G.teleport(at[0] + 1.5, at[1] + 1.5, 0); S.time = Math.max(S.time, 17.5); }, () => { c.td++; c.tdBusy = 0; GG.UI.quest();
-      say([T(c.td === 1 ? '요셉은 해가 질 때까지 사람들 곁을 떠나지 않았습니다.' : c.td === 2 ? '이튿날도, 그다음 날도 여인은 같은 말로 청하였습니다.' : '여인이 날마다 요셉에게 청하였으나, 요셉이 듣지 아니하여 동침하지 아니할 뿐더러 함께 있지도 아니하니라.', c.td === 3 ? '창세기 39:10' : '')].concat(c.td >= 3 ? [T('밤이 되었어요. 숙소에서 무릎을 꿇어요.')] : []),
-        () => { if (c.td < 3) fade(() => { S.day += 1; S.time = 9; }, () => setTimeout(() => temptDay(S), 1200)); }); }); }, 60) })) }]); }
-/* ⑩ the walk to the prison: the accusation scene is cut before 「3장」 and the walk is played in between (39:20) */
-const JAIL_PATH = [[-17, 51.6], [-6, 52], [-2.5, 49], [-2.5, 24], [-14, 21], [-27, 19.5], [-30, 16.6]]; /* out by the side door and round the back wall to the prison gate (the yard's back wall has no door) */
-let splitAccuse = false;
-{ const play1 = GG.Cine.play; GG.Cine.play = function (shots, done, o) {
-    if (splitAccuse && shots && shots.some(s => /보라! 주인이 히브리 사람을/.test(s.t || ''))) { splitAccuse = false; const bi = shots.findIndex(s => s.black); if (bi > 0) { const a = shots.slice(0, bi).map((s, i) => i === bi - 1 ? Object.assign({}, s, { fadeOut: 0 }) : s), b = shots.slice(bi);
-      return play1.call(this, a, () => { const S = GG.Game.S(); S.q.jail = { i: 0, wait: 1 }; /* the escape's catch rule stays off from here */ setTimeout(() => jailWalk(S, () => play1.call(GG.Cine, b, done, o)), 30); }, o); } }
-    return play1.apply(this, arguments); }; }
-{ const d0 = steps.c2_flee.done; steps.c2_flee.done = function (S, G, next) { splitAccuse = true; return d0.apply(this, arguments); }; }
-{ const e0 = steps.c2_flee.enter; steps.c2_flee.enter = function (S, G, re) { if (S.q.grabAt) { GRAB.x = S.q.grabAt[0]; GRAB.z = S.q.grabAt[1]; } return e0 && e0.apply(this, arguments); }; }
-{ const o0 = steps.c2_flee.obj, t0 = steps.c2_flee.target; steps.c2_flee.obj = S => S.q.jail ? '병사들을 따라 옥으로 걷기' : (typeof o0 === 'function' ? o0(S) : o0); steps.c2_flee.target = S => S.q.jail ? 'npc:pg1' : (typeof t0 === 'function' ? t0(S) : t0); }
-function jailWalk(S, then) { const G = Gm(); S.q.jail = { i: 0, then }; S.q.bound = 1; RT.chase = null; RT.alarm = 0; { const w = G.npc('wife'); if (w) { w.walk = null; w.emote = null; } } G.npcShow('pg1', true); G.npcShow('pg2', true); place('pg1', -28.9, 47.6, Math.PI); place('pg2', -26.3, 47.6, Math.PI); G.teleport(-27.6, 49.6, Math.PI);
-  face('ameni', -27.6, 49.6); GG.UI.quest();
-  say([T('병사 둘이 요셉의 두 팔을 묶어 앞세우고 걸었습니다.'), T('대청 기둥 곁에서 늙은 아메니가 요셉을 바라보았습니다. 아메니는 아무 말 없이, 천천히 고개를 끄덕였습니다.'), T('병사들을 따라 옥까지 걸어요.')]); }
-function jailTick(dt, S) { const j = S.q.jail; if (!j || j.wait || GG.UI.busy() || GG.Cine.on) return;
-  if (!j.then) { /* a game loaded in the middle of the walk: the scene's end is gone, so go on to the cell */ S.q.jail = null; S.q.bound = 0; const G = Gm(); stage(S, G); G.teleport(-18.4, -6.2, Math.PI); G.go('c3_cell'); return; } const G = Gm(), n = G.npc('pg1'), n2 = G.npc('pg2'); if (!n) return; const d = G.dist(n.x, n.z);
-  if (j.i === 0 && !j.nod) { j.nod = 1; GG.Life.bubble('ameni', '……', 3); }
-  if (d > 7) { if (n.walk) n.walk = null; if (n2 && n2.walk) n2.walk = null; j.wt = (j.wt || 0) + dt; if (j.wt > 4) { j.wt = 0; GG.Life.bubble('pg1', '세헤브! 걸어라!', 2.4); } return; }
-  if (!n.walk) { if (j.i >= JAIL_PATH.length) { const t = j.then; S.q.jail = null; S.q.bound = 0; t && t(); return; } const [x, z] = JAIL_PATH[j.i]; const nx = JAIL_PATH[j.i + 1] || [x, z - 2], ax = nx[0] - x, az = nx[1] - z, al = Math.hypot(ax, az) || 1; /* side by side, across the way ahead */ G.npcWalk('pg1', x - az / al * 1.1, z + ax / al * 1.1, () => { j.i++; }, 1.4); if (n2) G.npcWalk('pg2', x + az / al * 1.1, z - ax / al * 1.1, null, 1.4);
-    if (j.i === 2 && !j.b2) { j.b2 = 1; GG.Life.bubble('pg2', '시위대장 나리 댁 총무가 옥에 가는군.', 3); } if (j.i === 3 && !j.b3) { j.b3 = 1; GG.Life.bubble('pg1', '쉿. 나리 귀에 들어간다.', 3); } } }
+Object.assign(steps.c2_manage, {
+  obj: '가정 총무가 되어 청지기 네브 만나기', list: () => [], target: 'npc:neb',
+  check: S => qd(S, 'nebOk'), next: 'c2_tempt1',
+  done(S, G, next) { cinBless(S, G, next); }
+});
+const nebHandover = steps.c2_manage.talk.neb;
+steps.c2_manage.talk = { neb: nebHandover };
+for (const sp of specials) if (sp.id === 'assign') sp.on = () => false;
 
+Object.assign(steps.c2_tempt2, {
+  obj: '여인의 청을 거절하다', list: () => [], target: null, talk: {},
+  enter(S, G) { stage(S, G); },
+  check: () => true,
+  done(S, G, next) {
+    say([T('여인이 날마다 요셉에게 청하였으나, 요셉이 듣지 아니하여 함께 있지도 아니하니라.', '창세기 39:10')], next);
+  },
+  next: 'c2_tempt3'
+});
 // ------------------------------------------------------------------ tick + order
-function ch2Tick(dt, S) { if (!S) return; try { lookAge(S); const c = S.q.c2; if (!c && !S.q.jail) return; if (S.step === 'c2_tour') tourTick(dt, S, c); if (S.step === 'c2_days') daysTick(S, c); if (S.q.jail) jailTick(dt, S); } catch (e) { console.error('ch2', e); } }
+function ch2Tick(dt, S) { if (!S) return; try { lookAge(S); const c = S.q.c2; if (!c && !S.q.jail) return; if (S.step === 'c2_tour') tourTick(dt, S, c); if (S.step === 'c2_days') daysTick(S, c); } catch (e) { console.error('ch2', e); } }
 function tourTick(dt, S, c) { if (!c || GG.UI.busy() || GG.Cine.on || c.tour >= TOUR.length) return; const G = Gm(), a = G.npc('ameni'); if (!a) return;
   if (c.arrived !== c.tour) { const [x, z] = TOUR[c.tour]; c.wk = (c.wk || 0) + dt; /* a well or a wall in the way: after 30 s (or within 3 m) he is there */
     if (Math.hypot(a.x - x, a.z - z) > 3 && c.wk < 30) { if (!a.walk) G.npcWalk('ameni', x, z, null, 1.5, TOUR[c.tour][3] || route(a.x, a.z, x, z)); return; } a.walk = null; c.arrived = c.tour; c.wk = 0; }

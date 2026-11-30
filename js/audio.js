@@ -227,12 +227,14 @@ const lastSfx = {};
 Au.sting = function (k) { try { if (!ctx) return; const c = ctx, t = c.currentTime, dst = c.destination, g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * k, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); g.connect(dst); for (const [f0, f1, ty] of [[46, 34, 'sine'], [620, 1180, 'sawtooth'], [655, 1240, 'sawtooth']]) { const o = c.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.5); const v = c.createGain(); v.gain.value = ty === 'sine' ? 1 : 0.1; o.connect(v); v.connect(g); o.start(t); o.stop(t + 0.95); } } catch (e) { } };
 Au.sfx = function (name, o) {
   if (!ctx || ctx.state !== 'running') return; o = o || {};
+  const ex = Au.ext && Au.ext[name], fn = SFX[name];
+  if (!ex && !fn) return;
   const now = ctx.currentTime; if (lastSfx[name] && now - lastSfx[name] < (o.gap || 0.03)) return; lastSfx[name] = now;
   let vol = o.vol === undefined ? 1 : o.vol, pan = 0;
-  let sp = null; if (o.x !== undefined && G.Game && G.Game.P) { const d = SP.dist(o.x, o.y, o.z); if (d > (o.range || 34) * 1.4) return; const beast = Au.ext && Au.ext[name] && name !== 'crowd' && name !== 'cheerC'; if (beast && !SP.claim('beast', d, o.dur || 3, null)) return; sp = SP.chain(sfxBus, o.x, o.y, o.z, { ttl: beast ? 9 : 4 }); }
+  let sp = null; if (o.x !== undefined && G.Game && G.Game.P) { const d = SP.dist(o.x, o.y, o.z); if (d > (o.range || 34) * 1.4) return; if (ex && !SP.claim('beast', d, o.dur || 3, null)) return; sp = SP.chain(sfxBus, o.x, o.y, o.z, { ttl: ex ? 9 : 4 }); }
   const g = ctx.createGain(); g.gain.value = vol; if (sp) { g.connect(sp.inp); const a = SP.act[SP.act.length - 1]; if (a && !a.out && a.kind === 'beast') a.out = g; } else out(g, sfxBus, pan); const t = now + 0.005, p = o.pitch || 1;
-  const ex = Au.ext && Au.ext[name]; if (ex) { try { ex(g, t, p, o, SFX); } catch (e) { } return; } /* v18.52 js/voice.js: beasts and crowds from the voice engine */
-  const fn = SFX[name]; if (fn) fn(g, t, p, o);
+  if (ex) { try { ex(g, t, p, o, SFX); } catch (e) { } return; } // Animal calls are supplied by voice.js.
+  fn(g, t, p, o);
 };
 const osc = (dest, t, type, f0, f1, dur, v, at) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (at || 0.005)); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05); return o; };
 const nz = (dest, t, type, f, q, dur, v, f1, at) => { const n = ctx.createBufferSource(); n.buffer = noiseBuf; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur); fl.Q.value = q || 1; const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (at || 0.004)); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); n.connect(fl); fl.connect(g); g.connect(dest); n.start(t, Math.random() * 1.6); n.stop(t + dur + 0.05); };
@@ -294,8 +296,6 @@ const SFX = {
   chain: (d, t, p) => { for (let i = 0; i < 6; i++) { const k = t + i * 0.045 + Math.random() * 0.03; osc(d, k, 'square', (2400 + Math.random() * 1800) * p, 1800 * p, 0.05, 0.035); osc(d, k, 'sine', (3800 + Math.random() * 900) * p, 3600 * p, 0.12, 0.05); } nz(d, t, 'highpass', 4000, 0.7, 0.2, 0.08); },
   coins: (d, t) => { for (let i = 0; i < 9; i++) { const k = t + i * 0.09 + Math.random() * 0.05, f = 2000 + Math.random() * 1400; osc(d, k, 'sine', f, f, 0.22, 0.06); osc(d, k + 0.01, 'sine', f * 1.5, f * 1.5, 0.14, 0.03); } },
   rip: (d, t) => { for (let i = 0; i < 12; i++) nz(d, t + i * 0.025 + Math.random() * 0.01, 'bandpass', 1800 + Math.random() * 2400, 1.4, 0.04, 0.22); nz(d, t, 'highpass', 2500, 0.6, 0.35, 0.12, 6000, 0.05); },
-  crowd: (d, t) => { for (let i = 0; i < 6; i++) nz(d, t + i * 0.18, 'bandpass', 380 + Math.random() * 500, 2.5, 0.9, 0.08 + Math.random() * 0.05, 300 + Math.random() * 300, 0.25); },
-  cheerC: (d, t) => { for (let i = 0; i < 10; i++) nz(d, t + Math.random() * 0.6, 'bandpass', 700 + Math.random() * 900, 3, 0.8, 0.07, 500 + Math.random() * 500, 0.1); },
   heart: (d, t) => { for (const k of [0, 0.22]) { osc(d, t + k, 'sine', 62, 40, 0.22, k ? 0.45 : 0.6); nz(d, t + k, 'lowpass', 160, 0.8, 0.12, 0.25); } },
   fanfare: (d, t, p) => { const n = [62, 69, 74, 69, 74, 78, 81]; n.forEach((m, i) => { const f = mtof(m) * p, k = t + [0, 0.18, 0.36, 0.62, 0.74, 0.92, 1.1][i], len = i === n.length - 1 ? 1.2 : 0.2; const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(800, k); lp.frequency.linearRampToValueAtTime(2600, k + 0.06); g.gain.setValueAtTime(0, k); g.gain.linearRampToValueAtTime(0.11, k + 0.03); g.gain.setValueAtTime(0.1, k + len * 0.7); g.gain.linearRampToValueAtTime(0, k + len); o.connect(lp); lp.connect(g); g.connect(d); o.start(k); o.stop(k + len + 0.05); }); drum(d, t, 'boom', 0.7); },
   sistrum: (d, t) => { for (let i = 0; i < 3; i++) drum(d, t + i * 0.13, 'jingle', 1.2); },
@@ -304,7 +304,6 @@ const SFX = {
   whoosh: (d, t, p) => { nz(d, t, 'bandpass', 300 * p, 1.2, 1.1, 0.35, 3200 * p, 0.45); },
   grind: (d, t, p) => { nz(d, t, 'lowpass', 340 * p, 1.5, 0.5, 0.35, 220, 0.08); osc(d, t, 'triangle', 48 * p, 44 * p, 0.5, 0.12, 0.1); },
   moo: (d, t, p) => { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(140 * p, t); o.frequency.linearRampToValueAtTime(116 * p, t + 0.9); lp.type = 'lowpass'; lp.frequency.setValueAtTime(380, t); lp.frequency.linearRampToValueAtTime(900, t + 0.3); lp.frequency.linearRampToValueAtTime(340, t + 1.0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.15); g.gain.linearRampToValueAtTime(0, t + 1.1); o.connect(lp); lp.connect(g); g.connect(d); o.start(t); o.stop(t + 1.2); },
-  sob: (d, t) => { for (let i = 0; i < 3; i++) { nz(d, t + i * 0.28, 'bandpass', 900 - i * 80, 3, 0.2, 0.12, 600, 0.03); osc(d, t + i * 0.28, 'sine', 330 - i * 20, 260, 0.18, 0.03); } },
   bell2: (d, t, p) => { bell(d, t, 79 * (p || 1), 1.2); bell(d, t + 0.02, 86, 0.6); },
   water: (d, t) => { for (let i = 0; i < 6; i++) osc(d, t + i * 0.07 + Math.random() * 0.03, 'sine', 600 + Math.random() * 700, 1100 + Math.random() * 400, 0.06, 0.04); },
   wind: (d, t) => { nz(d, t, 'bandpass', 400, 0.8, 2.2, 0.25, 900, 0.8); },

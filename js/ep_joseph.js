@@ -34,6 +34,7 @@ const PIT = { x: 168, z: -140, r: 3.0, wall: 2.35, depth: 4.4 };       // 도단
 const ROADS = [
   /* v18.67 the road winds through the hill country (Hebron → Shechem ≈ 320 m, Shechem → Dothan ≈ 190 m): Joseph walks it day by day */
   [[176, 146], [178, 130], [160, 120], [134, 112], [128, 96], [146, 86], [176, 82], [192, 74], [194, 58], [176, 50], [150, 46], [134, 36], [140, 22], [162, 16], [186, 10], [186, 4], [184, -30], [178, -48], [156, -56], [136, -66], [138, -82], [160, -90], [169, -104], [165, -132]],   // 헤브론 → 세겜 → 도단
+  [[156, 119], [148, 108], [143, 92], [140, 74], [142, 57], [134, 36]],
   [[234, -158], [200, -154], [166, -150]],                                                                          // 길르앗 → 도단 (대상의 길)
   [[160, -150], [130, -124], [96, -84], [64, -34], [44, 24], [30, 76], [10, 108], [-6, 118]],                        // 도단 → 광야 → 애굽
   [[-6, 118], [-20, 92], [-28, 72], [-28, 26], [-29, 14]], [[-28, 26], [-24, -30], [-22, -60], [-24, -100], [-28, -124], [-30, -140]], // 애굽 동쪽 길: 장터 → 보디발 → 옥 → 성읍 → 궁
@@ -106,8 +107,10 @@ function color1(x, z, h, ny) {
   const sand = [0.79 + n * 0.15, 0.64 + n * 0.16, 0.43 + n * 0.13 + n2 * 0.025];
   let c = sand, dens = 0.08 + n * 0.08;
   // Canaan: green-gold hill pasture with grey limestone
-  if (C > 0) { const dry = smooth(0.32, 0.76, n + 0.12*(1-ny));
-    const g = [0.32 + dry*0.36, 0.52 + dry*0.13, 0.31 - dry*0.065 + n2*0.04]; c = c.map((v, i) => lerp(v, g[i], C)); dens = lerp(dens, 0.8 * (0.6 + 0.4 * n), C);
+  if (C > 0) { const dry = smooth(0.35, 0.7, n + 0.15 * (1 - ny));
+    const g = [0.22 + dry * 0.43 + n2 * 0.045, 0.49 + dry * 0.13 + n2 * 0.035, 0.28 - dry * 0.10];
+    c = c.map((v, i) => lerp(v, g[i], C));
+    dens = lerp(dens, 0.93 - 0.38 * dry, C);
     const rock = smooth(0.3, 0.5, 1 - ny) * 0.9 + Math.max(0, n2 - 0.72) * 2; if (rock > 0) { c = c.map((v, i) => lerp(v, [0.72, 0.69, 0.62][i] * (0.92 + n2 * 0.1), clamp(rock, 0, 1) * C)); dens *= 1 - clamp(rock, 0, 0.9); } }
   // Egypt: black fertile soil and green fields near the river
   if (F > 0) { const lush = LAND === 'famine' ? [0.62, 0.52, 0.34] : LAND === 'plenty' ? [0.3, 0.6, 0.2] : [0.36, 0.56, 0.24];
@@ -120,7 +123,11 @@ function color1(x, z, h, ny) {
   if (x > 120) { const db = Math.abs(z - brookZ(x)); if (db < 3.5) { const k = 1 - smooth(1.2, 3.5, db); c = c.map((v, i) => lerp(v, [0.7, 0.66, 0.58][i] * (0.9 + n2 * 0.2), k)); dens *= 1 - k * 0.8; } }
   const dw = waterDist(x, z); if (dw < 6) { const k = 1 - smooth(1.5, 6, dw); c = c.map((v, i) => lerp(v, [0.42, 0.4, 0.3][i], k * 0.8)); dens *= 1 - k * 0.7; }
   for (const p of PADS) if (p.set) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) { const k = 1 - smooth(p.r * 0.55, p.r, d); const pc = C > 0.5 ? [0.74, 0.66, 0.5] : [0.85, 0.77, 0.6]; c = c.map((v, i) => lerp(v, pc[i] * (0.95 + n2 * 0.08), k * 0.85)); dens *= 1 - k; } }
-  const rd = roadD(x, z); if (rd < 3) { const k = 1 - smooth(1.1, 2.4 + n2*0.6, rd); c = c.map((v, i) => lerp(v, [0.82, 0.69, 0.49][i]*(0.89+0.15*n2), k * 0.94)); dens *= 1 - k; }
+  const rd = roadD(x, z); if (rd < 3) {
+    const k = 1 - smooth(0.8, 2.35 + n2 * 0.6, rd);
+    c = c.map((v, i) => lerp(v, [0.76, 0.60, 0.41][i] * (0.87 + 0.18 * n2), k * 0.96));
+    dens *= 1 - k;
+  }
   const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = [0.55, 0.47, 0.38]; dens = 0; }
   { const db = Math.hypot(x - SPOTS.restBed[0], z - SPOTS.restBed[1]); if (db < 2.8) dens *= smooth(1.7, 2.8, db); } /* v18.42 trampled ground round the first night's straw bed: no grass through Joseph's body */
   const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 196) { const k = smooth(196, 225, e); c = c.map((v, i) => lerp(v, C > 0.5 ? [0.58, 0.56, 0.48][i] : [0.78, 0.64, 0.46][i], k)); }
@@ -443,7 +450,7 @@ function build(W, Game) {
   around(176, 152, 38, 14, ['fig', 'olive', 'deadwood', 'rock']); around(188, -12, 30, 8, ['olive', 'fig', 'deadwood']);
   { const r2 = GG.rng(9001); let nsid = 0; const near = (cx, cz, rr, n, types) => { for (let i = 0; i < n; i++) { const a = r2() * 6.28, d = rr * (0.4 + r2() * 0.6), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (roadD(x, z) < 4.5 || PADS.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 0.75)) continue; if (waterDist(x, z) >= 4) W.nodes.push({ id: 'ns' + (nsid++), type: types[i % types.length], x, y: W.heightAt(x, z), z, ry: r2() * 6, s: 0.85 + r2() * 0.3 }); } }; // v18.12 stones: creek pebbles near the well, flint and black rock out on the hills
     near(160, 150, 26, 5, ['creek']); near(176, 152, 40, 4, ['flintrock', 'rock']); near(188, -12, 32, 6, ['creek', 'flintrock', 'blackrock']); near(150, 40, 40, 5, ['rock', 'creek', 'blackrock']); }
-  if (typeof proBuild === 'function') proBuild(W, P); if (typeof ch1Build === 'function') ch1Build(W, P); if (typeof ch2Build === 'function') ch2Build(W, P); if (typeof ch3Build === 'function') ch3Build(W, P); if (typeof ch5Build === 'function') ch5Build(W, P); if (typeof ch8Build === 'function') ch8Build(W, P); /* v18.67 the prologue's road places (e_prologue.js) */
+  if (typeof proBuild === 'function') proBuild(W, P); if (typeof ch2Build === 'function') ch2Build(W, P); if (typeof ch3Build === 'function') ch3Build(W, P); if (typeof ch5Build === 'function') ch5Build(W, P); if (typeof ch8Build === 'function') ch8Build(W, P); /* v18.67 the prologue's road places (e_prologue.js) */
   furnish(P, W);
 }
 
@@ -454,6 +461,7 @@ const EGM = (o) => Object.assign({ linenPanel: true, skin: 0xb07448, bare: true,
 const EGF = (o) => Object.assign({ linenPanel: true, skin: 0xd8a070, fem: true, long: true, top: LINEN, under: LINEN, trim: 0xe8dcc0, hair: 0x15100c, hairStyle: 'wig', collar: TURQ, collar2: GOLD }, o);
 const COAT = [0xb3472e, 0xe8dcc0, 0x2e4a78, 0xe0b040, 0x3e8a66, 0xe8dcc0, 0x8a3a8a, 0xd86a2a];   // 채색옷 (창 37:3)
 const JO = { skin: 0xe2ab7c, hair: 0x2a1810, hairStyle: 'curly', eye: 0x5a3a20, build: 0.62, jaw: -0.25, browAng: 0.1, vary: false }; // v17.0: Joseph's face is hand-set (no per-NPC variation)
+const JACOB_FACE = { width: 0.95, jaw: 1.02, length: 1.08, nose: 1.34, noseWidth: 0.98, eyeWidth: 1.08, brow: 0.83, moustache: 0.76 };
 const LOOK = {
   // Joseph through the years
   // 채색옷 v12: a plain cream tunic, with the long striped coat worn open over it — three colours in vertical bands
@@ -463,19 +471,19 @@ const LOOK = {
   josephServant: Object.assign({}, JO, { top: LINEN, sleeveless: true, skin: 0xd09868, kilt: true, kiltLong: true, bottom: LINEN, collar: 0xb8a070, build: 0.82, hairStyle: 'short' }),
   josephSteward: Object.assign({}, JO, { skin: 0xd09868, top: LINEN, sleeveless: true, kilt: true, bottom: LINEN, collar: TURQ, collar2: GOLD, sash: GOLD, build: 0.85, hairStyle: 'short', bands: GOLD }),
   josephFled: Object.assign({}, JO, { top: LINEN, sleeveless: true, skin: 0xd09868, kilt: true, kiltLong: true, bottom: LINEN, build: 0.85, hairStyle: 'short' }),
-  josephPrisoner: Object.assign({}, JO, { top: 0x9a8a6a, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x9a8a6a, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true }),
-  josephFettered: Object.assign({}, JO, { top: 0x9a8a6a, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x9a8a6a, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true, gloves: 0x4a4440, legWrap: 0x4a4440, limp: true }),
+  josephPrisoner: Object.assign({}, JO, { top: 0x857965, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x8c806d, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true }),
+  josephFettered: Object.assign({}, JO, { top: 0x857965, sleeveless: true, skin: 0xc89060, kilt: true, kiltLong: true, bottom: 0x8c806d, beard: 'short', beardCol: 0x2a1810, hairStyle: 'wild', build: 0.8, barefoot: true, gloves: 0x4a4440, legWrap: 0x4a4440, limp: true }),
   josephShaved: Object.assign({}, JO, { skin: 0xd09868, bare: true, kilt: true, bottom: LINEN, hairStyle: 'short', build: 0.9, jaw: 0 }),
   josephVizier: Object.assign({}, JO, { skin: 0xd09868, long: true, top: LINEN, under: LINEN, trim: GOLD, trim2: LAPIS, collar: GOLD, collar2: LAPIS, sash: GOLD, bands: GOLD, hairStyle: 'wig', hair: 0x15100c, build: 0.95, jaw: 0.05, sandal: GOLD }),
   // family in Canaan
-  jacob: { patriarch: true, wrap: 0x275765, yoke: 0x9e734a, skin: 0xd8a070, top: 0xc49c70, trim: 0x315b65, trim2: 0xd8c49a, under: 0xd8c49a, hair: 0xd8d0c4, hairStyle: 'short', beard: 'long', beardCol: 0xf1e5cf, mantle: 0x334e5a, mantleShort: true, mantleTrim: 0xc39651,
+  jacob: { faceShape: JACOB_FACE, patriarch: true, wrap: 0x275765, yoke: 0x9e734a, skin: 0xd8a070, top: 0xc49c70, trim: 0x315b65, trim2: 0xd8c49a, under: 0xd8c49a, hair: 0xd8d0c4, hairStyle: 'short', beard: 'long', beardCol: 0xf1e5cf, mantle: 0x334e5a, mantleShort: true, mantleTrim: 0xc39651,
     headwear: 'turban', clothCol: 0xcbae78, clothStripe: 0x3a6aa0, bandCol: 0x5a3a24, belt: 0x5a3a24, legWrap: 0x8a7458, limp: true, age: 'old', eye: 0x6a3e22, browAng: -0.1, long: true },
-  jacobMourn: { patriarch: true, wrap: 0x635548, skin: 0xd8a070, top: 0x5a4e40, trim: 0x3a3228, hair: 0xd8d0c4, hairStyle: 'wild', beard: 'long', beardCol: 0xece6dc, belt: 0x3a3228, age: 'old', long: true, eye: 0x6a3e22, browAng: -0.45 },   // 굵은 베 (창 37:34)
+  jacobMourn: { faceShape: JACOB_FACE, patriarch: true, wrap: 0x635548, skin: 0xd8a070, top: 0x5a4e40, trim: 0x3a3228, hair: 0xd8d0c4, hairStyle: 'wild', beard: 'long', beardCol: 0xece6dc, belt: 0x3a3228, age: 'old', long: true, eye: 0x6a3e22, browAng: -0.45 },   // 굵은 베 (창 37:34)
   benjamin: KID({ yoke: 0x509473, top: 0xe0c8a0, trim: 0x3e8a66, sash: 0x3e8a66, hairStyle: 'curly', skin: 0xe8b48a }),
-  reuben: HEB({ top: 0x9a5a3a, trim: 0x5a3a22, under: 0xd8c8a8, mantle: 0x6a5a40, mantleShort: true, hairStyle: 'short', beard: 'long', beardCol: 0x3a2414, browAng: -0.1, build: 1.1 }),
-  simeon: HEB({ top: 0x6a5a48, trim: 0x2a2018, sleeveless: true, hairStyle: 'wild', browAng: 0.65, build: 1.25, wraps: 0x4a3426 }),
-  levi: HEB({ top: 0x5a6a7a, trim: 0x2a3a4a, hairStyle: 'tied', browAng: 0.5, build: 1.1 }),
-  judah: HEB({ top: 0xa8402e, trim: 0xe0b040, sash: 0xe0b040, hairStyle: 'tied', beard: 'long', browAng: 0.25, build: 1.3, bag: 0x6a4428 }),
+  reuben: HEB({ faceShape: { width: 1.08, jaw: 1.03, length: 1.13, nose: 1.22, eyeSpacing: 1.07, eyeOpen: 0.96, eyeTilt: -0.0015, moustache: 0.93 }, top: 0x9a5a3a, trim: 0x5a3a22, under: 0xd8c8a8, mantle: 0x6a5a40, mantleShort: true, hairStyle: 'short', beard: 'long', beardCol: 0x3a2414, browAng: -0.1, build: 1.1 }),
+  simeon: HEB({ faceShape: { width: 1.02, jaw: 1.21, length: 0.94, nose: 1.29, noseWidth: 1.23, eyeOpen: 0.76, brow: 1.2, eyeTilt: 0.0052, moustache: 0.48, beardLength: 1.12 }, top: 0x6a5a48, trim: 0x2a2018, sleeveless: true, hairStyle: 'wild', browAng: 0.65, build: 1.25, wraps: 0x4a3426 }),
+  levi: HEB({ faceShape: { width: 0.90, jaw: 0.83, length: 1.13, nose: 1.39, noseWidth: 0.86, eyeSpacing: 0.95, eyeWidth: 0.91, eyeOpen: 0.87, eyeTilt: 0.0007, moustache: 0.66 }, top: 0x5a6a7a, trim: 0x2a3a4a, hairStyle: 'tied', browAng: 0.5, build: 1.1 }),
+  judah: HEB({ faceShape: { width: 1.15, jaw: 1.17, length: 1.00, nose: 1.05, noseWidth: 1.2, eyeSpacing: 1.09, eyeWidth: 1.1, eyeTilt: 0.0012, eyeOpen: 1.1, mouth: 1.15, moustache: 1.04, beardLength: 0.88 }, top: 0xa8402e, trim: 0xe0b040, sash: 0xe0b040, hairStyle: 'tied', beard: 'long', browAng: 0.25, build: 1.3, bag: 0x6a4428 }),
   dan: HEB({ top: 0x8aa0b8, trim: 0x4a5a7a, headwear: 'band', bandCol: 0x4a5a7a, browAng: 0.3 }),
   naphtali: HEB({ top: 0xa0b888, trim: 0x5a6a3a, hairStyle: 'curly', browAng: 0.2, build: 0.9 }),
   gad: HEB({ top: 0xb89a6a, trim: 0x5a3a22, headwear: 'cloth', clothCol: 0xd8ccb0, bandCol: 0x5a3a22, browAng: 0.4 }),
@@ -483,7 +491,7 @@ const LOOK = {
   issachar: HEB({ top: 0x8a7a5a, trim: 0x4a3a2a, hairStyle: 'short', build: 1.35, browAng: 0.15 }),
   zebulun: HEB({ top: 0x7a9ab8, trim: 0x3a5a7a, headwear: 'cloth', clothCol: 0xe0d8c8, bandCol: 0x3a5a7a, browAng: 0.3 }),
   servantH: HEB({ top: 0xb8a888, trim: 0x6a4a30, headwear: 'cloth', clothCol: 0xd8ccb0, bandCol: 0x6a4a30, beard: 'short' }),
-  leah: { wrap: 0x844d68, yoke: 0xb28c98, skin: 0xe0b088, top: 0x98708e, long: true, trim: 0x5a3a5a, trim2: 0xe0c070, under: 0x98708e, hair: 0x6a5a50, hairStyle: 'bun', headwear: 'veil', clothCol: 0xd8c8a0, clothStripe: 0xa86a8a, age: 'old', browAng: -0.3 },
+  leah: { faceShape: { width: 1.03, jaw: 0.92, length: 0.94, nose: 1.15, eyeWidth: 1.06, eyeOpen: 1.02, brow: 0.95 }, wrap: 0x844d68, yoke: 0xb28c98, skin: 0xe0b088, top: 0x98708e, long: true, trim: 0x5a3a5a, trim2: 0xe0c070, under: 0x98708e, hair: 0x6a5a50, hairStyle: 'bun', headwear: 'veil', clothCol: 0xd8c8a0, clothStripe: 0xa86a8a, age: 'old', browAng: -0.3 },
   dinah: { wrap: 0xb86354, skin: 0xe2ab7c, top: 0xd88a9a, long: true, trim: 0xa84a5a, hair: 0x2a1810, hairStyle: 'long', headwear: 'veil', clothCol: 0xe8dcc0, clothStripe: 0xa84a5a, fem: true, sash: 0xe0b040 },
   man: { skin: 0xc8a080, top: 0xd8d0c0, long: true, trim: 0x8a7a60, under: 0xd8d0c0, hair: 0x3a3028, headwear: 'cloth', clothCol: 0xe8e4dc, bandCol: 0x8a7a60, mantle: 0xb8b0a0, beard: 'short', beardCol: 0x5a5048, browAng: 0.2, age: 'old' },
   ishmael: { skin: 0xa86e44, long: true, stripes: [0x8a7458, 0x8a7458, 0x3a2a1a, 0x8a7458, 0xc8a050, 0x8a7458], stripesB: [0x8a7458, 0x3a2a1a, 0x8a7458, 0x8a7458, 0xc8a050, 0x8a7458], beard: 'long', beardCol: 0x1a1410, hair: 0x1a1410, headwear: 'turban', clothCol: 0xf0e8d8, bandCol: 0x3a2a1a, sash: 0xb3472e, boots: 0x4a3426, browAng: 0.3 },
@@ -491,9 +499,9 @@ const LOOK = {
   ishBoy: KID({ skin: 0xb07848, top: 0xc8b890, trim: 0x7a3b2a, headwear: 'cloth', clothCol: 0xf0e8d8, bandCol: 0x7a3b2a, hairStyle: 'short' }),
   // Egypt
   auctioneer: EGM({ skin: 0xa86a40, hairStyle: 'bald', /* v18.42 Egyptians shaved */ collar: 0xb3472e, browAng: 0.4, build: 1.2 }),
-  potiphar: EGM({ skin: 0xa86a40, top: 0xd8b878, sleeveless: true, bare: false, collar: GOLD, collar2: LAPIS, bands: GOLD, sash: OCHRE, build: 1.35, jaw: 0.6, browAng: 0.35, bottom: LINEN }),
+  potiphar: EGM({ faceShape: { width: 1.13, jaw: 1.16, length: 1.12, nose: 1.30, eyeOpen: 0.92, brow: 1.19 }, skin: 0xa86a40, top: 0xd8b878, sleeveless: true, bare: false, collar: GOLD, collar2: LAPIS, bands: GOLD, sash: OCHRE, build: 1.35, jaw: 0.6, browAng: 0.35, bottom: LINEN }),
   wife: EGF({ skin: 0xe0aa78, top: 0xf8f2e6, collar: GOLD, collar2: LAPIS, sash: 0xb3472e, headband: GOLD, smile: 0.2, browAng: 0.1, bust: 1.0 }),
-  ameni: EGM({ skin: 0x9a6038, hairStyle: 'bald', age: 'old', bottom: 0xe0d4b8, hair: 0x9a9088, browAng: -0.2, smile: 0.5, build: 0.6 }),
+  ameni: EGM({ faceShape: { width: 0.95, jaw: 0.86, length: 1.02, nose: 0.98, noseWidth: 1.16, eyeOpen: 1.12, mouth: 1.11 }, skin: 0x9a6038, hairStyle: 'bald', age: 'old', bottom: 0xe0d4b8, hair: 0x9a9088, browAng: -0.2, smile: 0.5, build: 0.6 }),
   neb: EGM({ top: LINEN, sleeveless: true, bare: false, collar: TURQ, browAng: 0.45, narrow: true }),
   cook: EGM({ hairStyle: 'bald', build: 1.3, top: 0xe8dcc0, sleeveless: true, bare: false, sash: OCHRE, smile: 0.7 }),
   gardener: EGM({ hairStyle: 'short', skin: 0x9a6038, bottom: 0xd8c8a0, browAng: 0.1 }),
@@ -510,7 +518,7 @@ const LOOK = {
   prisoner: EGM({ bottom: 0x9a8a6a, hairStyle: 'wild', beard: 'short', beardCol: 0x2a1810, skin: 0x9a6038 }),
   oldPrisoner: EGM({ bottom: 0x8a7a5a, hairStyle: 'wild', hair: 0xc8c0b8, beard: 'long', beardCol: 0xd8d0c8, age: 'old', skin: 0x9a6038 }),
   youngPrisoner: KID({ skin: 0xb07448, bare: true, kilt: true, bottom: 0x9a8a6a, hairStyle: 'wild', top: 0x9a8a6a }),
-  pharaoh: EGM({ headwear: 'nemes', collar: GOLD, collar2: LAPIS, bands: GOLD, top: LINEN, bare: false, sleeveless: true, sash: GOLD, beard: 'false', beardCol: 0x15100c, /* v18.42 a false plaited beard, not a real one */ build: 1.1, jaw: 0.3, browAng: 0.2, sandal: GOLD }),
+  pharaoh: EGM({ faceShape: { width: 0.95, jaw: 0.99, length: 1.15, nose: 1.38, noseWidth: 0.87, eyeWidth: 1.1, eyeOpen: 0.85 }, headwear: 'nemes', collar: GOLD, collar2: LAPIS, bands: GOLD, top: LINEN, bare: false, sleeveless: true, sash: GOLD, beard: 'false', beardCol: 0x15100c, /* v18.42 a false plaited beard, not a real one */ build: 1.1, jaw: 0.3, browAng: 0.2, sandal: GOLD }),
   magician: EGM({ hairStyle: 'bald', top: LINEN, long: true, bare: false, collar: 0x2a1810, sash: 0x2a1810, browAng: 0.35, age: 'old', hair: 0xb8b0a8 }),
   messenger: EGM({ collar: TURQ, bands: GOLD, top: LINEN, bare: false, sleeveless: true, build: 1.0 }),
   asenath: EGF({ skin: 0xe0aa78, top: 0xf8f2e6, collar: GOLD, collar2: TURQ, sash: TURQ, headband: GOLD, smile: 0.55, browAng: 0.05 }),
@@ -926,7 +934,7 @@ const npcs = [
   { id: 'pharaoh', name: '바로', look: LOOK.pharaoh, x: -30, z: -177.2, face: 0, dy: 1.1 + padH(-30, -176) - padH(-30, -177.2), sit: true, fixedFace: true, talkR: 7.5, show: S => between(S, 'c4_court') || !!S.q.pharShow },
   { id: 'magician', name: NM.magician, look: LOOK.magician, x: -36.5, z: -171, face: 0.7, show: S => between(S, 'c4_court', 'c4_answer') || !!S.q.pharShow, chat: ['…나일의 신께서도 침묵하시는데, 히브리 노예가 무엇을 안다고.'] },
   { id: 'sage', name: NM.sage, look: Object.assign({}, LOOK.magician, { skin: 0xa86a40, sash: GOLD }), x: -23.5, z: -171, face: -0.7, show: S => between(S, 'c4_court', 'c4_answer') || !!S.q.pharShow, chat: ['일곱이라… 하늘의 수로다.'] },
-  { id: 'cupbearerC', name: NM.cupbearer, look: LOOK.cupbearer, x: -26, z: -169, face: -0.4, show: S => between(S, 'c4_court') || !!S.q.pharShow, chat: S => between(S, 'c5_patrol') ? ['요셉… 아니, 총리님. 이 년이나 잊고 있었던 나를 용서하시오.', '바로의 잔을 들 때마다 그날 옥에서의 일을 생각하오.'] : ['…자네가 그 히브리 청년이군. 이 년이나 잊고 있었네. 미안하네.', '바로 앞에서는 떨지 말게. 자네 하나님이 함께하실 걸세.'] }, /* v18.34 not 총리 before he is made one */
+  { id: 'cupbearerC', faceId: 'cupbearer', name: NM.cupbearer, look: LOOK.cupbearer, x: -26, z: -169, face: -0.4, show: S => between(S, 'c4_court') || !!S.q.pharShow, chat: S => between(S, 'c5_patrol') ? ['요셉… 아니, 총리님. 이 년이나 잊고 있었던 나를 용서하시오.', '바로의 잔을 들 때마다 그날 옥에서의 일을 생각하오.'] : ['…자네가 그 히브리 청년이군. 이 년이나 잊고 있었네. 미안하네.', '바로 앞에서는 떨지 말게. 자네 하나님이 함께하실 걸세.'] }, /* v18.34 not 총리 before he is made one */
   ...[[-35, -139.6], [-25, -139.6], [-37.5, -160.6], [-22.5, -160.6]].map(([x, z], i) => ({ id: 'royalG' + i, name: '궁의 호위병', look: LOOK.soldierEg, x, z, face: i < 2 ? 0 : (i === 2 ? 1.57 : -1.57), prop: 'spear', noTalk: true, show: S => between(S, 'c4_court') || !!S.q.pharShow })),
   // ---- the vizier's household (ch5–6)
   { id: 'asenath', name: '아스낫', look: LOOK.asenath, x: 7.6, z: -137.4, face: 0.4, show: S => between(S, 'c5_patrol') && !S.q.finale, chat: S => [S.q.born2 ? '므낫세가 에브라임에게 걸음마를 가르쳐요. 둘 다 넘어지지만요, 후후.' : S.q.born1 ? '므낫세가 오늘 당신을 보고 웃었어요.' : '여보, 오늘도 먼 길 다녀오셨군요.', '아버지께서 온의 신전에서 당신의 지혜를 칭찬하셨어요.'] },
@@ -949,8 +957,8 @@ const npcs = [
   { id: 'buyElder', name: NM.elder, look: LOOK.elder, x: 16.4, z: -55.2, face: -2.9, show: show('c6_sell') },
   { id: 'bySidon', name: NM.sidon, look: LOOK.sidon, x: 19.2, z: -56.2, face: -2.5, show: show('c6_sell') },
   { id: 'byEdom', name: NM.edom, look: LOOK.edom, x: 8.4, z: -54.2, face: 2.2, show: show('c6_sell') },
-  { id: 'byAmeni', name: NM.ameni, look: LOOK.ameniOld, x: 19.4, z: -53.6, /* v18.34 not inside the clerk Ipi */ face: -2.2, show: show('c6_sell') },
-  { id: 'benjamin2', name: '베냐민', look: LOOK.benjaminAdult, x: 172, z: 150, face: 0, noTalk: S => !(S.step === 'j_end' && S.q.goshen), show: S => !!S.q.heb2 }, /* v18.81 in Goshen after the story he can be spoken to (his request) */
+  { id: 'byAmeni', faceId: 'ameni', name: NM.ameni, look: LOOK.ameniOld, x: 19.4, z: -53.6, /* v18.34 not inside the clerk Ipi */ face: -2.2, show: show('c6_sell') },
+  { id: 'benjamin2', faceId: 'benjamin', name: '베냐민', look: LOOK.benjaminAdult, x: 172, z: 150, face: 0, noTalk: S => !(S.step === 'j_end' && S.q.goshen), show: S => !!S.q.heb2 }, /* v18.81 in Goshen after the story he can be spoken to (his request) */
 ];
 for (const n of npcs) if (n.id === 'jacob') n.show = S => before(S, 'p_night') || !!S.q.heb || !!S.q.heb2; /* v18.56 the family stays at home while Joseph sets out (they no longer vanish the moment he is ready) */
 const BUYERS = [{ id: 'byFarmer' }, { id: 'byWoman' }, { id: 'buyElder' }, { id: 'bySidon' }, { id: 'byEdom' }, { id: 'byAmeni', last: true }];
@@ -991,13 +999,18 @@ const sites = [
 const SP = (id, x, z, label, on, use, o) => Object.assign({ id, x, z, r: 2.3, label, on, use }, o || {});
 const cellIds = ['prisA', 'prisB', 'oldP', 'cell4'];
 const specials = [
-  SP('skin', 182.2, 155.2, '물가죽 부대 챙기기', S => S.step === 'p_provision' && !S.q.skin, (S, G) => { G.give('skin', 1); pick(); G.UI.hint('잘했어요! 이번엔 모닥불 곁의 빵을 챙겨요', 'items2', 'bag'); tick(S, 'skin'); }),
-  SP('bread', 178.9, 152.2, '빵과 무화과 챙기기', S => S.step === 'p_provision' && !S.q.bread, (S, G) => { G.give('bread', 2); G.give('fig', 2); pick(); G.UI.hint(null); tick(S, 'bread'); }),
+  SP('bread', 178.9, 152.2, '양식과 물, 지팡이 챙기기', S => S.step === 'p_provision' && !PR(S).packed, (S, G) => {
+    const q = PR(S);
+    if (!S.q.bread) { G.give('bread', 2); G.give('fig', 2); G.give('barley', 2); G.give('lentil', 3); }
+    if (!S.q.skin) G.give('skin', 1);
+    if (!G.tool('staff')) G.giveTool('staff');
+    S.q.bread = S.q.skin = q.skinGot = q.skinFull = q.staff = q.packed = 1;
+    S.water = S.jarMax || 12;
+    G.hold('staff'); G.UI.hud(); G.UI.hint(null); G.checkStep();
+  }),
   SP('restBed', SPOTS.restBed[0], SPOTS.restBed[1], '누워서 별 보기', S => S.step === 'p_night', (S, G) => cinNight(S, G), { r: 2.8 }),
   ...['clue1', 'clue2', 'clue3'].map((k, i) => SP(k, SPOTS[k][0], SPOTS[k][1], ['식은 모닥불 자리 살피기', '양 떼 발자국 살피기', '돌무더기 표시 살피기'][i], S => S.step === 'p_shechem' && !(S.q.cl || {})[k], (S, G) => clue(S, G, k, i), { r: 2.6 })),
-  SP('pitShout', PIT.x, PIT.z, '형들을 부르기', S => S.step === 'c1_pit' && !S.q.shout, (S, G) => pitShout(S, G), { r: 2.6, y: 1.2 }),
-  SP('pitPray', PIT.x + 0.6, PIT.z - 0.6, '무릎 꿇고 하나님께 부르짖기', S => S.step === 'c1_pit' && S.q.shout && !S.q.pitPray, (S, G) => pitPray(S, G), { r: 2.6, y: 1.0 }),
-  SP('kJars', -8.6, 47.4, S => S.water >= 4 ? '부엌 항아리에 물 붓기' : '물이 부족해요 (우물에서 길어 와요)', S => S.step === 'c2_work' && !S.q.w1, (S, G) => { if (S.water < 4) { G.UI.toast('우물에서 물을 길어 오세요 (4번 부을 물)'); return; } if (G.hand() !== 'jar') { G.hold('jar'); return; } S.water -= 4; act('water', 0.8, 'jar'); G.sfx('pour'); G.UI.hud();
+  SP('kJars', -8.6, 47.4, S => S.water >= 4 ? '부엌 항아리에 물 붓기' : '물이 부족해요 (우물에서 길어 와요)', S => S.step === 'c2_work' && !S.q.w1, (S, G) => { if (S.water < 4) { G.UI.toast('우물에서 물을 길어 오세요'); return; } if (G.hand() !== 'jar') { G.hold('jar'); return; } S.water -= 4; act('water', 0.8, 'jar'); G.sfx('pour'); G.UI.hud();
     say([EG('cook', '무! 무 네페르!', '물! 좋은 물이다!', 'happy'), T('「무」는 물이라는 뜻이에요. 애굽 말 하나를 배웠어요.') /* v18.73 (was Joseph's inner words) */], () => { learn('mu'); tick(S, 'w1'); }); }),
   SP('quern', SPOTS.quern[0], SPOTS.quern[1], '맷돌로 보리 갈기', S => S.step === 'c2_work' && !S.q.w2, (S, G) => { G.P.face = 0.3;
     G.UI.minigame('wrestle', { title: '맷돌 돌리기', need: 6, dur: 30, btn: '갈기', unit: '갈기', act: 'gather', /* v18.42 not 「붙잡음」, not a wrestling pose */ hint: '하얀 표시가 초록 구간에 들어올 때 「갈기」를 눌러요. 6번 맞추면 보리가 고운 가루가 돼요. 구간 한가운데에 딱 맞추면 두 번 몫이에요.' }, () => { G.sfx('grind'); { const r = GG.UI.mgLast; if (r && r.miss === 0 && GG.UI.pop) GG.UI.pop('한 번도 놓치지 않았어요', '요리사 헤누가 고개를 끄덕였어요', 'star'); } /* v18.48 */ say([EG('cook', '타! 타 네페르!', '빵! 좋은 빵이 되겠군!', 'happy'), T('「타」는 빵이라는 뜻이에요. 이 고운 가루로 내일 아침 빵을 구워요.')], () => { learn('ta'); tick(S, 'w2'); }); }); }, { r: 2.2 }),
@@ -1212,11 +1225,11 @@ function cinPlot(S, G, next) {
   const P = G.P, px = P.x, pz = P.z, ph = hAt(px, pz), fx = DOTHAN.x, fz = DOTHAN.z, fh = hAt(fx, fz);
   stage(S, G); GG.UI.hint(null);
   cine([
-    { cam: [fx - 1.2, fh + 1.9, fz - 6.4], cam2: [fx - 0.8, fh + 1.8, fz - 5.8], look: [px, ph + 1.2, pz], dur: 5, fov: 0.55, t: '도단 들판. 형들이 저 멀리 언덕길을 내려오는 한 사람을 보았습니다. 햇빛에 무지갯빛 옷자락이 반짝였습니다.', music: 'j_dread' },
-    { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 5, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
-    { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 7, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
-    { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 6, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
-    { cam: [PIT.x + 6, PIT.rim + 2.4, PIT.z + 6], cam2: [PIT.x + 4, PIT.rim + 3, PIT.z + 4], look: [PIT.x, PIT.floor + 1, PIT.z], dur: 6, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
+    { cam: [px + 2.6, ph + 2.35, pz + 4.3], cam2: [px + 1.65, ph + 2.6, pz + 3.6], look: [fx, fh + 1.1, fz], dur: 3.2, fov: 0.76, t: '도단 들판. 형들은 요셉을 먼저 보았습니다.', music: 'j_dread' },
+    { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 2.8, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
+    { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
+    { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 5.5, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
+    { cam: [PIT.x + 6, PIT.rim + 2.4, PIT.z + 6], cam2: [PIT.x + 4, PIT.rim + 3, PIT.z + 4], look: [PIT.x, PIT.floor + 1, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
   ], next);
 }
 /* v18.13 the garment motif: three clothes carry the story — the coat torn off (37:23), the cloak left behind (39:12), the linen
@@ -1367,45 +1380,17 @@ function stageCar(x, z, a, bound) { CAR_IDS.forEach(id => { const g = CAR_GAP[id
   const g = CAR_ME * 0.6; Gm().teleport(x - Math.sin(a) * g, z - Math.cos(a) * g, a); if (bound) cpose('bound', 0, true); }
 function cinJourney(S, G) {
   if (GG.Cine.on) return; if (S.q.reveal) { if (S.step === 'c1_caravan') Gm().go('c1_market'); return; } /* v18.24 (a save from after the border goes on to the market) */ RT.car = null; S.q.caravanOn = 1; S.q.bound = 1; GG.UI.hint(null); GG.Cine.hold = true; // one long cutscene to the market
-  const a1 = Math.atan2(LEG1[1][0] - LEG1[0][0], LEG1[1][1] - LEG1[0][1]), m = LEG1[3], a2 = Math.atan2(LEG1[4][0] - m[0], LEG1[4][1] - m[1]);
-  const p0 = LEG1[0], h0 = hAt(p0[0], p0[1]), hm = hAt(m[0], m[1]);
-  const jx = () => Gm().P.x, jz = () => Gm().P.z;
   if (S.q.night) { afterNight(S, G); return; }
-  cine([
-    { fn: () => stageCar(p0[0], p0[1], a1, true), cam: [p0[0] + 9, h0 + 5, p0[1] - 8], cam2: [p0[0] + 6, h0 + 3.6, p0[1] - 5], look: [p0[0] - 4, h0 + 1, p0[1] + 4], dur: 6, music: 'j_caravan',
-      t: '요셉은 줄에 묶인 채, 이스마엘 대상을 따라 남쪽으로 끌려갔습니다.', ref: '창세기 37:28' },
-    { cam: () => [jx() + 1.8, hAt(jx(), jz()) + 1.4, jz() + 2.2], look: () => [jx(), hAt(jx(), jz()) + 1.3, jz()], dur: 4.5, fov: 0.62 }, /* v18.76 (the trader's made-up words are gone: the walk on the rope, silent) */
-    { fn: () => { stageCar(m[0], m[1], a2, true); GG.Cine.hold = false; }, cam: [m[0] - 30, hm + 14, m[1] - 10], cam2: [m[0] - 22, hm + 10, m[1] - 4], look: [m[0], hm + 1, m[1]], dur: 6, t: '고향 가나안의 언덕은 멀어지고, 끝없는 광야가 펼쳐졌습니다.' },
-  ], () => { /* v18.38 this stretch is yours to walk */ RT.legOver = [LEG1[3], LEG1[4], LEG1[5]]; RT.lookBack = 1; RT.ropeT = 0; caravanStart(S, G, false); RT.ropeDone = () => cine([
-    { fn: () => { GG.Cine.hold = true; const P = Gm().P; P.face = a2 + Math.PI * 0.85; }, cam: () => [jx() - Math.sin(a2) * 2.2 + 0.6, hAt(jx(), jz()) + 1.5, jz() - Math.cos(a2) * 2.2], look: () => [jx(), hAt(jx(), jz()) + 1.45, jz()], dur: 5.5, fov: 0.6,
-      n: '요셉', t: '(뒤를 돌아본다) …저 산 너머가 헤브론인데. 아버지…', e: 'sad' },
-  ], () => cinCaravanNight(S, G, () => afterNight(S, G)), { noSkip: false }); setTimeout(() => GG.UI.hint('줄이 당겨요 · 스틱으로 낙타를 따라 걸어요', 'rope', 'tap'), 300); }, { noSkip: false });
+  const [x, z] = LEG1[0], h = hAt(x, z);
+  const angle = Math.atan2(LEG1[1][0] - x, LEG1[1][1] - z);
+  cine([{ fn: () => stageCar(x, z, angle, true), cam: [x + 9, h + 5, z - 8], look: [x - 4, h + 1, z + 4],
+    dur: 6, music: 'j_caravan', t: '요셉은 줄에 묶인 채 이스마엘 대상을 따라 광야를 건넜습니다.', ref: '창세기 37:28' }],
+  () => cinCaravanNight(S, G, () => afterNight(S, G)));
 }
 function afterNight(S, G) {
   const a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]), h = hAt(a[0], a[1]);
   cine([{ fn: () => stageCar(a[0], a[1], ang, true), cam: [a[0] + 14, h + 6, a[1] - 6], cam2: [a[0] + 8, h + 4, a[1] - 2], look: [a[0] - 2, h + 1, a[1] + 3], dur: 5.5, music: 'j_caravan', t: '여러 날을 걸어 광야를 건넜습니다. 모래 너머로 초록빛이 비치기 시작했습니다.' }],
     () => { const g = SPOTS.egyptGate; stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
-}
-function cinCaravanNight(S, G, then) {
-  const [cx, cz] = SPOTS.caravanNight, h = hAt(cx, cz);
-  RT.car = null; const fd = (a, b) => { if (GG.Cine.hold) { a(); b(); } else fade(a, b); }; fd(() => { S.time = GG.Game.clockTo(S, 20.6, 0); place('ishmael', cx + 2, cz + 1.4, -2.2, { sit: true }); place('midian', cx - 1.8, cz + 1.8, 2.4, { sit: true }); place('ishBoy', cx + 1.6, cz - 2.2, -0.6);
-    ['camel1', 'camel2', 'camel3'].forEach((id, i) => place(id, cx + 6 + i * 2.6, cz - 3 + i, -1.2)); G.teleport(cx - 0.4, cz - 2.6, 0.2); cpose('sitg', 0, true); /* v18.38 on the ground, not on an invisible chair */ },
-  () => cine([
-    { cam: [cx - 9, h + 3.6, cz - 7], cam2: [cx - 6, h + 2.4, cz - 4.6], look: [cx, h + 0.8, cz], dur: 6, t: '광야의 밤. 대상은 길가에 불을 피우고 쉬었습니다.', music: 'j_night' },
-    { fn: () => walkTo('ishBoy', cx + 0.6, cz - 2.8, 1.2, n => { face('ishBoy', G.P.x, G.P.z); n.act = 'present'; }), cam: [cx + 2.4, h + 1.1, cz - 4.4], look: [cx - 0.2, h + 0.8, cz - 2.4], dur: 5, n: '대상의 아이', t: '…물. 마셔.', e: 'tender', ask: [{ t: '두 손으로 받아 마신다', fn: s => { s.q.tookWater = 1; G.sfx('pour'); } }, { t: '고개를 돌린다', fn: s => { s.q.tookWater = 0; } }] },
-    { at: s => s.q.tookWater ? { n: '요셉', t: '…고마워.' } : { n: '', t: '요셉은 고개를 돌렸습니다. 아이는 말없이 물을 곁에 두었고, 한참 뒤 요셉은 그 물을 집어 들었습니다.' }, cam: [cx - 2.6, h + 1.0, cz - 3.4], look: [cx + 0.2, h + 0.9, cz - 2.6], dur: 4.5, e: 'weary' },
-    { fn: () => { const n = G.npc('ishBoy'); if (n) { n.act = null; n.sit = true; } }, cam: [cx + 1.8, h + 1.0, cz - 1.0], look: [cx - 0.2, h + 0.7, cz - 2.6], dur: 5, n: '대상의 아이', t: '너 어디서 왔어?' },
-    { cam: [cx - 1.6, h + 0.9, cz - 4.0], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 6, n: '요셉', t: '헤브론. 저 산 너머에… 아버지가 계셔. 동생도.', e: 'sad' },
-    { cam: [cx + 2.0, h + 0.9, cz - 3.6], look: [cx + 0.6, h + 0.7, cz - 2.8], dur: 7, n: '대상의 아이', t: '애굽에 가면 팔린대. 아빠가 그러는데, 너는 은 스물 줬으니까 애굽에서는 더 받을 거래.' },
-    { cam: [cx - 0.8, h + 0.6, cz - 3.6], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 4.5, t: '요셉은 대답하지 못했습니다.', ask: [{ t: '별을 올려다보며 기도하기' }] },
-    { cam: [cx - 0.2, h + 0.5, cz - 3.2], look: [cx - 6, h + 30, cz + 14], dur: 8, n: '요셉', t: '하나님… 아버지가 들려주셨던 벧엘 이야기를 기억해요. 형을 피해 도망치던 밤, 돌을 베고 누운 아버지에게 하나님이 말씀하셨다고.', e: 'pray' },
-    { cam: [cx + 0.6, h + 0.7, cz - 4.2], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 8, n: '요셉', t: '「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…」', ref: '창세기 28:15', e: 'pray' },
-    { cam: [cx - 1.2, h + 0.8, cz - 3.4], look: [cx - 0.4, h + 0.9, cz - 2.6], dur: 6, fov: 0.6, n: '요셉', t: '저도… 지켜 주실 거죠? 이렇게 멀리 가도요.', e: 'cry' },
-    { cam: [cx - 0.6, h + 0.55, cz - 3.0], look: [cx - 0.4, h + 0.75, cz - 2.6], dur: 6, fov: 0.55, t: '요셉은 품 안의 매끈한 돌멩이를 꼭 쥐었습니다. 「형, 약속!」 베냐민의 목소리가 들리는 것 같았습니다.' }, /* v18.56 */
-    { cam: [cx, h + 2, cz], cam2: [cx, h + 3, cz], look: [cx + 10, h + 40, cz - 30], look2: [cx - 10, h + 44, cz - 30], dur: 8, t: '그날 밤 광야의 하늘에도, 헤브론에서 보던 그 별들이 떠 있었습니다.', fadeOut: 2 },
-    { black: true, title: '여러 날 후', sub: '광야를 건너 애굽으로', cam: [cx, h + 2, cz], look: [cx, h, cz - 3], dur: 3.6,
-      fn: () => { cpose(null); S.q.night = 1; S.day += 4; S.time = GG.Game.clockTo(S, 8.4, 1); if (!then) caravanStart(S, G, false); } },
-  ], () => { GG.Game.musicOverride = null; G.UI.quest(); if (then) then(); }));
 }
 function cinReveal(S, G, then) {
   S.q.reveal = 1; const P = G.P, h = P.y;
@@ -1456,9 +1441,6 @@ function cinPotiphar(S, G, next) {
   fade(() => { S.time = GG.Game.clockTo(S, 17.6, 0); place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); }, () => cine([
     { cam: [hx + 4, hh + 2, hz + 6], cam2: [hx + 2.6, hh + 1.6, hz + 4.4], look: [hx, hh + 1.1, hz - 1], dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
     { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통하게 하심을 보았더라.', ref: '창세기 39:3' },
-    { cam: [hx + 1.6, hh + 1.3, hz - 0.4], look: [-28, hh + 1.3, 43.4], dur: 6, n: '요셉', t: '나리, 제가 한 것이 아닙니다. 제 하나님 여호와께서 함께 하셔서 그렇습니다.', e: 'calm', fn: () => cpose('bow', 1.6) },
-    { cam: [hx - 1.4, hh + 1.1, hz + 1.8], look: [hx, hh + 1.0, hz - 2.2], dur: 7, t: '주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
-    { cam: [hx + 2, hh + 1.4, hz + 2.8], look: [hx, hh + 1.1, hz - 1.6], dur: 7, n: '보디발', t: '이레 뒤에 바로의 궁에서 손님들이 온다. 잔치 시중은 네가 들어라. 애굽 말로 주문을 받아야 할 게다.' },
   ], next));
 }
 const WANT = { guest1: { eg: '이르프!', ko: '포도주!', item: '포도주 항아리', prop: 'jar', arms: true }, guest2: { eg: '무… 무 네페르.', ko: '물… 좋은 물.', item: '물동이', prop: 'jarHead' },
@@ -2306,12 +2288,110 @@ npcs.push(
   { id: 'prDotW2', name: '물동이 진 소녀', look: KID({ fem: true, top: 0xb8a47e, hairStyle: 'braid' }), scale: 0.78, x: SPOTS.dothanWell[0] - 1.4, z: SPOTS.dothanWell[1] + 1.2, face: 1.2, talkR: 2.4, noBond: true, show: S => S.step === 'p_dothan', chat: ['언니, 물동이가 너무 무거워요.', '아저씨 옷 진짜 예쁘다!'] });
 for (let i = 0; i < 5; i++) npcs.push({ id: 'prFlock' + i, name: '미가네 양', animal: i === 3 ? 'goat' : 'sheep', pattern: i === 1 ? 'black' : 'plain', x: SPOTS.micah[0] - 6 + (i % 3) * 2.2, z: SPOTS.micah[1] - 4 + Math.floor(i / 3) * 2, wander: 4, noTalk: true, noTag: true, show: S => between(S, 'p_road', 'p_road2') });
 /* the old pick-ups are now part of the scenes: the bread comes from Leah, the straw bed is not where he sleeps (he sleeps by his fire) */
-{ for (const sp of specials) { if (sp.id === 'restBed') sp.on = () => false; if (sp.id === 'bread') { sp.label = '양식 챙기기 (빵 · 무화과 · 보리 · 렌틸)'; const u0 = sp.use; sp.use = (S, G) => { u0(S, G); G.give('barley', 2); G.give('lentil', 3); G.UI.toast('빵 · 무화과 · 보리 · 렌틸을 가방에 넣었어요'); }; } } } /* v18.72 he packs his own food (Leah's bundle was not in Scripture) */
+{ const bed = specials.find(sp => sp.id === 'restBed'); if (bed) bed.on = () => false; }
 
 const PR = S => S.q.pr || (S.q.pr = { mi: 0, br: {}, fb: {}, clue4: 0 });
 const nearG = (x, z, r) => Math.hypot(Gm().P.x - x, Gm().P.z - z) < r;
 const prPop = (t, s, ic) => (GG.UI.pop || GG.UI.toast)(t, s, ic || 'star');
 const mg = (k, o, cb) => GG.UI.minigame(k, o, cb);
+const MICAH_ROADSIDE = [157.5, 118.3];
+const LOST_LAMB = [148.2, 111.8];
+const SHECHEM_TRACK = [[149.5, 18.5], [154, 16.5], [160, 14], [165.2, 11.2], [169.4, 6.1], [172.5, 1.3], [175.3, -2.5], [178, -6]];
+
+function roadsideLamb(S, G) {
+  let lamb = G.npc('roadLamb');
+  if (!lamb) {
+    const [x, z] = LOST_LAMB;
+    lamb = G.spawnNPC({ id: 'roadLamb', name: '새끼양', animal: 'sheep', pattern: 'black',
+      scale: 0.62, x, z, face: 1.1, noTalk: true, noTag: true });
+  }
+  if (PR(S).rescue === 'escort') G.npcFollow(lamb.id, true);
+  return lamb;
+}
+
+function roadsideJackal(G) {
+  const C = GG.Combat;
+  if (C.wild().some(a => a.special === 'roadJackal' && a.st !== 'gone')) return;
+  const a = C.spawn('jackal', LOST_LAMB[0] - 5, LOST_LAMB[1] + 1, { special: 'roadJackal', scale: 0.9 });
+  a.d = { ...a.d, hp: 18, dmg: 6, beh: 'hunt', aggro: 15 };
+  a.hp = a.hpMax = a.d.hp;
+  a.face = Math.atan2(G.P.x - a.x, G.P.z - a.z);
+  a.angry = true;
+}
+
+function leadRoadsideLamb(S, G) {
+  PR(S).rescue = 'escort';
+  roadsideLamb(S, G);
+  G.sfx('bleat', { x: LOST_LAMB[0], z: LOST_LAMB[1], vol: 0.55 });
+  G.UI.toast('새끼양이 따라와요. 길가의 미가에게 데려가세요.');
+  G.UI.quest();
+  G.save(true);
+}
+
+function roadsideTick(S, G) {
+  if (S.step !== 'p_road' || !S.q.pr) return;
+  const q = S.q.pr;
+  if (!q.rescue && !q.micahCalled && G.dist(...MICAH_ROADSIDE) < 15 && !G.UI.busy()) {
+    q.micahCalled = 1;
+    GG.Life.bubble('shepBoy', '저기요! 새끼양 못 보셨어요?', 4);
+  }
+  if (q.rescue !== 'fight') return;
+  const a = GG.Combat.wild().find(w => w.special === 'roadJackal');
+  if (G.dist(...LOST_LAMB) > 24) {
+    if (a) a.st = 'gone';
+    q.rescue = 'search';
+    G.UI.quest();
+    return;
+  }
+  if (!a) { roadsideJackal(G); return; }
+  if (a.st !== 'stun' && a.st !== 'dead' && a.hp > a.hpMax * 0.5) return;
+  if (a.st !== 'dead') {
+    a.d = { ...a.d, beh: 'flee' };
+    a.angry = false;
+    a.alert = 0;
+    a.st = 'flee';
+    a.t = 6;
+  }
+  leadRoadsideLamb(S, G);
+}
+
+function roadsideTalk(S, G) {
+  const q = PR(S);
+  const micah = G.npc('shepBoy');
+  if (q.rescue === 'done') { say([N('shepBoy', '이 녀석, 이제 눈 떼면 안 되겠어요.')]); return; }
+  if (q.rescue === 'escort') {
+    const lamb = roadsideLamb(S, G);
+    if (Math.hypot(lamb.x - MICAH_ROADSIDE[0], lamb.z - MICAH_ROADSIDE[1]) > 7) {
+      if (micah) micah.talking = false;
+      G.UI.toast('새끼양이 따라올 때까지 잠시 기다려 주세요.');
+      return;
+    }
+    q.rescue = 'done';
+    G.npcFollow(lamb.id, false);
+    G.npcWalk(lamb.id, MICAH_ROADSIDE[0] + 3.5, MICAH_ROADSIDE[1] - 1.2, null, 1.5);
+    G.give('fig', 2);
+    GG.Deeds?.char?.('care', 'micah');
+    G.UI.quest();
+    G.save(true);
+    say([N('shepBoy', '까망아! …형, 이거 받아요. 아침에 딴 무화과예요.', '', 'happy')]);
+    return;
+  }
+  if (q.rescue) {
+    if (micah) micah.talking = false;
+    GG.Life.bubble('shepBoy', '덤불 너머에 있어요!', 3);
+    return;
+  }
+  say([Object.assign(N('shepBoy', '새끼양이 아래 덤불에 숨었어요. 자칼이 가까이 있어서 저 혼자 못 가겠어요.'), { choices: [
+    { t: '찾아볼게', then: () => {
+      q.rescue = 'search';
+      roadsideLamb(S, G);
+      G.UI.quest();
+      G.save(true);
+    } },
+    { t: '지금은 길을 가야 해' }
+  ] })]);
+}
+
 const BRANCH_M = [[168, 104], [161, 108], [170, 95]]; /* round Micah's camp · v18.80 three different things (not six of the same): a long pole, pegs, a stone */
 const FIND_M = [['쓰러진 나무에서 긴 장대 끌어오기', 'gather', 1.4, 'branch', 2, '기둥 할 장대예요.'], ['마른 덤불에서 말뚝감 꺾기', 'pick', 1, 'branch', 2, '짧고 단단한 가지 넷, 말뚝감이에요.'], ['말뚝 박을 납작한 돌 줍기', 'pick', 0.9, 'stone', 1, '손에 꼭 맞는 납작한 돌이에요.']];
 const BRANCH_O = [[SPOTS.restOak[0] - 4, SPOTS.restOak[1] + 3], [SPOTS.restOak[0] + 3.5, SPOTS.restOak[1] + 4.5], [SPOTS.restOak[0] - 2.5, SPOTS.restOak[1] - 4.5]];
@@ -2331,6 +2411,14 @@ function proBuild(W, P) {
   P('rockField', SPOTS.waystone[0], SPOTS.waystone[1], { s: 0.45 }); W.addCol({ x: SPOTS.waystone[0], z: SPOTS.waystone[1], r: 0.7, h: 1 });
   P('fence', SPOTS.micah[0] - 6, SPOTS.micah[1] - 7.5, { args: [7] }); P('trough', SPOTS.micah[0] - 3, SPOTS.micah[1] - 6.2, { ry: 0.3 }); P('sacks', SPOTS.micahTent[0] - 2.4, SPOTS.micahTent[1] + 2.2); P('woodStack', SPOTS.micahTent[0] + 3.4, SPOTS.micahTent[1] - 1.6, { ry: 0.4 });
   for (const [x, z] of [[SPOTS.micahLamb[0] - 1.2, SPOTS.micahLamb[1] + 0.8], [SPOTS.micahLamb[0] + 1.1, SPOTS.micahLamb[1] - 0.6], [SPOTS.micahLamb[0], SPOTS.micahLamb[1] + 1.6]]) P('caperBush', x, z, { s: 1.2 });
+  for (const [dx, dz, s] of [[-1.5, 0.8, 1.08], [1.1, -1, 0.9], [-0.9, -1.7, 0.72]]) {
+    P('caperBush', LOST_LAMB[0] + dx, LOST_LAMB[1] + dz, { s, detail: 1 });
+  }
+  const wildflowers = rng(9081);
+  for (const [x, z] of [[151, 123], [143.5, 118], [140.8, 93], [143.8, 78], [142.2, 58], [143.2, 22], [152, 20], [162, 18], [167, 9]]) {
+    for (let i = 0; i < 5; i++) P('flowers', x + (wildflowers() - 0.5) * 3.3, z + (wildflowers() - 0.5) * 2.1,
+      { s: 0.85 + wildflowers() * 0.5, detail: 1, args: [i < 3 ? 0xe8b448 : 0xa66fc3] });
+  }
   for (let i = 0; i < 12; i++) { const x = 150 + (i % 4) * 6.5, z = 54 + Math.floor(i / 4) * 6; P('olive', x, z, { s: 0.9 }); } /* an olive grove beside the second day's road */
   const [hx, hz] = SPOTS.hamlet; P('house', hx - 4, hz + 3, { ry: 0.3, args: [{ w: 5, d: 4.5, h: 2.6, c: 0xc4b08c }], col: { w: 5, d: 4.5, h: 2.9, cam: true } }); P('house', hx + 3, hz + 6, { ry: -0.2, args: [{ w: 4.5, d: 4, h: 2.5, c: 0xb8a684 }], col: { w: 4.5, d: 4, h: 2.8, cam: true } });
   P('well', SPOTS.hamletWell[0], SPOTS.hamletWell[1]); W.addCol({ x: SPOTS.hamletWell[0], z: SPOTS.hamletWell[1], r: 1.6, h: 1.1 }); P('jars', SPOTS.hamletWell[0] + 2.2, SPOTS.hamletWell[1] - 1.4, { args: [3] });
@@ -2342,19 +2430,29 @@ function proBuild(W, P) {
 // ------------------------------------------------------------------ hands-on things (CTX)
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.act || G.cineOn || GG.UI.busy()) return null; const st = S.step, q = PR(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); }; /* (the scene's own thing wins over chatting with whoever stands by the well) */
-  if (st === 'p_wake') {
-    if (!q.fold) at(SPOTS.bedHeb[0], SPOTS.bedHeb[1], 2.4, { label: '이부자리 개기', key: 'prFold', use: () => { p.emote = { k: 'gather', t: 0, dur: 1.6 }; G.sfx('rustle', { vol: 0.5 }); q.fold = 1; GG.UI.quest(); setTimeout(() => GG.Life.bubble('hServ', '도련님, 일어나셨어요?', 3), 900); } });
-    if (q.ask && !q.water) at(160, 150, 3, { label: '우물에서 세숫물 긷기', key: 'prDraw', use: () => mg('balance', { title: '물동이 이고 가기', hint: '물이 넘치지 않게 가운데를 맞춰요. 아버지의 세숫물이에요.', dur: 7 }, ok => { if (!ok) { GG.UI.toast('물이 출렁 넘쳤어요 · 다시 길어요'); return; } q.water = 1; G.sfx('splash', { vol: 0.5 }); GG.UI.quest(); GG.UI.toast('물동이를 들었어요 · 아버지 장막 앞 대야로 가요'); }) });
-    if (q.water && !q.wash) at(172.4, 149.2, 2.6, { label: '대야에 세숫물 붓기', key: 'prWash', use: () => { p.emote = { k: 'pick', t: 0, dur: 1.2 }; G.sfx('splash', { vol: 0.6 }); q.wash = 1; q.washAt = RT.t; G.FX.burst(172.4, hAt(172.4, 149.9) + 0.75, 149.9, 18, { c: [0.6, 0.78, 0.92], sp: 0.7, up: 1, size: 0.06, g: 6, life: 0.7 }); GG.UI.quest(); } }); } /* v18.78 the water rises in the basin (no made-up word of Jacob's) */
-  if (st === 'p_provision' && !q.staff) at(SPOTS.bedHeb[0], SPOTS.bedHeb[1], 2.4, { label: '목자 지팡이 챙기기', key: 'prStaff', use: () => { G.giveTool ? G.giveTool('staff') : (S.tools.staff = true); S.hand = 'staff'; q.staff = 1; p.emote = { k: 'pick', t: 0, dur: 0.9 }; GG.UI.hud && GG.UI.hud(); GG.UI.quest(); GG.UI.toast('지팡이를 손에 들었어요 · 들짐승을 쫓을 때 「공격」 단추'); G.checkStep(); } });
-  if (st === 'p_provision' && q.skinGot && !q.skinFull) at(160, 150, 3, { label: '물가죽 부대에 물 채우기', key: 'prSkin', use: () => { p.emote = { k: 'gather', t: 0, dur: 1.4 }; G.sfx('splash', { vol: 0.5 }); S.water = S.jarMax || 12; q.skinFull = 1; GG.UI.quest(); GG.UI.hud && GG.UI.hud(); GG.UI.toast('물가죽 부대가 가득 찼어요 · 왼쪽의 물 단추로 마셔요'); } });
-  if (st === 'p_road') {
-    if (!q.stone) at(SPOTS.waystone[0], SPOTS.waystone[1], 3, { label: '길 표시 돌무더기 살피기', key: 'prStone', use: () => { q.stone = 1; GG.UI.quest(); say([T('목자들이 쌓아 둔 길 표시예요. 맨 위 돌이 북쪽을 가리켜요.'), T('눈 모양 「집중」 단추를 누르면 갈 길과 살펴볼 것이 빛나요. 길이 헷갈릴 때 써 보세요.')]); } });
-    if (q.stone && !q.shade) at(SPOTS.shadeOak[0], SPOTS.shadeOak[1], 4.2, { label: '그늘에 앉아 물 마시기', key: 'prShade', use: () => { if (G.hour() < 12) S.time = GG.Game.clockTo(S, 12.3, 0); p.emote = { k: 'sitg', t: 0, dur: 4 }; S.water = Math.max(0, (S.water || 0) - 1); G.sfx('drink', { vol: 0.5 }); q.shade = 1; GG.UI.quest(); setTimeout(() => say([T('한낮에 햇볕 아래 오래 있으면 더위가 차올라요. 나무나 건물 그림자 속에 들면 식어요.')]), 1800); } }); }
   if (st === 'p_road' || st === 'p_micah') {
-    if (q.mi === 3) BRANCH_M.forEach(([x, z], i) => { const f = FIND_M[i]; if (!q.br[i] && f) at(x, z, 2, { label: f[0], key: 'prBr' + i, use: () => { q.br[i] = 1; p.emote = { k: f[1], t: 0, dur: f[2] }; G.give(f[3], f[4]); G.sfx(i === 1 ? 'rustle' : 'pickup'); GG.UI.toast(f[5]); GG.UI.quest(); const n = [0, 1, 2].filter(k => q.br[k]).length; if (n === 1) GG.Life.bubble('shepBoy', '맞아요, 그거예요!', 2.6); if (n >= 3) { q.mi = 4; GG.UI.quest(); prPop('장대 · 말뚝감 · 돌을 모았어요', '텐트 자리(평평한 풀밭)에서 「텐트 세우기」', 'house'); } } }); });
-    if (q.mi === 4) at(SPOTS.micahTent[0], SPOTS.micahTent[1], 3.2, { label: '텐트 세우기', key: 'prTent', use: buildTent });
-    if (q.mi === 1 && !q.lamb) at(SPOTS.micahLamb[0], SPOTS.micahLamb[1], 2.8, { label: '가시덤불에서 새끼양 떼어 내기', key: 'prLamb', use: () => mg('push', { title: '가시에 걸린 털 떼어 내기', hint: '살살 당겨요. 너무 세게 당기면 새끼양이 놀라요.', btn: '살살 당기기' }, ok => { if (!ok) { GG.UI.toast('새끼양이 버둥거려요 · 다시 살살'); return; } q.lamb = 1; q.mi = 2; lambFollow(); GG.UI.quest(); say([J('쉿, 괜찮아. 이제 미가에게 가자.', '', 'tender'), T('새끼양이 요셉을 따라와요. 미가에게 데려가요.')]); }) });
+    if (st === 'p_road' && q.rescue === 'search') {
+      const [x, z] = LOST_LAMB;
+      at(x, z, 3.5, { label: p.crouch ? '몸을 낮춰 새끼양 달래기' : '새끼양에게 다가가기', key: 'roadLamb',
+        use: () => {
+          if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
+          say([{ n: '요셉', t: '새끼양은 덤불 뒤에 있다. 자칼을 쫓으려면 지팡이가 필요하다.', choices: [
+            { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
+              if (!G.tool('staff')) { G.UI.toast('지팡이가 필요해요. 몸을 낮추면 조용히 접근할 수 있어요.'); return; }
+              G.hold('staff');
+              q.rescue = 'fight';
+              roadsideJackal(G);
+              G.UI.quest();
+              G.save(true);
+              G.UI.toast(G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
+            } },
+            { t: '물러나 몸을 낮춘다', then: () => GG.Vitals?.crouch(true) }
+          ] }]);
+        } });
+    }
+    if (st === 'p_micah' && q.mi === 3) BRANCH_M.forEach(([x, z], i) => { const f = FIND_M[i]; if (!q.br[i] && f) at(x, z, 2, { label: f[0], key: 'prBr' + i, use: () => { q.br[i] = 1; p.emote = { k: f[1], t: 0, dur: f[2] }; G.give(f[3], f[4]); G.sfx(i === 1 ? 'rustle' : 'pickup'); GG.UI.toast(f[5]); GG.UI.quest(); const n = [0, 1, 2].filter(k => q.br[k]).length; if (n === 1) GG.Life.bubble('shepBoy', '맞아요, 그거예요!', 2.6); if (n >= 3) { q.mi = 4; GG.UI.quest(); prPop('장대 · 말뚝감 · 돌을 모았어요', '텐트 자리(평평한 풀밭)에서 「텐트 세우기」', 'house'); } } }); });
+    if (st === 'p_micah' && q.mi === 4) at(SPOTS.micahTent[0], SPOTS.micahTent[1], 3.2, { label: '텐트 세우기', key: 'prTent', use: buildTent });
+    if (st === 'p_micah' && q.mi === 1 && !q.lamb) at(SPOTS.micahLamb[0], SPOTS.micahLamb[1], 2.8, { label: '가시덤불에서 새끼양 떼어 내기', key: 'prLamb', use: () => mg('push', { title: '가시에 걸린 털 떼어 내기', hint: '살살 당겨요. 너무 세게 당기면 새끼양이 놀라요.', btn: '살살 당기기' }, ok => { if (!ok) { GG.UI.toast('새끼양이 버둥거려요 · 다시 살살'); return; } q.lamb = 1; q.mi = 2; lambFollow(); GG.UI.quest(); say([J('쉿, 괜찮아. 이제 미가에게 가자.', '', 'tender'), T('새끼양이 요셉을 따라와요. 미가에게 데려가요.')]); }) });
   }
   if (st === 'p_micah') { q.cb = q.cb || {};
     BRANCH_C.forEach(([x, z], i) => { if (!q.cb[i]) at(x, z, 1.9, { label: `마른 나뭇가지 줍기 (${Object.keys(q.cb).length}/3)`, key: 'prCb' + i, use: () => { q.cb[i] = 1; p.emote = { k: 'pick', t: 0, dur: 0.9 }; G.sfx('pickup'); GG.UI.quest(); } }); });
@@ -2381,7 +2479,7 @@ function jackals() { const S = Gm().S(), q = PR(S), C = GG.Combat; if (!C || !C.
   GG.UI.hint && GG.UI.hint('지팡이를 들고 「공격」 단추로 자칼을 쫓아요', 'sword', 'atk'); }
 function jackalsLeft() { const C = GG.Combat; if (!C || !C.wild) return 0; const P = Gm().P; return C.wild().filter(a => a.special === 'prJackal' && a.hp > 0 && Math.hypot(a.x - P.x, a.z - P.z) < 45).length; }
 function sleepTent(S) { const G = Gm(), q = PR(S); fade(() => { G.P.emote = null; G.teleport(SPOTS.micahTent[0], SPOTS.micahTent[1], TENT_RY + Math.PI); }, () => {
-    GG.Sleep && GG.Sleep.sky ? GG.Sleep.sky('미가네 장막에서 첫 밤을 보냅니다. 염소털 천 너머로 양들이 뒤척이는 소리가 들려요.', () => { q.mi = 8; S.time = 6.2; S.day += 1; G.teleport(SPOTS.micahTent[0] - Math.sin(TENT_RY) * 2.8, SPOTS.micahTent[1] - Math.cos(TENT_RY) * 2.8, TENT_RY); G.go('p_road2'); }) : (q.mi = 8, G.go('p_road2')); }); }
+    GG.Sleep && GG.Sleep.sky ? GG.Sleep.sky('미가네 장막에서 첫 밤을 보냅니다. 염소털 천 너머로 양들이 뒤척이는 소리가 들려요.', () => { q.mi = 8; S.time = 6.2; S.day += 1; G.teleport(SPOTS.micahTent[0] - Math.sin(TENT_RY) * 2.8, SPOTS.micahTent[1] - Math.cos(TENT_RY) * 2.8, TENT_RY); G.go('p_shechem'); }) : (q.mi = 8, G.go('p_shechem')); }); }
 function lightFire(S, which) { const G = Gm();
   say([T('둥글게 놓은 돌 가운데 마른 풀과 잔가지를 모았어요. 부싯돌로 불씨를 만들어요.')], () =>
     mg('rhythm', { title: '부싯돌 치기', hint: '불똥이 마른 풀에 떨어지게, 줄에 닿을 때 쳐요.', need: 5, onHit: () => { G.sfx('flint', { pitch: 0.9 + Math.random() * 0.25 }); const p = Gm().P; G.FX.burst(p.x + Math.sin(p.face) * 0.5, hAt(p.x, p.z) + 0.25, p.z + Math.cos(p.face) * 0.5, 8, { c: [1, 0.75, 0.3], sp: 1, up: 1.2, size: 0.04, g: 4, life: 0.4 }); } }, ok => { /* v18.78 팅! — the flint (it used to be silent: rhythm calls onHit) */ if (!ok) { GG.UI.toast('불똥이 튀지 않았어요 · 다시 쳐요'); return; }
@@ -2408,39 +2506,50 @@ const MICAH_TALK = {
           N('prDad', '해 지기 전에 길을 서두르시오. 불을 꼭 피우고 주무시오. 자칼은 불을 무서워하오.')], () => { G.give('barley', 2); if (G.ITEMS && G.ITEMS.salt) G.give('salt', 1); G.give('lentil', 3); q.mi = 8; GG.UI.quest(); prPop('곁이야기 · 목동 아이 미가', '보리 2 · 렌틸 3 (소금)을 받았어요', 'bag'); }); }
 };
 const MICAH_OBJ = { 0: '길가에서 우는 아이', 1: '덤불 골짜기에서 새끼양 찾기 (집중)', 2: '새끼양을 미가에게 데려가기', 3: '장대 · 말뚝감 · 돌 찾기', 4: '텐트 자리에서 텐트 세우기', 5: '자칼이 다가와요!', 5.5: '지팡이로 자칼 쫓기 (공격 단추)', 6: '미가의 아버지와 이야기하기' };
-function micahList(S) { const q = PR(S); return q.mi > 0 && q.mi < 8 && MICAH_OBJ[q.mi] ? [{ t: '곁이야기 · ' + MICAH_OBJ[q.mi], ok: false }] : []; }
 function micahJackals(S) { const q = PR(S); if (q.mi !== 5.5 || jackalsLeft() > 0) return; q.mi = 6; GG.UI.hint && GG.UI.hint(null); GG.UI.quest(); prPop('자칼을 쫓아냈어요', '미가의 아버지가 돌아와요', 'star'); const G = Gm(); if (G.npc('prDad')) { const d = G.npc('prDad'); d.x = SPOTS.micah[0] + 18; d.z = SPOTS.micah[1] - 12; G.npcWalk('prDad', SPOTS.micahTent[0] + 3, SPOTS.micahTent[1] + 1.5, null, 1.8); } const b = G.npc('shepBoy'); if (b) b.act = null; }
 const PRO_STEPS = {
-  p_wake: { ch: 1, obj: S => { const q = PR(S); return !q.fold ? '장막에서 일어나 이부자리 개기' : !q.wash ? '아버지의 세숫물 떠다 드리기' : '아버지 야곱께 가기'; },
-    list: S => { const q = PR(S); return [{ t: '이부자리 개기', ok: !!q.fold }, { t: '종 엘닷과 이야기하기', ok: !!q.ask }, { t: '우물에서 세숫물 긷기', ok: !!q.water }, { t: '아버지 장막 앞 대야에 붓기', ok: !!q.wash }]; },
-    target: S => { const q = PR(S); return !q.fold ? { x: SPOTS.bedHeb[0], z: SPOTS.bedHeb[1] } : !q.ask ? 'npc:hServ' : !q.water ? { x: 160, z: 150 } : !q.wash ? { x: 172.4, z: 149.2 } : 'npc:jacob'; },
-    enter(S, G, re) { S.q.tut = S.q.tut || 'move'; if (!re) { if (G.hour() > 7 || G.hour() < 5) S.time = 5.6; G.teleport(SPOTS.bedHeb[0] - 0.8, SPOTS.bedHeb[1] - 0.8, -2.4); setTimeout(() => GG.UI.hint && GG.UI.hint('동이 텄어요. 장막 안 이부자리에 다가가 A(행동)로 개요', 'sun', 'act'), 1400); } },
-    talk: {
-      hServ(S, G) { const q = PR(S); if (!q.fold || q.ask) return false; say([N('hServ', '도련님, 일어나셨어요? 주인어른께서도 막 깨셨어요.'), N('hServ', '우물에서 세숫물을 떠다 드리면 좋아하실 거예요. 물동이는 우물가에 있어요.')], () => { q.ask = 1; GG.UI.quest(); }); },
-      jacob(S, G) { const q = PR(S); if (!q.wash) { say([T('아버지 장막 앞 대야가 비어 있어요. 우물에서 세숫물을 떠다 부어요.')]); return; }
-        say([T('요셉이 떠 온 물로 야곱이 얼굴을 씻었습니다.'),
-          N('jacob', '네 형들이 세겜에서 양을 치지 아니하느냐? 너를 그들에게로 보내리라.', '창세기 37:13'), J('내가 그리하겠나이다.', '창세기 37:13', 'calm'),
-          N('jacob', '가서 네 형들과 양떼가 다 잘 있는 여부를 보고 돌아와 내게 고하라.', '창세기 37:14'),
-          T('이스라엘이 여러 아들보다 요셉을 깊이 사랑하므로 그를 위하여 채색옷을 지었더니', '창세기 37:3'), T('채색옷은 따뜻하지만, 멀리서도 눈에 잘 띄어요. 세겜까지는 사흘 길이에요. 길 떠날 채비를 해요.')], () => { S.q.tut = 'items'; G.go('p_provision'); }); } } },
-  p_provision: { ch: 1, obj: S => { const q = PR(S); return !S.q.bread ? '길 떠날 채비 · 양식 챙기기' : !q.skinFull ? (S.q.skin ? '우물에서 물가죽 부대 채우기' : '물가죽 부대 챙기기') : !q.staff ? '장막에서 지팡이 챙기기' : '길 떠날 채비'; },
-    list: S => { const q = PR(S); return [{ t: '양식 챙기기 (불가의 바구니)', ok: !!S.q.bread }, { t: '물가죽 부대 챙겨 우물에서 채우기', ok: !!q.skinFull }, { t: '장막에서 지팡이 챙기기', ok: !!q.staff }]; },
-    target: S => { const q = PR(S); return !S.q.bread ? { x: 178.9, z: 152.2 } : !S.q.skin ? { x: 182.2, z: 155.2 } : !q.skinFull ? { x: 160, z: 150 } : !q.staff ? { x: SPOTS.bedHeb[0], z: SPOTS.bedHeb[1] } : null; },
-    enter(S) { const q = PR(S); if (S.q.skin) q.skinGot = 1; },
-    check: S => { const q = PR(S); if (S.q.skin) q.skinGot = 1; return !!S.q.bread && !!q.skinFull && !!q.staff; },
-    done(S, G, next) { S.q.tut = 'run'; const P = G.P;
-      cine([{ cam: [P.x + 2.4, hAt(P.x, P.z) + 1.6, P.z - 3], look: [170.6, hAt(170.6, 150.8) + 1.4, 150.8], dur: 5, t: '그를 헤브론 골짜기에서 보내니, 그가 세겜으로 가니라.', ref: '창세기 37:14' }], () => { G.UI.toast('오른쪽 위 작은 지도를 누르면 큰 지도가 열려요 · 노란 화살표가 갈 곳이에요'); next(); }); },
-    next: 'p_road' },
-  p_road: { ch: 1, obj: S => { const q = PR(S); return !q.stone ? '북쪽 세겜으로 · 길 표시 돌무더기 살피기' : !q.shade ? '한낮 · 길가 상수리나무 그늘에서 쉬기' : '큰길 따라 북쪽으로 · 길가 야영 자리'; },
-    list: S => { const q = PR(S); return [{ t: '길 표시 돌무더기 살피기 (집중)', ok: !!q.stone }, { t: '상수리나무 그늘에서 쉬기', ok: !!q.shade }, { t: '해 질 녘까지 길가 야영 자리로', ok: false }].concat(q.shade ? [{ t: '지친 나그네 (그냥 지나가도 돼요)', ok: !!q.trav }] : []).concat(micahList(S)); },
-    target: S => { const q = PR(S); return !q.stone ? { x: SPOTS.waystone[0], z: SPOTS.waystone[1] } : !q.shade ? { x: SPOTS.shadeOak[0], z: SPOTS.shadeOak[1] } : { x: CAMP1[0], z: CAMP1[1] }; },
-    enter(S, G, re) { micahEnter(S, G, re); if (!re) G.UI.toast('큰길은 언덕을 굽이굽이 돌아 북쪽으로 이어져요'); },
-    check: (S, G) => { const q = PR(S); return !!q.stone && !!q.shade && G.dist(CAMP1[0], CAMP1[1]) < 8; },
-    talk: { prTrav(S, G) { const q = PR(S); if (q.trav) { say([N('prTrav', '조심해서 가시오, 젊은이.')]); return; }
+  p_wake: { ch: 1, obj: '아버지 야곱께 가기', list: () => [], target: 'npc:jacob',
+    enter(S) { S.q.tut = 'move'; },
+    talk: { jacob(S, G) {
+      say([N('jacob', '네 형들이 세겜에서 양을 치지 아니하느냐? 너를 그들에게로 보내리라.', '창세기 37:13'),
+        J('내가 그리하겠나이다.', '창세기 37:13', 'calm'),
+        N('jacob', '가서 네 형들과 양떼가 다 잘 있는 여부를 보고 돌아와 내게 고하라.', '창세기 37:14')],
+        () => { S.q.tut = 'items'; G.go('p_provision'); });
+    } } },
+  p_provision: { ch: 1, obj: '길 떠날 채비 챙기기', list: () => [], target: { x: 178.9, z: 152.2 },
+    enter(S) { S.q.tut = 'items'; },
+    check: S => !!PR(S).packed,
+    done(S, G, next) { S.q.tut = 'run'; next(); }, next: 'p_road' },
+  p_road: { ch: 1, obj: '고갯길을 따라 세겜으로 가기',
+    list: S => { const rescue = PR(S).rescue; const task = { search: '덤불 아래에서 새끼양 찾기', fight: '자칼 쫓기', escort: '새끼양을 미가에게 돌려주기' }[rescue]; return task ? [{ t: task, ok: false }] : []; },
+    target: { x: SPOTS.shechemView[0], z: SPOTS.shechemView[1] },
+    enter(S, G) {
+      const q = PR(S);
+      const n = G.npc('shepBoy');
+      if (n) {
+        G.npcTo(n.id, ...MICAH_ROADSIDE, 0.8, false);
+        n.act = null;
+      }
+      if (q.rescue) roadsideLamb(S, G);
+      if (q.rescue === 'fight') roadsideJackal(G);
+    },
+    check: (S, G) => G.dist(...SPOTS.shechemView) < 13 || (G.P.x > 115 && G.P.z < 18),
+    talk: { shepBoy: roadsideTalk, prTrav(S, G) { const q = PR(S); if (q.trav === 2) { say([N('prTrav', '세겜에 닿으면 발굽 자국을 살펴보시오. 마른 개울 북쪽에 있소.')]); return; }
       say([N('prTrav', '…물… 물 한 모금만 얻을 수 있겠소? 해가 이리 뜨거울 줄 몰랐구려.', '', 'sad'), { n: '요셉', t: '(물가죽 부대의 물을 나눌까?)', choices: [
-        { t: '물을 나눠 드린다', then: () => { S.water = Math.max(0, (S.water || 0) - 2); q.trav = 2; GG.Deeds && GG.Deeds.char && GG.Deeds.char('care', 'water'); setTimeout(() => say([T('나그네가 물을 천천히 마십니다.'), N('prTrav', '고맙소… 살 것 같구려.', '', 'tender'),
-          N('prTrav', '보답으로 하나 일러 주리다. 세겜 들판에 히브리 목자들 양 떼가 있었는데, 며칠 전 북쪽으로 옮긴다는 말이 돌더군.'), J('북쪽으로요? 고맙습니다. 평안히 가세요.')], () => GG.UI.quest()), 30); } },
-        { t: '물이 넉넉하지 않아 미안하다고 한다', then: () => { q.trav = 1; setTimeout(() => say([N('prTrav', '허허, 그렇지. 먼 길엔 물이 목숨이지. 조심해 가시오.')], () => GG.UI.quest()), 30); } }] }]); } },
-    done(S, G, next) { GG.UI.hint && GG.UI.hint(null); next(); }, next: 'p_micah' },
+        ...((S.water || 0) >= 2 ? [{ t: '물 두 모금을 나눈다', then: () => {
+          S.water -= 2;
+          q.trav = 2;
+          GG.Deeds?.char?.('care', 'water');
+          G.save(true);
+        }, lines: [N('prTrav', '고맙소. 세겜 고개를 넘어 맨 처음 만나는 양 떼 발자국을 따라가 보시오. 히브리 목자들이 그 끝에 불을 피웠다오.', '', 'tender')] }] : []),
+        { t: '이대로 길을 간다' }] }]); } },
+    done(S, G, next) {
+      S.q.tut = null;
+      G.removeNPC('roadLamb');
+      G.removeNPC('prLamb');
+      for (const a of GG.Combat.wild()) if (a.special === 'roadJackal' || a.special === 'prJackal') a.st = 'gone';
+      next();
+    }, next: 'p_shechem' },
   p_micah: { ch: 1, obj: S => { const q = PR(S), n = Object.keys(q.cb || {}).length; return n < 3 ? '첫날 밤 · 마른 나뭇가지 셋 줍기' : !S.q.camp1Lit ? '돌 둘레 한가운데에 불 피우기' : !q.cooked1 ? '불가에 앉아 「활동하기」 → 「요리하기」' : !q.ate1 ? '만든 음식 먹기 (가방)' : '불가에 앉아 「활동하기」 → 「불가에서 자기」'; },
     list: S => { const q = PR(S), n = Object.keys(q.cb || {}).length; return [{ t: `마른 나뭇가지 (${Math.min(3, n)}/3)`, ok: n >= 3 }, { t: '불 피우기', ok: !!S.q.camp1Lit }, { t: '같은 불에 요리하기', ok: !!q.cooked1 }, { t: '먹기', ok: !!q.ate1 }, { t: '불가에서 자기 (맑은 밤)', ok: false }]; },
     target: S => { const q = PR(S); const i = BRANCH_C.findIndex((b, k) => !(q.cb || {})[k]); return i >= 0 ? { x: BRANCH_C[i][0], z: BRANCH_C[i][1] } : { x: CAMP1[0], z: CAMP1[1] }; },
@@ -2463,12 +2572,24 @@ const PRO_STEPS = {
     list: S => { const f = (S.flags.ex && S.flags.ex.stars) || {}; return [{ t: '불 피우기', ok: !!S.q.oakLit }, { t: '열한 별 찾기', ok: !!f.eleven }, { t: '불가에서 자기', ok: false }]; },
     target: () => ({ x: SPOTS.restOak[0], z: SPOTS.restOak[1] }),
     enter(S, G, re) { if (!re) { if (G.hour() < 18.6) S.time = GG.Game.clockTo(S, 18.7, 0); S.q.tut = null; G.UI.hint(null); narr([{ kick: '창세기 37:14', title: '세겜 들판 어귀', t: '해가 서쪽 산 너머로 넘어갔습니다. 들판 어귀의 큰 상수리나무 아래, 형들은 보이지 않았습니다. 요셉은 여기서 밤을 지내고 내일 찾아보기로 했습니다.', ref: '' }]); } } },
-  p_shechem: { ch: 1, obj: S => (S.q.clues || 0) >= 4 ? (S.q.prLost ? '어느 쪽일까…' : '세겜 들판에서 형들 찾기') : '세겜 들판에서 형들 찾기',
-    list: S => [{ t: `형들의 흔적 살피기 (${Math.min(4, S.q.clues || 0)}/4)`, ok: (S.q.clues || 0) >= 4 }],
-    enter(S, G, re) { if (!re) narr([{ kick: '창세기 37:14', title: '세겜 들판', t: '아침 해가 들판을 비추자, 요셉은 불에 흙을 덮고 짐을 쌌습니다. 형들의 양 떼는 보이지 않았습니다. 흔적을 찾아보세요. (「집중」이 도와줘요)', ref: '' }]); },
-    target: S => { if ((S.q.clues || 0) >= 4) return null; const c = ['clue1', 'clue2', 'clue3'].find(k => !(S.q.cl || {})[k]); return c ? 'spot:' + c : !PR(S).clue4 ? { x: SPOTS.clue4[0], z: SPOTS.clue4[1] } : null; },
-    check: S => { if ((S.q.clues || 0) < 4) return false; const q = PR(S); if (!S.q.prLost) { S.q.prLost = 1; q.lostT = 0; GG.UI.quest(); say([T('발자국이 여기저기로 흩어져 있어요. 어느 쪽인지 알 수 없어요.'), T('그가 들에서 방황하는지라', '창세기 37:15')]); } return q.lostT > 14; },
-    done(S, G, next) { G.UI.hint(null); GG.Game.npcShow('man', true); /* v18.73 (no made-up call: 37:15 「어떤 사람이 그를 만난즉」) */ next(); }, next: 'p_man' },
+  p_shechem: { ch: 1, obj: '발굽 자국을 따라 형들의 흔적 찾기', list: () => [],
+    enter(S, G, re) {
+      S.q.tut = null;
+      if (G.npc('prLamb')?.follow) G.removeNPC('prLamb');
+      if (!re) {
+        G.CAM.arrival = 4.2;
+        G.UI.arrive('세겜', '형들이 떠난 들판 · 창세기 37:14');
+      }
+    },
+    target(S, G) {
+      if (PR(S).trav === 2 || G.dist(...SPOTS.clue1) < 10) return 'spot:clue1';
+      if (SHECHEM_TRACK.some(point => G.dist(...point) < 12)) return null;
+      const [x, z] = SHECHEM_TRACK[0];
+      return { x, z };
+    },
+    focusTarget: () => ({ x: SPOTS.clue1[0], z: SPOTS.clue1[1] }),
+    check: S => (S.q.clues || 0) >= 1,
+    done(S, G, next) { G.npcShow('man', true); next(); }, next: 'p_man' },
   p_man: { ch: 1, obj: '들판의 어떤 사람과 이야기하기', target: 'npc:man',
     talk: { man(S, G) { if (S.q.prWalkDone) return false;
       say([T('어떤 사람이 그를 만난즉, 그가 들에서 방황하는지라.', '창세기 37:15'), N('man', '네가 무엇을 찾느냐?', '창세기 37:15'),
@@ -2477,8 +2598,7 @@ const PRO_STEPS = {
         T('요셉이 그 형들의 뒤를 따라가서 도단에서 그들을 만나니라. 도단은 북쪽 골짜기 너머예요.', '창세기 37:17')], () => { S.q.prWalkDone = 1; GG.UI.quest(); G.npcWalk('man', 214, -30, () => G.npcShow('man', false), 1.5); G.checkStep(); }); } },
     check: S => !!S.q.prWalkDone, next: 'p_dothan' },
   p_dothan: { ch: 1, obj: S => { const q = PR(S); return !q.gorge ? '도단으로 · 바위 골짜기 지나기' : '언덕 너머 도단 평원으로'; },
-    list: S => { const q = PR(S); return [{ t: '바위 골짜기 지나기 (바위는 점프로 넘어요)', ok: !!q.gorge }, { t: '도단 우물가 (물을 얻어도 되고 지나가도 돼요)', ok: !!q.dwell }]; },
-    target: S => { const q = PR(S); return !q.gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : !q.dwell ? 'npc:prDotW1' : 'spot:dothanView'; },
+    target: S => !PR(S).gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : 'spot:dothanView',
     talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', '저 아래 들판이에요. 조심해서 가요.')]); return; }
       say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('고맙습니다. 혹시 히브리 목자들을 보셨나요? 제 형들이에요.'),
         N('prDotW1', '아, 열 명쯤 되는 형제들 말이지요? 어제 이 우물에서 양을 먹이고 저 아래 들판에 장막을 쳤어요.'),
@@ -2517,127 +2637,49 @@ function proTick(dt, S) { if (!S) return; try { if (S.step === 'p_shechem' && S.
   steps.p_micah = PRO_STEPS.p_micah; steps.p_road2 = PRO_STEPS.p_road2;
   for (const [k, v] of rest) steps[k] = PRO_STEPS[k] ? Object.assign({}, v, PRO_STEPS[k]) : v;
   ORDER = Object.keys(steps); }
-// =================================================================== v18.68 1장 다시 짜기 · 「구덩이와 노예 장터」 (e_ch1.js · 설계표_1장_v18_68.md)
-/* ① 빈 구덩이: 1분 동안(게임 시간 오후 2시 → 6시) 실제로 기다려요. 둘러보기 · 기어오르기 · 형들 부르기(창 42:21) · 빵 냄새(37:25) · 벽 그림자 · 베냐민의 돌멩이 · 기도(세 단계)
-      → 낙타 방울 소리 → 형들의 말(37:25–27) → 밧줄에 매달려 끌려 올라가기(37:28) → 흥정 · 애원 · 헤브론의 애통(지금 장면)
-   ② 줄에 묶여 걷기 · 돌아보기 · 광야의 날들(지금 장면)
-   ③ 광야의 모닥불 밤: 불 둘레 7m 안에서만 움직이고 사람에게 말을 걸 수 없어요. 물그릇 · 대추 한 알 · 낙타 곁 · 별과 기도 · 불가에서 자기 → 「여러 날 후」
-   ④ 애굽 장터: 물통에서 씻기 → 줄 서기 · 늙은 가나안 포로의 귓속말 → 장터 단 위(지금 장면) · 가만히 서 있기 → 보디발 · 값 치르기
-      → 청지기 네브를 따라 보디발의 집 대문까지 걷기 → 「2장 · 보디발의 집」 */
-Object.assign(NM, { mkOld: '늙은 가나안 포로', mkNub: '누비아 소년', mkWoman: '끌려온 여인' });
-const MKT = { trough: [SPOTS.market[0] + 7, SPOTS.market[1] - 6], line: [SPOTS.block[0] - 3.2, SPOTS.block[1] + 2.6] };
-npcs.push(
-  { id: 'mkOld', name: '늙은 가나안 포로', look: Object.assign({}, LOOK.elder, { top: 0x8a7a62, mantle: undefined }), x: MKT.line[0] - 1.2, z: MKT.line[1], face: Math.PI * 0.9, talkR: 2.6, noBond: true, show: S => S.step === 'c1_market' && !S.q.mkGone },
-  { id: 'mkNub', name: '누비아 소년', look: KID({ skin: 0x5a3a24, top: 0xd8c8a0, hairStyle: 'short' }), scale: 0.74, x: MKT.line[0] - 2.4, z: MKT.line[1] + 0.3, face: Math.PI, noTalk: true, noBond: true, show: S => S.step === 'c1_market' && !S.q.mkGone },
-  { id: 'mkWoman', name: '끌려온 여인', look: Object.assign({}, LOOK.woman, { top: 0x8a7a62 }), x: MKT.line[0] - 3.6, z: MKT.line[1] - 0.2, face: Math.PI * 1.1, noTalk: true, noBond: true, show: S => S.step === 'c1_market' && !S.q.mkGone });
-{ for (const sp of specials) { if (sp.id === 'pitShout' || sp.id === 'pitPray') sp.on = () => false; } }
-function ch1Build(W, P) { P('trough', MKT.trough[0], MKT.trough[1], { ry: 0.4, col: { r: 0.8, h: 0.6 } }); P('jars', MKT.trough[0] + 1.6, MKT.trough[1] - 0.8, { args: [2] }); }
-const C1 = S => S.q.c1 || (S.q.c1 = { pitT: 0, call: {}, pray: 0 });
-const PIT_T = 60; /* seconds in the pit (the user asked for one minute) */
+// =================================================================== 1장 · 구덩이와 노예 장터
+const C1 = S => S.q.c1 || (S.q.c1 = { call: {}, pray: 0 });
 
-// ------------------------------------------------------------------ the pit
-const PRAY_P = [['살려 주세요… 하나님, 여기서 꺼내 주세요.', '구덩이는 대답이 없었습니다.'], ['아버지의 하나님… 지금 어디에 계세요? 제가 무엇을 잘못했나요?', '하늘은 둥글게 잘린 채 파랗기만 했습니다.'], ['…그래도 저를 버리지 마세요. 아버지가 그러셨어요. 어디로 가든지 지키신다고.', '요셉은 오래도록 무릎을 꿇고 있었습니다.']];
-GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy()) return null; const out = [], c = C1(S);
-  const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
-  if (S.step === 'c1_pit' && S.q.inPit) {
-    at(PIT.x, PIT.z, 3.4, { label: '구덩이 안에서…', key: 'c1Menu', use: () => pitMenu(S) }); }
-  if (S.step === 'c1_caravan' && S.q.cNight) nightCtx(S, at);
-  if (S.step === 'c1_market') marketCtx(S, at);
-  return out.length ? out : null; });
-function pitMenu(S) { const c = C1(S), p = Gm().P, t = c.pitT, ch = [];
-  if (!c.look) ch.push({ t: '구덩이 둘러보기', then: () => { c.look = 1; GG.UI.quest(); setTimeout(() => say([T('그 구덩이는 빈 것이라 그 속에 물이 없었더라.', '창세기 37:24'), T('바닥은 바싹 말랐고, 벽은 손이 닿지 않을 만큼 높아요.')]), 30); } });
-  if (c.look && !Object.keys(c.call).length) ch.push({ t: '위를 향해 형들을 부르기', then: () => setTimeout(() => callBrothers(S), 30) });
-  if (t > 12 && t < 44 && !c.shade) ch.push({ t: '벽 그림자 쪽으로 옮겨 앉기', then: () => { c.shade = 1; p.cpose = { k: 'sitHug', t: 0, dur: 0, hold: true }; GG.UI.quest(); setTimeout(() => say([T('해가 머리 위에 오자 구덩이 바닥이 달아올랐어요. 요셉은 벽 그림자에 몸을 붙였습니다.')], () => { p.cpose = null; }), 30); } });
-  /* (Benjamin's pebble was not in Scripture) */
-  ch.push({ t: '무릎 꿇고 기도하기', then: () => { const k = t < 20 ? 0 : t < 42 ? 1 : 2; c.pray = Math.max(c.pray | 0, k + 1); p.emote = { k: 'pray', t: 0, dur: 4 }; GG.UI.quest(); setTimeout(() => say([T('요셉은 무릎을 꿇고 하나님을 불렀습니다.'), T(PRAY_P[k][1])]), 30); } });
-  ch.push({ t: '그냥 기다리기' });
-  say([{ n: '', t: t < 20 ? '(해가 구덩이 바닥을 내리쬐어요. 무엇을 할까?)' : t < 45 ? '(해가 벽을 타고 기울어 가요. 무엇을 할까?)' : '(하늘이 붉어져요. 무엇을 할까?)', choices: ch }]); }
-function callBrothers(S) { const c = C1(S); c.call['up'] = 1; Gm().sfx('blip', { pitch: 0.8 }); GG.UI.quest();
-  say([T('요셉은 구덩이 위를 향해 형들을 불렀습니다. 대답은 없었습니다.'), T('훗날 형들은 이 날을 이렇게 기억했습니다: 「그가 애걸할 때에 우리가 그 마음의 괴로움을 보고도 듣지 아니하였으므로」', '창세기 42:21')]); }
-function pitTick(dt, S) { const c = C1(S); if (GG.Cine.on) return; c.pitT += dt; S.time = 14 + 4 * Math.min(1, c.pitT / PIT_T);
-  if (c.pitT > 22 && !c.bread && !GG.UI.busy()) { c.bread = 1; say([T('그들이 앉아 음식을 먹었습니다. 위에서 빵을 뜯는 소리가 들려왔어요.', '창세기 37:25')]); }
-  if (c.pitT > PIT_T - 6 && !c.bells && !GG.UI.busy()) { c.bells = 1; Gm().sfx('bell', { vol: 0.5 }); say([T('하늘이 붉어지고 구덩이 안이 어두워졌습니다. 멀리서 낙타 방울 소리와 낯선 말소리가 들려왔습니다.')]); } }
+GG.Game.CTX.push(function (S) {
+  const G = Gm();
+  if (!S || S.step !== 'c1_pit' || !S.q.inPit || C1(S).resolved || G.cineOn || GG.UI.busy()) return null;
+  if (G.dist(PIT.x, PIT.z) >= 3.4) return null;
+  return [{ x: PIT.x, z: PIT.z, y: 1, d: -1, story: true, noMagnet: true, key: 'c1Call', label: '형들을 부르기',
+    use: () => {
+      G.P.emote = { k: 'pray', t: 0, dur: 4 };
+      say([T('요셉은 형들을 불렀습니다. 아무도 대답하지 않자, 무릎을 꿇고 하나님께 부르짖었습니다.'),
+        T('훗날 형들은 「그가 애걸할 때에 우리가 그 마음의 괴로움을 보고도 듣지 아니하였으므로」라고 말했습니다.', '창세기 42:21')],
+      () => { C1(S).resolved = 1; G.checkStep(); });
+    } }];
+});
 
-// ------------------------------------------------------------------ the sale: the rope comes down between the brothers' words and the bargaining
-let splitSold = false, splitMkt = false;
-{ const play0 = GG.Cine.play; GG.Cine.play = function (shots, done, o) {
-    if (splitSold && shots && shots[0] && /그들이 앉아 음식을 먹다가/.test(shots[0].t || '')) { splitSold = false; const a = shots.slice(0, 4), b = shots.slice(4);
-      return play0.call(this, a, () => setTimeout(() => ropeUp(() => play0.call(GG.Cine, b, done, o)), 30), o); }
-    if (splitMkt && shots && shots[0] && /애굽의 장터/.test(shots[0].t || '')) { splitMkt = false; const bi = shots.findIndex(s => s.black), a = shots.slice(0, 3), b = shots.slice(3, bi), last = shots[bi];
-      return play0.call(this, a, () => setTimeout(() => standStill(() => play0.call(GG.Cine, b, () => { try { last.fn && last.fn(); } catch (e) { } followNeb(Gm().S(), done); }, o)), 30), o); }
-    return play0.apply(this, arguments); }; }
-function ropeUp(after) { say([T('밧줄 하나가 구덩이 안으로 내려왔습니다. 요셉을 구덩이에서 끌어올리고…', '창세기 37:28')], () =>
-  GG.UI.minigame('push', { title: '밧줄을 붙잡고 버티기', hint: '꾹 눌러 밧줄을 붙잡아요. 손이 미끄러지면 잠깐 놓았다가 다시 잡아요.', btn: '붙잡기' }, ok => {
-    if (!ok) { say([T('손이 미끄러져 다시 떨어졌습니다. 밧줄이 또 내려왔어요.')], () => ropeUp(after)); return; } Gm().sfx('rope'); after(); })); }
-
-// ------------------------------------------------------------------ the night by the caravan's fire (played, not watched)
-function cinCaravanNight(S, G, then) {
-  const [cx, cz] = SPOTS.caravanNight, h = hAt(cx, cz);
-  RT.car = null; const fd = (a, b) => { if (GG.Cine.hold) { a(); b(); } else fade(a, b); };
-  fd(() => { S.time = GG.Game.clockTo(S, 20.6, 0); place('ishmael', cx + 2, cz + 1.4, -2.2, { sit: true }); place('midian', cx - 1.8, cz + 1.8, 2.4, { sit: true }); place('ishBoy', cx + 1.6, cz - 2.2, -0.6);
-    ['camel1', 'camel2', 'camel3'].forEach((id, i) => place(id, cx + 6 + i * 2.6, cz - 3 + i, -1.2)); G.teleport(cx - 0.4, cz - 3.4, 0.2); cpose(null); },
-  () => cine([
-    { cam: [cx - 9, h + 3.6, cz - 7], cam2: [cx - 6, h + 2.4, cz - 4.6], look: [cx, h + 0.8, cz], dur: 6, t: '광야의 밤. 대상은 길가에 불을 피우고 쉬었습니다. 요셉의 줄 끝은 낙타 말뚝에 매여 있었습니다.', music: 'j_night' },
-    { fn: () => walkTo('ishBoy', cx + 0.4, cz - 4.4, 1.2, n => { face('ishBoy', G.P.x, G.P.z); n.act = 'present'; }), cam: [cx + 2.4, h + 1.1, cz - 5.4], look: [cx - 0.2, h + 0.8, cz - 3.6], dur: 4.5, n: '대상의 아이', t: '…물. 마셔.', e: 'tender' },
-  ], () => { const n = G.npc('ishBoy'); if (n) { n.act = null; walkTo('ishBoy', cx + 1.6, cz - 2.2, 1.2, m => { m.sit = true; }); }
-    const c = C1(S); c.n = { t: 0, cx: cx - 0.4, cz: cz - 3.4, bowl: [cx + 0.2, cz - 4.6], date: [cx - 2.2, cz - 5.4], then }; S.q.cNight = 1; for (const id of NIGHT_IDS) { const m = G.npc(id); if (m) m.d.noTalk = true; }
-    GG.UI.quest(); GG.UI.hint && GG.UI.hint('줄 끝까지만 움직일 수 있어요 · 사람들에게 말을 걸 수 없어요 · 불가에서 잠들면 밤이 지나가요', 'rope', 'tap'); }));
-}
-const NIGHT_IDS = ['ishmael', 'midian', 'ishBoy', 'camel1', 'camel2', 'camel3'];
-function nightCtx(S, at) { const c = C1(S), n = c.n; if (!n) return;
-  if (!c.drank) at(n.bowl[0], n.bowl[1], 2, { label: '물그릇 두 손으로 들어 마시기', key: 'c1Bowl', use: () => drinkBowl(S, false) });
-  if (!c.date) at(n.date[0], n.date[1], 1.8, { label: '굴러온 대추 한 알 줍기', key: 'c1Date', use: () => { c.date = 1; Gm().P.emote = { k: 'pick', t: 0, dur: 0.9 }; Gm().P.stam = Math.min((GG.Vitals && GG.Vitals.cap) || 140, (Gm().P.stam || 0) + 25); GG.UI.quest(); say([T('불 건너편에서 대추 한 알이 굴러왔습니다. 대상의 아이가 모른 척 고개를 돌렸어요.')]); } });
-  const cm = Gm().npc('camel1'); if (cm && !c.camel) at(cm.x - 1.2, cm.z + 0.6, 2.6, { label: '엎드린 낙타 곁에 붙어 앉기', key: 'c1Camel', use: () => { c.camel = 1; Gm().P.cpose = { k: 'sitHug', t: 0, dur: 0, hold: true }; if (GG.Climate) GG.Climate.cold = false; GG.UI.quest(); say([T('밤바람이 차가워지자, 요셉은 엎드린 낙타의 따뜻한 옆구리에 몸을 붙였습니다. 낙타가 콧김을 내뿜었어요.')], () => { Gm().P.cpose = null; }); } });
-  at(SPOTS.caravanNight[0], SPOTS.caravanNight[1], 3.6, { label: '불가에 앉기', key: 'c1Fire', use: () => { const ch = []; if (!c.prayed) ch.push({ t: '별을 올려다보며 기도하기', then: () => setTimeout(() => prayStars(S), 30) }); ch.push({ t: '불가에서 자기', then: () => setTimeout(() => { if (!c.drank) { GG.UI.toast('목이 너무 말라 잠이 오지 않아요 · 물그릇'); return; } if (!c.prayed) { GG.UI.toast('잠들기 전에 하늘을 올려다봐요'); return; } sleepNight(S); }, 30) }); ch.push({ t: '일어나기' }); Gm().P.cpose = { k: 'sitg', t: 0, dur: 0, hold: true }; say([{ n: '', t: '(불가에 앉았어요. 무엇을 할까?)', choices: ch }], () => { if (Gm().P.cpose && Gm().P.cpose.k === 'sitg') Gm().P.cpose = null; }); } }); }
-function drinkBowl(S, late) { const c = C1(S); c.drank = 1; Gm().P.emote = { k: 'kneel', t: 0, dur: 1.4 }; Gm().sfx('pour'); GG.UI.quest();
-  say(late ? [T('한참 동안 고개를 돌리고 있던 요셉은, 목마름을 이기지 못하고 끝내 그 물을 집어 들었습니다.')] : [T('요셉은 두 손으로 물그릇을 들어 마셨습니다.')]); }
-function prayStars(S) { const c = C1(S), G = Gm(), [cx, cz] = SPOTS.caravanNight, h = hAt(cx, cz); c.prayed = 1; GG.UI.quest(); G.P.emote = { k: 'pray', t: 0, dur: 6 };
-  cine([
-    { cam: () => [G.P.x + 0.2, hAt(G.P.x, G.P.z) + 0.5, G.P.z - 0.4], look: [cx - 6, h + 30, cz + 14], dur: 8, t: '요셉은 별을 올려다보며 하나님을 불렀습니다. 아버지 야곱이 벧엘에서 들었다는 말씀이 떠올랐습니다.', e: 'pray' },
-    { cam: () => [G.P.x + 1, hAt(G.P.x, G.P.z) + 0.7, G.P.z - 1], look: () => [G.P.x, hAt(G.P.x, G.P.z) + 0.9, G.P.z], dur: 8, t: '「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…」', ref: '창세기 28:15', e: 'pray' }
-  ], () => { G.P.emote = null; GG.UI.toast('불가에서 자면 밤이 지나가요'); }); }
-function sleepNight(S) { const c = C1(S), G = Gm(), n = c.n, [cx, cz] = SPOTS.caravanNight, h = hAt(cx, cz);
-  const go = () => { S.q.cNight = 0; for (const id of NIGHT_IDS) { const m = G.npc(id); if (m) m.d.noTalk = false; } GG.UI.hint && GG.UI.hint(null);
-    cine([{ black: true, title: '여러 날 후', sub: '광야를 건너 애굽으로', cam: [cx, h + 2, cz], look: [cx, h, cz - 3], dur: 3.6, fn: () => { cpose(null); S.q.night = 1; S.day += 4; S.time = GG.Game.clockTo(S, 8.4, 1); if (!n.then) caravanStart(S, G, false); } }],
-      () => { GG.Game.musicOverride = null; G.UI.quest(); if (n.then) n.then(); }); };
-  if (GG.Sleep && GG.Sleep.sky) GG.Sleep.sky('그날 밤 광야의 하늘에도, 헤브론에서 보던 그 별들이 떠 있었습니다.', go); else go(); }
-function nightTick(dt, S) { const c = C1(S), n = c.n; if (!n || GG.Cine.on) return; const P = Gm().P; n.t += dt;
-  const dx = P.x - n.cx, dz = P.z - n.cz, d = Math.hypot(dx, dz), R = 7; if (d > R) { P.x = n.cx + dx / d * R; P.z = n.cz + dz / d * R; P.vx *= 0.2; P.vz *= 0.2; if (!n.tug || n.t - n.tug > 3) { n.tug = n.t; GG.UI.toast('줄이 팽팽하게 당겨져요'); Gm().sfx('rope', { vol: 0.4 }); } }
-  if (!c.drank && n.t > 25 && !GG.UI.busy()) drinkBowl(S, true); }
-
-// ------------------------------------------------------------------ the slave market
-function marketCtx(S, at) { const m = S.q.mk | 0;
-  if (m === 0) at(MKT.trough[0], MKT.trough[1], 2.8, { label: '물통에서 얼굴과 팔 씻기', key: 'mkWash', use: () => { S.q.mk = 1; Gm().P.emote = { k: 'gather', t: 0, dur: 2 }; Gm().sfx('splash', { vol: 0.5 }); GG.UI.quest(); say([T('광야의 흙먼지가 물통에 뿌옇게 풀렸습니다.')]); } });
-  if (m === 1) at(MKT.line[0], MKT.line[1], 3, { label: '포로들 곁에 줄 서기', key: 'mkLine', use: () => { S.q.mk = 3; Gm().teleport(MKT.line[0], MKT.line[1], Math.PI); GG.UI.quest(); } }); /* (the old captive's whisper was not in Scripture) */
-  if (m === 3) at(MKT.line[0], MKT.line[1], 3, { label: '단 위로 끌려 올라가기', key: 'mkUp', use: () => { S.q.mk = 4; splitMkt = true; cinMarket(S, Gm()); } }); }
-function standStill(after) { GG.UI.minigame('balance', { title: '가만히 서 있기', hint: '사람들이 팔을 만지고 이를 들여다봐요. 고개를 숙이고, 떨리는 몸을 가운데로 붙잡아요.', dur: 9 }, ok => { if (!ok) { say([T('요셉이 움찔하자 줄이 홱 당겨졌습니다.')], () => standStill(after)); return; } after(); }); }
-const NEB_PATH = [[-14, 104], [-20, 92], [-28, 72]];
-function followNeb(S, done) { const G = Gm(), n = G.npc('neb'); S.q.mkGone = 1; S.q.bound = 1;
-  if (!n) { done && done(); return; } n.forceVis = true; place('neb', SPOTS.block[0] + 2, SPOTS.block[1] + 4, Math.PI * 0.9); G.teleport(SPOTS.block[0] + 0.6, SPOTS.block[1] + 5.6, Math.PI * 0.9);
-  say([T('청지기가 저울에 은을 달아 상인에게 건넸습니다. 상인은 요셉의 줄을 청지기에게 넘겼습니다.'), T('보디발 집의 청지기를 따라 애굽의 거리를 걸어요.')], () => { S.q.follow = { i: 0, done }; GG.UI.quest(); }); }
-function followTick(dt, S) { const f = S.q.follow; if (!f || GG.UI.busy() || GG.Cine.on) return; const G = Gm(), n = G.npc('neb'); if (!n) return; const d = G.dist(n.x, n.z);
-  if (d > 7) { if (n.walk) n.walk = null; n.face = Math.atan2(G.P.x - n.x, G.P.z - n.z); f.wt = (f.wt || 0) + dt; if (f.wt > 5) { f.wt = 0; GG.Life.bubble('neb', '이쪽이다. 서둘러라.', 2.6); } return; }
-  if (!n.walk) { if (f.i >= NEB_PATH.length) { const done = f.done; S.q.follow = null; n.forceVis = undefined; say([T('시위대장 보디발의 집이에요. 높은 흙벽 너머로 종려나무와 연못이 보였습니다.')], () => cine([{ black: true, title: '2장 · 보디발의 집', sub: '창세기 39:1–20', cam: [G.P.x, hAt(G.P.x, G.P.z) + 2, G.P.z + 4], look: [G.P.x, hAt(G.P.x, G.P.z), G.P.z], dur: 4 }], () => done && done())); return; }
-    const [x, z] = NEB_PATH[f.i]; G.npcWalk('neb', x, z, () => { f.i++; }, 1.5); } } /* (the steward only leads the way) */
-
-// ------------------------------------------------------------------ the steps
 Object.assign(steps.c1_pit, {
-  obj: S => { const t = C1(S).pitT; return t < 20 ? '빈 구덩이 속에서 · 해가 머리 위로 올라와요' : t < 45 ? '해가 구덩이 벽을 타고 기울어요…' : t < PIT_T ? '하늘이 붉어져요…' : '위에서 무슨 소리가 나요'; },
-  list: S => { const c = C1(S); return [{ t: '구덩이 둘러보기', ok: !!c.look }, { t: `형들을 부르기 (${Object.keys(c.call).length}/3)`, ok: Object.keys(c.call).length >= 1 }, { t: `벽을 기어오르려 해 보기 · 점프 (${Math.min(3, S.q.climb || 0)})`, ok: (S.q.climb || 0) >= 1 }, { t: '무릎 꿇고 기도하기', ok: (c.pray | 0) >= 1 }]; },
-  target: () => null,
-  check: S => { const c = C1(S); return c.pitT >= PIT_T && Object.keys(c.call).length >= 1 && (c.pray | 0) >= 1 && !!c.look; },
-  done(S, G, next) { G.UI.hint(null); splitSold = true; cinSold(S, G, next); } });
+  obj: '빈 구덩이에서 형들을 부르기', list: () => [], target: () => null,
+  enter(S, G) { stage(S, G); S.q.inPit = 1; },
+  check: S => !!C1(S).resolved || !!(C1(S).call && Object.keys(C1(S).call).length && C1(S).pray) || !!(S.q.shout && S.q.pitPray),
+  done(S, G, next) { S.time = G.clockTo(S, 18, 1); G.P.emote = null; cinSold(S, G, next); }
+});
+
 Object.assign(steps.c1_caravan, {
-  obj: S => S.q.cNight ? '광야의 밤 · 줄 끝에서' : S.q.night ? '대상을 따라 애굽으로' : '줄에 묶여 이스마엘 대상을 따라 걷기',
-  list: S => { if (!S.q.cNight) return [{ t: '광야의 밤', ok: !!S.q.night }, { t: '애굽 국경', ok: !!S.q.reveal }]; const c = C1(S); return [{ t: '물그릇의 물 마시기', ok: !!c.drank }, { t: '대추 한 알 (그냥 둬도 돼요)', ok: !!c.date }, { t: '낙타 곁에서 몸 녹이기 (그냥 둬도 돼요)', ok: !!c.camel }, { t: '별을 보며 기도하기', ok: !!c.prayed }, { t: '불가에서 자기', ok: false }]; } });
+  obj: '이스마엘 대상과 함께 애굽으로', list: () => [], target: () => null,
+  enter(S, G) { stage(S, G); S.q.inPit = 0; S.q.cNight = 0; GG.Cine.hold = true; setTimeout(() => { if (G.S() === S && S.step === 'c1_caravan') cinJourney(S, G); }, 30); }
+});
 Object.assign(steps.c1_market, {
-  obj: S => ['장터 어귀 물통에서 씻기', '포로들 곁에 줄 서기', '포로들 곁에 줄 서기', '단 위로 끌려 올라가기', '장터의 단 위에서', '청지기를 따라 보디발의 집으로'][S.q.follow ? 5 : Math.min(4, S.q.mk | 0)],
-  list: S => { const m = S.q.mk | 0; return [{ t: '물통에서 씻기', ok: m >= 1 }, { t: '줄 서기', ok: m >= 3 }, { t: '단 위에서', ok: m >= 5 || !!S.q.follow }]; },
-  target: S => S.q.follow ? 'npc:neb' : [{ x: MKT.trough[0], z: MKT.trough[1] }, { x: MKT.line[0], z: MKT.line[1] }, { x: MKT.line[0], z: MKT.line[1] }, { x: MKT.line[0], z: MKT.line[1] }, null][Math.min(4, S.q.mk | 0)],
-  enter(S, G, re) { if (GG.Cine.hold) setTimeout(() => { GG.Cine.hold = false; }, 0); if ((S.q.mk | 0) >= 4) S.q.mk = 3; S.q.bound = 1; cpose(null);
-    if (!re) { G.teleport(SPOTS.market[0] + 10, SPOTS.market[1] - 10, -0.6); say([T('애굽의 장터. 이스마엘 상인들은 포로들을 장터 어귀에 세웠습니다.'), T('장터 어귀 물통에서 얼굴과 팔의 흙먼지를 씻어요.')]); } },
-  talk: { mkOld(S, G) { return false; } } }); /* (the old captive stands in the line; he has no lines of his own) */
-function ch1Tick(dt, S) { if (!S) return; try { if (S.step === 'c1_pit' && S.q.inPit) pitTick(dt, S); if (S.step === 'c1_caravan' && S.q.cNight) nightTick(dt, S); if (S.step === 'c1_market' && S.q.follow) followTick(dt, S); } catch (e) { console.error('ch1', e); } }
+  obj: '애굽의 노예 장터',
+  enter(S, G) { stage(S, G); S.q.follow = null; cinMarket(S, G); }
+});
+
+function cinCaravanNight(S, G, next) {
+  const [x, z] = SPOTS.caravanNight, h = hAt(x, z);
+  cine([
+    { hour: 20.6, fn: () => { RT.car = null; place('ishBoy', x + 0.8, z - 2.8, -1.5, { act: 'present' });
+        place('camel1', x + 5, z - 3, -1.2); G.teleport(x - 0.4, z - 2.6, 0.2); cpose('sitg', 0, true); },
+      cam: [x + 3, h + 1.4, z - 6], look: [x, h + 0.9, z - 2], dur: 5, music: 'j_night',
+      t: '대상이 광야에서 밤을 보낼 때, 아이 하나가 요셉에게 물을 건넸습니다.' },
+    { cam: [x - 0.2, h + 0.5, z - 3.2], look: [x - 6, h + 30, z + 14], dur: 6,
+      t: '요셉은 별을 올려다보며 야곱이 들었던 말씀을 떠올렸습니다. 「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…」', ref: '창세기 28:15' }
+  ], () => { cpose(null); S.q.night = 1; S.day += 4; S.time = G.clockTo(S, 8.4, 1); if (next) next(); });
+}
 // =================================================================== v18.69 2장 다시 짜기 · 「보디발의 집」 (e_ch2.js · 설계표_2장_v18_69.md)
 /* 아메니가 곁에서 함께 일하고, 여러 해가 흘러요(창 39:1–20).
    ① 낯선 집: 아메니 → 집 둘러보기(따라 걷기) → 종들의 저녁 · 첫 밤
@@ -2665,7 +2707,6 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   if (st === 'c2_supper') { if (!c.ate) at(-44, 52, 3.4, { label: '보리빵과 양파 받아 먹기', key: 'c2Eat', use: () => { c.ate = 1; p.emote = { k: 'eat', t: 0, dur: 2 }; G.sfx('eat'); GG.UI.quest(); say([T('종들이 둘러앉아 보리빵과 양파를 나눠 먹었습니다. 요셉에게도 한 조각이 돌아왔어요.'), T('숙소 짚자리에서 자요.')]); } });
     if (c.ate) at(BED[0], BED[1], 2.6, { label: '숙소 짚자리에서 자기', key: 'c2Sleep1', use: () => sleepHere('요셉은 짚자리에 누워 낯선 하늘의 별을 바라보았습니다. 고향의 별과 같은 별이었습니다.') }); }
-  if (st === 'c2_work' && c.pour >= 1 && !c.amJar && !S.q.w1) { const a = G.npc('ameni'); if (a) at(a.x, a.z, 2.4, { label: '아메니의 물동이 대신 들어 드리기', key: 'c2AmJar', use: () => { c.amJar = 1; S.water = Math.min(S.jarMax || 12, (S.water || 0) + 4); G.UI.hud(); GG.Bond && GG.Bond.add && GG.Bond.add('ameni', 6, '물동이'); GG.UI.quest(); say([N('ameni', '어허, 늙은이 허리를 알아주는구나. …고맙다, 얘야.', '', 'tender')]); } }); }
   if (st === 'c2_days') daysCtx(S, c, at);
   if (st === 'c2_flax2') { const cx = SPOTS.canal[0], cz = SPOTS.canal[1];
     if (c.fl === 0) at(cx, cz, 3.2, { label: '아마 다발 운하 물에 담그기', key: 'c2Soak', use: () => { c.fl = 1; p.emote = { k: 'gather', t: 0, dur: 1.6 }; G.sfx('splash'); GG.UI.quest(); say([N('gardener', '이렇게 돌로 눌러 두면 이틀 뒤에 껍질이 물러지지.'), N('ameni', '세마포 한 필이 되려면 이 고생을 다 해야 한단다.')], () => { fade(() => { S.day += 2; S.time = 9; }, () => { c.fl = 2; GG.UI.quest(); GG.UI.toast('이틀이 지났어요'); }); }); } });
@@ -2675,9 +2716,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
     if (!pr.bread) at(-10.6, 43.6, 2.6, { label: '헤누와 잔치 빵 굽기', key: 'c2Bread', use: () => GG.UI.minigame('rhythm', { title: '빵 굽기', hint: '동그라미가 금에 닿을 때 반죽을 화덕 벽에서 떼어 내요.', need: 5 }, ok => { if (!ok) { GG.UI.toast('빵이 조금 탔어요 · 다시 구워요'); return; } pr.bread = 1; G.sfx('eat'); GG.UI.quest(); prepDone(S); }) });
     if (!pr.wine) at(SPOTS.store[0], SPOTS.store[1], 3, { label: '포도주 단지 대청으로 나르기', key: 'c2Wine', use: () => GG.UI.minigame('balance', { title: '포도주 단지 나르기', hint: '넘치지 않게 가운데를 맞춰요.', dur: 7 }, ok => { if (!ok) { GG.UI.toast('조금 흘렸어요 · 다시 들어요'); return; } pr.wine = 1; GG.UI.quest(); prepDone(S); }) });
     if (!pr.lotus) at(SPOTS.pool[0], SPOTS.pool[1], 3.4, { label: '연못에서 연꽃 꺾어 상에 꽂기', key: 'c2Lotus', use: () => { pr.lotus = 1; p.emote = { k: 'pick', t: 0, dur: 1.2 }; GG.UI.quest(); prepDone(S); } }); }
-  if (st === 'c2_manage' && S.q.amHurt && !c.herb) at(C2SPOT.herb[0], C2SPOT.herb[1], 3, { label: '정원에서 약초 캐기', key: 'c2Herb', use: () => { c.herb = 1; p.emote = { k: 'pick', t: 0, dur: 1.2 }; GG.UI.quest(); say([N('gardener', '허리 아픈 데는 이 풀을 짓찧어 붙이는 게 최고지요. 아메니 영감께 갖다 드리세요.')]); } });
   if (st === 'c2_seasons') seasonCtx(S, c, at);
-  if (st === 'c2_tempt2' && c.td >= 3 && !c.prayN) at(C2SPOT.prayer[0], C2SPOT.prayer[1], 2.6, { label: '숙소에서 무릎 꿇고 기도하기', key: 'c2Pray', use: () => { c.prayN = 1; p.emote = { k: 'pray', t: 0, dur: 4 }; GG.UI.quest(); say([T('요셉은 무릎을 꿇었습니다. 「내가 어찌 이 큰 악을 행하여 하나님께 득죄하리이까」', '창세기 39:9')], () => G.checkStep()); } });
   return out.length ? out : null; });
 function prepDone(S) { const pr = C2(S).prep; if (pr.bread && pr.wine && pr.lotus && !S.q.prepDone) { S.q.prepDone = 1; say([N('cook', '다 됐다! 손님들이 오신다!', '', 'happy')], () => banquetStart(S, Gm(), false)); } }
 
@@ -2758,77 +2797,59 @@ const CH2 = {
     check: S => C2(S).se >= 3, done(S, G, next) { cinBless(S, G, next); }, next: 'c2_tempt1' }
 };
 /* ① Ameni's welcome now ends with 「따라오너라」 and the tour (the jar comes in the morning) */
-steps.c2_arrive.talk.ameni = (S, G) => { say([EG('ameni', '엠 헤테프… 이-크 레크?', '평안하냐… 어디서 왔느냐?'), T('요셉은 고개를 저었습니다. 한 마디도 알아들을 수 없었습니다.', '시편 81:5 참고'),
-  N('ameni', '…가나안 말을 하는구나? 나도 조금 할 줄 안다. 젊을 적에 대상을 따라 다녔거든.', '', 'tender'), N('ameni', '여기는 바로의 신하, 시위대장 보디발 나리의 집이다. 나리는 바로를 지키는 호위대의 우두머리시지. 이제 너는 이 집의 종이다. 나는 아메니라고 한다.'),
-  N('ameni', '울지 마라, 얘야. 종의 하루는 길단다. 살아남으려면 먼저 이 집을 알고, 애굽 말부터 익혀야 해. 내가 가르쳐 주마.', '', 'tender'),
-  N('ameni', '자, 따라오너라. 이 집을 한 바퀴 보여 주마. 길을 잃으면 매 맞는다, 하하.')], () => { learn('hotep'); G.go('c2_tour'); }); };
-/* ② the first day: Ameni works beside him */
-Object.assign(steps.c2_work, { need: ['ameni', 'cook', 'boy'],
-  enter(S, G, re) { if (!G.tool('jar')) G.giveTool('jar'); G.hold('jar'); if (!re) say([N('ameni', '일어나라, 얘야. 첫닭이 울었다. 자, 이 물항아리는 이제 네 것이다.'), N('ameni', '우물에서 물을 길어 부엌 항아리를 세 번 채우고, 맷돌에 보리를 갈고, 외양간 소들에게 꼴을 주자. 오늘은 내가 곁에서 같이 하마.'),
-    T('「애굽 말 배우기」 · 일을 하면 애굽 말을 하나씩 익혀요. 익힌 말은 사람들의 말을 알아듣는 데 도움이 돼요.')], () => amWalk(SPOTS.well[0] + 1.6, SPOTS.well[1] - 1, '두레박은 무릎을 굽히고 허리를 펴서 당겨라.')); },
-  list: S => { const c = C2(S); return [{ t: `우물물 길어 부엌 항아리 채우기 (${qd(S, 'w1') ? 3 : Math.min(3, c.pour)}/3)`, ok: qd(S, 'w1') }, { t: '헤누와 맷돌로 보리 갈기', ok: qd(S, 'w2') }, { t: '외양간 소들에게 꼴 주기', ok: qd(S, 'w3') }]; } });
-{ const sp = specials.find(q => q.id === 'kJars'); if (sp) { sp.label = S => S.water >= 4 ? `부엌 항아리에 물 붓기 (${Math.min(3, C2(S).pour + 1)}/3)` : '물이 부족해요 (우물에서 길어 와요)';
-    const use0 = sp.use; sp.use = (S, G) => { const c = C2(S); if (c.pour >= 2) { c.pour = 3; return use0(S, G); } if (S.water < 4) { G.UI.toast('우물에서 물을 길어 와요 (한 번 부을 물)'); return; } if (G.hand() !== 'jar') { G.hold('jar'); return; }
-      S.water -= 4; act('water', 0.8, 'jar'); G.sfx('pour'); G.UI.hud(); c.pour++; GG.UI.quest(); if (c.pour === 1) { GG.Life.bubble('ameni', '좋다. 두 번만 더.', 3); amWalk(SPOTS.well[0] + 1.4, SPOTS.well[1] - 1.4); } if (c.pour === 2) GG.Life.bubble('ameni', '…어이쿠, 허리야.', 3); }; } }
-{ const sq = specials.find(q => q.id === 'quern'); if (sq) { const u0 = sq.use; sq.use = (S, G) => { amWalk(SPOTS.quern[0] - 1.6, SPOTS.quern[1] + 1.4, '헤누가 노래를 부르면 맷돌이 잘 돈다더라.'); return u0(S, G); }; } }
-{ const so = specials.find(q => q.id === 'feedOx'); if (so) { const u0 = so.use; so.use = (S, G) => { amWalk(7.4, 68.4, '아픈 소는 눈부터 봐라. 눈이 맑으면 괜찮다.'); return u0(S, G); }; } }
+steps.c2_arrive.talk.ameni = (S, G) => {
+  say([EG('ameni', '엠 헤테프… 이-크 레크?', '평안하냐… 어디서 왔느냐?'),
+    T('요셉은 한 마디도 알아들을 수 없었습니다.', '시편 81:5 참고'),
+    N('ameni', '가나안 말을 하는구나. 여기는 시위대장 보디발 나리의 집이다. 자, 물항아리를 받으렴. 첫 일은 내가 알려 주마.', '', 'tender')],
+  () => { learn('hotep'); G.go('c2_work'); });
+};
+Object.assign(steps.c2_work, {
+  obj: '부엌에 물 한 번 가져다주기', list: () => [],
+  enter(S, G) { stage(S, G); if (!G.tool('jar')) G.giveTool('jar'); G.hold('jar'); },
+  check: S => qd(S, 'w1'),
+  done(S, G, next) { next(); }, next: 'c2_store'
+});
+for (const sp of specials) if (['quern', 'feedOx'].includes(sp.id)) sp.on = () => false;
 /* the night line of the old c2_quiz moves to the first night (it now leads to Ameni's evening story) */
 { const say0 = GG.UI.say; GG.UI.say = function (lines, cb) { const S = GG.Game.S && GG.Game.S(); if (S && S.step === 'c2_quiz' && Array.isArray(lines)) lines = lines.filter(l => !(l && /그날 밤, 요셉은 종들의 숙소에 누워/.test(l.t || ''))); return say0.call(this, lines, cb); }; }
 /* (v18.72 Ameni's evening story — his past and Joseph's words about his father — was not in Scripture: c2_quiz goes straight on to the night) */
 steps.c2_night1.done = (S, G, next) => next();
-/* ⑤ the ledger, then Egyptian numbers from the scribe */
-Object.assign(steps.c2_store, { list: S => [{ t: `곳간 선반 살피기 (${Object.keys(S.q.shelf || {}).length}/4)`, ok: Object.keys(S.q.shelf || {}).length >= 4 }, { t: '서기관에게 틀린 곳 알려 주기', ok: qd(S, 'ledger') }, { t: '서기관 이피에게 애굽 숫자 배우기', ok: !!S.q.numbers }],
-  target: S => Object.keys(S.q.shelf || {}).length < 4 ? 'spot:store' : 'npc:scribe', check: S => qd(S, 'ledger') && !!S.q.numbers });
-{ const t0 = steps.c2_store.talk.scribe; steps.c2_store.talk.scribe = function (S, G) { if (S.q.ledger && !S.q.numbers) { numbersLesson(S, G); return; } return t0.apply(this, arguments); }; }
-function numbersLesson(S, G) { say([N('scribe', '자네 셈이 밝군. 그럼 애굽 숫자도 배워 두게. 막대 하나가 하나, 말발굽처럼 굽은 뒤꿈치뼈가 열, 감긴 밧줄이 백일세.'),
-  { n: '서기관 이피', t: '곡식 자루 스물둘을 장부에 어떻게 쓰겠나?', choices: [{ t: '뒤꿈치뼈 둘, 막대 둘', ok: true }, { t: '막대 스물둘', ok: false, fb: '이피가 껄껄 웃었습니다. 「그러다 장부가 막대 숲이 되겠네! 열은 뒤꿈치뼈 하나로 쓰지.」' }, { t: '감긴 밧줄 둘, 막대 둘', ok: false, fb: '「밧줄은 백이라네. 그럼 이백둘이 되지.」' }] },
-  N('scribe', '옳지! 오늘부터 곳간 장부 한 장은 자네가 쓰게. 이 늙은 눈이 한결 편하겠구먼.', '', 'happy')], () => { S.q.numbers = 1; GG.UI.quest(); G.checkStep(); }); }
+Object.assign(steps.c2_store, {
+  obj: '서기관 이피와 곳간 장부 맞추기', list: () => [], target: 'npc:scribe',
+  enter(S, G) { stage(S, G); },
+  check: S => qd(S, 'ledger'),
+  talk: { scribe(S, G) {
+    if (S.q.ledger) return false;
+    S.q.shelf = { wine: 14, oil: 9, grain: 22, figs: 6 };
+    ledgerPuzzle(S, G);
+  } }
+});
+for (const sp of specials) if (sp.id.startsWith('sh_')) sp.on = () => false;
 /* ⑥ the feast is prepared first: bread with Henu, wine jars, lotus */
 Object.assign(steps.c2_banquet, { enter(S, G, re) { setTimeout(() => { if (G.S().step === 'c2_banquet') G.go('c2_manage'); }, 0); /* v18.72 (Potiphar's feast was not in Scripture: an old save here goes on to 39:4) */ },
   obj: S => S.q.prepDone ? `잔치에서 보디발과 손님들 섬기기 (${Math.min(4, S.q.served || 0)}/4)` : '잔치 준비 · 헤누를 돕기',
   target: S => { if (!S.q.prepDone) { const pr = C2(S).prep || {}; return !pr.bread ? { x: -10.6, z: 43.6 } : !pr.wine ? { x: SPOTS.store[0], z: SPOTS.store[1] } : { x: SPOTS.pool[0], z: SPOTS.pool[1] }; } return S.q.carry ? 'npc:' + (S.q.want || 'guest1') : { x: -39.2, z: 43.1 }; } });
 { const l0 = steps.c2_banquet.list; steps.c2_banquet.list = (S, G) => S.q.prepDone ? l0(S, G) : (pr => [{ t: '헤누와 빵 굽기', ok: !!pr.bread }, { t: '포도주 단지 나르기', ok: !!pr.wine }, { t: '연꽃 꽂기', ok: !!pr.lotus }])(C2(S).prep || {}); }
-/* ⑦ the overseer's days, and Ameni's back */
-Object.assign(steps.c2_manage, { list: S => [{ t: '일꾼들에게 맞는 일 맡기기', ok: qd(S, 'assign') }, { t: '요리사와 정원지기의 다툼 풀기', ok: qd(S, 'quarrel') }, { t: '청지기 네브와 이야기하기', ok: qd(S, 'nebOk') }].concat(S.q.amHurt ? [{ t: '곁이야기 · 아메니의 허리', ok: !!S.q.amCare }] : []),
-  target: S => !qd(S, 'assign') ? { x: -30, z: 44.9 } : !qd(S, 'quarrel') ? 'npc:cook' : !qd(S, 'nebOk') ? 'npc:neb' : !S.q.amCare ? (C2(S).herb ? 'npc:ameni' : { x: C2SPOT.herb[0], z: C2SPOT.herb[1] }) : null,
-  check: S => { const base = qd(S, 'assign') && qd(S, 'quarrel') && qd(S, 'nebOk'); if (base && !S.q.amHurt) { S.q.amHurt = 1; GG.UI.quest(); say([{ n: '어린 종', t: '총무님! 아메니 영감이 물동이를 들다 허리를 삐끗했어요!', e: 'fear' }, T('곁이야기 · 정원에서 약초를 캐어 드릴 수 있어요(안 해도 이야기는 이어져요).')]); return false; } return base; },
-  done(S, G, next) { next(); }, next: 'c2_seasons' });
-steps.c2_manage.talk.ameni = (S, G) => { if (!S.q.amHurt || S.q.amCare) return false; if (!C2(S).herb) { say([N('ameni', '아이고… 괜찮다, 괜찮아. 늙으면 다 이렇지.', '', 'weary'), T('정원지기에게 약초를 얻어 오면 좋겠어요.')]); return; }
-  say([T('정원지기가 준 약초를 아메니의 허리에 붙여 드렸어요.'), N('ameni', '…네가 나를 돌보는구나. 처음 이 집에 왔을 때는 내가 너를 돌봤는데.', '', 'cry'), N('ameni', '고맙다, 총무. 아니… 고맙다, 요셉아.', '', 'tender')], () => { S.q.amCare = 1; GG.UI.quest(); G.checkStep(); }); };
-/* ⑨ day after day (39:10): three days, each day the summons, and he picks a place among people */
-Object.assign(steps.c2_tempt2, { list: S => { const c = C2(S); return [{ t: `날마다 사람들 곁에서 일하기 (${Math.min(3, c.td)}/3일)`, ok: c.td >= 3 }, { t: '숙소에서 무릎 꿇기 (창 39:9)', ok: !!c.prayN }]; },
-  target: S => { const c = C2(S); return c.td < 3 ? null : { x: C2SPOT.prayer[0], z: C2SPOT.prayer[1] }; },
-  check: S => { const c = C2(S); return c.td >= 3 && !!c.prayN; } });
-{ const e0 = steps.c2_tempt2.enter; steps.c2_tempt2.enter = function (S, G, re) { if (e0) e0.apply(this, arguments); if (C2(S).td < 3) setTimeout(() => temptDay(S), re ? 1500 : 4000); }; }
-steps.c2_tempt2.talk.ameni = () => false; /* (Ameni's warning and Joseph's answer were not in Scripture) */
-const TEMPT_JOBS = [['밭에서 일꾼들과 아마 거두기', [6, 44]], ['대청에서 서기와 장부 맞추기', [-22, 41.5]], ['외양간에서 소 치는 아이와 소 돌보기', [8, 73]], ['곳간에서 짐꾼들과 곡식 세기', [-13, 62]]];
-function temptDay(S) { const c = C2(S), G = Gm(); if (S.step !== 'c2_tempt2' || c.td >= 3 || c.tdBusy) return; if (GG.UI.busy() || GG.Cine.on) { setTimeout(() => temptDay(S), 1500); return; } c.tdBusy = 1;
-  say([T('여인이 날마다 요셉에게 청하였습니다.', '창세기 39:10'), { n: '', t: '오늘은 어디서 일할까요? (사람들이 있는 곳)', choices: TEMPT_JOBS.map(([t, at]) => ({ t, then: () => setTimeout(() => {
-    fade(() => { G.teleport(at[0] + 1.5, at[1] + 1.5, 0); S.time = Math.max(S.time, 17.5); }, () => { c.td++; c.tdBusy = 0; GG.UI.quest();
-      say([T(c.td === 1 ? '요셉은 해가 질 때까지 사람들 곁을 떠나지 않았습니다.' : c.td === 2 ? '이튿날도, 그다음 날도 여인은 같은 말로 청하였습니다.' : '여인이 날마다 요셉에게 청하였으나, 요셉이 듣지 아니하여 동침하지 아니할 뿐더러 함께 있지도 아니하니라.', c.td === 3 ? '창세기 39:10' : '')].concat(c.td >= 3 ? [T('밤이 되었어요. 숙소에서 무릎을 꿇어요.')] : []),
-        () => { if (c.td < 3) fade(() => { S.day += 1; S.time = 9; }, () => setTimeout(() => temptDay(S), 1200)); }); }); }, 60) })) }]); }
-/* ⑩ the walk to the prison: the accusation scene is cut before 「3장」 and the walk is played in between (39:20) */
-const JAIL_PATH = [[-17, 51.6], [-6, 52], [-2.5, 49], [-2.5, 24], [-14, 21], [-27, 19.5], [-30, 16.6]]; /* out by the side door and round the back wall to the prison gate (the yard's back wall has no door) */
-let splitAccuse = false;
-{ const play1 = GG.Cine.play; GG.Cine.play = function (shots, done, o) {
-    if (splitAccuse && shots && shots.some(s => /보라! 주인이 히브리 사람을/.test(s.t || ''))) { splitAccuse = false; const bi = shots.findIndex(s => s.black); if (bi > 0) { const a = shots.slice(0, bi).map((s, i) => i === bi - 1 ? Object.assign({}, s, { fadeOut: 0 }) : s), b = shots.slice(bi);
-      return play1.call(this, a, () => { const S = GG.Game.S(); S.q.jail = { i: 0, wait: 1 }; /* the escape's catch rule stays off from here */ setTimeout(() => jailWalk(S, () => play1.call(GG.Cine, b, done, o)), 30); }, o); } }
-    return play1.apply(this, arguments); }; }
-{ const d0 = steps.c2_flee.done; steps.c2_flee.done = function (S, G, next) { splitAccuse = true; return d0.apply(this, arguments); }; }
-{ const e0 = steps.c2_flee.enter; steps.c2_flee.enter = function (S, G, re) { if (S.q.grabAt) { GRAB.x = S.q.grabAt[0]; GRAB.z = S.q.grabAt[1]; } return e0 && e0.apply(this, arguments); }; }
-{ const o0 = steps.c2_flee.obj, t0 = steps.c2_flee.target; steps.c2_flee.obj = S => S.q.jail ? '병사들을 따라 옥으로 걷기' : (typeof o0 === 'function' ? o0(S) : o0); steps.c2_flee.target = S => S.q.jail ? 'npc:pg1' : (typeof t0 === 'function' ? t0(S) : t0); }
-function jailWalk(S, then) { const G = Gm(); S.q.jail = { i: 0, then }; S.q.bound = 1; RT.chase = null; RT.alarm = 0; { const w = G.npc('wife'); if (w) { w.walk = null; w.emote = null; } } G.npcShow('pg1', true); G.npcShow('pg2', true); place('pg1', -28.9, 47.6, Math.PI); place('pg2', -26.3, 47.6, Math.PI); G.teleport(-27.6, 49.6, Math.PI);
-  face('ameni', -27.6, 49.6); GG.UI.quest();
-  say([T('병사 둘이 요셉의 두 팔을 묶어 앞세우고 걸었습니다.'), T('대청 기둥 곁에서 늙은 아메니가 요셉을 바라보았습니다. 아메니는 아무 말 없이, 천천히 고개를 끄덕였습니다.'), T('병사들을 따라 옥까지 걸어요.')]); }
-function jailTick(dt, S) { const j = S.q.jail; if (!j || j.wait || GG.UI.busy() || GG.Cine.on) return;
-  if (!j.then) { /* a game loaded in the middle of the walk: the scene's end is gone, so go on to the cell */ S.q.jail = null; S.q.bound = 0; const G = Gm(); stage(S, G); G.teleport(-18.4, -6.2, Math.PI); G.go('c3_cell'); return; } const G = Gm(), n = G.npc('pg1'), n2 = G.npc('pg2'); if (!n) return; const d = G.dist(n.x, n.z);
-  if (j.i === 0 && !j.nod) { j.nod = 1; GG.Life.bubble('ameni', '……', 3); }
-  if (d > 7) { if (n.walk) n.walk = null; if (n2 && n2.walk) n2.walk = null; j.wt = (j.wt || 0) + dt; if (j.wt > 4) { j.wt = 0; GG.Life.bubble('pg1', '세헤브! 걸어라!', 2.4); } return; }
-  if (!n.walk) { if (j.i >= JAIL_PATH.length) { const t = j.then; S.q.jail = null; S.q.bound = 0; t && t(); return; } const [x, z] = JAIL_PATH[j.i]; const nx = JAIL_PATH[j.i + 1] || [x, z - 2], ax = nx[0] - x, az = nx[1] - z, al = Math.hypot(ax, az) || 1; /* side by side, across the way ahead */ G.npcWalk('pg1', x - az / al * 1.1, z + ax / al * 1.1, () => { j.i++; }, 1.4); if (n2) G.npcWalk('pg2', x + az / al * 1.1, z - ax / al * 1.1, null, 1.4);
-    if (j.i === 2 && !j.b2) { j.b2 = 1; GG.Life.bubble('pg2', '시위대장 나리 댁 총무가 옥에 가는군.', 3); } if (j.i === 3 && !j.b3) { j.b3 = 1; GG.Life.bubble('pg1', '쉿. 나리 귀에 들어간다.', 3); } } }
+Object.assign(steps.c2_manage, {
+  obj: '가정 총무가 되어 청지기 네브 만나기', list: () => [], target: 'npc:neb',
+  check: S => qd(S, 'nebOk'), next: 'c2_tempt1',
+  done(S, G, next) { cinBless(S, G, next); }
+});
+const nebHandover = steps.c2_manage.talk.neb;
+steps.c2_manage.talk = { neb: nebHandover };
+for (const sp of specials) if (sp.id === 'assign') sp.on = () => false;
 
+Object.assign(steps.c2_tempt2, {
+  obj: '여인의 청을 거절하다', list: () => [], target: null, talk: {},
+  enter(S, G) { stage(S, G); },
+  check: () => true,
+  done(S, G, next) {
+    say([T('여인이 날마다 요셉에게 청하였으나, 요셉이 듣지 아니하여 함께 있지도 아니하니라.', '창세기 39:10')], next);
+  },
+  next: 'c2_tempt3'
+});
 // ------------------------------------------------------------------ tick + order
-function ch2Tick(dt, S) { if (!S) return; try { lookAge(S); const c = S.q.c2; if (!c && !S.q.jail) return; if (S.step === 'c2_tour') tourTick(dt, S, c); if (S.step === 'c2_days') daysTick(S, c); if (S.q.jail) jailTick(dt, S); } catch (e) { console.error('ch2', e); } }
+function ch2Tick(dt, S) { if (!S) return; try { lookAge(S); const c = S.q.c2; if (!c && !S.q.jail) return; if (S.step === 'c2_tour') tourTick(dt, S, c); if (S.step === 'c2_days') daysTick(S, c); } catch (e) { console.error('ch2', e); } }
 function tourTick(dt, S, c) { if (!c || GG.UI.busy() || GG.Cine.on || c.tour >= TOUR.length) return; const G = Gm(), a = G.npc('ameni'); if (!a) return;
   if (c.arrived !== c.tour) { const [x, z] = TOUR[c.tour]; c.wk = (c.wk || 0) + dt; /* a well or a wall in the way: after 30 s (or within 3 m) he is there */
     if (Math.hypot(a.x - x, a.z - z) > 3 && c.wk < 30) { if (!a.walk) G.npcWalk('ameni', x, z, null, 1.5, TOUR[c.tour][3] || route(a.x, a.z, x, z)); return; } a.walk = null; c.arrived = c.tour; c.wk = 0; }
@@ -2885,19 +2906,9 @@ function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) ret
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c3_/.test(S.step)) return null; const st = S.step, c = C3(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   const bed = (label, text, nap, after) => at(BED3[0], BED3[1], 1.6, { label, key: 'c3Bed', use: () => prisonSleep(text, nap, after) });
-  if (st === 'c3_cell') { if (!c.nb) LOOKS3.forEach(([k, x, z, lb, L]) => { if (!c.look[k]) at(x, z, 1.25, { label: `살펴보기 · ${lb}`, key: 'c3L' + k, use: () => { c.look[k] = 1; GG.UI.quest(); say(L); } }); });
-    if (c.prayed) bed('짚자리에 누워 자기', '「곧 여호와의 말씀이 응할 때까지라. 그의 말씀이 그를 단련하였도다.」', false); }
-  if (st === 'c3_keeper') { if (!c.por) at(LAMP3[0], LAMP3[1], 2.4, { label: '간수장에게 보리죽 한 그릇 받기', key: 'c3Por', use: () => say([T('하루 한 그릇 보리죽이에요.'),
-      { n: '요셉', t: '보리죽을 어떻게 할까? (어느 쪽도 정답은 아니에요)', choices: [{ t: '먹는다', then: () => { c.por = 1; p.emote = { k: 'eat', t: 0, dur: 2 }; G.sfx('eat'); GG.UI.quest(); } }, { t: '구석에서 앓는 늙은 죄수 몫으로 남겨 둔다', then: () => { c.por = 2; GG.UI.quest(); } }] }]) });
-    if (S.q.oldCare && (c.vig || 0) < 3) { const [x, z] = bars3(2); at(x, z, 2.2, { label: ['한밤 · 젖은 천으로 이마 닦아 주기', '새벽 전 · 물 떠 먹이기', '동틀 녘 · 짚 거적 덮어 주기'][c.vig || 0], key: 'c3Vig', use: () => vigil(S, c) }); }
-    if ((c.vig || 0) >= 3 && !c.nap) bed('짚자리에서 쪽잠 자기', '요셉은 짚자리에 쓰러지듯 누웠습니다. 밤새 지킨 눈이 스르르 감겼습니다.', true, () => { c.nap = 1; }); }
   if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기 · 떡과 물그릇 견주어 보기', key: 'c3Fight', use: () => fight(S, G) });
     if (S.q.fight && !c.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '케티 · 메루와 감방 짚 갈기', key: 'c3Straw', use: () => GG.UI.minigame('count', { title: '짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요. 케티와 메루가 함께해요.', need: 6, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, ok => { if (!ok) return;
       say([N('prisA', '어이, 메루. 그쪽 짚 좀 넘겨.'), N('prisB', '여기 있다, 케티. …어제 일은 잊자.'), N('oldP', '짚이 마르면 병도 덜 난다. 잘했다, 얘들아.', '', 'tender')], () => { c.straw = 1; GG.UI.quest(); G.checkStep(); }); }) }); }
-  if (st === 'c3_officers') { const pr = c.prep || (c.prep = {}), [bx, bz] = bars3(3);
-    if (!prepDone3(c)) { if (!c.carry) { if (!pr.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '마른 짚 한 아름 들기', key: 'c3PS', use: () => carry3(c, 'straw') }); if (!pr.jar) at(JARS3[0], JARS3[1], 2.4, { label: '물 항아리 들기', key: 'c3PJ', use: () => carry3(c, 'jar') }); if (!pr.lamp) at(LAMP3[0], LAMP3[1], 2.4, { label: '간수장 집에서 등잔 들기', key: 'c3PL', use: () => carry3(c, 'lamp') }); }
-      else at(bx, bz, 2.4, { label: `빈 감방에 ${({ straw: '짚', jar: '물 항아리', lamp: '등잔' })[c.carry]} 놓기`, key: 'c3Put', use: () => { pr[c.carry] = 1; c.carry = null; p.carry = null; act('pick', 0.7); G.sfx('thud', { vol: 0.4 }); GG.UI.quest(); if (prepDone3(c)) setTimeout(() => cinOfficers3(S, G), 600); } }); }
-    if (false) at(SPOTS.basin[0], SPOTS.basin[1], 2.6, { label: '모래로 잔 닦기', key: 'c3Cup', use: () => { c.cupClean = 1; act('gather', 1.2); G.sfx('water'); GG.UI.quest(); GG.UI.toast('잔이 깨끗해졌어요 · 술 맡은 관원장에게 드려요'); } }); }
   if (st === 'c3_days') { const D = DAYS3[c.d3 || 0], [bx, bz] = bars3(3);
     if (D && !c.d3done) at(bx, bz, 2.4, { label: D.t, key: 'c3Day', use: () => { act('pick', 0.7); say(D.lines, () => { c.d3done = 1; GG.UI.quest(); if ((c.d3 || 0) === 2) toTime(S, 23.5, () => say([T('한밤중이 되었어요. 등잔을 들고 감방을 둘러봐요.')])); }); } });
     if (c.d3done && (c.d3 || 0) === 2 && !c.patrol) at(bx, bz, 2.4, { label: '등잔 들고 밤 순찰 · 관원장들의 감방 살피기', key: 'c3Pat', use: () => say([T('한밤중, 요셉은 등잔을 들고 감방을 돌았습니다.'), T('두 관원장이 끙끙 앓는 소리를 내며 뒤척이고 있었습니다.'), T('옥에 갇힌 애굽 왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니, 각기 몽조가 다르더라.', '창세기 40:5')], () => { c.patrol = 1; GG.UI.quest(); }) });
@@ -2951,7 +2962,7 @@ SEASON[1].t = '들판에 씨를 뿌리는 철이 왔습니다. 옥 밖에서는 
 SEASON[2].t = '거두는 철. 한 해가 지나고 또 한 해가 흘렀습니다. 세금을 채우지 못한 농부들이 옥으로 끌려오는 철이기도 했습니다.';
 function waitSetup(S, G, re) { S.q.wait = S.q.wait || 0; if (S.q.wait === 0) S.q.youngIn = 1; if (!re) { if (S.q.wait === 0) { S.day += 20; S.time = 8.5; } narr([SEASON[S.q.wait]]); } }
 { const sc = specials.find(q => q.id === 'scratch'); if (sc) { const on0 = sc.on; sc.on = S => on0(S) && !!C3(S).w.door2; } }
-{ const sp = specials.find(q => q.id === 'prayWin'); if (sp) sp.on = S => (S.step === 'c3_cell' && !!C3(S).nb && !C3(S).prayed) || (S.step === 'c3_wait' && !!S.q.wReady); }
+{ const sp = specials.find(q => q.id === 'prayWin'); if (sp) sp.on = S => (S.step === 'c3_cell' && !C3(S).prayed) || (S.step === 'c3_wait' && !!S.q.wReady); }
 { const T0 = steps.c3_wait.talk, y0 = T0.youngP, o0 = T0.oldP;
   T0.youngP = function (S, G) { const W = C3(S).w; if ((S.q.wait || 0) !== 0) return false;
     if (!W.door0) { say([N('youngP', '…엄마…', '', 'cry')]); return; }
@@ -2975,12 +2986,13 @@ function waitNext(S, G) { if (waitNextGate(S, G)) return;
 
 // ------------------------------------------------------------------ the steps
 /* ① the first night */
-Object.assign(steps.c3_cell, { obj: S => { const c = C3(S), n = Object.keys(c.look).length; return !c.nb ? `감방 살펴보기 (${Math.min(n, 4)}/4)` : !c.prayed ? '창으로 드는 달빛 아래에서 기도하기' : '짚자리에 누워 자기'; },
-  target: S => { const c = C3(S); if (!c.nb) { const k = LOOKS3.find(l => !c.look[l[0]]); return k ? { x: k[1], z: k[2] } : null; } return !c.prayed ? { x: WIN3[0], z: WIN3[1] } : { x: BED3[0], z: BED3[1] }; },
-  enter(S, G, re) { const c = C3(S); S.q.cellLock = 1; S.q.chain = 1; G.setOutfit('josephFettered'); if (!c.d0) c.d0 = S.day; if (!re) setTimeout(() => say([T('발목의 차꼬가 걸을 때마다 철컥거렸습니다. 천천히만 걸을 수 있어요.'), T('좁은 감방을 둘러봐요.')]), 500); },
-  check: S => !!C3(S).prayed && S.day > (C3(S).d0 || 1e9), next: 'c3_keeper' });
-function neighbor3(S, c) { c.nb = 1; GG.UI.quest();
-  say([T('벽 너머에서 누군가 뒤척이는 소리가 들려왔습니다. 어디선가 앓는 소리도 들렸습니다.'), T('창으로 드는 달빛 아래에서 무릎을 꿇어요.')]); }
+Object.assign(steps.c3_cell, {
+  obj: '창가에서 기도하기', list: () => [], target: { x: WIN3[0], z: WIN3[1] },
+  enter(S, G) { stage(S, G); S.q.cellLock = 1; S.q.chain = 1; G.setOutfit('josephFettered'); },
+  check: S => !!C3(S).prayed,
+  done(S, G, next) { S.q.cellLock = 0; S.q.chain = 0; S.day++; S.time = 7; next(); },
+  next: 'c3_keeper'
+});
 /* the moonlight prayer: the first night now ends at the straw bed (the old one went on to the morning) */
 function windowPray(S, G) {
   const h = hAt(PRAY[0], PRAY[1]);
@@ -2988,7 +3000,7 @@ function windowPray(S, G) {
     cine([
       { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 1.0, -8.6], dur: 6, t: '요셉은 창으로 드는 달빛 아래 무릎을 꿇고 하나님을 불렀습니다.', music: 'j_prison' },
       { cam: [-18.6, h + 0.5, -6.4], cam2: [-18.5, h + 0.7, -6.8], look: [-18.4, h + 2.6, -9.6], look2: [-18.4, h + 1.4, -8.4], dur: 8, music: 'j_hope', each: t => { RT.grace = Math.min(1, t / 6); }, t: '창으로 든 달빛이 요셉의 얼굴을 비추었습니다. 그 밤, 요셉은 혼자가 아니었습니다.' },
-    ], () => { cpose(null); RT.grace = 0; C3(S).prayed = 1; GG.UI.quest(); GG.UI.toast('짚자리에 누워 자요'); });
+    ], () => { cpose(null); RT.grace = 0; C3(S).prayed = 1; GG.UI.quest(); G.checkStep(); });
   } else {
     cine([
       { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 1.0, -8.6], dur: 6.5, t: '술 맡은 관원장이 떠난 지 두 해가 다 되어 갔습니다. 요셉은 그날 밤도 창가에 무릎을 꿇었습니다.' },
@@ -2996,19 +3008,15 @@ function windowPray(S, G) {
     ], () => { cpose(null); RT.grace = 0; S.q.wReady = 0; waitNext(S, G); });
   }
 }
-/* ② the jailer's day */
-{ const e0 = steps.c3_keeper.enter; steps.c3_keeper.enter = function (S, G, re) { S.q.cellLock = 0; if (re) return e0.apply(this, arguments); const a = arguments;
-    say([T('새벽, 간수장이 감방마다 죄수를 세었습니다.'), T('옥 마당 대야에서 물을 길어 감방마다 나눠 줘요. 구석에서 앓는 늙은 죄수도 살펴봐요.')], () => { if (!G.tool('jar')) G.giveTool('jar'); }); }; }
-Object.assign(steps.c3_keeper, { obj: S => { const c = C3(S), g = Object.keys(S.q.gave || {}).length; return g < 4 ? '간수장이 맡긴 일 · 감방마다 물 나눠 주기' : !c.por ? '보리죽 한 그릇 받기' : !S.q.oldCare ? '앓는 늙은 죄수 돌보기' : (c.vig || 0) < 3 ? '밤새 늙은 죄수 곁 지키기' : '짚자리에서 쪽잠 자기'; },
-  list: S => { const c = C3(S), g = Object.keys(S.q.gave || {}).length; return [{ t: `감방의 죄수들에게 물 나눠 주기 (${Math.min(4, g)}/4)`, ok: g >= 4 }, { t: '보리죽 한 그릇', ok: !!c.por }, { t: '앓는 늙은 죄수 돌보기', ok: qd(S, 'oldCare') }, { t: `밤샘 (${Math.min(3, c.vig || 0)}/3)`, ok: (c.vig || 0) >= 3 }, { t: '쪽잠', ok: !!c.nap }]; },
-  target: S => { const c = C3(S), g = Object.keys(S.q.gave || {}).length; if (g < 4) return S.water > 0 ? { x: -33, z: -4.6 } : 'spot:basin'; if (!c.por) return { x: LAMP3[0], z: LAMP3[1] }; if (!S.q.oldCare) return 'npc:oldP'; if ((c.vig || 0) < 3) return { x: bars3(2)[0], z: bars3(2)[1] }; return { x: BED3[0], z: BED3[1] }; },
-  check: S => { const c = C3(S); return Object.keys(S.q.gave || {}).length >= 4 && qd(S, 'oldCare') && (c.vig || 0) >= 3 && !!c.nap; },
-  done(S, G, next) { say([T('간수장이 요셉의 차꼬를 풀어 주었습니다.'), T('여호와께서 요셉과 함께하시고 그에게 인자를 더하사, 전옥에게 은혜를 받게 하시매…', '창세기 39:21')], () => { G.sfx('chain'); S.q.chain = 0; G.setOutfit('prisoner'); G.give('bread', 1, true); next(); }); } });
-steps.c3_keeper.talk.oldP = (S, G) => { const c = C3(S); if (S.q.oldCare) return false; if (Object.keys(S.q.gave || {}).length < 4) { say([N('oldP', '…물… 물을…', '', 'weary')]); return; }
-  say([N('oldP', '…누구냐… 간수냐…?', '', 'weary'), T(c.por === 2 ? '요셉은 물과 남겨 둔 보리죽을 늙은 죄수에게 건넸습니다.' : '요셉은 물과 자기 몫의 떡을 늙은 죄수에게 건넸습니다.'),
-    N('oldP', '네 몫을…? 여기서 남에게 먹을 것을 주는 사람은 처음 보는구나…', '', 'weary'), T('늙은 죄수의 몸이 불덩이 같았습니다. 요셉은 오늘 밤 그 곁을 지키기로 했습니다.')],
-    () => { S.q.oldCare = 1; fade(() => { if (S.time < 21.5) S.time = 21.5; }, () => { GG.UI.quest(); say([T('밤이 깊었어요. 창살 곁에서 늙은 죄수를 세 번 살펴요.')]); }); }); };
-/* ③ the overseer of the prison */
+Object.assign(steps.c3_keeper, {
+  obj: '간수장에게 가기', list: () => [], target: 'npc:keeper',
+  enter(S, G) { stage(S, G); S.q.cellLock = 0; S.q.chain = 0; },
+  talk: { keeper(S, G) {
+    say([T('여호와께서 요셉과 함께하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', '창세기 39:21'),
+      T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22')],
+    () => G.go('c3_officers'));
+  } }, check: null
+});
 Object.assign(steps.c3_charge, { obj: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return !c.keys ? '간수장에게 가기' : f < 4 ? '감방마다 떡 나눠 주기' : !qd(S, 'fight') ? '두 죄수의 싸움 말리기' : !c.straw ? '케티 · 메루와 짚 갈기' : (c.neh || 0) < 3 ? '풀려나는 네헤시 배웅하기' : '옥중의 일을 맡다'; },
   list: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return [{ t: '간수장에게 열쇠와 명부 받기', ok: !!c.keys }, { t: `감방마다 떡 나눠 주기 (${Math.min(4, f)}/4)`, ok: f >= 4 }, { t: '두 죄수의 싸움 말리기', ok: qd(S, 'fight') }, { t: '케티 · 메루와 짚 갈기', ok: !!c.straw }].concat(c.tips ? [] : [{ t: '곁이야기 · 늙은 죄수 파네브', ok: false }]).concat(c.straw && (c.neh || 0) < 3 ? [{ t: '곁이야기 · 풀려나는 네헤시', ok: false }] : []); },
   target: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; if (!c.keys) return 'npc:keeper'; if (f < 4) return Gm().P.carry === 'basket' ? { x: -33, z: -4.6 } : { x: -33.7, z: 7 }; if (!qd(S, 'fight')) return { x: FIGHT3.mid[0], z: FIGHT3.mid[1] }; if (!c.straw) return { x: STRAW3[0], z: STRAW3[1] }; return 'npc:prisD'; },
@@ -3026,16 +3034,18 @@ Object.assign(steps.c3_charge.talk, {
       () => { G.npcShow('prisD', false); S.q.nehGone = 1; c.neh = 3; GG.UI.quest(); say([T('네헤시가 옥 문을 나섰습니다. 요셉은 처음으로 그 문이 열리는 것을 보았습니다.')], () => G.checkStep()); })); }); } });
 { const d = npcs.find(n => n.id === 'prisD'); if (d) { const s0 = d.show; d.show = S => s0(S) && !S.q.nehGone; } }
 /* ④ the two chief officials: the cell is made ready first; the cup is cleaned before the water */
-Object.assign(steps.c3_officers, { enter(S, G, re) { const c = C3(S); c.prep = c.prep || {};
-    if (!re) { GG.Life.bubble('pg1', '궁에서 높은 분들이 온다더라.', 3.4); setTimeout(() => GG.Life.bubble('pg2', '쉿. 무슨 일인지는 아무도 모른다.', 3.4), 1800); say([T('간수장이 빈 감방을 치우게 했어요. 새 짚 · 물 항아리 · 등잔을 들여놓아요.')]); }
-    else if (prepDone3(c) && !c.offIn) cinOfficers3(S, G); },
-  obj: S => { const c = C3(S); return !prepDone3(c) ? (c.carry ? '빈 감방에 가져다 놓기' : '빈 감방 준비하기 (짚 · 물 항아리 · 등잔)') : !qd(S, 'cupW') ? '술 맡은 관원장에게 물 드리기' : '떡 굽는 관원장에게 떡 드리기'; },
-  list: S => { const c = C3(S), pr = c.prep || {}; return [{ t: '짚', ok: !!pr.straw }, { t: '물 항아리', ok: !!pr.jar }, { t: '등잔', ok: !!pr.lamp }].concat(c.offIn ? [{ t: '술 맡은 관원장에게 물 드리기', ok: qd(S, 'cupW') }, { t: '떡 굽는 관원장에게 떡 드리기', ok: qd(S, 'bakeW') }] : []); },
-  target: S => { const c = C3(S), pr = c.prep || {}; if (!prepDone3(c)) { if (c.carry) return { x: bars3(3)[0], z: bars3(3)[1] }; return !pr.straw ? { x: STRAW3[0], z: STRAW3[1] } : !pr.jar ? { x: JARS3[0], z: JARS3[1] } : { x: LAMP3[0], z: LAMP3[1] }; }
-    if (!qd(S, 'cupW')) return 'npc:cupbearer'; return 'npc:baker'; },
-  check: S => { const c = C3(S); return prepDone3(c) && !!c.offIn && qd(S, 'cupW') && qd(S, 'bakeW'); }, done(S, G, next) { next(); }, next: 'c3_days' });
-steps.c3_officers.talk.cupbearer = function (S, G) { if (S.q.cupW || !C3(S).offIn) return false; act('pick', 0.7); say([T('요셉은 술 맡은 관원장에게 물을 드렸습니다.')], () => tick(S, 'cupW')); }; /* (v18.72 his invented words and the chosen answer were not in Scripture) */
-steps.c3_officers.talk.baker = function (S, G) { if (S.q.bakeW || !C3(S).offIn) return false; act('pick', 0.7); say([T('요셉은 떡 굽는 관원장에게 떡을 드렸습니다.')], () => tick(S, 'bakeW')); };
+Object.assign(steps.c3_officers, {
+  obj: '왕의 옥에 갇힌 두 관원장', list: () => [], target: null, talk: {},
+  enter(S, G, re) {
+    stage(S, G); G.P.carry = null;
+    if (!re || !C3(S).offIn) cinOfficers3(S, G);
+  },
+  check: S => !!C3(S).offIn,
+  done(S, G, next) {
+    say([T('그들이 옥에 갇힌 지 여러 날이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+  },
+  next: 'c3_dreams'
+});
 ['cupbearer', 'baker'].forEach(id => { const d = npcs.find(n => n.id === id); if (d) d.show = S => between(S, 'c3_officers', 'c3_three') && (S.step !== 'c3_officers' || !!(S.q.c3 && S.q.c3.offIn)); });
 /* ⑤ many days (40:4) · one thing a day, then the night watch (40:5) */
 const CH3 = {
@@ -3077,12 +3087,8 @@ function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) ret
 function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
     if (S.q.chain && !GG.Cine.on && S.outfit !== 'josephFettered') G.setOutfit('josephFettered');
     if (!/^c3_/.test(S.step || '')) return; const c = C3(S);
-    if (S.step === 'c3_cell' && !c.nb && Object.keys(c.look).length >= 2 && !GG.UI.busy() && !GG.Cine.on) neighbor3(S, c);
     if (S.step === 'c3_days') daysTick3(S, c);
     if (S.step === 'c3_charge') fightTick3(dt, S);
-    if (S.step === 'c3_wait') { const w = S.q.wait || 0; if (w <= 2 && !c.w['rang' + w] && !GG.UI.busy() && !GG.Cine.on) { c.w['rang' + w] = 1; G.sfx('door'); GG.UI.toast('옥 문이 열리는 소리가 났어요'); GG.UI.quest(); }
-      if (w === 1 && c.w.door1 && !c.w.placed1) { c.w.placed1 = 1; place('oldP', PATCH3[0] + 1.4, PATCH3[1] + 0.6, -1.6); }
-      if (c.w.going && !ESC3) { c.w.going = 0; c.w.gone = 1; S.q.oldGone = 1; G.npcShow('oldP', false); GG.UI.quest(); } /* a game loaded during the walk to the gate: he has gone */ }
     escTick(dt); } catch (e) { console.error('ch3', e); } }
 function ch3Build(W, P) { try { /* v18.76 the 「손바닥만 한 창」 of Joseph's cell: a small barred window high in the back wall, where the sleep and prayer scenes look (there was only plain wall) */
     { const wy = W.heightAt(-18.2, -9.5) + 1.85; P((g, M) => { g.box(0.78, 0.66, 0.1, { m: M, at: [0, 0.33, 0], c: 0x8a6a48, j: 0 }); g.box(0.56, 0.44, 0.04, { m: M, at: [0, 0.33, 0.04], c: 0xa9c8e8, j: 0 });
@@ -3104,6 +3110,15 @@ function roll3(S, G) { const h = hAt(ROLL3[0], ROLL3[1]); G.teleport(CELL[0][0] 
     () => { S.q.fed = { 0: 1, 1: 1, 2: 1, 3: 1 }; G.P.carry = null; GG.UI.quest(); G.checkStep(); }); }
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c3_charge' || G.cineOn || GG.UI.busy() || !C3(S).keys || p.carry !== 'basket' || Object.keys(S.q.fed || {}).length >= 4) return null;
   const d = Math.hypot(ROLL3[0] - p.x, ROLL3[1] - p.z); if (d > 3.6) return null; return [{ d: d - 1.2, x: ROLL3[0], z: ROLL3[1], y: 1, story: true, noMagnet: true, key: 'c3Roll', label: '명부를 펴고 이름 부르기 · 떡 나눠 주기', use: () => roll3(S, G) }]; });
+
+Object.assign(steps.c3_wait, {
+  obj: '술 맡은 관원장이 요셉을 잊다', list: () => [], target: null, talk: {},
+  enter(S, G) { stage(S, G); S.q.wReady = 0; },
+  check: () => true,
+  done(S, G) {
+    say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => cinPharaohDream(S, G));
+  }
+});
 // =================================================================== v18.71 4장 다시 짜기 · 「바로의 꿈」 (e_ch4.js · 설계표_4장_v18_71.md)
 /* 창 41:14–46. 메인 이야기에는 성경에 없는 일 · 만남 · 대사를 넣지 않아요. 성경에 적힌 일을 손으로 해 보는 것만 더해요.
    ① 급히(41:14): 부름 · 씻고 수염 깎기(조심조심) · 옷 갈아입기 · 사자를 따라 바로에게(말 없음)
@@ -3118,19 +3133,25 @@ const CITIES4 = [{ id: 'A', n: '성읍', x: SPOTS.granaryA[0], z: SPOTS.granaryA
 const WED_GUESTS = [['wg0', '궁의 신하', LOOK.official, 'sit'], ['wg1', '궁의 신하', LOOK.official, 'clap'], ['wg2', '온의 제사장', LOOK.priest, 'sit'], ['wg3', '궁의 여인', LOOK.woman, 'clap'], ['wg4', '궁의 여종', LOOK.maid, 'dance'], ['wg5', '궁의 어른', LOOK.elder, 'sit'], ['wg6', '궁의 여인', LOOK.woman, 'cheer'], ['wg7', '궁의 신하', LOOK.official, 'clap']];
 
 // ------------------------------------------------------------------ ① in haste (41:14)
-{ const sp = specials.find(q => q.id === 'shave'); if (sp) { sp.label = S => !C4(S).shaved ? '물로 씻고 수염 깎기' : '깨끗한 옷으로 갈아입기'; sp.on = S => S.step === 'c4_shave' && !(C4(S).shaved && C4(S).dressed); sp.use = (S, G) => C4(S).shaved ? dress4(S, G) : shave4(S, G); } }
-function shave4(S, G) { const [bx, bz] = SPOTS.basin; G.teleport(bx + 1.2, bz, -1.57); act('gather', 1.2); G.sfx('water');
-  GG.UI.minigame('balance', { title: '수염 깎기', hint: '대야 물로 얼굴을 씻었어요. 구리 칼이 흔들리지 않게 가운데를 지켜요. 서두르면 베여요.', dur: 8 }, ok => {
-    if (!ok) { G.sfx('fail', { vol: 0.4 }); GG.UI.toast('앗, 살짝 베였어요 · 천천히 다시 해요'); return; }
-    const h = hAt(bx, bz); cine([
-      { fn: () => cpose('shave', 0, true), cam: [bx + 2.2, h + 1.6, bz - 0.6], look: [bx + 1.2, h + 1.5, bz], dur: 4.5, fov: 0.6, t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' }], () => { cpose(null); C4(S).shaved = 1; GG.UI.quest(); }); }); }
-function dress4(S, G) { const [bx, bz] = SPOTS.basin, h = hAt(bx, bz);
-  cine([{ fn: () => { G.setOutfit('josephShaved'); G.sfx('whoosh'); G.FX.burst(bx + 1.2, h + 1, bz, 18, { c: [1, 0.95, 0.8], sp: 1.4, up: 1.4 }); }, cam: [bx + 3.4, h + 1.5, bz + 1.4], look: [bx + 1.2, h + 1.1, bz], dur: 4.5, t: '그 옷을 갈아입고', ref: '창세기 41:14' }],
-    () => { C4(S).dressed = 1; GG.UI.quest(); G.checkStep(); }); }
-Object.assign(steps.c4_shave, { obj: S => { const c = C4(S); return !c.shaved ? '대야에서 씻고 수염 깎기' : '깨끗한 옷으로 갈아입기'; },
-  list: S => { const c = C4(S); return [{ t: '씻고 수염 깎기', ok: !!c.shaved }, { t: '옷 갈아입기', ok: !!c.dressed }]; },
-  enter(S, G, re) { if (!re) say([N('messenger', '히브리 사람 요셉! 바로께서 너를 부르신다. 서둘러라!', '', 'urgent')], () => GG.UI.toast('옥 마당 대야에서 씻고 수염을 깎아요')); },
-  check: S => !!C4(S).shaved && !!C4(S).dressed, next: 'c4_go' });
+{ const sp = specials.find(q => q.id === 'shave'); if (sp) {
+  sp.label = '바로 앞에 나아갈 채비하기';
+  sp.on = S => S.step === 'c4_shave' && !C4(S).dressed;
+  sp.use = (S, G) => {
+    const [x, z] = SPOTS.basin, h = hAt(x, z);
+    G.teleport(x + 1.2, z, -1.57);
+    cine([
+      { fn: () => cpose('shave', 0, true), cam: [x + 2.2, h + 1.6, z - 0.6], look: [x + 1.2, h + 1.5, z], dur: 4.5, fov: 0.6,
+        t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' },
+      { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); }, cam: [x + 3.4, h + 1.5, z + 1.4], look: [x + 1.2, h + 1.1, z],
+        dur: 4, t: '그 옷을 갈아입고', ref: '창세기 41:14' }
+    ], () => { C4(S).dressed = 1; G.checkStep(); });
+  };
+} }
+Object.assign(steps.c4_shave, {
+  obj: '옥 마당 대야에서 바로 앞에 갈 채비하기', list: () => [],
+  enter(S, G) { stage(S, G); },
+  check: S => !!C4(S).dressed, next: 'c4_go'
+});
 { const m = npcs.find(n => n.id === 'messenger'); if (m) m.show = S => S.step === 'c4_shave' || S.step === 'c4_go' || S.step === 'c4_court'; }
 
 // ------------------------------------------------------------------ ⑤ the plan: one fifth, and the cities (41:34–35)
@@ -3202,7 +3223,6 @@ function cinParade4(S, G, next) {
 }
 
 // ------------------------------------------------------------------ ⑦ the wedding feast: the feast tutorial (the village feast's own table, food and dance)
-const ateW = S => (S.flags.feastAte || -1) === S.day, dancedW = S => !!C4(S).danced;
 function wedStart(S, G, re) { const c = C4(S);
   const setUp = () => { if (S.time < 17.6) S.time = 17.6; G.teleport(WED.x, WED.z + 7, Math.PI); G.setOutfit('josephVizier');
     GG.Feast && GG.Feast.stage({ x: WED.x, z: WED.z, v: { id: 'royalWed', n: '잔치 자리', folk: WED_GUESTS.map(([id]) => ({ id })) } });
@@ -3210,9 +3230,13 @@ function wedStart(S, G, re) { const c = C4(S);
       if (!G.npc(id)) G.spawnNPC({ id, name, look, x, z, face: Math.atan2(WED.x - x, WED.z - z), noTalk: true, noTag: true, act: mode === 'sit' ? null : mode }); if (mode === 'sit') place(id, x, z, Math.atan2(WED.x - x, WED.z - z), { sit: true }); });
     if (!G.npc('potipherah')) G.spawnNPC({ id: 'potipherah', name: '온의 제사장 보디베라', look: LOOK.priest, x: WED.x + 2.2, z: WED.z - 2.4, face: 0, noTalk: true });
     place('potipherah', WED.x + 2.2, WED.z - 2.4, 0, { sit: true }); place('asenath', WED.x - 2.2, WED.z - 2.4, 0, { sit: true }); };
-  if (re) { setUp(); return; }
-  fade(setUp, () => { GG.Game.musicOverride = 'j_plenty'; narr([{ kick: '창세기 41:45', title: '혼인 잔치', t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하였습니다. 궁 뜰에 잔치 상이 차려졌어요.', ref: '창세기 41:45' },
-    { kick: '잔치 배우기 · 1', title: '잔치 자리', t: '잔치는 해 질 녘에 열리고, 상 둘레에 사람들이 모여요. 상 앞으로 가서 「잔치 음식 먹기」를 해 보세요.', ref: '' }], () => { c.wedIn = 1; GG.UI.quest(); }); }); }
+  setUp();
+  if (c.wedIn) return;
+  GG.Game.musicOverride = 'j_plenty';
+  narr([{ kick: '창세기 41:45', title: '혼인 잔치',
+    t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하였습니다.', ref: '창세기 41:45' }],
+  () => { c.wedIn = 1; G.checkStep(); });
+}
 function wedEnd(S, G, next) { const c = C4(S);
   cine([{ cam: [WED.x + 8, hAt(WED.x, WED.z) + 4, WED.z + 10], cam2: [WED.x + 6, hAt(WED.x, WED.z) + 6, WED.z + 8], look: [WED.x, hAt(WED.x, WED.z) + 1, WED.z], dur: 7, t: '요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:46', fadeOut: 1.6 }, /* (「애굽 온 땅을 순찰하니」는 5장 첫머리에 나와요) */
     { black: true, title: '5장 · 일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { GG.Feast && GG.Feast.stage(null); WED_GUESTS.forEach(([id]) => { if (G.npc(id)) G.removeNPC(id); }); if (G.npc('potipherah')) G.removeNPC('potipherah'); } }],
@@ -3222,28 +3246,28 @@ function wedEnd(S, G, next) { const c = C4(S);
 // ------------------------------------------------------------------ the new steps
 const CH4 = {
   c4_go: { ch: 5, obj: '바로의 사자를 따라 궁으로', target: 'npc:messenger', need: ['messenger'],
-    enter(S, G, re) { const c = C4(S); if (re) { G.teleport(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 2, Math.PI); c.atGate = 1; return; } place('messenger', -30, 12.6, Math.PI); escort('messenger', MSG_PATH, () => { c.atGate = 1; G.checkStep(); }, 1.9, '서둘러라!'); },
+    enter(S, G) {
+      C4(S).atGate = 0;
+      fade(() => { G.teleport(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 2, Math.PI); }, () => {
+        C4(S).atGate = 1; G.checkStep();
+      });
+    },
     check: S => !!C4(S).atGate, done(S, G, next) { GG.Game.musicOverride = 'j_court'; next(); }, next: 'c4_court' },
   c4_robe: { ch: 5, obj: S => { const c = C4(S), r = ROBE4.find(q => !c[q[0]]); return r ? r[1] : '바로 앞에서'; },
     list: S => { const c = C4(S); return [{ t: '인장 반지', ok: !!c.ring }, { t: '세마포 옷', ok: !!c.linen }, { t: '금사슬', ok: !!c.chain }]; },
     target: () => ({ x: SPOTS.court[0], z: SPOTS.court[1] }), need: ['pharaoh'],
     enter(S, G, re) { stage(S, G); if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
     check: S => { const c = C4(S); return !!(c.ring && c.linen && c.chain); }, done(S, G, next) { cinParade4(S, G, next); }, next: 'c4_wedding' },
-  c4_wedding: { ch: 5, obj: S => { const c = C4(S); return !c.wedIn ? '혼인 잔치' : !ateW(S) ? '잔치 음식 먹기' : !dancedW(S) ? '마당 가운데에서 함께 춤추기' : '잔치 알림과 초대 편지'; },
-    list: S => [{ t: '잔치 음식 먹기', ok: ateW(S) }, { t: '함께 춤추기', ok: dancedW(S) }, { t: '잔치 알림과 초대 편지', ok: !!C4(S).told }],
-    target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
-    enter(S, G, re) { wedStart(S, G, re); },
-    check: S => ateW(S) && dancedW(S) && !!C4(S).told, done(S, G, next) { wedEnd(S, G, next); }, next: 'c5_patrol' }
+  c4_wedding: { ch: 5, obj: '아스낫과의 혼인', target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
+    enter(S, G) { wedStart(S, G); },
+    check: S => !!C4(S).wedIn, done(S, G, next) { wedEnd(S, G, next); }, next: 'c5_patrol' }
 };
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || S.step !== 'c4_robe') return null; const c = C4(S), r = ROBE4.find(q => !c[q[0]]); if (!r) return null;
   const [x, z] = SPOTS.court, d = Math.hypot(p.x - x, p.z - z); if (d > 4.5) return null; return [{ d: d - 0.8, x: p.x, z: p.z, y: 1.2, story: true, noMagnet: true, key: 'c4Robe', label: r[1], use: () => robe4(S, G, r[0]) }]; });
 function ch4Tick(dt, S) { if (!S || !/^c4_/.test(S.step || '')) return; try { const G = Gm(), c = C4(S);
     if (S.step === 'c4_go') escTick(dt);
     if ((S.step === 'c4_robe' && c.linen) || S.step === 'c4_wedding') { if (!GG.Cine.on && S.outfit !== 'josephVizier') G.setOutfit('josephVizier'); }
-    if (S.step === 'c4_wedding' && c.wedIn && !GG.UI.busy() && !GG.Cine.on) {
-      if (ateW(S) && !c.t2) { c.t2 = 1; GG.UI.quest(); narr([{ kick: '잔치 배우기 · 2', title: '함께 춤추기', t: '잔치 음식을 먹으면 체력 · 기력 · 정신력이 차고, 함께한 사람들과 조금씩 가까워져요(잔치마다 한 번). 이번엔 마당 가운데에서 「함께 춤추기」! 북소리에 맞춰 화면(또는 A)을 톡 눌러요.', ref: '' }]); }
-      if (!c.danced && GG.Feast && GG.Feast.lastDance === S.day) { c.danced = 1; GG.UI.quest(); }
-      if (c.danced && !c.told) { c.told = 1; narr([{ kick: '잔치 배우기 · 3', title: '잔치 알림과 초대 편지', t: '앞으로 애굽의 마을마다 잔치가 열려요(거둠 잔치 · 아기 이름 짓는 날 · 집들이 · 나일 강 새해 맞이 …). 그날 아침 「오늘 저녁 ○○ 마을에서 잔치!」 알림이 뜨고, 친한 사람은 전날 초대 편지를 보내요.', ref: '' }], () => { GG.UI.quest(); G.checkStep(); }); } } } catch (e) { console.error('ch4', e); } }
+  } catch (e) { console.error('ch4', e); } }
 /* put the new steps in order (c4_answer now ends in c4_robe; the old cinInvest is no longer used) */
 { const keys = Object.keys(steps), cut = keys.indexOf('c4_shave'), tail = keys.slice(cut + 1).map(k => [k, steps[k]]); for (const [k] of tail) delete steps[k];
   steps.c4_go = CH4.c4_go; for (const [k, v] of tail) { steps[k] = v; if (k === 'c4_answer') { steps.c4_robe = CH4.c4_robe; steps.c4_wedding = CH4.c4_wedding; } }
@@ -3272,15 +3296,14 @@ const sinceDay = (S, d) => S.day > (d === undefined ? -1 : d);
 // ------------------------------------------------------------------ ① 순찰 · 세 마을 설득 · 곳간 터 재기 (41:46)
 const SITE5 = [['A', 'granA', '성읍'], ['B', 'granB', '서쪽 마을'], ['C', 'granC', '남쪽 마을']];
 Object.assign(steps.c5_patrol, {
-  list: S => { const c = C5(S), m = c.meas || {}; return [{ t: '수레지기 호리에게 버금 수레 받기', ok: !S.q.needCart }, { t: '버금 수레 타기', ok: qd(S, 'rode') }]
-    .concat(S.q.cartTut ? [{ t: '전진을 두 번 눌러 보통 걸음으로 가기', ok: qd(S, 'tG2') }, { t: '가다가 「정지」로 수레 세우기', ok: qd(S, 'tStop') }, { t: '서기 카이를 옆자리에 태우기', ok: qd(S, 'tPax') }] : [])
-    .concat([{ t: '성읍 감독관 만나기', ok: qd(S, 'metC') }, { t: '성읍 곳간 터 재기', ok: !!m.A }, { t: '서쪽 마을 촌장 설득하기 (북쪽 나루 건너)', ok: qd(S, 'metW') }, { t: '서쪽 곳간 터 재기', ok: !!m.B },
-      { t: '남쪽 마을 촌장 설득하기 (남쪽 나루 건너)', ok: qd(S, 'metS') }, { t: '남쪽 곳간 터 재기', ok: !!m.C }]); },
-  target: S => { const c = C5(S), m = c.meas || {}; if (S.q.needCart) return 'npc:cartMan'; if (!qd(S, 'rode') && GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos()) return GG.Cart.rearPos();
-    if (S.q.cartTut && qd(S, 'tStop') && !qd(S, 'tPax')) return 'npc:kaiClerk'; if (!qd(S, 'metC')) return 'npc:overseerC'; const g = id => { const s = GR5(id); return { x: s.x, z: s.z }; };
-    if (!m.A) return g('granA'); if (!qd(S, 'metW')) return 'npc:overseerW'; if (!m.B) return g('granB'); if (!qd(S, 'metS')) return 'npc:overseerS'; if (!m.C) return g('granC'); return null; },
-  check: S => { const m = C5(S).meas || {}; return qd(S, 'rode') && qd(S, 'metC') && qd(S, 'metW') && qd(S, 'metS') && !!(m.A && m.B && m.C); },
-  done(S, G, next) { narr([{ kick: '창세기 41:47', title: '풍년 첫해', t: '칠 년 풍년에 토지 소산이 심히 많은지라. 왕실 밭의 검은 흙이 나일 물을 머금고 기다리고 있어요.', ref: '창세기 41:47' }], next); }, next: 'c5_farm' });
+  obj: '성읍의 감독관과 곳간 터 정하기', list: () => [], target: 'npc:overseerC',
+  enter(S, G, re) {
+    stage(S, G); S.q.chariotOk = 1; S.q.needCart = 0;
+    if (!re) say([T('요셉은 바로 앞에서 나가 애굽 온 땅을 순찰하였습니다.', '창세기 41:46')]);
+  },
+  check: S => qd(S, 'metC'),
+  done(S, G, next) { next(); }, next: 'c5_build'
+});
 Object.assign(steps.c5_patrol.talk, {
   /* the wagon master teaches (no 「shall I learn?」 answer of Joseph's) */
   cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'),
@@ -3352,48 +3375,44 @@ function winnow5(S, G) { const h = hr5(S); if (h < 13 || h >= 18.5) { GG.UI.toas
 function bag5(S, G) { act('pick', 1); MG5('count', { title: '자루에 담기', hint: '낟알을 자루에 퍼 담아요. 자루 열 개.', need: 10, dur: 14, btn: '담기', unit: '자루' }, () => { C5(S).bag = 1; GG.UI.toast('곡식 열 자루 · 서기 카이에게 가요'); GG.UI.quest(); G.checkStep(); }); }
 
 // ------------------------------------------------------------------ ③ 성읍 곳간 · 직접 공들여 (41:48)
-const BUILD5 = [ /* [what to do, where ('site' | 'stone' | 'brick'), minigame, options, wait (null | 'day' | 'dry')] */
-  ['다짐판으로 터 다지기', 'site', 'rhythm', { title: '터 다지기', hint: '물을 뿌린 흙을 나무 다짐판으로 쿵, 쿵. 박자에 맞춰 단단히 다져요.', beats: 14, need: 9 }],
-  ['기초 돌 놓기', 'stone', null, null],
-  ['진흙과 짚 밟아 섞기 (우니의 벽돌터)', 'brick', 'wrestle', { title: '진흙 밟기', hint: '「진흙 둘에 짚 하나.」 발로 꼭꼭 밟아 고루 섞어요.', need: 7, dur: 14, btn: '밟기', unit: '번' }],
-  ['벽돌 틀에 찍기', 'brick', 'count', { title: '벽돌 찍기', hint: '나무 틀에 진흙을 꾹 채우고 들어 올려요. 열두 장.', need: 12, dur: 16, btn: '찍기', unit: '장' }, 'dry'],
-  ['마른 벽돌 수레에 싣기', 'brick', 'balance', { title: '벽돌 싣기', hint: '마른 벽돌을 수레에 차곡차곡. 한쪽으로 기울지 않게 가운데를 지켜요.', dur: 9 }],
-  ['첫째 켜 · 줄 맞춰 벽돌 놓기', 'site', 'count', { title: '첫째 켜', hint: '줄을 따라 벽돌을 한 장씩 놓아요.', need: 10, dur: 14, btn: '놓기', unit: '장' }, 'day'],
-  ['둘째 켜 · 진흙 반죽 바르기', 'site', 'rhythm', { title: '둘째 켜', hint: '벽돌 사이에 진흙 반죽을 박자에 맞춰 발라요.', beats: 14, need: 9 }, 'day'],
-  ['셋째 켜 · 나무 발판 세우기', 'site', 'push', { title: '셋째 켜', hint: '벽이 가슴 높이를 넘었어요. 일꾼들과 나무 발판을 밀어 세워요.', need: 7, dur: 14, btn: '밀기', unit: '번' }, 'day'],
-  ['넷째 켜 · 벽돌 올려 주기', 'site', 'balance', { title: '넷째 켜', hint: '발판 위로 벽돌 바구니를 올려요. 기울지 않게.', dur: 9 }, 'day'],
-  ['다섯째 켜 · 다림줄로 곧은지 보기', 'site', 'count', { title: '다섯째 켜', hint: '다림줄을 대고 벽이 곧은지 한 군데씩 살펴요.', need: 8, dur: 12, btn: '살피기', unit: '군데' }, 'day'],
-  ['위 구멍과 아래 문 달기 (목수와 함께)', 'site', 'push', { title: '문 달기', hint: '목수와 함께 나무 문을 문틀에 밀어 맞추고 빗장을 걸어요.', need: 6, dur: 12, btn: '밀기', unit: '번' }],
-  ['둥근 지붕 올리기 (발판 위에서)', 'site', 'balance', { title: '둥근 지붕', hint: '벽돌을 안쪽으로 조금씩 들여 쌓아 둥글게 닫아요. 발판 위에서 흔들리지 않게.', dur: 10 }, 'day'],
-  ['석회 회칠', 'site', 'rhythm', { title: '회칠', hint: '쥐와 습기를 막는 하얀 석회를 박자에 맞춰 발라요.', beats: 16, need: 10 }],
-  ['사다리를 올라 첫 곡식 붓기', 'site', 'balance', { title: '첫 곡식', hint: '곳간 몫 두 자루를 지고 사다리를 올라요. 꼭대기 구멍에 부어요.', dur: 9 }]];
-/* how far the granary model has risen after each of these (s.work = 9; the last fills it: built) */
-const RISE5 = [1, 0, 0, 0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 9];
-const W5 = ['일꾼 메리', '일꾼 세티', '일꾼 아메']; const WK5 = [[-3.6, 4.2, 'swing'], [3.8, 4.4, 'gather'], [5.8, -1.2, 'pick']];
-function workers5(on) { const G = Gm(), s = GR5('granA'); WK5.forEach(([dx, dz, a], i) => { const id = 'gw5_' + i; if (on) { if (!G.npc(id)) G.spawnNPC({ id, name: W5[i], look: i === 1 ? LOOK.farmerThin : LOOK.farmer, x: s.x + dx, z: s.z + dz, face: Math.atan2(-dx, -dz), noTalk: true, noTag: true, noBond: true, act: a }); }
-  else if (G.npc(id)) G.removeNPC(id); }); }
-function buildStage5(S) { return C5(S).b || 0; }
-function waitLeft5(S) { const c = C5(S), st = BUILD5[c.b || 0]; if (!st) return 0; if (c.dryUntil && S.day < c.dryUntil) return c.dryUntil - S.day; if (c.lastDay !== undefined && c.lastWait === 'day' && S.day <= c.lastDay) return 1; return 0; } /* (after a day's course the mud sets overnight, whatever comes next) */
-CH5.c5_build = { ch: 6, obj: S => { const c = C5(S), b = c.b || 0, st = BUILD5[b], w = waitLeft5(S); if (!st) return '성읍 곳간 다 지음';
-    if (b === 1) return (c.stones || 0) < 2 ? `기초 돌 놓기 (${c.stones || 0}/2) · 돌무더기에서 들어 터로` : '큰 기초 돌 둘 · 일꾼들과 굴림대로 굴려 오기'; if (w) return (c.dryUntil && S.day < c.dryUntil ? `벽돌이 볕에 마르는 중 · ${w}일 남음` : '진흙이 굳기를 기다리기 · 내일 아침') + ' (곁이야기를 해도 돼요)'; return '성읍 곳간 짓기 · ' + st[0]; },
-  list: S => { const b = C5(S).b || 0; return BUILD5.map((s, i) => ({ t: s[0], ok: b > i })); },
-  enter(S, G, re) { const s = GR5('granA'); s.work = 9; if (S.built.granA && !(C5(S).b >= BUILD5.length)) { C5(S).b = BUILD5.length; setTimeout(() => G.checkStep(), 60); return; } /* (an old save that already raised it with the brick puzzles) */ workers5(true); if (!S.siteWork || !S.siteWork.granA) { S.siteWork = S.siteWork || {}; if (!S.built.granA) { S.siteWork.granA = { opt: { shape: 'dome', finish: 'white', band: 'blue' }, n: 0 }; G.buildSiteMeshes && G.buildSiteMeshes(); } }
-    if (!re) narr([{ kick: '성읍 곳간 · 공들여 짓기', title: '열흘의 일', t: '곳간은 하루에 다 지을 수 없어요. 벽돌은 볕에 사흘 말려야 하고, 벽은 하루에 한 켜씩 쌓아 진흙이 굳어야 해요. 기다리는 동안에는 곁이야기를 하러 다녀와도 돼요.', ref: '' }]); },
-  target: S => { const c = C5(S), b = c.b || 0, st = BUILD5[b], s = GR5('granA'); if (!st || waitLeft5(S)) return null; if (st[1] === 'brick') return { x: BRICK5[0], z: BRICK5[1] };
-    if (st[1] === 'stone') return S.q.c5carry ? { x: s.x, z: s.z + 3.2 } : { x: STONE5[0], z: STONE5[1] }; return { x: s.x, z: s.z + 3.6 }; },
-  check: S => (C5(S).b || 0) >= BUILD5.length,
-  done(S, G, next) { twoGranaries5(S, G, next); }, next: 'c5_manasseh' };
-function doBuild5(S, G) { const c = C5(S), b = c.b || 0, st = BUILD5[b]; if (!st || waitLeft5(S)) return;
-  const fin = () => { const n = RISE5[b], s = GR5('granA'); s.work = 9; /* (ep_joseph_life.js sets every granary to 4 stages) */ if (n && S.siteWork && S.siteWork.granA && S.siteWork.granA.n < n) { S.siteWork.granA.n = n - 1; G.siteWork(s); } /* (the model rises · the last completes the granary) */
-    c.b = b + 1; if (st[4] === 'dry') { c.dryUntil = S.day + 3; } if (st[4] === 'day') { c.lastDay = S.day; c.lastWait = 'day'; } else c.lastWait = null;
-    const sayL = { 2: [N('brick', '좋습니다, 총리님. 이제 틀에 찍어 볕에 내놓지요.')], 3: [N('brick', '이제 볕에 사흘입니다. 서두르면 갈라집니다.')], 5: [N('overseerC', '첫 켜가 반듯합니다! 진흙이 굳으면 내일 둘째 켜를 올리지요.', '', 'happy')], 10: [N('gw5_1', '문틀이 반듯해야 빗장이 맞습니다. 됐습니다!')], 12: [N('overseerC', '하얀 곳간이 섰습니다, 총리님!', '', 'happy')] }[b];
-    GG.UI.toast(b === BUILD5.length - 1 ? '첫 곡식이 곳간에 들어갔어요' : st[4] === 'dry' ? '벽돌을 볕에 내놓았어요 · 사흘 뒤에 나를 수 있어요' : st[4] === 'day' ? `${st[0].split(' · ')[0]} 끝 · 진흙이 굳으면 내일 다음 켜를 올려요` : '끝났어요');
-    const after = () => { GG.UI.quest(); if (b === BUILD5.length - 1) firstGrain5(S, G); else G.checkStep(); }; if (sayL) say(sayL, after); else after(); };
-  if (!st[2]) return fin(); act(st[2] === 'rhythm' ? 'gather' : st[2] === 'push' ? 'pick' : 'gather', 1.2, st[1] === 'site' && b >= 5 ? 'hammer' : null); MG5(st[2], st[3], fin); }
+const W5 = ['일꾼 메리', '일꾼 세티', '일꾼 아메'];
+const WK5 = [[-3.6, 4.2, 'swing'], [3.8, 4.4, 'gather'], [5.8, -1.2, 'pick']];
+function workers5(on) {
+  const G = Gm(), s = GR5('granA');
+  WK5.forEach(([dx, dz, act], i) => {
+    const id = 'gw5_' + i;
+    if (on && !G.npc(id)) G.spawnNPC({ id, name: W5[i], look: i === 1 ? LOOK.farmerThin : LOOK.farmer,
+      x: s.x + dx, z: s.z + dz, face: Math.atan2(-dx, -dz), noTalk: true, noTag: true, noBond: true, act });
+    if (!on && G.npc(id)) G.removeNPC(id);
+  });
+}
+
+CH5.c5_build = {
+  ch: 6, obj: '성읍 곳간 짓고 첫 곡식 들이기',
+  enter(S, G) { G.unlock('royal'); S.q.c5carry = 0; workers5(true); },
+  target: () => { const s = GR5('granA'); return { x: s.x, z: s.z + 3.6 }; },
+  check: S => !!C5(S).firstGrain,
+  done(S, G, next) { twoGranaries5(S, G, next); }, next: 'c5_manasseh'
+};
+function finishGranary5(S, G, site, opt) {
+  if (S.built[site.id]) return;
+  S.siteWork = S.siteWork || {};
+  S.siteWork[site.id] = { opt, n: (site.work || 9) - 1 };
+  G.siteWork(site);
+}
+function startGranary5(S, G) {
+  const site = GR5('granA'), { x, z } = site, h = hAt(x, z);
+  act('pick', 1);
+  cine([{ cam: [x + 7, h + 4, z + 9], look: [x, h + 2, z], dur: 6, music: 'j_plenty',
+    fn: () => finishGranary5(S, G, site, { shape: 'dome', finish: 'white', band: 'blue' }),
+    t: '일꾼들이 함께 흙벽돌을 쌓아 성읍의 곳간을 세웠습니다.' }],
+  () => firstGrain5(S, G));
+}
 function firstGrain5(S, G) { const s = GR5('granA'), h = hAt(s.x, s.z), sc = G.npc('scribeR');
-  cine([{ fn: () => { G.teleport(s.x + 1.4, s.z + 3.2, Math.PI); if (sc) G.npcTo('scribeR', s.x - 2.2, s.z + 4.2, 2.6, false); }, cam: [s.x + 6, h + 3.4, s.z + 9], look: [s.x, h + 3, s.z], dur: 6, t: '곳간 몫 두 자루가 꼭대기 구멍으로 쏟아져 들어갔습니다. 왕궁 서기관이 곳간 장부에 첫 줄을 적었습니다.' }], () => G.checkStep()); }
-/* the other two granaries: the same work in the same order, seen from Joseph's wagon (no words) */
-function twoGranaries5(S, G, next) { const b = GR5('granB'), c = GR5('granC'), hb = hAt(b.x, b.z), hc = hAt(c.x, c.z); const fin = id => { const s = GR5(id); if (S.built[id]) return; S.siteWork = S.siteWork || {}; S.siteWork[id] = { opt: { shape: 'dome', finish: id === 'granB' ? 'ochre' : 'white', band: id === 'granB' ? 'red' : 'green' }, n: (s.work || 9) - 1 }; G.siteWork(s); };
+  cine([{ fn: () => { G.teleport(s.x + 1.4, s.z + 3.2, Math.PI); if (sc) G.npcTo('scribeR', s.x - 2.2, s.z + 4.2, 2.6, false); }, cam: [s.x + 6, h + 3.4, s.z + 9], look: [s.x, h + 3, s.z], dur: 6, t: '곳간 몫 두 자루가 꼭대기 구멍으로 쏟아져 들어갔습니다. 왕궁 서기관이 곳간 장부에 첫 줄을 적었습니다.' }], () => { C5(S).firstGrain = 1; G.checkStep(); }); }
+function twoGranaries5(S, G, next) {
+  const b = GR5('granB'), c = GR5('granC'), hb = hAt(b.x, b.z), hc = hAt(c.x, c.z);
+  const fin = id => finishGranary5(S, G, GR5(id), { shape: 'dome', finish: id === 'granB' ? 'ochre' : 'white', band: id === 'granB' ? 'red' : 'green' });
   workers5(false);
   cine([{ cam: [b.x + 12, hb + 6, b.z + 12], cam2: [b.x + 9, hb + 5, b.z + 9], look: [b.x, hb + 1.5, b.z], dur: 6, music: 'j_plenty', t: '서쪽 마을에서도 일꾼들이 같은 차례로 곳간을 지었습니다. 터를 다지고, 벽돌을 말리고, 하루에 한 켜씩.' },
     { fn: () => fin('granB'), cam: [b.x + 8, hb + 4, b.z + 10], look: [b.x, hb + 2.4, b.z], dur: 5, t: '서쪽 마을 곳간이 섰습니다.' },
@@ -3407,11 +3426,11 @@ function birthScene(S, G, which) { /* v18.77 (redeclared: no made-up words of As
     { fn: () => { G.teleport(ax + 1.4, az + 1.8, -2.4); place('asenath', ax, az, 0.6, { sit: true }); S.time = GG.Game.clockTo(S, 19.6, 0); }, cam: [ax + 3.4, h + 1.6, az + 3.4], look: [ax + 0.6, h + 1, az + 0.8], dur: 7, music: 'j_night',
       t: '흉년이 들기 전에 요셉에게 두 아들이 나되, 곧 온 제사장 보디베라의 딸 아스낫이 그에게서 낳은지라.', ref: '창세기 41:50' },
     { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '이 아이의 이름을 므낫세라 하리라. 하나님이 나로 내 모든 고난과 나의 아비의 온 집 일을 잊어버리게 하셨다.', ref: '창세기 41:51', e: 'tender', fadeOut: 1.4 },
-  ], () => { S.q.born1 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; G.newDay('풍년 둘째 해'); G.go('c5_haul'); });
+  ], () => { S.q.born1 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; S.day += 1; S.time = 7; G.go('c5_ephraim'); });
   else cine([
     { fn: () => { G.teleport(ax + 1.4, az + 1.8, -2.4); place('asenath', ax, az, 0.6, { sit: true }); S.time = GG.Game.clockTo(S, 18.4, 0); }, cam: [ax + 3.4, h + 1.6, az + 3.4], look: [ax + 0.6, h + 1, az + 0.8], dur: 6, music: 'j_hope', t: '아스낫이 둘째 아들을 낳았습니다.', ref: '창세기 41:50' },
     { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '이 아이의 이름을 에브라임이라 하리라. 하나님이 나로 수고한 땅에서 번성하게 하셨다.', ref: '창세기 41:52', e: 'happy', fadeOut: 1.4 },
-  ], () => { S.q.born2 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; G.go('c5_count'); });
+  ], () => { S.q.born2 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; G.go('c5_years'); });
 }
 
 // ------------------------------------------------------------------ ⑤ year by year (41:48): the second harvest to the west and south granaries
@@ -3442,7 +3461,7 @@ function count5(S, G) { const s = GR5('granA'), h = hAt(s.x, s.z); act('pick', 1
 // ------------------------------------------------------------------ ⑧ the end of the plenty (41:53–54) · the old montage without its made-up line
 function plentyMontage(S, G) { /* v18.77 (redeclared) */ const gs = sites.map(s => [s.x, s.z, hAt(s.x, s.z)]);
   cine([
-    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 3; }, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 10], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 7], look: [gs[0][0], gs[0][2] + 1.5, gs[0][1]], dur: 7, music: 'j_plenty', title: '풍년 일곱째 해', sub: '', t: '칠 년 풍년에 토지 소산이 심히 많은지라.', ref: '창세기 41:47' },
+    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 3; }, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 10], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 7], look: [gs[0][0], gs[0][2] + 1.5, gs[0][1]], dur: 7, music: 'j_plenty', title: '풍년 일곱째 해', sub: '', t: '요셉이 곡식을 저축하였으되 바다 모래 같이 심히 많아서 셀 수 없으므로 세기를 그쳤더라.', ref: '창세기 41:49' },
     { fn: () => { LAND = 'famine'; G.W().recolor(color); }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind',
       t: '애굽 땅에 칠 년 풍년이 그치고, 요셉의 말과 같이 칠 년 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
     { black: true, title: '6장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
@@ -3452,20 +3471,16 @@ function plentyMontage(S, G) { /* v18.77 (redeclared) */ const gs = sites.map(s 
 // ------------------------------------------------------------------ the actions (A)
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c5_/.test(S.step || '')) return null; const st = S.step, c = C5(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.6)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
-  if (st === 'c5_patrol') { const m = c.meas || (c.meas = {}); SITE5.forEach(([k, id, n]) => { if (m[k]) return; const s = GR5(id); if (k === 'A' && !qd(S, 'metC')) return; if (k === 'B' && !qd(S, 'metW')) return; if (k === 'C' && !qd(S, 'metS')) return;
-      at(s.x, s.z + 3.4, 4.2, { label: `${n} 곳간 터 재기 · 줄을 따라 걸음 세기`, key: 'c5Meas' + k, use: () => MG5('count', { title: '터 재기', hint: '말뚝과 줄을 따라 걸으며 걸음을 세어요. 가로 열 걸음.', need: 10, dur: 12, btn: '한 걸음', unit: '걸음' }, () => { m[k] = 1; say([T(`${n} 곳간 터 · 가로 열 걸음, 세로 여섯 걸음. 말뚝과 줄이 반듯해요.`)], () => { GG.UI.quest(); G.checkStep(); }); }) }); }); }
   if (st === 'c5_farm') { const F = field5();
     if ((c.plow || 0) < 2) { const j = ROWS5[c.plow || 0], [x, z] = rowPos5(j); at(x, z, F.cols * F.ts / 2 + 2, { label: `소와 쟁기로 이랑 갈기 (${(c.plow || 0) + 1}/2)`, key: 'c5Plow', use: () => plow5(S, G, j) }); }
     else if ((c.sow || 0) < 2) { const j = ROWS5[c.sow || 0], [x, z] = rowPos5(j); at(x, z, F.cols * F.ts / 2 + 2, { label: `밀 씨 뿌리기 (${(c.sow || 0) + 1}/2)`, key: 'c5Sow', use: () => sow5(S, G, j) }); }
     else if (!c.harvest) { /* the real harvest: the plots themselves (sickle) */ }
     else if (!c.bind) { const [x, z] = rowPos5(0.5); at(x, z, 9, { label: '거둔 밀 단 묶기', key: 'c5Bind', use: () => bind5(S, G) }); }
     else { const [x, z] = THRESH5; if (!c.thresh) at(x, z, 4, { label: '타작마당 · 소가 밟아 이삭 떨기', key: 'c5Thr', use: () => thresh5(S, G) }); else if (!c.winnow) at(x, z, 4, { label: hr5(S) >= 13 && hr5(S) < 18.5 ? '키질하기 · 바람이 불어요' : '키질하기 · 바람 기다리기 (오후)', key: 'c5Win', use: () => winnow5(S, G) }); else if (!c.bag) at(x, z, 4, { label: '자루에 담기', key: 'c5Bag', use: () => bag5(S, G) }); } }
-  if (st === 'c5_build') { const b = c.b || 0, bs = BUILD5[b], s = GR5('granA'); if (bs && !waitLeft5(S)) {
-      if (bs[1] === 'brick') at(BRICK5[0], BRICK5[1], 3.6, { label: bs[0], key: 'c5B' + b, use: () => doBuild5(S, G) });
-      else if (bs[1] === 'stone' && (c.stones || 0) >= 2) at(STONE5[0], STONE5[1], 3.2, { label: '큰 기초 돌 둘 · 굴림대로 굴려 오기', key: 'c5Roll', use: () => roll5(S, G) }); /* v18.80 two by hand, the two big ones on rollers with the workers (not four of the same) */
-      else if (bs[1] === 'stone') { if (!S.q.c5carry) at(STONE5[0], STONE5[1], 2.8, { label: `기초 돌 들기 (${(c.stones || 0) + 1}/2)`, key: 'c5St', use: () => { S.q.c5carry = 1; p.carry = 'stone'; act('pick', 0.8); G.sfx('thud', { vol: 0.4 }); } });
-        else at(s.x, s.z + 3.2, 3.6, { label: `기초 돌 놓기 (${(c.stones || 0) + 1}/2)`, key: 'c5Put', use: () => { S.q.c5carry = 0; p.carry = null; act('pick', 0.8); G.sfx('thud', { vol: 0.6 }); c.stones = (c.stones || 0) + 1; GG.UI.quest(); if (c.stones === 2) GG.UI.toast('남은 둘은 너무 커요 · 일꾼들과 굴림대로 굴려요'); if (c.stones >= 4) doBuild5(S, G); } }); }
-      else at(s.x, s.z + 3.6, 4.4, { label: bs[0], key: 'c5B' + b, use: () => doBuild5(S, G) }); } }
+  if (st === 'c5_build' && !c.firstGrain) {
+    const site = GR5('granA');
+    at(site.x, site.z + 3.6, 4.4, { label: '일꾼들과 곳간 짓기', key: 'c5Build', use: () => startGranary5(S, G) });
+  }
   if (st === 'c5_haul') { if (!c.load) { const s = GR5('granA'); at(s.x, s.z + 4, 6, { label: '곡식 자루를 수레에 싣기', key: 'c5Load', use: () => haul5(S, G, 'load') }); }
     else for (const [k, id] of [['hB', 'granB'], ['hC', 'granC']]) { if (c[k] || (k === 'hC' && !c.hB)) continue; const s = GR5(id); at(s.x, s.z + 4, 7, { label: '곳간에 곡식 붓기', key: 'c5' + k, use: () => haul5(S, G, k) }); } }
   if (st === 'c5_count' && !c.counted) { const s = GR5('granA'); at(s.x, s.z + 4, 5, { label: '서기관과 곳간 곡식 세기', key: 'c5Cnt', use: () => count5(S, G) }); }
@@ -3476,9 +3491,7 @@ function ch5Tick(dt, S) { if (!S || !/^c5_/.test(S.step || '')) return; try { co
     if (S.step === 'c5_farm') { const k = G.npc('kaiClerk'); if (k && Math.hypot(k.x - (THRESH5[0] - 1.6), k.z - (THRESH5[1] + 4.4)) > 1.5 && !k.walk && !k.talking) G.npcTo('kaiClerk', THRESH5[0] - 1.6, THRESH5[1] + 4.4, 2.6, false); }
     if (S.step === 'c5_farm' && !c.harvest && (c.sow || 0) >= 2 && !c.crew && growing5(S) > 0 && growing5(S) <= plots5().length - 4) { c.crew = 1; for (const k of plots5()) { const q = S.plots[k]; if (q && q.s === 2 && q.c === 'wheat') delete S.plots[k]; } G.ENT.plotsDirty = true; GG.UI.toast('곁의 일꾼들이 남은 밀을 함께 다 베었어요'); } /* v18.80 Joseph reaps four plots, the workers the rest */
     if (S.step === 'c5_farm' && !c.harvest && (c.sow || 0) >= 2 && growing5(S) === 0) { c.harvest = 1; GG.UI.toast('밀을 다 거두었어요 · 단을 묶어요'); GG.UI.quest(); }
-    if (S.step === 'c5_build') { if (c.dryUntil && S.day >= c.dryUntil && !c.dryTold) { c.dryTold = 1; GG.UI.toast('벽돌이 다 말랐어요 · 우니의 벽돌터로'); GG.UI.quest(); }
-      if (!G.npc('gw5_0')) workers5(true); }
-    if (c.lastWait === 'day' && S.day > (c.lastDay || 0) && c.toldDay !== S.day) { c.toldDay = S.day; if (S.step === 'c5_build') { GG.UI.toast('진흙이 다 굳었어요 · 다음 켜를 올려요'); GG.UI.quest(); } }
+    if (S.step === 'c5_build' && !G.npc('gw5_0')) workers5(true);
   } catch (e) { console.error('ch5', e); } }
 function ch5Build(W, P) { try { const [tx, tz] = THRESH5, [sx, sz] = STONE5, [bx, bz] = BRICK5;
     P((g, M) => { g.cyl(3.4, 3.5, 0.1, 22, { m: M, at: [0, 0.05, 0], c: 0xc8a878, j: 0.02 }); for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; g.box(0.5, 0.18, 0.32, { m: M, at: [Math.cos(a) * 3.55, 0.09, Math.sin(a) * 3.55], ry: -a, c: 0x9a8a72, j: 0.06 }); } }, tx, tz, { col: null }); /* the threshing floor: beaten earth ringed with stones */
@@ -3488,8 +3501,8 @@ function ch5Build(W, P) { try { const [tx, tz] = THRESH5, [sx, sz] = STONE5, [bx
   } catch (e) { console.error('ch5Build', e); } }
 
 // ------------------------------------------------------------------ put the steps in order (the old c5_year1 / c5_year2 stay only for old saves)
-CH5.c5_manasseh = Object.assign({}, steps.c5_manasseh, { next: 'c5_haul' });
-CH5.c5_ephraim = Object.assign({}, steps.c5_ephraim, { next: 'c5_count' });
+CH5.c5_manasseh = Object.assign({}, steps.c5_manasseh, { next: 'c5_ephraim' });
+CH5.c5_ephraim = Object.assign({}, steps.c5_ephraim, { next: 'c5_years' });
 steps.c5_year1 = Object.assign({}, steps.c5_year1, { obj: '풍년 첫해', enter(S, G, re) { setTimeout(() => G.go('c5_farm'), 60); } }); /* (an old save: on to the new chapter) */
 steps.c5_year2 = Object.assign({}, steps.c5_year2, { obj: '풍년 둘째 해', enter(S, G, re) { setTimeout(() => G.go('c5_haul'), 60); } });
 { const keys = Object.keys(steps), cut = keys.indexOf('c5_patrol'), tail = keys.slice(cut + 1).map(k => [k, steps[k]]); for (const [k] of tail) delete steps[k];
@@ -3500,10 +3513,6 @@ steps.c5_year2 = Object.assign({}, steps.c5_year2, { obj: '풍년 둘째 해', e
 { const d = npcs.find(n => n.id === 'kaiClerk'); if (d) { const sh0 = d.show; d.show = S => S.step === 'c5_farm' || sh0(S); } } /* Kai keeps the ledger at the threshing floor in the first harvest */
 /* the granaries are raised by the story now (no brick puzzles in chapter 5) */
 for (const id of ['granA', 'granB', 'granC']) { const s = sites.find(q => q.id === id); if (!s) continue; const r0 = s.r; Object.defineProperty(s, 'r', { configurable: true, get: () => { const S = Gm().S(); return S && between(S, 'c5_patrol', 'c5_years') ? 0.001 : (r0 || 4); } }); if (id === 'granA') s.work = 9; } /* (the site is still drawn as it rises: only its old 「짓기」 button is out of reach) */
-
-/* v18.80 the two big foundation stones: up on wooden rollers, the workers pull the ropes, Joseph pushes from behind (one hands-on go, a different one from carrying) */
-function roll5(S, G) { const c = C5(S); GG.UI.minigame('push', { title: '굴림대로 큰 돌 옮기기', hint: '일꾼들이 줄을 당길 때 꾹 눌러 뒤에서 밀어요. 숨이 차면 잠깐 쉬고, 뒤로 빠진 굴림대는 앞으로 옮겨 놓아요.', btn: '밀기' }, ok => { if (!ok) { GG.UI.toast('돌이 굴림대에서 미끄러졌어요 · 다시 밀어요'); return; }
-  c.stones = 4; G.sfx('thud', { vol: 0.8 }); GG.UI.quest(); say([T('통나무 굴림대 위로 큰 돌 둘이 굴러 터에 놓였어요. 일꾼들이 손뼉을 쳤어요.')], () => doBuild5(S, G)); }); }
 // =================================================================== v18.78 6장 다시 짜기 · 「일곱 해 흉년」 (e_ch6.js · 설계표_6장_v18_77.md)
 /* 창 41:54 – 42:9(앞부분). 메인 이야기에는 성경에 없는 일 · 만남 · 대사를 넣지 않아요. 요셉의 말은 성경 말씀만(42:7).
    ① 기근(41:54–55): 나일 자로 물 높이 보기 → 궁 앞에 몰려든 백성 · 바로 「요셉에게 가라」
@@ -3521,15 +3530,14 @@ const CROWD6 = [[-6, 0, 'raiseHands'], [-4.4, 1.6, 'weep'], [-2.6, 0.4, 'raiseHa
 function crowd6(on) { const G = Gm(), [gx, gz] = SPOTS.palaceGate; CROWD6.forEach(([dx, dz, a], i) => { const id = 'cr6_' + i; if (on) { if (!G.npc(id)) G.spawnNPC({ id, name: '굶주린 백성', look: i % 3 === 1 ? LOOK.woman : LOOK.farmerThin, x: gx + dx, z: gz + 8 + dz, face: Math.PI, noTalk: true, noTag: true, noBond: true, act: a }); } else if (G.npc(id)) G.removeNPC(id); }); }
 /* the buyers keep to the granary front from the first sale on (they used to come only at the end) */
 for (const id of ['byFarmer', 'byWoman', 'buyElder']) { const d = npcs.find(n => n.id === id); if (d) d.show = S => between(S, 'c6_open', 'c6_open') && !(C6(S).sold || {})[id]; }
-for (const id of ['bySidon', 'byEdom']) { const d = npcs.find(n => n.id === id); if (d) d.show = S => S.step === 'c6_sell' && !(C6(S).sold || {})[id]; }
 { const d = npcs.find(n => n.id === 'overseerW'); if (d) { const s0 = d.show; d.show = S => S.step === 'c6_west' || s0(S); } }
 { const d = npcs.find(n => n.id === 'byAmeni'); if (d) d.show = S => S.step === 'j_end'; } /* (the old servant is met after the story now · see the side story at the end of this file) */
 
 // ------------------------------------------------------------------ ① 기근 (41:54–55)
 const CH6 = {};
-CH6.c6_dry = { ch: 7, obj: S => !C6(S).nile ? '북쪽 나루 · 나일 자로 물 높이 보기' : '바로의 궁으로', list: S => { const c = C6(S); return [{ t: '나일 자로 물 높이 보기 (북쪽 나루)', ok: !!c.nile }, { t: '바로의 궁 앞으로', ok: !!c.cry }]; },
+CH6.c6_dry = { ch: 7, obj: '바로의 궁으로',
   enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } crowd6(true); if (!re) narr([{ kick: '창세기 41:54', title: '흉년의 첫해', t: '애굽 땅에 칠 년 풍년이 그치고 요셉의 말과 같이 칠 년 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니.', ref: '창세기 41:54' }]); },
-  target: S => !C6(S).nile ? { x: NILO6[0], z: NILO6[1] } : { x: SPOTS.palaceGate[0], z: SPOTS.palaceGate[1] + 14 }, check: S => !!C6(S).cry,
+  target: () => ({ x: SPOTS.palaceGate[0], z: SPOTS.palaceGate[1] + 14 }), check: S => !!C6(S).cry,
   done(S, G, next) { crowd6(false); next(); }, next: 'c6_open' };
 function nile6(S, G) { const [x, z] = NILO6, h = hAt(x, z); act('gather', 1); cine([{ cam: [x + 3, h + 1.6, z + 3.4], look: [x - 3, h - 0.6, z - 1], dur: 6, t: '나일 강둑의 자에는 해마다 물이 오른 높이를 새겨 두었어요. 올해 물은 가장 아랫금에도 닿지 않았어요.' }],
   () => { C6(S).nile = 1; GG.UI.quest(); }); }
@@ -3540,21 +3548,48 @@ function cry6(S, G) { const [gx, gz] = SPOTS.palaceGate, h = hAt(gx, gz + 6); C6
   () => { const n = G.npc('pharaoh'); if (n) G.npcTo('pharaoh', -30, -177.2, 0, false); G.checkStep(); }); }
 
 // ------------------------------------------------------------------ ② 성읍 곳간 · 파는 법 배우기 (41:56)
-const SELL6A = [['byFarmer', '총리님, 곡식을 사러 왔습니다. 은은 이만큼 있습니다.', 'measure'], ['byWoman', '아이들이 배고파해요. 한 자루만 사게 해 주세요.', 'ledger'], ['buyElder', '이 늙은이도 한 자루 사겠소. 은은 정직하게 달아 주시오.', 'weigh']]; /* v18.80 measure · ledger · weigh, each once (no repeats) */
-CH6.c6_open = { ch: 7, obj: S => { const c = C6(S); return !c.seal ? '성읍 곳간 · 진흙 봉인 떼고 문 열기' : !c.look ? '곳간 안 곡식 한 줌 살피기' : `곳간 앞 백성에게 곡식 팔기 (${Object.keys(c.sold || {}).filter(k => SELL6A.some(b => b[0] === k)).length}/3)`; },
-  list: S => { const c = C6(S), s = c.sold || {}; return [{ t: '진흙 봉인 떼고 문 열기', ok: !!c.seal }, { t: '곡식 한 줌 살피기', ok: !!c.look }].concat(SELL6A.map(([id], i) => ({ t: ['농부에게 팔기 · 됫박으로 되기', '여인에게 팔기 · 장부에 적기', '노인에게 팔기 · 저울에 은 달기'][i], ok: !!s[id] }))); },
-  enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } },
-  target: S => { const c = C6(S), g = GRA6('A'); if (!c.seal || !c.look) return { x: g.x, z: g.z + 3.4 }; const b = SELL6A.find(q => !(c.sold || {})[q[0]]); return b ? 'npc:' + b[0] : null; },
-  check: S => SELL6A.every(([id]) => (C6(S).sold || {})[id]),
-  done(S, G, next) { narr([{ kick: '창세기 41:56', title: '모든 창고를 열고', t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며. 이제 서쪽 마을 곳간으로 가요.', ref: '창세기 41:56' }], next); }, next: 'c6_west',
-  talk: Object.fromEntries(SELL6A.map(([id, line, how]) => [id, (S, G) => { const c = C6(S); if ((c.sold || {})[id] || !c.look) return false; sell6(S, G, id, [N(id, line)], how); }])) };
-function seal6(S, G) { const g = GRA6('A'), h = hAt(g.x, g.z); act('pick', 1.2);
-  MG6('wrestle', { title: '진흙 봉인 떼기', hint: '곳간 문 빗장에 붙여 둔 진흙 봉인을 조심조심 떼어 내요.', need: 6, dur: 12, btn: '떼기', unit: '번' }, () => {
-    cine([{ cam: [g.x + 4.5, h + 2, g.z + 8.5], look: [g.x, h + 1.8, g.z + 1], dur: 5, sfx: 'door', t: '일곱 해 동안 닫혀 있던 곳간 문이 열렸어요.', fn: () => { G.FX.burst(g.x, h + 1.5, g.z + 2.5, 26, { c: [0.95, 0.82, 0.45], sp: 2, up: 2 }); } }], () => { C6(S).seal = 1; (S.q.opened = S.q.opened || {}).A = 1; GG.UI.quest(); }); }); }
-function look6(S, G) { act('gather', 1.4); say([T('곳간 안으로 들어가 곡식을 한 줌 쥐어 보았어요. 마르고 단단해요. 벌레 먹은 낟알이 없어요.'), T('하얀 석회를 바른 벽이 일곱 해 동안 쥐와 습기를 막아 주었어요.'), T('곳간 앞에는 벌써 사람들이 줄을 섰어요. 됫박으로 곡식을 되고, 저울에 은을 달아 팔아요.')], () => { C6(S).look = 1; GG.UI.quest(); }); }
+CH6.c6_open = {
+  ch: 7, obj: S => !C6(S).seal ? '성읍 곳간 문 열기' : '기다리던 농부에게 곡식 나누기',
+  enter(S, G) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } },
+  target: S => { const g = GRA6('A'); return C6(S).seal ? 'npc:byFarmer' : { x: g.x, z: g.z + 3.4 }; },
+  check: S => !!(C6(S).sold || {}).byFarmer,
+  done(S, G, next) {
+    for (const id of ['A', 'B', 'C']) (S.q.opened = S.q.opened || {})[id] = 1;
+    narr([{ kick: '창세기 41:56', title: '모든 창고를 열고', t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며.', ref: '창세기 41:56' }], next);
+  },
+  next: 'c6_sell',
+  talk: { byFarmer(S, G) {
+    const c = C6(S);
+    if (!c.seal || (c.sold || {}).byFarmer) return false;
+    let allocation;
+    say([N('byFarmer', '밭이 말랐습니다. 이 은으론 집에서 먹을 곡식만 겨우 사겠습니다.'),
+      { n: '왕궁 서기관', t: '총리님, 오늘 풀 수 있는 여분은 한 자루입니다. 어떻게 나눌까요?', choices: [
+        { t: '끼니를 못 챙긴 집들에 나눠 준다', then: () => { allocation = 'meals'; },
+          lines: [N('buyElder', '오늘은 집에 돌아가서 물이라도 끓일 수 있겠군요. 고맙습니다.')] },
+        { t: '다음 파종을 위해 씨곡식을 남겨 둔다', then: () => { allocation = 'seed'; },
+          lines: [N('byFarmer', '비가 오는 날, 다시 밭에 뿌릴 것이 남겠군요.')] }
+      ] }
+    ], () => {
+      if (!allocation) return;
+      c.allocation = allocation;
+      (c.sold = c.sold || {}).byFarmer = 1;
+      G.sfx('coins');
+      emote('byFarmer', 'bow', 1.6);
+      G.save(true);
+      G.UI.quest();
+      G.checkStep();
+    });
+  } }
+};
+function seal6(S, G) {
+  const g = GRA6('A'), h = hAt(g.x, g.z);
+  cine([{ cam: [g.x + 4.5, h + 2, g.z + 8.5], look: [g.x, h + 1.8, g.z + 1], dur: 5, sfx: 'door',
+    t: '곳간 문이 열리자, 기다리던 사람들이 줄을 섰습니다.' }],
+  () => { C6(S).seal = 1; (S.q.opened = S.q.opened || {}).A = 1; GG.UI.quest(); });
+}
 /* one sale: the buyer's words (background people), then the work itself — Joseph says nothing */
 function sell6(S, G, id, lines, how, after) { const c = C6(S);
-  const measure = then => MG6('count', { title: '됫박으로 되기', hint: '됫박에 곡식을 수북이 담고 손바닥으로 위를 깎아 고르게 되어요.', need: 8, dur: 12, btn: '되기', unit: '됫박' }, then);
+  const measure = then => MG6('count', { title: '됫박으로 되기', hint: '됫박에 곡식을 수북이 담고 손바닥으로 위를 깎아 고르게 되어요.', need: 3, dur: 10, btn: '되기', unit: '됫박' }, then);
   const weigh = (then, hard) => MG6('balance', { title: hard ? '먼 나라의 은 달기' : '저울에 은 달기', hint: hard ? '은의 모양이 달라 무게를 가늠하기 어려워요. 저울대가 수평이 되게 추를 옮겨요.' : '저울 한쪽에 은을, 다른 쪽에 추를 올려 저울대가 수평이 되게 맞춰요.', dur: hard ? 11 : 8 }, then);
   const ledger = then => say([N('scribeR', '총리님, 장부에 적겠습니다. 이 손님은 몇 자루입니까?'), { n: '', t: '애굽 숫자로 「한 자루」는?', choices: [{ t: '│', ok: true }, { t: '∩', ok: false, fb: '∩는 열이에요. 한 자루는 막대 하나 │예요.' }] }, N('scribeR', '한 자루. 적었습니다.', '', 'happy')], then);
   const fin = () => { (c.sold = c.sold || {})[id] = 1; G.sfx('coins'); emote(id, 'bow', 2); G.FX.burst(G.P.x, hAt(G.P.x, G.P.z) + 1, G.P.z, 14, { c: [0.95, 0.85, 0.55], sp: 1.2, up: 1.4 }); GG.UI.quest(); after ? after() : G.checkStep(); };
@@ -3581,14 +3616,23 @@ CH6.c6_south = { ch: 7, obj: S => { const c = C6(S); return !c.sOpen ? '남쪽 �
 function donkey6(on) { const G = Gm(), g = GRA6('C'); if (on) { if (!G.npc('don6')) G.spawnNPC({ id: 'don6', name: '나귀', animal: 'donkey', x: g.x + 3, z: g.z + 5, face: 0, noTalk: true, noTag: true, noBond: true }); G.npcFollow('don6', true); } else if (G.npc('don6')) { G.npcFollow('don6', false); G.removeNPC('don6'); } }
 
 // ------------------------------------------------------------------ ⑤ 각국 백성 (41:57) · c6_sell keeps its old name (old saves)
-const FAR6 = [['bySidon', '바다 건너 시돈에서 왔소. 은고리로 값을 치르겠소. 잘 달아 주시오.', 'far'], ['byEdom', '에돔 땅에서 왔습니다. 가나안도 기근이 아주 심하지요. 은 덩이가 이것뿐입니다.', { shape: '덩이' }], ['byMid6', '미디안 대상이오. 우리 은은 잘게 쪼갠 조각이오.', { shape: '조각' }]]; /* v18.80 one weighing; the other two: the silver's shape for the ledger */
-CH6.c6_sell = { ch: 7, obj: S => `성읍 곳간 · 먼 나라 사람들에게 팔기 (${FAR6.filter(([id]) => (C6(S).sold || {})[id]).length}/3)`,
-  list: S => FAR6.map(([id], i) => ({ t: ['시돈 상인 · 은고리 달기', '에돔 목자 · 은 모양 살피기', '미디안 대상 · 은 모양 살피기'][i], ok: !!(C6(S).sold || {})[id] })),
-  enter(S, G, re) { const g = GRA6('A'); if (!G.npc('byMid6')) G.spawnNPC({ id: 'byMid6', name: '미디안 대상', look: LOOK.midian, x: g.x - 2.6, z: g.z + 8.6, face: Math.PI, noBond: true }); if (!re) narr([{ kick: '창세기 41:57', title: '각국 백성', t: '각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니, 기근이 온 세상에 심함이었더라.', ref: '창세기 41:57' }]); },
-  target: S => { const f = FAR6.find(([id]) => !(C6(S).sold || {})[id]); return f ? 'npc:' + f[0] : null; },
-  check: S => FAR6.every(([id]) => (C6(S).sold || {})[id]), done(S, G, next) { const G2 = Gm(); if (G2.npc('byMid6')) G2.removeNPC('byMid6'); cinBrothers(S, G, next); }, next: 'g1_spy',
-  talk: Object.fromEntries(FAR6.map(([id, line, how]) => [id, (S, G) => { if ((C6(S).sold || {})[id]) return false; sell6(S, G, id, [N(id, line)], how); }])) };
-
+CH6.c6_sell = {
+  ch: 7, obj: '성읍 곳간으로 오는 사람들 만나기',
+  enter(S, G, re) {
+    const g = GRA6('A');
+    if (!re && G.dist(g.x, g.z) > 115) fade(() => { G.teleport(g.x, g.z + 12, Math.PI); G.save(true); });
+    if (!re && C6(S).allocation) G.UI.toast(C6(S).allocation === 'meals'
+      ? '서기관이 끼니가 필요한 집에 곡식을 나누고 있어요.'
+      : '서기관이 다음 파종에 쓸 씨곡식을 따로 옮겼어요.');
+  },
+  target: () => { const g = GRA6('A'); return { x: g.x, z: g.z + 7 }; },
+  check: (S, G) => { const g = GRA6('A'); return G.dist(g.x, g.z + 7) < 8; },
+  done(S, G, next) {
+    narr([{ kick: '창세기 41:57', title: '각국 백성', t: '각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니, 기근이 온 세상에 심함이었더라.', ref: '창세기 41:57' }],
+    () => cinBrothers(S, G, next));
+  },
+  next: 'g1_spy'
+};
 // ------------------------------------------------------------------ ⑥ the brothers (42:1–9) · only the Bible's words, ending where he remembers the dreams
 function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
   const heb = SPOTS.jacobTent, hh = hAt(heb[0], heb[1] + 4), gx = 16, gz = -58, gh = hAt(gx, gz), jx = gx, jz = gz - 1.6, road = [104, 46], rh = hAt(road[0], road[1]);
@@ -3617,7 +3661,7 @@ function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c6_/.test(S.step || '')) return null; const st = S.step, c = C6(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.6)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   if (st === 'c6_dry' && !c.nile) at(NILO6[0], NILO6[1], 3.4, { label: '나일 자로 물 높이 보기', key: 'c6Nile', use: () => nile6(S, G) });
-  if (st === 'c6_open') { const g = GRA6('A'); if (!c.seal) at(g.x, g.z + 3.4, 3.6, { label: '진흙 봉인 떼고 곳간 문 열기', key: 'c6Seal', use: () => seal6(S, G) }); else if (!c.look) at(g.x, g.z + 3.4, 3.6, { label: '곳간 곡식 한 줌 살피기', key: 'c6Look', use: () => look6(S, G) }); }
+  if (st === 'c6_open') { const g = GRA6('A'); if (!c.seal) at(g.x, g.z + 3.4, 3.6, { label: '진흙 봉인 떼고 곳간 문 열기', key: 'c6Seal', use: () => seal6(S, G) }); }
   if (st === 'c6_west') { const g = GRA6('B'); if (!c.wOpen) at(g.x, g.z + 3.4, 4, { label: '진흙 봉인 떼고 곳간 문 열기', key: 'c6WOpen', use: () => open6(S, G, 'B', () => { c.wOpen = 1; GG.UI.quest(); }) });
     else if (c.wMet && (c.post || 0) < 2) { if (!S.q.c6carry) at(g.x - 6, g.z + 5, 3, { label: (c.post || 0) === 0 ? '짐수레에서 됫박 들기' : '짐수레에서 저울 들기', key: 'c6Take', use: () => { S.q.c6carry = 1; p.carry = 'basket'; act('pick', 0.8); } });
       else at(g.x + 6, g.z + 4, 3, { label: (c.post || 0) === 0 ? '둘째 자리에 됫박 놓기' : '둘째 자리에 저울 세우기', key: 'c6Put', use: () => { S.q.c6carry = 0; p.carry = null; act('pick', 0.8); G.sfx('thud', { vol: 0.5 }); c.post = (c.post || 0) + 1; GG.UI.quest(); if (c.post >= 2) GG.UI.toast('둘째 파는 자리가 섰어요 · 줄의 반이 이쪽으로 왔어요'); } }); }
@@ -3627,7 +3671,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
     else if (!c.down) { const d = Math.hypot(RIVER6[0] - p.x, RIVER6[1] - p.z); if (d < 9) { c.down = 1; GG.UI.toast('강가 마을에 닿았어요'); GG.UI.quest(); } }
     else if (!c.sSold) at(RIVER6[0], RIVER6[1], 5, { label: '나귀 짐에서 자루 내려 팔기', key: 'c6SSell', use: () => sell6(S, G, 'south2', [T('언덕을 오를 힘이 없던 강가 마을 사람들이 나귀 곁으로 모여들었어요.')], 'unload', () => { c.sSold = 1; GG.UI.quest(); G.checkStep(); }) }); }
   return out.length ? out : null; });
-function ch6Tick(dt, S) { if (!S || S.step !== 'c6_dry') return; try { const c = C6(S); if (c.nile && !c.cry && !GG.UI.busy() && !GG.Cine.on && Gm().dist(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 10) < 14) cry6(S, Gm()); if (!Gm().npc('cr6_0')) crowd6(true); } catch (e) { console.error('ch6', e); } }
+function ch6Tick(dt, S) { if (!S || S.step !== 'c6_dry') return; try { const c = C6(S); if (!c.cry && !GG.UI.busy() && !GG.Cine.on && Gm().dist(SPOTS.palaceGate[0], SPOTS.palaceGate[1] + 10) < 14) cry6(S, Gm()); if (!Gm().npc('cr6_0')) crowd6(true); } catch (e) { console.error('ch6', e); } }
 
 // ------------------------------------------------------------------ the side story after the main one: the old servant Ameni (moved out of chapter 6 · it is not in the Bible)
 EP_TALK6: { const t0 = talk.byAmeni; talk.byAmeni = function (S, G) { if (S.step !== 'j_end' || S.flags.ameniMet) return t0 ? t0(S, G) : false;
@@ -3712,16 +3756,24 @@ const near8 = (x, z, r) => Gm().dist(x, z) < r;
 
 // ------------------------------------------------------------------ 7장 · 첫째 마디 · 다시 내려옴 (43:15–25)
 const S8 = {};
-S8.g3_return = { ch: 8, obj: S => { const c = C8(S), n = Object.keys(c.tb || {}).length; return !c.met ? '성읍 곳간 앞 · 다시 온 형들' : n < 3 ? `잔칫방 · 상 셋을 따로 차리기 (${n}/3)` : '정오 · 형들을 맞기 (앞마당)'; },
-  list: S => { const c = C8(S), t = c.tb || {}; return [{ t: '곳간 앞에서 형들을 보기', ok: !!c.met }].concat(['j', 'h', 'e'].map(k => ({ t: TAB8[k].n + ' 놓기', ok: !!t[k] }))).concat([{ t: '정오 · 형들을 맞기', ok: !!c.noonGo }]); },
-  enter(S, G, re) { ageBrothers(); stage8(S, true); if (!re && !C8(S).met) narr([{ kick: '창세기 43:15', title: '다시 애굽으로', t: '그 사람들이 예물을 마련하고 갑절의 돈을 자기들의 손에 가지고 베냐민을 데리고 일어나 애굽에 내려가서 요셉 앞에 서니라.', ref: '창세기 43:15' }]); },
-  target: S => { const c = C8(S); if (!c.met) return { x: G7GRAN[0], z: G7GRAN[1] - 1.6 }; const t = c.tb || {}; if (Object.keys(t).length < 3) { const k = S.q.c8carry; return k && TAB8[k] ? { x: TAB8[k].x, z: TAB8[k].z - 0.9 } : { x: STACK8[0], z: STACK8[1] }; } return { x: HX8, z: HZ8 + 2.4 }; },
+S8.g3_return = { ch: 8, obj: S => C8(S).met ? '앞마당에서 형들을 맞기' : '성읍 곳간 앞 · 다시 온 형들',
+  enter(S, G, re) {
+    ageBrothers(); stage8(S, true);
+    const c = C8(S);
+    if (c.met) readyTables8(S);
+    else if (!re) narr([{ kick: '창세기 43:15', title: '다시 애굽으로', t: '형들은 베냐민을 데리고 다시 애굽으로 내려왔습니다.', ref: '창세기 43:15' }]);
+  },
+  target: S => C8(S).met ? { x: HX8, z: HZ8 + 2.4 } : { x: G7GRAN[0], z: G7GRAN[1] - 1.6 },
   check: S => !!C8(S).noonGo, next: 'g3_feast' };
+function readyTables8(S) {
+  C8(S).tb = { j: 1, h: 1, e: 1 };
+  S.q.c8carry = null; Gm().P.carry = null;
+}
 function cine8Return(S, G) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), dx = HX8, dz = HZ8 - 5.2, dh = hAt(dx, dz); C8(S).met = 1;
   cine([
     { hour: 9, fn: () => { G.teleport(gx, gz - 1.6, 0); showAt('steward2', gx + 1.8, gz - 1.4, -0.8); }, cam: [gx + 6, gh + 2.4, gz + 10], look: [gx, gh + 1.2, gz + 3.6], dur: 6, music: 'j_finale', t: '요셉은 베냐민이 그들과 함께 있음을 보고', ref: '창세기 43:16' },
     { cam: [gx + 1.2, gh + 1.7, gz - 0.2], look: [gx, gh + 1.6, gz - 1.6], dur: 8, fov: 0.55, n: '요셉', t: '이 사람들을 집으로 인도해 들이고 짐승을 잡고 준비하라. 이 사람들이 오정에 나와 함께 먹을 것이니라.', ref: '창세기 43:16' },
-    { fn: () => { bros10().forEach((id, i) => showAt(id, dx - 6 + (i % 6) * 2.2, dz + 3 + Math.floor(i / 6) * 1.6, Math.PI)); showAt('steward2', dx, dz + 0.6, 0); },
+    { fn: () => { G.teleport(HX8, HZ8 + 0.8, 0); bros10().forEach((id, i) => showAt(id, dx - 6 + (i % 6) * 2.2, dz + 3 + Math.floor(i / 6) * 1.6, Math.PI)); showAt('steward2', dx, dz + 0.6, 0); },
       cam: [dx + 7, dh + 2.6, dz + 9], look: [dx, dh + 1.2, dz + 2], dur: 7, fadeIn: 0.8, t: '그 사람이 요셉의 명대로 하여 그 사람들을 요셉의 집으로 인도하니, 그 사람들이 요셉의 집으로 인도되매 두려워하여 이르되', ref: '창세기 43:17–18' },
     { cam: [dx - 2.4, dh + 1.5, dz + 6.4], look: [dx - 1, dh + 1.3, dz + 3.4], dur: 8, n: '형들', t: '전번에 우리 자루에 들어 있던 돈의 일로 우리가 끌려 드는도다. 이는 틈을 타서 우리에게 달려들어 우리를 잡아 노예를 삼고 우리 나귀를 빼앗으려 함이로다.', ref: '창세기 43:18', e: 'fear' },
     { cam: [dx + 1.6, dh + 1.5, dz + 5.6], look: [dx, dh + 1.4, dz + 3], dur: 9, n: '형들', t: '내 주여, 우리가 전번에 내려와서 양식을 사가지고 여관에 이르러 자루를 푼즉 각 사람의 돈이 그 자루 아구에 있고 그 중수가 여전하기로 우리 손에 도로 가져왔고, 양식 살 다른 돈도 우리 손에 가지고 내려왔나이다. 우리의 돈을 누가 우리 자루에 넣었는지 우리가 알지 못하나이다.', ref: '창세기 43:20–22', e: 'fear' },
@@ -3729,15 +3781,19 @@ function cine8Return(S, G) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), dx = HX8
     { fn: () => { showAt('simeon', dx + 12, dz + 1.6, -1.57); walkTo('simeon', dx + 7.6, dz + 3.4, 1.1); }, cam: [dx + 1, dh + 1.9, dz + 9.4], look: [dx + 6.4, dh + 1.1, dz + 2.8], dur: 8, t: '하고 시므온을 그들에게로 이끌어내고', ref: '창세기 43:23' },
     { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, cam: [dx + 5, dh + 2, dz + 7.4], look: [dx, dh + 0.7, dz + 3], dur: 8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻기며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
     { cam: [dx - 4, dh + 2.4, dz + 8], look: [dx, dh + 1, dz + 1], dur: 7, fadeOut: 1.2, t: '그들이 거기서 먹겠다 함을 들었으므로 예물을 정돈하고 요셉이 정오에 오기를 기다리더니', ref: '창세기 43:25' },
-  ], () => { hide(BRO11); showAt('steward2', 15, -138.6, -0.6); G.teleport(STACK8[0] - 1.6, STACK8[1] + 3, Math.PI); GG.UI.quest(); setTimeout(() => GG.UI.toast('정오 전에 · 앞마당에 상 셋을 따로 차려요 (창세기 43:32)', true), 600); });
+  ], () => { hide(BRO11); showAt('steward2', 15, -138.6, -0.6); readyTables8(S); GG.UI.quest(); });
 }
 
 // ------------------------------------------------------------------ 7장 · 둘째 마디 · 정오의 잔치 (43:26–34)
-S8.g3_feast = { ch: 8, obj: S => { const c = C8(S); return !c.wept ? '울 곳을 찾아 · 안방으로' : !c.washed ? '안방 대야에서 얼굴 씻기' : !c.serve ? '앞마당으로 나가 「음식을 차리라」' : !c.seated ? '형들을 나이 차례로 앉히기' : '요셉의 상에서 몫 보내기'; },
-  list: S => { const c = C8(S); return [{ t: '안방에서 울기', ok: !!c.wept }, { t: '얼굴 씻기', ok: !!c.washed }, { t: '「음식을 차리라」', ok: !!c.serve }, { t: '나이 차례로 앉히기', ok: !!c.seated }, { t: '몫 보내기 (베냐민은 다섯 배)', ok: !!c.portion }]; },
-  enter(S, G, re) { const c = C8(S); if (Object.keys(c.tb || {}).length < 3) c.tb = { j: 1, h: 1, e: 1 }; /* (an old save: the tables stand ready) */ S.q.broShow = 1; S.q.famShow = 1; ageBrothers(); if (!c.noon) cine8Noon(S, G); else stage8(S, true); },
-  target: S => { const c = C8(S); if (!c.wept) return { x: ROOM8[0] - 0.6, z: ROOM8[1] + 0.3 }; if (!c.washed) return { x: ROOM8[0] + 0.4, z: ROOM8[1] - 0.2 }; if (!c.serve) return { x: HX8, z: HZ8 + 2.6 }; if (!c.seated) return { x: HX8, z: HZ8 + 5 }; return { x: TAB8.j.x, z: TAB8.j.z - 0.9 }; },
-  check: S => !!C8(S).portion, done(S, G, next) { cinMarvel(S, G, next); }, next: 'g4_cup' };
+S8.g3_feast = { ch: 8, obj: S => !C8(S).wept ? '울 곳을 찾아 · 안방으로' : '형들을 나이 차례로 앉히기',
+  enter(S, G) {
+    const c = C8(S); readyTables8(S); S.q.broShow = 1; S.q.famShow = 1; ageBrothers();
+    if (!c.noon) cine8Noon(S, G);
+    else { stage8(S, true); if (c.wept) c.washed = c.serve = 1; if (c.seated) c.portion = 1; }
+  },
+  target: S => !C8(S).wept ? { x: ROOM8[0] - 0.6, z: ROOM8[1] + 0.3 } : { x: HX8, z: HZ8 + 5 },
+  check: S => !!C8(S).seated && !!C8(S).portion,
+  done(S, G, next) { cinMarvel(S, G, next); }, next: 'g4_cup' };
 function bros8Wait() { const G = Gm(); BRO11.forEach((id, i) => { const k = WAIT8[i], n = showAt(id, HX8 - 6 + k * 1.2 + (k % 2) * 0.3, HZ8 + 9.4 + (k % 3) * 0.5, Math.PI); if (n) { n.sit = false; n.act = null; } }); }
 function seatAll8() { BRO11.forEach((id, i) => { const [x, z] = SEAT8(i); showAt(id, x, z, Math.PI, { sit: true }); }); }
 function cine8Noon(S, G) { const c = C8(S), hh = hAt(HX8, HZ8 + 4); c.noon = 1;
@@ -3752,19 +3808,23 @@ function cine8Noon(S, G) { const c = C8(S), hh = hAt(HX8, HZ8 + 4); c.noon = 1;
   ], () => { cpose(null); GG.UI.quest(); });
 }
 function weep8(S, G) { const [rx, rz] = ROOM8, h = hAt(rx, rz); G.teleport(rx - 0.4, rz + 0.2, Math.PI / 2);
-  cine([{ fn: () => cpose('weep', 9), cam: [rx - 3.6, h + 1.5, rz + 0.8], cam2: [rx - 3, h + 1.5, rz + 0.6], look: [rx - 0.2, h + 1.2, rz + 0.1], dur: 8, music: 'j_mourn', t: '안방으로 들어가서 울고', ref: '창세기 43:30' }], () => { cpose(null); C8(S).wept = 1; GG.UI.quest(); }); }
-function wash8(S, G) { const [rx, rz] = ROOM8, h = hAt(rx, rz); act('pick', 1.4); G.sfx('splash', { vol: 0.6 }); G.FX.burst(rx + 0.8, h + 0.95, rz, 16, { c: [0.6, 0.78, 0.92], sp: 0.7, up: 1, size: 0.05, g: 6, life: 0.6 });
-  setTimeout(() => say([T('얼굴을 씻고 나와서 그 정을 억제하고', '창세기 43:31')], () => { C8(S).washed = 1; GG.UI.quest(); }), 900); }
-function serve8(S, G) { const hh = hAt(HX8, HZ8 + 4); cine([{ fn: () => { G.teleport(HX8, HZ8 + 2.6, 0); C8(S).serve = 1; }, cam: [HX8 + 1.5, hh + 1.7, HZ8 + 4.2], look: [HX8, hh + 1.6, HZ8 + 2.6], dur: 5, fov: 0.55, n: '요셉', t: '음식을 차리라.', ref: '창세기 43:31' },
-  { cam: [HX8 + 9, hh + 3.4, HZ8 + 13], look: [HX8, hh + 0.5, HZ8 + 5], dur: 6, t: '종들이 상 셋에 음식을 차렸어요.' }], () => GG.UI.quest()); }
-const GROUP8 = [[['reuben', 'simeon', 'levi', 'judah'], '레아의 네 아들 · 르우벤 · 시므온 · 레위 · 유다'], [['dan', 'naphtali'], '빌하의 두 아들 · 단 · 납달리'], [['gad', 'asher'], '실바의 두 아들 · 갓 · 아셀'], [['issachar', 'zebulun'], '레아의 두 아들 · 잇사갈 · 스불론'], [['benjamin2'], '라헬의 아들 · 베냐민']];
-function seat8(S, G) { const c = C8(S); let k = 0, seat = 0; const head = s => s.split(' · ')[0];
-  const sitGroup = ids => ids.forEach(id => { const [x, z] = SEAT8(seat++); walkTo(id, x, z, 1.5, n => { n.sit = true; n.face = n.homeFace = Math.PI; }); });
-  const ask = () => { if (k >= GROUP8.length) { c.seated = 1; GG.UI.quest(); setTimeout(() => say([T('그들이 요셉의 앞에 앉되 그 장유의 차서대로 앉히운바 되니 그들이 서로 이상히 여겼더라.', '창세기 43:33')], () => G.checkStep()), 1400); return; }
-    if (k === GROUP8.length - 1) { say([T('마지막 자리에는 라헬의 아들, 막내 베냐민이 앉아요.')], () => { sitGroup(GROUP8[k][0]); k++; setTimeout(ask, 1500); }); return; } /* (one group left: no one-button question) */
-    const right = GROUP8[k], opts = GROUP8.slice(k).map((g, i) => i === 0 ? { t: g[1], then: () => { sitGroup(g[0]); G.sfx('coin', { pitch: 1 + k * 0.05 }); k++; setTimeout(ask, 1500); } } : { t: g[1], ok: false, fb: `${head(g[1])}보다 ${head(right[1])}이 먼저 태어났어요.` }).sort(() => Math.random() - 0.5);
-    say([{ n: '', t: k === 0 ? '맏아들 쪽 자리부터 · 누구를 먼저 앉힐까요?' : `다음 자리에는? (${k + 1}/5)`, choices: opts }], null); };
-  say([T('앞에서부터 나이 차례로 앉혀요. 어머니별로 함께 태어난 형제들을 한 무리로 앉혀요.')], ask); }
+  cine([
+    { fn: () => cpose('weep', 6), cam: [rx - 3.6, h + 1.5, rz + 0.8], look: [rx - 0.2, h + 1.2, rz + 0.1],
+      dur: 6, music: 'j_mourn', t: '안방으로 들어가서 울고', ref: '창세기 43:30' },
+    { fn: () => { cpose(null); G.teleport(HX8, HZ8 + 2.6, 0); G.sfx('splash', { vol: 0.45 }); },
+      cam: [HX8 + 1.5, hAt(HX8, HZ8 + 4) + 1.7, HZ8 + 4.2], look: [HX8, hAt(HX8, HZ8 + 4) + 1.6, HZ8 + 2.6],
+      dur: 6, t: '얼굴을 씻고 나와서 그 정을 억제하고 「음식을 차리라」 하매', ref: '창세기 43:31' }
+  ], () => { const c = C8(S); c.wept = c.washed = c.serve = 1; GG.UI.quest(); }); }
+function seat8(S, G) {
+  const c = C8(S);
+  say([{ n: '', t: '형제들을 어떻게 앉힐까요?', choices: [
+    { t: '맏이부터 막내까지 나이순으로', ok: true },
+    { t: '요셉과 가까운 순서로', ok: false, fb: '형들은 요셉이 자기들의 나이 순서를 알고 있다는 데 놀랐어요.' }
+  ] }], () => {
+    seatAll8(); c.seated = c.portion = 1;
+    say([T('그들이 요셉의 앞에 앉되 그 장유의 차서대로 앉히운바 되니 그들이 서로 이상히 여겼더라.', '창세기 43:33')], () => G.checkStep());
+  });
+}
 
 function cinMarvel(S, G, next) { /* v18.79 (redeclared): 43:33 was just read at the seating, so the scene shows the three tables (43:32) and the portions (43:34) */ const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   cine([
@@ -3831,10 +3891,9 @@ function cine8Command(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).o
     { cam: [cx + 2, ch + 2.2, cz - 3], look: PHAR8(), dur: 10, n: '바로', t: '이제 명을 받았으니 이렇게 하라. 너희는 애굽 땅에서 수레를 가져다가 너희 자녀와 아내를 태우고 너희 아비를 데려오라. 또 너희의 기구를 아끼지 말라. 온 애굽 땅의 좋은 것이 너희 것임이니라.', ref: '창세기 45:19–20' },
   ], () => { C8(S).order = 1; G.checkStep(); });
 }
-S8.g6_wagons = { ch: 9, obj: S => { const c = C8(S); return !c.pull ? '왕의 수레 곳간 · 수레 끌어내기' : !c.yoke ? '수레에 소의 멍에 메우기' : !c.robe ? '앞마당 · 형들에게 옷 한 벌씩 주기' : !c.benj ? '베냐민에게 은 삼백과 옷 다섯 벌' : !c.line ? '나귀 스무 필 · 줄을 따라 걸으며 짐 살피기' : '형들을 떠나보내기'; },
-  list: S => { const c = C8(S); return [{ t: '수레 끌어내기', ok: !!c.pull }, { t: '소에 멍에 메우기', ok: !!c.yoke }, { t: '형들에게 옷 한 벌씩', ok: !!c.robe }, { t: '베냐민에게 은 삼백과 옷 다섯 벌', ok: !!c.benj }, { t: '나귀 스무 필의 짐 살피기', ok: !!c.line }, { t: '「노중에서 다투지 말라」', ok: !!c.sent }]; },
-  enter(S, G, re) { ageBrothers(); stage8(S, true); if (!re) GG.UI.toast('요셉이 바로의 명대로 형들에게 수레를 주고 길 양식을 주어요 (창세기 45:21)', true); },
-  target: S => { const c = C8(S); if (!c.pull) return { x: (WAG8[0][0] + WAG8[1][0]) / 2, z: WAG8[0][1] - 2.4 }; if (!c.yoke) return { x: OXT8[0], z: OXT8[1] - 1.6 }; if (!c.robe) return { x: HX8, z: HZ8 + 5 }; if (!c.benj) return 'npc:benjamin2'; if (!c.line) return c.lineOn ? { x: LINE8.x1 + 1, z: LINE8.z - 2 } : { x: LINE8.x0 - 1.5, z: LINE8.z - 2 }; return { x: LINE8.x0 - 2.5, z: LINE8.z - 1 }; },
+S8.g6_wagons = { ch: 9, obj: S => !C8(S).robe ? '앞마당에서 형들에게 옷 주기' : !C8(S).benj ? '베냐민에게 은과 옷 주기' : '형들을 떠나보내기',
+  enter(S, G) { const c = C8(S); c.pull = c.yoke = c.line = 1; ageBrothers(); stage8(S, true); },
+  target: S => !C8(S).robe ? { x: HX8, z: HZ8 + 5 } : !C8(S).benj ? 'npc:benjamin2' : { x: LINE8.x0 - 2.5, z: LINE8.z - 1 },
   check: S => !!C8(S).sent, done(S, G, next) { kill8(/^(ox8|don8_|scribe8)/); next(); }, next: 'g7_goshen' };
 const NEWROBE8 = { top: 0xeee6d2, trim: 0x2f6f8f, under: 0xf4efe2 };
 function robes8(S, G) { const ids = bros10().concat(['simeon']).filter((id, i, a) => a.indexOf(id) === i && id !== 'benjamin2'), hh = hAt(HX8, HZ8 + 6);
@@ -3926,27 +3985,19 @@ function cine8Ration(S, G, next) { cine([{ fn: () => placeGoshen(S), cam: [GOSHE
   t: '또 그 아비와 형들과 아비의 온 집에 그 식구를 따라 식물을 주어 공궤하였더라.', ref: '창세기 47:12' }], () => next && next()); }
 
 // ------------------------------------------------------------------ 8장 · 여섯째 마디 · 흉년의 다섯 가지 일 (47:13–26)
-S8.g10_famine = { ch: 9, obj: S => { const c = C8(S); return !c.coin ? '성읍 곳간 · 곡식을 팔고 받은 은 거두기' : !c.treas ? '은 궤를 들고 바로의 궁으로' : !c.heard ? '궁 문 앞 · 백성의 말 듣기' : !c.herd ? '받은 소와 나귀를 왕의 마구간으로' : !c.yearTold ? '…' : !c.land ? '왕의 밭 어귀 · 바로의 경계석 세우기' : !c.seed ? '농부들에게 씨앗을 주고 뿌리는 법 보이기' : '궁 문 앞 · 서기와 토지법 새기기'; },
-  list: S => { const c = C8(S); return [{ t: '은 · 바로의 궁으로 (47:14)', ok: !!c.treas }, { t: '가축 · 왕의 마구간으로 (47:17)', ok: !!c.herd }, { t: '땅 · 경계석 세우기 (47:20)', ok: !!c.land }, { t: '씨앗 · 뿌리는 법 (47:23)', ok: !!c.seed }, { t: '법 · 오분의 일 (47:26)', ok: !!c.law }]; },
-  enter(S, G, re) { stage8(S, true); if (!re) narr([{ kick: '창세기 47:13', title: '흉년이 더욱 심하여', t: '기근이 더욱 심하여 사방에 먹을 것이 없고 애굽 땅과 가나안 땅이 기근으로 황폐하니', ref: '창세기 47:13' }]); },
-  target: S => { const c = C8(S); if (!c.coin) return { x: G7GRAN[0], z: G7GRAN[1] - 1.6 }; if (!c.treas) return { x: TREAS8[0], z: TREAS8[1] }; if (!c.heard) return { x: LAW8[0] + 1, z: LAW8[1] + 4 }; if (!c.herd) return { x: STABLE8[0], z: STABLE8[1] }; if (!c.land) return { x: FIELD8[0], z: FIELD8[1] }; if (!c.seed) return { x: FIELD8[0] - 3, z: FIELD8[1] + 2.4 }; return { x: LAW8[0], z: LAW8[1] + 1.4 }; },
-  check: S => !!C8(S).law, done(S, G, next) { kill8(/^(ppl8|far8|cow8|don8h|scribe8)/); narr([{ kick: '창세기 47:27', title: '고센 땅', t: '이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', ref: '창세기 47:27' }], next); }, next: 'j_end' };
-function coin8(S, G) { MG8('catch', { title: '은 거두기', hint: '곡식을 팔고 받은 은을 바구니에 받아 담아요.', need: 10, dur: 30 }, () => { const c = C8(S); c.coin = 1; S.q.c8carry = 'chest'; G.P.carry = 'head'; GG.UI.quest();
-  say([T('요셉이 곡식을 팔고 애굽 땅과 가나안 땅에 있는 돈을 모두 거두어들이고', '창세기 47:14')], () => GG.UI.toast('무거운 은 궤예요 · 바로의 궁으로 들고 가요', true)); }); }
-function treas8(S, G) { S.q.c8carry = null; G.P.carry = null; act('pick', 1); G.sfx('coins'); say([T('그 돈을 바로의 궁으로 가져가니', '창세기 47:14')], () => { C8(S).treas = 1; GG.UI.quest(); stage8(S, true); }); }
-function heard8(S, G) { say([{ n: '애굽 백성', t: '돈이 진하였사오니 우리에게 식물을 주소서. 어찌 주 앞에서 죽으리이까?', ref: '창세기 47:15' }, J('너희 짐승을 내라. 돈이 진하였을진대 내가 너희의 짐승과 바꾸어 주리라.', '창세기 47:16')], () => {
-  const c = C8(S); c.heard = 1; ['cow8', 'don8h'].forEach(id => G.npcFollow(id, true)); GG.UI.quest(); GG.UI.toast('소와 나귀가 따라와요 · 왕의 마구간으로 데려가요', true); }); }
-function herd8(S, G) { const c = C8(S); c.herd = 1; ['cow8', 'don8h'].forEach(id => { G.npcFollow(id, false); walkTo(id, STABLE8[0] + (id === 'cow8' ? -1 : 1), STABLE8[1] - 6, 1.2); }); GG.UI.quest();
-  say([{ n: '마구간지기', t: '총리님, 왕의 마구간에 들이겠습니다.' }, T('그들이 그 짐승을 요셉에게 끌어오는지라. 요셉이 그 말과 양 떼와 소 떼와 나귀를 받고 그들에게 식물을 주되, 곧 그 모든 짐승과 바꾸어서 그 해 동안에 식물로 그들을 기르니라.', '창세기 47:17')], () => {
-    kill8(/^(cow8|don8h)/); narr([{ kick: '창세기 47:18', title: '새 해', t: '그 해가 다 가고 새 해가 되매 무리가 요셉에게 와서 가로되,', ref: '창세기 47:18' }], () => { const P = G.P; [[0, LOOK.farmerThin], [1, LOOK.woman], [2, LOOK.farmer]].forEach(([i, L]) => { const a = P.face + (i - 1) * 0.5; spawn8('ppl8_y' + i, { name: '애굽 백성', look: L, x: P.x + Math.sin(a) * 2.6, z: P.z + Math.cos(a) * 2.6, face: P.face + Math.PI, act: i === 1 ? 'beg' : null }); }); say([{ n: '애굽 백성', t: '우리가 주께 숨기지 아니하나이다. 우리의 돈이 다하였고 우리의 짐승 떼가 주께로 돌아갔사오니 주께 낼 것이 아무것도 남지 아니하고 우리의 몸과 토지뿐이라.', ref: '창세기 47:18' },
-      { n: '애굽 백성', t: '우리 몸과 우리 토지를 식물로 사소서. 우리가 토지와 함께 바로의 종이 되리니 우리에게 종자를 주시면 우리가 살고 죽지 아니하며 토지도 황폐하지 아니하리이다.', ref: '창세기 47:19' }], () => { c.yearTold = 1; kill8(/^ppl8_y/); stage8(S, true); GG.UI.quest(); GG.UI.toast('서쪽 · 왕의 밭 어귀로 가요', true); }); }); }); }
-function stone8(S, G) { MG8('push', { title: '경계석 세우기', hint: '바로의 표가 새겨진 돌을 꾹 밀어 일으켜 세우다가, 힘이 빠지면 잠깐 쉬어요.', btn: '밀기' }, () => { const c = C8(S); c.land = 1; G.sfx('thud', { vol: 0.7 }); GG.UI.quest();
-  say([T('그러므로 요셉이 애굽의 모든 토지를 다 사서 바로에게 바치니, 애굽의 각 사람이 기근에 몰려서 다 그 전지를 팔았음이라. 땅이 바로의 소유가 되니라.', '창세기 47:20'), T('요셉이 애굽 이 지경에서 저 지경까지의 백성을 성읍들에 옮겼으나, 제사장들의 토지는 사지 아니하였으니 제사장들은 바로에게서 녹을 받는 고로 바로가 주는 녹을 먹음이라.', '창세기 47:21–22')]); }); }
-function seed8(S, G) { say([J('오늘날 내가 바로를 위하여 너희 몸과 너희 토지를 샀노라. 여기 종자가 있으니 너희는 그 땅에 뿌리라.', '창세기 47:23'), J('추수의 오분 일을 바로에게 상납하고 사분은 너희가 취하여 전지의 종자도 삼고 너희의 양식도 삼고 너희 가족과 어린아이의 양식도 삼으라.', '창세기 47:24')], () =>
-  MG8('rhythm', { title: '씨 뿌리기 보이기', hint: '걸음에 맞춰 한 줌씩, 줄에 닿을 때 씨를 흩뿌려요.', need: 5 }, () => { const c = C8(S); c.seed = 1; act('gather', 1.2); G.FX.burst(G.P.x + Math.sin(G.P.face), hAt(G.P.x, G.P.z) + 1, G.P.z + Math.cos(G.P.face), 18, { c: [0.85, 0.72, 0.4], sp: 1.4, up: 0.8, size: 0.04, g: 7 });
-    for (let i = 0; i < 3; i++) { const n = G.npc('far8_' + i); if (n) n.act = 'gather'; } GG.UI.quest(); say([{ n: '애굽 백성', t: '주께서 우리를 살리셨사오니 우리가 주께 은혜를 입고 바로의 종이 되겠나이다.', ref: '창세기 47:25' }], () => stage8(S, true)); })); }
-function law8(S, G) { MG8('memory', { title: '토지법 새기기', hint: '서기가 쓴 글자를 잘 보고, 돌에 똑같이 새겨요.', n: 4, grid: 9, show: 3.6, pool: ['reed', 'water', 'eye', 'bird', 'bread', 'rope', 'hand', 'leg', 'snake'], names: { reed: '갈대', water: '물결', eye: '눈', bird: '새', bread: '빵', rope: '밧줄', hand: '손', leg: '다리', snake: '뱀' } }, () => { const c = C8(S); c.law = 1; G.sfx('craft'); GG.UI.quest();
-  say([T('요셉이 애굽 토지법을 세우매 그 오분 일이 바로에게 상납되나, 제사장의 토지는 바로의 소유가 되지 아니하여 오늘날까지 이르니라.', '창세기 47:26')], () => G.checkStep()); }); }
+S8.g10_famine = {
+  ch: 9, obj: '기근 속의 애굽',
+  enter(S, G) { stage8(S, true); S.q.c8carry = null; G.P.carry = null; },
+  check: () => true,
+  done(S, G, next) {
+    narr([
+      { kick: '창세기 47:13–17', title: '기근이 더욱 심하여', t: '곡식을 사고 은이 동나자, 백성은 가축을 내어 양식과 바꾸었습니다.', ref: '창세기 47:13–17' },
+      { kick: '창세기 47:23–26', title: '씨앗과 양식', t: '요셉은 백성에게 씨앗을 주었습니다. 수확의 오분의 일을 바로에게 바치고, 나머지는 다음 씨앗과 가족의 양식으로 남겨 두었습니다.', ref: '창세기 47:23–26' },
+      { kick: '창세기 47:27', title: '고센 땅', t: '이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', ref: '창세기 47:27' }
+    ], next);
+  },
+  next: 'j_end'
+};
 
 // ------------------------------------------------------------------ who stands where (called on entering a step and when a save loads)
 function stage8(S, force) { const G = Gm(), st = S.step, c = C8(S); if (!force && RT.st8 === st) return; RT.st8 = st;
@@ -3962,42 +4013,27 @@ function stage8(S, force) { const G = Gm(), st = S.step, c = C8(S); if (!force &
     if (!c.sent) for (let i = 0; i < 12; i++) { const x = LINE8.x0 + (i % 6) * 4.2, z = LINE8.z + (i < 6 ? 0 : 2.2); const n = spawn8('don8_' + i, { name: i < 6 ? '수나귀' : '암나귀', animal: 'donkey', x, z, face: Math.PI / 2 }); if (n) n.wander = null; } }
   if (st === 'g8_pharaoh') { S.q.broShow = 1; if (!c.phar1) { FIVE8.forEach((id, i) => showAt(id, HX8 - 3 + i * 1.5, HZ8 + 5, Math.PI)); if (c.five) FIVE8.forEach(id => G.npcFollow(id, true)); showAt('jacob', PALG8[0], PALG8[1], Math.PI); } else if (!c.phar2) showAt('jacob', PALG8[0], PALG8[1], Math.PI); }
   if (st === 'g9_land') { const n = spawn8('scribe8', { name: '서기', look: LOOK.scribe, x: OFFICE8[0] + 1.6, z: OFFICE8[1] - 0.4, face: -1.3 }); if (n) n.wander = null; }
-  if (st === 'g10_famine') { if (c.treas && !c.heard) { [[0, LOOK.farmerThin], [1, LOOK.woman]].forEach(([i, L]) => spawn8('ppl8_' + i, { name: '애굽 백성', look: L, x: LAW8[0] + 0.4 + i * 1.4, z: LAW8[1] + 5.4, face: Math.PI, act: 'beg' })); spawn8('cow8', { name: '소', animal: 'cow', x: LAW8[0] + 3.6, z: LAW8[1] + 6.4, face: Math.PI }); spawn8('don8h', { name: '나귀', animal: 'donkey', x: LAW8[0] + 5.4, z: LAW8[1] + 6, face: Math.PI }); }
-    if (c.heard && !c.herd) { spawn8('cow8', { name: '소', animal: 'cow', x: G.P.x - 1.6, z: G.P.z - 1.6, face: 0 }); spawn8('don8h', { name: '나귀', animal: 'donkey', x: G.P.x + 1.6, z: G.P.z - 1.6, face: 0 }); ['cow8', 'don8h'].forEach(id => G.npcFollow(id, true)); }
-    if (c.heard) kill8(/^ppl8/);
-    if (c.yearTold && !c.seed) for (let i = 0; i < 3; i++) spawn8('far8_' + i, { name: '애굽 농부', look: LOOK.farmerThin, x: FIELD8[0] - 3 - i * 1.5, z: FIELD8[1] + 3.6, face: Math.PI * 0.9 });
-    if (c.seed && !c.law) { kill8(/^far8/); spawn8('scribe8', { name: '서기', look: LOOK.scribe, x: LAW8[0] + 1.4, z: LAW8[1] - 0.6, face: -1.2 }); } }
+
 }
 
 // ------------------------------------------------------------------ the actions (A)
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^g(3|4|6|7|8|9|10)_/.test(S.step || '')) return null; const st = S.step, c = C8(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.6)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
-  if (st === 'g3_return' && c.met) { const t = c.tb || (c.tb = {}), k = S.q.c8carry, nxt = ['j', 'h', 'e'].find(q => !t[q]);
-    if (nxt && !k) at(STACK8[0], STACK8[1], 2.8, { label: `${TAB8[nxt].n} 들기`, key: 'c8Tab', use: () => { S.q.c8carry = nxt; p.carry = 'head'; act('pick', 0.8); GG.UI.quest(); } }); /* (carried on the head, the way loads went in Egypt) */
-    if (k && TAB8[k]) at(TAB8[k].x, TAB8[k].z, 2.6, { label: `${TAB8[k].n} 놓기`, key: 'c8Put', use: () => { t[k] = 1; S.q.c8carry = null; p.carry = null; act('pick', 0.8); G.sfx('thud', { vol: 0.5 }); GG.UI.toast(TAB8[k].d + ' (창세기 43:32)'); GG.UI.quest(); } });
-    if (!nxt && !c.noonGo) at(HX8, HZ8 + 2.4, 3.2, { label: '정오 · 형들을 맞기', key: 'c8Noon', use: () => { c.noonGo = 1; G.checkStep(); } }); }
-  if (st === 'g3_feast' && c.noon) { const [rx, rz] = ROOM8;
-    if (!c.wept) at(rx - 0.4, rz + 0.2, 2.2, { label: '안방에서 울기', key: 'c8Weep', use: () => weep8(S, G) });
-    else if (!c.washed) at(rx + 0.8, rz, 2, { label: '대야에서 얼굴 씻기', key: 'c8Wash', use: () => wash8(S, G) });
-    else if (!c.serve) at(HX8, HZ8 + 2.6, 3.2, { label: '「음식을 차리라」', key: 'c8Serve', use: () => serve8(S, G) });
+  if (st === 'g3_return' && c.met && !c.noonGo) at(HX8, HZ8 + 2.4, 3.2, {
+    label: '정오 · 형들을 맞기', key: 'c8Noon', use: () => { c.noonGo = 1; G.checkStep(); } });
+  if (st === 'g3_feast' && c.noon) {
+    if (!c.wept) at(ROOM8[0] - 0.4, ROOM8[1] + 0.2, 2.2, { label: '안방에서 울기', key: 'c8Weep', use: () => weep8(S, G) });
     else if (!c.seated) at(HX8, HZ8 + 5, 3.6, { label: '형들을 나이 차례로 앉히기', key: 'c8Seat', use: () => seat8(S, G) });
-    else if (!c.portion) at(TAB8.j.x, TAB8.j.z - 0.6, 2.6, { label: '요셉의 상에서 몫 보내기', key: 'c8Por', use: () => MG8('count', { title: '몫 보내기', hint: '요셉의 상에서 음식을 덜어 형제들에게 보내요. 베냐민에게는 다섯 몫이에요.', need: 5, btn: '베냐민에게 보내기', unit: '몫' }, () => { c.portion = 1; GG.UI.quest(); G.checkStep(); }) }); }
-  if (st === 'g6_wagons') { const wx = (WAG8[0][0] + WAG8[1][0]) / 2, wz = WAG8[0][1];
-    if (!c.pull) at(wx, wz - 1.6, 4, { label: '왕의 수레 끌어내기', key: 'c8Pull', use: () => MG8('wrestle', { title: '수레 끌어내기', hint: '바퀴가 모래에 박혔어요. 힘껏 당겨 수레를 끌어내요.', need: 6, dur: 12, btn: '당기기', unit: '번' }, () => { c.pull = 1; G.sfx('thud', { vol: 0.6 }); GG.UI.quest(); GG.UI.toast('수레 둘을 내놓았어요 · 소에 멍에를 메워요'); }) });
-    else if (!c.yoke) at(OXT8[0], OXT8[1], 3.4, { label: '소에 멍에 메우기', key: 'c8Yoke', use: () => MG8('balance', { title: '멍에 메우기', hint: '무거운 멍에를 두 소의 목에 고르게 얹어요. 한쪽으로 기울지 않게.', dur: 8 }, () => { c.yoke = 1; GG.UI.quest(); stage8(S, true); GG.UI.toast('소가 수레 앞에 섰어요 · 앞마당의 형들에게 가요'); }) });
-    else if (!c.robe) at(HX8, HZ8 + 5, 3.6, { label: '형들에게 옷 한 벌씩 주기', key: 'c8Robe', use: () => robes8(S, G) });
+  }
+  if (st === 'g6_wagons') {
+    if (!c.robe) at(HX8, HZ8 + 5, 3.6, { label: '형들에게 옷 한 벌씩 주기', key: 'c8Robe', use: () => robes8(S, G) });
     else if (!c.benj) { const b = G.npc('benjamin2'); if (b) at(b.x, b.z, 2.8, { label: '베냐민에게 은 삼백과 옷 다섯 벌', key: 'c8Benj', use: () => benj8(S, G) }); }
-    else if (c.line && !c.sent) at(LINE8.x0 - 2.5, LINE8.z - 1, 3.4, { label: '형들을 떠나보내기', key: 'c8Send', use: () => sendOff8(S, G) }); }
+    else if (!c.sent) at(LINE8.x0 - 2.5, LINE8.z - 1, 3.4, { label: '형들을 떠나보내기', key: 'c8Send', use: () => sendOff8(S, G) });
+  }
   if (st === 'g7_goshen' && S.q.chariotOk && !c.harness && !S.q.riding && c.judah) at(CART8.x + 1.6, CART8.z - 1.2, 4, { label: '버금 수레에 말 매기', key: 'c8Harn', use: () => MG8('rhythm', { title: '말 매기', hint: '말이 가만히 설 때 끈을 조여요.', need: 4 }, () => { c.harness = 1; GG.UI.quest(); GG.UI.toast('수레에 올라 고센으로 몰고 가요 (동쪽 광야 가장자리)', true); }) });
   if (st === 'g8_pharaoh') { if (!c.five) at(HX8, HZ8 + 4, 3.6, { label: '형 다섯과 함께 바로의 궁으로', key: 'c8Five', use: () => { c.five = 1; FIVE8.forEach(id => G.npcFollow(id, true)); GG.UI.quest(); } });
     else if (c.phar1 && !c.walk) { const j = G.npc('jacob'); if (j) at(j.x, j.z, 2.8, { label: '아버지를 모시고 바로 앞으로', key: 'c8Dad', use: () => { c.walk = 1; GG.UI.quest(); GG.UI.toast('아버지는 백삼십 살이에요 · 걸음을 맞춰 천천히 걸어요', true); } }); } }
   if (st === 'g9_land') { if (!c.deed) at(OFFICE8[0], OFFICE8[1] - 0.6, 2.8, { label: '라암세스 땅 문서에 인 치기', key: 'c8Deed', use: () => deed8(S, G) }); else if (!c.feed) { const n = G.npc('scribe8'); if (n) at(n.x, n.z, 2.8, { label: '서기와 양식 나눌 법 정하기', key: 'c8Feed', use: () => feed8(S, G) }); } }
-  if (st === 'g10_famine') { if (!c.coin) at(G7GRAN[0], G7GRAN[1] - 1.6, 3.2, { label: '팔고 받은 은 거두기', key: 'c8Coin', use: () => coin8(S, G) });
-    else if (!c.treas) at(TREAS8[0], TREAS8[1], 3.2, { label: '바로의 궁에 은 궤 들이기', key: 'c8Treas', use: () => treas8(S, G) });
-    else if (!c.heard) { const n = G.npc('ppl8_0'); if (n) at(n.x, n.z, 3, { label: '백성의 말 듣기', key: 'c8Hear', use: () => heard8(S, G) }); }
-    else if (c.yearTold && !c.land) at(FIELD8[0], FIELD8[1], 3, { label: '바로의 경계석 세우기', key: 'c8Stone', use: () => stone8(S, G) });
-    else if (c.land && !c.seed) at(FIELD8[0] - 3, FIELD8[1] + 2.4, 3.4, { label: '씨앗을 주며 이르기', key: 'c8Seed', use: () => seed8(S, G) });
-    else if (c.seed && !c.law) at(LAW8[0], LAW8[1] + 1.4, 3, { label: '서기와 토지법 새기기', key: 'c8Law', use: () => law8(S, G) }); }
   return out.length ? out : null; });
 
 // ------------------------------------------------------------------ every frame
@@ -4006,11 +4042,6 @@ function ch8Tick(dt, S) { if (!S || !/^g(3|6|8|10)_/.test(S.step || '')) return;
   if ((t8 -= dt) > 0) return; t8 = 0.3; if (RT.st8 !== st) stage8(S);
   if (st === 'g3_return' && !c.met && free && near8(G7GRAN[0], G7GRAN[1], 8)) cine8Return(S, G);
   if (st === 'g6_palace' && !c.orderGo && free && near8(COURT8[0], COURT8[1], 9)) cine8Command(S, G);
-  if (st === 'g6_wagons' && c.benj && !c.line) { const p = G.P;
-    if (!c.lineOn && Math.hypot(p.x - (LINE8.x0 - 1.5), p.z - (LINE8.z - 2)) < 3) { c.lineOn = 1; c.lineK = 0; const n = spawn8('scribe8', { name: '서기', look: LOOK.scribe, x: p.x - 1, z: p.z - 1, face: Math.PI / 2 }); if (n) G.npcFollow('scribe8', true); GG.UI.quest(); GG.UI.toast('줄을 따라 천천히 걸어요 · 서기가 짐을 읽어 줘요'); }
-    if (c.lineOn && Math.abs(p.z - LINE8.z) < 6) { const k = p.x > LINE8.x1 - 1 ? 3 : p.x > LINE8.x0 + 13 ? 2 : p.x > LINE8.x0 + 4 ? 1 : 0;
-      if (k > (c.lineK || 0)) { c.lineK = k; if (k === 1) GG.Life.bubble('scribe8', '수나귀 열 필 · 애굽의 아름다운 물품입니다.', 3.4); if (k === 2) GG.Life.bubble('scribe8', '암나귀 열 필 · 곡식과 떡과 길 양식입니다.', 3.4);
-        if (k === 3) { c.line = 1; G.npcFollow('scribe8', false); GG.UI.quest(); say([T('그가 또 이와 같이 그 아비에게 보내되, 수나귀 열 필에 애굽의 아름다운 물품을 실리고 암나귀 열 필에는 아비에게 길에서 공궤할 곡식과 떡과 양식을 실리고', '창세기 45:23')]); } } } }
   if (st === 'g8_pharaoh') { const p = G.P;
     if (c.five && !c.phar1 && free && near8(COURT8[0], COURT8[1], 10.5)) cine8Phar1(S, G);
     if (c.walk && !c.walkEnd && free) { const j = G.npc('jacob'); if (j) { const d = Math.hypot(j.x - p.x, j.z - p.z);
@@ -4018,7 +4049,6 @@ function ch8Tick(dt, S) { if (!S || !/^g(3|6|8|10)_/.test(S.step || '')) return;
       if (d > 6) { RT.lag8 = (RT.lag8 || 0) - 0.3; if (RT.lag8 <= 0) { RT.lag8 = 7; GG.UI.toast('아버지가 뒤처졌어요 · 걸음을 맞춰 천천히 걸어요'); } }
       if (d >= 12) { G.npcTo('jacob', p.x - Math.sin(p.face) * 2, p.z - Math.cos(p.face) * 2, p.face, false); }
       if (near8(COURT8[0], COURT8[1], 7) && d < 4) cine8Phar2(S, G); } } }
-  if (st === 'g10_famine' && c.heard && !c.herd && free && near8(STABLE8[0], STABLE8[1], 6)) { const a = G.npc('cow8'); if (a && Math.hypot(a.x - G.P.x, a.z - G.P.z) < 8) herd8(S, G); }
 } catch (e) { console.error('ch8', e); } }
 
 // ------------------------------------------------------------------ things to see (dyn meshes · f_runtime draws them)
@@ -4038,11 +4068,7 @@ function ch8Dyn(list, S, G, t) { const st = S.step; if (!/^g(3|4|6|9|10)_/.test(
       for (const sx of [-1, 1]) { g.cyl(0.42, 0.42, 0.08, 12, { at: [sx * 0.88, 0.42, -0.6], rz: Math.PI / 2, c: 0x5a4028 }); g.cyl(0.08, 0.08, 0.12, 6, { at: [sx * 0.9, 0.42, -0.6], rz: Math.PI / 2, c: 0x3a2818 }); } g.cyl(0.04, 0.05, 2.2, 5, { at: [0, 0.6, 2.1], rx: Math.PI / 2 - 0.15, c: 0x6a4a30 }); });
     if (st === 'g6_wagons') WAG8.forEach(([x, z], i) => list.push({ mesh: wag, m: mat('wag8_' + i, x, hAt(x, z), z, 0), outline: true }));
     if (RT.wag8T) { const [x, z] = RT.wag8T; list.push({ mesh: wag, m: mat('wag8_t', x, hAt(x, z), z, -2.2), outline: true }); } }
-  if (st === 'g10_famine') { if (S.q.c8carry === 'chest') list.push({ mesh: mk('chest8', g => { g.box(0.5, 0.28, 0.36, { at: [0, 0, 0], c: 0x6a4428 }); g.box(0.52, 0.04, 0.38, { at: [0, 0.16, 0], c: 0xd8b04a }); }), m: mat('chest8', P.x, P.y + 1.96, P.z, P.face), outline: true }); /* (on his head, held with both hands) */
-    const stn = mk('bstone8', g => { g.box(0.5, 1.3, 0.28, { at: [0, 0.65, 0], c: 0xb8aa92, j: 0.05 }); g.box(0.3, 0.3, 0.02, { at: [0, 1.0, 0.15], c: 0x8a3a2a, j: 0 }); });
-    list.push({ mesh: stn, m: c.land ? mat('bstone8', FIELD8[0], hAt(FIELD8[0], FIELD8[1]), FIELD8[1], 0.4) : mat('bstone8', FIELD8[0], hAt(FIELD8[0], FIELD8[1]) + 0.14, FIELD8[1] + 0.5, 0.4, -Math.PI / 2 + 0.08), outline: true });
-    if (c.seed || c.law) list.push({ mesh: mk('stele8', g => { g.box(1.0, 1.9, 0.3, { at: [0, 0.95, 0], c: 0xcabf9e, j: 0.03 }); g.box(1.0, 0.24, 0.32, { at: [0, 2.0, 0], c: 0xd8b04a }); }), m: mat('stele8', LAW8[0], hAt(LAW8[0], LAW8[1]), LAW8[1] - 0.6, Math.PI), outline: true });
-    if (c.law) list.push({ mesh: mk('stele8w', g => { for (let i = 0; i < 5; i++) g.box(0.7, 0.05, 0.02, { at: [0, 0.6 + i * 0.22, 0], c: 0x4a3a2a, j: 0 }); }), m: mat('stele8w', LAW8[0], hAt(LAW8[0], LAW8[1]), LAW8[1] - 0.44, Math.PI), outline: false }); }
+
 }
 function ch8Build(W, P) { try { /* the inner room (창 43:30): a curtained chamber east of the vizier's house, open toward the courtyard, with a basin to wash in */ const [rx, rz] = ROOM8;
   P((g, M) => { const POST = 0x8a6a48, LIN = 0xe8dcc0, TR = 0x2f6f8f; for (const [x, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) g.box(0.14, 2.5, 0.14, { m: M, at: [x, 1.25, z], c: POST }); g.box(3.3, 0.12, 3.3, { m: M, at: [0, 2.56, 0], c: LIN });
@@ -4092,6 +4118,20 @@ function mood(S, G) {
   if (RT.dreamFx) return { mod(e) { e.skyTop = [0.08, 0.06, 0.22]; e.skyHor = [0.55, 0.38, 0.5]; e.fogCol = [0.28, 0.2, 0.36]; e.sunCol = [1.0, 0.85, 0.6]; e.skyAmb = [0.5, 0.42, 0.6]; e.gndAmb = [0.25, 0.18, 0.3]; e.night = 1; e.sunDir = [0.2, 0.75, -0.6]; e.fogDen = 1 / 60; e.cloudCol = [0.6, 0.45, 0.7]; } };
   if (LAND === 'famine' && between(S, 'c6_open', 'c6_sell')) return { mod(e) { const k = 1 - (e.night || 0) * 0.7; e.fogCol = e.fogCol.map((v, i) => lerp(v, [0.82, 0.64, 0.44][i], 0.55 * k)); e.skyHor = e.skyHor.map((v, i) => lerp(v, [0.9, 0.72, 0.5][i], 0.5 * k)); e.fogDen = (e.fogDen || 1 / 300) * 1.8; e.sunCol = e.sunCol.map((v, i) => v * [1.04, 0.94, 0.8][i]); } };
   return null;
+}
+function grade(env, S, G) {
+  if (G.P.indoor || G.P.x > 1500 || S.q.inPit) return;
+  const canaan = canaanK(G.P.x);
+  const daylight = 1 - env.night;
+  const dusk = (1 - smooth(0.12, 0.48, env.sunDir[1])) * daylight;
+  const dust = GG.Weather?.cur.dust || 0;
+  const clarity = (1 - dust) * daylight;
+  for (let i = 0; i < 3; i++) {
+    env.fogCol[i] = lerp(env.fogCol[i], [0.53, 0.70, 0.82][i], 0.28 * canaan * clarity * (1 - dusk));
+    env.skyHor[i] = lerp(env.skyHor[i], [0.98, 0.68, 0.46][i], 0.22 * dusk * (1 - dust));
+    env.gndAmb[i] *= lerp([1.02, 0.95, 0.90][i], [0.8, 0.98, 1.13][i], canaan * clarity);
+  }
+  env.fogDen *= 1 - 0.17 * canaan * clarity;
 }
 
 // ------------------------------------------------------------------ RUNTIME UPDATE
@@ -4147,15 +4187,15 @@ const SCENE_ONLY = { c1_market: 1, c4_answer: 1, c5_years: 1 };
 function quarrelStage(S, G, dt) { const c = G.npc('cook'), g = G.npc('gardener'); if (!c || !g) return; const near = G.dist(-13, 54) < 16; if (!RT.qsOn) { RT.qsOn = 1; if (near) { G.npcWalk('cook', -13.4, 53.6, null, 1.6, GG.NpcAI && GG.NpcAI.pathTo ? GG.NpcAI.pathTo(c.x, c.z, -13.4, 53.6) : null); G.npcWalk('gardener', -15.2, 54.6, null, 1.6); } else { place('cook', -13.4, 53.6, -2.2); place('gardener', -15.2, 54.6, 0.9); } c.act = null; g.act = null; } if (c.walk || g.walk) return; c.face = c.homeFace = Math.atan2(g.x - c.x, g.z - c.z); g.face = g.homeFace = Math.atan2(c.x - g.x, c.z - g.z); c.act = g.act = 'point'; if (near && RT.t - (RT.qsB || 0) > 5) { RT.qsB = RT.t; const k = Math.floor(RT.t / 5) % 2; bubble(k ? 'gardener' : 'cook', k ? '연못 물은 안 되오!' : '물이 모자라단 말이오!', 3); } }
 function update(dt, S, G, t) {
   if (S.step === 'j_end' && !S.flags.clearMark) { S.flags.clearMark = 1; clearMark(S); } /* v18.73 (the vizier title) */
-  if (typeof proTick === 'function') proTick(dt, S); if (typeof ch1Tick === 'function') ch1Tick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
+  if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
   const P = G.P, st = S.step; RT.t += dt;
+  roadsideTick(S, G);
   if (P.cpose) { P.cpose.t += dt; if (P.cpose.dur && !P.cpose.hold && P.cpose.t > P.cpose.dur) P.cpose = null; }
   if (P.cpose && P.spd > 0.6 && !GG.Cine.on && ['reach', 'scratchWall', 'shave', 'think', 'bow', 'gather'].includes(P.cpose.k)) P.cpose = null;
   if (P.cpose && P.cpose.hold && !GG.Cine.on && P.spd > 0.6 && !['bound'].includes(P.cpose.k)) P.cpose = null;
   if (S.step === 'c2_flee' && !S.q.jail && !GG.Cine.on && !GG.UI.busy()) chase(dt, S, G); /* v18.69 not once he is out of the gate (the walk to the prison) */
   if (S.step === 'c3_dreams' && S.q.dreamGo && GG.DW && GG.DW.on() && !GG.Cine.on && !GG.UI.busy() && !RT.dreamFx && G.dist(DREAM.x, DREAM.z) < 6.5) { if (S.q.dreamGo === 'vine') vineVision(S, G); else basketVision(S, G); }
   if (S.step === 'c2_tempt3' && S.q.called && !S.q.grab && P.z < 31.2 && P.x > -36.6 && P.x < -24.6 && !GG.Cine.on && !GG.UI.busy()) { S.q.grab = 1; cinGrab(S, G); }
-  if (S.step === 'c2_manage' && S.q.assign && !S.q.quarrel && !GG.Cine.on && !GG.UI.busy()) quarrelStage(S, G, dt);
   if (P.spd > 0.8 && P.grounded && !P.ride) for (const p of GG.WADE || []) if (Math.abs(P.x - p.x) < p.w / 2 && Math.abs(P.z - p.z) < p.d / 2) { if ((RT.wadeT = (RT.wadeT || 0) - dt) <= 0) { RT.wadeT = P.spd > 3.5 ? 0.22 : 0.38; G.sfx('step', { surf: 'water', vol: 0.5 }); if (GG.FX && GG.FX.burst) GG.FX.burst(P.x, p.y + 0.4, P.z, 4, { c: [0.75, 0.88, 0.95], sp: 0.7, up: 0.8, size: 0.06, g: 5 }); } break; }
   if (S.q.chain && !between(S, 'c3_cell', 'c3_keeper')) S.q.chain = 0; /* v18.70 the fetters are back for the first night and day (시 105:18); old saves that kept them on lose them */
   if (S.outfit === 'josephFettered' && !GG.Cine.on && !S.q.chain) G.setOutfit('josephPrisoner');
@@ -4163,12 +4203,6 @@ function update(dt, S, G, t) {
   if (!S.q.bound && P.cpose && P.cpose.k === 'bound' && !GG.Cine.on) P.cpose = null;
   if (S.q.bound || S.q.chain) P.sprint = false;
   tutorial(dt, S, G);
-  // the pit: trying to climb out
-  if (S.q.inPit && st === 'c1_pit' && !GG.Cine.on) { if (!P.grounded && P.vy > 5 && !RT.jmp) { RT.jmp = 1; S.q.climb = (S.q.climb || 0) + 1; G.sfx('scratch'); setTimeout(() => {
-      cpose('reach', 1.6); G.FX.burst(P.x + Math.sin(P.face) * 0.6, P.y + 1.6, P.z + Math.cos(P.face) * 0.6, 14, { c: [0.6, 0.5, 0.38], sp: 1, up: -0.5, g: 6 });
-      G.UI.toast(S.q.climb === 1 ? '손이 닿지 않아요… 벽이 너무 높아요' : S.q.climb === 2 ? '흙벽이 무너져 내려요. 혼자서는 나갈 수 없어요' : '…');
-      if (S.q.climb === 2) GG.UI.hint('구덩이 한가운데에서 형들을 불러 보세요', 'pitCall', 'tap'); G.UI.quest(); G.checkStep(); }, 380); }
-    if (P.grounded) RT.jmp = 0; }
   caravanUpdate(dt, S, G);
   visionUpdate(dt, S, G, t);
   /* v16.8 a story scene that only starts when its step begins (노예 장터 · 바로의 꿈 해석 · 일곱 해 풍년) must never hang: if the
@@ -4205,8 +4239,7 @@ function tutorial(dt, S, G) {
     if (dl < 11 && P.z > SPOTS.log[1] - 1) GG.UI.hint('쓰러진 나무가 길을 막았어요 · 점프 버튼(스페이스)으로 넘어요', 'jump', 'jump');
     else if (!RT.ran && P.z > SPOTS.log[1]) { if (P.sprint && P.spd > 5) RT.ran = 1; GG.UI.hint('달리기 버튼을 누른 채 걸으면 빨리 달려요 (키보드: Shift)', 'run', 'run'); }
     else GG.UI.hint(null); }
-  else if (st === 'c2_work' && !S.q.w1 && S.water < 4) GG.UI.hint('물이 모자라요 · 우물에서 더 길어 오세요 (4번 부을 물)', 'w1water', 'drop');
-  else if (st === 'c1_pit') { if ((S.q.climb || 0) < 2) GG.UI.hint('구덩이 벽이 높아요 · 점프 버튼으로 기어올라 보세요', 'pitJump', 'jump'); else if (S.q.shout && !S.q.pitPray) GG.UI.hint('무릎 꿇고 하나님께 부르짖어요', 'pitPray', 'pray'); }
+  else if (st === 'c2_work' && !S.q.w1 && S.water < 4) GG.UI.hint('물이 모자라요 · 우물에서 더 길어 오세요', 'w1water', 'drop');
 }
 
 // ------------------------------------------------------------------ BOUNDS · CAMERA · MOVEMENT · POSE
@@ -4345,8 +4378,40 @@ function skinned(list, S, G, t) {
 // light: the moonlight shaft in Joseph's cell, the dream glows
 let shaftMesh = null;
 let godMesh = null;
+let shechemHooves;
+function drawShechemTracks(list, G, t) {
+  const W = G.W();
+  if (!shechemHooves) {
+    const builder = new GG.GB(7);
+    const random = rng(735);
+    const hoof = [[-0.08, -0.15], [-0.16, -0.03], [-0.12, 0.16], [-0.045, 0.21], [0, 0.08], [0.045, 0.21], [0.12, 0.16], [0.16, -0.03], [0.08, -0.15]];
+    for (let i = 1; i < SHECHEM_TRACK.length; i++) {
+      const [ax, az] = SHECHEM_TRACK[i - 1], [bx, bz] = SHECHEM_TRACK[i];
+      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+      const fx = dx / len, fz = dz / len;
+      for (let along = 0.45, j = 0; along < len; along += 0.84, j++) {
+        const side = (j % 2 ? 1 : -1) * (0.23 + random() * 0.19);
+        const x = ax + fx * along + fz * side, z = az + fz * along - fx * side;
+        const point = (u, v) => {
+          const px = x + fz * u + fx * v, pz = z - fx * u + fz * v;
+          return [px, W.heightAt(px, pz) + 0.045, pz];
+        };
+        const center = point(0, -0.025);
+        const edge = hoof.map(([u, v]) => point(u * 1.36, v * 1.3));
+        for (let p = 0; p < edge.length; p++) builder.tri(center, edge[p], edge[(p + 1) % edge.length], { c: 0xffffff });
+      }
+    }
+    shechemHooves = { mesh: R.mesh(builder), m: m4(), alpha: true };
+  }
+  const sense = GG.Focus?.sense;
+  const highlight = sense && sense.t < 8;
+  shechemHooves.color = highlight ? [0.93, 0.78, 0.43, 0.85 + Math.sin(t * 4) * 0.1] : [0.18, 0.11, 0.065, 0.77];
+  list.push(shechemHooves);
+}
+
 function flats(list, S, G, t) {
   const hr = S.time % 24;
+  if (S.step === 'p_shechem' && G.dist(...SPOTS.shechem) < 85) drawShechemTracks(list, G, t);
   if (RT.godRay > 0) { if (!godMesh) { const g = new GG.GB(7); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r0 = 3.4, r1 = 1.1, H = 34; g.tri([Math.cos(a) * r0, H, Math.sin(a) * r0], [Math.cos(b) * r0, H, Math.sin(b) * r0], [Math.cos(b) * r1, 0, Math.sin(b) * r1], { c: 0xffffff }); g.tri([Math.cos(a) * r0, H, Math.sin(a) * r0], [Math.cos(b) * r1, 0, Math.sin(b) * r1], [Math.cos(a) * r1, 0, Math.sin(a) * r1], { c: 0xffffff }); } godMesh = R.mesh(g); } list.push({ mesh: godMesh, m: mat('gray', DREAM.x, hAt(DREAM.x, DREAM.z), DREAM.z, t * 0.2), color: [1, 0.95, 0.78, 0.34 * RT.godRay] }); }
   if (between(S, 'c3_cell', 'c4_shave') && (hr > 19 || hr < 5.5 || RT.grace > 0)) {
     if (!shaftMesh) { const g = new GG.GB(2); const top = [[-0.28, 0, -0.1], [0.28, 0, -0.1], [0.28, 0, 0.1], [-0.28, 0, 0.1]], bot = [[-0.7, -2.6, 1.2], [0.7, -2.6, 1.2], [0.7, -2.6, 1.9], [-0.7, -2.6, 1.9]];
@@ -4361,7 +4426,36 @@ function flats(list, S, G, t) {
 }
 
 // ------------------------------------------------------------------ LOAD · DAY
+const SHORTER_STEPS = {
+  p_micah: 'p_shechem', p_road2: 'p_shechem', p_night: 'p_shechem',
+  c2_tour: 'c2_work', c2_supper: 'c2_work',
+  c2_quiz: 'c2_store', c2_story: 'c2_store', c2_night1: 'c2_store',
+  c2_days: 'c2_store', c2_field: 'c2_store', c2_flax2: 'c2_store',
+  c2_banquet: 'c2_manage', c2_seasons: 'c2_tempt1',
+  c3_charge: 'c3_officers', c3_days: 'c3_dreams',
+  c5_year1: 'c5_build', c5_farm: 'c5_build',
+  c5_year2: 'c5_ephraim', c5_haul: 'c5_ephraim', c5_count: 'c5_years',
+  c6_west: 'c6_sell', c6_south: 'c6_sell'
+};
+function resumeShorterStory(S, G) {
+  const next = SHORTER_STEPS[S.step];
+  if (next) {
+    if (S.step === 'c3_charge') S.q.chain = S.q.cellLock = 0;
+    if (S.step === 'c6_west' || S.step === 'c6_south') {
+      S.q.c6carry = 0;
+      const opened = S.q.opened || (S.q.opened = {});
+      opened.A = opened.B = opened.C = 1;
+    }
+    S.step = next;
+  }
+  if (S.step === 'c2_flee' && S.q.jail) {
+    S.q.jail = null; S.q.bound = 0; S.step = 'c3_cell';
+    G.teleport(-18.4, -6.2, Math.PI);
+  }
+}
 function onLoad(S, G) {
+  if (shechemHooves) { R.free(shechemHooves.mesh); shechemHooves = null; }
+  if (G.mode === 'play') resumeShorterStory(S, G);
   RT.car = null; RT.cows.length = 0; RT.ears = null; RT.dreamFx = null; RT.dust = 0; RT.sacks = 0; RT.grace = 0; RT.lookBack = 0; RT.tut0 = null; RT.preStep = null; GG.Game.musicOverride = null; G.CAM.zoom = 1;
   const want = between(S, 'c6_open') ? 'famine' : between(S, 'c5_years') ? 'plenty' : 'normal';
   if (LAND !== want) { LAND = want; G.W().recolor(color); }
@@ -4406,7 +4500,18 @@ function calmWeather(S) { return !!(S.step === 'p_micah' || S.step === 'p_night'
 function calmSurv() { return true; }
 function climate(S, x, z, hr) { if (canaanK(x) > 0.5) return null; return { clear: 0.66, cloudy: 0.12, rain: 0.004, storm: 0, wind: 0.12, dust: LAND === 'famine' ? 0.22 : 0.06, fog: hr > 4 && hr < 8 && fert(x, z) > 0.5 ? 0.08 : 0 }; }
 function quiet(S) { return !!(S.q.inPit || S.q.vision || between(S, 'c2_tempt3', 'c3_cell') || S.step === 'c1_caravan' || S.step === 'c3_wait'); }
-function ledger(S, G) { const w = Object.keys(S.q.words || {}).length; return { title: '요셉의 기록', rows: [['배운 애굽 말', w + '개'], ['지은 곳간', ['granA', 'granB', 'granC'].filter(k => S.built[k]).length + '채'], ['곡식을 판 사람', Object.keys(S.q.sold || {}).length + '명'], ['지난 날', S.day + '일']] }; }
+function ledger(S) {
+  const buyers = { ...S.q.sold, ...S.q.c6?.sold };
+  const rows = [
+    ['배운 애굽 말', Object.keys(S.q.words || {}).length + '개'],
+    ['지은 곳간', ['granA', 'granB', 'granC'].filter(k => S.built[k]).length + '채'],
+    ['곡식을 판 사람', Object.keys(buyers).length + '명']
+  ];
+  const allocation = S.q.c6?.allocation;
+  if (allocation) rows.push(['첫 곡식 배급', allocation === 'seed' ? '다음 파종용 씨곡식을 남김' : '끼니가 필요한 집에 나눔']);
+  rows.push(['지난 날', S.day + '일']);
+  return { title: '요셉의 기록', rows };
+}
 function worldFacts(S) {
   if (before(S, 'c1_caravan')) return '요셉은 헤브론에 사는 야곱의 열한째 아들로, 채색옷을 입은 열일곱 살 목자 소년이다.';
   if (before(S, 'c3_cell')) return '여기는 애굽 땅이다. 요셉은 가나안에서 팔려 온 히브리 종으로, 시위대장 보디발의 집에서 일한다. 애굽 말을 배우는 중이다.';
@@ -4491,7 +4596,7 @@ G.EP.joseph = {
   recipes: ['bread', 'bbread', 'linen', 'brick', 'grain', 'grainW', 'hay', 'torch'],
   showStaff: false, rain: 0.02, sleepFrom: 17, titleCam: { x: 176, z: 152, r: 32, h: 9, ty: 1.5 }, titleTime: 17.6, titleMusic: 'j_theme', timeScale: 1,
   openWardrobe, wardOk: S => !before(S, 'c5_patrol'),
-  mood, update, skinned, dyn, flats, bounds, camera, speedMul, pose, rootY, extra, onDay, onLoad, canSleep, music, ledger, aridAt, waterDist, climate, noRain: false,
+  mood, grade, update, skinned, dyn, flats, bounds, camera, speedMul, pose, rootY, extra, onDay, onLoad, canSleep, music, ledger, aridAt, waterDist, climate, noRain: false,
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',

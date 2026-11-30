@@ -47,7 +47,12 @@ const hud0 = G.UI.hud; G.UI.hud = function () { const r = hud0.apply(this, argum
 { const hold0 = Game.hold; Game.hold = function (k) { const r = hold0.apply(this, arguments); if (r && k) {
     if (k === 'jar' || k === 'bigjar') { if (S().step === 'c2_work') help('jarWork', '물 긷기', '우물 앞에서 A키 = 물 긷기 · 부엌 항아리 앞에서 A키 = 붓기'); else help('jar', '항아리', 'A키 마시기 · B키 마실 것 바꾸기'); } /* v18.42 the first card fits the job at hand */
     else if (k === 'fishrod') help('rod', '낚싯대', '물가에서 A키 「낚시하기」');
-    else if (k === 'staff' || k === 'weapon') help('weapon', '지팡이·무기', 'B키로 공격');
+    else if (k === 'staff' || k === 'weapon') {
+      const button = Game.COARSE ? '공격 버튼을' : 'F 키를';
+      const staff = G.Combat && G.Combat.armedK() === 'staff';
+      const attack = `${button} 눌러 공격해요.`;
+      help('weapon', staff ? '목자의 지팡이' : '무기', staff ? `${attack} 3타는 길게 눌렀다 놓으면 강해져요.` : attack);
+    }
     else help('tool_' + k, Game.TOOLS[k] || '도구', '쓸 수 있는 곳에서 A키가 바뀌어요'); } return r; }; }
 // ------------------------------------------------------------------ held things: throw (attack slot), put down (action), use (small button)
 function handBack() { const s = S(), k = s.flags.handBack; s.flags.handBack = undefined; if (k && !s.hand) s.hand = k; }
