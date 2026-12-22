@@ -305,6 +305,7 @@ uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
 #ifdef SKIN
 uniform mat4 uBones[20];
 uniform vec4 uFaceContour,uFaceFeatures,uFaceEyes;
+uniform vec4 uSway;uniform float uSwirl; // v29 how far the hem and the hair trail behind the body (metres, world), flutter, and the same for turning (js/heroasset.js H.sway)
 // Deform the bind pose so the UVs, animation, outlines and shadows follow the same face.
 void sculptFace(inout vec3 p,inout vec3 n){
   float x=abs(p.x),y=p.y,z=p.z,s=sign(p.x);
@@ -348,8 +349,13 @@ void main(){
 #endif
 #ifdef SKIN
   if(uFaceEyes.w>0.5 && p.y>1.462)sculptFace(p.xyz,n);
-  int bi=int(aBone+0.5);int b0=bi&31;int b1=(bi>>5)&31;float bw=float(bi>>10)/255.0;
+  int bi=int(aBone+0.5);int b0=bi&31;int b1=(bi>>5)&31;float bw=float((bi>>10)&255)/255.0;
   mat4 B=uBones[b0]*(1.0-bw)+uBones[b1]*bw;p=B*p;n=mat3(B)*n;
+  if(bi>=262144){ // cloth and hair: weight 0..1 in the high bits
+    float sy=float(bi>>18)/31.0,dl=length(uSway.xz);vec3 nn=normalize(n);
+    vec3 o=uSway.xyz;o.xz*=dl>0.001?mix(0.06,1.0,smoothstep(-0.5,0.4,dot(nn.xz,uSway.xz/dl))):1.0; // the side that meets the wind lies against the legs
+    o.xz+=vec2(nn.z,-nn.x)*uSwirl;o+=nn*sin(uTime*7.0-aPos.y*13.0+aPos.x*9.0)*uSway.w;o.y+=dl*dl*1.6*sy;
+    p.xyz+=o*sy;}
 #endif
 #ifdef INST
   float c=cos(iA.w),s=sin(iA.w);p.xyz*=iB.x;p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z);n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z);p.xyz+=iA.xyz;
@@ -1184,6 +1190,7 @@ function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false 
 const NO_FACE_WARP = [0, 0, 0, 0];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
+  { const w = k.sway; if (w) { gl.uniform4f(P.U.uSway, w.x, w.y, w.z, w.f); gl.uniform1f(P.U.uSwirl, w.s); } else { gl.uniform4f(P.U.uSway, 0, 0, 0, 0); gl.uniform1f(P.U.uSwirl, 0); } }
   const warp = k.faceWarp;
   if (P.faceWarp === warp) return;
   gl.uniform4fv(P.U.uFaceContour, warp ? warp.head : NO_FACE_WARP);

@@ -302,7 +302,7 @@ F.dress = function (n, sk, d, list) {
   const face = faceOf(n);
   sk.mesh = lv.mesh; sk.tex = F.hi.tex; sk.rc = palette(L); sk.bones = n.rig.bones;
   sk.fx = lv === F.lo2 ? null : act(face, n.rig); // (far away the face is a few pixels)
-  sk.faceWarp = face.warp;
+  sk.faceWarp = face.warp; { const t = performance.now(), o = n.swayO; sk.sway = lv === F.lo2 ? null : (n.swayO = G.HeroAsset.sway(t - (n.swayT || 0) > 400 ? null : o, n.x, n.y, n.z, n.face, (t - (n.swayT || t)) / 1000)); n.swayT = t; } // v29
   sk.outline = d < (G.Game.COARSE ? 17 : 40) && !n.d.emis; sk.shadow = !!(d < (G.Game.COARSE ? 22 : 34) || n.follow || G.Game.cineOn); sk.meshS = sk.shadow ? F.lo2.mesh : null;
   sk.meshO = lv === F.hi && d > 7 ? F.lo.mesh : null; // v24 the outline pass draws the body again: beyond 7 m the 10k copy draws the same line
   sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.9 * (n.scale || 1);

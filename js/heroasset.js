@@ -18,8 +18,8 @@ H.load = function (name, base) {
   const get = (url, as, n = 2) => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r[as](); }).catch(e => { if (!n) throw e; return new Promise(ok => setTimeout(ok, 500)).then(() => get(url, as, n - 1)); });
   a.ready = Promise.all([
     get(dir + '.json?' + H.av, 'json').then(meta => H.img(root + (meta.tex || name + '.jpg')).then(img => [meta, img])),
-    get(dir + '.bin?' + H.av, 'arrayBuffer'), G.R.whenUp
-  ]).then(([[meta, img], bin]) => {
+    get(dir + '.bin?' + H.av, 'arrayBuffer'), G.R.whenUp, /^joseph/.test(name) ? H.img(root + 'folk_mask.png').catch(() => null) : null
+  ]).then(([[meta, img], bin, , mask]) => {
     const nv = meta.verts; let o = 0;
     const take = (T, n) => { const v = new T(bin, o, n); o += n * T.BYTES_PER_ELEMENT; return v; };
     const pos = take(Float32Array, nv * 3), nrm = take(Float32Array, nv * 3), uv = take(Float32Array, nv * 2),
@@ -29,6 +29,7 @@ H.load = function (name, base) {
       d[b] = pos[i * 3]; d[b + 1] = pos[i * 3 + 1]; d[b + 2] = pos[i * 3 + 2];
       d[b + 3] = nrm[i * 3]; d[b + 4] = nrm[i * 3 + 1]; d[b + 5] = nrm[i * 3 + 2];
       d[b + 6] = LINE[0]; d[b + 7] = LINE[1]; d[b + 8] = LINE[2]; d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
+    if (mask) try { swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
     a.mesh = G.R.meshTex(d, uv, idx); a.tex = img.glTex || (img.glTex = G.R.texture(img));
     a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone }; // v23 js/folk.js measures the head and body outlines from these
     if (name === 'joseph') prepareJoseph(a, d, uv, idx, img);
@@ -38,6 +39,37 @@ H.load = function (name, base) {
 };
 const IMGS = {};
 H.img = url => IMGS[url] || (IMGS[url] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); let n = 2; const go = () => { im.src = url + (url.includes('?') ? '' : '?' + H.av); }; im.onerror = e => n-- ? setTimeout(go, 500) : no(e); go(); }));
+/* v29 cloth and hair that follow a moment later. Every vertex of the coat's skirt, the belt's loose end, the cuffs and the hair gets a
+   weight 0..31 (from the garment mask, growing towards the hem and the tips, smoothed over the surface) in the high bits of its bone code;
+   the shader moves it by H.sway(), a spring that trails behind the body, swings through when he stops and lifts when he falls. */
+let MASK = null;
+function maskAt(img) { if (MASK) return MASK; const w = 256, h = 768, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); MASK = { w, h: h / 3, d: x.getImageData(0, 0, w, h).data }; return MASK; }
+function swayWeights(d, pos, uv, bone, idx, img) {
+  const M = maskAt(img), nv = bone.length, id = new Int32Array(nv), seen = new Map(), W = []; let n = 0;
+  const m = (l, u, v, c) => M.d[((l * M.h + Math.min(M.h - 1, Math.max(0, Math.floor(v * M.h)))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(u * M.w)))) * 4 + c] / 255;
+  for (let i = 0; i < nv; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], k = Math.round(x * 2000) + '_' + Math.round(y * 2000) + '_' + Math.round(z * 2000); let j = seen.get(k); if (j === undefined) { j = n++; seen.set(k, j); W.push(0); } id[i] = j;
+    const b0 = bone[i] % 32, u = uv[i * 2], v = uv[i * 2 + 1], coat = m(0, u, v, 2), hair = m(0, u, v, 1), cloth = m(1, u, v, 0), lea = m(1, u, v, 1), arm = b0 >= 3 && b0 <= 6; let w = 0;
+    if (b0 === 2 || b0 === 15 || b0 === 16) w = hair > 0.4 ? 0.34 * G.clamp((Math.hypot(x, y - 1.67, z + 0.01) - 0.1) / 0.075, 0, 1) : 0;
+    else if (arm) w = coat > 0.4 && y < 1.08 ? 0.16 * G.clamp((1.08 - y) / 0.14, 0, 1) : 0;
+    else if (y < 0.98 && y > 0.4) w = Math.max(coat, lea * (y > 0.55 ? 1 : 0), cloth * (y > 0.62 ? 0.75 : 0) * G.clamp((y - 0.58) / 0.1, 0, 1)) * Math.pow(G.clamp((0.98 - y) / 0.48, 0, 1), 1.25);
+    if (w > W[j]) W[j] = w; }
+  let A = Float32Array.from(W); const S = new Float32Array(n), C = new Float32Array(n); // three rounds of smoothing over the surface
+  for (let r = 0; r < 3; r++) { S.fill(0); C.fill(0); for (let t = 0; t < idx.length; t += 3) { const a = id[idx[t]], b = id[idx[t + 1]], c = id[idx[t + 2]], s = A[a] + A[b] + A[c]; S[a] += s; S[b] += s; S[c] += s; C[a] += 3; C[b] += 3; C[c] += 3; }
+    for (let j = 0; j < n; j++) if (C[j]) A[j] = A[j] * 0.35 + S[j] / C[j] * 0.65; }
+  for (let i = 0; i < nv; i++) d[i * 11 + 10] = bone[i] + Math.round(G.clamp(A[id[i]], 0, 1) * 31) * 262144;
+}
+/* the spring: o = the state kept on the person. Position (not velocity) goes in, so it is right on foot, in a cutscene or on a cart. */
+H.sway = function (o, x, y, z, face, dt, wind) {
+  if (!o) return { x: 0, y: 0, z: 0, f: 0.003, s: 0, vx: 0, vy: 0, vz: 0, vs: 0, px: x, py: y, pz: z, pf: face };
+  if (!(dt > 0.0005)) return o; dt = Math.min(dt, 0.05);
+  let ux = (x - o.px) / dt, uy = (y - o.py) / dt, uz = (z - o.pz) / dt, uf = G.angDiff(o.pf, face) / dt; o.px = x; o.py = y; o.pz = z; o.pf = face;
+  const sp = Math.hypot(ux, uz); if (sp > 16 || Math.abs(uy) > 20) { ux = uy = uz = uf = 0; } // teleported
+  const c = G.clamp, k = sp > 0.01 ? Math.min(0.2, sp * 0.027) / sp : 0, tx = -ux * k, tz = -uz * k, ty = c(-uy * 0.022, -0.05, 0.17), ts = c(-uf * 0.018, -0.13, 0.13), n = dt > 0.02 ? 3 : 2, h = dt / n;
+  for (let i = 0; i < n; i++) { const K = 190, D = 11.5; /* ≈2.2 swings a second, two of them before it hangs still */
+    o.vx += (K * (tx - o.x) - D * o.vx) * h; o.vy += (K * (ty - o.y) - D * o.vy) * h; o.vz += (K * (tz - o.z) - D * o.vz) * h; o.vs += (K * (ts - o.s) - D * o.vs) * h;
+    o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h; o.s += o.vs * h; }
+  o.f += ((0.003 + 0.004 * (wind || 1) + Math.min(0.016, sp * 0.0024)) - o.f) * Math.min(1, dt * 5); return o;
+};
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
 function prepareJoseph(asset, data, uv, indices, img) {

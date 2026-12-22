@@ -1027,9 +1027,9 @@ function updatePlayer(dt) {
   if (G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
   if (P.swim && P.vy < -2.5 && P.y < wl + 0.3) P.vy += (-2.5 - P.vy) * Math.min(1, dt * 10); /* v18.42 water slows a plunge instead of a dead stop at the bottom of the fall */
   { const gA = P.vy < 0 ? 34 : P.jumpCut ? 52 : 24; P.y += (P.vy - 0.5 * gA * dt) * dt; P.vy -= gA * dt; } // falls faster than it rises; releasing jump early cuts the rise (v18.42 exact per frame: the same height at 30 and 60 fps)
-  if (P.y <= floor) { if (!P.grounded && P.vy < -4) haptic(P.vy < -10 ? 'thud' : 'land'); if (!P.grounded && P.vy < -6) FX.burst(P.x, floor + 0.05, P.z, 8, { c: [0.8, 0.72, 0.58], sp: 1.4, up: 0.6, size: 0.18 }); P.y = floor; P.vy = 0; P.grounded = true; P.coyote = 0.12; }
+  if (P.y <= floor) { if (!P.grounded && P.vy < -4) haptic(P.vy < -10 ? 'thud' : 'land'); if (!P.grounded && P.vy < -3.2 && !P.swim) { puffRing(P.x, floor + 0.06, P.z, clamp(-P.vy / 9, 0.4, 1.4)); P.sqV = -clamp(-P.vy * 0.16, 0.4, 2.1); } P.y = floor; P.vy = 0; P.grounded = true; P.coyote = 0.12; }
   else { if (P.y > floor + 0.08) P.grounded = false; P.coyote -= dt; }
-  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; }
+  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (P.grounded) { puffRing(P.x, P.y + 0.05, P.z, 0.45); P.sqV = 1.25; } P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; }
   // stamina
   if (P.ride) { P.stamT = (P.stamT || 0) + dt; const sm = (S.hero && S.hero.stamMax) || 100; P.stam = Math.min(sm, P.stam + 30 * dt); if (P.exhausted && P.stam > 45) P.exhausted = false; }
   else if (P.swim && P.sprint && P.spd > 2.6) { P.stam -= 11 * dt; P.stamT = 0; if (!P._swimTip) { P._swimTip = 1; G.UI.toast('힘껏 헤엄쳐요 · 더 빠르지만 기력이 빨리 줄어요'); } if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 멈춰서 물에 떠 숨을 골라요'); } } /* v18.40 sprinting in water costs breath even near a town */
@@ -1038,7 +1038,8 @@ function updatePlayer(dt) {
   // footsteps (sound on each foot plant) + dust
   if (P.grounded && P.spd > 0.6 && !P.act && !P.ride) { const ph = Math.floor(P.phase / Math.PI); if (ph !== P.lastStepPh) { P.lastStepPh = ph; const gi = W.surfAt ? W.surfAt(P.x, P.z) : 'sand'; sfx('step', { surf: g0 < wl + 0.05 ? 'water' : gi, vol: Math.min(1, 0.35 + P.spd / 8), pitch: 0.9 + Math.random() * 0.2, gap: 0.12 }); } }
   // footstep dust
-  if (P.grounded && P.spd > 4.5 && !P.ride) { P.stepT -= dt; if (P.stepT < 0) { P.stepT = 0.18; FX.burst(P.x - Math.sin(P.face) * 0.3, P.y + 0.05, P.z - Math.cos(P.face) * 0.3, 2, { c: [0.82, 0.75, 0.6], sp: 0.5, up: 0.5, size: 0.2, a: 0.6, g: 0.5 }); } }
+  if (P.grounded && P.spd > 4.5 && !P.ride) { P.stepT -= dt; if (P.stepT < 0) { P.stepT = 0.18; const gr = onGrass(); FX.burst(P.x - Math.sin(P.face) * 0.3, P.y + 0.06, P.z - Math.cos(P.face) * 0.3, gr ? 1 : 2, gr ? { c: [0.62, 0.74, 0.32], sp: 0.7, up: 1.3, size: 0.07, a: 0.9, g: 3.4 } : { c: [0.9, 0.82, 0.66], sp: 0.5, up: 0.55, size: 0.26, a: 0.55, g: 0.35 }); } }
+  { const go = P.spd - (P.spd0 || 0); P.spd0 = lerp(P.spd0 || 0, P.spd, 1 - Math.exp(-dt * 7)); if (P.grounded && P.sprint && go > 3.2 && !P.ride && !P.swim && (P.kickT || 0) <= 0) { P.kickT = 0.9; puffRing(P.x - Math.sin(P.face) * 0.25, P.y + 0.05, P.z - Math.cos(P.face) * 0.25, 0.55); } P.kickT = (P.kickT || 0) - dt; } // v29 a kick of dust when he breaks into a run
   if (P.grounded && !P.ride && (P.rig.brk || 0) > 0.45 && P.spd > 2.2) { P.skidT = (P.skidT || 0) - dt; if (P.skidT < 0) { P.skidT = 0.07; FX.burst(P.x + Math.sin(P.face) * 0.35, P.y + 0.04, P.z + Math.cos(P.face) * 0.35, 2, { c: [0.8, 0.72, 0.58], sp: 0.7, up: 0.35, size: 0.22, a: 0.55, g: 0.4 }); } }
   // action
   if (P.act) {
@@ -1459,7 +1460,9 @@ function render(dt) {
   heroAsset();
   animHuman(P.rig, pst, tAll);
   if (P.swim) { P.rig.off[1] -= 0.0; }
-  if (P.ride && G.Ride) G.Ride.riderMatrix(TMPM); else m4trs(TMPM, P.x, P.y + (EP.rootY ? EP.rootY(S, Game) : 0), P.z, P.face); P.rig.update(TMPM);
+  if (P.ride && G.Ride) G.Ride.riderMatrix(TMPM); else { /* v29 squash and stretch: a spring on the hero's height (−7 % as he lands, +5 % as he leaves the ground), the width answers it */
+    const h = Math.min(dt, 0.04) / 2; for (let i = 0; i < 2; i++) { P.sqV = (P.sqV || 0) + (-420 * (P.sq || 0) - 24 * (P.sqV || 0)) * h; P.sq = clamp((P.sq || 0) + P.sqV * h, -0.1, 0.08); }
+    const sy = 1 + P.sq, sx = 1 - P.sq * 0.55; m4trs(TMPM, P.x, P.y + (EP.rootY ? EP.rootY(S, Game) : 0), P.z, P.face, 0, 0, sx, sy, sx); } P.rig.update(TMPM);
   scene.footL = scene.footR = null;
   if ((Game.mode === 'play' || Game.titleHero) && !P.swim && !P.ride) {
     scene.footL = P.rig.world[HBI.footL];
@@ -1472,6 +1475,7 @@ function render(dt) {
     sk.tex = a?.name === 'joseph' && P.assetClothes ? (P.assetTex || (P.assetTex = G.HeroAsset.josephClothes(a, P.assetClothes))) : a?.tex || null;
     sk.fx = a && G.Folk && G.Folk.heroFace ? G.Folk.heroFace(P.rig) : null;
     sk.meshS = a && G.Folk && G.Folk.ready && a === G.Folk.hi ? G.Folk.lo2.mesh : null;
+    sk.sway = P.sway = a && G.HeroAsset ? G.HeroAsset.sway(P.sway, P.x, P.y, P.z, P.face, dt) : null;
     sk.bs[0] = P.x; sk.bs[1] = P.y + 1; sk.bs[2] = P.z; sk.tint = P.tint || null;
     scene.skinned.push(sk);
   }
@@ -1533,6 +1537,10 @@ const TMP2 = m4();
 
 // =================================================================== HELPERS FOR EPISODES
 Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
+/* v29 the ground answers: a low ring of dust (or a few blades of grass) where he lands, jumps off or breaks into a run */
+function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
+function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
+  if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
 Game.teleport = function (x, z, face) { P.x = x; P.z = z; P.y = W.heightAt(x, z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
