@@ -232,10 +232,10 @@ function npcMesh(n, d) {
   return (M[2] = lookMesh(look, 2));
 }
 Game.npcMesh = npcMesh;
-function animalMesh(sp, pat, extra) { const k = sp + ':' + pat + ':' + (extra ? JSON.stringify(extra) : ''); if (!meshCache[k]) meshCache[k] = (R.meshIdx || R.mesh)(animal(sp, Object.assign({ pattern: pat, seed: (k.length * 131) % 997 + 3 }, PATCOL(sp, pat), extra || {})).gb); return meshCache[k]; }
+function animalMesh(sp, pat, extra) { const k = sp + ':' + pat + ':' + (extra ? JSON.stringify(extra) : ''); if (!meshCache[k] && G.Beast) meshCache[k] = G.Beast.mesh(sp, Object.assign({ pattern: pat }, PATCOL(sp, pat), extra || {})); /* v31 sculpted animals (beasts.js) */ if (!meshCache[k]) meshCache[k] = (R.meshIdx || R.mesh)(animal(sp, Object.assign({ pattern: pat, seed: (k.length * 131) % 997 + 3 }, PATCOL(sp, pat), extra || {})).gb); return meshCache[k]; }
 function PATCOL(sp, pat) {
-  if (sp === 'sheep') return pat === 'black' ? { wool: 0x3a302a, face: 0x2a2220 } : pat === 'brown' ? { wool: 0x8a5a3a, face: 0x6a4a32 } : {};
-  if (sp === 'goat') return pat === 'brown' ? { hide: 0x7a5232 } : pat === 'plain' ? { hide: 0x2e2622 } : {};
+  if (sp === 'sheep') return pat === 'black' ? { wool: 0x5a4c44, face: 0x4a3e38 } : pat === 'brown' ? { wool: 0x8a5a3a, face: 0x6a4a32 } : {};
+  if (sp === 'goat') return pat === 'brown' ? { hide: 0x7a5232 } : pat === 'plain' ? (G.Beast ? { hide: 0x6a5a4e } : { hide: 0x2e2622 }) : {};
   return {};
 }
 function propMesh(k) { if (!meshCache['p:' + k]) meshCache['p:' + k] = R.mesh(prop(k)); return meshCache['p:' + k]; }

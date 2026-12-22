@@ -95,7 +95,7 @@ function catPose(c, k, t) { const R = c.rig, L = 0.18, sd = c.seed;
   else if (k === 'stretch') { R.off[1] = -L * 0.45; R.set(0, 0.42); R.set(2, -1.25); R.set(3, -1.25); R.set(4, 0.2); R.set(5, 0.2); R.set(1, -0.42); R.set(6, -0.7); } }
 const sk0 = EP.skinned; EP.skinned = function (list, s, g, t) { if (sk0) sk0.apply(this, arguments); if (Game.mode !== 'play' || !s || !egyptAny(s)) return; const CAM = Game.CAM, tt = typeof t === 'number' ? t : performance.now() / 1000;
   for (const c of CATS) { if (!c.near) continue; const d = Math.hypot(c.x - CAM.x, c.z - CAM.z); if (d > 40 || d < 0.6) continue;
-    const A = c.ast || (c.ast = { graze: false, legH: 0.18, seed: c.seed }); A.speed = c.speed; A.phase = c.phase; A.lie = c.st === 'sit'; A.gallop = c.speed > 2.5; A.headYaw = c.st === 'pet' ? 0.3 : 0; G.animAnimal(c.rig, A, tt); if (c.st === 'sit' || c.st === 'pet') catPose(c, c.st === 'pet' ? 'loaf' : c.pose || 'loaf', tt);
+    const A = c.ast || (c.ast = { graze: false, legH: 0.18, seed: c.seed }); A.speed = c.speed; A.phase = c.phase; A.lie = c.st === 'sit'; A.gallop = c.speed > 2.5; A.headYaw = c.st === 'pet' ? 0.3 : 0; G.animAnimal(c.rig, A, tt); if (c.st === 'sit' || c.st === 'pet') (G.Beast ? G.Beast.catPose : catPose)(c, c.st === 'pet' ? 'loaf' : c.pose || 'loaf', tt);
     c.rig.update(G.m4trs(c.M, c.x, c.y, c.z, c.face, 0, 0, 1, 1, 1)); const sk = c.sk || (c.sk = { mesh: c.mesh, bones: c.rig.bones, outline: true, bs: [0, 0, 0, 0.6] }); sk.outline = d < 14; sk.bs[0] = c.x; sk.bs[1] = c.y + 0.3; sk.bs[2] = c.z; list.push(sk); } };
 // petting and feeding
 Game.CTX.push(function (s) { const p = P(); if (!egyptAny(s) || p.ride || p.swim || p.act || Game.cineOn || (s.q && s.q.riding)) return null; let best = null, bd = 1.7;
