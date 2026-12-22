@@ -72,6 +72,7 @@ function samp(T, y0, dy, n, y, az) { const fj = clamp((y - y0) / dy, 0, n - 1.00
   const a = T[j * NA + k] * (1 - tk) + T[j * NA + k1] * tk, b = T[(j + 1) * NA + k] * (1 - tk) + T[(j + 1) * NA + k1] * tk; return a * (1 - tj) + b * tj; }
 const headR = (y, az) => samp(HP, HY0, HDY, Math.round((HY1 - HY0) / HDY) + 1, y, az);
 const bodyR = (y, az) => samp(BP, BY0, BDY, Math.round((BY1 - BY0) / BDY) + 1, y, az);
+const lerpN = (a, b, t) => a + (b - a) * t;
 const at = (az, r, y) => [Math.sin(az) * r, y, ZC + Math.cos(az) * r]; // az = 0 is the face (+z)
 
 // ------------------------------------------------------------------ palette
@@ -91,7 +92,8 @@ function palette(L) {
   else coatB = mixHex(coatA, L.trim !== undefined ? L.trim : mixHex(coatA, 0x000000, 0.45), 0.4);
   const under = (fem || L.long) ? robeCol(L) : L.under !== undefined ? L.under : L.bottom !== undefined && L.bottom !== top ? L.bottom : mixHex(top, egy ? 0xf4eee0 : 0xeee6d2, 0.62);
   const hair = L.hair !== undefined ? L.hair : old ? 0xc8c0b4 : 0x2a1a12;
-  p = { skin: hex3(L.skin === undefined ? 0xd29a6c : L.skin), hair: hex3(L.hairStyle === 'bald' ? mixHex(L.skin || 0xb07448, 0x000000, 0.25) : hair), coatA: hex3(coatA), coatB: hex3(coatB),
+  const sk = hex3(L.skin === undefined ? 0xd29a6c : L.skin); /* v29 a touch of blood under the tan: under the warm key light the old tones went orange */ sk[1] += (sk[0] - sk[1]) * 0.05; sk[2] += (sk[0] - sk[2]) * 0.2;
+  p = { skin: sk, hair: hex3(L.hairStyle === 'bald' ? mixHex(L.skin || 0xb07448, 0x000000, 0.25) : hair), coatA: hex3(coatA), coatB: hex3(coatB),
     cloth: hex3(under), leath: hex3(L.belt || L.sandal || (egy ? 0x8a6a40 : 0x5a3a24)),
     rosy: fem ? [1.0, 0.66, 0.64] : kid ? [1.0, 0.8, 0.76] : [0.96, 0.76, 0.72],
     k: [egy ? 0.28 : stripes ? 0.4 : 0.55, fem || kid || old ? 0 : L.beard ? 0.65 : egy ? 0.12 : 0.25, old ? 0 : fem ? 0.7 : kid ? 0.5 : 0.3, old ? 1 : 0] };
@@ -162,8 +164,10 @@ function sheet(g, a0, a1, yT, yB, rad, nu, nv, o) {
 const headToChest = (y0, y1) => (x, y, z) => BW(BN.head, BN.chest, sst(y0, y1, y));
 function cap(g, col, edgeFront, edgeBack, pad, o) { // a cloth or wig shell over the hair, down to the brow in front and the nape behind
   const brow = az => { const f = Math.pow(Math.max(0, Math.cos(az)), 0.6); return edgeFront * f + edgeBack * (1 - f); };
-  g.surf((u, v) => { const az = u * TAU, yE = brow(az), y = 1.875 - (1.875 - yE) * Math.pow(v, 0.85); const r = v < 0.02 ? 0 : headS(Math.max(y, 1.47), az) + pad * (0.6 + 0.4 * v); return at(az, r * Math.min(1, v * 7), y); },
-    28, 9, Object.assign({ c: col, b: BN.head, j: 0.03, ds: true }, o));
+  /* v29 a round crown (it used to run to a point): the first part of v goes over the dome, the rest down to the edge */
+  g.surf((u, v) => { const az = u * TAU, yE = brow(az), Y0 = 1.79; if (v < 0.42) { const a = v / 0.42 * PI / 2; return at(az, (headS(Y0, az) + pad * 0.75) * Math.sin(a), Y0 + 0.088 * Math.cos(a)); }
+    const k = (v - 0.42) / 0.58, y = Y0 + (yE - Y0) * k; return at(az, headS(Math.max(y, 1.47), az) + pad * (0.75 + 0.25 * k), y); },
+    30, 11, Object.assign({ c: col, b: BN.head, j: 0.03, ds: true }, o));
 }
 function build(g, L) {
   const fem = F.isFem(L), egy = F.isEgy(L), hw = L.headwear, hs = L.hairStyle, hair = L.hair !== undefined ? L.hair : L.age === 'old' ? 0xc8c0b4 : 0x2a1a12;
@@ -171,28 +175,22 @@ function build(g, L) {
   const top = L.top === undefined ? 0xd9c9a6 : L.top;
   // ---- beards
   if (L.beard && L.beard !== 'false' && L.beard !== 'none' && !L.kid && !fem) {
-    const long = L.beard === 'long', A0 = 1.42;
-    const yT = az => { const s = Math.abs(az) / A0; return 1.551 + (1.628 - 1.551) * sst(0.32, 1, s); }; // under the lower lip in front, up the jaw to the sideburns
-    const yB = az => { const s = Math.abs(az) / A0, jl = jawY(az); return long ? jl - 0.15 * (1 - sst(0.1, 0.8, s)) - 0.02 : jl - 0.02 * (1 - 0.5 * s); };
-    if (!long) sheet(g, -A0, A0, yT, yB, (az, y, v) => {
-      const s = Math.abs(az) / A0, jl = jawY(az), rj = skinR(jl + 0.005, az);
-      const r0 = y >= jl ? Math.max(skinR(y, az), 0.05) : rj * (1 - (jl - y) * 6);
-      return r0 + 0.0065 + (y < jl ? 0.004 : 0); },
-    24, 6, { c: (x, y) => mixHex(beardC, 0x000000, ((Math.floor(y * 140 + x * 60) % 3) === 0) ? 0.12 : 0), bf: headToChest(1.46, 1.3), soft: 0.45, j: 0.06 });
-    else { // a long beard: on the jaw like the short one, then a full rounded mass that narrows to a point on the chest
-      const yE = 1.51 - 0.15 * (L.faceShape?.beardLength ?? 1);
-      g.surf((u, v) => { const az0 = -A0 + 2 * A0 * u, y0 = yT(az0), jl = jawY(az0), y = y0 + (yE - y0) * v, t = clamp((jl - y) / (jl - yE), 0, 1),
-        az = az0 * (1 - 0.62 * Math.pow(t, 0.8)), rj = skinR(jl + 0.005, az0), r = y >= jl ? Math.max(skinR(y, az), 0.05) + 0.012 : rj * (1 - 0.3 * t) + 0.016 + 0.035 * Math.sin(t * PI * 0.85) * Math.max(0, Math.cos(az0 * 0.9));
-        return at(az, r, y - 0.012 * t * t * Math.abs(az0) / A0); }, 24, 12,
-        { c: (x, y, z) => mixHex(beardC, Math.abs(Math.floor(Math.atan2(x, z - ZC) * 30)) % 3 === 0 ? 0x000000 : 0xffffff, Math.abs(Math.floor(Math.atan2(x, z - ZC) * 30)) % 3 === 0 ? 0.14 : 0.04), bf: headToChest(1.47, 1.33), soft: 0.45, j: 0.05, ds: true });
-    }
-    // moustache
+    /* v29 a beard drawn like the hair: it starts flush with the cheek, closes round the mouth into the moustache, swells over the
+       jaw and ends in a few thick locks (before, a stiff sheet hung under the chin like a bib) */
+    const long = L.beard === 'long', A0 = 1.4, len = long ? 0.135 * (L.faceShape?.beardLength ?? 1) : 0.024;
+    const yT = az => { const q = Math.abs(az); return 1.5555 + 0.025 * sst(0.16, 0.42, q) + 0.05 * sst(0.62, 1.4, q); };
+    const lock = az => Math.abs(Math.cos(az * (long ? 3.4 : 4.6))); // 1 at the tip of a lock, 0 between two
+    const strand = (x, y, z) => { const k = Math.sin(Math.atan2(x, z - ZC) * 27 + y * 38); return mixHex(beardC, k > 0.45 ? 0xffffff : 0x000000, k > 0.45 ? 0.07 : k < -0.5 ? 0.1 : 0); };
+    g.surf((u, v) => { const a0 = -A0 + 2 * A0 * u, q = Math.abs(a0) / A0, jl = jawY(a0), y0 = yT(a0), lk = lock(a0);
+      const yE = jl - (long ? len * (1 - 0.86 * sst(0.12, 0.85, q)) : len * (1 - 0.5 * q)) - (long ? 0.026 : 0.013) * lk * (1 - 0.6 * q);
+      const y = y0 + (yE - y0) * v, t = clamp((jl - y) / Math.max(0.004, jl - yE), 0, 1), az = a0 * (1 - (long ? 0.6 : 0.16) * Math.pow(t, 0.85));
+      const fat = 0.001 + (long ? 0.021 : 0.0125) * sst(0, 0.42, v) * (1 - 0.35 * q), rj = Math.max(skinR(jl + 0.006, a0), 0.05);
+      const r = y >= jl ? Math.max(skinR(y, az), 0.05) + fat : rj * (1 - (long ? 0.34 : 0.3) * t) + fat * (1 - t * t * 0.85) + (long ? 0.03 * Math.sin(t * PI * 0.8) * Math.max(0, Math.cos(a0)) : 0);
+      return at(az, r + 0.004 * (lk - 0.5) * sst(0.25, 0.8, v), y); }, 34, long ? 13 : 9, { c: strand, bf: long ? headToChest(1.45, 1.31) : headToChest(1.46, 1.3), soft: 0.45, j: 0.02, ds: true });
+    // the moustache: two locks from under the nose, thick in the middle, sweeping down past the corners of the mouth into the beard
     const stache = L.faceShape?.moustache ?? 0.84;
-    if (stache > 0) g.surf((u, v) => {
-      const az = (u - 0.5) * 1.22 * stache, droop = Math.pow(Math.abs(2 * u - 1), 2) * 0.011 * stache;
-      const y = 1.58 - droop - v * (0.004 + 0.005 * stache) * Math.sin(u * PI);
-      return at(az, skinR(y, az) + 0.006 - v * 0.002, y);
-    }, 12, 3, { c: beardC, b: BN.head, ds: true, soft: 0.45 });
+    if (stache > 0) for (const sd of [1, -1]) g.surf((u, v) => { const az = sd * (0.015 + u * (0.4 + 0.12 * stache)), y = 1.5895 + 0.003 * Math.sin(u * PI) - 0.031 * Math.pow(u, 2), a = (v - 0.5) * PI, pr = (0.62 + 0.38 * Math.sin(Math.min(1, u * 2.2) * PI * 0.5)) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 3)));
+      const yy = y - Math.sin(a) * (0.0052 + 0.003 * stache) * pr; return at(az, skinR(yy, az) + 0.0012 + Math.cos(a) * 0.0125 * pr, yy); }, 9, 6, { c: mixHex(beardC, 0xffffff, 0.05), b: BN.head, ds: true, soft: 0.45, j: 0.015 });
   }
   if (L.beard === 'false') { // the plaited false beard of a pharaoh
     for (let i = 0; i < 6; i++) g.cyl(0.018 - i * 0.0015, 0.02 - i * 0.0015, 0.022, 8, { at: [0, 1.5 - i * 0.02, ZC + headR(1.5, 0) - 0.006 - i * 0.004], rx: 0.2, c: i % 2 ? 0x15100c : 0x3a2a1a, b: BN.head });
@@ -212,13 +210,14 @@ function build(g, L) {
     if (!veil) { // the band (agal) holding the cloth
       for (const dy of [0, 0.026]) g.surf((u, v) => { const az = u * TAU, a = v * TAU, y = 1.742 + dy + Math.sin(a) * 0.011; return at(az, headR(1.742 + dy, az) + 0.022 + Math.cos(a) * 0.011, y); }, 24, 4, { c: band, b: BN.head });
     } else if (L.headband) g.surf((u, v) => { const az = -1.2 + 2.4 * u, y = 1.72 + v * 0.016; return at(az, headR(y, az) + 0.02, y); }, 12, 1, { c: L.headband, b: BN.head, ds: true });
-  } else if (hw === 'turban') { // a long cloth wound round and round: fat diagonal coils over a dome, the loose end tucked in behind
-    const tc = cloth, bc = L.clothStripe || band;
-    g.surf((u, v) => { const az = u * TAU, y = 1.675 + v * 0.2 - 0.025 * Math.cos(az) * (1 - v), coil = Math.abs(Math.sin((v * 3.4 + az / TAU * 1.0) * PI)) * 0.016,
-      dome = v > 0.66 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.66) / 0.34, 2))) : 1;
-      return at(az, (headS(Math.min(y, 1.83), az) + 0.04 + coil) * dome, y + (v > 0.66 ? 0.03 * (v - 0.66) / 0.34 : 0)); }, 32, 14,
-      { c: (x, y, z) => { const az = Math.atan2(x, z - ZC); return Math.abs(Math.floor((y - 1.675) * 17 + az / TAU)) % 3 === 1 ? bc : tc; }, b: BN.head, j: 0.03, ds: true });
-    g.surf((u, v) => { const az = PI - 0.35 + u * 0.5, y = 1.7 - v * 0.17; return at(az, headS(Math.max(y, 1.55), az) + 0.03 + v * 0.01, y); }, 4, 4, { c: tc, bf: headToChest(1.6, 1.45), ds: true });
+  } else if (hw === 'turban') { // v29 a long cloth wound close to the head: a snug cap and three soft rolls that cross each other, the loose end down the back
+    const tc = cloth, bc = mixHex(L.clothStripe || band, tc, 0.2);
+    cap(g, mixHex(tc, 0x000000, 0.06), 1.705, 1.665, 0.004);
+    [[1.716, 0.012, 0.5, 0.021, tc], [1.744, 0.016, 3.6, 0.0185, bc], [1.773, 0.016, 0.9, 0.0215, tc], [1.803, 0.013, 3.9, 0.0215, tc]].forEach(([y0, til, ph, R, c], k) => g.surf((u, v) => {
+      const az = u * TAU, a = v * TAU, yc = y0 + til * Math.cos(az - ph), fold = 1 + 0.07 * Math.sin(az * 7 + k * 2 + a), rr = (headS(Math.min(yc, 1.79), az) + [0.001, 0.003, 0.003, 0.002][k]) * [1, 1, 0.98, 0.84][k];
+      return at(az, rr + Math.cos(a) * R * 0.95 * fold, yc + Math.sin(a) * R * 1.12 * fold); }, 30, 8,
+      { c: (x, y, z) => { const f = Math.sin(Math.atan2(x, z - ZC) * 16 + (y - y0) * 150); return f > 0.72 ? mixHex(c, 0x000000, 0.13) : c; }, b: BN.head, j: 0.02 }));
+    g.surf((u, v) => { const az = PI - 0.32 + u * 0.44, y = 1.7 - v * 0.2; return at(az, headS(Math.max(y, 1.55), az) + 0.02 + v * 0.012 + 0.004 * Math.sin(u * PI * 3), y); }, 6, 5, { c: (x, y) => y < 1.525 && y > 1.51 ? bc : tc, bf: headToChest(1.6, 1.45), ds: true });
   } else if (hw === 'band') {
     g.surf((u, v) => { const az = u * TAU, y = 1.71 + v * 0.022; return at(az, headR(y, az) + 0.012, y); }, 24, 1, { c: band, b: BN.head, ds: true });
   } else if (hw === 'cap') {
@@ -247,9 +246,15 @@ function build(g, L) {
   }
   // ---- shawl / mantle over the shoulders
   if (L.mantle && !egy) {
-    const yB = L.mantleShort ? 1.2 : 0.95, mc = L.mantle, mt = L.mantleTrim || mixHex(mc, 0x000000, 0.35);
-    sheet(g, 0.55, TAU - 0.55, az => 1.47 + 0.02 * Math.cos(az), az => yB + (1.32 - yB) * sst(0.3, 1, Math.max(0, Math.cos(az))), (az, y) => bodyR(y, az) + 0.03 + (y > 1.38 ? 0.02 * (1 - Math.abs(Math.sin(az))) : 0) + Math.abs(Math.sin(az)) * 0.05 * sst(1.44, 1.38, y),
-      24, 8, { c: (x, y, z) => (y < yB + 0.05 ? mt : mc), bf: (x, y) => BW(BN.chest, BN.cape, sst(1.38, yB, y) * 0.6), j: 0.03 });
+    /* v29 a shawl that really lies on the shoulders: from the neck out over them, then down in folds; open in front */
+    const yB = L.mantleShort ? 1.17 : 0.93, mc = L.mantle, mt = L.mantleTrim || mixHex(mc, 0x000000, 0.35), O = 0.3;
+    g.surf((u, v) => { const az = O + (TAU - 2 * O) * u, sn = Math.sin(az), cs = Math.cos(az), sh = Math.abs(sn), front = Math.max(0, cs);
+      const hem = yB + (L.mantleShort ? 0.05 : 0.2) * front - 0.03 * Math.max(0, -cs), k = v < 0.34 ? v / 0.34 : 1, d = v < 0.34 ? 0 : (v - 0.34) / 0.66;
+      const y = v < 0.34 ? lerpN(1.508 - 0.02 * front, 1.425 + 0.022 * sh, Math.pow(k, 1.6)) : lerpN(1.425 + 0.022 * sh, hem, d);
+      const rx = v < 0.34 ? lerpN(0.074, 0.212, Math.pow(k, 0.72)) : 0.212 + 0.05 * Math.sin(Math.min(1, d * 1.3) * PI * 0.5), rz = v < 0.34 ? lerpN(0.078, 0.137, Math.pow(k, 0.8)) : 0.137 + 0.03 * d;
+      const fold = 0.007 * Math.sin(az * 11) * d; return [sn * (rx + fold), y, ZC + cs * (rz + fold) + (cs > 0 ? 0.004 : 0)]; }, 40, 12,
+      { c: (x, y, z) => { const cs = (z - ZC) / 0.16; return y < yB + (L.mantleShort ? 0.05 : 0.2) * Math.max(0, Math.min(1, cs)) + 0.022 ? mt : mc; },
+        bf: (x, y) => { const s = sst(0.15, 0.25, Math.abs(x)) * sst(1.44, 1.3, y); return s > 0.02 ? BW(BN.chest, x > 0 ? BN.uArmL : BN.uArmR, s * 0.42) : BW(BN.chest, BN.cape, sst(1.36, yB, y) * 0.35); }, ds: true, j: 0.02 });
   }
   // ---- Egyptian broad collar
   if (L.collar) { const c1 = L.collar, c2 = L.collar2 || mixHex(c1, 0xffffff, 0.3);
