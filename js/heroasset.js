@@ -13,9 +13,12 @@ H.load = function (name, base) {
   const a = H.assets[name] = { name, mesh: null, tex: null, def: null };
   const root = base || 'assets/heroes/', dir = root + name;
   /* v23 the texture is the one the json names (a LOD mesh shares its full mesh's texture: one image, one GL texture) */
+  /* v29 a file that failed on a shaky line is asked for twice more, and nothing touches the GPU before the canvas is up
+     (cached files used to win that race on a second visit: the people fell back to the old code-built look) */
+  const get = (url, as, n = 2) => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r[as](); }).catch(e => { if (!n) throw e; return new Promise(ok => setTimeout(ok, 500)).then(() => get(url, as, n - 1)); });
   a.ready = Promise.all([
-    fetch(dir + '.json?' + H.av).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(meta => H.img(root + (meta.tex || name + '.jpg')).then(img => [meta, img])),
-    fetch(dir + '.bin?' + H.av).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    get(dir + '.json?' + H.av, 'json').then(meta => H.img(root + (meta.tex || name + '.jpg')).then(img => [meta, img])),
+    get(dir + '.bin?' + H.av, 'arrayBuffer'), G.R.whenUp
   ]).then(([[meta, img], bin]) => {
     const nv = meta.verts; let o = 0;
     const take = (T, n) => { const v = new T(bin, o, n); o += n * T.BYTES_PER_ELEMENT; return v; };
@@ -34,7 +37,7 @@ H.load = function (name, base) {
   return a.ready;
 };
 const IMGS = {};
-H.img = url => IMGS[url] || (IMGS[url] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url + (url.includes('?') ? '' : '?' + H.av); }));
+H.img = url => IMGS[url] || (IMGS[url] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); let n = 2; const go = () => { im.src = url + (url.includes('?') ? '' : '?' + H.av); }; im.onerror = e => n-- ? setTimeout(go, 500) : no(e); go(); }));
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
 function prepareJoseph(asset, data, uv, indices, img) {

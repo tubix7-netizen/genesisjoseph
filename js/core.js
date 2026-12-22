@@ -834,6 +834,8 @@ function compile(vs, fs, defs) {
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace('[0]', ''); U[nm] = gl.getUniformLocation(p, info.name); }
   return { p, U };
 }
+/* v29 what has to touch the GPU waits for this: files that come straight from the browser cache can be ready before the canvas is */
+let glUp; R.whenUp = new Promise(ok => { glUp = ok; });
 R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (phones below 「높음」: it costs a lot of fill rate and heat; the 1.4× upscale smooths the edges anyway)
   gl = canvas.getContext('webgl2', { antialias: !(opt && opt.aa === false), alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) return false;
@@ -869,6 +871,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   R.bladeData = new Float32Array(blade);
   R.shadowSize = 0; R.setShadow(2048);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+  glUp();
   return true;
 };
 /* v29 the leaf atlas: four painted clusters (broad · slender · lobed · fine), drawn once with a 2D canvas. Red = how light each leaf is, alpha = its shape. */
