@@ -29,7 +29,7 @@ function person(d) { d.show = d.show || (() => inBy()); d.noBond = true; EP.npcs
 const L0 = lookOf('bySidon') || lookOf('byEdom'), LF = lookOf('byWoman') || L0;
 person({ id: 'byElder', name: '그발 장로 아빗', look: tint(L0, { top: 0x6a2a6a, trim: 0xe5b552, beard: 'long', hair: 0xd8d0c8, age: 'old' }), x: BX, z: BZ + 8.4, face: Math.PI, talkR: 3 });
 person({ id: 'byCedar', name: '백향목 장수 하람', look: tint(L0, { top: 0x2c5aa0, trim: 0xd8c8a0 }), x: BX + 12.6, z: BZ - 1.2, face: -Math.PI / 2 });
-person({ id: 'bySail', name: '그발 배 선장 엘론', look: tint(L0, { top: 0xb3472e, trim: 0x3a2a1a, beard: 'short' }), x: BX - 14, z: BZ - 26.6, face: 0, talkR: 3 });
+person({ id: 'bySail', name: '그발 배 선장 엘론', look: tint(L0, { top: 0xb3472e, trim: 0x3a2a1a, beard: 'short' }), x: BX - 15.9, z: BZ - 25.6, face: 0.5, talkR: 3 });
 person({ id: 'byFish', name: '그발 어부 세렉', look: tint(L0, { top: 0x8a7a5a }), x: BX + 22, z: BZ - 22.5, face: Math.PI, wander: 4, prop: 'fishrod', chat: ['오늘은 고기가 잘 잡혀요!', '애굽 강물은 잔잔하다지요? 여기 바다는 성이 나면 무서워요.'] });
 person({ id: 'byWood', name: '나무꾼 히람', look: tint(L0, { top: 0x5a6a3a, build: 1.15 }), x: BX - 27, z: BZ - 19.5, face: Math.PI, prop: 'axe', act: 'chop', chat: ['레바논 산 백향목은 곧고 단단해요.', '이 나무들이 애굽으로 가서 배가 되고 궁의 기둥이 돼요.'] });
 person({ id: 'byDye', name: '자색 천 짜는 엘리사', look: tint(LF, { top: 0x7a2a7a, trim: 0xe8dcc0 }), x: BX + 8, z: BZ + 1, face: 0, wander: 3, chat: ['바다 고둥 만 마리에서 겨우 이만큼 물감이 나와요.', '애굽 세마포에 자주색을 물들이면 왕의 옷이 되지요.'] });

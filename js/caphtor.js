@@ -32,7 +32,7 @@ const KFN = [];
 function person(d) { d.show = d.show || (() => inKf()); d.noBond = true; EP.npcs.push(d); KFN.push(d.id); return d; }
 const L0 = lookOf('bySidon') || lookOf('byEdom') || lookOf('ct_fish'), LF = lookOf('byWoman') || lookOf('ct_wea') || L0;
 const CAP = '갑돌 배 선장 카르파';
-person({ id: 'kfSail', name: CAP, look: tint(L0, { top: 0x1f5a8a, trim: 0xe0b040, beard: 'short' }), x: BX + 10, z: BZ - 41.5, face: 0, talkR: 3 });
+person({ id: 'kfSail', name: CAP, look: tint(L0, { top: 0x1f5a8a, trim: 0xe0b040, beard: 'short' }), x: BX + 8.5, z: BZ - 40.0, face: 0.6, talkR: 3 });
 person({ id: 'kfCapE', name: CAP, look: tint(L0, { top: 0x1f5a8a, trim: 0xe0b040, beard: 'short' }), x: Q.x, z: Q.z, face: Math.PI / 2, talkR: 3, show: () => !inKf() && vz() });
 person({ id: 'kfSteward', name: '궁의 청지기 다미', look: tint(L0, { top: 0xe8dcc0, trim: 0xa8322a, hair: 0xd8d0c8, beard: 'short', age: 'old' }), x: BX + 8.2, z: BZ + 27.6, face: -Math.PI / 2, talkR: 3 }); /* under the colonnade, clear of the fresco */
 person({ id: 'kfScribe', name: '궁의 서기 이다', look: tint(L0, { top: 0x2c6a8a, trim: 0xe8dcc0 }), x: BX - 7.2, z: BZ + 22.6, face: Math.PI / 2, talkR: 3 });

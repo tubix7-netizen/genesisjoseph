@@ -625,7 +625,7 @@ void main(){o=vec4(1.0);}
 const VS_GRASS = `
 uniform highp sampler2D uNoise;
 layout(location=0) in vec3 aPos;layout(location=4) in vec4 iA;
-uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uWind,uGrassH;uniform vec4 uMap;uniform vec3 uPlayer;
+uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uWind,uGrassH;uniform vec4 uMap;uniform vec3 uPlayer,uCamPos;
 uniform sampler2D uHeight,uColTex;
 out vec3 vC;out vec3 vW;out vec4 vS;out float vY;
 ` + WIND_BAND + `
@@ -637,6 +637,7 @@ void main(){
   float fade=1.0-smoothstep(uPatch*0.30,uPatch*0.49,dl);
   float patchy=0.62+0.62*wbN(base*0.21+11.0);
   float sc=step(iA.z,dens*1.12)*fade*(0.55+0.5*iA.w)*min(1.0,dens*1.5)*patchy*uGrassH;
+  sc*=mix(0.12,1.0,smoothstep(0.7,2.6,length(vec3(base.x,h+0.3,base.y)-uCamPos))); // v29 blades right in front of the eye lie low instead of hiding the hero
   float ang=iA.z*61.0+iA.w*13.0;float c=cos(ang),s=sin(ang),wd=(0.85+0.4*sc)*(1.0+dl*0.075);
   float y01=aPos.y;
   vec3 p=vec3((aPos.x*c-aPos.z*s)*wd,aPos.y*sc,(aPos.x*s+aPos.z*c)*wd);
