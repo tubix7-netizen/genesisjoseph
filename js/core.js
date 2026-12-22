@@ -305,7 +305,33 @@ uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
 #ifdef SKIN
 uniform mat4 uBones[20];
 uniform vec4 uFaceContour,uFaceFeatures,uFaceEyes;
+uniform vec2 uCurl; // v30 the hands of the textured people: how far the fingers are closed (0 open … 1 a fist), and the size of the hand in this mesh
+vec2 crl(vec2 p,vec2 j,float a){float c=cos(a),s=sin(a);p-=j;return vec2(c*p.x+s*p.y,-s*p.x+c*p.y)+j;}
 uniform vec4 uSway;uniform float uSwirl; // v29 how far the hem and the hair trail behind the body (metres, world), flutter, and the same for turning (js/heroasset.js H.sway)
+// v30 every villager is Joseph's model reshaped. uBody: shoulders, belly, length of the coat (0 = as it is), 1 = without Joseph's satchel and rope.
+// uHair: how far his curls are pressed down to the skull (so another hairstyle, a turban or a bald head can sit on it), and how much they are fluffed up.
+uniform vec4 uBody;uniform vec2 uHair;
+uniform highp float uBald;
+void sculptBody(inout vec3 p,inout vec3 n,int code,int flag,float mixw){
+  int a0=code&31,a1=(code>>5)&31;float arm=((a0>2&&a0<7)||a0==11||a0==12?1.0-mixw:0.0)+((a1>2&&a1<7)||a1==11||a1==12?mixw:0.0);
+  float y=p.y,s=sign(p.x);
+  if(flag==1&&uHair.x!=0.0&&y>1.5){ vec3 c=vec3(0.0,1.668,-0.016),r=vec3(0.121,0.142,0.125),q=(p-c)/r;float l=length(q);if(l>1.0){vec3 t=c+q/l*r*(1.0+0.05*min(1.0,l-1.0));
+    if(uBald>0.0)t=mix(c,t,0.92); // (a smooth scalp from js/folk.js lies over it)
+    p=mix(p,t,uHair.x);n=normalize(mix(n,q/l,uHair.x*0.8));} }
+  if(flag==1&&uHair.y>0.0){float k=smoothstep(1.6,1.72,y);p.xz*=1.0+uHair.y*k;p.y+=(y-1.67)*uHair.y*k;}
+  if(uBody.w>0.75&&y<1.12&&y>0.66&&arm<0.5&&p.x>0.04){ // his satchel (at the belt) and the rope below it are pressed flat into the coat; the fragment shader paints them as cloth
+    vec2 q=vec2(p.x,p.z-0.006);float r=length(q),sa=q.x/max(r,1e-4),R=mix(mix(0.166,0.193,sa*sa),mix(0.15,0.172,sa*sa),smoothstep(0.86,1.06,y));
+#ifdef OUTLINE
+    if(r>R)p.xz=vec2(0.0,0.006)+q/r*(R*0.9); // no ink line round what is pressed flat
+    else
+#endif
+    if(r>R){float k=smoothstep(0.04,0.08,p.x)*smoothstep(0.66,0.7,y);p.xz=mix(p.xz,vec2(0.0,0.006)+q/r*(R+(r-R)*0.1),k);n=normalize(mix(n,vec3(q.x/r,0.05,q.y/r),0.8*k));} }
+  float sh=smoothstep(0.98,1.34,y)*(1.0-smoothstep(1.455,1.52,y));
+  p.x+=mix(p.x*sh,s*0.19,arm)*uBody.x+s*arm*max(0.0,uBody.y)*0.03;
+  float dy=y-1.03,bl=exp(-dy*dy/(dy>0.0?0.034:0.075))*(1.0-arm);
+  p.z+=uBody.y*0.1*bl*smoothstep(-0.05,0.12,p.z);p.x*=1.0+uBody.y*0.3*bl;
+  if((code>>18)>0&&y<0.9&&arm<0.5)p.y=0.9-(0.9-y)*(1.0+uBody.z);
+}
 // Deform the bind pose so the UVs, animation, outlines and shadows follow the same face.
 void sculptFace(inout vec3 p,inout vec3 n){
   float x=abs(p.x),y=p.y,z=p.z,s=sign(p.x);
@@ -348,8 +374,16 @@ void main(){
   vUV=aUV;vBP=aPos;
 #endif
 #ifdef SKIN
+  float ab=aBone<0.0?-aBone-1.0:aBone;int flg=aBone<0.0?1:0,bi=int(ab+0.5); // a negative code marks the hair and the satchel (js/heroasset.js)
+  if(uBody.w>0.25)sculptBody(p.xyz,n,bi,flg,float((bi>>10)&255)/255.0);
   if(uFaceEyes.w>0.5 && p.y>1.462)sculptFace(p.xyz,n);
-  int bi=int(aBone+0.5);int b0=bi&31;int b1=(bi>>5)&31;float bw=float((bi>>10)&255)/255.0;
+  if(uCurl.x>0.01 && p.y<0.875 && abs(p.x)>0.15){int hb=bi&31;if(hb==11||hb==12){ // every finger folds at its three joints toward the palm, the thumb lies over them
+    float sd=sign(p.x);vec2 wr=vec2(0.2079,0.9443);vec3 q=vec3((vec2(p.x*sd,p.y)-wr)/uCurl.y+wr,p.z);vec2 m=vec2(n.x*sd,n.y);
+    if(q.z>0.046&&q.x<0.226&&q.y>0.785){float a=uCurl.x*0.6*smoothstep(0.862,0.82,q.y);q.zy=crl(q.zy,vec2(0.066,0.85),a);q.x-=0.012*uCurl.x*smoothstep(0.85,0.8,q.y);}
+    else if(q.y<0.84){float a3=uCurl.x*0.75*smoothstep(0.75,0.736,q.y),a2=uCurl.x*1.5*smoothstep(0.786,0.766,q.y),a1=uCurl.x*1.25*smoothstep(0.838,0.806,q.y);
+      q.xy=crl(q.xy,vec2(0.221,0.743),a3);q.xy=crl(q.xy,vec2(0.239,0.776),a2);q.xy=crl(q.xy,vec2(0.243,0.822),a1);m=crl(m,vec2(0.0),a1+a2+a3);}
+    p.xyz=vec3(((q.xy-wr)*uCurl.y+wr)*vec2(sd,1.0),q.z);n.xy=vec2(m.x*sd,m.y);}}
+  int b0=bi&31;int b1=(bi>>5)&31;float bw=float((bi>>10)&255)/255.0;
   mat4 B=uBones[b0]*(1.0-bw)+uBones[b1]*bw;p=B*p;n=mat3(B)*n;
   if(bi>=262144){ // cloth and hair: weight 0..1 in the high bits
     float sy=float(bi>>18)/31.0,dl=length(uSway.xz);vec3 nn=normalize(n);
@@ -457,7 +491,7 @@ uniform mediump sampler2DArray uMask;uniform float uRe;uniform vec3 uRcSkin,uRcH
 /* v24 얼굴: the painted brows are wiped and drawn again per person (uFx0: height, thickness, tilt (+ = inner ends up: worried;
    - = down: stern), arch), with eye colour, lashes, age lines, the corners of the mouth and freckles (uFx1: smile, age, lashes,
    freckles). Emotions in a scene move the brows and the mouth (js/folk.js). Coordinates: the Joseph mesh's bind pose, metres. */
-in vec3 vBP;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;
+in vec3 vBP;uniform float uPlain;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h);}
 float line(vec2 p,vec2 a,vec2 b,float w,float px){return 1.0-smoothstep(w*0.5-px,w*0.5+px,sdSeg(p,a,b));}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -482,10 +516,15 @@ void main(){
     faceAge=uRcK.w;
     mask0=texture(uMask,vec3(vUV,0.0)).rgb;
     vec3 t=col;float L=dot(t,vec3(0.3,0.59,0.11));
-    vec3 ma=mask0,mb=texture(uMask,vec3(vUV,1.0)).rgb,mf=texture(uMask,vec3(vUV,2.0)).rgb;
+    vec3 ma=mask0,mb=texture(uMask,vec3(vUV,1.0)).rgb;
+    float q=0.0;
+    if(uPlain>0.5&&vBP.x>0.075&&vBP.y<1.058&&vBP.y>0.69){vec2 h=vec2(vBP.x,vBP.z-0.006);float r=length(h),sa=h.x/r;
+q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);mb*=1.0-q;L=mix(L,uRefL.y*(0.93+0.07*sin(vBP.y*31.0+vBP.x*40.0)),q);}
+    vec3 mf=texture(uMask,vec3(vUV,2.0)).rgb;
+    if(uBald>0.5&&vBP.y>1.5){float hq=ma.g;ma.r=max(ma.r,hq);ma.g=0.0;t=mix(t,uRefS,hq);} // what is left of the curls round the ears of a shaven head
     col=mix(col,uRcSkin*clamp(t/uRefS,vec3(0.3),vec3(1.12)),ma.r); // v25 (was ≤1.5): whitish paint round Joseph's eyes no longer leaves a pale ring on darker skin
     col=mix(col,uRcHair*clamp(pow(L/uRefL.x,0.7),0.3,2.0),ma.g);
-    float sel=smoothstep(-0.07,0.07,t.b+t.g*0.35-t.r*0.92); // blue and green bands take the second colour, red, orange and yellow the first
+    float sel=mix(smoothstep(-0.07,0.07,t.b+t.g*0.35-t.r*0.92),smoothstep(-0.12,0.12,sin(atan(vBP.x,vBP.z)*13.0)),q); // blue and green bands take the second colour, red, orange and yellow the first
     col=mix(col,mix(uRcCoatA,uRcCoatB,sel)*mix(1.0,clamp(L/uRefL.y,0.5,1.6),uRcK.x),ma.b);
     col=mix(col,uRcCloth*clamp(mix(1.0,L/uRefL.z,0.85),0.55,1.2),mb.r);
     col=mix(col,uRcLeath*clamp(L/uRefL.w,0.45,1.7),mb.g);
@@ -1191,6 +1230,8 @@ function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false 
 const NO_FACE_WARP = [0, 0, 0, 0];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
+  { const b = k.body; if (P.U.uBody) { if (b) { gl.uniform4f(P.U.uBody, b[0], b[1], b[2], b[3]); if (P.U.uPlain) gl.uniform1f(P.U.uPlain, b[3] > 0.75 ? 1 : 0); if (P.U.uBald) gl.uniform1f(P.U.uBald, b[6] || 0); gl.uniform2f(P.U.uHair, b[4], b[5]); } else { gl.uniform4f(P.U.uBody, 0, 0, 0, 0); if (P.U.uPlain) gl.uniform1f(P.U.uPlain, 0); if (P.U.uBald) gl.uniform1f(P.U.uBald, 0); gl.uniform2f(P.U.uHair, 0, 0); } } }
+  if (P.U.uCurl) gl.uniform2f(P.U.uCurl, k.curl || 0, k.handK || 1);
   { const w = k.sway; if (w) { gl.uniform4f(P.U.uSway, w.x, w.y, w.z, w.f); gl.uniform1f(P.U.uSwirl, w.s); } else { gl.uniform4f(P.U.uSway, 0, 0, 0, 0); gl.uniform1f(P.U.uSwirl, 0); } }
   const warp = k.faceWarp;
   if (P.faceWarp === warp) return;

@@ -774,43 +774,39 @@ function clothSim(rig, st, t) {
   { const want = st.sleep ? 1 : LOWS[st.act] !== undefined ? LOWS[st.act] : st.crouch ? 0.6 : (st.kneel || st.sit) ? 0.5 : 1; c.s = c.s === undefined ? want : c.s + (want - c.s) * Math.min(1, dt * 7); if (rig.scl && c.s < 0.995) rig.scl[14 * 3 + 1] = c.s;
     const ww = st.sleep ? 1 : LOWW[st.act] !== undefined ? LOWW[st.act] : (st.kneel || st.sit) ? 1.1 : 1; c.w = c.w === undefined ? ww : c.w + (ww - c.w) * Math.min(1, dt * 5); if (rig.scl && c.w > 1.005) { rig.scl[14 * 3] = c.w; rig.scl[14 * 3 + 2] = c.w; } }
 }
-// gait keyframes (cycle fraction 0 = this foot's heel strike): [u, hip flexion (+ forward), knee flexion]
-const GAIT_W = [[0, 0.42, 0.06], [0.1, 0.38, 0.28], [0.25, 0.16, 0.1], [0.45, -0.14, 0.12], [0.58, -0.2, 0.55], [0.7, 0.05, 1.05], [0.82, 0.38, 0.62], [0.93, 0.46, 0.12], [1, 0.42, 0.06]];
-const GAIT_R = [[0, 0.5, 0.42], [0.12, 0.25, 0.75], [0.32, -0.38, 0.32], [0.45, -0.3, 1.25], [0.6, 0.35, 2.05], [0.76, 0.9, 1.45], [0.9, 0.72, 0.6], [1, 0.5, 0.42]];
-// Periodic monotone Hermite curves. Preserve contact poses without stopping
-// the joint at every intermediate sample, including the cycle boundary.
-function gaitTangents(keys) {
-  const count = keys.length - 1;
-  return keys.map((key, index) => {
-    const i = index % count, prev = keys[(i + count - 1) % count], next = keys[i + 1];
-    const before = keys[i][0] - prev[0] + (i === 0 ? 1 : 0);
-    const after = next[0] - keys[i][0];
-    return [1, 2].map(j => {
-      const a = (key[j] - prev[j]) / before, b = (next[j] - key[j]) / after;
-      return a * b > 0 ? 2 * a * b / (a + b) : 0;
-    });
-  });
+/* v30 GAIT BY FOOTPATH. The legs used to be two sets of joint angles (walk, run) mixed by speed; between the two — the pace the hero really moves
+   at — the feet never reached in front of the body and the knees stayed half bent, so he shuffled. Now the FOOT is drawn first: it lands ahead of the
+   hips, stays on one spot of ground while the body passes over it, peels off heel first, folds up behind, comes through under the hips with the knee
+   leading, and reaches out for the next step. Two-bone IK then gives the hip and the knee, so every speed from a stroll to a sprint is one family.
+   u = cycle fraction (0 = this foot lands). Returns [ankle ahead of the hips, ankle height, foot pitch (+ = toes down)] in metres, on flat ground. */
+const LEG1 = 0.43, LEG2 = 0.428, ANK = 0.072, BALL = 0.115;
+const herm = (a, b, ma, mb, t) => { const t2 = t * t, t3 = t2 * t; return a * (2 * t3 - 3 * t2 + 1) + ma * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + mb * (t3 - t2); };
+const sm01 = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+function gaitDuty(R, spr) { return lerp(0.61, 0.32, R) - 0.07 * spr; } // share of the cycle the foot is on the ground: above a half it is a walk, below it both feet leave the ground
+function gaitFoot(u, R, spr, step, out) {
+  const d = gaitDuty(R, spr), S = 2 * step * d, x0 = S * lerp(0.5, 0.42, R) + BALL * 0.5; // S: how far the body travels over the planted foot
+  const pOff = lerp(0.62, 0.95, R), pOn = lerp(-0.3, -0.06, R);
+  const plant = (q) => { // on the ground: q 0..1 through the stance
+    const bx = x0 - S * q; let ph = q < 0.16 ? pOn * (1 - sm01(0, 0.16, q)) : pOff * sm01(lerp(0.52, 0.42, R), 1.05, q);
+    return ph <= 0 ? [bx - BALL, ANK - 0.05 * ph, ph] : [bx - BALL * Math.cos(ph) + ANK * Math.sin(ph), ANK * Math.cos(ph) + BALL * Math.sin(ph), ph]; };
+  if (u < d) { const r = plant(u / d); out[0] = r[0]; out[1] = r[1]; out[2] = r[2]; return out; }
+  const w = (u - d) / (1 - d), a = plant(1), b = plant(0), v = S / d * (1 - d);
+  out[0] = herm(a[0], b[0], -v * lerp(0.35, 0.3, R), -v * lerp(0.2, 0.42, R), w);
+  const H = lerp(0.075, 0.3 + 0.13 * spr, R), pk = lerp(0.3, 0.42, R), sh = Math.sin(PI * Math.pow(w, Math.log(0.5) / Math.log(pk)));
+  out[1] = lerp(a[1], b[1], sm01(0, 0.85, w)) + H * Math.pow(Math.max(0, sh), lerp(1, 1.15, R));
+  out[2] = lerp(a[2], b[2], sm01(lerp(0.05, 0.2, R), lerp(0.7, 0.92, R), w)) + 0.25 * R * Math.max(0, sh);
+  return out;
 }
-const walkTangents = gaitTangents(GAIT_W), runTangents = gaitTangents(GAIT_R);
-function gaitKey(keys, u) {
-  let i = 0;
-  while (i < keys.length - 2 && keys[i + 1][0] <= u) i++;
-  const a = keys[i], b = keys[i + 1], span = b[0] - a[0], t = (u - a[0]) / span;
-  const t2 = t*t, blend = t2*(3-2*t), m = keys === GAIT_W ? walkTangents : runTangents;
-  const left = span*t*(1-t)*(1-t), right = span*t2*(t-1);
-  return [lerp(a[1], b[1], blend) + left*m[i][0] + right*m[i+1][0],
-          lerp(a[2], b[2], blend) + left*m[i][1] + right*m[i+1][1]];
+const GF = [0, 0, 0];
+/* hip height hy (metres above the sole's ground), pelvis pitch pp → thigh and shin angles; returns the foot's own pitch */
+function gaitLeg(rig, th, sh, u, R, spr, step, k, hy, pp, lift) {
+  gaitFoot(u, R, spr, step, GF);
+  const x = GF[0] * k, y = lerp(ANK, GF[1], Math.min(1, k * lift)), dy = hy - y, D = clamp(Math.hypot(x, dy), 0.2, LEG1 + LEG2 - 0.0025);
+  const knee = PI - Math.acos(clamp((LEG1 * LEG1 + LEG2 * LEG2 - D * D) / (2 * LEG1 * LEG2), -1, 1)), al = Math.acos(clamp((LEG1 * LEG1 + D * D - LEG2 * LEG2) / (2 * LEG1 * D), -1, 1));
+  rig.rot[th * 3] = -(Math.atan2(x, dy) + al) - pp; rig.rot[sh * 3] = knee; return GF[2] * Math.min(1, k * 1.2);
 }
-/* v23 kick: the run's heel kick (knee bend above ~57°) is scaled — a jog in trousers kicks the heel half way up, only a sprint
-   brings it to the seat (with the GLB heroes the legs are no longer hidden under a robe, and the full kick read as flailing) */
-function gaitLeg(u, R, kW, kR, kick = 1) {
-  const walk = R < 1 ? gaitKey(GAIT_W, u) : null;
-  if (R === 0) return [walk[0] * kW, walk[1] * Math.min(1, kW * 1.1)];
-  const run = gaitKey(GAIT_R, u);
-  const knee = run[1] > 1 ? 1 + (run[1] - 1) * kick : run[1];
-  if (R === 1) return [run[0] * kR, knee];
-  return [lerp(walk[0] * kW, run[0] * kR, R), lerp(walk[1] * Math.min(1, kW * 1.1), knee, R)];
-}
+/* where the hips ride: a walk vaults over the straight leg (highest over the planted foot), a run sinks into it and bounces up between the steps */
+function gaitHip(u, R, spr, k) { const d = gaitDuty(R, spr), c = Math.cos(4 * PI * (u - d / 2)); return (-0.026 + 0.018 * c) * (1 - R) * k + (-0.052 - 0.012 * spr - (0.036 + 0.008 * spr) * c) * R * k; }
 function animPose(rig, st, t) { if (!locoPose(rig, st, t)) actPose(rig, st, t); }
 function locoPose(rig, st, t) { // returns true when a full-body hold pose (sleep/kneel/ride/sit) owns the rig
   rig.zero();
@@ -862,43 +858,40 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   else if (turnIn) { lm.mode = 'turn'; lm.ext += Math.min(9, Math.abs(lm.turn) * 2.2) * ldt; lm.amp += (0.36 - lm.amp) * Math.min(1, ldt * 10); }
   else if (lm.mode === 'move' || lm.mode === 'turn') { lm.mode = 'stop'; lm.amp = Math.max(lm.amp, 0.4); }
   if (lm.mode === 'stop') { lm.ext += 7 * ldt; lm.amp = Math.max(0, lm.amp - ldt * 1.4);
-    const u0 = ((((ph + lm.ext) - PI / 2) / (2 * PI)) % 1 + 1) % 1, a0 = gaitKey(GAIT_W, u0)[0], b0 = gaitKey(GAIT_W, (u0 + 0.5) % 1)[0];
+    const u0 = ((((ph + lm.ext) - PI / 2) / (2 * PI)) % 1 + 1) % 1, a0 = gaitFoot(u0, 0, 0, 0.8, GF)[0], b0 = gaitFoot((u0 + 0.5) % 1, 0, 0, 0.8, GF)[0];
     if (Math.abs(a0 - b0) < 0.07 || lm.amp < 0.04) { lm.mode = 'rest'; lm.amp = 0; } }
   if (lm.mode === 'rest') lm.amp = 0;
   lm.startK = Math.max(0, lm.startK - ldt * 2.6);
   const Ag = Math.max(A, lm.amp), phE = ph + lm.ext, turnK = lm.mode === 'turn' ? 1 : 0;
   const uL = (((phE - PI / 2) / (2 * PI)) % 1 + 1) % 1, uR = (uL + 0.5) % 1;
-  const kW = clamp(stp / 0.95, 0.45, 1.25) * Ag * robe, kR = clamp(stp / 1.6, 0.6, 1.3) * robe;
-  const kick = st.sprint ? 0.92 : 0.66, legL = gaitLeg(uL, R, kW, kR, kick), legR = gaitLeg(uR, R, kW, kR, kick);
+  const spr = lm.spr = (lm.spr || 0) + ((st.sprint ? 1 : 0) - (lm.spr || 0)) * Math.min(1, ldt * 6), gk = Ag * robe; // v30
+  const hipK = gaitHip(uL, R, spr, gk), pelP = 0.02 * A * W1 + (0.05 + 0.07 * spr) * R;
   const tw = clamp(lm.turn, -3, 3) * 0.09 * turnK; // stepping round: the feet open toward the turn
-  rig.set(B.thighL, -legL[0] * limpK, tw, 0.03 + R * 0.02 + Math.max(0, tw) * 0.5); rig.set(B.thighR, -legR[0], tw, -0.03 - R * 0.02 + Math.min(0, tw) * 0.5);
-  rig.set(B.shinL, legL[1] * (st.limp ? 0.7 : 1) + lm.land * 0.8, 0, 0); rig.set(B.shinR, legR[1] + lm.land * 0.8, 0, 0); /* v18.34 the knees take the landing dip (feet sank ~9 cm) */
+  rig.set(B.thighL, 0, tw, 0.03 - R * 0.015 + Math.max(0, tw) * 0.5); rig.set(B.thighR, 0, tw, -0.03 + R * 0.015 + Math.min(0, tw) * 0.5); rig.set(B.shinL, 0, 0, 0); rig.set(B.shinR, 0, 0, 0);
+  const lf = turnK ? 2.2 : 1; rig.gf = rig.gf || [0, 0]; rig.gf[0] = gaitLeg(rig, B.thighL, B.shinL, uL, R, spr, stp, gk * limpK, 0.93 + hipK, pelP, lf); rig.gf[1] = gaitLeg(rig, B.thighR, B.shinR, uR, R, spr, stp, gk, 0.93 + hipK, pelP, lf); rig.gfW = Ag > 0.02 ? 1 : 0;
+  rig.rot[B.shinL * 3] += lm.land * 0.8; rig.rot[B.shinR * 3] += lm.land * 0.8; /* v18.34 the knees take the landing dip (feet sank ~9 cm) */
   if (lm.land > 0) { rig.rot[B.thighL * 3] -= lm.land * 0.4; rig.rot[B.thighR * 3] -= lm.land * 0.4; }
-  const cyc = 2 * PI * uL, lag = 0.20; // the arm trails the leg a little
-  const armW = 0.27 * Ag * (1 - turnK * 0.6) * W1 * (0.6 + 0.4 * Math.min(1, sp / 1.6)), armR = (0.5 + 0.16 * (st.sprint ? 1 : 0)) * R; /* v23 0.68 → 0.5: running hands no longer fly up to the shoulders */
-  /* v17.0 부위별 위상 (움직임 연구 보고서 3장 ③, Local Motion Phases): the arms have their own phase and swing size. The phase
-     is pulled toward the legs' (with the usual lag) instead of being copied from them, and the swing size eases in and out, so
-     arms build up over the first steps, keep swinging a moment after a stop, and each person swings a little unevenly. */
-  if (lm.aph === undefined) { lm.aph = cyc - lag; lm.aamp = 0; lm.asym = 0.92 + 0.16 * ((Math.abs(lm.seed || 0) * 7.13) % 1); }
-  lm.aph = cyc - lag; const aw = armW + armR; lm.aamp += (aw - lm.aamp) * -Math.expm1(-ldt * (aw > lm.aamp ? 8 : 5));
-  const swL = Math.cos(lm.aph), swR = -swL, aL = lm.aamp * lm.asym, aR = lm.aamp * (2 - lm.asym); // left arm forward (negative) when the right leg leads
-  /* v23: the forward swing is a little shorter than the back swing (the hand comes up to the chest, not out in front of the face),
-     and a running elbow stays bent near 90° through the whole pump instead of opening and closing */
-  const fw = s => s < 0 ? s * (1 - 0.28 * R) : s;
-  rig.set(B.uArmL, aL * fw(swL) + 0.06 * A * W1 - R * 0.04, 0, 0.1 - R * 0.03); rig.set(B.uArmR, aR * fw(swR) + 0.06 * A * W1 - R * 0.04, 0, -0.1 + R * 0.03); // arms hang slightly back of the body line when walking
-  /* v23: the bent forearms turn in toward the body's midline as they pump (they used to turn out, so the hands flew wide) */
-  rig.set(B.fArmL, -0.3 - 0.32 * A * W1 * Math.max(0, -swL) - R * (1.18 + 0.12 * Math.max(0, -swL)), -R * (0.26 + 0.08 * Math.max(0, -swL)), 0); rig.set(B.fArmR, -0.3 - 0.32 * A * W1 * Math.max(0, -swR) - R * (1.18 + 0.12 * Math.max(0, -swR)), R * (0.26 + 0.08 * Math.max(0, -swR)), 0);
+  const cyc = 2 * PI * uL, lag = 0.26; // the arm trails the leg a little
+  /* v30 ARMS. Swung from the shoulder, against the legs. Walking: long, nearly straight, the elbow folding a little as the hand comes forward and opening
+     again behind. Running: the elbow drives BACK past the ribs and the fist comes up in front of the chest; the elbow closes in front and opens behind. */
+  if (lm.aph === undefined) { lm.aph = cyc - lag; lm.aamp = 0; lm.asym = 0.95 + 0.1 * ((Math.abs(lm.seed || 0) * 7.13) % 1); }
+  lm.aph = cyc - lag; const aw = Ag * (1 - turnK * 0.7) * (0.55 + 0.45 * Math.min(1, sp / 1.6)); lm.aamp += (aw - lm.aamp) * -Math.expm1(-ldt * (aw > lm.aamp ? 8 : 5));
+  const swL = Math.cos(lm.aph), swR = -swL, dgL = Math.cos(lm.aph - 0.5), ampA = lerp(0.36, 0.7 + 0.16 * spr, R), ctr = lerp(0.05, 0.2, R); // + = back
+  const armS = (u, f, s, dg, side, asy) => { const k = lm.aamp * asy, fwd = 0.5 - 0.5 * dg; /* 1 = the hand in front */
+    rig.set(u, ctr * A + ampA * k * s, side * R * 0.1 * s, side * (lerp(0.1, 0.17, R) + 0.05 * R * s));
+    rig.set(f, lerp(-0.16 - (0.1 + 0.42 * fwd) * k, -1.32 - 0.5 * fwd, R), -side * R * (0.12 + 0.3 * fwd), 0); rig.set(f === B.fArmL ? B.handL : B.handR, lerp(-0.1 * dg * k, -0.12, R), 0, 0); };
+  armS(B.uArmL, B.fArmL, swL, dgL, 1, lm.asym); armS(B.uArmR, B.fArmR, swR, -dgL, -1, 2 - lm.asym);
   const lean = clamp(-lm.turn * sp * 0.04, -0.34, 0.34), accLean = clamp(lm.acc * 0.022, -0.14, 0.2);
   const breath = Math.sin(t * 1.7 + lm.seed) * 0.018 * (1 - A), shift = Math.sin(t * 0.33 + lm.seed) * (1 - A);
-  const twP = -0.12 * Ag * (W1 + R * 0.6) * Math.cos(cyc) + clamp(lm.turn, -3, 3) * 0.06 * turnK, twC = 0.2 * Ag * (W1 * 0.8 + R) * Math.cos(cyc) * (1 - turnK * 0.7);
-  const drop = 0.05 * Ag * W1 * Math.sin(cyc);
-  const spr = st.sprint ? 1 : 0; rig.set(B.pelvis, 0.12 * R + 0.025 * spr, twP, lean + drop + shift * 0.022 + (st.hero && A < 0.1 ? 0.035 : 0)); /* v16.7 야숨: the runner leans from the ankles; at rest the hero stands hip-shot */ // the sprinter leans from the ankles
-  rig.set(B.chest, 0.05 + R * 0.25 + 0.04 * spr + accLean + breath + 0.1 * lm.startK + 0.025 * Ag * Math.abs(Math.sin(cyc)), twC - twP, -lean * 0.45 - drop * 0.6);
-  rig.off[0] = -Math.sin(cyc) * 0.022 * Ag * W1 + shift * 0.014;
-  const bobW = -0.032 * Ag * 0.5 * (1 + Math.cos(2 * cyc)), bobR = -0.064 * R * 0.5 * (1 + Math.cos(2 * (cyc - 2 * PI * 0.15))) - 0.03 * R;
-  rig.off[1] = bobW * W1 + bobR + (st.limp ? Math.max(0, -Math.sin(cyc)) * -0.05 * A : 0) - lm.land * 0.07;
+  const twP = -(0.1 * W1 + (0.15 + 0.04 * spr) * R) * Ag * Math.cos(cyc) + clamp(lm.turn, -3, 3) * 0.06 * turnK, twC = (0.13 * W1 + (0.24 + 0.05 * spr) * R) * Ag * Math.cos(cyc - 0.18) * (1 - turnK * 0.7);
+  const drop = (0.05 * W1 + 0.035 * R) * Ag * Math.sin(cyc);
+  rig.set(B.pelvis, pelP, twP, lean + drop + shift * 0.022 + (st.hero && A < 0.1 ? 0.035 : 0)); /* v16.7 야숨: at rest the hero stands hip-shot */ // the sprinter leans from the ankles
+  const bounce = Math.cos(4 * PI * (uL - gaitDuty(R, spr) / 2) - 0.5), chP = 0.045 + R * (0.075 + 0.14 * spr) + accLean + breath + 0.1 * lm.startK + 0.03 * R * Ag * bounce + 0.012 * W1 * Ag * bounce; // the trunk folds a touch as the foot takes the weight, and opens in the air
+  rig.set(B.chest, chP, twC - twP, -lean * 0.45 - drop * 0.75);
+  rig.off[0] = -Math.sin(cyc) * 0.02 * Ag * (W1 + 0.4 * R) + shift * 0.014;
+  rig.off[1] = hipK + (st.limp ? Math.max(0, -Math.sin(cyc)) * -0.05 * A : 0) - lm.land * 0.07;
   const idleLook = st.idle && A < 0.1 && !st.talk && st.look === undefined ? Math.sin(t * 0.21 + lm.seed) * 0.22 * Math.max(0, Math.sin(t * 0.09 + lm.seed * 2)) : 0;
-  rig.set(B.head, -0.03 - R * 0.08 - (0.05 + R * 0.2 + accLean) * 0.7 + (st.lookDown || 0), (st.look || 0) - twC * 0.9 + idleLook + clamp(lm.turn, -3, 3) * 0.1 * turnK, -lean * 0.3 + drop * 0.4); // eyes stay level and forward
+  rig.set(B.head, -0.03 - (chP - 0.045 - breath) * 0.8 - pelP * 0.7 + (st.lookDown || 0), (st.look || 0) - twC * 0.9 + idleLook + clamp(lm.turn, -3, 3) * 0.1 * turnK, -lean * 0.3 + drop * 0.4); // eyes stay level and forward
   if (st.idle && Ag < 0.08) { rig.set(B.uArmL, Math.sin(t * 1.1 + lm.seed) * 0.025, 0, 0.13); rig.set(B.uArmR, -Math.sin(t * 1.1 + lm.seed) * 0.025, 0, -0.13); rig.set(B.fArmL, -0.14 - breath, 0, 0); rig.set(B.fArmR, -0.14 - breath, 0, 0); }
   if (st.air) {
     const up = clamp(((st.vy === undefined ? 2 : st.vy) + 3) / 7, 0, 1), dn = 1 - up; // v16.7: rising = tucked, falling = legs reach down, arms out
@@ -1630,5 +1623,5 @@ env.stairway = function (g, M) { // dream ladder
 const cache = {};
 function meshOf(key, build) { if (!cache[key]) cache[key] = G.R.mesh(build()); return cache[key]; }
 
-Object.assign(G, { HB, HBK, HBI: B, AB, Rig, humanoid, animHuman, animPose, locoPose, actPose, inertia, clothSim, faceAnim, stepRate, stepLen, animal, animAnimal, prop, env, meshOf, shade, strand, crv });
+Object.assign(G, { gaitFoot, gaitDuty, gaitHip, HB, HBK, HBI: B, AB, Rig, humanoid, animHuman, animPose, locoPose, actPose, inertia, clothSim, faceAnim, stepRate, stepLen, animal, animAnimal, prop, env, meshOf, shade, strand, crv });
 })(window.G);

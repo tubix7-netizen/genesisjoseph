@@ -29,9 +29,9 @@ H.load = function (name, base) {
       d[b] = pos[i * 3]; d[b + 1] = pos[i * 3 + 1]; d[b + 2] = pos[i * 3 + 2];
       d[b + 3] = nrm[i * 3]; d[b + 4] = nrm[i * 3 + 1]; d[b + 5] = nrm[i * 3 + 2];
       d[b + 6] = LINE[0]; d[b + 7] = LINE[1]; d[b + 8] = LINE[2]; d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
-    if (mask) try { swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
+    let fl = null; if (mask) try { fl = swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
     a.mesh = G.R.meshTex(d, uv, idx); a.tex = img.glTex || (img.glTex = G.R.texture(img));
-    a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone }; // v23 js/folk.js measures the head and body outlines from these
+    a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone, fl }; // v23 js/folk.js measures the head and body outlines from these
     if (name === 'joseph') prepareJoseph(a, d, uv, idx, img);
     return a;
   }).catch(e => { console.warn('[HeroAsset] ' + name + ' 불러오기 실패', e); a.failed = true; return null; });
@@ -45,18 +45,20 @@ H.img = url => IMGS[url] || (IMGS[url] = new Promise((ok, no) => { const im = ne
 let MASK = null;
 function maskAt(img) { if (MASK) return MASK; const w = 256, h = 768, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); MASK = { w, h: h / 3, d: x.getImageData(0, 0, w, h).data }; return MASK; }
 function swayWeights(d, pos, uv, bone, idx, img) {
-  const M = maskAt(img), nv = bone.length, id = new Int32Array(nv), seen = new Map(), W = []; let n = 0;
+  const M = maskAt(img), nv = bone.length, id = new Int32Array(nv), seen = new Map(), W = []; let n = 0; const FL = [];
   const m = (l, u, v, c) => M.d[((l * M.h + Math.min(M.h - 1, Math.max(0, Math.floor(v * M.h)))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(u * M.w)))) * 4 + c] / 255;
-  for (let i = 0; i < nv; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], k = Math.round(x * 2000) + '_' + Math.round(y * 2000) + '_' + Math.round(z * 2000); let j = seen.get(k); if (j === undefined) { j = n++; seen.set(k, j); W.push(0); } id[i] = j;
+  for (let i = 0; i < nv; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], k = Math.round(x * 2000) + '_' + Math.round(y * 2000) + '_' + Math.round(z * 2000); let j = seen.get(k); if (j === undefined) { j = n++; seen.set(k, j); W.push(0); FL.push(0); } id[i] = j;
     const b0 = bone[i] % 32, u = uv[i * 2], v = uv[i * 2 + 1], coat = m(0, u, v, 2), hair = m(0, u, v, 1), cloth = m(1, u, v, 0), lea = m(1, u, v, 1), arm = b0 >= 3 && b0 <= 6; let w = 0;
     if (b0 === 2 || b0 === 15 || b0 === 16) w = hair > 0.4 ? 0.34 * G.clamp((Math.hypot(x, y - 1.67, z + 0.01) - 0.1) / 0.075, 0, 1) : 0;
     else if (arm) w = coat > 0.4 && y < 1.08 ? 0.16 * G.clamp((1.08 - y) / 0.14, 0, 1) : 0;
     else if (y < 0.98 && y > 0.4) w = Math.max(coat, lea * (y > 0.55 ? 1 : 0), cloth * (y > 0.62 ? 0.75 : 0) * G.clamp((y - 0.58) / 0.1, 0, 1)) * Math.pow(G.clamp((0.98 - y) / 0.48, 0, 1), 1.25);
+    if ((b0 === 2 && hair > 0.4 && y > 1.5) || (lea > 0.45 && !arm && b0 !== 11 && b0 !== 12 && y > 0.48 && y < 0.975 && x > 0.055 && z > -0.06)) FL[j] = 1; /* v30 the hair; the satchel and the rope */
     if (w > W[j]) W[j] = w; }
   let A = Float32Array.from(W); const S = new Float32Array(n), C = new Float32Array(n); // three rounds of smoothing over the surface
   for (let r = 0; r < 3; r++) { S.fill(0); C.fill(0); for (let t = 0; t < idx.length; t += 3) { const a = id[idx[t]], b = id[idx[t + 1]], c = id[idx[t + 2]], s = A[a] + A[b] + A[c]; S[a] += s; S[b] += s; S[c] += s; C[a] += 3; C[b] += 3; C[c] += 3; }
     for (let j = 0; j < n; j++) if (C[j]) A[j] = A[j] * 0.35 + S[j] / C[j] * 0.65; }
-  for (let i = 0; i < nv; i++) d[i * 11 + 10] = bone[i] + Math.round(G.clamp(A[id[i]], 0, 1) * 31) * 262144;
+  for (let i = 0; i < nv; i++) { const c = bone[i] + Math.round(G.clamp(A[id[i]], 0, 1) * 31) * 262144; d[i * 11 + 10] = FL[id[i]] ? -c - 1 : c; }
+  return Uint8Array.from(id, j => FL[j]);
 }
 /* the spring: o = the state kept on the person. Position (not velocity) goes in, so it is right on foot, in a cutscene or on a cart. */
 H.sway = function (o, x, y, z, face, dt, wind) {
@@ -70,6 +72,9 @@ H.sway = function (o, x, y, z, face, dt, wind) {
     o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h; o.s += o.vs * h; }
   o.f += ((0.003 + 0.004 * (wind || 1) + Math.min(0.016, sp * 0.0024)) - o.f) * Math.min(1, dt * 5); return o;
 };
+/* v30 how closed the hands are: open while he prays, waves, begs or offers something; a loose hand at rest; closing with the pace of the run; a fist round a tool */
+const OPEN = new Set(['pray', 'wave', 'clap', 'present', 'reach', 'beg', 'raiseHands', 'prostrate', 'warmHands', 'pet', 'point', 'bless', 'crossArms', 'smoothMat', 'kneelPray', 'weep', 'laugh', 'stretch', 'lie', 'sleep']), GRIP = new Set(['swingStaffGuard', 'swing', 'thrust', 'sling', 'hoe', 'chop', 'mine', 'climb', 'push', 'shakeMat', 'grab', 'fish', 'shoot', 'flute']);
+H.curl = function (now, act, sp, hold, talk, dt) { const want = act ? OPEN.has(act) ? 0.08 : GRIP.has(act) ? 1 : 0.4 : hold ? 0.95 : talk ? 0.22 : 0.34 + 0.6 * G.clamp((sp - 1.8) / 2.2, 0, 1); return now === undefined ? want : now + (want - now) * Math.min(1, dt * 9); };
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
 function prepareJoseph(asset, data, uv, indices, img) {
@@ -79,7 +84,7 @@ function prepareJoseph(asset, data, uv, indices, img) {
     const side = data[i] > 0 ? handL : handR;
     const [, , x, y, z] = asset.def[side];
     if (Math.abs(data[i]) < 0.16 || data[i + 1] >= y) continue;
-    const code = data[i + 10];
+    const code = data[i + 10] < 0 ? -data[i + 10] - 1 : data[i + 10];
     if (code % 32 !== side && Math.floor(code / 32) % 32 !== side) continue;
     const amount = G.clamp((y - data[i + 1]) / 0.09, 0, 1);
     const scale = 1 - 0.18 * amount;

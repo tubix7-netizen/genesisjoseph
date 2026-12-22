@@ -1475,6 +1475,7 @@ function render(dt) {
     sk.tex = a?.name === 'joseph' && P.assetClothes ? (P.assetTex || (P.assetTex = G.HeroAsset.josephClothes(a, P.assetClothes))) : a?.tex || null;
     sk.fx = a && G.Folk && G.Folk.heroFace ? G.Folk.heroFace(P.rig) : null;
     sk.meshS = a && G.Folk && G.Folk.ready && a === G.Folk.hi ? G.Folk.lo2.mesh : null;
+    if (a && a === G.HeroAsset.get('joseph')) { sk.curl = P.curl = G.HeroAsset.curl(P.curl, P.emote ? P.emote.k : P.act, P.spd, !!hand() && !Game.cineOn || !!P.carry, pst.talk, dt); sk.handK = a.playerMesh ? 0.82 : 1; } else sk.curl = 0;
     sk.sway = P.sway = a && G.HeroAsset ? G.HeroAsset.sway(P.sway, P.x, P.y, P.z, P.face, dt) : null;
     sk.bs[0] = P.x; sk.bs[1] = P.y + 1; sk.bs[2] = P.z; sk.tint = P.tint || null;
     scene.skinned.push(sk);
@@ -1520,6 +1521,7 @@ function render(dt) {
   const tg = Game.target(); Game.curTarget = tg;
   if (tg && Game.mode === 'play' && !Game.cineOn) { const d = Math.hypot(tg.x - P.x, tg.z - P.z); /* v12: no light pillar — the goal is shown on the minimap and the compass; a soft ring marks it on arrival */
     m4trs(ringM, tg.x, W.heightAt(tg.x, tg.z) + 0.08, tg.z, tAll * 0.8); scene.flats.push({ mesh: ringMesh, m: ringM, color: tg.side ? [0.55, 0.85, 1, 0.65] : [1, 1, 1, 0.6] }); }
+  if (G.Contact) G.Contact.flats(scene.flats);
   if (G.Build) G.Build.flats(scene.flats);
   if (EP.flats) EP.flats(scene.flats, S, Game, tAll);
   if (ctx && ctx.tile) { const t = ctx.tile; m4trs(tileM, t.x, W.heightAt(t.x, t.z) + 0.12, t.z, t.f.ry || 0, 0, 0, t.ts / 1.6, 1, t.ts / 1.6); scene.flats.push({ mesh: tileMesh, m: tileM, color: ctx.disabled ? [1, 0.5, 0.4, 0.6] : [1, 1, 1, 0.75] }); }

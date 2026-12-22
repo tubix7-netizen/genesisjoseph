@@ -235,10 +235,11 @@ pose('sitHug', false, (rig, p, t) => { // knees up, arms around them
   set(rig, B.pelvis, -0.2 + rock); set(rig, B.chest, 0.45); set(rig, B.head, 0.05, Math.sin(t * 0.3) * 0.25, 0);
   set(rig, B.uArmL, -1.05, 0, -0.32); set(rig, B.uArmR, -1.05, 0, 0.32); set(rig, B.fArmL, -1.15, 0.3); set(rig, B.fArmR, -1.15, -0.3);
 });
-pose('lie', false, (rig, p, t) => { // v13: on the back, hands behind the head, legs out straight with the ankles crossed (no knee in the air)
-  rig.off[1] = -0.74; set(rig, B.pelvis, -PI / 2 + 0.04); set(rig, B.chest, -0.05 + Math.sin(t * 1.3) * 0.015); set(rig, B.head, -0.25, Math.sin(t * 0.2) * 0.2, 0);
-  set(rig, B.uArmL, -2.75, 0, 0.55); set(rig, B.uArmR, -2.75, 0, -0.55); set(rig, B.fArmL, -2.3); set(rig, B.fArmR, -2.3);
-  set(rig, B.thighL, -0.06, 0, -0.04); set(rig, B.shinL, 0.06); set(rig, B.thighR, -0.04, 0, 0.05); set(rig, B.shinR, 0.04);
+pose('lie', false, (rig, p, t) => { // v13: on the back, legs out straight with the ankles crossed (no knee in the air)
+  rig.off[1] = -0.875; /* v30 -0.74 left him floating a hand above the ground */ set(rig, B.pelvis, -PI / 2 - 0.05); set(rig, B.chest, -0.05 + Math.sin(t * 1.3) * 0.015); set(rig, B.head, 0.12, Math.sin(t * 0.2) * 0.2, 0);
+  const br = Math.sin(t * 1.3) * 0.02; /* v30 the arms were folded back behind the head and broke at the shoulder: one hand now rests on the belly and rides on the breath, the other arm lies out beside him */
+  set(rig, B.uArmR, 0.14 + br, 0.3, -0.34); set(rig, B.fArmR, -1.22 - br, 0.95, 0); set(rig, B.uArmL, 0.14, 0, 0.62); set(rig, B.fArmL, -0.28, 0, 0);
+  set(rig, B.thighL, 0.0, 0, -0.04); set(rig, B.shinL, 0.06); set(rig, B.thighR, 0.01, 0, 0.05); set(rig, B.shinR, 0.04);
 });
 /* v18.65 getting a bed ready: shaking out the blanket (standing, both hands forward, flapping), and smoothing it flat (kneeling, hands sweeping side to side) */
 pose('shakeMat', true, (rig, p, t) => { const f = Math.sin(t * 7.5), u = Math.abs(Math.sin(t * 3.75));
@@ -730,10 +731,11 @@ function footRoll(rig, st, A, dt, hold) {
     const tx = rig.rot[th * 3], sum = pel + tx + rig.rot[sh * 3]; let want = -sum;
     if (st.air || st.swim) want = 0.45 - sum * 0.3;
     else if (!hold) want += A * (0.5 * Math.max(0, tx + 0.05) - 0.32 * Math.max(0, -tx - 0.12));
+    const gw = !hold && !st.act && !st.air && !st.swim && !(rig.ck > 0.05) && rig.gfW ? 1 : 0; if (gw) want = rig.gf[i] - sum; else /* v30 the footpath knows how the foot is held: heel first, flat, up on the toes, trailing */
     if (sum > 0.9) { const m = clamp(A * 3, 0, 1); want = lerp(want, lerp(PI - sum, 0.3, m), sst(lerp(0.9, 0.95, m), lerp(1.0, 1.45, m), sum)); } /* v18.34 kneeling: the foot lies back along the floor (0.3 left the toes 11-17 cm in the ground in kneel, pray, sitg, kneelRest, prostrate); walking and running keep the old 0.3 */
     if (rig.swFoot !== undefined) want = lerp(want, rig.swFoot, rig.swk || 0); /* v18.34 pointed in the glide, flexed for the frog kick */
     if (st.ride) want = 0.25; else if (st.sit || st.sleep) want *= 0.5;
-    fl[i] = lerp(fl[i], clamp(want, -0.9, 1.3), k); rig.rot[ft * 3] = fl[i]; } /* v18.34 -0.9 (was -0.6): in a deep knee bend (hard landing, crouch, pet) the sole stays flat instead of the toes dipping 2-5 cm into the ground */
+    fl[i] = lerp(fl[i], clamp(want, -0.9, 1.3), gw ? Math.min(1, dt * 45) : k); rig.rot[ft * 3] = fl[i]; } /* v18.34 -0.9 (was -0.6): in a deep knee bend (hard landing, crouch, pet) the sole stays flat instead of the toes dipping 2-5 cm into the ground */
 }
 // seated villagers: hands on knees, chin in hand, leaning back, chatting — chosen per person and changed now and then
 function seatedLife(rig, st, t) {

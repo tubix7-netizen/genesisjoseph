@@ -36,15 +36,21 @@ F.load = function () {
 // ------------------------------------------------------------------ outlines measured from the mesh
 /* head: the farthest head/hair vertex from the head's vertical axis, per height (1 cm) and direction (7.5°);
    body: the same for the torso (no arms) — caps, beards, veils, shawls and collars are laid over these */
+const SKY = 1.668, SK = [0.121, 0.142, 0.125]; // the skull (as in core.js sculptBody)
 const HY0 = 1.40, HY1 = 1.86, HDY = 0.01, NA = 48, BY0 = 0.6, BY1 = 1.56, BDY = 0.02, ZC = -0.012;
 let HP = null, BP = null;
-function profiles(a) {
+const HEADS = []; // [natural outline, smoothed], [the same with the curls pressed to the skull]
+function profiles(a) { profile(a, false); HEADS[0] = [HP, HS, BP]; profile(a, true); HEADS[1] = [HP, HS, BP]; [HP, HS] = HEADS[0]; F.HP = HP; }
+function profile(a, press) {
   const pos = a.cpu.pos, bone = a.cpu.bone, nH = Math.round((HY1 - HY0) / HDY) + 1, nB = Math.round((BY1 - BY0) / BDY) + 1;
   HP = new Float32Array(nH * NA); BP = new Float32Array(nB * NA);
   for (let i = 0; i < bone.length; i++) {
-    const b = bone[i] % 32, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2] - ZC, r = Math.hypot(x, z), k = (Math.round(Math.atan2(x, z) / TAU * NA) + NA) % NA;
+    const b = bone[i] % 32; let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2] - ZC;
+    if (press && a.cpu.fl && a.cpu.fl[i] && y > 1.5) { const qx = x / SK[0], qy = (y - SKY) / SK[1], qz = (z + ZC + 0.016) / SK[2], l = Math.hypot(qx, qy, qz); if (l > 1) { x = qx / l * SK[0]; y = SKY + qy / l * SK[1]; z = qz / l * SK[2] - 0.016 - ZC; } }
+    const body = b === 0 || b === 1 || b === 13 || b === 14; if (press && body && y > 0.66 && y < 1.12 && x > 0.04) { const zz = z + ZC - 0.006, r0 = Math.hypot(x, zz), sa = x / r0, f = sst(0.86, 1.06, y), R = (0.166 + 0.027 * sa * sa) * (1 - f) + (0.15 + 0.022 * sa * sa) * f; if (r0 > R) { x *= R / r0; z = zz * R / r0 + 0.006 - ZC; } }
+    const r = Math.hypot(x, z), k = (Math.round(Math.atan2(x, z) / TAU * NA) + NA) % NA;
     if (b === 2 || b === 15 || b === 16) { const j = Math.round((y - HY0) / HDY); if (j >= 0 && j < nH && r > HP[j * NA + k]) HP[j * NA + k] = r; }
-    else if (b === 0 || b === 1 || b === 13 || b === 14) { const j = Math.round((y - BY0) / BDY); if (j >= 0 && j < nB && r > BP[j * NA + k]) BP[j * NA + k] = r; }
+    else if (body) { const j = Math.round((y - BY0) / BDY); if (j >= 0 && j < nB && r > BP[j * NA + k]) BP[j * NA + k] = r; }
   }
   for (const [T, n] of [[HP, nH], [BP, nB]]) for (let pass = 0; pass < 3; pass++) for (let j = 0; j < n; j++) for (let k = 0; k < NA; k++) { // fill holes, then soften
     const o = j * NA + k, l = T[j * NA + (k + NA - 1) % NA], rr = T[j * NA + (k + 1) % NA], u = j + 1 < n ? T[o + NA] : 0, d = j > 0 ? T[o - NA] : 0;
@@ -96,7 +102,7 @@ function palette(L) {
   p = { skin: sk, hair: hex3(L.hairStyle === 'bald' ? mixHex(L.skin || 0xb07448, 0x000000, 0.25) : hair), coatA: hex3(coatA), coatB: hex3(coatB),
     cloth: hex3(under), leath: hex3(L.belt || L.sandal || (egy ? 0x8a6a40 : 0x5a3a24)),
     rosy: fem ? [1.0, 0.66, 0.64] : kid ? [1.0, 0.8, 0.76] : [0.96, 0.76, 0.72],
-    k: [egy ? 0.28 : stripes ? 0.4 : 0.55, fem || kid || old ? 0 : L.beard ? 0.65 : egy ? 0.12 : 0.25, old ? 0 : fem ? 0.7 : kid ? 0.5 : 0.3, old ? 1 : 0] };
+    k: [egy ? 0.28 : stripes ? 0.4 : 0.55, fem || kid || old ? 0 : L.beard === 'chin' ? 0.3 : L.beard ? 0.65 : egy ? 0.12 : 0.25, old ? 0 : fem ? 0.7 : kid ? 0.5 : 0.3, old ? 1 : 0] };
   PAL.set(L, p); return p;
 }
 F.palette = palette;
@@ -110,7 +116,7 @@ const EXPR = { // tilt (+ inner ends up), smile, brow raise
   whisper: [0.2, 0, 0], calm: [0, 0.25, 0], cold: [0.5, -0.4, 0], surprise: [0.7, 0, 0.9], startle: [0.8, -0.2, 0.8], think: [-0.45, -0.1, -0.1] };
 const EYES = [0x4a2e1c, 0x5a3a20, 0x3a2416, 0x6a4a2a, 0x4a2e1c, 0x5a3a20, 0x2e2018, 0x6a4a2a, 0x6e5a30, 0x4a5638]; // mostly browns, a hazel and a dark green now and then
 function faceOf(n) {
-  const L = n.d.look, identity = n.d.faceId || n.id;
+  const L = F.lookOf(n), identity = n.d.faceId || n.id;
   if (n.folkFace?.look === L && n.folkFace.identity === identity) return n.folkFace;
   const h = hash(identity + '#f'), fem = F.isFem(L), kid = !!L.kid, old = L.age === 'old', shape = L.faceShape || {};
   const vary = (k, spread) => (rnd(h, k) - 0.5) * spread;
@@ -129,7 +135,7 @@ function faceOf(n) {
   const head = [faceWidth - 1, jaw - 1, (shape.length ?? 1 + vary(12, 0.24)) - 1, (shape.mouth ?? 1 + vary(13, 0.36)) - 1];
   const features = [((shape.nose ?? 1 + vary(14, 1.3)) - 1) * 0.022, (shape.noseWidth ?? 1 + vary(15, 0.45)) - 1,
     (shape.eyeWidth ?? 1 + vary(16, 0.34)) - 1, ((shape.eyeSpacing ?? 1 + vary(18, 0.26)) - 1) * 0.05];
-  const crown = { bald: -0.18, tied: -0.15, short: -0.09, wild: 0.18, curly: 0.11 }[L.hairStyle] ?? vary(20, 0.12);
+  const crown = hairOf(L)[0] > 0.55 || L.headwear ? 0 : { wild: 0.1, curly: 0.06 }[L.hairStyle] ?? vary(20, 0.12); // (hair laid on a pressed head must stay where the head is)
   const eyes = [lid - 1, shape.eyeTilt ?? vary(19, 0.011), crown, 1];
   const warp = { head, features, eyes }, gearWarp = { head, features, eyes: [eyes[0], eyes[1], 0, 1] };
   const f = { look: L, identity, warp, gearWarp, dy: (rnd(h, 9) - 0.45) * 0.005, thick, tilt, arch, smile, age, lash: fem && !old ? (kid ? 0.4 : 0.72) : 0, freck, brow: hex3(brow), eye: hex3(eye),
@@ -146,15 +152,22 @@ const HERO_F = { dy: 0.0005, thick: 0.0112, tilt: 0.05, arch: 1, smile: 0, age: 
 F.heroFace = rig => (F.ready ? act(HERO_F, rig) : null);
 
 // ------------------------------------------------------------------ gear
+/* v30 the hair of a person: how far Joseph's curls are pressed down, how much they are fluffed, how shaven. Other styles are laid on the pressed head. */
+const HAIR = { curly: [0, 0.03], wild: [0, 0.17], mop: [0.3, 0.06], short: [0.72, 0], crop: [1, 0], tied: [0.93, 0], bun: [0.93, 0], swept: [0.8, 0], long: [0.62, 0], braid: [0.8, 0], curls: [1, 0], wig: [1, 0], roundwig: [1, 0], bald: [1, 0, 1], ring: [1, 0, 0.35] };
+function hairOf(L) {
+  const hw = L.headwear, st = L.hairStyle || (F.isFem(L) ? 'long' : 'short');
+  if (hw && hw !== 'band') return [hw === 'veil' ? 0.75 : 0.95, 0, st === 'bald' || hw === 'nemes' ? 0.6 : 0];
+  return HAIR[st] || HAIR.short;
+}
 const GEAR = {};
 const gearKey = L => JSON.stringify([L.beard, L.beardCol, L.hair, L.headwear, L.hairStyle, L.clothCol, L.clothStripe, L.bandCol, L.capCol, L.mantle, L.mantleTrim, L.mantleShort, L.long, L.fem, L.kid,
-  L.collar, L.collar2, L.sash, L.top, L.under, L.bottom, L.headband, L.stripesB, L.goatskin, L.age, L.skin, L.faceShape?.moustache, L.faceShape?.beardLength]);
+  L.collar, L.collar2, L.sash, L.apron, L.robe, L.top, L.under, L.bottom, L.headband, L.stripesB, L.goatskin, L.age, L.skin, L.faceShape?.moustache, L.faceShape?.beardLength]);
 function gearMesh(L) {
   const key = gearKey(L); if (GEAR[key] !== undefined) return GEAR[key];
   /* v24 최적화: at most two new gear meshes in any ~16 ms (≈0.7 ms each here, several times that on a phone), so walking into a crowd
      does not stall a frame; the rest appear over the next frames */
   const now = performance.now(); if (now - (F.bT || 0) > 16) { F.bT = now; F.bN = 0; } if (F.bN >= 2) return null; F.bN++;
-  const g = new GB(hash(key) % 997 + 5); build(g, L); return (GEAR[key] = g.count ? G.R.mesh(g) : null);
+  const g = new GB(hash(key) % 997 + 5); [HP, HS] = HEADS[hairOf(L)[0] > 0.55 && L.headwear !== 'turban' ? 1 : 0]; BP = HEADS[L.satchel ? 0 : 1][2]; build(g, L); [HP, HS, BP] = HEADS[0]; return (GEAR[key] = g.count ? G.R.mesh(g) : null);
 }
 F.gearMesh = gearMesh;
 /* a sheet laid over a measured outline: az from a0 to a1 (u), height from yT(az) down to yB(az) (v), radius rad(az, y, v) */
@@ -165,28 +178,39 @@ const headToChest = (y0, y1) => (x, y, z) => BW(BN.head, BN.chest, sst(y0, y1, y
 function cap(g, col, edgeFront, edgeBack, pad, o) { // a cloth or wig shell over the hair, down to the brow in front and the nape behind
   const brow = az => { const f = Math.pow(Math.max(0, Math.cos(az)), 0.6); return edgeFront * f + edgeBack * (1 - f); };
   /* v29 a round crown (it used to run to a point): the first part of v goes over the dome, the rest down to the edge */
-  g.surf((u, v) => { const az = u * TAU, yE = brow(az), Y0 = 1.79; if (v < 0.42) { const a = v / 0.42 * PI / 2; return at(az, (headS(Y0, az) + pad * 0.75) * Math.sin(a), Y0 + 0.088 * Math.cos(a)); }
+  g.surf((u, v) => { const az = u * TAU, yE = brow(az), low = HP === HEADS[1][0], Y0 = low ? 1.735 : 1.79, D = low ? 0.092 : 0.088; if (v < 0.42) { const a = v / 0.42 * PI / 2; return at(az, (headS(Y0, az) + pad * 0.75) * Math.sin(a), Y0 + D * Math.cos(a)); }
     const k = (v - 0.42) / 0.58, y = Y0 + (yE - Y0) * k; return at(az, headS(Math.max(y, 1.47), az) + pad * (0.75 + 0.25 * k), y); },
     30, 11, Object.assign({ c: col, b: BN.head, j: 0.03, ds: true }, o));
+}
+/* a point on the skull: az round the head (0 = the face), th down from the crown; and a lock of hair that lies on it from th0 to th1,
+   then (yEnd) hangs straight down; it swells in the middle and runs to a tip (or is cut blunt) */
+const skull = (az, th, pad) => { const s = Math.sin(th); return [(SK[0] + pad) * s * Math.sin(az), SKY + (SK[1] + pad) * Math.cos(th), -0.016 + (SK[2] + pad) * s * Math.cos(az)]; };
+function lock(g, az0, th0, th1, w, o) {
+  const hang = o.yEnd !== undefined, yS = hang ? skull(az0, th1, o.pad)[1] : 0, L1 = (th1 - th0) * 0.13, L2 = hang ? Math.max(0.01, yS - o.yEnd) : 0, kS = L1 / (L1 + L2), out = o.out || 0, nv = hang ? 9 : 6;
+  g.surf((u, v) => { const a = u * PI, onS = v <= kS || !hang, t = onS ? (hang ? v / kS : v) : 1, th = th0 + (th1 - th0) * t, az = az0 + (o.sweep || 0) * t * t;
+    const wide = (o.blunt ? 0.7 + 0.3 * Math.min(1, v * 4) : Math.pow(Math.sin(Math.min(1, 0.12 + v * 0.95) * PI), 0.55)) * (v > 0.999 && !o.blunt ? 0.05 : 1), rr = Math.max(0.03, (SK[0] + o.pad) * Math.max(0.3, Math.sin(th)));
+    const x = -Math.cos(a) * w * 0.5 * wide, lift = o.pad + Math.sin(a) * o.thick * (o.blunt ? 1 : 0.35 + 0.65 * wide) - 0.004 + out * v * v, p = skull(az + x / rr, th, lift);
+    if (!onS) { const d = (v - kS) / (1 - kS); p[1] = p[1] - L2 * d; p[0] *= 1 + (o.blunt ? 0 : 0.06 * Math.sin(d * PI)); }
+    return p; }, 5, nv, { c: o.c, b: o.bf ? undefined : BN.head, bf: o.bf || undefined, soft: 0.45, j: 0.02, ds: true });
 }
 function build(g, L) {
   const fem = F.isFem(L), egy = F.isEgy(L), hw = L.headwear, hs = L.hairStyle, hair = L.hair !== undefined ? L.hair : L.age === 'old' ? 0xc8c0b4 : 0x2a1a12;
   const beardRaw = L.beardCol !== undefined ? L.beardCol : hair, bl = ((beardRaw >> 16 & 255) + (beardRaw >> 8 & 255) + (beardRaw & 255)) / 765, beardC = bl < 0.3 ? mixHex(beardRaw, 0x7a5638, 0.3) : beardRaw, /* a dark beard is lifted a little (in cel shade a black beard read as a mask) */ cloth = L.clothCol !== undefined ? L.clothCol : 0xe8e0cc, band = L.bandCol !== undefined ? L.bandCol : 0x5a3a24;
   const top = L.top === undefined ? 0xd9c9a6 : L.top;
   // ---- beards
-  if (L.beard && L.beard !== 'false' && L.beard !== 'none' && !L.kid && !fem) {
+  if (L.beard && L.beard !== 'false' && L.beard !== 'none' && !L.kid && !fem) { if (L.beard !== 'stache') {
     /* v29 a beard drawn like the hair: it starts flush with the cheek, closes round the mouth into the moustache, swells over the
        jaw and ends in a few thick locks (before, a stiff sheet hung under the chin like a bib) */
-    const long = L.beard === 'long', A0 = 1.4, len = long ? 0.135 * (L.faceShape?.beardLength ?? 1) : 0.024;
+    const chin = L.beard === 'chin', full = L.beard === 'full', long = L.beard === 'long' || full, A0 = chin ? 0.52 : 1.4, len = (full ? 0.075 : long ? 0.135 : chin ? 0.05 : 0.024) * (L.faceShape?.beardLength ?? 1);
     const yT = az => { const q = Math.abs(az); return 1.5555 + 0.025 * sst(0.16, 0.42, q) + 0.05 * sst(0.62, 1.4, q); };
-    const lock = az => Math.abs(Math.cos(az * (long ? 3.4 : 4.6))); // 1 at the tip of a lock, 0 between two
+    const lk0 = az => Math.abs(Math.cos(az * (long ? 3.4 : 4.6))); // 1 at the tip of a lock, 0 between two
     const strand = (x, y, z) => { const k = Math.sin(Math.atan2(x, z - ZC) * 27 + y * 38); return mixHex(beardC, k > 0.45 ? 0xffffff : 0x000000, k > 0.45 ? 0.07 : k < -0.5 ? 0.1 : 0); };
-    g.surf((u, v) => { const a0 = -A0 + 2 * A0 * u, q = Math.abs(a0) / A0, jl = jawY(a0), y0 = yT(a0), lk = lock(a0);
+    g.surf((u, v) => { const a0 = -A0 + 2 * A0 * u, q = Math.abs(a0) / A0, jl = jawY(a0), y0 = yT(a0), lk = lk0(a0);
       const yE = jl - (long ? len * (1 - 0.86 * sst(0.12, 0.85, q)) : len * (1 - 0.5 * q)) - (long ? 0.026 : 0.013) * lk * (1 - 0.6 * q);
       const y = y0 + (yE - y0) * v, t = clamp((jl - y) / Math.max(0.004, jl - yE), 0, 1), az = a0 * (1 - (long ? 0.6 : 0.16) * Math.pow(t, 0.85));
-      const fat = 0.001 + (long ? 0.021 : 0.0125) * sst(0, 0.42, v) * (1 - 0.35 * q), rj = Math.max(skinR(jl + 0.006, a0), 0.05);
+      const fat = 0.001 + (full ? 0.027 : long ? 0.021 : 0.0125) * sst(0, 0.42, v) * (1 - 0.35 * q), rj = Math.max(skinR(jl + 0.006, a0), 0.05);
       const r = y >= jl ? Math.max(skinR(y, az), 0.05) + fat : rj * (1 - (long ? 0.34 : 0.3) * t) + fat * (1 - t * t * 0.85) + (long ? 0.03 * Math.sin(t * PI * 0.8) * Math.max(0, Math.cos(a0)) : 0);
-      return at(az, r + 0.004 * (lk - 0.5) * sst(0.25, 0.8, v), y); }, 34, long ? 13 : 9, { c: strand, bf: long ? headToChest(1.45, 1.31) : headToChest(1.46, 1.3), soft: 0.45, j: 0.02, ds: true });
+      return at(az, r + 0.004 * (lk - 0.5) * sst(0.25, 0.8, v), y); }, 34, long ? 13 : 9, { c: strand, bf: long ? headToChest(1.45, 1.31) : headToChest(1.46, 1.3), soft: 0.45, j: 0.02, ds: true }); }
     // the moustache: two locks from under the nose, thick in the middle, sweeping down past the corners of the mouth into the beard
     const stache = L.faceShape?.moustache ?? 0.84;
     if (stache > 0) for (const sd of [1, -1]) g.surf((u, v) => { const az = sd * (0.015 + u * (0.4 + 0.12 * stache)), y = 1.5895 + 0.003 * Math.sin(u * PI) - 0.031 * Math.pow(u, 2), a = (v - 0.5) * PI, pr = (0.62 + 0.38 * Math.sin(Math.min(1, u * 2.2) * PI * 0.5)) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 3)));
@@ -229,14 +253,38 @@ function build(g, L) {
     g.surf((u, v) => { const az = PI - 0.5 + u, y = 1.6 - v * 0.24; return at(az, headR(Math.max(y, 1.5), az) + 0.02 - v * 0.03, y); }, 6, 4, { c: nc, bf: headToChest(1.55, 1.4), ds: true });
     g.sph(0.014, 6, 4, { at: [0, 1.745, ZC + headR(1.745, 0) + 0.02], c: GOLDC, b: BN.head });
   }
+  // ---- a smooth scalp over the pressed curls
+  if ((!hw || hw === 'band') && (hs === 'bald' || hs === 'ring')) {
+    const q = palette(L).skin.map((c, k) => Math.round(clamp(c * [1.1, 1.13, 1.12][k], 0, 1) * 255)), sk = (q[0] << 16) | (q[1] << 8) | q[2], dk = mixHex(sk, 0x4a3a30, hs === 'ring' ? 0 : 0.07);
+    g.surf((u, v) => { const az = u * TAU, c = Math.cos(az), th = v * (c > 0 ? 1.62 - 0.1 * Math.pow(c, 3) : 1.62 + 0.65 * Math.pow(-c, 0.8)); return skull(az, th, 0.004 + (c > 0 ? 0.0075 * c * sst(0.2, 1, v) : -0.004 * sst(0.75, 1, v))); }, 34, 16,
+      { c: (x, y, z) => mixHex(sk, dk, sst(1.7, 1.76, y + 0.3 * Math.max(0, -z))), b: BN.head, j: 0, ds: true, soft: 0.5 }); }
   // ---- hair styles (only when the head is uncovered)
   if (!hw || hw === 'band') {
-    if (hs === 'wig') { cap(g, 0x15100c, 1.715, 1.56, 0.02, { j: 0.02 }); sheet(g, 0.95, TAU - 0.95, () => 1.62, az => 1.5 + 0.03 * Math.abs(Math.cos(az)), (az, y) => headR(Math.max(y, 1.55), az) + 0.026, 22, 3, { c: (x, y) => Math.floor(x * 120) % 2 ? 0x15100c : 0x221812, b: BN.head }); }
-    else if (hs === 'bald') cap(g, egy ? LINEN : mixHex(L.skin || 0xb07448, 0x000000, 0.1), 1.695, 1.587, 0.02); // a close linen cap over the hair (shaven Egyptians)
-    else if (fem && (hs === 'long' || hs === 'braid' || !hs)) sheet(g, PI - 1.25, PI + 1.25, () => 1.66, () => 1.18, (az, y) => Math.max(headR(Math.max(y, 1.5), az) * (y < 1.5 ? 0.9 : 1), bodyR(Math.min(y, 1.5), az) + 0.02) + 0.008, 14, 9,
-      { c: (x, y) => mixHex(hair, 0x000000, Math.floor(x * 90) % 2 ? 0.1 : 0), bf: headToChest(1.58, 1.4), soft: 0.45 });
-    else if (hs === 'bun') g.sph(0.06, 10, 7, { at: [0, 1.7, ZC - headR(1.7, PI) - 0.03], s: [1, 0.9, 0.8], c: hair, b: BN.head, soft: 0.45 });
-    else if (hs === 'tied') g.cyl(0.018, 0.03, 0.14, 6, { at: [0, 1.6, ZC - headR(1.62, PI) - 0.02], rx: 0.35, c: hair, b: BN.head, soft: 0.45 });
+    const dark = mixHex(hair, 0x000000, 0.22), lite = mixHex(hair, 0xffffff, 0.09), R2 = (a, b) => a + (b - a) * g.r();
+    if (hs === 'wig' || hs === 'roundwig') { // plaited rows over the shaven head: long to the shoulders, or a round one cut above them
+      const W1 = 0x17110d, W2 = 0x2c2018, round = hs === 'roundwig', yB = fem ? 1.3 : round ? 1.53 : 1.445;
+      for (let i = 0; i < 26; i++) { const az = 1.0 + (TAU - 2.0) * (i / 25), back = 1 - Math.max(0, Math.cos(az)); lock(g, az, 0.12, 2.05, 0.036, { c: i % 2 ? W1 : W2, pad: 0.012, thick: 0.013, blunt: 1, yEnd: yB, out: 0.012, bf: fem ? headToChest(1.5, 1.38) : null }); }
+      for (let i = 0; i < 11; i++) { const az = -1.0 + 2.0 * i / 10; lock(g, az, 0.1, 1.17 + 0.2 * sst(0.55, 1, Math.abs(az)), 0.038, { c: i % 2 ? W1 : W2, pad: 0.014, thick: 0.011, blunt: 1 }); }
+      if (L.headband) g.surf((u, v) => { const az = u * TAU, y = 1.708 + v * 0.02; return at(az, headR(y, az) + 0.03, y); }, 26, 1, { c: L.headband, b: BN.head, ds: true });
+    } else if (hs === 'curls') { // tight curls all over
+      for (let i = 0; i < 120; i++) { const k = (i + 0.5) / 120, th = Math.acos(1 - k * 1.45) + R2(-0.06, 0.06), az = i * 2.39996 + R2(-0.12, 0.12), fr = Math.max(0, Math.cos(az)); if (th > 1.78 - 0.62 * fr) continue; const p = skull(az, th, R2(0.001, 0.009)); g.sph(R2(0.016, 0.027), 5, 4, { at: p, s: [1, R2(0.75, 1.05), 1], ry: az, rz: R2(-1, 1), c: i % 4 ? hair : i % 8 ? lite : dark, b: BN.head, soft: 0.3 }); }
+    } else if (hs === 'swept') { // a heavy head of hair combed over to one side and back
+      const sd = L.part || 1; for (let i = 0; i < 9; i++) { const k = i / 8; lock(g, sd * (0.75 - k * 0.35), 0.12 + k * 0.14, 1.12 + k * 0.25, 0.062, { c: i % 3 ? hair : lite, pad: 0.012 + 0.004 * (i % 2), thick: 0.019, sweep: -sd * (0.75 + k * 0.85), out: 0.016 }); }
+      for (let i = 0; i < 13; i++) { const az = 1.15 + (TAU - 2.3) * i / 12; lock(g, az, 0.15, 1.62 + 0.35 * -Math.cos(az), 0.062, { c: i % 3 === 1 ? dark : hair, pad: 0.009, thick: 0.017, sweep: 0.16 * (i % 2 ? 1 : -1), out: 0.022 }); }
+    } else if (hs === 'long' && !fem) { // a man's hair to the shoulders, parted in the middle
+      for (let i = 0; i < 19; i++) { const az = 1.12 + (TAU - 2.24) * i / 18, f = Math.max(0, Math.cos(az)); lock(g, az, 0.05, 1.7, 0.058, { c: i % 3 === 1 ? dark : i % 5 === 2 ? lite : hair, pad: 0.01, thick: 0.018, sweep: 0.1 * Math.sin(i * 2.3), yEnd: 1.465 + 0.03 * f + 0.012 * Math.sin(i * 1.7), out: 0.016, bf: headToChest(1.53, 1.4) }); }
+      for (const sd of [1, -1]) for (let i = 0; i < 3; i++) lock(g, sd * (0.1 + i * 0.22), 0.08, 1.2 + i * 0.12, 0.058, { c: i % 2 ? lite : hair, pad: 0.011, thick: 0.015, sweep: sd * (1.0 - i * 0.06), out: 0.004 });
+    } else if (fem) { // women: combed back from a middle parting; loose, plaited over the shoulder, or knotted
+      for (const sd of [1, -1]) for (let i = 0; i < 5; i++) lock(g, sd * (0.08 + i * 0.2), 0.06, 1.24 + i * 0.12, 0.055, { c: i % 2 ? hair : lite, pad: 0.008 + i * 0.001, thick: 0.014, sweep: sd * (0.95 - i * 0.05), out: 0.004 });
+      if (hs === 'bun') { g.sph(0.056, 12, 8, { at: [0, 1.7, ZC - headR(1.7, PI) - 0.026], s: [1.1, 0.95, 0.8], c: hair, b: BN.head, soft: 0.45 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.cyl(0.011, 0.011, 0.06, 5, { at: [Math.cos(a) * 0.036, 1.7 + Math.sin(a) * 0.034, ZC - headR(1.7, PI) - 0.052], rz: a, c: i % 2 ? dark : lite, b: BN.head, soft: 0.45 }); } }
+      else if (hs === 'braid') { const sd = L.part || 1; for (let i = 0; i < 11; i++) { const k = i / 10, y = 1.56 - k * 0.36, x = sd * (0.085 + 0.035 * Math.sin(k * 2.2)), z = -0.055 + 0.19 * sst(0, 0.42, k); g.sph(0.027 * (1 - k * 0.3), 7, 5, { at: [x + (i % 2 ? 0.006 : -0.006), y, z], s: [1, 0.86, 0.9], c: i % 2 ? hair : lite, b: k < 0.15 ? BN.head : BN.chest, soft: 0.45 }); } g.cyl(0.018, 0.018, 0.018, 7, { at: [sd * 0.115, 1.19, 0.135], c: L.trim || 0xb3472e, b: BN.chest }); }
+      else for (let i = 0; i < 15; i++) { const az = 1.32 + (TAU - 2.64) * i / 14, b = -Math.min(0, Math.cos(az)); lock(g, az, 0.35, 1.7, 0.062, { c: i % 3 === 1 ? dark : i % 4 === 2 ? lite : hair, pad: 0.008, thick: 0.018, sweep: 0.08 * Math.sin(i * 2.1), yEnd: 1.31 - 0.13 * b + 0.02 * Math.sin(i * 1.9), out: 0.02, bf: headToChest(1.54, 1.4) }); }
+      if (L.headband) g.surf((u, v) => { const az = u * TAU, y = 1.725 + v * 0.014; return at(az, headR(y, az) + 0.022, y); }, 26, 1, { c: L.headband, b: BN.head, ds: true });
+    } else if (hs === 'tied') { // drawn back and bound with a cord
+      for (let i = 0; i < 5; i++) lock(g, PI + (i - 2) * 0.13, 1.5, 1.75, 0.045, { c: i % 2 ? dark : hair, pad: 0.014, thick: 0.018, sweep: -(i - 2) * 0.1, yEnd: 1.4 + 0.02 * Math.abs(i - 2), out: 0.03, bf: headToChest(1.54, 1.38) });
+      g.cyl(0.026, 0.026, 0.02, 8, { at: [0, 1.6, ZC - headR(1.6, PI) - 0.018], c: L.trim || 0x5a3a24, b: BN.head });
+      for (const sd of [1, -1]) lock(g, sd * 0.35, 0.95, 1.75, 0.02, { c: hair, pad: 0.008, thick: 0.008, sweep: sd * 0.35, out: 0.012 }); // a loose lock on each side
+    } else if (hs === 'ring') for (let i = 0; i < 15; i++) { const az = 1.25 + (TAU - 2.5) * i / 14; lock(g, az, 1.12, 1.95, 0.05, { c: i % 2 ? hair : lite, pad: 0.006, thick: 0.015, out: 0.02 }); } // bald on top, a wreath of hair round the back
   }
   // ---- long robe / dress over the trousers
   if (L.long || fem) {
@@ -259,8 +307,9 @@ function build(g, L) {
   // ---- Egyptian broad collar
   if (L.collar) { const c1 = L.collar, c2 = L.collar2 || mixHex(c1, 0xffffff, 0.3);
     // a broad collar of bead rows: from the neck out over the collarbones and the top of the shoulders, lying on the coat
-    g.surf((u, v) => { const az = u * TAU, sh = Math.abs(Math.sin(az)), y = 1.49 - v * (0.1 + 0.03 * Math.max(0, Math.cos(az))) - v * v * 0.02 * sh, r = 0.075 + v * (0.12 + 0.06 * sh); return at(az, Math.max(r, bodyR(Math.min(y, 1.5), az) + 0.014), y); }, 36, 5,
-      { c: (x, y, z) => { const k = Math.floor(Math.hypot(x, z - ZC) / 0.033); return k % 2 ? c2 : c1; }, b: BN.chest, ds: true, j: 0 }); }
+    const cp = (az, v) => { const sh = Math.abs(Math.sin(az)), y = 1.492 - v * (0.1 + 0.03 * Math.max(0, Math.cos(az))) - v * v * 0.012 * sh, r = 0.075 + v * (0.122 + 0.064 * sh); return at(az, Math.max(r, bodyR(Math.min(y, 1.5), az) + 0.015 + 0.016 * sh * v), y + 0.026 * sh * v); };
+    for (let k = 0; k < 5; k++) g.surf((u, v) => cp(u * TAU, (k + v * 1.02) / 5), 40, 1, { c: k % 2 ? c2 : c1, b: BN.chest, ds: true, j: 0 });
+    for (let i = 0; i < 26; i++) { const p = cp(i / 26 * TAU, 1.0); g.sph(0.0085, 5, 4, { at: [p[0], p[1] - 0.004, p[2]], s: [1, 1.5, 1], c: i % 2 ? c1 : c2, b: BN.chest, j: 0, soft: 0.3 }); } } // the last row: drop beads
   // ---- sash
   if (L.sash) { g.surf((u, v) => { const az = u * TAU, y = 1.0 + v * 0.07; return at(az, bodyR(y, az) + 0.028, y); }, 26, 2, { c: L.sash, b: BN.pelvis, ds: true });
     g.box(0.05, 0.26, 0.012, { at: [0.11, 0.88, 0.14], rz: 0.1, c: L.sash, b: BN.pelvis }); }
@@ -268,6 +317,29 @@ function build(g, L) {
 const GOLDC = 0xe2b440;
 
 // ------------------------------------------------------------------ the people
+/* v30 the look of this person. The cast (faceShape or hairStyle chosen for one person: `own`) stay as they are; everybody who shares a look
+   with others (townsfolk, guards, servants…) gets hair, beard, skin and cloth of their own out of a small pool, so no two neighbours match */
+const POOL = { heb: ['short', 'curls', 'swept', 'long', 'tied', 'crop', 'mop', 'curly', 'ring', 'wild'], egm: ['wig', 'roundwig', 'bald', 'crop', 'roundwig', 'bald'], fem: ['long', 'braid', 'bun', 'long'], egf: ['wig', 'long', 'wig', 'braid', 'bun'], kid: ['curly', 'mop', 'crop', 'short', 'curls', 'swept'] };
+const HAIRS = [0x2a1810, 0x1c120e, 0x3d2416, 0x54341e, 0x2a1810, 0x6a4022], VAR = new Map();
+function personal(L, id) {
+  if (L.own || L.faceShape || L.vary === false) return L;
+  const h = hash(id + '#p'), fem = F.isFem(L), egy = F.isEgy(L), kid = !!L.kid, old = L.age === 'old', q = (k, n) => Math.floor(rnd(h, k) * n);
+  let pool = kid ? POOL.kid : fem ? (egy ? POOL.egf : POOL.fem) : egy ? POOL.egm : POOL.heb; if (old && !fem && !egy) pool = ['ring', 'short', 'long', 'bald', 'swept'];
+  const o = Object.assign({}, L), pick = q(1, pool.length + 1); if (pick < pool.length && !(L.hairStyle === 'wild')) o.hairStyle = pool[pick];
+  const dk = [0, 0.1, -0.09, 0.05][q(2, 4)]; if (L.skin !== undefined) o.skin = dk >= 0 ? mixHex(L.skin, 0x5a3018, dk) : mixHex(L.skin, 0xf2c8a0, -dk * 1.4);
+  if (!old && !egy && (L.hair === undefined || L.hair === 0x2a1810)) { o.hair = HAIRS[q(3, HAIRS.length)]; if (L.beardCol !== undefined) o.beardCol = mixHex(o.hair, L.beardCol, 0.3); }
+  if (!egy && !fem && !kid && L.beard && L.beard !== 'false') o.beard = ['short', 'long', 'chin', 'short', 'full'][q(4, 5)];
+  if (!L.stripes && L.top !== undefined) { const t = q(5, 5); if (t) o.top = mixHex(L.top, [0, 0x8a4a34, 0x4a6a80, 0x7a8a4a, 0xc89a50][t], egy ? 0.1 : 0.22); }
+  const key = JSON.stringify(o); let v = VAR.get(key); if (!v) VAR.set(key, v = o); return v; // equal results share one object (and one gear mesh)
+}
+F.lookOf = n => (n.fl && n.flO === n.d.look ? n.fl : (n.flO = n.d.look, n.fl = personal(n.d.look, n.d.faceId || n.id)));
+/* v30 everyone is Joseph's model, reshaped (core.js sculptBody): [shoulders, belly, coat length, 0.5 on | 1 without his satchel, curls pressed to the skull, curls fluffed] */
+function bodyOf(n) {
+  const L = F.lookOf(n), h = hash((n.d.faceId || n.id) + '#b'), fem = F.isFem(L), kid = !!L.kid, old = L.age === 'old', bld = L.build === undefined ? 1 : L.build, V = (k, s) => (rnd(h, k) - 0.5) * s;
+  const sh = L.shoulders ?? (fem ? -0.13 : kid ? -0.1 : (bld - 1) * 0.42 + V(1, 0.1) - (old ? 0.05 : 0));
+  const belly = L.belly ?? (fem || kid ? 0 : Math.max(0, bld > 1.15 ? (bld - 1.1) * 1.1 + V(2, 0.3) : V(2, 0.5) - 0.02));
+  return [clamp(sh, -0.2, 0.22), clamp(belly, 0, 0.7), L.coatLen ?? V(3, 0.3) - 0.04, L.satchel ? 0.5 : 1, ...hairOf(L), 0].slice(0, 7);
+}
 /* called from Game's NPC drawing each frame: puts this person in the Joseph model (once), picks the mesh for the distance,
    hands the palette to the shader and adds their gear. Returns false when the old look should be drawn. */
 /* v24 heroines: story women with a model of their own (Higgsfield → Meshy → tools/glb2hero.py), not the shared villager model.
@@ -287,28 +359,29 @@ F.dress = function (n, sk, d, list) {
   if (!F.on || G.HeroAsset.off || n.d.animal || !n.d.look || n.d.noFolk) return false;
   { const hn = F.HEROINES[n.id]; if (hn && !(G.HeroAsset && G.HeroAsset.off)) return heroine(n, sk, d, list, hn); }
   if (!F.ready) { F.load(); return false; }
-  const L = n.d.look;
+  const L = F.lookOf(n);
   if (n.rig.def !== F.def) { // first time: move them onto the GLB rig, pick their build
     n.rig = G.HeroAsset.swapRig(n.rig, F.def); n.sk = null; const h = hash(n.d.faceId || n.id), fem = F.isFem(L), kid = !!L.kid;
     const bld = L.build === undefined ? 1 : L.build;
     n.fk = { w: clamp(1 + (bld - 1) * 0.1 + (rnd(h, 1) - 0.5) * 0.06 - (fem ? 0.05 : 0), 0.9, 1.12), hd: (kid ? 1.16 : 1) * (1 + (rnd(h, 2) - 0.5) * 0.06), hx: 1 + (rnd(h, 4) - 0.5) * 0.12 - (fem ? 0.03 : 0), hy: 1 + (rnd(h, 5) - 0.5) * 0.08,
       mx: 0.91 + rnd(h, 8) * 0.18 }; // mouth animation keeps its small individual variation
-    n.scale0 = n.d.scale || 1; n.scale = kid ? (n.d.scale || 0.7) * (0.97 + rnd(h, 3) * 0.06) /* children were already sized by their own scale */ : n.scale0 * (fem ? 0.95 : 1) * (0.95 + rnd(h, 3) * 0.1) * (L.age === 'old' ? 0.98 : 1);
+    n.scale0 = n.d.scale || 1; n.scale = kid ? (n.d.scale || 0.7) * (0.97 + rnd(h, 3) * 0.06) /* children were already sized by their own scale */ : n.scale0 * (fem ? 0.95 : 1) * (L.tall || 0.95 + rnd(h, 3) * 0.1) * (L.age === 'old' ? 0.98 : 1);
     if (n.M) n.rig.update(G.m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale));
     sk = null;
   }
   if (!sk) { sk = n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] }; }
   const C = G.Game.COARSE, lv = d > (C ? 19 : 34) ? F.lo2 : d > (C ? 9 : 18) ? F.lo : F.hi; // 15.5k / 7.5k / 3k triangles
   const face = faceOf(n);
-  sk.mesh = lv.mesh; sk.tex = F.hi.tex; sk.rc = palette(L); sk.bones = n.rig.bones;
+  sk.mesh = lv.mesh; sk.tex = F.hi.tex; if (n.bodyL !== L) { n.bodyL = L; n.body = bodyOf(n); } sk.body = n.body; if (F.dbgBody) sk.body = F.dbgBody; sk.rc = palette(L); sk.bones = n.rig.bones;
   sk.fx = lv === F.lo2 ? null : act(face, n.rig); // (far away the face is a few pixels)
+  sk.curl = n.curl = lv === F.lo2 ? 0.4 : G.HeroAsset.curl(n.curl, n.emote ? n.emote.k : n.act, n.st.speed || 0, !!(n.st.carry || n.st.staff), n.talking, 1 / 60);
   sk.faceWarp = face.warp; { const t = performance.now(), o = n.swayO; sk.sway = lv === F.lo2 ? null : (n.swayO = G.HeroAsset.sway(t - (n.swayT || 0) > 400 ? null : o, n.x, n.y, n.z, n.face, (t - (n.swayT || t)) / 1000)); n.swayT = t; } // v29
   sk.outline = d < (G.Game.COARSE ? 17 : 40) && !n.d.emis; sk.shadow = !!(d < (G.Game.COARSE ? 22 : 34) || n.follow || G.Game.cineOn); sk.meshS = sk.shadow ? F.lo2.mesh : null;
   sk.meshO = lv === F.hi && d > 7 ? F.lo.mesh : null; // v24 the outline pass draws the body again: beyond 7 m the 10k copy draws the same line
   sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.9 * (n.scale || 1);
   list.push(sk);
   const gm = d < (C ? 44 : 70) ? gearMesh(L) : null; // far away the headdress and beard are a few pixels
-  if (gm) { const gk = n.skG || (n.skG = { bs: sk.bs }); gk.meshO = null; gk.mesh = gm; gk.bones = n.rig.bones; gk.faceWarp = face.gearWarp; gk.outline = sk.outline; gk.shadow = sk.shadow && d < 16; gk.meshS = null; gk.emis = sk.emis; gk.tint = sk.tint; gk.bs = sk.bs; list.push(gk); }
+  if (gm) { const gk = n.skG || (n.skG = { bs: sk.bs }); gk.meshO = null; gk.mesh = gm; gk.body = sk.body; gk.bones = n.rig.bones; gk.faceWarp = face.gearWarp; gk.outline = sk.outline; gk.shadow = sk.shadow && d < 16; gk.meshS = null; gk.emis = sk.emis; gk.tint = sk.tint; gk.bs = sk.bs; list.push(gk); }
   return true;
 };
 /* after the pose: a broader or slimmer frame, a bigger or smaller head (the shoulders carry the arms out without thickening them) */
