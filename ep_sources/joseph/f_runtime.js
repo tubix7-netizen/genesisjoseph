@@ -45,6 +45,9 @@ function grade(env, S, G) {
     env.gndAmb[i] *= lerp([1.02, 0.95, 0.90][i], [0.8, 0.98, 1.13][i], canaan * clarity);
   }
   env.fogDen *= 1 - 0.17 * canaan * clarity;
+  { const eg = (1 - canaan) * clarity * (1 - dusk); /* v29 Egypt: a clear turquoise day over golden sand, instead of a white haze that washed the houses out */
+    for (let i = 0; i < 3; i++) { env.fogCol[i] = lerp(env.fogCol[i], [0.80, 0.84, 0.82][i], 0.4 * eg); env.skyTop[i] = lerp(env.skyTop[i], [0.10, 0.46, 0.84][i], 0.35 * eg); env.sunCol[i] *= lerp(1, [1.0, 0.955, 0.88][i], eg); }
+    env.fogDen *= 1 - 0.22 * eg; }
 }
 
 // ------------------------------------------------------------------ RUNTIME UPDATE

@@ -1,0 +1,100 @@
+/* 약속의 길 — v29 화면 마무리 (post.js · core.js 다음)
+   The 3D picture is drawn into an off-screen target first (multisampled where the device allows), then finished here:
+   soft glow round bright things · light shafts when the sun is in view · a far blur in cutscenes and talks · warm-light / cool-shade
+   colour grading and a light vignette. Everything runs at a quarter or an eighth of the size except the last pass.
+   R.post.level: 2 = all · 1 = grade + glow · 0 = off (straight to the screen, as before v29). ?post=0 switches it off. */
+'use strict';
+(function (G) {
+const R = G.R; if (!R) return;
+const OFF = /[?&]post=0\b/.test(location.search);
+const VS = `layout(location=0) in vec3 aPos;out vec2 v;void main(){v=aPos.xy*0.5+0.5;gl_Position=vec4(aPos.xy,0.0,1.0);}`;
+const FS_DOWN = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;void main(){o=(texture(uA,v+uPx*vec2(-1.0,-1.0))+texture(uA,v+uPx*vec2(1.0,-1.0))+texture(uA,v+uPx*vec2(-1.0,1.0))+texture(uA,v+uPx))*0.25;}`;
+const FS_BRIGHT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;uniform float uTh;
+vec3 b(vec2 p){vec4 c=texture(uA,p);float l=max(max(c.r,c.g),c.b);return c.rgb*smoothstep(uTh,uTh+0.22,l)*mix(0.45,1.0,c.a);} /* the open sky glows less than sunlit things and flames */
+void main(){vec3 s=b(v)*0.3+(b(v+vec2(uPx.x*1.4,0.0))+b(v-vec2(uPx.x*1.4,0.0)))*0.24+(b(v+vec2(uPx.x*3.2,0.0))+b(v-vec2(uPx.x*3.2,0.0)))*0.11;o=vec4(s,1.0);}`;
+const FS_BLUR = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;void main(){o=texture(uA,v)*0.227+(texture(uA,v+uPx*1.385)+texture(uA,v-uPx*1.385))*0.316+(texture(uA,v+uPx*3.231)+texture(uA,v-uPx*3.231))*0.0702;}`;
+const FS_SHAFT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uSun;uniform float uAsp;void main(){vec2 d=(uSun-v)/14.0;vec2 p=v;float s=0.0,w=1.0,t=0.0;
+  float j=fract(sin(dot(v,vec2(12.98,78.23)))*43758.5);p+=d*j;for(int i=0;i<13;i++){vec4 c=texture(uA,p);s+=(1.0-c.a)*smoothstep(0.55,0.95,max(c.r,c.g))*w;t+=w;w*=0.93;p+=d;}
+  float r=length((v-uSun)*vec2(uAsp,1.0));o=vec4(vec3(s/t*exp(-r*1.9)),1.0);}`;
+const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uZ;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT;
+float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+void main(){
+  vec3 c=texture(uA,v).rgb;
+#ifdef AA
+  { // edge smoothing where the picture was not multisampled
+    vec3 a=texture(uA,v+uPx*vec2(-0.75,-0.75)).rgb,b=texture(uA,v+uPx*vec2(0.75,-0.75)).rgb,d=texture(uA,v+uPx*vec2(-0.75,0.75)).rgb,e=texture(uA,v+uPx*0.75).rgb;
+    float la=lum(a),lb=lum(b),ld=lum(d),le=lum(e),lc=lum(c),mn=min(lc,min(min(la,lb),min(ld,le))),mx=max(lc,max(max(la,lb),max(ld,le)));
+    if(mx-mn>max(0.045,mx*0.12)){vec2 dir=vec2(-((la+lb)-(ld+le)),((la+ld)-(lb+le)));float rd=max((la+lb+ld+le)*0.03,0.008),m=1.0/(min(abs(dir.x),abs(dir.y))+rd);dir=clamp(dir*m,-6.0,6.0)*uPx;
+      vec3 r1=0.5*(texture(uA,v+dir*(1.0/3.0-0.5)).rgb+texture(uA,v+dir*(2.0/3.0-0.5)).rgb),r2=r1*0.5+0.25*(texture(uA,v-dir*0.5).rgb+texture(uA,v+dir*0.5).rgb);float l2=lum(r2);c=(l2<mn||l2>mx)?r1:r2;}
+  }
+#endif
+#ifdef DOF
+  if(uDof.x>0.01){float z=texture(uZ,v).r*2.0-1.0;z=2.0*uDof.z*uDof.w/(uDof.w+uDof.z-z*(uDof.w-uDof.z));
+    float k=smoothstep(uDof.y*1.35+1.2,uDof.y*3.2+9.0,z)*uDof.x;c=mix(c,texture(uD,v).rgb,k);}
+#endif
+  vec3 bl=texture(uB,v).rgb*uK.x;c=1.0-(1.0-c)*(1.0-clamp(bl,0.0,1.0));
+#ifdef SHAFT
+  c+=uSunCol*texture(uS,v).r*uK.y*(1.0-c*0.55);
+#endif
+  // grade: a gentle S-curve, warm lights, blue-violet shade, a touch more life in the weak colours
+  float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.26*uK.w);
+  c*=mix(vec3(0.965,0.985,1.06),vec3(1.022,1.006,0.978),smoothstep(0.12,0.72,l));
+  float sat=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);c=mix(vec3(lum(c)),c,1.0+0.16*(1.0-sat)*uK.w);
+  vec2 q=v-0.5;c*=1.0-uK.z*smoothstep(0.35,1.05,dot(q,q)*2.0);
+  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;
+  o=vec4(clamp(c,0.0,1.0),1.0);
+}`;
+const Post = R.post = { level: OFF ? 0 : 2, msaa: 4, w: 0, h: 0, ok: null, dof: 0, dofDist: 6, t: null };
+let gl, Pg = null, q = null;
+const tex = (w, h, depth) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, depth ? gl.DEPTH_COMPONENT24 : gl.RGBA8, w, h); const f = depth ? gl.NEAREST : gl.LINEAR;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+const fbo = (c, d) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); if (d) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, d, 0); return f; };
+function drop() { const T = Post.t; if (!T) return; for (const k of T.tex) gl.deleteTexture(k); for (const k of T.fb) gl.deleteFramebuffer(k); for (const k of T.rb) gl.deleteRenderbuffer(k); Post.t = null; }
+Post.drop = () => { if (gl) drop(); };
+function build(W, H, ms) {
+  drop(); const T = { tex: [], fb: [], rb: [], W, H, ms }; const tx = (w, h, d) => { const t = tex(w, h, d); T.tex.push(t); return t; }, fb = (c, d) => { const f = fbo(c, d); T.fb.push(f); return f; };
+  T.col = tx(W, H); T.dep = tx(W, H, true); T.main = fb(T.col, T.dep); let ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  if (ok && ms > 0) { const rb = (fmt) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, fmt, W, H); T.rb.push(r); return r; };
+    const c = rb(gl.RGBA8), d = rb(gl.DEPTH_COMPONENT24); T.msf = gl.createFramebuffer(); T.fb.push(T.msf); gl.bindFramebuffer(gl.FRAMEBUFFER, T.msf); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) T.msf = null; }
+  const w4 = T.w4 = Math.max(8, W >> 2), h4 = T.h4 = Math.max(8, H >> 2), w8 = T.w8 = Math.max(4, W >> 3), h8 = T.h8 = Math.max(4, H >> 3);
+  T.q = tx(w4, h4); T.fq = fb(T.q); T.q2 = tx(w4, h4); T.fq2 = fb(T.q2); T.b1 = tx(w8, h8); T.f1 = fb(T.b1); T.b2 = tx(w8, h8); T.f2 = fb(T.b2); T.s = tx(w8, h8); T.fs = fb(T.s);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  if (!ok) { drop(); return false; } Post.t = T; return true;
+}
+function setup() {
+  gl = R.gl; const C = (f, d) => R.compile(VS, f, d); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT) }; q = {};
+  Post.max = gl.getInternalformatParameter ? Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) || [0])) : 0;
+}
+const fin = (aa, dof, sh) => { const k = (aa ? 1 : 0) + (dof ? 2 : 0) + (sh ? 4 : 0); return q[k] || (q[k] = R.compile(VS, FS_FIN, [aa && 'AA', dof && 'DOF', sh && 'SHAFT'].filter(Boolean))); };
+Post.begin = function (W, H) {
+  R.a2c = false; if (OFF || !Post.level || Post.ok === false || W < 16 || H < 16) return false;
+  try {
+    if (!Pg) setup(); const ms = Math.min(Post.msaa || 0, Post.max || 0), T = Post.t;
+    if (!T || T.W !== W || T.H !== H || T.ms !== ms) { if (!build(W, H, ms)) { Post.ok = false; return false; } }
+  } catch (e) { console.warn('post off:', e && e.message); Post.ok = false; if (gl) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); try { drop(); } catch (e2) { } } return false; }
+  Post.ok = true; const T = Post.t; R.a2c = !!T.msf; gl.bindFramebuffer(gl.FRAMEBUFFER, T.msf || T.main); gl.viewport(0, 0, W, H); return true;
+};
+const SV = [0, 0, 0];
+Post.end = function (W, H, S) {
+  const T = Post.t, env = S.env, full = Post.level >= 2, dof = full && Post.dof > 0.01;
+  if (T.msf) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msf); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.main); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | (dof ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
+    if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.fs.vao);
+  const pass = (P, f, w, h, src, px, py, more) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(P.U.uA, 0); if (P.U.uPx) gl.uniform2f(P.U.uPx, px, py); if (more) more(P.U); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  pass(Pg.down, T.fq, T.w4, T.h4, T.col, 1 / W, 1 / H);
+  pass(Pg.bright, T.f1, T.w8, T.h8, T.q, 1 / T.w8, 1 / T.h8, u => gl.uniform1f(u.uTh, 0.80 - 0.26 * env.night)); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 1 / T.h8); pass(Pg.blur, T.f1, T.w8, T.h8, T.b2, 2.2 / T.w8, 0); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 2.2 / T.h8);
+  // the sun on the screen (for the shafts)
+  let shaft = 0; const m = R.VP, d = env.sunDir, x = S.cam[0] + d[0] * 500, y = S.cam[1] + d[1] * 500, z = S.cam[2] + d[2] * 500, cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (full && !S.indoor && cw > 1) { SV[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw * 0.5 + 0.5; SV[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw * 0.5 + 0.5; const o = Math.max(Math.abs(SV[0] - 0.5), Math.abs(SV[1] - 0.5)); shaft = Math.max(0, Math.min(1, (1.05 - o) / 0.5)) * (1 - env.night) * (1 - Math.max(0, (env.cloud || 0) - 0.5) * 1.8); }
+  if (shaft > 0.02) pass(Pg.shaft, T.fs, T.w8, T.h8, T.q, 0, 0, u => { gl.uniform2f(u.uSun, SV[0], SV[1]); gl.uniform1f(u.uAsp, W / H); });
+  if (dof) { pass(Pg.blur, T.fq2, T.w4, T.h4, T.q, 1.25 / T.w4, 0); pass(Pg.blur, T.fq, T.w4, T.h4, T.q2, 0, 1.25 / T.h4); }
+  const P = fin(!T.msf, dof, shaft > 0.02), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.p);
+  const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
+  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); gl.activeTexture(gl.TEXTURE0);
+  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol);
+  if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+};
+})(window.G);

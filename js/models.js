@@ -1382,11 +1382,11 @@ function prop(kind) {
 const env = {};
 const leafC = (cs, dark) => (x, y, z) => { const c = cs[Math.abs(Math.floor(x * 3 + z * 5)) % cs.length]; return y < -0.15 ? mixHex(c, 0x1e2a14, dark || 0.25) : c; };
 env.tamarisk = function (g, M, r) { // 에셀나무 (창 21:33): v13 — a gnarled trunk, limbs, and feathery drooping grey-green sprays
-  limbTree(g, M, r, { trunk: 1.4, tr: 0.18, limbs: 4, spread: 0.7, limb: 1.3, crown: 0.95, clumps: 16, leaf: 0.36, flat: 1.15, bark: 0x6a5444, cols: [0x8aa088, 0x7a9478, 0x96aa90, 0x6e8a6e] });
+  limbTree(g, M, r, { trunk: 1.4, tr: 0.18, limbs: 4, spread: 0.7, limb: 1.3, crown: 0.95, flat: 1.15, kind: 3, tuft: 1.2, sun: 0.2, bark: 0x7a5f52, cols: [0x86a884, 0x769c78, 0x96b48c, 0x6c946c] });
 };
 env.retama = function (g, M, r) { // 로뎀나무 (broom bush)
   for (let i = 0; i < 16; i++) { const a = r() * PI * 2, lean = 0.15 + r() * 0.45, h = 0.9 + r() * 0.9; g.cyl(0.008, 0.02, h, 3, { m: M, at: [Math.cos(a) * Math.sin(lean) * h / 2, h / 2 * Math.cos(lean), Math.sin(a) * Math.sin(lean) * h / 2], rz: -Math.cos(a) * lean, rx: Math.sin(a) * lean, c: 0x7a9a5a, sw: 0.5 }); }
-  for (let i = 0; i < 8; i++) g.sph(0.3 + r() * 0.2, 6, 4, { m: M, at: [(r() - 0.5) * 1.0, 0.7 + r() * 0.7, (r() - 0.5) * 1.0], s: [1, 0.8, 1], c: r() < 0.3 ? 0xeee8dc : 0x8aa868, j: 0.08, sw: 0.5 });
+  leafMass(g, M, r, { c: [0, 0.95, 0], R: [0.72, 0.52, 0.72], n: 18, size: 0.62, cols: [0x8fb06c, 0xf4efdf, 0x9cba78], kind: 3, lo: 0.3, hi: 1.5, noCore: true, cool: 0.3, sun: 0.15 });
 };
 env.opuntia = function (g, M, r) { // 백년초 선인장 (prickly pear)
   const pad = (x, y, z, ry, rz, s) => { g.sph(1, 9, 7, { m: M, at: [x, y, z], s: [0.19 * s, 0.25 * s, 0.045 * s], ry, rz, c: (px, py) => py > 0.6 ? 0x7aa858 : 0x6a9a4c, j: 0.04, ol: 0.7 });
@@ -1400,7 +1400,7 @@ env.tumbleweed = function (g, M, r, s) { s = s || 1; for (let i = 0; i < 30; i++
   for (let i = 0; i < 10; i++) g.sph(0.12 * s, 5, 3, { m: M, at: [(r() - 0.5) * 0.5 * s, 0.42 * s + (r() - 0.5) * 0.4 * s, (r() - 0.5) * 0.5 * s], c: 0xa89060, j: 0.1, ol: 0.2 });
 };
 env.dryGrass = function (g, M, r, col) { for (let i = 0; i < 9; i++) { const h = 0.25 + r() * 0.35, a = r() * PI * 2; g.cyl(0.0, 0.012, h, 3, { m: M, at: [(r() - 0.5) * 0.35, h / 2, (r() - 0.5) * 0.35], rz: Math.cos(a) * 0.35, rx: Math.sin(a) * 0.35, c: col || [0xd8c080, 0xc8b070, 0xb8a868][i % 3], sw: (x, y) => (y + h / 2) / h * 0.6 }); } };
-env.outcrop = function (g, M, r, col) { const c = col || 0xb8a48a; for (let i = 0; i < 5; i++) { const s = 0.8 + r() * 1.4; g.sph(s, 7, 5, { m: M, at: [(r() - 0.5) * 3, s * 0.35, (r() - 0.5) * 3], s: [1.2, 0.75 + r() * 0.4, 1], ry: r() * 6, c: [c, mixHex(c, 0xffffff, 0.08), mixHex(c, 0x000000, 0.1)][i % 3], flat: true, j: 0.08 }); } };
+env.outcrop = function (g, M, r, col) { const c = col || 0xb8a890, moss = col ? 0 : 0.6; for (let i = 0; i < 4; i++) { const s = i ? 0.75 + r() * 0.9 : 1.5 + r() * 0.6, a = i * 2.1 + r(), d = i ? 1.3 + r() * 0.7 : 0; boulder(g, M, r, { at: [Math.cos(a) * d, s * 0.3, Math.sin(a) * d], s: [s * 1.15, s * (0.72 + r() * 0.4), s], ry: r() * 6, c: [c, mixHex(c, 0xffffff, 0.08), mixHex(c, 0x3a3a5a, 0.12)][i % 3], moss }); } };
 env.datePalm = function (g, M, r) {
   const h = 8 + r() * 4, lean = (r() - 0.5) * 0.35; let x = 0, y = 0;
   for (let i = 0; i < 8; i++) { const t = i / 8, nx = Math.sin(lean) * h * (t + 1 / 8) * (t + 1 / 8) * 0.6; g.cyl(0.15 - t * 0.03, 0.19 - t * 0.03, h / 8 + 0.04, 8, { m: M, at: [(x + nx) / 2, y + h / 16, 0], rz: -lean * (0.4 + t), c: i % 2 ? 0x8a6a48 : 0x7a5c3e, j: 0.03 }); x = nx; y += h / 8; }
@@ -1419,28 +1419,50 @@ const scaledM = (M, k) => m4mul(m4(), M, m4trs(m4(), 0, 0, 0, 0, 0, 0, k, k, k))
 /* v13 natural trees: a tapering trunk that forks into limbs, each limb ending in its own cluster of many small leaf
    clumps (irregular silhouette, sky gaps, light tops and darker undersides) instead of a few big spheres */
 /* v18.6: on phones (G.treeLod = 1) the leaf masses are tessellated coarser and there are fewer of them (a little bigger each): trees were ~83% of the world's triangles. ?trees=hi keeps the full detail. */
-function limbTree(g, M, r, o) {
-  const lod = G.treeLod ? 1 : 0, nClump = lod ? Math.max(6, Math.round(o.clumps * 0.68)) : o.clumps, sA = lod ? 6 : 8, sB = lod ? 4 : 5;
-  const bark = o.bark || 0x6e5440, th = o.trunk, tr = o.tr; g.cyl(tr * 0.62, tr, th, 9, { m: M, at: [0, th / 2, 0], rz: (r() - 0.5) * 0.08, c: bark, j: 0.05 });
-  for (let i = 0; i < 3; i++) g.sph(tr * 0.75, 6, 4, { m: M, at: [Math.cos(i * 2.1) * tr * 0.8, 0.06, Math.sin(i * 2.1) * tr * 0.8], s: [1.6, 0.5, 1], ry: i * 2.1, c: bark, flat: true }); // root flare
-  const n = o.limbs, C = o.cols;
-  for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + r() * 0.6, el = o.spread * (0.7 + r() * 0.5), L = o.limb * (0.75 + r() * 0.4), y0 = th * (0.82 + r() * 0.15);
-    const ex = Math.cos(a) * Math.sin(el) * L, ey = y0 + Math.cos(el) * L, ez = Math.sin(a) * Math.sin(el) * L;
-    const lm = m4mul(m4(), M, m4trs(m4(), 0, y0, 0, -a, 0, 0)); g.cyl(tr * 0.2, tr * 0.45, L, 6, { m: lm, at: [Math.sin(el) * L / 2, Math.cos(el) * L / 2, 0], rz: -el, c: bark, j: 0.04 });
-    const R0 = o.crown * (0.8 + r() * 0.4); for (let k = 0; k < nClump; k++) { const u = r() * PI * 2, v = Math.acos(1 - 2 * r()) * 0.75, d = Math.cbrt(r()) * R0;
-      const x = ex + Math.cos(u) * Math.sin(v) * d, z = ez + Math.sin(u) * Math.sin(v) * d, y = ey + Math.cos(v) * d * o.flat;
-      const up = clamp((y - ey + R0 * 0.3) / (R0 * 1.2), 0, 1), c0 = C[Math.floor(r() * C.length)];
-      // v16.1: soft, rounded leaf masses (smooth shading, more facets) with a smaller tuft on many of them, so the crown reads as
-      // clustered leaves instead of cut gems
-      const lr = o.leaf * (0.72 + r() * 0.48) * (lod ? 1.16 : 1), lc = mixHex(mixHex(c0, 0x284741, 0.47 * (1 - up)), 0xdbce81, 0.27 * up);
-      g.sph(lr, sA, sB, { m: M, at: [x, y, z], s: [1.06 + 0.33*up, 0.78 - 0.24*up, 0.89 + 0.16*Math.cos(u)], ry: r() * 6, c: lc, j: 0.04, sw: 0.6 });
-      if (r() < (lod ? 0.4 : 0.6)) { const ta = r() * PI * 2; g.sph(lr * 0.55, lod ? 5 : 6, lod ? 3 : 4, { m: M, at: [x + Math.cos(ta) * lr * 0.75, y + lr * 0.35, z + Math.sin(ta) * lr * 0.75], s: [1, 0.8, 1], c: mixHex(lc, 0xe8f0a8, 0.1), j: 0.08, sw: 0.7 }); } } }
+/* v29 cartoon foliage: a crown is a few soft round masses. Each mass has a dark smooth core and a skin of leaf cards (GB.card) whose
+   light follows the shape of the mass and of the whole tree — cool and deep below, sunny yellow-green on top — so it reads as one
+   painted, fluffy shape instead of a heap of cut stones. Two triangles per tuft: about a tenth of the old tree. */
+const LEAF_COOL = 0x1f5a50, LEAF_SUN = 0xcfd84a;
+function leafMass(g, M, r, o) { // o: c [x,y,z], R [rx,ry,rz], n tufts, size, cols, kind, top/bottom of the whole crown, mid of the whole crown
+  const L = g.leaf || g, c = o.c, R = o.R, C = o.cols, n = o.n, lo = o.lo, hi = o.hi, mid = o.mid || c, off = r() * 6;
+  const base = C[Math.floor(r() * C.length)], cool = o.cool === undefined ? 0.5 : o.cool, sun = o.sun === undefined ? 0.34 : o.sun;
+  if (!o.noCore) g.sph(1, G.treeLod ? 8 : 10, G.treeLod ? 5 : 7, { m: M, at: c, s: [R[0] * 0.74, R[1] * 0.74, R[2] * 0.74], j: 0, sw: 0.3, c: (x, y) => mixHex(mixHex(base, LEAF_COOL, 0.62), base, clamp(y * 0.5 + 0.3, 0, 0.6)) });
+  for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + 0.5) / n, y0 = v * 0.96 + 0.04, a = off + i * 2.39996 + (r() - 0.5) * 0.5, q = Math.sqrt(Math.max(0, 1 - y0 * y0)), k = 0.80 + r() * 0.18;
+    const d = [Math.cos(a) * q, y0, Math.sin(a) * q], p = [c[0] + d[0] * R[0] * k, c[1] + d[1] * R[1] * k, c[2] + d[2] * R[2] * k];
+    const mx = p[0] - mid[0], my = (p[1] - mid[1]) * 1.3, mz = p[2] - mid[2], ml = Math.hypot(mx, my, mz) || 1, nn = [d[0] * 0.62 + mx / ml * 0.55, d[1] * 0.62 + my / ml * 0.55 + 0.12, d[2] * 0.62 + mz / ml * 0.55];
+    const up = clamp((p[1] - lo) / Math.max(0.01, hi - lo), 0, 1) * 0.6 + clamp(y0 * 0.5 + 0.5, 0, 1) * 0.4, c0 = r() < 0.7 ? base : C[Math.floor(r() * C.length)];
+    L.card(M, p, nn, o.size * (0.84 + r() * 0.36), mixHex(mixHex(c0, LEAF_COOL, cool * Math.pow(1 - up, 1.3)), LEAF_SUN, sun * up * up), o.kind || 0); }
 }
+G.leafMass = leafMass;
+function limbTree(g, M, r, o) {
+  const lod = G.treeLod ? 1 : 0, bark = o.bark || 0x6e5440, th = o.trunk, tr = o.tr, C = o.cols, n = o.limbs, barkD = mixHex(bark, 0x3a2f4a, 0.35);
+  const lean = (r() - 0.5) * 0.22, la = r() * 6.28, bx = y => Math.cos(la) * lean * y * y / th, bz = y => Math.sin(la) * lean * y * y / th; // a gently bent trunk on a flared foot
+  g.surf((u, v) => { const y = -0.15 + v * (th + 0.15), a = -u * PI * 2, f = Math.max(0, y / th), fl = 1 + 1.15 * Math.pow(Math.max(0, 1 - f * 2.6), 2.2) * (1 + 0.45 * Math.cos(a * 3 + la * 2)), rr = tr * (1.02 - 0.42 * f) * fl; return [bx(Math.max(0, y)) + Math.cos(a) * rr, y, bz(Math.max(0, y)) + Math.sin(a) * rr]; }, lod ? 7 : 10, lod ? 5 : 7, { m: M, j: 0, cuv: (u, v) => mixHex(mixHex(barkD, bark, clamp(v * 1.5, 0, 1)), 0xe8c89a, 0.16 * (0.5 + 0.5 * Math.sin(u * PI * 2 * 5 + v * 3)) * v) });
+  const mass = [], tx = bx(th), tz = bz(th); let lo = 1e9, hi = -1e9;
+  for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + r() * 0.6, el = o.spread * (0.7 + r() * 0.5), L = o.limb * (0.75 + r() * 0.4), y0 = th * (0.80 + r() * 0.12);
+    const ex = tx + Math.cos(a) * Math.sin(el) * L, ey = y0 + Math.cos(el) * L, ez = tz + Math.sin(a) * Math.sin(el) * L;
+    const lm = m4mul(m4(), M, m4trs(m4(), bx(y0), y0, bz(y0), -a, 0, 0)); g.cyl(tr * 0.2, tr * 0.46, L, lod ? 5 : 6, { m: lm, at: [Math.sin(el) * L / 2, Math.cos(el) * L / 2, 0], rz: -el, c: mixHex(bark, barkD, 0.4), j: 0 });
+    const R0 = o.crown * (0.82 + r() * 0.34); mass.push({ c: [ex, ey + R0 * o.flat * 0.25, ez], R: [R0 * 1.12, R0 * o.flat * 1.02, R0 * 1.12] }); }
+  { const R0 = o.crown * (0.95 + r() * 0.2); mass.push({ c: [tx, th + o.limb * Math.cos(o.spread * 0.6) + R0 * o.flat * 0.62, tz], R: [R0 * 1.1, R0 * o.flat, R0 * 1.1] }); } // the crown's top
+  for (const m of mass) { lo = Math.min(lo, m.c[1] - m.R[1]); hi = Math.max(hi, m.c[1] + m.R[1]); }
+  const mid = [tx, lo + (hi - lo) * 0.38, tz], nT = Math.round((lod ? 0.62 : 1) * (o.tufts || 22)), sz = o.crown * (o.tuft || 1.12) * (lod ? 1.2 : 1);
+  for (const m of mass) leafMass(g, M, r, Object.assign({ n: nT, size: sz, cols: C, kind: o.kind || 0, lo, hi, mid, cool: o.cool, sun: o.sun }, m));
+}
+/* v29 a rounded, chunky boulder: a ball cut by a few planes with worn edges — broad light faces, soft bevels, a mossy or dusty cap */
+const ROCK_DIR = [[0, 1, 0]]; for (let i = 0; i < 11; i++) { const y = 0.75 - i * 0.15, a = i * 2.39996, q = Math.sqrt(1 - y * y); ROCK_DIR.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
+function boulder(g, M, r, o) { // o: at, s [x,y,z], ry, c, moss (0..1), nu, nv
+  const D = ROCK_DIR.map(d => { const j = 0.35, v = [d[0] + (r() - 0.5) * j, d[1] + (r() - 0.5) * j * 0.6, d[2] + (r() - 0.5) * j], l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l, 0.74 + r() * 0.24]; });
+  const nu = o.nu || (G.treeLod ? 11 : 14), nv = o.nv || (G.treeLod ? 6 : 8), c = o.c || 0xb7a58a, moss = o.moss === undefined ? 0 : o.moss, sh = mixHex(c, 0x4a4a78, 0.34), li = mixHex(c, 0xfff2d8, 0.34), s = o.s || [1, 1, 1];
+  const rad = (x, y, z) => { let m = 0; for (const d of D) { const k = (x * d[0] + y * d[1] + z * d[2]) / d[3]; if (k > 0) m += Math.pow(k, 14); } return Math.pow(m, -1 / 14); };
+  const P = (u, v) => { const a = -u * PI * 2, t = v * PI, q = Math.sin(t), y = -Math.cos(t), x = Math.cos(a) * q, z = Math.sin(a) * q, k = rad(x, y, z); return [x * k * s[0], y * k * s[1], z * k * s[2]]; };
+  g.surf(P, nu, nv, { m: M, at: o.at, ry: o.ry, j: 0, sw: 0, cuv: (u, v) => { const e = 0.5 + 0.5 * Math.sin(u * 19 + v * 7); let k = mixHex(sh, c, clamp(v * 1.9 - 0.25, 0, 1)); k = mixHex(k, li, clamp((v - 0.6) * 2.2, 0, 0.8) * (0.7 + 0.3 * e)); return moss ? mixHex(k, 0x86a34c, moss * clamp((v - 0.70 + e * 0.06) * 6, 0, 0.85)) : k; } });
+}
+G.boulder = boulder;
 env.olive = function (g, M, r) { M = scaledM(M, 1.55); // v12: 4–5 m
-  limbTree(g, M, r, { trunk: 1.2, tr: 0.2, limbs: 4, spread: 0.85, limb: 1.25, crown: 1.0, clumps: 14, leaf: 0.42, flat: 0.8, bark: 0x7a6a58, cols: [0x8a9a5b, 0x7d8f50, 0x99a868, 0xa0aa78] });
+  limbTree(g, M, r, { trunk: 1.2, tr: 0.2, limbs: 4, spread: 0.85, limb: 1.25, crown: 1.0, flat: 0.8, kind: 1, sun: 0.22, bark: 0x8a7664, cols: [0x8aa65c, 0x7a9a54, 0x9ab46c, 0x86a268] });
 };
 env.oak = function (g, M, r) { M = scaledM(M, 1.85 + r() * 0.35); // v12: a big terebinth/oak, 8–10 m
-  limbTree(g, M, r, { trunk: 2.2, tr: 0.34, limbs: 5, spread: 0.75, limb: 2.0, crown: 1.5, clumps: 16, leaf: 0.62, flat: 0.75, cols: [0x5f8a3a, 0x6c9a42, 0x557d34, 0x74a446, 0x4f7530] });
+  limbTree(g, M, r, { trunk: 2.2, tr: 0.34, limbs: 5, spread: 0.75, limb: 2.0, crown: 1.5, flat: 0.78, tufts: 26, bark: 0x7a5a48, cols: [0x5c9a3c, 0x6cab42, 0x4f8c38, 0x78b248, 0x58963a] });
 };
 env.palm = function (g, M, r) {
   const h = 9 + r() * 4, lean = (r() - 0.5) * 0.5; let x = 0, y = 0;
@@ -1461,29 +1483,30 @@ env.acacia = function (g, M, r) { M = scaledM(M, 1.4); // v13: the umbrella thor
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + r() * 0.5, el = 0.55 + r() * 0.35, L = 1.6 + r() * 0.6, lm = m4mul(m4(), M, m4trs(m4(), 0.12, 1.55, 0, -a, 0, 0));
     g.cyl(0.035, 0.07, L, 5, { m: lm, at: [Math.sin(el) * L / 2, Math.cos(el) * L / 2, 0], rz: -el, c: bark, j: 0.05 });
     const ex = 0.12 + Math.cos(a) * Math.sin(el) * L, ez = Math.sin(a) * Math.sin(el) * L, ey = 1.55 + Math.cos(el) * L;
-    for (let k = 0; k < 9; k++) { const u = r() * PI * 2, d = Math.sqrt(r()) * 1.0; g.sph(0.42 + r() * 0.25, G.treeLod ? 7 : 9, G.treeLod ? 4 : 5, { m: M, at: [ex + Math.cos(u) * d, ey + 0.08 + (r() - 0.5) * 0.18, ez + Math.sin(u) * d], s: [1.3, 0.32, 1.3], ry: r() * 6, c: mixHex([0x7a9a48, 0x86a650, 0x6e8e42][k % 3], 0x26301a, k % 4 === 0 ? 0.3 : 0), j: 0.05, sw: 0.5 }); } }
+    leafMass(g, M, r, { c: [ex, ey + 0.1, ez], R: [1.15, 0.3, 1.15], n: G.treeLod ? 11 : 16, size: 1.0, cols: [0x84a84a, 0x92b454, 0x769c44], kind: 3, lo: ey - 0.35, hi: ey + 0.45, mid: [0, ey - 1.1, 0], cool: 0.42, sun: 0.3 }); }
 };
 env.fig = function (g, M, r) { M = scaledM(M, 1.5);
-  limbTree(g, M, r, { trunk: 1.1, tr: 0.18, limbs: 5, spread: 1.0, limb: 1.1, crown: 0.95, clumps: 12, leaf: 0.5, flat: 0.7, bark: 0x9a8a78, cols: [0x4f8a38, 0x5e9a40, 0x68a446, 0x3e7a2e] });
+  limbTree(g, M, r, { trunk: 1.1, tr: 0.18, limbs: 5, spread: 1.0, limb: 1.1, crown: 0.95, flat: 0.74, kind: 2, bark: 0xa49280, cols: [0x4f9c40, 0x5eaa46, 0x6cb44c, 0x449038] });
 };
 env.bush = function (g, M, r, col) {
-  for (let i = 0; i < 6; i++) g.sph(0.4 + r() * 0.3, 8, 6, { m: M, at: [(r() - 0.5) * 0.9, 0.3 + r() * 0.2, (r() - 0.5) * 0.9], c: col || leafC([0x5f8a3a, 0x6f9a44, 0x7a8f48], 0.2), j: 0.06, sw: 0.4 });
+  const C = typeof col === 'number' ? [col, mixHex(col, 0xffffff, 0.1), mixHex(col, 0x204030, 0.15)] : [0x5c9a40, 0x70aa48, 0x86a850], k = r() < 0.25 ? 2 : r() < 0.4 ? 1 : 0;
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(), d = i ? 0.34 + r() * 0.16 : 0, q = i ? 0.42 + r() * 0.12 : 0.56 + r() * 0.12; leafMass(g, M, r, { c: [Math.cos(a) * d, q * 0.62, Math.sin(a) * d], R: [q, q * 0.86, q], n: G.treeLod ? 9 : 13, size: 0.62, cols: C, kind: k, lo: 0, hi: 1.1, mid: [0, 0.2, 0], cool: 0.5, sun: 0.36 }); }
 };
 env.rock = function (g, M, r, col) {
-  const s = [1 + r() * 0.4, 0.6 + r() * 0.4, 1 + r() * 0.4];
-  g.sph(1, 6, 4, { m: M, at: [0, 0.25, 0], s, ry: r() * 6, rz: (r() - 0.5) * 0.3, c: col || 0xb7a58a, flat: true, j: 0.08 });
-  if (r() < 0.6) g.sph(0.6, 5, 4, { m: M, at: [0.7, 0.1, 0.3], s: [1, 0.7, 1], c: col || 0xa8967c, flat: true, j: 0.08 });
+  const c = col || 0xb9ab94, moss = col ? 0 : 0.55 * (r() < 0.6 ? 1 : 0);
+  boulder(g, M, r, { at: [0, 0.22, 0], s: [1.05 + r() * 0.35, 0.66 + r() * 0.36, 1.0 + r() * 0.35], ry: r() * 6, c, moss });
+  if (r() < 0.6) boulder(g, M, r, { at: [0.95, 0.06, 0.42], s: [0.55, 0.4, 0.5], ry: r() * 6, c: mixHex(c, 0x6a6a80, 0.12), moss, nu: 9, nv: 5 });
 };
 env.desertShrub = function (g, M, r) { // v12: grey-green saltbush / broom, wind-bent
   for (let i = 0; i < 9; i++) { const a = r() * PI * 2, l = 0.35 + r() * 0.45; g.cyl(0.006, 0.014, l, 3, { m: M, at: [Math.cos(a) * l * 0.35, l * 0.45, Math.sin(a) * l * 0.35], rz: Math.cos(a) * 0.7, rx: -Math.sin(a) * 0.7, c: 0x7a6a50 }); }
-  for (let i = 0; i < 7; i++) g.sph(0.16 + r() * 0.12, 6, 4, { m: M, at: [(r() - 0.5) * 0.7, 0.3 + r() * 0.2, (r() - 0.5) * 0.7], s: [1.2, 0.6, 1.2], c: [0x8a9a6a, 0x9aa478, 0x7a8a5e][i % 3], j: 0.08, flat: true, sw: 0.3 });
+  leafMass(g, M, r, { c: [0, 0.32, 0], R: [0.42, 0.24, 0.42], n: 10, size: 0.42, cols: [0x92a870, 0xa2b27e, 0x809a64], kind: 3, lo: 0, hi: 0.65, noCore: true, cool: 0.3, sun: 0.2 });
 };
 env.rockField = function (g, M, r, col) { // a weathered outcrop with scree around it
-  const c = col || [0xc8a880, 0xb89670, 0xd4b48c]; g.sph(1.2 + r() * 0.8, 6, 4, { m: M, at: [0, 0.4, 0], s: [1.4, 0.75 + r() * 0.5, 1.1], ry: r() * 6, c: c[0], flat: true, j: 0.09 });
+  const c = col || [0xc8a880, 0xb89670, 0xd4b48c]; { const k = 1.2 + r() * 0.8; boulder(g, M, r, { at: [0, 0.4, 0], s: [1.4 * k, (0.75 + r() * 0.5) * k, 1.1 * k], ry: r() * 6, c: c[0] }); }
   for (let i = 0; i < 9; i++) { const a = r() * PI * 2, d = 1.4 + r() * 1.8; g.sph(0.12 + r() * 0.3, 5, 3, { m: M, at: [Math.cos(a) * d, 0.04, Math.sin(a) * d], s: [1.3, 0.55, 1], ry: r() * 6, c: c[i % 3], flat: true, j: 0.08 }); }
 };
 env.cliff = function (g, M, r, col) {
-  for (let i = 0; i < 6; i++) g.sph(2.5 + r() * 2, 6, 4, { m: M, at: [(r() - 0.5) * 6, r() * 2.5, (r() - 0.5) * 6], s: [1, 1.2 + r(), 1], ry: r() * 6, c: col || [0xc2a27e, 0xb39272, 0xcfb08a][i % 3], flat: true, j: 0.07 });
+  for (let i = 0; i < 6; i++) { const k = 2.5 + r() * 2; boulder(g, M, r, { at: [(r() - 0.5) * 6, r() * 2.5, (r() - 0.5) * 6], s: [k, k * (1.2 + r()), k], ry: r() * 6, c: col || [0xc2a27e, 0xb39272, 0xcfb08a][i % 3], nu: 16, nv: 10 }); }
 };
 env.reeds = function (g, M, r) {
   for (let i = 0; i < 14; i++) { const x = (r() - 0.5) * 1.6, z = (r() - 0.5) * 1.6, h = 1.2 + r() * 1.2; g.cyl(0.0, 0.035, h, 3, { m: M, at: [x, h / 2, z], rz: (r() - 0.5) * 0.2, c: 0x6f9a3c, j: 0.1, sw: (xx, y) => (y + h / 2) / h }); if (r() < 0.4) g.sph(0.09, 5, 4, { m: M, at: [x, h, z], s: [1, 1.4, 1], c: 0x9a7a4a, sw: 1 }); }

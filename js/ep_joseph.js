@@ -104,28 +104,28 @@ const INDOOR = [[-41.5, -14.5, 26.5, 47], [-14, -7, 40, 50], [-18, -7, 59, 70], 
 function color(x, z, h, ny) { const c = color1(x, z, h, ny); for (const q of INDOOR) if (x > q[0] && x < q[1] && z > q[2] && z < q[3]) { c[3] = 0; break; } return c; }
 function color1(x, z, h, ny) {
   const n = fbm(x * 0.045, z * 0.045, 3), n2 = vnoise(x * 0.18, z * 0.18), C = canaanK(x), F = Math.max(fert(x, z), goshK(x, z)) * (1 - C);
-  const sand = [0.79 + n * 0.15, 0.64 + n * 0.16, 0.43 + n * 0.13 + n2 * 0.025];
+  const sand = [0.76 + n * 0.12, 0.575 + n * 0.14, 0.345 + n * 0.12 + n2 * 0.025]; /* v29 golden, not cream */
   let c = sand, dens = 0.08 + n * 0.08;
   // Canaan: green-gold hill pasture with grey limestone
   if (C > 0) { const dry = smooth(0.35, 0.7, n + 0.15 * (1 - ny));
-    const g = [0.22 + dry * 0.43 + n2 * 0.045, 0.49 + dry * 0.13 + n2 * 0.035, 0.28 - dry * 0.10];
+    const g = [0.285 + dry * 0.25 + n2 * 0.05, 0.455 + dry * 0.075 + n2 * 0.035, 0.195 + dry * 0.055]; /* v29 fresh yellow-green meadow, straw-green where it is dry (it was mint next to lemon) */
     c = c.map((v, i) => lerp(v, g[i], C));
     dens = lerp(dens, 0.93 - 0.38 * dry, C);
     const rock = smooth(0.3, 0.5, 1 - ny) * 0.9 + Math.max(0, n2 - 0.72) * 2; if (rock > 0) { c = c.map((v, i) => lerp(v, [0.72, 0.69, 0.62][i] * (0.92 + n2 * 0.1), clamp(rock, 0, 1) * C)); dens *= 1 - clamp(rock, 0, 0.9); } }
   // Egypt: black fertile soil and green fields near the river
-  if (F > 0) { const lush = LAND === 'famine' ? [0.62, 0.52, 0.34] : LAND === 'plenty' ? [0.3, 0.6, 0.2] : [0.36, 0.56, 0.24];
+  if (F > 0) { const lush = LAND === 'famine' ? [0.62, 0.52, 0.34] : LAND === 'plenty' ? [0.3, 0.6, 0.2] : [0.34, 0.50, 0.20];
     const soil = LAND === 'famine' ? [0.55, 0.46, 0.33] : [0.32, 0.28, 0.2];
     const growth = smooth(-0.42, 0.26, Math.sin(x*0.21+n) * Math.sin(z*0.17+n2));
     const field = soil.map((v,i) => lerp(v,lush[i],growth));
     c = c.map((v, i) => lerp(v, lerp(field[i], lush[i], 0.5) * (0.92 + n * 0.12), F)); dens = lerp(dens, LAND === 'famine' ? 0.12 : LAND === 'plenty' ? 1 : 0.85, F); }
   // rocky desert plateaus
-  const west = smooth(-150, -185, x); if (west > 0) { c = c.map((v, i) => lerp(v, [0.84, 0.7, 0.5][i] * (0.94 + n2 * 0.08), west)); dens *= 1 - west; }
+  const west = smooth(-150, -185, x); if (west > 0) { c = c.map((v, i) => lerp(v, [0.82, 0.63, 0.41][i] * (0.94 + n2 * 0.08), west)); dens *= 1 - west; }
   if (x > 120) { const db = Math.abs(z - brookZ(x)); if (db < 3.5) { const k = 1 - smooth(1.2, 3.5, db); c = c.map((v, i) => lerp(v, [0.7, 0.66, 0.58][i] * (0.9 + n2 * 0.2), k)); dens *= 1 - k * 0.8; } }
   const dw = waterDist(x, z); if (dw < 6) { const k = 1 - smooth(1.5, 6, dw); c = c.map((v, i) => lerp(v, [0.42, 0.4, 0.3][i], k * 0.8)); dens *= 1 - k * 0.7; }
-  for (const p of PADS) if (p.set) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) { const k = 1 - smooth(p.r * 0.55, p.r, d); const pc = C > 0.5 ? [0.74, 0.66, 0.5] : [0.85, 0.77, 0.6]; c = c.map((v, i) => lerp(v, pc[i] * (0.95 + n2 * 0.08), k * 0.85)); dens *= 1 - k; } }
+  for (const p of PADS) if (p.set) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) { const k = (1 - smooth(p.r * (0.38 + 0.3 * n2), p.r * (0.8 + 0.2 * n), d)) * (C > 0.5 ? 0.45 + 0.55 * smooth(0.22, 0.55, vnoise(x * 0.33 + 5, z * 0.33)) : 1); /* v29 trodden earth with grass creeping back in, not one flat beige disc */ const pc = C > 0.5 ? [0.72, 0.61, 0.44] : [0.80, 0.67, 0.47]; c = c.map((v, i) => lerp(v, pc[i] * (0.95 + n2 * 0.08), k * 0.85)); dens *= 1 - k; } }
   const rd = roadD(x, z); if (rd < 3) {
     const k = 1 - smooth(0.8, 2.35 + n2 * 0.6, rd);
-    c = c.map((v, i) => lerp(v, [0.76, 0.60, 0.41][i] * (0.87 + 0.18 * n2), k * 0.96));
+    c = c.map((v, i) => lerp(v, [0.77, 0.62, 0.44][i] * (0.87 + 0.18 * n2), k * 0.96));
     dens *= 1 - k;
   }
   const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = [0.55, 0.47, 0.38]; dens = 0; }
@@ -4132,6 +4132,9 @@ function grade(env, S, G) {
     env.gndAmb[i] *= lerp([1.02, 0.95, 0.90][i], [0.8, 0.98, 1.13][i], canaan * clarity);
   }
   env.fogDen *= 1 - 0.17 * canaan * clarity;
+  { const eg = (1 - canaan) * clarity * (1 - dusk); /* v29 Egypt: a clear turquoise day over golden sand, instead of a white haze that washed the houses out */
+    for (let i = 0; i < 3; i++) { env.fogCol[i] = lerp(env.fogCol[i], [0.80, 0.84, 0.82][i], 0.4 * eg); env.skyTop[i] = lerp(env.skyTop[i], [0.10, 0.46, 0.84][i], 0.35 * eg); env.sunCol[i] *= lerp(1, [1.0, 0.955, 0.88][i], eg); }
+    env.fogDen *= 1 - 0.22 * eg; }
 }
 
 // ------------------------------------------------------------------ RUNTIME UPDATE

@@ -201,7 +201,7 @@ Game.cellAsk = function (m, g) {
   if (!CW.w || g.length < 6000 * 33) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0 }, [data.buffer]);
 };
 Game.cellAskBlocks = function (m, q) { // v18.12 same as cellAsk, but the chunk is sent as the blocks it was built in
-  if (!CW.w || q.n < 6000 * 33) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist ? R.lodGs : 0 }, q.blocks.map(b => b.buffer)); return true;
+  if (!CW.w || q.n < 6000 * 33) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0 }, q.blocks.map(b => b.buffer)); return true;
 };
 (function cwStart() {
   if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
@@ -277,7 +277,7 @@ Game.start = function (epId, fresh, preview) {
   setOutfit(S.outfit);
   if (G.Combat) G.Combat.reset(S); if (G.Vitals) G.Vitals.reset(); if (G.Phys) G.Phys.reset(); if (G.Loot) G.Loot.reset(); if (G.Lock) G.Lock.reset(); if (G.Life) G.Life.reset(); if (G.Ride) G.Ride.reset(S); if (G.NpcAI) G.NpcAI.reset(S); Q.firstFrame = true; Game.refreshLook();
   CAM.yaw = P.face + PI; CAM.pitch = camCfg().pRest; snapCam();
-  if (!R.grass) R.grassInit(SET.quality === 'high' ? 9000 : SET.quality === 'mid' ? 5000 : 1, 40);
+  if (!R.grass) R.grassInit(COARSE ? 8000 : 15000, 44); /* v29 one buffer big enough for every quality */
   if (window.__bc) __bc('quality'); Game.applyQuality();
   if (preview) { Game.mode = 'title'; S.time = EP.titleTime || 17.2; { const ts = document.getElementById('tSub'); if (ts) ts.hidden = true; } Game.titleHero = false; if (EP.onLoad) EP.onLoad(S, Game); return; }
   Game.mode = 'play';
@@ -302,8 +302,9 @@ Game.applyQuality = function () {
   const q = SET.quality; R.setShadow(q === 'high' ? 2048 : q === 'mid' ? 1024 : 0);
   R.setFarK(PERF.farMax = (/[?&]far=(\d(?:\.\d+)?)\b/.exec(location.search) || [])[1] ? +RegExp.$1 : (COARSE ? (q === 'high' ? 0.85 : q === 'mid' ? 0.7 : 0.6) : 1)); // v18.6 phone draw distance (?far=1 for the old one)
   R.cloudLo = COARSE; R.waterLite = COARSE && q !== 'high' && !/[?&]wlite=0\b/.test(location.search); R.cloudSh = R.skyOn && q !== 'low' ? 1 : 0; // v18.3 P10: cloud shadows (a little noise per pixel) are off on the lowest quality, as are shadows; ?sky=0 turns the whole new sky/fog look off
-  if (R.grass) { R.grass.n0 = Math.min(R.grass.max, q === 'high' ? (COARSE ? 5500 : 9000) : q === 'mid' ? (COARSE ? 2800 : 5000) : 0); R.grass.n = PERF.lod < 1 ? Math.round(R.grass.n0 * (0.45 + 0.55 * (PERF.lod - 0.55) / 0.45)) : R.grass.n0; } // v26 n0: the quality's count (never past the buffer: a phone switched 중간 → 높음 asked for 5500 of 5000 and drew no grass at all); n: thinned by the distance detail
+  if (R.grass) { R.grass.n0 = Math.min(R.grass.max, q === 'high' ? (COARSE ? 8000 : 15000) : q === 'mid' ? (COARSE ? 4600 : 9000) : 0); R.grass.n = PERF.lod < 1 ? Math.round(R.grass.n0 * (0.45 + 0.55 * (PERF.lod - 0.55) / 0.45)) : R.grass.n0; } // v26 n0: the quality's count (never past the buffer: a phone switched 중간 → 높음 asked for 5500 of 5000 and drew no grass at all); n: thinned by the distance detail
   Game.dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? (COARSE ? 1.65 : 2) : q === 'mid' ? (COARSE ? 1.25 : 1.5) : 1);
+  if (R.post) { R.post.level = q === 'low' ? 0 : q === 'mid' && COARSE ? 1 : 2; R.post.msaa = q === 'high' ? (COARSE ? 2 : 4) : COARSE ? 0 : 4; if (q === 'low') R.post.drop(); } // v29 js/post.js
   G.UI.resize && G.UI.resize();
 };
 Game.snapCam = () => snapCam();
@@ -495,7 +496,7 @@ function refreshNodes() {
   }
   for (const k in ENT.nodeSets) ENT.nodeSets[k].n = 0;
   for (const k in groups) {
-    if (!ENT.nodeSets[k]) { const [type, d] = k.split(':'); const gbm = nodeModel(type, !!d), mesh = R.mesh(gbm); ENT.nodeSets[k] = R.inst(mesh, Math.max(64, groups[k].length + 16)); ENT.nodeSets[k].own = mesh; if (R.lodDist && gbm.d && gbm.d.length > 1500 * 33) ENT.nodeSets[k].lodMesh = R.mesh(G.clusterLOD(new Float32Array(gbm.d), R.lodGs)); } // v18.10 far copy of big trees
+    if (!ENT.nodeSets[k]) { const [type, d] = k.split(':'); const gbm = nodeModel(type, !!d), mesh = R.mesh(gbm); ENT.nodeSets[k] = R.inst(mesh, Math.max(64, groups[k].length + 16)); ENT.nodeSets[k].own = mesh; if (R.lodDist && !gbm.hasLeaf && gbm.d && gbm.d.length > 1500 * 33) ENT.nodeSets[k].lodMesh = R.mesh(G.clusterLOD(new Float32Array(gbm.d), R.lodGs)); } // v18.10 far copy of big trees
     ENT.nodeSets[k].set(groups[k]);
   }
 }
@@ -1522,6 +1523,9 @@ function render(dt) {
   // particles
   scene.pts.n = FX.update(dt * (Game.mode === 'play' ? Game.worldScale || 1 : 1)); // v18.12 sparks and dust slow down with the world
   const Wd = G.UI.cw, Hd = G.UI.ch;
+  if (R.post) { // v29 the far background softens while someone is talking or a scene plays (js/post.js)
+    const cine = Game.cineOn, want = SET.quality === 'low' ? 0 : cine ? 0.72 : (Game.dlgW || 0) * 0.6, fd = Math.hypot(scene.target[0] - CAM.x, scene.target[1] - CAM.y, scene.target[2] - CAM.z), pk = R.post, e = 1 - Math.exp(-dt * 5);
+    pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
   R.render(scene, Wd, Hd);
   Game.env = env;
 }
