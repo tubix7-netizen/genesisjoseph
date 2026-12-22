@@ -4162,6 +4162,19 @@ const hillStage = { name: 'hill', h: hillH, r: 0, wake: '꿈에서 깨기',
 // ---- playing it
 const dreamCalm = () => !(GG.Opening && GG.Opening.on) && !GG.Cine.on && !GG.Game.cineOn && !GG.UI.busy();
 const broFree = () => DREAM_BRO.forEach(id => { const n = Gm().npc(id); if (!n) return; n.forceVis = undefined; n.noTagNow = false; n.act = null; n.emote = null; n.walk = null; n.sit = !!n.d.sit; Gm().npcTo(id, n.d.x, n.d.z, n.d.face, false); delete Gm().S().npcPos[id]; });
+/* v29 창 37:2–4, seen instead of read: the lad among the flock, the coat, the brothers who watch, and the night on which he dreams */
+function coatScene(S, G) { const { x, z } = TELL, h = hAt(x, z), jx = x + 1.25, jz = z + 0.35, tall = innerHeight > innerWidth, fx = 190.4, fz = 169.6, fh = hAt(fx, fz), nx = NIGHT0.x, nz = NIGHT0.z, nh = hAt(nx, nz); S.time = 15.6; cpose(null);
+  cine([{ hour: 15.6, fn: () => { G.setOutfit('josephPlain'); G.teleport(fx, fz, 0.7); [['dan', 5.6, 7.4], ['naphtali', 7.4, 6.6], ['gad', 0.4, 7.6], ['asher', 2.0, 8.4]].forEach(([id, a, b], i) => { const n = place(id, fx + a, fz + b, Math.PI + (i - 1.5) * 0.4, { vis: true }); if (n) n.noTagNow = true; }); },
+      cam: [fx - 6.6, fh + 6.4, fz - 8.2], cam2: [fx - 3.2, fh + 3.5, fz - 4.6], look: [fx + 1.6, fh + 0.4, fz + 2.6], look2: [fx + 0.9, fh + 0.6, fz + 1.4], fov: tall ? 1.05 : 0.86, dur: 8, fadeIn: 1.4, music: 'j_canaan', t: '요셉이 십칠 세의 소년으로서 그 형제와 함께 양을 칠 때에', ref: '창세기 37:2' },
+    { hour: 17, fn: () => { G.teleport(x, z, Math.PI / 2); G.P.face = Math.atan2(jx - x, jz - z); place('jacob', jx, jz, Math.atan2(x - jx, z - jz), { vis: true }); place('benjamin', x - 1.7, z - 0.7, 1.2, { vis: true });
+        BRO.forEach((id, i) => { const row = i < 5 ? 0 : 1, n = place(id, x - 2.2 + (i % 5) * 1.3 + row * 0.6, z + 8.2 + row * 1.5, Math.PI + (i % 5 - 2) * 0.1, { vis: true }); if (n) { n.noTagNow = true; n.act = null; } }); emote('jacob', 'present', 3.4); },
+      cam: [x + 0.4, h + 1.6, z - (tall ? 4.5 : 3.1)], cam2: [x + 0.5, h + 1.5, z - (tall ? 3.9 : 2.6)], look: [x + 0.62, h + 1.15, z + 0.2], fov: 0.84, dur: 6.6, fadeIn: 0.7, t: '요셉은 노년에 얻은 아들이므로 이스라엘이 여러 아들보다 그를 깊이 사랑하여', ref: '창세기 37:3', e: 'happy', fadeOut: 0.5 },
+    { fn: () => { G.setOutfit('josephCoat'); G.sfx('insight', { vol: 0.4, pitch: 0.9 }); }, cam: [x + 1.7, h + 0.6, z - 1.7], cam2: [x + 1.35, h + 1.5, z - 1.2], look: [x, h + 0.55, z], look2: [x, h + 1.42, z], fov: tall ? 0.8 : 0.72, dur: 5.8, fadeIn: 0.7, t: '위하여 채색옷을 지었더니', ref: '창세기 37:3', e: 'happy' },
+    { cam: [x + 0.6, h + 2.0, z + 11.6], cam2: [x + 0.3, h + 1.85, z + 10.6], look: [x + 0.5, h + 1.1, z], fov: 0.7, dur: 6, t: '그 형들이 아비가 형들보다 그를 사랑함을 보고', ref: '창세기 37:4' },
+    { cam: [x - 0.6, h + 1.4, z + (tall ? 4.4 : 5.4)], cam2: [x + 1.0, h + 1.45, z + (tall ? 4.6 : 5.5)], look: [x - 0.4, h + 1.4, z + 8.6], look2: [x + 1.0, h + 1.4, z + 8.6], fov: tall ? 0.86 : 0.72, dur: 6.4, music: 'j_mourn', t: '그를 미워하여 그에게 언사가 불평하였더라.', ref: '창세기 37:4', fadeOut: 1 },
+    { hour: 23.2, fn: () => { broFree(); G.npcShow('jacob', undefined); place('benjamin', nx - 6, nz + 7, 2.2, { vis: true }); G.teleport(nx, nz, NIGHT0.f); cpose('lie', 0, true); }, cam: [nx - 2.0, nh + 1.9, nz + 2.7], cam2: [nx - 1.5, nh + 1.15, nz + 1.5], look: [nx + 0.3, nh + 0.5, nz - 0.8], look2: [nx - 0.3, nh + 0.35, nz - 0.4], fov: tall ? 1.0 : 0.8, dur: 5.4, music: 'j_dream', fadeIn: 1.2, fadeOut: 1.6 }],
+  () => { cpose(null); if (S.outfit !== 'josephCoat') G.setOutfit('josephCoat'); if (S.step === 'p_dream') dreamField(S, G); }, { cut: true }); }
+const NIGHT0 = { x: 174.2, z: 155.6, f: 0.6 }; // beside the camp fire
 function dreamField(S, G) {
   Object.assign(DR, { ph: 1, got: [0, 0, 0], rise: 0, pull: 0, bow: 0, lit: 0, cel: 0, celBow: 0, at: [], idle: 0 }); cpose(null); GG.DW.play(fieldStage, DF.x + 0.6, DF.z + 6.6, Math.PI);
   DREAM_BRO.forEach((id, i) => { const [x, z] = ringAt(i, 7.5); const n = place(id, x, z, Math.atan2(DF.x - x, DF.z - z), { vis: true, act: 'gather' }); if (n) { n.y = hAt(x, z); n.noTagNow = true; } });
@@ -4678,7 +4691,7 @@ const chatter = [
   { a: 'ct_mer', b: 'ct_wat', when: S => between(S, 'c5_patrol'), lines: [[0, '총리님 수레가 지나갔다며?'], [1, '말들이 금빛 굴레를 쓰고 있더래요!']] },
 ];
 
-// ------------------------------------------------------------------ STORYBOOK OPENING (창 37:2–11), told by old Benjamin
+// ------------------------------------------------------------------ OPENING
 const SV = (body, sky) => `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">${sky || ''}${body}</svg>`;
 const STARS = (n, seed) => { let s = '', r = rng(seed); for (let i = 0; i < n; i++) s += `<circle cx="${(r() * 320).toFixed(1)}" cy="${(r() * 110).toFixed(1)}" r="${(0.4 + r() * 1.1).toFixed(2)}" fill="#fff6dc" opacity="${(0.4 + r() * 0.6).toFixed(2)}"/>`; return s; };
 const SKY_N = `<defs><linearGradient id="jn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1230"/><stop offset=".72" stop-color="#2b3b70"/><stop offset="1" stop-color="#6a5274"/></linearGradient><radialGradient id="jf" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf70" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a40" stop-opacity="0"/></radialGradient></defs><rect width="320" height="200" fill="url(#jn)"/>`;
@@ -4686,34 +4699,12 @@ const SKY_D = `<defs><linearGradient id="jd" x1="0" y1="0" x2="0" y2="1"><stop o
 const SKY_G = `<defs><linearGradient id="jg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c66a"/><stop offset=".6" stop-color="#f4dca0"/><stop offset="1" stop-color="#e6a85a"/></linearGradient></defs><rect width="320" height="200" fill="url(#jg)"/>`;
 const COATS = (x, y, s) => { const C = ['#b3472e', '#e5b552', '#2f8a77', '#2c5aa0', '#c06a9a', '#f0e6cc']; let o = ''; for (let i = 0; i < 6; i++) o += `<path d="M${x - 9 * s} ${y + i * 5 * s}H${x + 9 * s}V${y + (i + 1) * 5 * s}H${x - 9 * s}z" fill="${C[i]}"/>`; return o; };
 const BOY = (x, y, s, c) => `<g><circle cx="${x}" cy="${y - 8 * s}" r="${5 * s}" fill="${c || '#c98a5a'}"/><path d="M${x - 5 * s} ${y - 12 * s}Q${x} ${y - 16 * s} ${x + 5 * s} ${y - 12 * s}" fill="#2a1810"/>${COATS(x, y - 3 * s, s)}<path d="M${x - 4 * s} ${y + 27 * s}V${y + 36 * s}M${x + 4 * s} ${y + 27 * s}V${y + 36 * s}" stroke="#7a5232" stroke-width="${2.4 * s}"/></g>`;
-const OPEN_ART = [
-  SV(`${STARS(60, 5)}<path d="M0 150Q80 128 160 146T320 140V200H0z" fill="#3b2f48"/><path d="M0 170Q90 152 170 166T320 160V200H0z" fill="#271f33"/>
-    <path d="M30 156L56 116L148 108L176 152z" fill="#17121e"/><path d="M92 152L98 124L116 123L120 152z" fill="#f2b45a"/><circle cx="214" cy="160" r="38" fill="url(#jf)"/>
-    <path d="M206 166Q208 150 214 142Q218 152 222 156Q224 150 223 146Q230 156 224 166z" fill="#ffb347"/>
-    <g fill="#1d1622"><circle cx="248" cy="132" r="7.5"/><path d="M238 128Q248 118 258 128L262 150L236 150z"/><path d="M236 146Q248 140 262 146L268 172L230 172z"/><path d="M244 138Q248 146 252 138" stroke="#d8d0c8" stroke-width="3" fill="none"/></g>
-    ${BOY(186, 146, 0.75)}`, SKY_N),
-  SV(`<circle cx="262" cy="44" r="18" fill="#fff4c8"/><path d="M0 140Q90 112 170 132T320 120V200H0z" fill="#9ab060"/><path d="M0 160Q100 140 190 156T320 150V200H0z" fill="#7a9448"/>
-    ${[...Array(9)].map((_, i) => `<ellipse cx="${30 + i * 32}" cy="${160 + (i % 3) * 8}" rx="9" ry="6" fill="#f2ead8"/><circle cx="${37 + i * 32}" cy="${157 + (i % 3) * 8}" r="3.4" fill="#2a2420"/>`).join('')}
-    <g transform="translate(150 70) scale(2.2)">${BOY(0, 0, 1)}</g><path d="M178 58Q200 40 226 50" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>`, SKY_D),
-  SV(`<path d="M0 150Q90 122 170 142T320 130V200H0z" fill="#b8a070"/><path d="M0 168Q100 150 190 164T320 158V200H0z" fill="#9a8458"/>
-    ${[0, 1, 2, 3, 4, 5, 6].map(i => `<g fill="#3a2a22" opacity="${0.75 + (i % 2) * 0.2}"><circle cx="${40 + i * 24}" cy="${116 + (i % 2) * 6}" r="7"/><path d="M${32 + i * 24} ${124 + (i % 2) * 6}L${48 + i * 24} ${124 + (i % 2) * 6}L${52 + i * 24} ${160 + (i % 2) * 6}L${28 + i * 24} ${160 + (i % 2) * 6}z"/></g>`).join('')}
-    <g transform="translate(262 112) scale(1.1)">${BOY(0, 0, 1)}</g><path d="M218 110Q236 100 246 108" stroke="#7a2a1a" stroke-width="2" fill="none" stroke-dasharray="3 4"/>`, SKY_D),
-  SV(`<circle cx="160" cy="40" r="22" fill="#fff0b0" opacity=".9"/>${[...Array(11)].map((_, i) => { const a = (i / 11) * Math.PI * 2, x = 160 + Math.cos(a) * 96, y = 150 + Math.sin(a) * 30; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.cos(a) * -28).toFixed(1)})"><path d="M-7 0L7 0L5 -30L-5 -30z" fill="#d8a83a"/><path d="M-8 -24L8 -24" stroke="#9a6a1a" stroke-width="2.4"/><path d="M-5 -30Q0 -42 5 -30" fill="#f0c860"/></g>`; }).join('')}
-    <g transform="translate(160 150)"><path d="M-9 0L9 0L7 -46L-7 -46z" fill="#f0c040"/><path d="M-10 -36L10 -36" stroke="#9a6a1a" stroke-width="3"/><path d="M-7 -46Q0 -64 7 -46" fill="#ffe080"/></g>`, SKY_G),
-  SV(`${STARS(40, 9)}<circle cx="120" cy="60" r="20" fill="#ffd060"/><circle cx="210" cy="56" r="12" fill="#f4f0e0"/><circle cx="215" cy="52" r="10" fill="#2b3b70"/>
-    ${[...Array(11)].map((_, i) => { const x = 40 + i * 24, y = 100 + Math.sin(i) * 8; return `<path d="M${x} ${y - 6}L${x + 2} ${y - 1}L${x + 7} ${y}L${x + 2} ${y + 2}L${x} ${y + 7}L${x - 2} ${y + 2}L${x - 7} ${y}L${x - 2} ${y - 1}z" fill="#fff6c8"/>`; }).join('')}
-    <path d="M0 170Q100 150 200 166T320 160V200H0z" fill="#1d1830"/><g transform="translate(160 160)">${BOY(0, 0, 0.9)}</g><path d="M150 132Q160 124 170 132" stroke="#fff4c8" stroke-width="1" fill="none" opacity=".6"/>`, SKY_N),
-  SV(`<defs><radialGradient id="js" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffe6a0"/><stop offset=".5" stop-color="#f4a860"/><stop offset="1" stop-color="#3a4a80"/></radialGradient></defs><rect width="320" height="200" fill="url(#js)"/>
-    <circle cx="160" cy="168" r="34" fill="#fff2c0"/><path d="M0 170Q80 150 160 160T320 152V200H0z" fill="#3a2a30"/><path d="M110 168Q160 120 210 168" fill="#2a1e26"/>
-    <g transform="translate(160 132) scale(1.25)">${BOY(0, 0, 1, '#b07a4a')}</g>${STARS(18, 13)}`, '')];
 const OPENING = {
   music: 'j_theme', startLabel: '이야기 시작하기',
-  /* v29 two pages, then the story itself: the two dreams are played (e_dream.js), no longer read */
-  pages: [
-    { art: OPEN_ART[1], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '채색옷', t: '내 형 요셉 이야기를 해 주마. 아버지 야곱의 열두 아들 가운데, 아버지는 늙어서 얻은 요셉 형을 가장 깊이 사랑하셨지. 그래서 형에게만 채색옷을 지어 입히셨단다.', ref: '창세기 37:3' },
-    { art: OPEN_ART[2], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '형들의 눈빛', t: '형들은 그 옷을 볼 때마다 마음이 어두워졌어. 요셉 형을 미워하여 다정한 말 한마디 하지 않았지. 그러던 어느 밤, 형이 꿈을 꾸었단다.', ref: '창세기 37:4–5', e: 'sad' }],
-  setup: true, setupFirst: true, setupArt: OPEN_ART[5],
-  after(S, G) { if (S.step === 'p_dream') dreamField(S, G); else morningFire(S, G); },
+  /* v29 no still pages any more: the first settings over the live world, then 창 37:2–4 as a scene and the two dreams, played (e_dream.js) */
+  pages: [],
+  setup: true, setupFirst: true, setupArt: '',
+  after(S, G) { if (S.step === 'p_dream') coatScene(S, G); else morningFire(S, G); },
 };
 /* the morning by the fire, right after the dreams (v18.35 he begins out in the open) */
 function morningFire(S, G) {
@@ -4744,7 +4735,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, VISTA, titleVista, dream: { dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, VISTA, titleVista, dream: { coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

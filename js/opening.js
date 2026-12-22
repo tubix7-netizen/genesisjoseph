@@ -7,7 +7,7 @@ const Game = G.Game, $ = id => document.getElementById(id);
 const O = G.Opening = { on: false };
 let D = null, lock = 0;
 O.play = function (def, S, Gm) {
-  D = { def, i: -1, S }; O.on = true; G.UI.setBusy('open', true); const el = $('opening'); el.hidden = false; el.classList.remove('out');
+  D = { def, i: -1, S }; O.on = true; G.UI.setBusy('open', true); const el = $('opening'); el.hidden = false; el.classList.remove('out'); el.classList.toggle('live', !def.pages.length); if (!def.pages.length) document.body.classList.add('cine'); /* v29 no pictures: the first settings stand over the living world */
   $('opDots').innerHTML = def.pages.map(() => '<i></i>').join('') + (def.setup ? '<i></i>' : '');
   G.Audio && G.Audio.setMood && G.Audio.setMood(def.music || 'dream'); if (def.setup && def.setupFirst) { D.setupShown = true; const d0 = $('opDots'); d0.lastElementChild && d0.lastElementChild.remove(); setup(); } else next(); /* v29 settings first, so that nothing stands between the tale and the first scene */
 };
@@ -35,7 +35,7 @@ function setup() {
 }
 function finish() {
   // v16.1: the opening cutscene starts underneath the fading storybook, so the game world never flashes up in between
-  if (!D) return; const d = D; D = null; const el = $('opening'); O.on = false; G.UI.setBusy('open', false); if (d.def.after) d.def.after(Game.S(), Game);
+  if (!D) return; const d = D; D = null; const el = $('opening'); O.on = false; if (el.classList.contains('live')) document.body.classList.remove('cine'); G.UI.setBusy('open', false); if (d.def.after) d.def.after(Game.S(), Game);
   if (G.Cine && G.Cine.update) G.Cine.update(0.001); el.classList.add('out'); setTimeout(() => { el.hidden = true; }, 520);
 }
 $('opening').addEventListener('click', e => { if (e.target.closest('#opSkip') || e.target.closest('#opSetup')) return; next(); });
