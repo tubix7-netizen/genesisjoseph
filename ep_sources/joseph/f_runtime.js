@@ -27,6 +27,7 @@ function music(S, G, hr) {
 const NEXT_TRACK = { p_wake: 'j_night', p_shechem: 'j_dread', p_approach: 'j_pit', c1_pit: 'j_mourn', c1_caravan: 'j_egypt', c1_market: 'j_house', c2_tempt2: 'j_dread', c2_flee: 'j_prison', c3_keeper: 'j_hope',
   c3_dreams: 'j_dream', c3_wait: 'j_court', c4_vision: 'j_triumph', c5_patrol: 'j_plenty', c5_years: 'j_famine', c6_sell: 'j_finale' };
 function mood(S, G) {
+  { const tm = GG.Title && GG.Title.mood(); if (tm) return tm; }
   if (S.q.vision) return { mod(e) { e.skyTop = [0.42, 0.3, 0.52]; e.skyHor = [1.0, 0.76, 0.52]; e.fogCol = [0.96, 0.78, 0.6]; e.sunCol = [1.0, 0.86, 0.62]; e.skyAmb = [0.62, 0.52, 0.56]; e.gndAmb = [0.4, 0.3, 0.28]; e.fogDen = 1 / 70; e.cloudCol = [1, 0.8, 0.7]; e.night = 0; } };
   if (RT.dreamFx) return { mod(e) { e.skyTop = [0.08, 0.06, 0.22]; e.skyHor = [0.55, 0.38, 0.5]; e.fogCol = [0.28, 0.2, 0.36]; e.sunCol = [1.0, 0.85, 0.6]; e.skyAmb = [0.5, 0.42, 0.6]; e.gndAmb = [0.25, 0.18, 0.3]; e.night = 1; e.sunDir = [0.2, 0.75, -0.6]; e.fogDen = 1 / 60; e.cloudCol = [0.6, 0.45, 0.7]; } };
   if (LAND === 'famine' && between(S, 'c6_open', 'c6_sell')) return { mod(e) { const k = 1 - (e.night || 0) * 0.7; e.fogCol = e.fogCol.map((v, i) => lerp(v, [0.82, 0.64, 0.44][i], 0.55 * k)); e.skyHor = e.skyHor.map((v, i) => lerp(v, [0.9, 0.72, 0.5][i], 0.5 * k)); e.fogDen = (e.fogDen || 1 / 300) * 1.8; e.sunCol = e.sunCol.map((v, i) => v * [1.04, 0.94, 0.8][i]); } };
@@ -390,7 +391,7 @@ function clearMark(S) { if (S && S.step === 'j_end') { try { localStorage.setIte
 const clearedJ = () => { try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch (e) { return false; } };
 function vizTitle(S, G) { const E = GG.EP.joseph, sub = document.getElementById('tSub'); clearMark(S);
   if (!('cam' in TITLE0)) { TITLE0.cam = E.titleCam; TITLE0.music = E.titleMusic; }
-  const on = G.mode === 'title' && clearedJ(); if (sub) sub.hidden = !on; G.titleHero = on;
+  const on = G.mode === 'title' && clearedJ(); if (GG.Title) GG.Title.stop(); if (sub) sub.hidden = !on; G.titleHero = on;
   if (!on) { E.titleCam = TITLE0.cam; E.titleMusic = TITLE0.music; if (G.mode === 'title') titleVista(S, G); return; }
   const W = G.W(), P = G.P, x = SPOTS.palaceGate[0], z = SPOTS.palaceGate[1] + TITLE_BACK;
   P.x = x; P.z = z; P.y = W.heightAt(x, z); P.face = 0; P.vx = P.vz = 0; P.emote = null; P.cpose = null; P.carry = null; S.hand = null; S.time = 17.7;
@@ -399,14 +400,8 @@ function vizTitle(S, G) { const E = GG.EP.joseph, sub = document.getElementById(
   titleCrowd(G, x, z);
   E.titleCam = titleFrame(x, z); E.titleMusic = 'j_finale';
   if (!TITLE0.rs) { TITLE0.rs = 1; addEventListener('resize', () => { const g = GG.Game; if (g.mode === 'title' && g.titleHero && GG.EP.joseph.titleCam && GG.EP.joseph.titleCam.a0 !== undefined) GG.EP.joseph.titleCam = titleFrame(g.P.x, g.P.z); }); } }
-/* v29 the first picture: Joseph in his coat on the hill above his father's tents, seen from behind, the evening light over the valley.
-   Upright screens keep him over the title words; wide ones put him to the left of them. */
-const VISTA = { x: 240, z: 146, tx: 176, tz: 152 };
-function titleVista(S, G) { const W = G.W(), P = G.P, V = VISTA, f = Math.atan2(V.tx - V.x, V.tz - V.z);
-  G.titleHero = true; P.x = V.x; P.z = V.z; P.y = W.heightAt(V.x, V.z); P.face = f; P.vx = P.vz = 0; P.emote = null; P.cpose = null; P.carry = null; S.hand = null; G.setOutfit('default');
-  GG.EP.joseph.titleCam = { x: V.x, z: V.z, r: 6, h: 2, fn: (t, W, P) => { const V = VISTA, tall = innerHeight > innerWidth, sw = Math.sin(t * 0.09) * 0.05, a = f + Math.PI + (V.da || 0.16) + sw, r = V.r || (tall ? 5.6 : 6.6), y = W.heightAt(V.x, V.z);
-    const cx = V.x + Math.sin(a) * r, cz = V.z + Math.cos(a) * r, cy = Math.max(W.heightAt(cx, cz) + 0.9, y + (V.h || 2.3)) + Math.sin(t * 0.13) * 0.06, dx = Math.sin(a + Math.PI), dz = Math.cos(a + Math.PI), side = tall ? 0 : (V.side || 15), rx = -dz, rz = dx; // side: looking a little to the right of him
-    return { x: cx, y: cy, z: cz, lx: V.x + dx * 30 + rx * side, ly: y + (tall ? (V.lyT ?? -10.5) : (V.lyL ?? -1)), lz: V.z + dz * 30 + rz * side, fov: tall ? 1.0 : 0.82 }; } }; }
+/* v30 the first pictures of the land live in js/title.js */
+function titleVista(S, G) { if (GG.Title) GG.Title.start(S, G); }
 /* v18.74 the people of Egypt on both sides, glad, looking out at us with him: clapping, waving, hands raised (title only: gone when the game starts) */
 const CROWD = [[-1.6, -3.4, 'official', 'raiseHands'], [1.6, -3.4, 'woman', 'clap'], [-1.05, 0.9, 'kid', 'wave'], [1.05, 0.8, 'kid', 'raiseHands'],
   [-3.3, -1.6, 'farmer', 'clap'], [3.3, -1.6, 'maid', 'wave'], [-5.2, 0, 'woman', 'laugh'], [5.2, -0.2, 'farmer', 'raiseHands'], [-6.8, -2.2, 'elder', 'clap'], [6.8, -2, 'scribe', 'clap'],
@@ -498,7 +493,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, VISTA, titleVista, dream: { coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, titleVista, dream: { coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

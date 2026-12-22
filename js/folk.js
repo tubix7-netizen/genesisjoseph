@@ -191,9 +191,10 @@ function lock(g, az0, th0, th1, w, o) {
     const wide = (o.blunt ? 0.7 + 0.3 * Math.min(1, v * 4) : Math.pow(Math.sin(Math.min(1, 0.12 + v * 0.95) * PI), 0.55)) * (v > 0.999 && !o.blunt ? 0.05 : 1), rr = Math.max(0.03, (SK[0] + o.pad) * Math.max(0.3, Math.sin(th)));
     const x = -Math.cos(a) * w * 0.5 * wide, lift = o.pad + Math.sin(a) * o.thick * (o.blunt ? 1 : 0.35 + 0.65 * wide) - 0.004 + out * v * v, p = skull(az + x / rr, th, lift);
     if (!onS) { const d = (v - kS) / (1 - kS); p[1] = p[1] - L2 * d; p[0] *= 1 + (o.blunt ? 0 : 0.06 * Math.sin(d * PI)); }
-    return p; }, 5, nv, { c: o.c, b: o.bf ? undefined : BN.head, bf: o.bf || undefined, soft: 0.45, j: 0.02, ds: true });
+    return p; }, 5, nv, { c: o.c, b: o.bf ? undefined : BN.head, bf: o.bf || undefined, soft: 0.45, j: 0, ds: true });
 }
 function build(g, L) {
+  if (!g.flat) { g.flat = 1; for (const k of ['surf', 'cyl', 'sph', 'box']) { const f = g[k]; g[k] = function (...a) { const o = a[a.length - 1]; if (o && typeof o === 'object' && o.j === undefined) o.j = 0; return f.apply(g, a); }; } } // plain cel colours: no random tint from triangle to triangle
   const fem = F.isFem(L), egy = F.isEgy(L), hw = L.headwear, hs = L.hairStyle, hair = L.hair !== undefined ? L.hair : L.age === 'old' ? 0xc8c0b4 : 0x2a1a12;
   const beardRaw = L.beardCol !== undefined ? L.beardCol : hair, bl = ((beardRaw >> 16 & 255) + (beardRaw >> 8 & 255) + (beardRaw & 255)) / 765, beardC = bl < 0.3 ? mixHex(beardRaw, 0x7a5638, 0.3) : beardRaw, /* a dark beard is lifted a little (in cel shade a black beard read as a mask) */ cloth = L.clothCol !== undefined ? L.clothCol : 0xe8e0cc, band = L.bandCol !== undefined ? L.bandCol : 0x5a3a24;
   const top = L.top === undefined ? 0xd9c9a6 : L.top;
@@ -204,17 +205,17 @@ function build(g, L) {
     const chin = L.beard === 'chin', full = L.beard === 'full', long = L.beard === 'long' || full, A0 = chin ? 0.52 : 1.4, len = (full ? 0.075 : long ? 0.135 : chin ? 0.05 : 0.024) * (L.faceShape?.beardLength ?? 1);
     const yT = az => { const q = Math.abs(az); return 1.5555 + 0.025 * sst(0.16, 0.42, q) + 0.05 * sst(0.62, 1.4, q); };
     const lk0 = az => Math.abs(Math.cos(az * (long ? 3.4 : 4.6))); // 1 at the tip of a lock, 0 between two
-    const strand = (x, y, z) => { const k = Math.sin(Math.atan2(x, z - ZC) * 27 + y * 38); return mixHex(beardC, k > 0.45 ? 0xffffff : 0x000000, k > 0.45 ? 0.07 : k < -0.5 ? 0.1 : 0); };
+    const strand = (x, y, z) => { const k = Math.sin(Math.atan2(x, z - ZC) * 27 + y * 38); return mixHex(beardC, k > 0.55 ? 0xffffff : 0x000000, k > 0.55 ? 0.05 : k < -0.6 ? 0.06 : 0); };
     g.surf((u, v) => { const a0 = -A0 + 2 * A0 * u, q = Math.abs(a0) / A0, jl = jawY(a0), y0 = yT(a0), lk = lk0(a0);
       const yE = jl - (long ? len * (1 - 0.86 * sst(0.12, 0.85, q)) : len * (1 - 0.5 * q)) - (long ? 0.026 : 0.013) * lk * (1 - 0.6 * q);
       const y = y0 + (yE - y0) * v, t = clamp((jl - y) / Math.max(0.004, jl - yE), 0, 1), az = a0 * (1 - (long ? 0.6 : 0.16) * Math.pow(t, 0.85));
       const fat = 0.001 + (full ? 0.027 : long ? 0.021 : 0.0125) * sst(0, 0.42, v) * (1 - 0.35 * q), rj = Math.max(skinR(jl + 0.006, a0), 0.05);
       const r = y >= jl ? Math.max(skinR(y, az), 0.05) + fat : rj * (1 - (long ? 0.34 : 0.3) * t) + fat * (1 - t * t * 0.85) + (long ? 0.03 * Math.sin(t * PI * 0.8) * Math.max(0, Math.cos(a0)) : 0);
-      return at(az, r + 0.004 * (lk - 0.5) * sst(0.25, 0.8, v), y); }, 34, long ? 13 : 9, { c: strand, bf: long ? headToChest(1.45, 1.31) : headToChest(1.46, 1.3), soft: 0.45, j: 0.02, ds: true }); }
+      return at(az, r + 0.004 * (lk - 0.5) * sst(0.25, 0.8, v), y); }, 34, long ? 13 : 9, { c: strand, bf: long ? headToChest(1.45, 1.31) : headToChest(1.46, 1.3), soft: 0.45, j: 0, ds: true }); }
     // the moustache: two locks from under the nose, thick in the middle, sweeping down past the corners of the mouth into the beard
     const stache = L.faceShape?.moustache ?? 0.84;
     if (stache > 0) for (const sd of [1, -1]) g.surf((u, v) => { const az = sd * (0.015 + u * (0.4 + 0.12 * stache)), y = 1.5895 + 0.003 * Math.sin(u * PI) - 0.031 * Math.pow(u, 2), a = (v - 0.5) * PI, pr = (0.62 + 0.38 * Math.sin(Math.min(1, u * 2.2) * PI * 0.5)) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 3)));
-      const yy = y - Math.sin(a) * (0.0052 + 0.003 * stache) * pr; return at(az, skinR(yy, az) + 0.0012 + Math.cos(a) * 0.0125 * pr, yy); }, 9, 6, { c: mixHex(beardC, 0xffffff, 0.05), b: BN.head, ds: true, soft: 0.45, j: 0.015 });
+      const yy = y - Math.sin(a) * (0.0052 + 0.003 * stache) * pr; return at(az, skinR(yy, az) + 0.0012 + Math.cos(a) * 0.0125 * pr, yy); }, 9, 6, { c: mixHex(beardC, 0xffffff, 0.05), b: BN.head, ds: true, soft: 0.45, j: 0 });
   }
   if (L.beard === 'false') { // the plaited false beard of a pharaoh
     for (let i = 0; i < 6; i++) g.cyl(0.018 - i * 0.0015, 0.02 - i * 0.0015, 0.022, 8, { at: [0, 1.5 - i * 0.02, ZC + headR(1.5, 0) - 0.006 - i * 0.004], rx: 0.2, c: i % 2 ? 0x15100c : 0x3a2a1a, b: BN.head });
@@ -230,7 +231,7 @@ function build(g, L) {
     const back = az => sst(1.9, 2.7, Math.abs(Math.atan2(Math.sin(az), Math.cos(az)))); // 0 at the sides and front, 1 down the back
     sheet(g, open, TAU - open, az => 1.66 - 0.05 * Math.max(0, Math.cos(az)), az => (veil ? 1.4 : 1.42) - back(az) * (veil ? 0.32 : 0.06),
       (az, y, v) => { const sh = Math.abs(Math.sin(az)), r = y > 1.5 ? headR(y, az) + 0.016 : Math.max(bodyR(Math.min(y, 1.5), az) + 0.03, Math.min(headR(1.5, az) + 0.016 + (1.5 - y) * 1.3, 0.12 + 0.1 * sh));
-        return r + 0.008 * Math.sin(az * 9) * v; }, 30, veil ? 12 : 7, { c: clothC, bf: (x, y, z) => BW(BN.head, BN.chest, sst(1.6, 1.4, y)), j: 0.02 });
+        return r + 0.008 * Math.sin(az * 9) * v; }, 30, veil ? 12 : 7, { c: clothC, bf: (x, y, z) => BW(BN.head, BN.chest, sst(1.6, 1.4, y)), j: 0 });
     if (!veil) { // the band (agal) holding the cloth
       for (const dy of [0, 0.026]) g.surf((u, v) => { const az = u * TAU, a = v * TAU, y = 1.742 + dy + Math.sin(a) * 0.011; return at(az, headR(1.742 + dy, az) + 0.022 + Math.cos(a) * 0.011, y); }, 24, 4, { c: band, b: BN.head });
     } else if (L.headband) g.surf((u, v) => { const az = -1.2 + 2.4 * u, y = 1.72 + v * 0.016; return at(az, headR(y, az) + 0.02, y); }, 12, 1, { c: L.headband, b: BN.head, ds: true });
@@ -240,7 +241,7 @@ function build(g, L) {
     [[1.716, 0.012, 0.5, 0.021, tc], [1.744, 0.016, 3.6, 0.0185, bc], [1.773, 0.016, 0.9, 0.0215, tc], [1.803, 0.013, 3.9, 0.0215, tc]].forEach(([y0, til, ph, R, c], k) => g.surf((u, v) => {
       const az = u * TAU, a = v * TAU, yc = y0 + til * Math.cos(az - ph), fold = 1 + 0.07 * Math.sin(az * 7 + k * 2 + a), rr = (headS(Math.min(yc, 1.79), az) + [0.001, 0.003, 0.003, 0.002][k]) * [1, 1, 0.98, 0.84][k];
       return at(az, rr + Math.cos(a) * R * 0.95 * fold, yc + Math.sin(a) * R * 1.12 * fold); }, 30, 8,
-      { c: (x, y, z) => { const f = Math.sin(Math.atan2(x, z - ZC) * 16 + (y - y0) * 150); return f > 0.72 ? mixHex(c, 0x000000, 0.13) : c; }, b: BN.head, j: 0.02 }));
+      { c: (x, y, z) => { const f = Math.sin(Math.atan2(x, z - ZC) * 16 + (y - y0) * 150); return f > 0.72 ? mixHex(c, 0x000000, 0.13) : c; }, b: BN.head, j: 0 }));
     g.surf((u, v) => { const az = PI - 0.32 + u * 0.44, y = 1.7 - v * 0.2; return at(az, headS(Math.max(y, 1.55), az) + 0.02 + v * 0.012 + 0.004 * Math.sin(u * PI * 3), y); }, 6, 5, { c: (x, y) => y < 1.525 && y > 1.51 ? bc : tc, bf: headToChest(1.6, 1.45), ds: true });
   } else if (hw === 'band') {
     g.surf((u, v) => { const az = u * TAU, y = 1.71 + v * 0.022; return at(az, headR(y, az) + 0.012, y); }, 24, 1, { c: band, b: BN.head, ds: true });
@@ -272,7 +273,8 @@ function build(g, L) {
       const sd = L.part || 1; for (let i = 0; i < 9; i++) { const k = i / 8; lock(g, sd * (0.75 - k * 0.35), 0.12 + k * 0.14, 1.12 + k * 0.25, 0.062, { c: i % 3 ? hair : lite, pad: 0.012 + 0.004 * (i % 2), thick: 0.019, sweep: -sd * (0.75 + k * 0.85), out: 0.016 }); }
       for (let i = 0; i < 13; i++) { const az = 1.15 + (TAU - 2.3) * i / 12; lock(g, az, 0.15, 1.62 + 0.35 * -Math.cos(az), 0.062, { c: i % 3 === 1 ? dark : hair, pad: 0.009, thick: 0.017, sweep: 0.16 * (i % 2 ? 1 : -1), out: 0.022 }); }
     } else if (hs === 'long' && !fem) { // a man's hair to the shoulders, parted in the middle
-      for (let i = 0; i < 19; i++) { const az = 1.12 + (TAU - 2.24) * i / 18, f = Math.max(0, Math.cos(az)); lock(g, az, 0.05, 1.7, 0.058, { c: i % 3 === 1 ? dark : i % 5 === 2 ? lite : hair, pad: 0.01, thick: 0.018, sweep: 0.1 * Math.sin(i * 2.3), yEnd: 1.465 + 0.03 * f + 0.012 * Math.sin(i * 1.7), out: 0.016, bf: headToChest(1.53, 1.4) }); }
+      sheet(g, 1.28, TAU - 1.28, () => 1.72, az => 1.43 - 0.03 * Math.max(0, -Math.cos(az)), (az, y, v) => (y > 1.56 ? headR(y, az) + 0.008 : Math.max(bodyR(Math.min(y, 1.5), az) + 0.012, headR(1.56, az) + 0.008 - (1.56 - y) * 0.16)) + 0.004 * Math.sin(az * 22) * sst(0.2, 0.7, v), 44, 10, { c: (x, y) => mixHex(hair, 0x000000, 0.12 + 0.1 * Math.max(0, 1.6 - y) * 4), bf: headToChest(1.53, 1.4), soft: 0.45, j: 0 });
+      for (let i = 0; i < 25; i++) { const az = 1.34 + (TAU - 2.68) * i / 24; lock(g, az, 0.06, 1.72, 0.047, { c: i % 3 === 1 ? dark : i % 5 === 2 ? lite : hair, pad: 0.011 + 0.003 * (i % 2), thick: 0.0105, sweep: 0.09 * Math.sin(i * 2.3), yEnd: 1.44 + 0.022 * Math.sin(i * 1.7), out: -0.012, bf: headToChest(1.53, 1.4) }); }
       for (const sd of [1, -1]) for (let i = 0; i < 3; i++) lock(g, sd * (0.1 + i * 0.22), 0.08, 1.2 + i * 0.12, 0.058, { c: i % 2 ? lite : hair, pad: 0.011, thick: 0.015, sweep: sd * (1.0 - i * 0.06), out: 0.004 });
     } else if (fem) { // women: combed back from a middle parting; loose, plaited over the shoulder, or knotted
       for (const sd of [1, -1]) for (let i = 0; i < 5; i++) lock(g, sd * (0.08 + i * 0.2), 0.06, 1.24 + i * 0.12, 0.055, { c: i % 2 ? hair : lite, pad: 0.008 + i * 0.001, thick: 0.014, sweep: sd * (0.95 - i * 0.05), out: 0.004 });
@@ -290,7 +292,7 @@ function build(g, L) {
   if (L.long || fem) {
     const col = robeCol(L), trim = L.trim2 || L.trim || mixHex(col, 0x000000, 0.4), hem = 0.055, y0 = 0.86;
     g.surf((u, v) => { const az = u * TAU, y = y0 - (y0 - hem) * v, f = sst(0, 1, v), rx = 0.17 + 0.07 * f, rz = 0.13 + 0.07 * f; return [Math.sin(az) * rx, y, 0.006 + Math.cos(az) * rz]; }, 26, 7,
-      { c: (x, y) => y < hem + 0.06 && y > hem + 0.025 ? trim : col, bf: (x, y) => { const L0 = x >= 0, w = clamp(1 - Math.abs(x - (L0 ? 0.085 : -0.085)) / 0.2, 0, 1) * (0.35 + 0.35 * sst(0.86, 0.3, y)); return BW(0, L0 ? 7 : 9, w); }, ds: true, j: 0.02 });
+      { c: (x, y) => y < hem + 0.06 && y > hem + 0.025 ? trim : col, bf: (x, y) => { const L0 = x >= 0, w = clamp(1 - Math.abs(x - (L0 ? 0.085 : -0.085)) / 0.2, 0, 1) * (0.35 + 0.35 * sst(0.86, 0.3, y)); return BW(0, L0 ? 7 : 9, w); }, ds: true, j: 0 });
   }
   // ---- shawl / mantle over the shoulders
   if (L.mantle && !egy) {
@@ -302,7 +304,7 @@ function build(g, L) {
       const rx = v < 0.34 ? lerpN(0.074, 0.212, Math.pow(k, 0.72)) : 0.212 + 0.05 * Math.sin(Math.min(1, d * 1.3) * PI * 0.5), rz = v < 0.34 ? lerpN(0.078, 0.137, Math.pow(k, 0.8)) : 0.137 + 0.03 * d;
       const fold = 0.007 * Math.sin(az * 11) * d; return [sn * (rx + fold), y, ZC + cs * (rz + fold) + (cs > 0 ? 0.004 : 0)]; }, 40, 12,
       { c: (x, y, z) => { const cs = (z - ZC) / 0.16; return y < yB + (L.mantleShort ? 0.05 : 0.2) * Math.max(0, Math.min(1, cs)) + 0.022 ? mt : mc; },
-        bf: (x, y) => { const s = sst(0.15, 0.25, Math.abs(x)) * sst(1.44, 1.3, y); return s > 0.02 ? BW(BN.chest, x > 0 ? BN.uArmL : BN.uArmR, s * 0.42) : BW(BN.chest, BN.cape, sst(1.36, yB, y) * 0.35); }, ds: true, j: 0.02 });
+        bf: (x, y) => { const s = sst(0.15, 0.25, Math.abs(x)) * sst(1.44, 1.3, y); return s > 0.02 ? BW(BN.chest, x > 0 ? BN.uArmL : BN.uArmR, s * 0.42) : BW(BN.chest, BN.cape, sst(1.36, yB, y) * 0.35); }, ds: true, j: 0 });
   }
   // ---- Egyptian broad collar
   if (L.collar) { const c1 = L.collar, c2 = L.collar2 || mixHex(c1, 0xffffff, 0.3);

@@ -4,8 +4,7 @@
    ?glb=0 이면 끈다 (예전 코드 캐릭터와 비교할 때). */
 'use strict';
 (function (G) {
-const H = G.HeroAsset = { assets: {}, off: /[?&]glb=0/.test(location.search), av: 'a28' }; // av: bump when the files in assets/heroes change (browser cache)
-const LINE = [0.55, 0.42, 0.36]; // 외곽선 색이 섞일 정점색 (따뜻한 갈색)
+const H = G.HeroAsset = { assets: {}, off: /[?&]glb=0/.test(location.search), av: 'a30' }; // av: bump when the files in assets/heroes change (browser cache)
 
 H.load = function (name, base) {
   if (H.off) return Promise.resolve(null);
@@ -24,13 +23,14 @@ H.load = function (name, base) {
     const take = (T, n) => { const v = new T(bin, o, n); o += n * T.BYTES_PER_ELEMENT; return v; };
     const pos = take(Float32Array, nv * 3), nrm = take(Float32Array, nv * 3), uv = take(Float32Array, nv * 2),
       bone = take(Float32Array, nv), soft = take(Float32Array, nv), idx = take(Uint16Array, meta.tris * 3);
+    const hull = cleanNormals(pos, nrm, uv, bone, idx, mask); // v30
     const d = new Float32Array(nv * 11);
     for (let i = 0; i < nv; i++) { const b = i * 11;
       d[b] = pos[i * 3]; d[b + 1] = pos[i * 3 + 1]; d[b + 2] = pos[i * 3 + 2];
       d[b + 3] = nrm[i * 3]; d[b + 4] = nrm[i * 3 + 1]; d[b + 5] = nrm[i * 3 + 2];
-      d[b + 6] = LINE[0]; d[b + 7] = LINE[1]; d[b + 8] = LINE[2]; d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
+      d[b + 6] = hull[i * 3]; d[b + 7] = hull[i * 3 + 1]; d[b + 8] = hull[i * 3 + 2]; /* v30 (was one constant line colour) the direction the ink line is pushed out */ d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
     let fl = null; if (mask) try { fl = swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
-    a.mesh = G.R.meshTex(d, uv, idx); a.tex = img.glTex || (img.glTex = G.R.texture(img));
+    a.mesh = G.R.meshTex(d, uv, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img));
     a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone, fl }; // v23 js/folk.js measures the head and body outlines from these
     if (name === 'joseph') prepareJoseph(a, d, uv, idx, img);
     return a;
@@ -39,6 +39,32 @@ H.load = function (name, base) {
 };
 const IMGS = {};
 H.img = url => IMGS[url] || (IMGS[url] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); let n = 2; const go = () => { im.src = url + (url.includes('?') ? '' : '?' + H.av); }; im.onerror = e => n-- ? setTimeout(go, 500) : no(e); go(); }));
+/* v30 the models came with their surface split along thousands of edges: at one and the same point two or three directions, up to 90° apart.
+   Light broke into facets on the cheeks and the hair, and the ink line (the body pushed out along those directions) tore open into dashes all
+   over the head. Here every point gets one direction for the line (returned), and the shading follows the form: hair and skin smooth
+   (hair half rounded to the shape of the head, so the curls read as a few big locks), cloth smooth except at real folds. */
+function cleanNormals(pos, nrm, uv, bone, idx, img) {
+  const nv = bone.length, id = new Int32Array(nv), seen = new Map(); let n = 0;
+  for (let i = 0; i < nv; i++) { const k = Math.round(pos[i * 3] * 1e5) + '_' + Math.round(pos[i * 3 + 1] * 1e5) + '_' + Math.round(pos[i * 3 + 2] * 1e5); let j = seen.get(k); if (j === undefined) seen.set(k, j = n++); id[i] = j; }
+  const nt = idx.length / 3, FN = new Float32Array(nt * 3), CW = new Float32Array(nt * 3), A = new Float32Array(n * 3), first = new Int32Array(n + 1), P = i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  for (let t = 0; t < nt; t++) { const v = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]], p = v.map(P), e = (a, b) => [p[b][0] - p[a][0], p[b][1] - p[a][1], p[b][2] - p[a][2]], x = e(0, 1), y = e(0, 2);
+    let nx = x[1] * y[2] - x[2] * y[1], ny = x[2] * y[0] - x[0] * y[2], nz = x[0] * y[1] - x[1] * y[0]; const l = Math.hypot(nx, ny, nz); if (l > 1e-12) { nx /= l; ny /= l; nz /= l; } FN[t * 3] = nx; FN[t * 3 + 1] = ny; FN[t * 3 + 2] = nz;
+    for (let c = 0; c < 3; c++) { const a = e(c, (c + 1) % 3), b = e(c, (c + 2) % 3), la = Math.hypot(...a), lb = Math.hypot(...b), w = la && lb && l > 1e-12 ? Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb)))) : 0; // each face counts by its angle at the point
+      CW[t * 3 + c] = w; const j = id[v[c]]; A[j * 3] += nx * w; A[j * 3 + 1] += ny * w; A[j * 3 + 2] += nz * w; first[j + 1]++; } }
+  const norm = (T, m) => { for (let j = 0; j < m; j++) { const l = Math.hypot(T[j * 3], T[j * 3 + 1], T[j * 3 + 2]) || 1; T[j * 3] /= l; T[j * 3 + 1] /= l; T[j * 3 + 2] /= l; } }; norm(A, n);
+  for (let j = 0; j < n; j++) first[j + 1] += first[j]; const fill = first.slice(), list = new Int32Array(nt * 3); for (let k = 0; k < nt * 3; k++) list[fill[id[idx[k]]]++] = k;
+  // what each point is: 1 skin, 2 hair, 0 cloth
+  const kind = new Uint8Array(n), M = img ? maskAt(img) : null, m = (u, v, c) => M.d[(Math.min(M.h - 1, Math.max(0, Math.floor(v * M.h))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(u * M.w)))) * 4 + c];
+  for (let i = 0; i < nv; i++) { const b = bone[i] % 32, head = b === 2 || b === 15 || b === 16, y = pos[i * 3 + 1]; if (M) { if (head && y > 1.5 && m(uv[i * 2], uv[i * 2 + 1], 1) > 110) kind[id[i]] = 2; else if (!kind[id[i]] && m(uv[i * 2], uv[i * 2 + 1], 0) > 120) kind[id[i]] = 1; } else if (!kind[id[i]] && (head || b === 11 || b === 12)) kind[id[i]] = 1; }
+  let S = Float32Array.from(A); for (let r = 0; r < 4; r++) { const T = new Float32Array(n * 3); // skin and hair: the directions are smoothed over the surface
+    for (let t = 0; t < nt; t++) { const a = id[idx[t * 3]], b = id[idx[t * 3 + 1]], c = id[idx[t * 3 + 2]]; if (!kind[a] && !kind[b] && !kind[c]) continue; for (const [p, q] of [[a, b], [b, c], [c, a], [b, a], [c, b], [a, c]]) if (kind[p] === kind[q]) { T[p * 3] += S[q * 3]; T[p * 3 + 1] += S[q * 3 + 1]; T[p * 3 + 2] += S[q * 3 + 2]; } }
+    norm(T, n); for (let j = 0; j < n; j++) if (kind[j]) for (let k = 0; k < 3; k++) T[j * 3 + k] = S[j * 3 + k] * 0.8 + T[j * 3 + k]; else for (let k = 0; k < 3; k++) T[j * 3 + k] = S[j * 3 + k]; norm(T, n); S = T; }
+  for (let i = 0; i < nv; i++) { const j = id[i]; let x = 0, y = 0, z = 0;
+    if (kind[j]) { x = S[j * 3]; y = S[j * 3 + 1]; z = S[j * 3 + 2]; if (kind[j] === 2) { const ex = pos[i * 3], ey = pos[i * 3 + 1] - 1.655, ez = pos[i * 3 + 2] + 0.016, l = Math.hypot(ex, ey, ez) || 1; x = x * 0.8 + ex / l * 0.42; y = y * 0.8 + ey / l * 0.42; z = z * 0.8 + ez / l * 0.42; } }
+    else for (let q = first[j]; q < first[j + 1]; q++) { const k = list[q], t = (k / 3 | 0) * 3; if (FN[t] * nrm[i * 3] + FN[t + 1] * nrm[i * 3 + 1] + FN[t + 2] * nrm[i * 3 + 2] > 0.25) { x += FN[t] * CW[k]; y += FN[t + 1] * CW[k]; z += FN[t + 2] * CW[k]; } }
+    const l = Math.hypot(x, y, z); if (l > 1e-6) { nrm[i * 3] = x / l; nrm[i * 3 + 1] = y / l; nrm[i * 3 + 2] = z / l; } }
+  const H3 = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) H3[i * 3 + k] = A[id[i] * 3 + k]; return H3;
+}
 /* v29 cloth and hair that follow a moment later. Every vertex of the coat's skirt, the belt's loose end, the cuffs and the hair gets a
    weight 0..31 (from the garment mask, growing towards the hem and the tips, smoothed over the surface) in the high bits of its bone code;
    the shader moves it by H.sway(), a spring that trails behind the body, swings through when he stops and lifts when he falls. */
@@ -92,7 +118,7 @@ function prepareJoseph(asset, data, uv, indices, img) {
     data[i + 1] = y + (data[i + 1] - y) * scale;
     data[i + 2] = z + (data[i + 2] - z) * scale;
   }
-  asset.playerMesh = G.R.meshTex(data, uv, indices);
+  asset.playerMesh = G.R.meshTex(data, uv, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
   asset.makeCloth = () => makeClothAtlas(img, asset.cpu.pos, uv, indices);
 }
 

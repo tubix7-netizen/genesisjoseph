@@ -286,15 +286,19 @@ body.cine #hud,body.cine #controls,body.cine #tags,body.cine #prompt,body.cine #
 .seg button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700}
 .seg button.on{background:var(--gold);color:var(--ink)}
 
-/* title */
-#title{background:radial-gradient(120% 70% at 50% 100%,rgba(229,160,70,.20),rgba(229,160,70,0) 60%),linear-gradient(180deg,rgba(5,8,20,.1),rgba(5,8,20,0) 34%,rgba(5,8,20,.42) 62%,rgba(5,8,20,.86));align-items:end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
-.t-wrap{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;animation:tIn .9s ease-out both}
-@keyframes tIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.t-kick{font-size:12px;letter-spacing:.36em;color:var(--gold);font-weight:700;opacity:.9;padding-left:.36em}
-.t-wrap h1{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(46px,14vw,72px);line-height:1.05;letter-spacing:.06em;color:var(--gold-hi);text-shadow:0 2px 0 rgba(120,80,20,.55),0 6px 28px rgba(0,0,0,.7)}
-.t-sub{font-size:13px;letter-spacing:.24em;color:var(--gold);font-weight:700;padding-left:.24em;margin-top:-6px;text-shadow:0 1px 6px rgba(0,0,0,.55)}.t-orn{width:132px;height:10px;background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold) 70%,transparent) center/100% 1px no-repeat;position:relative;opacity:.8}
-.t-orn::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;background:var(--gold);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 3px rgba(9,16,34,.9)}
-.eps{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-top:6px}
+/* title (v30): the land behind (js/title.js), wood-cut lettering in the sky, the menu on the dark ground */
+#title{background:linear-gradient(180deg,rgba(24,6,8,.34),rgba(24,6,8,.02) 34%,rgba(14,5,8,0) 52%,rgba(14,5,8,.62) 76%,rgba(10,4,7,.92));align-items:stretch;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 8.5vh) 20px calc(env(safe-area-inset-bottom,0px) + 22px)}
+#tVeil{position:absolute;inset:0;background:#0d0608;pointer-events:none}
+.t-wrap{position:relative;width:100%;max-width:420px;min-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;box-sizing:border-box}
+@keyframes tIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes tLogo{from{opacity:0;transform:scale(1.06);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+.t-kick{font-size:12px;letter-spacing:.42em;color:#ffe9c4;font-weight:700;padding-left:.42em;text-shadow:0 1px 8px rgba(40,8,4,.8);animation:tIn 1.2s .5s ease-out both}
+.t-wrap h1{margin:10px 0 0;width:min(86vw,370px);line-height:0;animation:tLogo 1.6s .15s cubic-bezier(.2,.7,.2,1) both}
+.t-wrap h1 img{width:100%;height:auto;filter:drop-shadow(0 2px 0 rgba(50,10,4,.55)) drop-shadow(0 6px 22px rgba(60,12,4,.5));-webkit-user-drag:none;user-select:none}
+.t-verse{margin:12px 0 0;font-family:var(--serif);font-size:16px;letter-spacing:.1em;color:#fff1d6;text-shadow:0 1px 8px rgba(40,8,4,.85);animation:tIn 1.2s .9s ease-out both}.t-verse small{display:block;margin-top:5px;font:600 11.5px/1 var(--sans,inherit);letter-spacing:.2em;opacity:.8}
+.t-sub{font-size:13px;letter-spacing:.24em;color:var(--gold-hi);font-weight:700;padding-left:.24em;margin-top:12px;text-shadow:0 1px 6px rgba(0,0,0,.55)}.t-orn{display:none}
+.eps{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-top:auto;padding-top:20px;animation:tIn 1s 1.1s ease-out both}
+.eps.one .ep small{letter-spacing:.2em}.eps.one .ep h2{margin-bottom:8px;font-size:16px;letter-spacing:.06em}
 .ep{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:0;background:none;border:0;min-width:0;width:100%}
 .ep small{font-size:12px;letter-spacing:.14em;color:var(--sand);font-weight:600;opacity:.8}
 .ep h2{margin:0 0 12px;font-family:var(--serif);font-size:17px;font-weight:400;color:var(--sand);opacity:.9}
@@ -306,14 +310,18 @@ body.cine #hud,body.cine #controls,body.cine #tags,body.cine #prompt,body.cine #
 .slot.cur .sl{box-shadow:0 3px 0 #8f6b22,0 0 0 2px rgba(255,246,220,.55),0 10px 24px rgba(229,181,82,.25)}
 .slot .ghostSl{background:rgba(255,255,255,.05);color:var(--sand);box-shadow:none;border:1px dashed rgba(229,181,82,.45)}
 .slot .del{background:none;border:0;box-shadow:none;color:var(--muted);font-size:12px;font-weight:600;padding:6px 6px;text-decoration:underline;text-underline-offset:3px;flex:none}
-.ep .b .btn:first-child{width:min(280px,82%);padding:15px 20px;font-size:17px;border-radius:16px;letter-spacing:.08em;box-shadow:0 3px 0 #8f6b22,0 10px 26px rgba(229,181,82,.22)}
+.ep .b .btn{font-family:var(--serif);letter-spacing:.14em;text-indent:.14em;min-height:52px}
+.ep .b .btn:first-child{width:min(300px,86%);padding:14px 20px;font-size:21px;font-weight:700;border-radius:0;color:#fff3da;box-shadow:none;background:linear-gradient(90deg,rgba(150,34,16,0),rgba(158,36,17,.95) 16%,rgba(158,36,17,.95) 84%,rgba(150,34,16,0));text-shadow:0 1px 3px rgba(50,6,2,.7);border:0}
+.ep .b .btn:first-child:active{background:linear-gradient(90deg,rgba(190,50,24,0),rgba(196,54,26,1) 16%,rgba(196,54,26,1) 84%,rgba(190,50,24,0))}
+.ep .b .btn.sec{width:min(300px,86%);background:none;border:0;box-shadow:none;color:#ffeccb;font-size:18px;font-weight:400;padding:10px 20px}
 .ep .b .btn.ghost{background:none;border:0;box-shadow:none;padding:8px 14px;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
 .btn{border:0;border-radius:11px;padding:10px 16px;font-size:14px;font-weight:700;background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #8f6b22}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #8f6b22}
 .btn.ghost{background:transparent;color:var(--sand);border:1px solid var(--line);box-shadow:none}
 .eps.wait .b{opacity:.4;pointer-events:none}
-.t-note{font-size:12.5px;color:var(--muted);opacity:.7;line-height:1.6;max-width:300px;margin-top:6px}
-@media (max-height:440px){#title{background:radial-gradient(55% 90% at 50% 62%,rgba(5,8,20,.78),rgba(5,8,20,.25) 80%),linear-gradient(180deg,rgba(5,8,20,.3),rgba(5,8,20,.6))}.t-wrap{gap:6px;max-width:520px}.t-wrap h1{font-size:40px}.ep h2{margin-bottom:6px}.ep .b{flex-direction:row;justify-content:center}.ep .b .btn:first-child{width:auto;padding:10px 26px;font-size:15px}.t-note{display:none}}
+.t-note{font-size:12.5px;color:#ffeccb;opacity:.62;line-height:1.6;max-width:300px;margin-top:6px}
+@media (min-aspect-ratio:1/1){#title{background:linear-gradient(90deg,rgba(16,5,8,.72),rgba(16,5,8,.42) 34%,rgba(16,5,8,0) 62%),linear-gradient(180deg,rgba(16,5,8,0) 60%,rgba(16,5,8,.5));justify-items:start;padding:calc(env(safe-area-inset-top,0px) + 7vh) 20px 5vh calc(env(safe-area-inset-left,0px) + 6vw)}.t-wrap h1{width:min(400px,40vw,74vh)}}
+@media (max-height:440px){#title{padding-top:14px;padding-bottom:10px}.t-kick,.t-note,.ep small,.ep h2{display:none}.t-wrap h1{margin:0;width:min(270px,36vw)}.t-verse{font-size:14px;margin-top:4px}.t-verse small{display:inline;margin-left:8px}.eps{padding-top:6px}.ep .b{gap:0}.ep .b .btn{min-height:44px;padding-top:7px!important;padding-bottom:7px!important;font-size:17px!important}}
 
 /* minigame */
 #mg{background:rgba(5,8,20,.35);align-items:end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 120px);pointer-events:none}
@@ -511,9 +519,11 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div class="overlay sheet" id="panelWrap" hidden><div class="panel" id="panel"></div></div>
 <div class="overlay" id="mg" hidden><div class="mg" id="mgBox"></div></div>
 <div class="overlay" id="title">
+  <div id="tVeil" aria-hidden="true"></div>
   <div class="t-wrap">
     <div class="t-kick">창세기 오픈월드 모험</div>
-    <h1>약속의 길</h1>
+    <h1><img src="assets/title_logo.webp?v=30a" alt="약속의 길" width="1000" height="434" draggable="false"></h1>
+    <p class="t-verse">꿈 꾸는 자가 오는도다<small>창세기 37:19</small></p>
     <div class="t-sub" id="tSub" hidden>애굽의 총리 · 사브낫바네아</div>
     <div class="t-orn"></div>
     <div class="eps" id="eps"></div>
@@ -576,7 +586,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/hurl.js?v=27a"></script>
 <script src="js/acts.js?v=27a"></script>
 <script src="js/opening.js?v=29f"></script>
-<script src="js/ep_joseph.js?v=30a"></script>
+<script src="js/ep_joseph.js?v=30a"></script><script src="js/title.js?v=30a"></script>
 <script src="js/ep_joseph_life.js?v=27a"></script>
 <script src="js/pantry.js?v=27a"></script>
 <script src="js/fireside.js?v=27a"></script>
@@ -663,7 +673,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/livelife.js?v=27a"></script>
 <script src="js/buildings.js?v=27a"></script>
 <script src="js/pace.js?v=27a"></script>
-<script src="js/sleepsys.js?v=27a"></script><script src="js/quiet.js?v=27a"></script><script src="js/stage.js?v=29f"></script>
+<script src="js/sleepsys.js?v=27a"></script><script src="js/quiet.js?v=27a"></script><script src="js/stage.js?v=30a"></script>
 <script src="js/main.js?v=29f"></script>
 
 </body></html>
