@@ -1,0 +1,124 @@
+// ------------------------------------------------------------------ v29 THE TWO DREAMS (창 37:5–11), played: 곡식 단의 꿈 · 해와 달과 열한 별의 꿈
+/* The story used to begin with six still pages. Now the player binds the sheaf himself, climbs the hill under the stars himself, and hears what his
+   brothers and his father said. Every word spoken is Scripture (창 37:5–12); nothing is added to it. The step p_dream comes first and ends in p_wake. */
+const DF = { x: DWX, z: DWZ, y: DWY }, DREAM_BRO = BRO.concat('benjamin');
+const DSWATH = [[-3.6, 2.2], [3.8, 1.2], [-0.8, -3.9]];
+const DR = { ph: 0, got: [0, 0, 0], rise: 0, pull: 0, bow: 0, lit: 0, cel: 0, celBow: 0, t: 0, idle: 0, at: [] };
+const backOut = k => { const s = 1.9, q = clamp(k, 0, 1) - 1; return q * q * ((s + 1) * q + s) + 1; };
+const softK = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+
+// ---- ground: a wide field that rises softly to the horizon; and the hill under the stars
+const fieldH = (x, z) => { const u = x - DF.x, v = z - DF.z, r = Math.hypot(u, v); return DF.y + smooth(12, 40, r) * (0.7 * Math.sin(u * 0.07 + 1) * Math.cos(v * 0.06)) + smooth(34, 100, r) * (6 + 3 * Math.sin(Math.atan2(v, u) * 3 + 0.6)); };
+const HTOP = [0, -40]; // (local) the top of the hill
+const hillH = (x, z) => { const u = x - DF.x, v = z - DF.z, d = Math.hypot((u - HTOP[0]) * 0.72, v - HTOP[1]); return DF.y + 11 * (1 - softK((d - 3) / 46)) + 0.35 * Math.sin(u * 0.16) * Math.sin(v * 0.13) * smooth(4, 12, d) + smooth(60, 120, Math.hypot(u, v)) * 5; };
+function dreamGround(key, h, col, tuft) { return mk(key, (g, M, r) => {
+  const N = 84, H = 120; g.surf((u, v) => { const x = (u - 0.5) * 2 * H, z = (v - 0.5) * 2 * H, xx = Math.sign(x) * Math.pow(Math.abs(x) / H, 1.5) * H, zz = Math.sign(z) * Math.pow(Math.abs(z) / H, 1.5) * H; return [xx, h(DF.x + xx, DF.z + zz) - DF.y, zz]; }, N, N, { flip: true, j: 0, c: col });
+  tuft(g, r); }); }
+/* a blade / stalk with an upward normal, so a whole field shades as one soft surface */
+function blade(g, x, y, z, a, w, h, lx, lz, c, tipC) { const sx = Math.cos(a) * w, sz = Math.sin(a) * w, tx = x + lx, tz = z + lz; for (const s of [1, -1]) { const P = [x - sx * s, y, z - sz * s, x + sx * s, y, z + sz * s, tx, y + h, tz]; g._emit(P, [0, 1, 0, 0, 1, 0, 0, 1, 0], { c: (px, py) => mixHex(c, tipC, clamp((py - y) / h, 0, 1)), j: 0.05, sw: (px, py) => clamp((py - y) / h, 0, 1) * 0.55 }); } }
+const mixHex = GG.mixHex || ((a, b, t) => { const f = s => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t); return (f(16) << 16) | (f(8) << 8) | f(0); });
+function wheat(g, x, y, z, r, k) { for (let i = 0; i < 4; i++) { const a = r() * 6.283, d = r() * 0.16, h = (0.78 + r() * 0.3) * k, lx = (r() - 0.5) * 0.3, lz = (r() - 0.5) * 0.3, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d; blade(g, bx, y, bz, a, 0.022, h, lx, lz, 0xa06c22, 0xd9a03c);
+    const ex = bx + lx, ey = y + h, ez = bz + lz, w = 0.05 * k, L = 0.24 * k, c1 = i % 2 ? 0xf6c860 : 0xe2a63a; for (const [cx, cz] of [[1, 0], [0, 1]]) { const q = [ex - cx * w, ey, ez - cz * w, ex, ey - L * 0.35, ez, ex + cx * w, ey, ez + cz * w, ex - cx * w, ey, ez - cz * w, ex + cx * w, ey, ez + cz * w, ex + lx * 0.3, ey + L, ez + lz * 0.3];
+      for (const s of [0, 1]) { const P = s ? [q[0], q[1], q[2], q[6], q[7], q[8], q[3], q[4], q[5], q[9], q[10], q[11], q[15], q[16], q[17], q[12], q[13], q[14]] : q; g._emit(P, Array(6).fill([0, 1, 0]).flat(), { c: c1, j: 0.06, sw: 0.6 }); } } } }
+const LOWP = () => GG.Game.SET && GG.Game.SET.quality === 'low' || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
+const fieldMesh = () => dreamGround('dreamField', fieldH, (x, y, z) => { const r = Math.hypot(x, z), row = Math.sin(x * 2.2 + z * 0.6) > 0.35; return r < 11 ? mixHex(row ? 0xb07c34 : 0xc6954a, 0xd6a85a, smooth(0, 11, r) * 0.4) : mixHex(mixHex(0xb67c24, 0xdca23c, 0.5 + 0.5 * Math.sin(x * 0.11 + 2) * Math.cos(z * 0.09)), 0xe8b866, smooth(50, 110, r)); },
+  (g, r) => { const n = LOWP() ? 1700 : 3600; for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 11.4 + Math.pow(r(), 1.7) * 50, x = Math.cos(a) * d, z = Math.sin(a) * d; wheat(g, x, fieldH(DF.x + x, DF.z + z) - DF.y - 0.03, z, r, 0.95 + d * 0.012); }
+    for (let i = 0; i < 420; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 11, x = Math.cos(a) * d, z = Math.sin(a) * d, y = fieldH(DF.x + x, DF.z + z) - DF.y; blade(g, x, y - 0.02, z, r() * 6, 0.02, 0.1 + r() * 0.1, (r() - 0.5) * 0.06, (r() - 0.5) * 0.06, 0xb98a36, 0xf0d284); } });
+const hillMesh = () => dreamGround('dreamHill', hillH, (x, y, z) => mixHex(mixHex(0x25356e, 0x35508a, 0.5 + 0.5 * Math.sin(x * 0.13) * Math.cos(z * 0.1)), 0x6f7fc4, smooth(2, 11, y) * 0.55),
+  (g, r) => { const n = LOWP() ? 1500 : 3200; for (let i = 0; i < n; i++) { const x = (r() - 0.5) * 74, z = -26 + (r() - 0.5) * 96, y = hillH(DF.x + x, DF.z + z) - DF.y; for (let k = 0; k < 3; k++) { const a = r() * 6.283; blade(g, x + (r() - 0.5) * 0.3, y - 0.03, z + (r() - 0.5) * 0.3, a, 0.03, 0.25 + r() * 0.35, (r() - 0.5) * 0.24, (r() - 0.5) * 0.24, 0x2c4482, 0x7f9ae0); } }
+    for (let i = 0; i < 260; i++) { const x = (r() - 0.5) * 40, z = 8 - r() * 60, y = hillH(DF.x + x, DF.z + z) - DF.y, c = [0xdfe8ff, 0xfff2c8, 0xc8d4ff][i % 3]; blade(g, x, y, z, 0, 0.012, 0.3, 0, 0, 0x40609a, 0x6a86c8); g.sph(0.055, 5, 4, { at: [x, y + 0.32, z], s: [1, 0.6, 1], c, j: 0, sw: 0.5 }); } });
+
+// ---- a sheaf in two pieces, so that it can bow from the waist like a man
+const sheafLow = own => mk('dSheafLow' + (own ? 1 : 0), (g, M, r) => {
+  g.surf((u, v) => { const a = u * 6.283, w = lerp(0.36, 0.165, softK(v)), rr = w * (1 + 0.07 * Math.sin(a * 11) * (1 - v * 0.6)); return [Math.cos(a) * rr, v * 0.62, Math.sin(a) * rr]; }, 44, 5, { j: 0.05, flip: true, c: (x, y, z) => mixHex(0xb07a26, Math.sin(Math.atan2(z, x) * 11) > 0 ? 0xdca03a : 0xbc8028, 0.35 + y) });
+  for (let i = 0; i < 3; i++) g.cyl(0.182, 0.186, 0.032, 18, { at: [0, 0.565 + i * 0.034, 0], c: own ? [0xb3472e, 0xe5b552, 0x2c5aa0][i] : [0x8a5a28, 0xa87436, 0x8a5a28][i], j: 0.02 }); });
+const sheafUp = own => mk('dSheafUp' + (own ? 1 : 0), (g, M, r) => {
+  g.surf((u, v) => { const a = u * 6.283, w = lerp(0.165, 0.4, Math.pow(v, 0.8)), rr = w * (1 + 0.08 * Math.sin(a * 11) * v); return [Math.cos(a) * rr, v * 0.6, Math.sin(a) * rr]; }, 44, 5, { j: 0.05, flip: true, c: (x, y, z) => mixHex(Math.sin(Math.atan2(z, x) * 11) > 0 ? 0xdca03a : 0xbc8028, 0xeebc50, y * 1.2) });
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 46), out = 0.12 + q * 0.95, d = 0.08 + q * 0.33, h = 0.6 + (1 - q) * 0.2, L = 0.13; g.sph(0.047, 6, 5, { at: [Math.cos(a) * (d + L * out * 0.5), h + L * (1 - out * 0.35), Math.sin(a) * (d + L * out * 0.5)], s: [1, 2.7, 1], rx: Math.sin(a) * out, rz: -Math.cos(a) * out, c: i % 3 ? 0xf2c052 : 0xdc9c30, j: 0.04 });
+    if (i % 2) blade(g, Math.cos(a) * (d + 0.07), h + 0.18, Math.sin(a) * (d + 0.07), a + 1.57, 0.007, 0.15, Math.cos(a) * 0.1 * out, Math.sin(a) * 0.1 * out, 0xd9a03c, 0xf0c868); } });
+function drawSheaf(list, id, x, z, y, ry, lean, bend, s, own, glow) { /* lean: the whole sheaf tips (lying = 1.5) · bend: the head bows from the waist */
+  const l = lean + bend * 0.32, up = lean + bend, e = glow ? [0.5 * glow, 0.3 * glow, 0.05 * glow] : null; list.push({ mesh: sheafLow(own), m: mat('dsl' + id, x, y, z, ry, l, 0, s, s, s), emis: e });
+  const w = 0.62 * s; list.push({ mesh: sheafUp(own), m: mat('dsu' + id, x + Math.sin(ry) * Math.sin(l) * w, y + Math.cos(l) * w, z + Math.cos(ry) * Math.sin(l) * w, ry, up, 0, s, s, s), emis: e }); }
+const swathMesh = () => mk('dSwath', (g, M, r) => { for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 0.7, y = 0.05 + r() * 0.13 * (1 - Math.abs(x)), a = (r() - 0.5) * 0.35; g.cyl(0.011, 0.014, 1.15, 4, { at: [x, y, 0], rx: Math.PI / 2, ry: a, c: i % 2 ? 0xe0b048 : 0xcb9834 }); g.sph(0.04, 5, 4, { at: [x + Math.sin(a) * 0.62, y + 0.01, 0.62 + (r() - 0.5) * 0.1], s: [1, 1, 2.6], ry: a, c: 0xffd66c, j: 0.05 }); } });
+
+// ---- what is seen in each dream
+const ringAt = (i, rr) => { const a = i / 11 * Math.PI * 2 + 0.28; return [DF.x + Math.sin(a) * rr, DF.z + Math.cos(a) * rr]; };
+const fieldStage = { name: 'field', h: fieldH, r: 10.6, wake: '꿈에서 깨기',
+  mood(e) { e.skyTop = [0.34, 0.42, 0.86]; e.skyHor = [1.0, 0.8, 0.56]; e.fogCol = [0.98, 0.8, 0.58]; e.sunCol = [0.98, 0.74, 0.44]; e.skyAmb = [0.4, 0.38, 0.5]; e.gndAmb = [0.34, 0.25, 0.16]; e.fogDen = 1 / 150; e.cloudCol = [1, 0.86, 0.78]; e.night = 0; e.sunDir = [-0.62, 0.42, -0.66]; },
+  goal() { const n = DR.got.reduce((a, b) => a + b, 0); if (n < 3) { const P = P_(); let b = null, bd = 1e9; DSWATH.forEach(([x, z], i) => { const d = Math.hypot(DF.x + x - P.x, DF.z + z - P.z); if (!DR.got[i] && d < bd) { bd = d; b = [x, z]; } }); return { x: DF.x + b[0], z: DF.z + b[1], t: `밭에서 곡식을 거두어 안기 (${n}/3)`, ch: '첫 번째 꿈 · 밭에서' }; }
+    return { x: DF.x, z: DF.z, t: '한가운데서 내 단을 묶기', ch: '첫 번째 꿈 · 밭에서' }; },
+  dyn(list, S, sc, t) { list.push({ mesh: fieldMesh(), m: mat('dField', DF.x, DF.y, DF.z), shadow: false }); const y0 = hAt(DF.x, DF.z), n = DR.got.reduce((a, b) => a + b, 0);
+    DSWATH.forEach(([x, z], i) => { if (DR.got[i]) return; const k = 0.22 + 0.2 * Math.sin(t * 3 + i); list.push({ mesh: swathMesh(), m: mat('dsw' + i, DF.x + x, hAt(DF.x + x, DF.z + z) + 0.01, DF.z + z, i * 1.3, 0, 0, 1.15, 1.15, 1.15), emis: [k, k * 0.8, k * 0.3] }); });
+    /* his own sheaf: it lies in the middle until it is bound, then it stands up by itself */
+    const rise = backOut(DR.rise); if (n > 0 || DR.rise) drawSheaf(list, 'me', DF.x, DF.z, y0 + 0.16 * (1 - Math.min(1, rise)), Math.PI, 1.42 * (1 - rise), 0, (DR.rise ? 1 : 0.5 + n * 0.17) * (1 + 0.42 * softK(DR.rise)), 1, DR.rise ? 0.2 + 0.25 * softK(DR.rise) : n === 3 ? 0.2 + 0.15 * Math.sin(t * 3) : 0);
+    for (let i = 0; i < 11; i++) { const pk = softK(clamp(DR.pull * 1.5 - i * 0.045, 0, 1)), bk = softK(clamp(DR.bow * 2 - i * 0.09, 0, 1)), [x, z] = ringAt(i, lerp(6.1, 3.0, pk)), up = clamp(DR.pull * 5 - i * 0.12, 0, 1), hop = Math.abs(Math.sin(pk * Math.PI * 3)) * 0.12 * (pk < 1 ? 1 : 0); drawSheaf(list, i, x, z, hAt(x, z) + hop + 0.14 * (1 - up), Math.atan2(DF.x - x, DF.z - z), 1.42 * (1 - backOut(up)), bk * 1.25, 0.98 + (i % 3) * 0.05, 0, 0.05); } } };
+const starMesh = () => mk('dStar', g => { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, p = q => [Math.sin(q), Math.cos(q)]; const [ax, ay] = p(a), [bx, by] = p(a + 0.628), [cx, cy] = p(a - 0.628); for (const s of [1, -1]) { const tip = [ax, ay, 0], l = [cx * 0.46, cy * 0.46, 0], r2 = [bx * 0.46, by * 0.46, 0], m = [0, 0, 0.3 * s]; if (s > 0) { g.tri(m, tip, l, { c: 0xfff0b0, j: 0 }); g.tri(m, r2, tip, { c: 0xffe48a, j: 0 }); } else { g.tri(m, l, tip, { c: 0xffe48a, j: 0 }); g.tri(m, tip, r2, { c: 0xfff0b0, j: 0 }); } } } });
+const starPos = (i, bow, t) => { const a = (i - 5) * 0.21, R0 = 34, b = softK(clamp(bow * 1.9 - Math.abs(i - 5) * 0.07, 0, 1)); return [DF.x + HTOP[0] + Math.sin(a) * R0, DF.y + 11 + lerp(16 + 6.5 * Math.cos(a * 1.5), 4.4 + 1.3 * Math.cos(a * 1.4), b) + Math.sin(t * 1.1 + i) * 0.25 * (1 - b), DF.z + HTOP[1] - Math.cos(a) * R0 + 6, a, b]; };
+const hillStage = { name: 'hill', h: hillH, r: 0, wake: '꿈에서 깨기',
+  bounds(p) { p.x = clamp(p.x, DF.x - 15, DF.x + 15); p.z = clamp(p.z, DF.z - 44, DF.z + 11); },
+  mood(e) { const k = softK(DR.cel) * 0.5; e.skyTop = [0.03 + k * 0.16, 0.05 + k * 0.12, 0.22 + k * 0.2]; e.skyHor = [0.24 + k * 0.7, 0.24 + k * 0.42, 0.56 + k * 0.06]; e.fogCol = [0.2 + k * 0.4, 0.23 + k * 0.24, 0.5 + k * 0.08]; e.sunCol = [0.52 + k * 0.7, 0.6 + k * 0.4, 0.98]; e.skyAmb = [0.34, 0.38, 0.66]; e.gndAmb = [0.2, 0.22, 0.42]; e.fogDen = 1 / 190; e.cloudCol = [0.5, 0.5, 0.86]; e.night = 1 - k * 0.5; e.sunDir = [0.3, 0.66, -0.55]; },
+  goal() { return { x: DF.x + HTOP[0], z: DF.z + HTOP[1], t: '별빛을 따라 언덕 위로 걷기', ch: '두 번째 꿈 · 하늘 아래' }; },
+  dyn(list, S, sc, t) { list.push({ mesh: hillMesh(), m: mat('dHill', DF.x, DF.y, DF.z), shadow: false });
+    for (let i = 0; i < 11; i++) { const on = DR.at[i] === undefined ? 0 : backOut((DR.t - DR.at[i]) / 0.9); if (on <= 0.01) continue; const [x, y, z, a, b] = starPos(i, DR.celBow, t), s = (1.25 + 0.12 * Math.sin(t * 2.4 + i * 1.7)) * on, f = 1.5 + 0.5 * Math.sin(t * 2 + i); list.push({ mesh: starMesh(), m: mat('dst' + i, x, y, z, -a, b * 0.95, Math.sin(t * 0.8 + i) * 0.12, s, s, s), emis: [f, f * 0.86, f * 0.4], shadow: false }); }
+    if (DR.cel > 0) { const k = backOut(DR.cel), b = softK(clamp(DR.celBow * 1.6, 0, 1)), y = v => DF.y + 11 + lerp(lerp(-12, 25, k), v, b);
+      list.push({ mesh: mk('dSun', g => { g.sph(3.4, 22, 14, { c: 0xffd45a, j: 0 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, L = i % 2 ? 1.5 : 2.3; g.cyl(0.001, 0.52, L, 5, { at: [Math.sin(a) * (4.2 + L / 2), Math.cos(a) * (4.2 + L / 2), 0], rz: -a, c: 0xffb83a, j: 0 }); } }), m: mat('dSun', DF.x - 15.5, y(6.4), DF.z + HTOP[1] - 30, 0.42, b * 0.75, t * 0.12), emis: [1.5, 1.05, 0.35], shadow: false });
+      list.push({ mesh: mk('dMoon', g => { g.surf((u, v) => { const a = lerp(-2.15, 2.15, u), w = 1.45 * Math.sin(u * Math.PI), q = v * 6.283; return [Math.sin(a) * (2.6 + Math.cos(q) * w * 0.62) - 0.4, -Math.cos(a) * (2.6 + Math.cos(q) * w * 0.62), Math.sin(q) * w * 0.55]; }, 30, 10, { c: 0xeaf0ff, j: 0, ds: true }); }), m: mat('dMoon', DF.x + 15.5, y(6.2), DF.z + HTOP[1] - 30, -0.42, b * 0.75, 0.5), emis: [0.95, 1.02, 1.3], shadow: false }); } } };
+
+// ---- playing it
+const dreamCalm = () => !(GG.Opening && GG.Opening.on) && !GG.Cine.on && !GG.Game.cineOn && !GG.UI.busy();
+const broFree = () => DREAM_BRO.forEach(id => { const n = Gm().npc(id); if (!n) return; n.forceVis = undefined; n.noTagNow = false; n.act = null; n.emote = null; n.walk = null; n.sit = !!n.d.sit; Gm().npcTo(id, n.d.x, n.d.z, n.d.face, false); delete Gm().S().npcPos[id]; });
+function dreamField(S, G) {
+  Object.assign(DR, { ph: 1, got: [0, 0, 0], rise: 0, pull: 0, bow: 0, lit: 0, cel: 0, celBow: 0, at: [], idle: 0 }); cpose(null); GG.DW.play(fieldStage, DF.x + 0.6, DF.z + 6.6, Math.PI);
+  DREAM_BRO.forEach((id, i) => { const [x, z] = ringAt(i, 7.5); const n = place(id, x, z, Math.atan2(DF.x - x, DF.z - z), { vis: true, act: 'gather' }); if (n) { n.y = hAt(x, z); n.noTagNow = true; } });
+  const c = [DF.x, hAt(DF.x, DF.z), DF.z];
+  cine([{ black: true, dur: 3.4, music: 'j_dream', cam: [c[0], c[1] + 6, c[2] + 16], look: c, t: '요셉이 꿈을 꾸고', ref: '창세기 37:5' },
+    { cam: [c[0] - 13, c[1] + 6.5, c[2] + 15], cam2: [c[0] - 5, c[1] + 3.4, c[2] + 12.5], look: [c[0] + 2, c[1] + 1.5, c[2] - 4], look2: [c[0], c[1] + 0.9, c[2]], dur: 7.5, fadeIn: 1.8, n: '요셉', t: '우리가 밭에서 곡식을 묶더니', ref: '창세기 37:7' }],
+  () => { G.CAM.yaw = 0; G.CAM.pitch = 0.3; G.snapCam && G.snapCam(); GG.Game.musicOverride = 'j_dream'; GG.UI.quest(); GG.UI.hint('왼쪽 아래를 끌어 걷기 · 빛나는 곡식 곁에서 A', 'dreamF', 'move'); }, { cut: true });
+}
+GG.Game.CTX.push(function (S) { if (S.step !== 'p_dream' || DR.ph !== 1 || !dreamCalm()) return null; const P = P_(), n = DR.got.reduce((a, b) => a + b, 0), out = [];
+  if (n < 3) DSWATH.forEach(([x, z], i) => { if (DR.got[i]) return; const X0 = DF.x + x, Z0 = DF.z + z, d = Math.hypot(P.x - X0, P.z - Z0); if (d < 2.2) out.push({ d: d - 0.6, story: true, noMagnet: true, label: '곡식 거두어 안기', x: X0, z: Z0, yAbs: hAt(X0, Z0) + 0.9, key: 'dSw' + i, anim: 'gather', dur: 1.15, fn: () => { DR.got[i] = 1; Gm().sfx('page', { vol: 0.5, pitch: 0.8 }); Gm().sfx('insight', { vol: 0.35, pitch: 0.9 + DR.got.reduce((a, b) => a + b, 0) * 0.16 }); GG.FX && GG.FX.burst(X0, hAt(X0, Z0) + 0.4, Z0, 18, { c: [1, 0.84, 0.4], sp: 1.3, up: 1.8, g: 2, life: 1.2, size: 0.07 }); GG.UI.quest(); if (DR.got.every(Boolean)) GG.UI.hint('한가운데로 가서 내 단을 묶어요', 'dreamB', 'star'); } }); });
+  else { const d = Math.hypot(P.x - DF.x, P.z - DF.z); if (d < 2.5) out.push({ d: d - 0.8, story: true, noMagnet: true, label: '내 단 묶기', x: DF.x, z: DF.z, yAbs: hAt(DF.x, DF.z) + 1.2, key: 'dBind', anim: 'gather', dur: 1.5, fn: () => { DR.ph = 2; setTimeout(() => sheavesBow(Gm().S(), Gm()), 30); } }); }
+  return out.length ? out : null; });
+function sheavesBow(S, G) { if (S.step !== 'p_dream' || DR.ph !== 2) return; GG.UI.hint(null); const [x, y, z] = [DF.x, hAt(DF.x, DF.z), DF.z];
+  cine([{ fn: () => { G.P.act = null; G.teleport(x + 1.0, z + 1.9, Math.atan2(-1.0, -1.9)); G.P.y = hAt(x, z); DREAM_BRO.forEach(id => { const n = G.npc(id); if (n) n.act = null; }); G.sfx('insight', { pitch: 0.8 }); }, cam: [x - 3.3, y + 0.7, z - 2.1], cam2: [x - 3.0, y + 0.5, z - 1.9], look: [x + 0.15, y + 0.6, z + 0.25], look2: [x + 0.15, y + 1.2, z + 0.25], fov: 0.96, dur: 5.4, each: t => { DR.rise = clamp((t - 0.7) / 1.5, 0, 1); if (t > 0.9 && t < 2.4 && Math.random() < 0.5) GG.FX && GG.FX.burst(x, y + 0.4, z, 3, { c: [1, 0.88, 0.5], sp: 1.2, up: 2.4, g: 1, life: 1.6, size: 0.08 }); }, n: '요셉', t: '내 단은 일어서고', ref: '창세기 37:7' },
+    { fn: () => { DR.rise = 1; }, cam: t => { const a = 0.75 - t * 0.07, r = (9.6 - Math.min(1, t / 7) * 1.5) * (innerHeight > innerWidth ? 1.22 : 1); return [x + Math.sin(a) * r, y + r * 0.6, z + Math.cos(a) * r]; }, look: [x, y + 0.7, z], fov: 0.84, dur: 9, each: t => { DR.pull = clamp(t / 3.4, 0, 1); DR.bow = clamp((t - 3.8) / 2.6, 0, 1); if (t > 3.8 && !DR.bs) { DR.bs = 1; G.sfx('thud', { vol: 0.35, pitch: 0.7 }); G.sfx('page', { vol: 0.8, pitch: 0.6 }); } }, n: '요셉', t: '당신들의 단은 내 단을 둘러서서 절하더이다.', ref: '창세기 37:7' },
+    { fn: () => { DR.pull = DR.bow = 1; DR.bs = 0; }, cam: [x - 1.5, y + 1.25, z + 0.7], cam2: [x - 1.25, y + 1.35, z + 0.95], look: [x + 0.95, y + 1.42, z + 1.9], fov: 0.62, dur: 4.4, e: 'awe', fadeOut: 1.3 },
+    { black: true, dur: 0.7 }], () => dreamTold(S, G)); }
+const TELL = { x: 171.4, z: 158.6 }; // the open ground of the camp, south of the fire
+function dreamTold(S, G) { DR.ph = 3; GG.DW.wake(); S.time = 7.6; const { x, z } = TELL, h = hAt(x, z); G.teleport(x, z, 0);
+  DREAM_BRO.forEach(id => { const n = G.npc(id); if (n) n.noTagNow = true; }); G.npcShow('jacob', false);
+  BRO.forEach((id, i) => { const row = i < 6 ? 0 : 1, k = row ? i - 7.5 : i - 2.5; place(id, x + k * (row ? 1.5 : 1.12), z + 3 + row * 1.35 - Math.abs(k) * 0.24, Math.PI + k * 0.16, { vis: true }); });
+  place('benjamin', x - 3.4, z + 0.6, 1.5, { vis: true });
+  cine([{ cam: [x + 1.3, h + 1.75, z - 2.3], cam2: [x + 0.9, h + 1.65, z - 1.7], look: [x - 0.3, h + 1.2, z + 3], fov: 0.86, dur: 5.5, fadeIn: 1.4, music: 'j_canaan', t: '자기 형들에게 고하매 그들이 그를 더욱 미워하였더라.', ref: '창세기 37:5', e: 'solemn' },
+    { cam: [x - 0.9, h + 1.2, z + 0.1], cam2: [x - 0.7, h + 1.25, z + 0.45], look: [x + 0.55, h + 1.42, z + 3.2], fov: 0.86, dur: 6.5, n: '형들', t: '네가 참으로 우리의 왕이 되겠느냐? 참으로 우리를 다스리게 되겠느냐?', ref: '창세기 37:8', e: 'angry' },
+    { fn: () => BRO.forEach((id, i) => { const n = G.npc(id); if (n) setTimeout(() => walkTo(id, x + (i % 2 ? 9 : -7) + i * 0.5, z + 13 + (i % 4), 1.5), i * 130); }), cam: [x - 0.9, h + 1.35, z + 1.9], cam2: [x - 0.6, h + 1.4, z + 1.5], look: [x, h + 1.32, z], fov: 0.6, dur: 6, t: '그 꿈과 그 말을 인하여 그를 더욱 미워하더니', ref: '창세기 37:8', e: 'sad', fadeOut: 1.2 }],
+  () => dreamHill(S, G), { cut: true }); }
+function dreamHill(S, G) { Object.assign(DR, { ph: 4, lit: 0, cel: 0, celBow: 0, at: [] }); broFree(); G.npcShow('jacob', undefined); GG.DW.play(hillStage, DF.x, DF.z + 9, Math.PI);
+  const x = DF.x, z = DF.z + 9, h = hAt(x, z);
+  cine([{ black: true, dur: 3.2, music: 'j_dream', cam: [x, h + 3, z + 8], look: [x, h + 3, z - 10], t: '요셉이 다시 꿈을 꾸고', ref: '창세기 37:9' },
+    { cam: [x + 3, h + 0.7, z + 4.6], cam2: [x + 1.2, h + 1.9, z + 5.6], look: [x, h + 6, z - 30], look2: [x, h + 5, z - 30], fov: 0.95, dur: 5, fadeIn: 1.8, each: t => { if (t > 2.6 && DR.at[5] === undefined) starOn(5); } }],
+  () => { G.CAM.yaw = 0; G.CAM.pitch = 0.05; G.snapCam && G.snapCam(); GG.Game.musicOverride = 'j_dream'; if (DR.at[5] === undefined) starOn(5); GG.UI.quest(); GG.UI.hint('별빛을 따라 언덕 위로', 'dreamH', 'star'); }, { cut: true }); }
+const STAR_SEQ = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10], PENTA = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3, 3.333, 4];
+function starOn(i) { if (DR.at[i] !== undefined) return; DR.at[i] = DR.t; Gm().sfx('insight', { vol: 0.42, pitch: 0.6 * PENTA[STAR_SEQ.indexOf(i)] }); GG.haptic && GG.haptic('tap'); }
+function starsBow(S, G) { if (DR.ph !== 4) return; DR.ph = 5; GG.UI.hint(null); STAR_SEQ.forEach(starOn); const x = DF.x + HTOP[0], z = DF.z + HTOP[1] + 1.5, h = hAt(x, z);
+  cine([{ fn: () => { G.teleport(x, z, Math.PI); G.P.y = hAt(x, z); }, cam: [x + 2.4, h + 1.0, z + 6.4], cam2: [x + 1.4, h + 0.8, z + 7.4], look: [x, h + 9, z - 30], look2: [x, h + 12, z - 30], fov: 1.12, dur: 6.4, each: t => { DR.cel = clamp((t - 0.3) / 3.6, 0, 1); }, sfx: ['insight', { pitch: 0.6 }], n: '요셉', t: '내가 또 꿈을 꾼즉', ref: '창세기 37:9' },
+    { fn: () => { DR.cel = 1; }, cam: [x + 1.4, h + 0.8, z + 7.4], cam2: [x, h + 1.7, z + 9.6], look: [x, h + 12, z - 30], look2: [x, h + 6, z - 30], fov: 1.12, fov2: 1.0, dur: 8.5, each: t => { DR.celBow = clamp((t - 0.8) / 3.8, 0, 1); }, n: '요셉', t: '해와 달과 열 한 별이 내게 절하더이다.', ref: '창세기 37:9' },
+    { fn: () => { DR.celBow = 1; }, cam: [x - 0.7, h + 1.15, z - 2.6], cam2: [x - 0.5, h + 1.3, z - 2.1], look: [x, h + 1.4, z], fov: 0.6, dur: 4.2, e: 'awe', fadeOut: 1.3 }, { black: true, dur: 0.7 }], () => fatherHears(S, G)); }
+function fatherHears(S, G) { DR.ph = 6; GG.DW.wake(); S.time = 18.1; const { x, z } = TELL, h = hAt(x, z); G.teleport(x, z, 0.35); const jx = x + 1.0, jz = z + 2.3; G.P.face = Math.atan2(jx - x, jz - z);
+  place('jacob', jx, jz, Math.atan2(x - jx, z - jz), { vis: true }); BRO.forEach((id, i) => { place(id, x - 4 + (i % 5) * 1.35, z + 5 + Math.floor(i / 5) * 1.3, Math.PI, { vis: true }).noTagNow = true; }); place('benjamin', x - 2.2, z + 1.4, 1.9, { vis: true });
+  cine([{ cam: [x - 1.5, h + 1.7, z - 1.7], cam2: [x - 1.1, h + 1.65, z - 1.2], look: [jx, h + 1.35, jz], fov: 0.8, dur: 4.6, fadeIn: 1.4, music: 'j_canaan', t: '그가 그 꿈으로 부형에게 고하매 아비가 그를 꾸짖고', ref: '창세기 37:10', e: 'solemn' },
+    { cam: [x + 0.1, h + 1.5, z + 0.5], cam2: [x + 0.25, h + 1.52, z + 0.85], look: [jx, h + 1.5, jz], fov: 0.6, dur: 8, n: '야곱', t: '너의 꾼 꿈이 무엇이냐? 나와 네 모와 네 형제들이 참으로 가서 땅에 엎드려 네게 절하겠느냐?', ref: '창세기 37:10', e: 'solemn' },
+    { fn: () => BRO.forEach((id, i) => { if (G.npc(id)) setTimeout(() => walkTo(id, x - 6 + i * 1.2, z + 17 + (i % 3) * 1.4, 1.45), i * 110); }), cam: [x - 2.4, h + 1.9, z + 1.0], cam2: [x - 2.0, h + 1.8, z + 1.6], look: [x - 0.4, h + 1.2, z + 7], fov: 0.8, dur: 5, t: '그 형들은 시기하되', ref: '창세기 37:11' },
+    { cam: [x + 0.2, h + 1.45, z + 1.0], cam2: [x + 0.45, h + 1.5, z + 1.45], look: [jx, h + 1.5, jz], fov: 0.52, dur: 5.5, t: '그 아비는 그 말을 마음에 두었더라.', ref: '창세기 37:11', e: 'tender', fadeOut: 1.4 },
+    { black: true, dur: 3.4, title: '꿈꾸는 자', sub: '창세기 37–47장' }],
+  () => dreamDone(S, G), { cut: true }); }
+/* the end of both dreams (or 「꿈에서 깨기」): the morning by the fire, and the errand to Shechem begins */
+function dreamDone(S, G) { if (S.step !== 'p_dream') return; DR.ph = 0; if (GG.DW.stage) GG.DW.wake(); broFree(); G.npcShow('jacob', undefined); { const n = G.npc('jacob'); if (n) { G.npcTo('jacob', n.d.x, n.d.z, n.d.face, false); delete S.npcPos.jacob; } } GG.Game.musicOverride = null; G.go('p_wake'); morningFire(S, G); }
+fieldStage.exit = hillStage.exit = () => { const G = Gm(), S = G.S(); GG.UI.hint(null); GG.UI.fade(() => dreamDone(S, G)); };
+function dreamTick(dt, S) { if (S.step !== 'p_dream') return; const G = Gm(); DR.t += dt; if (!dreamCalm()) { DR.idle = 0; return; }
+  if (DR.ph === 1 && GG.DW.stage) { DSWATH.forEach(([x, z], i) => { if (!DR.got[i] && Math.random() < dt * 5) GG.FX && GG.FX.burst(DF.x + x + (Math.random() - 0.5), hAt(DF.x + x, DF.z + z) + 0.3, DF.z + z + (Math.random() - 0.5), 1, { c: [1, 0.9, 0.55], sp: 0.1, up: 0.7, g: -0.1, life: 1.5, size: 0.07 }); }); return; }
+  if (DR.ph === 4 && GG.DW.stage) { const v = (DF.z + 9 - P_().z) / (9 - HTOP[1] - 6), n = Math.min(11, 1 + Math.floor(clamp(v, 0, 1) * 10.4)); for (let i = 0; i < n; i++) starOn(STAR_SEQ[i]); if (v >= 0.98) starsBow(S, G); return; }
+  if ((DR.idle += dt) > 0.7) { DR.idle = 0; dreamField(S, G); } } /* a game picked up again in this step begins the dream anew */
+{ const all = Object.keys(steps).map(k => [k, steps[k]]); for (const [k] of all) delete steps[k];
+  steps.p_dream = { ch: 1, obj: '요셉이 꿈을 꾸고', list: () => [], enter(S) { S.q.tut = 'move'; DR.ph = 0; DR.idle = 0; }, check: () => false, next: 'p_wake' };
+  for (const [k, v] of all) steps[k] = v; ORDER = Object.keys(steps); }

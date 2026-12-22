@@ -402,8 +402,8 @@ Object.assign(ENVX, {
   logSeat(g, M, r) { // a sawn oak round, bark on the sides and growth rings on the top, a folded fleece over it
     g.cyl(0.215, 0.235, 0.44, 12, { m: M, at: [0, 0.22, 0], c: (x, y, z) => (Math.floor(Math.atan2(z, x) * 5 + y * 9) % 3 ? 0x5a3e28 : 0x4a3220), j: 0.05 });
     for (let i = 0; i < 4; i++) g.cyl(0.2 - i * 0.05, 0.2 - i * 0.05, 0.008, 12, { m: M, at: [0, 0.441 + i * 0.002, 0], c: i % 2 ? 0xb88a5a : 0xcca070, j: 0 });
-    g.surf((u, v) => { const a = u * PI * 2, rr = 0.25 + 0.03 * Math.sin(a * 5) + 0.02 * Math.sin(a * 9 + 1), y = 0.455 + 0.025 * Math.sin(v * PI) - (v > 0.8 ? (v - 0.8) * 0.5 : 0); return [Math.cos(a) * rr * (1 - v * 0.15), y - Math.max(0, Math.cos(a) * 0.8 - 0.4) * v * 0.18, Math.sin(a) * rr * (1 - v * 0.15) * 0.85]; }, 20, 3, { m: M, c: 0xece0c4, j: 0.06, flat: true });
-    for (let i = 0; i < 14; i++) { const a = r() * PI * 2, d = r() * 0.17; g.sph(0.035, 5, 3, { m: M, at: [Math.cos(a) * d, 0.475, Math.sin(a) * d * 0.85], s: [1, 0.55, 1], c: i % 3 ? 0xf2e8d0 : 0xdccfae, j: 0.05 }); } },
+    /* v29 a stuffed wool cushion with woven bands (the ragged fleece read as snow on the log) */
+    g.sph(0.25, 18, 9, { m: M, at: [0, 0.475, 0], s: [1, 0.24, 0.94], c: (x, y, z) => { const b = Math.floor((x + 0.3) * 16) % 6; return b === 0 ? 0x8a3a2c : b === 2 ? 0xc8963c : b === 4 ? 0x3f5a78 : 0xc9ac80; }, j: 0.02 }); },
   fireWood(g, M, r) { // split logs stacked crosswise, a hatchet in the top one
     for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - (k > 1 ? 1 : 0); i++) { const ln = 0.62 + r() * 0.12; g.cyl(0.055, 0.06, ln, 6, { m: M, at: k % 2 ? [-0.14 + i * 0.13, 0.06 + k * 0.105, 0] : [0, 0.06 + k * 0.105, -0.14 + i * 0.13], rz: k % 2 ? 0 : PI / 2, rx: k % 2 ? PI / 2 : 0, c: [0x6a4a2e, 0x5a3e26, 0x7a5636][(i + k) % 3], j: 0.06, flat: true });
       g.cyl(0.05, 0.05, 0.01, 6, { m: M, at: k % 2 ? [-0.14 + i * 0.13, 0.06 + k * 0.105, ln / 2] : [ln / 2, 0.06 + k * 0.105, -0.14 + i * 0.13], rz: k % 2 ? 0 : PI / 2, rx: k % 2 ? PI / 2 : 0, c: 0xc89a66, j: 0 }); }
@@ -413,7 +413,9 @@ Object.assign(ENVX, {
     g.cyl(0.035, 0.035, 0.08, 6, { m: M, at: [0, 1.38, 0], c: 0xb8a070 }); g.cyl(0.006, 0.006, 0.66, 3, { m: M, at: [0, 1.05, 0], c: 0x8a7a5a });
     g.lathe([[0.06, 0.52], [0.15, 0.56], [0.18, 0.64], [0.16, 0.72], [0.11, 0.76], [0.12, 0.79]], 12, { m: M, c: (x, y) => y < 0.62 ? 0x2a2420 : 0x6a4434, j: 0.04 });
     g.cyl(0.115, 0.115, 0.012, 12, { m: M, at: [0, 0.79, 0], c: 0x9a8a5a, j: 0 }); },
-  sheepskinRug(g, M, r) { g.surf((u, v) => { const a = u * PI * 2, rr = (0.5 + 0.06 * Math.sin(a * 6) + 0.04 * Math.sin(a * 11)) * v; return [Math.cos(a) * rr * 1.25, 0.02 + 0.012 * (1 - v), Math.sin(a) * rr * 0.8]; }, 24, 3, { m: M, c: (x, y, z) => Math.hypot(x, z) > 0.45 ? 0xdccfae : 0xece2c8, j: 0.05 }); },
+  sheepskinRug(g, M, r) { // v29 a woven sleeping mat: bands of madder, ochre and blue with a fringe at each end
+    g.surf((u, v) => [(u - 0.5) * 1.5, 0.028 + 0.014 * Math.sin(u * 9) * Math.sin(v * 5), (v - 0.5) * 0.86], 30, 6, { m: M, flip: true, c: (x, y, z) => { const t = Math.abs(x) / 0.75, b = Math.floor(t * 9.99); return [0xb98f5a, 0xb98f5a, 0x9a4030, 0xd8b070, 0x3f5a78, 0xd8b070, 0x9a4030, 0xb98f5a, 0x6a3428, 0xd8b070][b]; }, j: 0.03 });
+    for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = (Math.floor(i / 2) - 6) * 0.066; g.box(0.09, 0.012, 0.022, { m: M, at: [s * 0.785, 0.02, z], c: 0xe0c896, j: 0.05 }); } },
   waterSkin(g, M, r) { // a goatskin of water slung from a little three-pole stand, sweating in the shade
     for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3; g.cyl(0.016, 0.02, 1.25, 4, { m: M, at: [Math.cos(a) * 0.2, 0.6, Math.sin(a) * 0.2], ry: -a, rz: 0.17, c: 0x7a5a3a }); }
     g.cyl(0.006, 0.006, 0.18, 3, { m: M, at: [0, 1.06, 0], c: 0x8a7a5a });

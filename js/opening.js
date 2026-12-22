@@ -9,7 +9,7 @@ let D = null, lock = 0;
 O.play = function (def, S, Gm) {
   D = { def, i: -1, S }; O.on = true; G.UI.setBusy('open', true); const el = $('opening'); el.hidden = false; el.classList.remove('out');
   $('opDots').innerHTML = def.pages.map(() => '<i></i>').join('') + (def.setup ? '<i></i>' : '');
-  G.Audio && G.Audio.setMood && G.Audio.setMood(def.music || 'dream'); next();
+  G.Audio && G.Audio.setMood && G.Audio.setMood(def.music || 'dream'); if (def.setup && def.setupFirst) { D.setupShown = true; const d0 = $('opDots'); d0.lastElementChild && d0.lastElementChild.remove(); setup(); } else next(); /* v29 settings first, so that nothing stands between the tale and the first scene */
 };
 function next() {
   if (!D) return; if (performance.now() < lock) return; D.i++; lock = performance.now() + 650;
@@ -17,7 +17,7 @@ function next() {
   if (!pg) { if (D.def.setup && !D.setupShown) { D.setupShown = true; setup(); return; } finish(); return; }
   const card = $('opCard'); card.classList.remove('in'); void card.offsetWidth;
   $('opArt').innerHTML = pg.art || ''; $('opKick').textContent = pg.kick || ''; $('opTitle').textContent = pg.title || ''; $('opWho').textContent = pg.who || ''; $('opWho').hidden = !pg.who;
-  $('opText').textContent = pg.t || ''; $('opRef').textContent = pg.ref || ''; $('opSetup').hidden = true; $('opBody').hidden = false; $('opNext').textContent = D.i === D.def.pages.length - 1 && !D.def.setup ? '시작하기' : '눌러서 넘기기';
+  $('opText').textContent = pg.t || ''; $('opRef').textContent = pg.ref || ''; $('opSetup').hidden = true; $('opBody').hidden = false; $('opNext').textContent = D.i === D.def.pages.length - 1 && (!D.def.setup || D.def.setupFirst) ? '이야기 속으로' : '눌러서 넘기기';
   card.classList.add('in'); G.Audio && G.Audio.sfx('page', { vol: 0.7 });
 }
 function setup() {
@@ -29,7 +29,7 @@ function setup() {
     <div class="set"><span>음악</span>${seg('music', [['0.6', '켜기'], ['0', '끄기']], (SET.music === 0 ? '0' : '0.6'))}</div>
     <p class="op-tip">설정은 나중에 메뉴 → 설정에서 언제든 바꿀 수 있어요.</p><button class="btn big" id="opGo">${D.def.startLabel || ((Game.EP().hero || '') + '의 이야기 시작하기')}</button>`;
   $('opSetup').onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
-    if (b.id === 'opGo') { finish(); return; } const k = b.dataset.k, v = b.dataset.v; SET[k] = k === 'music' ? +v : v; Game.saveSettings(); if (k === 'music' && G.Audio) G.Audio.applyVolume();
+    if (b.id === 'opGo') { if (D && D.def.setupFirst && D.i < 0) { lock = 0; next(); } else finish(); return; } const k = b.dataset.k, v = b.dataset.v; SET[k] = k === 'music' ? +v : v; Game.saveSettings(); if (k === 'music' && G.Audio) G.Audio.applyVolume();
     [...b.parentNode.children].forEach(x => x.classList.toggle('on', x === b)); G.Audio && G.Audio.sfx('click'); };
   card.classList.add('in');
 }

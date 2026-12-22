@@ -103,7 +103,7 @@ const SCENE_ONLY = { c1_market: 1, c4_answer: 1, c5_years: 1 };
 function quarrelStage(S, G, dt) { const c = G.npc('cook'), g = G.npc('gardener'); if (!c || !g) return; const near = G.dist(-13, 54) < 16; if (!RT.qsOn) { RT.qsOn = 1; if (near) { G.npcWalk('cook', -13.4, 53.6, null, 1.6, GG.NpcAI && GG.NpcAI.pathTo ? GG.NpcAI.pathTo(c.x, c.z, -13.4, 53.6) : null); G.npcWalk('gardener', -15.2, 54.6, null, 1.6); } else { place('cook', -13.4, 53.6, -2.2); place('gardener', -15.2, 54.6, 0.9); } c.act = null; g.act = null; } if (c.walk || g.walk) return; c.face = c.homeFace = Math.atan2(g.x - c.x, g.z - c.z); g.face = g.homeFace = Math.atan2(c.x - g.x, c.z - g.z); c.act = g.act = 'point'; if (near && RT.t - (RT.qsB || 0) > 5) { RT.qsB = RT.t; const k = Math.floor(RT.t / 5) % 2; bubble(k ? 'gardener' : 'cook', k ? '연못 물은 안 되오!' : '물이 모자라단 말이오!', 3); } }
 function update(dt, S, G, t) {
   if (S.step === 'j_end' && !S.flags.clearMark) { S.flags.clearMark = 1; clearMark(S); } /* v18.73 (the vizier title) */
-  if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
+  dreamTick(dt, S); if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
   const P = G.P, st = S.step; RT.t += dt;
   roadsideTick(S, G);
   if (P.cpose) { P.cpose.t += dt; if (P.cpose.dur && !P.cpose.hold && P.cpose.t > P.cpose.dur) P.cpose = null; }
@@ -167,7 +167,7 @@ function bounds(P, S) { if (P.x > 1500) return; /* v18.35 the dream land keeps i
   if (st === 'c1_caravan' && RT.car) { const n = GG.Game.npc('camel3'); if (n) { const d = Math.hypot(P.x - n.x, P.z - n.z), L = 6.6; if (d > L) { P.x = n.x + (P.x - n.x) / d * L; P.z = n.z + (P.z - n.z) / d * L; } /* v18.40 the rope is tied to the last camel's saddle: he stays behind its tail and never walks into it */ const fx = Math.sin(n.face), fz = Math.cos(n.face), along = (P.x - n.x) * fx + (P.z - n.z) * fz, BACK = 1.9; if (along > -BACK) { P.x -= fx * (along + BACK); P.z -= fz * (along + BACK); } } }
   if (S.q.cellLock) { P.x = clamp(P.x, -21.2, -16.8); P.z = clamp(P.z, -9.3, -6); }
   if (between(S, 'c3_keeper', 'c3_wait') && !GG.Cine.on) { P.x = clamp(P.x, -44.3, -15.7); P.z = clamp(P.z, P.x > -20.5 && P.x < -16.3 ? -9.2 : -4.6, 13.2); }
-  if (between(S, 'c2_arrive', 'c2_tempt3')) { const ox = P.x, oz = P.z; P.x = clamp(P.x, ESTATE.x0, ESTATE.x1); P.z = clamp(P.z, ESTATE.z0, ESTATE.z1); if ((ox !== P.x || oz !== P.z) && (!RT.estT || RT.t - RT.estT > 6)) { RT.estT = RT.t; GG.UI.toast('보디발의 집 종은 멀리 갈 수 없어요'); } }
+  if (between(S, 'c2_arrive', 'c2_tempt3')) { const ox = P.x, oz = P.z; P.x = clamp(P.x, ESTATE.x0, ESTATE.x1); P.z = clamp(P.z, ESTATE.z0, ESTATE.z1); if (Math.hypot(ox - P.x, oz - P.z) > 3) { P.y = P.airTop = hAt(P.x, P.z); P.vy = 0; G.snapCam && G.snapCam(); } /* v29 brought back from far off: onto the ground, never dropped from the air */ if ((ox !== P.x || oz !== P.z) && (!RT.estT || RT.t - RT.estT > 6)) { RT.estT = RT.t; GG.UI.toast('보디발의 집 종은 멀리 갈 수 없어요'); } }
   if (S.q.vision) { const d = Math.hypot(P.x + 80, P.z + 203), R0 = 26; if (d > R0) { P.x = -80 + (P.x + 80) / d * R0; P.z = -203 + (P.z + 203) / d * R0; } }
 }
 function camera(S, G, dt) {
@@ -475,27 +475,23 @@ const OPEN_ART = [
     <circle cx="160" cy="168" r="34" fill="#fff2c0"/><path d="M0 170Q80 150 160 160T320 152V200H0z" fill="#3a2a30"/><path d="M110 168Q160 120 210 168" fill="#2a1e26"/>
     <g transform="translate(160 132) scale(1.25)">${BOY(0, 0, 1, '#b07a4a')}</g>${STARS(18, 13)}`, '')];
 const OPENING = {
-  music: 'j_theme', startLabel: '요셉의 이야기 시작하기',
+  music: 'j_theme', startLabel: '이야기 시작하기',
+  /* v29 two pages, then the story itself: the two dreams are played (e_dream.js), no longer read */
   pages: [
-    { art: OPEN_ART[0], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '라헬의 아들', t: '내 형 요셉 이야기를 해 주마. 아버지 야곱에게는 아들이 열둘 있었단다. 그중 요셉 형과 나는 아버지가 가장 사랑하신 라헬 어머니의 아들이었지. 아버지는 늙어서 얻은 요셉 형을 누구보다 사랑하셨어.', ref: '창세기 37:2–3' },
-    { art: OPEN_ART[1], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '채색옷', t: '아버지는 요셉 형에게 채색옷을 지어 입히셨단다. 햇빛을 받으면 무지개처럼 빛나는 옷이었지. 열일곱 살 형은 그 옷을 입고 양 떼 사이를 뛰어다녔어.', ref: '창세기 37:3' },
-    { art: OPEN_ART[2], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '형들의 눈빛', t: '하지만 형들은 그 옷을 볼 때마다 마음이 어두워졌어. 아버지가 요셉만 사랑하는 것을 보고, 형들은 요셉을 미워하여 그에게 다정한 말 한마디 하지 않았지.', ref: '창세기 37:4', e: 'sad' },
-    { art: OPEN_ART[3], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '곡식 단의 꿈', t: '어느 날 형이 꿈 이야기를 했어. 밭에서 곡식 단을 묶는데, 형의 단은 일어서고 형들의 단이 둘러서서 절을 했다는 거야. 형들은 "네가 참으로 우리의 왕이 되겠느냐?" 하며 더욱 미워했단다.', ref: '창세기 37:5–8' },
-    { art: OPEN_ART[4], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '해와 달과 열한 별', t: '형은 또 꿈을 꾸었어. 해와 달과 열한 별이 자기에게 절을 했다는 꿈이었지. 아버지는 형을 꾸짖으셨지만… 그 말을 마음에 두셨단다.', ref: '창세기 37:9–11', e: 'awe' },
-    { art: OPEN_ART[5], kick: '요셉 편', title: '꿈꾸는 자', t: '형들에게 미움받던 열일곱 살 소년의 꿈은, 어떻게 이루어질까요? 이제 그 길을 직접 걸어 보세요.', ref: '창세기 37–47장', e: 'tender' }],
-  setup: true, setupArt: OPEN_ART[5],
-  after(S, G) {
-    /* v18.35 he begins out in the open, sitting by the morning fire (he used to wake up in the tent and had to find his way out of it) */
-    const bx = 177.11, bz = 153.76, h = hAt(bx, bz), jx = 170.6, jz = 150.8, ff = Math.atan2(176 - bx, 153 - bz);
-    G.teleport(bx, bz, ff); cpose('stoolWarm', 0, true); S.time = 6.4; /* v23 on the log seat beside the fire (he crouched on the bare ground) */
-    cine([{ hour: 6.4, cam: [bx + 30, h + 26, bz + 34], cam2: [bx + 7, h + 4, bz + 7], look: [176, h + 1, 152], look2: [bx, h + 0.8, bz], dur: 7, music: 'j_canaan', t: '헤브론 골짜기에 아침이 밝았습니다.', ref: '창세기 37:14' },
-      { cam: [bx + 2.6, h + 1.15, bz + 2.2], look: [176.6, h + 0.55, 153.4], dur: 5, fov: 0.72, t: '요셉은 모닥불 곁에 앉아 아침 공기에 손을 녹이고 있었습니다.' },
-      { cam: [bx - 0.7, h + 1.35, bz + 1.4], look: [jx, hAt(jx, jz) + 1.5, jz], dur: 4.5, fov: 0.62, n: '야곱', t: '요셉아! 이리 오너라!', e: 'tender' },
-      { fn: () => { cpose(null); { const ux = jx - bx, uz = jz - bz, ul = Math.hypot(ux, uz); G.teleport(bx + ux / ul * 0.55, bz + uz / ul * 0.55); } /* v23 he stands up off the log, a step toward his father */ G.P.face = Math.atan2(jx - bx, jz - bz); }, cam: [bx + 2.2, h + 1.45, bz + 1.6], look: [bx, h + 1.1, bz], dur: 4.2, fov: 0.8, n: '요셉', t: '네, 아버지! 지금 가요!', e: 'happy' },
-      { cam: [jx + 3, hAt(jx, jz) + 1.7, jz + 4], look: [jx, hAt(jx, jz) + 1.4, jz], dur: 3.6, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.' }],
-    () => { GG.Game.musicOverride = null; { const C = GG.Game.CAM, f = Math.atan2(jx - G.P.x, jz - G.P.z); G.P.face = f; if (C) { C.yaw = f + Math.PI; C.yv = 0; C.hold = 1; } } /* v18.56 the first look: from behind Joseph, toward his father (as before v18.40) */ narr([{ kick: '조작 안내', title: '프롤로그 · 형들을 찾아서', t: '왼쪽 아래를 끌어 걷고, 오른쪽 화면을 끌어 둘러봐요. 사람이나 물건 가까이에서 A를 누르면 말하거나 챙길 수 있어요. 갈 곳은 오른쪽 위 미니맵의 노란 길과 화살표가 알려 줘요.', ref: '' }]); }, { noSkip: false });
-  },
+    { art: OPEN_ART[1], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '채색옷', t: '내 형 요셉 이야기를 해 주마. 아버지 야곱의 열두 아들 가운데, 아버지는 늙어서 얻은 요셉 형을 가장 깊이 사랑하셨지. 그래서 형에게만 채색옷을 지어 입히셨단다.', ref: '창세기 37:3' },
+    { art: OPEN_ART[2], who: '늙은 베냐민의 이야기', n: '늙은 베냐민', kick: '창세기 37장', title: '형들의 눈빛', t: '형들은 그 옷을 볼 때마다 마음이 어두워졌어. 요셉 형을 미워하여 다정한 말 한마디 하지 않았지. 그러던 어느 밤, 형이 꿈을 꾸었단다.', ref: '창세기 37:4–5', e: 'sad' }],
+  setup: true, setupFirst: true, setupArt: OPEN_ART[5],
+  after(S, G) { if (S.step === 'p_dream') dreamField(S, G); else morningFire(S, G); },
 };
+/* the morning by the fire, right after the dreams (v18.35 he begins out in the open) */
+function morningFire(S, G) {
+  const bx = 177.11, bz = 153.76, h = hAt(bx, bz), jx = 170.6, jz = 150.8, ff = Math.atan2(176 - bx, 153 - bz);
+  G.teleport(bx, bz, ff); cpose('stoolWarm', 0, true); S.time = 6.4; /* v23 on the log seat beside the fire */
+  cine([{ hour: 6.4, cam: [bx + 30, h + 26, bz + 34], cam2: [bx + 7, h + 4, bz + 7], look: [176, h + 1, 152], look2: [bx, h + 0.8, bz], dur: 7, fadeIn: 1.4, music: 'j_canaan', t: '그 형들이 세겜에 가서 아비의 양떼를 칠 때에', ref: '창세기 37:12' },
+    { cam: [bx + 2.6, h + 1.15, bz + 2.2], look: [176.6, h + 0.55, 153.4], dur: 4.6, fov: 0.72 },
+    { fn: () => { cpose(null); { const ux = jx - bx, uz = jz - bz, ul = Math.hypot(ux, uz); G.teleport(bx + ux / ul * 0.55, bz + uz / ul * 0.55); } G.P.face = Math.atan2(jx - bx, jz - bz); emote('jacob', 'wave', 2.6); }, cam: [bx - 0.7, h + 1.35, bz + 1.4], look: [jx, hAt(jx, jz) + 1.5, jz], dur: 4.6, fov: 0.62, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' }],
+  () => { GG.Game.musicOverride = null; const C = GG.Game.CAM, f = Math.atan2(jx - G.P.x, jz - G.P.z); G.P.face = f; if (C) { C.yaw = f + Math.PI; C.yv = 0; C.hold = 1; } /* v18.56 the first look: from behind Joseph, toward his father */ GG.UI.quest(); });
+}
 
 // ------------------------------------------------------------------ REGISTER
 G.EP.joseph = {
@@ -508,7 +504,7 @@ G.EP.joseph = {
   spec: { size: SIZE, cell: 2, seed: 37, height, color, water: { level: -0.35, shallow: [0.36, 0.62, 0.56], deep: [0.14, 0.32, 0.36] } },
   build, npcs, pens, fields, sites, specials, shops, stations, spots: SPOTS, steps, talk, chatter, envx: ENVX, quests: QUESTS,
   outfits: Object.assign({ default: LOOK.josephCoat }, ...['josephCoat', 'josephPlain', 'josephSlave', 'josephServant', 'josephSteward', 'josephFled', 'josephPrisoner', 'josephFettered', 'josephShaved', 'josephVizier'].map(k => ({ [k]: LOOK[k] })), { prisoner: LOOK.josephPrisoner }, WARD_LOOKS),
-  start: { step: 'p_wake', x: 177.11, z: 153.76, face: -2.2, /* v18.35 by the fire, out in the open */ time: 6.4, silver: 0, inv: {}, tools: {}, outfit: 'josephCoat' },
+  start: { step: 'p_dream', x: 177.11, z: 153.76, face: -2.2, /* v18.35 by the fire, out in the open */ time: 6.4, silver: 0, inv: {}, tools: {}, outfit: 'josephCoat' },
   recipes: ['bread', 'bbread', 'linen', 'brick', 'grain', 'grainW', 'hay', 'torch'],
   showStaff: false, rain: 0.02, sleepFrom: 17, titleCam: { x: 176, z: 152, r: 32, h: 9, ty: 1.5 }, titleTime: 17.6, titleMusic: 'j_theme', timeScale: 1,
   openWardrobe, wardOk: S => !before(S, 'c5_patrol'),
@@ -516,7 +512,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, dream: { dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

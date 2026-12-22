@@ -837,9 +837,9 @@ UI.frame = function (dt) {
   else cp.hidden = true;
   document.body.classList.toggle('dlgcam', Game.dlgW > 0.3); // dialogue close-up: clear the frame
   // name tags
-  if (UI.tagReveal > 0) UI.tagReveal -= dt; const goal = tg && tg.npc;
+  if (UI.tagReveal > 0) UI.tagReveal -= dt; const goal = tg && tg.npc, tagsUp = [];
   for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; let el = tagEls[id]; const d = Math.hypot(n.x - P.x, n.z - P.z);
-    const mk0 = !n.d.noTag && !n.noTagNow && n.vis && n.near && d < 34 && G.Life && G.Life.mark(id); let show = n.vis && n.near && (d < 16 || mk0) && !n.d.noTag && !n.noTagNow && !busyFlags.narr && !(Game.dlgW > 0.3);
+    const mk0 = !n.d.noTag && !n.noTagNow && n.vis && n.near && d < 34 && G.Life && G.Life.mark(id); let show = n.vis && n.near && (d < (id === goal ? 24 : UI.tagReveal > 0 ? 16 : 9.5) || mk0) && !n.d.noTag && !n.noTagNow && !busyFlags.narr && !(Game.dlgW > 0.3);
     /* v18.24 only the people Joseph could actually see: not through walls, not from inside a house to the street. 「집중」 shows every name once for a moment. */
     if (show && !(UI.tagReveal > 0)) { const W = Game.W(); if ((n._losT = (n._losT || 0) - dt) <= 0) { n._losT = 0.25 + Math.random() * 0.15; const hy = n.y + (n.d.animal ? 1.0 : 1.55) * (n.scale || 1), C = Game.CAM;
         n._los = !W || !W.sees || (W.sees(P.x, P.y + 1.6, P.z, n.x, hy, n.z) && (C.x === undefined || W.sees(C.x, C.y, C.z, n.x, hy, n.z))); }
@@ -848,7 +848,10 @@ UI.frame = function (dt) {
     if (!el) { el = document.createElement('div'); el.className = 'tag'; $('tags').appendChild(el); tagEls[id] = el; } const mk = mk0; const key = (mk || '') + n.name; if (el.dataset.k !== key) { el.dataset.k = key; el._hw = 0; el.innerHTML = (mk ? `<i class="mk ${mk === '?' ? 'q' : ''}">${mk}</i>` : '') + esc(n.name); }
     const s = R.project(n.x, n.y + (n.d.animal ? 1.6 : 2.5) * (n.scale || 1), n.z, UI.W, UI.H); if (!s) { el.hidden = true; continue; }
     if (id !== goal) { /* v18.48 a name never lies over the quest box or the map */ if ((UI._tbT = (UI._tbT || 0) - 1) <= 0) { UI._tbT = 40; UI._tb = ['questBox', 'mapwrap'].map(k => { const e = $(k); if (!e || !e.offsetParent || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }).filter(Boolean); } let cov = false; for (const r of UI._tb || []) if (s[0] > r.left - 34 && s[0] < r.right + 34 && s[1] > r.top && s[1] < r.bottom + 24) { cov = true; break; } if (cov) { el.hidden = true; continue; } }
-    el.hidden = false; if (!el._hw) { el.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; el._hw = el.getBoundingClientRect().width / 2 || 40; } const tx = Math.max(el._hw + 4, Math.min(UI.W - el._hw - 4, s[0])); /* v18.42 a name at the screen's edge is kept whole */ el.style.transform = `translate(${tx}px,${s[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; { const op = UI.tagReveal > 0 && n._los === false ? String(Math.min(1, UI.tagReveal / 0.8)) : ''; if (el.style.opacity !== op) el.style.opacity = op; } el.classList.toggle('goal', id === goal); el.classList.toggle('sideGoal', id === goal && !!tg.side); }
+    el.hidden = false; if (!el._hw) { el.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; el._hw = el.getBoundingClientRect().width / 2 || 40; } const tx = Math.max(el._hw + 4, Math.min(UI.W - el._hw - 4, s[0])); /* v18.42 a name at the screen's edge is kept whole */ el.style.transform = `translate(${tx}px,${s[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; { const op = UI.tagReveal > 0 && n._los === false ? String(Math.min(1, UI.tagReveal / 0.8)) : id === goal || mk || UI.tagReveal > 0 || d < 7 ? '' : ((9.5 - d) / 2.5).toFixed(2); if (el.style.opacity !== op) el.style.opacity = op; } tagsUp.push([id === goal ? -1 : mk ? d * 0.2 : d, el, tx, s[1]]); el.classList.toggle('goal', id === goal); el.classList.toggle('sideGoal', id === goal && !!tg.side); }
+  /* v29 names never pile up: the goal first, then whoever is nearest; one that would lie on another is lifted a line, or left out */
+  if (tagsUp.length > 1) { tagsUp.sort((a, b) => a[0] - b[0]); const kept = [], H = 24; for (const t of tagsUp) { let y = t[3], ok = false; for (let k = 0; k < 3 && !ok; k++) { ok = !kept.some(o => Math.abs(o[2] - t[2]) < (o[1]._hw + t[1]._hw + 4) && Math.abs(o[3] - y) < H); if (!ok) y -= H; }
+      if (!ok) { t[1].hidden = true; continue; } if (y !== t[3]) { t[3] = y; t[1].style.transform = `translate(${t[2]}px,${y}px) translate(-50%,-100%) scale(var(--uik,1))`; } kept.push(t); } }
   mapT -= dt; if (mapT <= 0) { mapT = 0.12; drawMap(tg); }
   featTick(dt); if (BM.on) drawBig();
 };
