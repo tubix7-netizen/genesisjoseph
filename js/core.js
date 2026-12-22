@@ -359,7 +359,7 @@ void sculptFace(inout vec3 p,inout vec3 n){
 layout(location=6) in vec2 aUV;out vec2 vUV;out vec3 vBP; // v19 GLB 캐릭터: 텍스처 좌표 (assets/heroes, js/heroasset.js) · v24 vBP: the bind-pose position (the face is drawn on in these metres)
 #endif
 #ifdef OUTLINE
-uniform float uOutline,uHull;uniform vec3 uCamPos;
+uniform float uOutline,uHull,uPxK;uniform vec3 uCamPos;
 #endif
 #ifdef LEAF
 uniform vec3 uCamR,uCamU;out vec3 vLeaf;
@@ -429,14 +429,15 @@ void main(){
 #ifdef SKIN
   ow*=aCol.a>0.3?0.55:1.0; // v17.0 외곽선: skin (face, neck, hands) gets a thinner line than cloth and hair
 #endif
-  w.xyz+=vN*uOutline*ow*clamp(d*0.045,0.7,4.0);
+  float pxw=uPxK*d,lw=uOutline*ow*clamp(d*0.045,0.7,4.0),lt=lw/max(pxw,1e-6); // v30 a line thinner than a pixel came out as a row of dots: it is never drawn thinner than one, it grows paler instead (and very far off there is none, see the outline pass)
+  w.xyz+=vN*max(lw,pxw*1.15);
 #ifdef SKIN
   if(uHull>0.5)w.xyz+=(w.xyz-uCamPos)/d*(flg==1&&aPos.y>1.5?0.035:0.02); // and it stands a little behind them: an edge against something farther off is inked, a crease within the hair or the cheek is not
 #endif
 #endif
   vW=w.xyz;vC=aCol.rgb;
 #ifdef OUTLINE
-  if(uHull>0.5)vC=vec3(0.55,0.42,0.36);
+  if(uHull>0.5)vC=vec3(0.55,0.42,0.36)*mix(2.7,1.0,smoothstep(0.25,0.95,lt));
 #endif
 #ifdef INST
   vC*=iB.yzw;
@@ -531,6 +532,7 @@ void main(){
 q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);mb*=1.0-q;L=mix(L,uRefL.y*(0.93+0.07*sin(vBP.y*31.0+vBP.x*40.0)),q);}
     vec3 mf=texture(uMask,vec3(vUV,2.0)).rgb;
     if(uBald>0.5&&vBP.y>1.5){float hq=ma.g;ma.r=max(ma.r,hq);ma.g=0.0;t=mix(t,uRefS,hq);} // what is left of the curls round the ears of a shaven head
+    col=mix(uRcCoatA*0.95,col,smoothstep(1.5,1.54,vBP.y)); // v30 below the neck nothing of Joseph's own coat shows through, whatever the masks leave open
     col=mix(col,uRcSkin*clamp(t/uRefS,vec3(0.3),vec3(1.12)),ma.r); // v25 (was ≤1.5): whitish paint round Joseph's eyes no longer leaves a pale ring on darker skin
     col=mix(col,uRcHair*clamp(pow(L/uRefL.x,0.7),0.3,2.0),ma.g);
     float sel=mix(smoothstep(-0.07,0.07,t.b+t.g*0.35-t.r*0.92),smoothstep(-0.12,0.12,sin(atan(vBP.x,vBP.z)*13.0)),q); // blue and green bands take the second colour, red, orange and yellow the first
@@ -550,7 +552,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       float skinHue=smoothstep(0.13,0.22,t.r-t.b)*smoothstep(0.065,0.12,t.r-t.g)*smoothstep(0.38,0.63,L);
       float art=max(1.0-smoothstep(0.82,1.2,length(eye)),1.0-smoothstep(0.55,1.05,length(mouth)));
       float hair=1.0-smoothstep(0.21,0.75,ma.g);
-      float coverage=max(neck*ma.r,face*(1.0-art*(1.0-max(skinHue,ma.r*0.72))))*hair;
+      float coverage=max(neck*ma.r,face*(1.0-art*(1.0-max(skinHue,ma.r*0.72))))*hair*smoothstep(0.62,1.05,length((f-vec2(0.0,1.566))/vec2(0.03,0.0105))); // v30 (the lips stay as they are painted: they used to be washed over and the people had no mouths)
       float refL=dot(uRefS,vec3(0.3,0.59,0.11));
       float detail=mix(0.60,0.19,faceAge)*(1.0-0.55*art);
       float softTone=1.0+detail*(clamp(L/refL,0.72,1.13)-1.0);
@@ -562,14 +564,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec3 ref=uRe>0.5?uRcSkin:vec3(0.965,0.735,0.62),hc=uRe>0.5?uRcHair:vec3(0.215,0.15,0.125);
     float L=dot(painted,vec3(0.3,0.59,0.11)),nr=length(vec2(vBP.x,vBP.z+0.018));vec2 f=vec2(abs(vBP.x),vBP.y);
     float nk=(1.0-smoothstep(0.074,0.084,nr))*smoothstep(1.44,1.455,f.y)*(1.0-smoothstep(1.525,1.545,f.y))*smoothstep(0.25,0.5,mask0.g)*(1.0-smoothstep(0.2,0.45,mask0.b)); // stray locks painted on the neck
-    float hr=mask0.g*(1.0-nk)*step(1.5,f.y)*(1.0-step(0.3,uBald)),sk=max(mask0.r,nk)*(1.0-hr);
+    float hr=mask0.g*(1.0-nk)*step(1.5,f.y)*(1.0-step(0.3,uBald)),sk=max(max(mask0.r,nk),mask0.g*step(0.3,uBald)*step(1.5,f.y))*(1.0-hr);
     float fr=smoothstep(0.02,0.055,vBP.z)*step(1.53,f.y)*(1.0-step(1.7,f.y));
     float art=fr*max(1.0-smoothstep(0.92,1.25,length((f-vec2(0.047,1.634))/vec2(0.0275,0.0175))),1.0-smoothstep(0.6,1.1,length((f-vec2(0.0,1.566))/vec2(0.028,0.0085))));
     float ear=smoothstep(0.098,0.106,f.x)*step(1.57,f.y)*(1.0-step(1.7,f.y)),low=1.0-smoothstep(1.43,1.455,f.y),lim=low*step(f.x,0.15)*step(1.1,f.y); // (the ear keeps its folds; the open collar keeps its hem)
-    vec3 s0=ref*(1.0+mix(0.3,1.0,max(ear,lim))*(clamp(L/0.76,mix(0.86,0.55,max(ear,lim)),1.08)-1.0));
+    vec3 s0=ref*(1.0+mix(0.3,1.0,max(ear,lim*0.3))*(clamp(L/0.76,mix(0.86,0.55,max(ear,lim)),1.08)-1.0));
     float bl=fr*(1.0-smoothstep(0.35,1.0,length((f-vec2(0.066,1.594))/vec2(0.03,0.017))));s0=mix(s0,s0*vec3(1.02,0.85,0.83),bl*0.5*(1.0-faceAge)); // a little colour in the cheeks
     s0=mix(s0,s0*vec3(1.0,0.9,0.88),(1.0-smoothstep(0.006,0.014,length(f-vec2(0.0,1.603))))*fr*0.5);
-    col=mix(col,s0,sk*(1.0-art)*(1.0-0.55*lim));
+    col=mix(col,s0,sk*(1.0-art)*(1.0-0.12*lim));
     float az=atan(vBP.x,vBP.z+0.016),el=(vBP.y-1.668)/max(0.05,length(vBP-vec3(0.0,1.668,-0.016)));
     float zz=0.045*(abs(fract(az*2.6+0.2)*2.0-1.0)-0.5)+0.02*sin(az*17.0),band=smoothstep(0.43,0.47,el+zz)*(1.0-smoothstep(0.54,0.59,el-zz*1.6)); // the painted ring of light on the hair
     vec3 h0=hc*(0.93+0.14*smoothstep(0.02,0.3,L))*mix(0.78,1.06,smoothstep(1.5,1.72,vBP.y));
@@ -679,7 +681,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   o=vec4(tone(fog(c,vW)),oa);
 }`;
 const FS_OUT = `in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;uniform vec3 uLineCol;out vec4 o;` + FS_COMMON + `void main(){vec3 lc=mix(uLineCol,vC*0.3,0.5);
-  lc=mix(lc,pow(vC,vec3(1.38))*vec3(0.55,0.4,0.36),smoothstep(0.6,1.0,vSoft)*0.7); // v17.0 외곽선: a skin line is a darker skin tone, not a brown stroke
+  lc=mix(lc,pow(min(vC,vec3(1.1)),vec3(1.38))*vec3(0.55,0.4,0.36),smoothstep(0.6,1.0,vSoft)*0.7); // v17.0 외곽선: a skin line is a darker skin tone, not a brown stroke
   o=vec4(tone(fog(lc,vW)),1.0);}`;
 const FS_DEPTH = `out vec4 o;
 #ifdef LEAF
@@ -1054,7 +1056,7 @@ G.clusterLOD = function (d, gs) {
   const seen = new Set(), keep = [], K = nc + 1;
   for (let t = 0; t < nV; t += 3) { const a = ids[t], b = ids[t + 1], c = ids[t + 2]; if (a === b || b === c || a === c) continue; const lo = Math.min(a, b, c), hi = Math.max(a, b, c), mid = a + b + c - lo - hi, k3 = (lo * K + mid) * K + hi; if (seen.has(k3)) continue; seen.add(k3); keep.push(a, b, c); }
   const out = new Float32Array(keep.length * 11);
-  for (let i = 0; i < keep.length; i++) { const s = keep[i] * 12, n = sum[s + 11], o = i * 11; for (let k = 0; k < 11; k++) out[o + k] = sum[s + k] / n; const l = Math.hypot(out[o + 3], out[o + 4], out[o + 5]) || 1; out[o + 3] /= l; out[o + 4] /= l; out[o + 5] /= l; }
+  for (let i = 0; i < keep.length; i++) { const s = keep[i] * 12, n = sum[s + 11], o = i * 11; for (let k = 0; k < 11; k++) out[o + k] = sum[s + k] / n; let l = Math.hypot(out[o + 3], out[o + 4], out[o + 5]); if (l < 1e-4) { out[o + 4] = l = 1; } out[o + 3] /= l; out[o + 4] /= l; out[o + 5] /= l; }
   return out;
 };
 G.weld = function (src) {
@@ -1099,11 +1101,12 @@ R.texArray = function (img, layers) {
 };
 R.dummyArr = function () { if (R._da) return R._da; const t = R._da = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
   gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return t; };
-R.texture = function (img, reuse) { // an sRGB-ish colour texture with mipmaps (glTF uv: no y flip)
+R.texture = function (img, reuse, maxLod) { // an sRGB-ish colour texture with mipmaps (glTF uv: no y flip)
   const t = reuse || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (maxLod) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, maxLod); // v30 the character pictures are cut into hundreds of pieces: read in blocks larger than 8 texels, neighbours' colours ran into each other
   return t;
 };
 R.draw = function (m) { if (m.ib) gl.drawElements(gl.TRIANGLES, m.count, m.it, 0); else gl.drawArrays(gl.TRIANGLES, 0, m.count); };
@@ -1397,10 +1400,10 @@ R.render = function (S, W, H) {
     gl.activeTexture(gl.TEXTURE0);
   }
   // outlines (back faces)
-  gl.cullFace(gl.FRONT);
-  P = R.P.outSkin; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.0058); gl.uniform3fv(P.U.uLineCol, [0.27, 0.18, 0.15]); // v16.7 야숨: a finer, warmer line round the characters
-  for (const k of S.skinned) { if (!k.outline || k.cull) continue; const mo = k.meshO || k.mesh; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
-  P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
+  gl.cullFace(gl.FRONT); const lnK = 2 * Math.tan(S.fov / 2) / H;
+  P = R.P.outSkin; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.0058); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, [0.27, 0.18, 0.15]); // v16.7 야숨: a finer, warmer line round the characters
+  for (const k of S.skinned) { if (!k.outline || k.cull) continue; if (k.bs) { const d = Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]); if (0.0058 * Math.min(4, Math.max(0.7, d * 0.045)) < d * lnK * 0.2) continue; } const mo = k.meshO || k.mesh; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
+  P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
   for (const d of S.dyn) { if (!d.outline || d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
   for (const m of S.statics) { if (!m.outline || !visible(m.bs)) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
   gl.cullFace(gl.BACK);

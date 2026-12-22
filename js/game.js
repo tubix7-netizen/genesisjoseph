@@ -792,6 +792,7 @@ Game.questNeeds = function () { if (!S) return needSet; if (needT === tAll) retu
 Game.questNeed = id => Game.questNeeds().has(id);
 /* v18.35 free time: the years of plenty and the free journey. Anything else counts as the story being on: no side errands, no strolling with company */
 const CALM = { c5_year1: 1, c5_year2: 1, c5_farm: 1, c5_build: 1, c5_haul: 1, g1_spy: 1, j_end: 1 }; /* v18.77 the new chapter 5: side stories while the wheat grows, the bricks dry, the walls set */
+Game.CALM = CALM; /* v30 js/mission.js adds the free time between missions */
 Game.mainBusy = () => !!S && !CALM[S.step];
 Game.questBusy = () => { if (!S) return false; if (!CALM[S.step]) return true; return !!(G.Life && G.Life.active(S).length); };
 Game.sendHome = function (quiet) { let n0 = 0; for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.follow || !(EP.family && EP.family[id])) continue; n.follow = false; n0++; Game.npcWalk(id, n.d.x, n.d.z, () => { n.face = n.homeFace = n.d.face || 0; }, 2.2); } if (n0 && !quiet) G.UI.toast('함께 걷던 가족이 집으로 돌아갔어요'); return n0; };

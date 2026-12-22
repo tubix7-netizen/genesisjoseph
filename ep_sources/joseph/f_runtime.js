@@ -543,5 +543,6 @@ const CARD_VERSE = { 2: ['그를 잡아 구덩이에 던지니 그 구덩이는 
   6: ['칠 년 풍년에 토지 소산이 심히 많은지라.', '창세기 41:47'], 7: ['온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새', '창세기 41:56'],
   8: ['그들이 피차에 말하되 우리가 아우의 일로 인하여 범죄하였도다.', '창세기 42:21'], 9: ['요셉이 … 그 아비 이스라엘을 맞으러 고센으로 올라가서 아비에게 보이고 그 목을 어긋맞추어 안고 얼마 동안 울매', '창세기 46:29'] };
 G.EP.joseph.chapterCards = {}; for (const k in CARD_ART) { const ch = +k, c = G.EP.joseph.chapters[ch - 1] || {}; G.EP.joseph.chapterCards[ch] = { art: CARD_ART[k], kick: c.r ? c.r.replace(/^창 /, '창세기 ') : '', title: c.t || '', t: CARD_VERSE[k][0], ref: CARD_VERSE[k][1] }; }
+Object.assign(G.EP.joseph, { missions: MISSIONS, news: NEWS }); // v30
 GG.NpcAI && GG.NpcAI.register(G.EP.joseph);
 })(window.G);

@@ -32,13 +32,19 @@ function lodBuild(out, cells, gs) {
     for (let t = 0; t < nT; t++) for (let v = 0; v < 3; v++) { const b = (t0 + t) * 33 + v * 11, kx = Math.floor(out[b] / gs) + 1024, ky = Math.floor(out[b + 1] / gs) + 1024, kz = Math.floor(out[b + 2] / gs) + 1024, key = (kx * 2048 + ky) * 2048 + kz;
       let id = map.get(key); if (id === undefined) { id = nc++; map.set(key, id); for (let k = 0; k < 12; k++) sum.push(0); }
       const s = id * 12; for (let k = 0; k < 11; k++) sum[s + k] += out[b + k]; sum[s + 11]++; ids[t * 3 + v] = id; }
-    const seen = new Set(), keep = []; const K = nc + 1;
-    for (let t = 0; t < nT; t++) { const a = ids[t * 3], b = ids[t * 3 + 1], d = ids[t * 3 + 2]; if (a === b || b === d || a === d) continue;
+    const seen = new Set(), keep = [], raw = []; const K = nc + 1;
+    for (let t = 0; t < nT; t++) { const a = ids[t * 3], b = ids[t * 3 + 1], d = ids[t * 3 + 2]; if (a === b || b === d || a === d) { /* v30 a long thin piece (a trunk, a pole, a rail) stays as it is: it used to vanish and left its crown hanging in the sky */
+        const q = (t0 + t) * 33; let L = 0; for (let e = 0; e < 3; e++) { const i = q + e * 11, j = q + ((e + 1) % 3) * 11, dx = out[i] - out[j], dy = out[i + 1] - out[j + 1], dz = out[i + 2] - out[j + 2]; L = Math.max(L, dx * dx + dy * dy + dz * dz); }
+        if (L > gs * gs * 2.6 && L < 1e6) raw.push(q); continue; }
       const lo = Math.min(a, b, d), hi = Math.max(a, b, d), mid = a + b + d - lo - hi, k3 = (lo * K + mid) * K + hi; if (seen.has(k3)) continue; seen.add(k3); keep.push(a, b, d); }
-    const buf = new Float32Array(keep.length * 11);
+    const buf = new Float32Array((keep.length + raw.length * 3) * 11);
     for (let i = 0; i < keep.length; i++) { const s = keep[i] * 12, n = sum[s + 11], o = i * 11; for (let k = 0; k < 11; k++) buf[o + k] = sum[s + k] / n;
-      const l = Math.hypot(buf[o + 3], buf[o + 4], buf[o + 5]) || 1; buf[o + 3] /= l; buf[o + 4] /= l; buf[o + 5] /= l; }
-    c.lf = total; c.lc = keep.length; total += keep.length; parts.push(buf);
+      const l = Math.hypot(buf[o + 3], buf[o + 4], buf[o + 5]); if (l > 0.3) { buf[o + 3] /= l; buf[o + 4] /= l; buf[o + 5] /= l; } else buf[o + 3] = 9; }
+    /* v30 where the two sides of a thin thing fell together (a palm leaf, a window) their directions cancelled out to nothing and it was drawn pitch black: it takes the direction of its own face */
+    for (let i = 0; i < keep.length; i += 3) { const o = i * 11; if (buf[o + 3] !== 9 && buf[o + 14] !== 9 && buf[o + 25] !== 9) continue; const x1 = buf[o + 11] - buf[o], y1 = buf[o + 12] - buf[o + 1], z1 = buf[o + 13] - buf[o + 2], x2 = buf[o + 22] - buf[o], y2 = buf[o + 23] - buf[o + 1], z2 = buf[o + 24] - buf[o + 2];
+      let nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny = ny / l || 0.001; nz /= l; for (let v = 0; v < 3; v++) { const q = o + v * 11; if (buf[q + 3] === 9) { buf[q + 3] = nx; buf[q + 4] = ny; buf[q + 5] = nz; } } }
+    for (let i = 0; i < raw.length; i++) buf.set(out.subarray(raw[i], raw[i] + 33), (keep.length + i * 3) * 11);
+    const cnt = keep.length + raw.length * 3; c.lf = total; c.lc = cnt; total += cnt; parts.push(buf);
   }
   const lod = new Float32Array(total * 11); let o = 0; for (const p of parts) { lod.set(p, o); o += p.length; }
   return lod;

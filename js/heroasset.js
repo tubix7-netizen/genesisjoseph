@@ -30,7 +30,8 @@ H.load = function (name, base) {
       d[b + 3] = nrm[i * 3]; d[b + 4] = nrm[i * 3 + 1]; d[b + 5] = nrm[i * 3 + 2];
       d[b + 6] = hull[i * 3]; d[b + 7] = hull[i * 3 + 1]; d[b + 8] = hull[i * 3 + 2]; /* v30 (was one constant line colour) the direction the ink line is pushed out */ d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
     let fl = null; if (mask) try { fl = swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
-    a.mesh = G.R.meshTex(d, uv, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img));
+    a.mesh = G.R.meshTex(d, uv, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img, null, 3));
+    if (mask) a.src = { d, uv, idx, img: mask }; // (js/folk.js asks for a shaven head: H.shaven)
     a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone, fl }; // v23 js/folk.js measures the head and body outlines from these
     if (name === 'joseph') prepareJoseph(a, d, uv, idx, img);
     return a;
@@ -70,6 +71,42 @@ function cleanNormals(pos, nrm, uv, bone, idx, img) {
    the shader moves it by H.sway(), a spring that trails behind the body, swings through when he stops and lifts when he falls. */
 let MASK = null;
 function maskAt(img) { if (MASK) return MASK; const w = 256, h = 768, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); MASK = { w, h: h / 3, d: x.getImageData(0, 0, w, h).data }; return MASK; }
+/* v30 a shaven head. It used to be a shell laid over the pressed curls: its rim stood off the forehead like a swimming cap, and it took the light
+   differently. Now the head itself has a crown: the skin of the brow, the temples and the nape is measured, the surface is carried on from there over
+   the top (a height over the skull for every direction, relaxed until it is smooth), and every point of the hair is moved onto it and becomes skin. */
+H.shaven = function (a) {
+  if (a.bald !== undefined) return a.bald; const sr = a.src; if (!sr) return null; const M = maskAt(sr.img), d0 = sr.d, idx = sr.idx, nv = d0.length / 11, d = new Float32Array(d0), uv = new Float32Array(sr.uv), PI = Math.PI;
+  const C = [0, 1.668, -0.016], S = [0.121, 0.142, 0.125], NA = 96, NT = 64, G0 = new Float32Array(NA * NT).fill(NaN), HD = new Uint8Array(nv), HR = new Uint8Array(nv);
+  const mk = (i, c) => M.d[(Math.min(M.h - 1, Math.max(0, Math.floor(uv[i * 2 + 1] * M.h))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(uv[i * 2] * M.w)))) * 4 + c];
+  let plain = -1, pb = 9; for (let i = 0; i < nv; i++) { const b = i * 11, code = d[b + 10] < 0 ? -d[b + 10] - 1 : d[b + 10], bn = code % 32; HD[i] = bn === 2 || bn === 15 || bn === 16 ? 1 : 0; HR[i] = HD[i] && d[b + 10] < 0 && d[b + 1] > 1.5 ? 1 : 0;
+    if (HD[i] && !HR[i] && mk(i, 0) > 240) { const e = Math.hypot(d[b], d[b + 1] - 1.69, d[b + 2] - 0.11); if (e < pb) { pb = e; plain = i; } } }
+  if (plain < 0) return a.bald = null;
+  // direction from the middle of the skull → [round the head 0..NA, down from the crown 0..NT, height over the skull in metres]
+  const dir = (x, y, z) => { const qx = (x - C[0]) / S[0], qy = (y - C[1]) / S[1], qz = (z - C[2]) / S[2], l = Math.hypot(qx, qy, qz) || 1, k = Math.hypot(qx * S[0], qy * S[1], qz * S[2]); return [((Math.atan2(qx, qz) / (2 * PI) + 1) % 1) * NA, Math.acos(Math.max(-1, Math.min(1, qy / l))) / PI * NT, k * (1 - 1 / l)]; };
+  const put = (x, y, z) => { if (Math.abs(x) > 0.094 && y > 1.565 && y < 1.7 && z < 0.03 && z > -0.075) return; /* (not the ear: the skull runs on beneath it) */ const [u, v, h] = dir(x, y, z), k = Math.min(NT - 1, v | 0) * NA + (u | 0) % NA, hh = Math.max(-0.02, Math.min(0.0095, h)); if (!(G0[k] >= hh)) G0[k] = hh; };
+  for (let t = 0; t < idx.length; t += 3) { const A = idx[t] * 11, B = idx[t + 1] * 11, D = idx[t + 2] * 11, hr = HR[idx[t]] + HR[idx[t + 1]] + HR[idx[t + 2]]; if (!HD[idx[t]] || hr === 3 || Math.min(d[A + 1], d[B + 1], d[D + 1]) < 1.44) continue;
+    const n = hr ? 2 : 8; for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const u = i / n, v = j / n, w = 1 - u - v, s = [0, 1, 2].map(k => d[A + k] * w + d[B + k] * u + d[D + k] * v); if (!hr || (i === n && !HR[idx[t + 1]]) || (j === n && !HR[idx[t + 2]]) || (w === 1 && !HR[idx[t]])) put(...s); } }
+  const want = (u, v) => { const az = u / NA * 2 * PI, th = v / NT * PI, c = Math.cos(az), top = 1 - Math.min(1, th / 0.95), side = c > 0 ? 0.007 * c - 0.010 * (1 - c) : -0.010 * (1 + c) + 0.001 * -c; return side * (1 - top * top) - 0.019 * top * top; };
+  const known = new Uint8Array(NA * NT), F = new Float32Array(NA * NT); for (let k = 0; k < NA * NT; k++) { const v = k / NA | 0; known[k] = G0[k] === G0[k] && v > NT * 0.3 ? 1 : 0; F[k] = known[k] ? G0[k] : want(k % NA, v); }
+  for (let r = 0; r < 260; r++) for (let v = 0; v < NT; v++) for (let u = 0; u < NA; u++) { const k = v * NA + u; if (known[k] && r < 220) continue; // (in the last rounds the skin's own little steps are smoothed out too)
+    const up = v ? k - NA : v * NA + (u + NA / 2) % NA, dn = v < NT - 1 ? k + NA : k, l = v * NA + (u + NA - 1) % NA, q = v * NA + (u + 1) % NA, sv = Math.sin((v + 0.5) / NT * PI), wa = Math.min(1, 0.25 / (sv * sv + 0.02)); F[k] += ((F[up] + F[dn] + (F[l] + F[q]) * wa) / (2 + 2 * wa) - F[k]) * (known[k] ? 0.12 : 0.97); if (!known[k]) F[k] += (want(u, v) - F[k]) * 0.012; }
+  const at = (u, v) => { u = ((u - 0.5) % NA + NA) % NA; v = Math.max(0, Math.min(NT - 1.001, v - 0.5)); const a0 = u | 0, b0 = v | 0, fu = u - a0, fv = v - b0, a1 = (a0 + 1) % NA; return (F[b0 * NA + a0] * (1 - fu) + F[b0 * NA + a1] * fu) * (1 - fv) + (F[(b0 + 1) * NA + a0] * (1 - fu) + F[(b0 + 1) * NA + a1] * fu) * fv; };
+  const on = (u, v, sink) => { const az = u / NA * 2 * PI, th = v / NT * PI, st = Math.sin(th), q = [st * Math.sin(az) * S[0], Math.cos(th) * S[1], st * Math.cos(az) * S[2]], k = Math.hypot(...q), h = 1 + (at(u, v) - sink) / k; return [C[0] + q[0] * h, C[1] + q[1] * h, C[2] + q[2] * h]; };
+  const nor = (x, y, z) => { const [u, v] = dir(x, y, z), e = 1.6, vv = Math.max(1.2, Math.min(NT - 1.2, v)), eu = e / Math.max(0.15, Math.sin(vv / NT * PI)), a1 = on(u + eu, vv, 0), a0 = on(u - eu, vv, 0), b1 = on(u, vv + e, 0), b0 = on(u, vv - e, 0), p = [0, 1, 2].map(k => a1[k] - a0[k]), q = [0, 1, 2].map(k => b1[k] - b0[k]);
+    let n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; const l = (Math.hypot(...n) || 1) * (n[0] * x + n[1] * (y - C[1]) + n[2] * (z - C[2]) < 0 ? -1 : 1); return n.map(c => c / l); };
+  // how near each point lies to the old hairline, over the surface (1 on it … 0 three steps away)
+  const id = new Int32Array(nv), seen = new Map(); let n = 0; for (let i = 0; i < nv; i++) { const k = Math.round(d0[i * 11] * 1e5) + '_' + Math.round(d0[i * 11 + 1] * 1e5) + '_' + Math.round(d0[i * 11 + 2] * 1e5); let j = seen.get(k); if (j === undefined) seen.set(k, j = n++); id[i] = j; }
+  const hair = new Uint8Array(n), skin = new Uint8Array(n), nearH = new Float32Array(n); for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]], h = v.every(i => HR[i]); for (const i of v) (h ? hair : skin)[id[i]] = 1; } for (let j = 0; j < n; j++) nearH[j] = hair[j] ? 1 : 0;
+  for (let r = 0; r < 4; r++) { const T = nearH.slice(); for (let t = 0; t < idx.length; t += 3) { const j = [id[idx[t]], id[idx[t + 1]], id[idx[t + 2]]], m = Math.max(nearH[j[0]], nearH[j[1]], nearH[j[2]]) - 0.24; for (const q of j) if (T[q] < m) T[q] = m; } nearH.set(T); }
+  const P0 = plain * 11, pu = uv[plain * 2], pv = uv[plain * 2 + 1], soft = d0[P0 + 9];
+  for (let i = 0; i < nv; i++) { const b = i * 11, j = id[i]; if (!HD[i] || nearH[j] <= 0.03) continue; const x = d0[b], y = d0[b + 1], z = d0[b + 2];
+    if (HR[i]) { const edge = skin[j] && !hair[j], [u, v] = dir(x, y, z), p = on(u, v, 0), k = Math.min(NT - 1, v | 0) * NA + (u | 0) % NA, q = !edge && known[k] && !skin[j] ? on(u, v, 0.0016) : p; d[b] = q[0]; d[b + 1] = q[1]; d[b + 2] = q[2]; const c = -d0[b + 10] - 1; d[b + 10] = c % 262144; d[b + 9] = soft; uv[i * 2] = pu; uv[i * 2 + 1] = pv; }
+    const nn = nor(x, y, z), w = HR[i] ? 1 : nearH[j] * (y > 1.6 ? 1 : 0.6); for (const o of [3, 6]) { let l = 0; for (let k = 0; k < 3; k++) { d[b + o + k] = d0[b + o + k] * (1 - w) + nn[k] * w; l += d[b + o + k] ** 2; } l = Math.sqrt(l) || 1; for (let k = 0; k < 3; k++) d[b + o + k] /= l; } }
+  const keep = [], ex = new Map(), exD = [], exU = [], twin = i => { let k = ex.get(i); if (k === undefined) { ex.set(i, k = nv + ex.size); for (let q = 0; q < 11; q++) exD.push(d[i * 11 + q]); exU.push(pu, pv); } return k; }; // (a triangle that is half hair takes one plain colour: its skin corners get a twin)
+  for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]]; if (v.every(i => HR[i])) { const [p, q, r] = v.map(i => [d[i * 11], d[i * 11 + 1], d[i * 11 + 2]]), e = [0, 1, 2].map(k => q[k] - p[k]), f = [0, 1, 2].map(k => r[k] - p[k]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (m[0] * (p[0] - C[0]) + m[1] * (p[1] - C[1]) + m[2] * (p[2] - C[2]) <= 1e-12) continue; } keep.push(...(v.some(i => HR[i]) ? v.map(i => HR[i] ? i : twin(i)) : v)); } // the undersides of the curls are gone
+  const D2 = new Float32Array(d.length + exD.length), U2 = new Float32Array(uv.length + exU.length); D2.set(d); D2.set(exD, d.length); U2.set(uv); U2.set(exU, uv.length);
+  const m = G.R.meshTex(D2, U2, Uint16Array.from(keep)); m.hull = 1; m.folkUV = 1; return a.bald = m;
+};
 function swayWeights(d, pos, uv, bone, idx, img) {
   const M = maskAt(img), nv = bone.length, id = new Int32Array(nv), seen = new Map(), W = []; let n = 0; const FL = [];
   const m = (l, u, v, c) => M.d[((l * M.h + Math.min(M.h - 1, Math.max(0, Math.floor(v * M.h)))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(u * M.w)))) * 4 + c] / 255;

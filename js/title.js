@@ -9,21 +9,21 @@ const LEN = 15, IN = 1.6, OUT = 1.3; // seconds of one picture, and of its fades
 const CAR = ['ishmael', 'camel1', 'midian', 'camel2', 'ishBoy', 'camel3'];
 /* p: where the land is loaded round (and where Joseph stands when `him`); cam(k): from/to over the picture; sun: direction [x, height, z] */
 const SHOTS = [
-  { id: 'hill', p: [226, 140], face: -PI / 2, him: true, hour: 18.3, sun: [-1, 0.13, 0.1],
-    cam: k => ({ c: [231.6 + k * 1.2, 2.0 + k * 0.25, 141.0 - k * 0.7], l: [180, 0, 139], ly: 41.6 }), wide: 9,
-    sky: { top: [0.20, 0.15, 0.36], hor: [1.0, 0.44, 0.16], fog: [0.93, 0.46, 0.25], sun: [1.25, 0.56, 0.24], amb: [0.36, 0.27, 0.36], gnd: [0.24, 0.15, 0.15], cloud: [1.0, 0.5, 0.3], den: 1 / 210 } },
-  { id: 'caravan', p: [96, -38], hour: 18.5, sun: [-1, 0.1, 0.22], car: { from: [70, -44], to: [70, -14] },
-    cam: k => ({ c: [104 - k * 1.6, 1.5, -39 + k * 0.8], l: [60, 0, -31], ly: 15 }), wide: 9,
+  { id: 'caravan', p: [76, 25], hour: 18.5, sun: [-1, 0.24, 0.02], car: { from: [50, 24], to: [50, 60] },
+    cam: k => ({ c: [84 - k * 1.4, 1.3, 25 + k * 1.2], l: [50, 0, 25.5], ly: 17 }), wide: 9, fov: 0.8,
     sky: { top: [0.16, 0.10, 0.26], hor: [1.0, 0.36, 0.09], fog: [0.92, 0.38, 0.14], sun: [1.3, 0.5, 0.18], amb: [0.30, 0.2, 0.28], gnd: [0.2, 0.11, 0.1], cloud: [1.0, 0.42, 0.22], den: 1 / 170 } },
   { id: 'nile', p: [-72, -152], hour: 18.6, sun: [-1, 0.13, -0.12],
     cam: k => ({ c: [-68, 3.2, -151 + k * 2.2], l: [-205, 0, -172], ly: 22 }), wide: 40, fov: 0.78,
     sky: { top: [0.17, 0.14, 0.38], hor: [1.0, 0.50, 0.30], fog: [0.90, 0.46, 0.34], sun: [1.2, 0.56, 0.32], amb: [0.36, 0.28, 0.42], gnd: [0.2, 0.15, 0.2], cloud: [1.0, 0.55, 0.45], den: 1 / 330 } },
+  { id: 'hill', p: [230, -32], face: -PI / 2, him: true, hour: 18.3, sun: [-1, 0.2, 0.17],
+    cam: k => ({ c: [234.6 + k * 0.9, 1.9 + k * 0.2, -31.2 - k * 0.5], l: [180, 0, -33.6], ly: 35 }), wide: 9,
+    sky: { top: [0.24, 0.30, 0.60], hor: [1.0, 0.60, 0.46], fog: [0.86, 0.58, 0.56], sun: [1.08, 0.62, 0.44], amb: [0.42, 0.36, 0.48], gnd: [0.26, 0.2, 0.22], cloud: [1.0, 0.68, 0.6], den: 1 / 240 } },
 ];
 T.SHOTS = SHOTS;
 let veil = null;
 function setVeil(v) { if (!veil) { veil = document.getElementById('tVeil'); if (!veil) return; } const s = v.toFixed(2); if (veil.dataset.v !== s) { veil.dataset.v = s; veil.style.opacity = s; } }
 function place(id, x, z, f) { const n = Gm().ENT.npcs[id]; if (!n) return null; n.forceVis = true; n.x = x; n.z = z; n.y = Gm().W().heightAt(x, z); n.face = n.homeFace = f; n.wander = null; if (n.col) { n.col.x = x; n.col.z = z; } return n; }
-function park() { for (const id of CAR) { const n = Gm().ENT.npcs[id]; if (n && n.forceVis) { n.forceVis = false; n.walk = null; } } }
+function park() { for (const id of CAR) { const n = Gm().ENT.npcs[id]; if (n && n.forceVis) { n.forceVis = undefined; n.walk = null; } } }
 function open(i) { // set the stage for picture i
   const g = Gm(), P = g.P, W = g.W(), s = SHOTS[T.i = i], S = g.S();
   P.x = s.p[0]; P.z = s.p[1]; P.y = W.heightAt(P.x, P.z); P.face = s.face || 0; P.vx = P.vz = 0; P.emote = P.cpose = P.carry = null; S.hand = null; S.time = s.hour; g.titleHero = !!s.him;
