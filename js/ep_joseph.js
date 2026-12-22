@@ -3651,11 +3651,13 @@ function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
     { cam: [jx + 1.6, gh + 1.7, jz + 1.2], look: [jx, gh + 1.6, jz], dur: 5, n: '요셉', t: '너희가 어디서 왔느냐?', ref: '창세기 42:7', e: 'cold' },
     { fn: () => { const n = G.npc('judah'); if (n) { n.emote = null; n.act = 'kneelRest'; } }, cam: [gx - 2, gh + 1.2, gz + 1.6], look: [gx - 0.1, gh + 0.9, gz + 4], dur: 6, n: '형들', t: '곡물을 사려고 가나안에서 왔나이다.', ref: '창세기 42:7', e: 'fear' },
     { cam: [jx + 0.8, gh + 1.6, jz + 0.9], look: [jx, gh + 1.6, jz], dur: 7, fov: 0.5, t: '요셉은 그 형들을 알아보나, 그들은 요셉을 알지 못하더라.', ref: '창세기 42:8' },
-    { fn: () => { RT.dreamFx = 'sheaves'; RT.dreamK = 0; }, cam: [DREAM.x + 3.6, hAt(DREAM.x, DREAM.z) + 1.2, DREAM.z + 3.6], cam2: [DREAM.x + 2.8, hAt(DREAM.x, DREAM.z) + 1.6, DREAM.z + 2.8], look: [DREAM.x, hAt(DREAM.x, DREAM.z) + 0.8, DREAM.z], dur: 9, fadeIn: 1,
-      each: t => { RT.dreamK = Math.min(1, t / 6); }, t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고', ref: '창세기 42:9' },
-    { fn: () => { RT.dreamFx = null; GG.Audio && GG.Audio.sfx('insight', { pitch: 1.0, vol: 0.7 }); BRO.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'prostrate', t: 1.6 + i * 0.05, dur: 9, amb: true }; } }); }, cam: [gx + 1.4, gh + 0.55, gz + 8.5], cam2: [gx + 1.1, gh + 0.6, gz + 7.6], look: [jx, gh + 1.5, jz], dur: 6, fov: 0.6, fadeIn: 0.6, fadeOut: 1.6,
+    /* v29 the field the player himself bound his sheaf in: seen from behind his own sheaf, then the same angle on the brothers */
+    { fn: () => { recall('field'); GG.Audio && GG.Audio.sfx('insight', { pitch: 0.7, vol: 0.6 }); }, cam: [DF.x + 0.7, DF.y + 4.7, DF.z - 7.2], cam2: [DF.x + 0.5, DF.y + 4.3, DF.z - 6.4], look: [DF.x, DF.y + 0.7, DF.z + 0.8], fov: innerHeight > innerWidth ? 1.12 : 0.8, dur: 9, fadeIn: 1.2,
+      each: t => { DR.bow = clamp((t - 1.6) / 4, 0, 1); }, t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고', ref: '창세기 42:9' },
+    { fn: () => { recallEnd(); BRO.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'prostrate', t: 1.6 + i * 0.05, dur: 14, amb: true }; } }); }, cam: [jx + 0.7, gh + 4.7, jz - 3.4], cam2: [jx + 0.5, gh + 4.3, jz - 2.8], look: [gx, gh + 0.4, gz + 3.6], fov: innerHeight > innerWidth ? 1.2 : 0.8, dur: 5, fadeIn: 0.5 },
+    { fn: () => { recallEnd(); GG.Audio && GG.Audio.sfx('insight', { pitch: 1.0, vol: 0.7 }); BRO.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'prostrate', t: 1.6 + i * 0.05, dur: 9, amb: true }; } }); }, cam: [gx + 1.4, gh + 0.55, gz + 8.5], cam2: [gx + 1.1, gh + 0.6, gz + 7.6], look: [jx, gh + 1.5, jz], dur: 6, fov: 0.6, fadeIn: 0.6, fadeOut: 1.6,
       t: '곡식 단들이 둘러서서 절하던 그 꿈이었어요.', ref: '창세기 37:7' },
-  ], () => { GG.Game.musicOverride = null; npcSet('jacob', { look: LOOK.jacob }); const H = S.hero || { lvl: 1 };
+  ], () => { recallEnd(); GG.Game.musicOverride = null; npcSet('jacob', { look: LOOK.jacob }); const H = S.hero || { lvl: 1 };
     narr([{ kick: '나의 여정', title: `${S.day}일의 기록`, t: `배운 애굽 말 ${Object.keys(S.q.words || {}).length}개 · 지은 곳간 ${['granA', 'granB', 'granC'].filter(k => S.built[k]).length}채 · 곡식을 판 사람 ${Object.keys(C6(S).sold || {}).length}명 · 살펴서 알아낸 것 ${Object.keys(S.flags.lore || {}).length}개 · 만들어 본 요리 ${Object.keys(S.flags.dishes || {}).length}가지 · 체력 Lv ${H.lvl}`, ref: '' }], () => next()); });
 }
 
@@ -3801,13 +3803,15 @@ function seatAll8() { BRO11.forEach((id, i) => { const [x, z] = SEAT8(i); showAt
 function cine8Noon(S, G) { const c = C8(S), hh = hAt(HX8, HZ8 + 4); c.noon = 1;
   cine([
     { hour: 12, fn: () => { G.teleport(HX8, HZ8 + 1.4, 0); bros8Wait(); BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'prostrate', t: -i * 0.1, dur: 8, amb: true }; }); }, cam: [HX8 + 7, hh + 2.8, HZ8 + 15], look: [HX8, hh + 1, HZ8 + 7], dur: 8, music: 'j_finale', t: '요셉이 집으로 오매 그들이 집으로 가지고 들어온 예물을 그 앞에 드리고 땅에 엎드려 절하니', ref: '창세기 43:26' },
-    { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }), cam: [HX8 + 1.6, hh + 1.6, HZ8 + 3.4], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 7, fov: 0.55, n: '요셉', t: '너희 아비 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하였느냐?', ref: '창세기 43:27' },
+    /* v29 with Benjamin there are eleven now: a wordless moment on the hill of the second dream (37:9) */
+    { fn: () => recall('hill'), cam: [DF.x + HTOP[0], DF.y + 12.6, DF.z + HTOP[1] + 5], cam2: [DF.x + HTOP[0], DF.y + 12.7, DF.z + HTOP[1] + 3.6], look: [DF.x + HTOP[0], DF.y + 21, DF.z + HTOP[1] - 30], look2: [DF.x + HTOP[0], DF.y + 18, DF.z + HTOP[1] - 30], fov: 1.1, dur: 6, fadeIn: 0.8, fadeOut: 0.6, each: t => { DR.celBow = clamp((t - 1.4) / 3, 0, 1); } },
+    { fn: () => { recallEnd(); BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); }, cam: [HX8 + 1.6, hh + 1.6, HZ8 + 3.4], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 7, fov: 0.55, n: '요셉', t: '너희 아비 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하였느냐?', ref: '창세기 43:27' },
     { cam: [HX8 - 3, hh + 1.6, HZ8 + 6], look: [HX8 - 1, hh + 1.2, HZ8 + 9.6], dur: 7, n: '형들', t: '주의 종 우리 아비가 평안하고 지금까지 생존하였나이다.', ref: '창세기 43:28' },
     { fn: () => BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'bow', t: -i * 0.08, dur: 3 }; }), cam: [HX8 + 4, hh + 2, HZ8 + 6], look: [HX8, hh + 0.9, HZ8 + 9.6], dur: 5, t: '하고 머리 숙여 절하더라.', ref: '창세기 43:28' },
     { fn: () => { const b = G.npc('benjamin2'); if (b) b.face = Math.atan2(G.P.x - b.x, G.P.z - b.z); }, at: () => { const b = G.npc('benjamin2'); return b ? { look: [b.x, hAt(b.x, b.z) + 1.5, b.z], cam: [b.x - Math.sin(b.face) * -2.2 + 0.6, hAt(b.x, b.z) + 1.6, b.z + Math.cos(b.face) * 2.2] } : null; }, cam: [HX8 + 2, hh + 1.6, HZ8 + 7.4], look: [HX8 + 2, hh + 1.5, HZ8 + 9.6], dur: 9,
       n: '요셉', t: '너희가 내게 말하던 너희 작은 동생이 이냐? …소자여, 하나님이 네게 은혜 베푸시기를 원하노라.', ref: '창세기 43:29', e: 'tender' },
     { fn: () => cpose('weep', 5), cam: [HX8 + 1, hh + 1.6, HZ8 + 2.6], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 6, fov: 0.5, t: '요셉이 아우를 인하여 마음이 타는 듯하므로 급히 울 곳을 찾아', ref: '창세기 43:30' },
-  ], () => { cpose(null); GG.UI.quest(); });
+  ], () => { recallEnd(); cpose(null); GG.UI.quest(); });
 }
 function weep8(S, G) { const [rx, rz] = ROOM8, h = hAt(rx, rz); G.teleport(rx - 0.4, rz + 0.2, Math.PI / 2);
   cine([
@@ -4213,6 +4217,11 @@ function dreamTick(dt, S) { if (S.step !== 'p_dream') return; const G = Gm(); DR
 { const all = Object.keys(steps).map(k => [k, steps[k]]); for (const [k] of all) delete steps[k];
   steps.p_dream = { ch: 1, obj: '요셉이 꿈을 꾸고', list: () => [], enter(S) { S.q.tut = 'move'; DR.ph = 0; DR.idle = 0; }, check: () => false, next: 'p_wake' };
   for (const [k, v] of all) steps[k] = v; ORDER = Object.keys(steps); }
+
+// ---- the dreams remembered (창 42:9): a cut inside a later scene, back to the very field and hill the player walked in. No words are added.
+/* use as shot.fn / the scene's last callback; the camera itself goes to DF (far from the land), so nothing of the world is touched */
+function recall(kind) { Object.assign(DR, kind === 'hill' ? { ph: 4, cel: 1, celBow: 0, t: 100, at: Array.from({ length: 11 }, () => 0) } : { ph: 2, got: [1, 1, 1], rise: 1, pull: 1, bow: 0 }); GG.DW.stage = kind === 'hill' ? hillStage : fieldStage; }
+function recallEnd() { if (GG.DW.stage && !GG.DW.on()) GG.DW.stage = null; }
 
 // ------------------------------------------------------------------ ITEMS · MUSIC registered at load
 Object.assign(GG.Game.ITEMS, { skin: { n: '물가죽 부대', cat: 'key', p: 0, ic: 'drop', c: '#8a6440' } });
@@ -4735,7 +4744,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, VISTA, titleVista, dream: { dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, VISTA, titleVista, dream: { dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

@@ -68,13 +68,15 @@ function seatAll8() { BRO11.forEach((id, i) => { const [x, z] = SEAT8(i); showAt
 function cine8Noon(S, G) { const c = C8(S), hh = hAt(HX8, HZ8 + 4); c.noon = 1;
   cine([
     { hour: 12, fn: () => { G.teleport(HX8, HZ8 + 1.4, 0); bros8Wait(); BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'prostrate', t: -i * 0.1, dur: 8, amb: true }; }); }, cam: [HX8 + 7, hh + 2.8, HZ8 + 15], look: [HX8, hh + 1, HZ8 + 7], dur: 8, music: 'j_finale', t: '요셉이 집으로 오매 그들이 집으로 가지고 들어온 예물을 그 앞에 드리고 땅에 엎드려 절하니', ref: '창세기 43:26' },
-    { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }), cam: [HX8 + 1.6, hh + 1.6, HZ8 + 3.4], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 7, fov: 0.55, n: '요셉', t: '너희 아비 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하였느냐?', ref: '창세기 43:27' },
+    /* v29 with Benjamin there are eleven now: a wordless moment on the hill of the second dream (37:9) */
+    { fn: () => recall('hill'), cam: [DF.x + HTOP[0], DF.y + 12.6, DF.z + HTOP[1] + 5], cam2: [DF.x + HTOP[0], DF.y + 12.7, DF.z + HTOP[1] + 3.6], look: [DF.x + HTOP[0], DF.y + 21, DF.z + HTOP[1] - 30], look2: [DF.x + HTOP[0], DF.y + 18, DF.z + HTOP[1] - 30], fov: 1.1, dur: 6, fadeIn: 0.8, fadeOut: 0.6, each: t => { DR.celBow = clamp((t - 1.4) / 3, 0, 1); } },
+    { fn: () => { recallEnd(); BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); }, cam: [HX8 + 1.6, hh + 1.6, HZ8 + 3.4], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 7, fov: 0.55, n: '요셉', t: '너희 아비 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하였느냐?', ref: '창세기 43:27' },
     { cam: [HX8 - 3, hh + 1.6, HZ8 + 6], look: [HX8 - 1, hh + 1.2, HZ8 + 9.6], dur: 7, n: '형들', t: '주의 종 우리 아비가 평안하고 지금까지 생존하였나이다.', ref: '창세기 43:28' },
     { fn: () => BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'bow', t: -i * 0.08, dur: 3 }; }), cam: [HX8 + 4, hh + 2, HZ8 + 6], look: [HX8, hh + 0.9, HZ8 + 9.6], dur: 5, t: '하고 머리 숙여 절하더라.', ref: '창세기 43:28' },
     { fn: () => { const b = G.npc('benjamin2'); if (b) b.face = Math.atan2(G.P.x - b.x, G.P.z - b.z); }, at: () => { const b = G.npc('benjamin2'); return b ? { look: [b.x, hAt(b.x, b.z) + 1.5, b.z], cam: [b.x - Math.sin(b.face) * -2.2 + 0.6, hAt(b.x, b.z) + 1.6, b.z + Math.cos(b.face) * 2.2] } : null; }, cam: [HX8 + 2, hh + 1.6, HZ8 + 7.4], look: [HX8 + 2, hh + 1.5, HZ8 + 9.6], dur: 9,
       n: '요셉', t: '너희가 내게 말하던 너희 작은 동생이 이냐? …소자여, 하나님이 네게 은혜 베푸시기를 원하노라.', ref: '창세기 43:29', e: 'tender' },
     { fn: () => cpose('weep', 5), cam: [HX8 + 1, hh + 1.6, HZ8 + 2.6], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 6, fov: 0.5, t: '요셉이 아우를 인하여 마음이 타는 듯하므로 급히 울 곳을 찾아', ref: '창세기 43:30' },
-  ], () => { cpose(null); GG.UI.quest(); });
+  ], () => { recallEnd(); cpose(null); GG.UI.quest(); });
 }
 function weep8(S, G) { const [rx, rz] = ROOM8, h = hAt(rx, rz); G.teleport(rx - 0.4, rz + 0.2, Math.PI / 2);
   cine([

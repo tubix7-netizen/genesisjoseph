@@ -124,3 +124,8 @@ function dreamTick(dt, S) { if (S.step !== 'p_dream') return; const G = Gm(); DR
 { const all = Object.keys(steps).map(k => [k, steps[k]]); for (const [k] of all) delete steps[k];
   steps.p_dream = { ch: 1, obj: '요셉이 꿈을 꾸고', list: () => [], enter(S) { S.q.tut = 'move'; DR.ph = 0; DR.idle = 0; }, check: () => false, next: 'p_wake' };
   for (const [k, v] of all) steps[k] = v; ORDER = Object.keys(steps); }
+
+// ---- the dreams remembered (창 42:9): a cut inside a later scene, back to the very field and hill the player walked in. No words are added.
+/* use as shot.fn / the scene's last callback; the camera itself goes to DF (far from the land), so nothing of the world is touched */
+function recall(kind) { Object.assign(DR, kind === 'hill' ? { ph: 4, cel: 1, celBow: 0, t: 100, at: Array.from({ length: 11 }, () => 0) } : { ph: 2, got: [1, 1, 1], rise: 1, pull: 1, bow: 0 }); GG.DW.stage = kind === 'hill' ? hillStage : fieldStage; }
+function recallEnd() { if (GG.DW.stage && !GG.DW.on()) GG.DW.stage = null; }
