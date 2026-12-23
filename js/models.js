@@ -1338,6 +1338,7 @@ function animAnimal(rig, st, t) {
 function prop(kind) {
   const g = new GB(5);
   switch (kind) {
+    case 'sack': g.tube(q => { const t = (q + 0.27) / 0.54, w = 0.13 + 0.075 * Math.sin(Math.max(0.04, Math.min(1, t)) * PI * 0.86); return [w, w * 0.8, 0, 0, 2.6]; }, -0.27, 0.27, 14, 8, { at: [0, -0.04, 0], rz: PI / 2, cap0: 0.04, cap1: 0.03, mod: (a, h) => 1 + 0.04 * Math.sin(a * 3 + h * 12), c: (x, y) => Math.abs(y - 0.2) < 0.018 ? 0x6e4c2c : 0xc4a46e, j: 0.05 }); g.cyl(0.075, 0.04, 0.08, 8, { at: [-0.31, -0.04, 0], rz: PI / 2, c: 0xc4a46e }); break; // v31 a sack across the shoulders
     case 'torch': g.cyl(0.025, 0.03, 0.72, 6, { at: [0, 0.1, 0.03], c: 0x6a4428 }); g.cyl(0.055, 0.035, 0.15, 6, { at: [0, 0.52, 0.03], c: 0x2e241c }); break; // v17.9 P5
     case 'staff': g.cyl(0.022, 0.026, 1.8, 6, { at: [0, -0.05, 0.03], c: 0x7a5232 }); g.sph(0.04, 6, 5, { at: [0, 0.83, 0.03], c: 0x6a4428 }); break;
     case 'club': g.cyl(0.024, 0.03, 0.72, 6, { at: [0, -0.32, 0.02], c: 0xe8dcc0 }); g.sph(0.07, 7, 5, { at: [0, -0.7, 0.02], s: [1, 1.3, 1], c: 0xf0e6d0 }); g.cyl(0.032, 0.032, 0.12, 6, { at: [0, -0.04, 0.02], c: 0x7a5232 }); break;

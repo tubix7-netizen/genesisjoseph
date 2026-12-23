@@ -70,7 +70,7 @@ function giveUp(n, a) { appr.cur = null; const h = a.home; if (n.d.sched) { n.sc
 // =================================================================== DAILY SCHEDULES
 function schedules(S) {
   const ENT = Game.ENT, hr = S.time % 24;
-  for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.follow || n.talking || n._chat || n.pass || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
+  for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.follow || n.talking || n._chat || n.pass || n._vil || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
     if (Game.questNeed && Game.questNeed(id)) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
     const list = typeof sc === 'function' ? sc(S, Game) : sc; if (!list || !list.length) continue;
     let k = list.length - 1; for (let i = 0; i < list.length; i++) if (hr >= list[i][0]) k = i; // last slot whose hour has passed (wraps from previous day)
@@ -277,6 +277,9 @@ function frameSpeaker(cc, sh) { if (!sh || !sh.n || !sh.t || sh.keepFrame) { Cin
 const SHARED = { cry: 0.45, sad: 0.5, fear: 0.55, awe: 0.6, solemn: 0.6, pray: 0.5, tender: 0.35, happy: 0.4, weary: 0.4 };
 Cine.emoOf = function (name) { if (!Cine.on) return null; const sh = Cine.shots[Cine.i]; if (!sh || !sh.e || !sh.t) return null;
   if (sh.n === name) return [sh.e, 1]; const k = SHARED[sh.e]; return k && sh.n ? [sh.e === 'cry' ? 'sad' : sh.e, k] : null; };
+/* v31 can the camera at c see what is at l? · Cine.side(n, 거리, 높이, 볼 높이) → the clearest angle round a person, their face first */
+Cine.clearAt = (c, l) => { const W = Game.W(); if (!W) return true; if (c[1] < W.heightAt(c[0], c[2]) + 0.25 || (W.near && inSolid(W, c[0], c[1], c[2])) || (W.canopies && inCanopy(W, c[0], c[1], c[2]))) return false; return !W.ray || W.ray(c[0], c[1], c[2], l[0], l[1], l[2]) >= 0.97; };
+Cine.side = (n, R, h, lh, first) => { const f = first || 0.55; for (const o of [f, -f, f * 1.7, -f * 1.7, 0.1, 1.5, -1.5, 2, -2]) { const a = n.face + o; if (Cine.clearAt([n.x + Math.sin(a) * R, n.y + h, n.z + Math.cos(a) * R], [n.x, n.y + lh, n.z])) return a; } return n.face + f; };
 Cine.canopyAt = (x, y, z) => { const W = Game.W(); return W && W.canopies ? inCanopy(W, x, y, z) : null; };
 /* v16.8 camera grammar from the line's emotion (프롬프트 8장 recipes), laid over the authored shot without changing its framing:
    · sorrow, tenderness, prayer, whispering → a slow, nearly linear push-in (up to 9% of the distance) that draws you into the

@@ -471,6 +471,9 @@ float shadowF(vec4 S){
   float e=smoothstep(0.9,1.0,max(abs(c.x-0.5),abs(c.y-0.5))*2.0);
   return mix(s*0.25,1.0,e);
 }
+// v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
+uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
+vec3 ptL(vec3 p,vec3 n,float k){float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}return uPtC*min(s,1.6);}
 vec3 tone(vec3 c){c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);}
 vec3 fog(vec3 c,vec3 w){
   vec3 rv=w-uCamPos;float d=length(rv);
@@ -677,6 +680,13 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef CONTACT
   c*=1.0-0.38*max(contact(uFootL),contact(uFootR))*smoothstep(0.35,0.85,N.y);
 #endif
+#ifdef SKIN
+  if(uPtN>0)c+=col*ptL(vW,N,0.62)*1.05;
+#elif defined(LEAF)
+  if(uPtN>0)c+=col*ptL(vW,N,leaf?0.35:0.72);
+#else
+  if(uPtN>0)c+=col*ptL(vW,N,0.72);
+#endif
   c=c*uTint+uEmis;
   o=vec4(tone(fog(c,vW)),oa);
 }`;
@@ -730,6 +740,7 @@ void main(){
   vec3 c=vC*(uSkyAmb*mix(vec3(0.93,1.02,1.20),vec3(1.0),lit)+uSunCol*lit);
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
+  if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
   o=vec4(tone(fog(c,vW)),1.0);
 }`;
 const VS_WATER = `layout(location=0) in vec3 aPos;uniform mat4 uVP;uniform float uLevel,uTime,uPool;out vec3 vW;
@@ -1235,6 +1246,7 @@ function setCommon(P, S) {
   if (u.uSunCol) gl.uniform3fv(u.uSunCol, S.env.sunCol);
   if (u.uSkyAmb) gl.uniform3fv(u.uSkyAmb, S.env.skyAmb);
   if (u.uGndAmb) gl.uniform3fv(u.uGndAmb, S.env.gndAmb);
+  if (u.uPtN) { gl.uniform1i(u.uPtN, S.ptN || 0); if (S.ptN) { gl.uniform4fv(u.uPt, S.pt); gl.uniform3fv(u.uPtC, S.ptC); } }
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)

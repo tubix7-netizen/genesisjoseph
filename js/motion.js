@@ -400,10 +400,12 @@ const GEST = [
   (r, e, t) => { add(r, B.uArmR, -1.25, 0, 0.1, e); add(r, B.fArmR, -0.45 + Math.sin(t * 6) * 0.15, 0, 0, e); add(r, B.chest, 0, -0.1, 0, e); } ]; // pointing out
 function convo(rig, st, t, A) {
   if (A > 0.3 || st.act) return; const sd = (rig.fid && rig.fid.seed) || 0;
-  if (st.talk) { const slot = Math.floor(t / 2.6 + sd), q = (t / 2.6 + sd) % 1, g = GEST[Math.floor(hashf(slot) * GEST.length)], e = sst(0, 0.25, q) * (1 - sst(0.75, 1, q));
+  if (st.talk) { const T = 2.3 + hashf(Math.floor(sd * 7)) * 1.1, slot = Math.floor(t / T + sd), q = (t / T + sd) % 1, rest = hashf(slot + 0.37) < 0.22, g = GEST[Math.floor(hashf(slot) * GEST.length)], e = sst(0, 0.22, q) * (1 - sst(0.72, 1, q)) * (rest ? 0.15 : 1) * (0.75 + 0.35 * hashf(slot + 5.1)); /* v31 13 gestures of different size, now and then a rest */
     // the base talk pose raises the right forearm; fade it to neutral and lay the new gesture on top
     rig.set(B.uArmR, 0, 0, -0.12); rig.set(B.fArmR, -0.18, 0, 0); g(rig, e * 0.9 + 0.1, t); add(rig, B.head, Math.sin(t * 3.1) * 0.04, Math.sin(t * 0.8 + sd) * 0.12, 0, 1); }
-  else if (st.listen) { const n = Math.pow(Math.max(0, Math.sin(t * 1.7 + sd)), 6); add(rig, B.head, 0.14 * n + 0.03, 0, 0.05 * Math.sin(t * 0.4 + sd), 1); }
+  else if (st.listen) { const n = Math.pow(Math.max(0, Math.sin(t * 1.7 + sd)), 6); rig.nod = 0.14 * n; /* (laid on after the gaze) */ add(rig, B.head, 0.03, 0, 0.05 * Math.sin(t * 0.4 + sd), 1);
+    const sl = t / 5.5 + sd, h = hashf(Math.floor(sl)), q = sl % 1, e = sst(0, 0.18, q) * (1 - sst(0.82, 1, q)); /* v31 listening with the body: a hand at the chin, folded hands, the weight on one leg */
+    if (!st.carry && !st.staff && !st.torch) { if (h < 0.22) { add(rig, B.uArmR, -0.85, 0, 0.4, e); add(rig, B.fArmR, -2.0, -0.25, 0, e); add(rig, B.uArmL, -0.35, 0, 0.35, e); add(rig, B.fArmL, -1.45, 0.9, 0, e); } else if (h < 0.5) { add(rig, B.uArmL, -0.42, 0, 0.14, e); add(rig, B.uArmR, -0.42, 0, -0.14, e); add(rig, B.fArmL, -1.0, 0.8, 0, e); add(rig, B.fArmR, -1.0, -0.8, 0, e); } else if (h < 0.75) FID.shiftWeight(rig, e); } }
   if (st.lookDn) add(rig, B.head, st.lookDn, 0, 0, 1); /* v18.58 talking with a child (or someone seated): look down at them */
 }
 
@@ -675,7 +677,7 @@ M.iStats = { n: 0, ms: 0 };
 
 // =================================================================== 6. HUMAN DRIVER
 const HOLD_IK_OFF = M.HOLD_IK_OFF = new Set(['lie', 'sitg', 'sitHug', 'kneelRest', 'prostrate', 'dance2', 'climb']);
-function animHuman(rig, st, t) {
+function animHuman(rig, st, t) { rig.nod = 0;
   const tm = rig.mt === undefined ? t - 1 / 60 : rig.mt; let dt = t - tm; rig.mt = t; if (!(dt > 0) || dt > 0.1) dt = 1 / 60;
   rig.faceM = undefined; rig.faceE = undefined;
   const sp = st.speed || 0, A = Math.min(1, sp / 2.2);
@@ -713,6 +715,7 @@ function animHuman(rig, st, t) {
   rig.tk = lerp(rig.tk || 0, st.torch && !st.act && !hold ? 1 : 0, Math.min(1, dt * 7));
   if (rig.tk > 0.01) { const k = rig.tk, o = B.uArmR * 3, f = B.fArmR * 3; rig.rot[o] = lerp(rig.rot[o], -1.32 + 0.15 * rig.rot[o], k); /* v18.34 keeps a little of the walk's swing so the raised arm isn't frozen */ rig.rot[o + 1] = lerp(rig.rot[o + 1], 0.1, k); rig.rot[o + 2] = lerp(rig.rot[o + 2], 0.16, k);
     rig.rot[f] = lerp(rig.rot[f], -0.95, k); rig.rot[f + 1] = lerp(rig.rot[f + 1], 0, k); rig.rot[f + 2] = lerp(rig.rot[f + 2], 0, k); }
+  if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod) add(rig, B.head, rig.nod, 0, 0, 1); // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
   const choreo = postureChoreo(rig, st, t); // v16.9 lie ↔ stand goes through a kneel (target pose)
   if (M.timing) { const t0 = performance.now(); inertialize(rig, st, t, choreo); M.iStats.ms += performance.now() - t0; M.iStats.n++; } else inertialize(rig, st, t, choreo); // v16.9 one inertializer for every change (replaces inertia())
   if (rig.rc && rig.rc.on) reactStep(rig, dt, false); // v18.1 P8 hit reaction (after the inertializer)
@@ -828,7 +831,7 @@ M.groundFn = function (ent) { // st.gnd sampler: height of the ground at a point
     const k = ent.scale || 1; return (W.heightAt(ent.x + (lx * c + lz * s) * k, ent.z + (-lx * s + lz * c) * k) - (ent.y || 0) + (ent.gndOff || 0)) / k; });
 };
 M.isRest = k => k === 'stoolWarm' || k === 'sitg' || k === 'sitHug' || k === 'lie' || k === 'kneelRest' || k === 'squat' || k === 'warmHands';
-M.reactStep = reactStep; G.animHuman = animHuman; G.animAnimal = animAnimal; M.legIK = legIK; M.swimPose = swimPose;
+M.reactStep = reactStep; M.GEST = GEST; G.animHuman = animHuman; G.animAnimal = animAnimal; M.legIK = legIK; M.swimPose = swimPose;
 // v17.1 P11: with ?perf=1 the animators are timed (M.animMs, summed per frame, read by js/perf.js); game.js picks these up when it loads
 if (/[?&]perf\b/.test(location.search)) { M.animMs = 0; const ah = animHuman, aa = animAnimal;
   G.animHuman = function () { const t = performance.now(); const r = ah.apply(this, arguments); M.animMs += performance.now() - t; return r; };

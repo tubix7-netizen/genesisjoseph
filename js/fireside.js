@@ -24,7 +24,7 @@ const npc = id => Game.ENT.npcs[id];
 const kidOf = n => KID.test(n.name + ' ' + (n.d.role || ''));
 
 // ------------------------------------------------------------------ village fires
-const ANCHORS = [['총리의 집 마당', 10, -140], ['왕의 도성', -30, -80], ['서쪽 마을', -140, -40], ['남쪽 마을', -145, 128], ['노예 장터', -8, 118], ['나일 나루', -92, -60], ['일꾼 마당', -45, 53]];
+const ANCHORS = [['왕의 도성', -30, -80], ['서쪽 마을', -140, -40], ['남쪽 마을', -145, 128], ['노예 장터', -8, 118], ['나일 나루', -92, -60]]; /* (v31 the servants' yard has the base's own fire, basecamp.js) */
 /* v18.40 a village fire stands in an open yard: well off the wagon roads, with 3.5 m clear all round, away from doors and lanes, so a wagon can always go round it */
 function fireOk(x, z) { const E = G.EP.joseph; if (Math.hypot(x + 92, z + 71) < 13) return false; /* v18.52 the north Nile landing stays open (the boats' pier) */ if (E && E.roadD && E.roadD(x, z) < 9) return false; if (Game.solidAt(x, z, 3.5)) return false; const W = Game.W(); if (W && W.water && W.heightAt(x, z) < W.water.level + 0.6) return false; if (W && W.slopeAt && W.slopeAt(x, z) > 0.3) return false; return true; }
 function fireSpot(ax, az) { for (let r = 6; r <= 34; r += 1.5) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + r * 0.7, x = ax + Math.sin(a) * r, z = az + Math.cos(a) * r; if (fireOk(x, z)) return [x, z]; } return null; }

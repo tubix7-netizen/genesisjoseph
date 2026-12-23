@@ -293,7 +293,7 @@ function dayTick() { const ENT = Game.ENT; if (!ENT) return; const S2 = S(), h =
      stands back up as the story placed them, and no new routine starts until the scene is over */
   const NT = G.Night, need = Game.questNeeds ? Game.questNeeds() : new Set();
   if ((G.Cine && G.Cine.on) || Game.cineOn) { for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (n._nh && NT) NT.release(n, id, false); if (n._psleep) { n.sleep = false; n._psleep = false; } if (n._ract && n.act === n._ract) { n.act = n.d.act || null; n._ract = null; } } return; }
-  for (const id in ENT.npcs) { const n = ENT.npcs[id];
+  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (n._vil) continue; /* v31 out on an errand or by the evening fire (commons.js, basecamp.js) */
     /* v18.35 잠은 집에서: at bedtime they walk to their own bed (house, tent, quarters); the story's people stay up while the story needs them */
     if (NT) { if (n._psleep && (n.walk || n.follow || n.pass || need.has(id))) { n.sleep = false; n._psleep = false; }
       if (n._nh) { const p0 = Pe.of(id), D0 = p0 && dayOf(id, p0), late = D0 && (h < D0.wake || h > D0.bed); if (!late || need.has(id) || n.follow || n.pass || (typeof n.d.sched === 'function' && n.d.sched(S2, Game))) NT.release(n, id, !late); else { NT.tick(n, id, WAKE[id] > pclk); continue; } }

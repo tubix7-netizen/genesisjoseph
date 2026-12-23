@@ -137,14 +137,14 @@ C.update = function (dt, t) {
   if (C.spT <= 0 && EP.wildZones) { C.spT = 1.2;
     for (const z of EP.wildZones) { if (z.on && !z.on(S, Game)) continue; const dz = Math.hypot(z.x - P.x, z.z - P.z); if (dz > z.r + 70) continue;
       const cnt = list.filter(a => a.zone === z.id && a.st !== 'gone').length; const max = (night && z.nightMax !== undefined) ? z.nightMax : z.max;
-      if (cnt >= max) continue;
+      if (cnt >= Math.max(1, Math.round(max * (G.Eco && G.Eco.pop ? G.Eco.pop(z.id) : 1)))) continue;
       const pool = z.sp.filter(e => !e[2] || (e[2] === 'night' ? night : !night)); if (!pool.length) continue;
       let tot = 0; for (const e of pool) tot += e[1]; let r = Math.random() * tot, pick = pool[0][0]; for (const e of pool) { r -= e[1]; if (r <= 0) { pick = e[0]; break; } }
       for (let k = 0; k < 6; k++) { const ang = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * z.r, x = z.x + Math.cos(ang) * rr, zz = z.z + Math.sin(ang) * rr;
         if (Math.hypot(x - P.x, zz - P.z) < 28) continue; if (W.heightAt(x, zz) < (W.water ? W.water.level + 0.1 : -99)) continue; if (EP.wildOk && !EP.wildOk(x, zz)) continue;
-        const pack = pick === 'wolf' ? 1 + Math.floor(Math.random() * 2) : 1; for (let p = 0; p < pack; p++) C.spawn(pick, x + p * 1.5, zz + p, { zone: z.id }); break; } } }
+        const pack = pick === 'wolf' ? 1 + Math.floor(Math.random() * 2) : C.HERD && C.HERD[pick] ? 1 + Math.floor(Math.random() * C.HERD[pick]) : 1; let ld = null; for (let p = 0; p < pack; p++) { const b = C.spawn(pick, x + (p ? Math.cos(p * 2.4) * (1.6 + p * 0.7) : 0), zz + (p ? Math.sin(p * 2.4) * (1.6 + p * 0.7) : 0), { zone: z.id }); if (!ld) ld = b; else b.e = { hun: 0.3, scan: p, m: null, t: 0, stm: 1, cd: 0, lead: ld, ox: b.x - ld.x, oz: b.z - ld.z }; } break; } } }
   // AI
-  const dodging = P.dodgeT > 0;
+  const dodging = P.dodgeT > 0; let MM = null;
   for (let i = list.length - 1; i >= 0; i--) {
     const a = list[i], d = a.d; const dist = Math.hypot(a.x - P.x, a.z - P.z);
     if (a.st === 'gone') { list.splice(i, 1); if (tgt === a) tgt = null; continue; }
@@ -168,6 +168,7 @@ C.update = function (dt, t) {
       else if (a.st === 'recover') { if (a.t <= 0) a.st = aggro ? 'chase' : 'idle'; }
       else if (a.st === 'stun') { speed = 0; if ((a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
       else if (a.st === 'hurt') { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
+      else if (!aggro && a.st !== 'flee' && (al < 1 || (a.e && a.e.by)) && dist > 1.8 && C.mind && (MM = C.mind(a, dt, t, dist, night, list))) { speed = MM.sp; wantFace = MM.f; if (a.st === 'dead') continue; } /* v31 the food chain (eco.js) */
       else if (aggro && hostile) { a.st = 'chase'; wantFace = Math.atan2(P.x - a.x, P.z - a.z); speed = dist > 2.4 ? d.speed : 0;
         if (d.beh === 'hunt' && dist > 5 && dist < 9) { const side = (a.id.charCodeAt(1) % 2 ? 1 : -1); wantFace += side * 0.6; }
         if (dist < (d.big ? 2.8 : 2.3)) { a.st = 'windup'; a.t = d.big ? 0.65 : 0.5; speed = 0; }
@@ -182,14 +183,14 @@ C.update = function (dt, t) {
         if (a.st !== 'wander' && a.st !== 'idle') a.st = 'idle';
         if (a.st === 'idle' && a.t <= 0) { a.st = 'wander'; const ang = Math.random() * 6.28, rr = 4 + Math.random() * 10; a.tx = a.home[0] + Math.cos(ang) * rr; a.tz = a.home[1] + Math.sin(ang) * rr; a.t = 8; }
         if (a.st === 'wander') { const dx = a.tx - a.x, dz = a.tz - a.z, dd = Math.hypot(dx, dz); if (dd < 0.5 || a.t <= 0) { a.st = 'idle'; a.t = 2 + Math.random() * 5; } else { wantFace = Math.atan2(dx, dz); speed = d.speed * 0.18; } } }
-      a.face += angDiff(a.face, wantFace) * Math.min(1, dt * (a.st === 'flee' ? 6 : 4));
+      a.face += angDiff(a.face, wantFace) * Math.min(1, dt * (a.st === 'flee' || a.em === 'prey' || a.em === 'rush' ? 6 : 4));
       if (speed) { const nx = a.x + Math.sin(a.face) * speed * dt, nz = a.z + Math.cos(a.face) * speed * dt; const wl = W.water ? W.water.level : -99;
         if (W.heightAt(nx, nz) > wl + 0.05 || a.fly || (d.water && W.heightAt(nx, nz) > wl - 3.5)) { W.move(a, nx - a.x, nz - a.z, d.big ? 0.8 : 0.4); } else a.face += 1.2; }
       const hlim = W.half - 8; a.x = clamp(a.x, -hlim, hlim); a.z = clamp(a.z, -hlim, hlim);
     }
-    a.y = W.heightAt(a.x, a.z); if (d.water && W.water && a.y < W.water.level - d.water) a.y = W.water.level - d.water; /* v18.34 crocodiles and hippos swim with their backs at the surface */ a.fy = lerp(a.fy, a.fly ? 3.2 + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * 3));
+    a.y = W.heightAt(a.x, a.z); if (d.water && W.water && a.y < W.water.level - d.water) a.y = W.water.level - d.water; /* v18.34 crocodiles and hippos swim with their backs at the surface */ a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
     a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
-    animAnimal(a.rig, { speed, phase: a.phase, gallop: speed > 3, graze: a.st === 'idle' && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, dead: a.st === 'dead', atk: a.st === 'windup' ? 1 : a.st === 'attack' ? 2 : 0, fly: a.fly, seed: a.home[0] }, t);
+    animAnimal(a.rig, { speed, phase: a.phase, gallop: speed > 3, graze: a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', atk: a.st === 'windup' ? 1 : a.st === 'attack' ? 2 : 0, fly: a.fly, seed: a.home[0] }, t);
     a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
   }
   // target selection
@@ -361,7 +362,7 @@ function damage(a, dmg, crit, kx, kz) {
 }
 function kill(a) {
   const h = C.hero(); a.st = 'dead'; a.hp = 0; a.fly = 0; a.deadT = 0; sfx('die', { x: a.x, z: a.z, pitch: a.d.big ? 0.6 : 1.2 }); h.kills[a.sp] = (h.kills[a.sp] || 0) + 1; Game.stat('kills');
-  Game.addXP(a.d.xp); G.FX.burst(a.x, a.y + 0.6, a.z, 14, { c: [0.85, 0.8, 0.7], sp: 1.6, up: 1.2 });
+  if (G.Eco && G.Eco.hunted) G.Eco.hunted(a); Game.addXP(a.d.xp); G.FX.burst(a.x, a.y + 0.6, a.z, 14, { c: [0.85, 0.8, 0.7], sp: 1.6, up: 1.2 });
   if (tgt === a) tgt = null; const EP = Game.EP(); if (EP.onKill) EP.onKill(a, Game.S(), Game); if (G.Life && G.Life.onKill) G.Life.onKill(a); Game.checkStep();
 }
 C.kill = kill;

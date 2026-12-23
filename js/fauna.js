@@ -71,7 +71,7 @@ function upd(dt) { if (!built) spawnCats(); const s = S(), p = P(), W = Game.W()
   const CF = s.flags.catF || NOF; for (const c of CATS) { const dP = Math.hypot(c.x - p.x, c.z - p.z); c.near = dP < 70; if (!c.near) continue; c.t -= dt; let want = c.face, sp = 0;
     const friend = CF[c.id] === today;
     if (dP < 3.2 && p.spd > 5 && c.st !== 'flee' && !friend) { c.st = 'flee'; c.t = 2.2; if (Math.random() < 0.6 && G.Life) G.Life.bubble(c, rnd(['냐악!', '하악!', '야옹!']), 1.6); }
-    if (c.st === 'flee') { want = Math.atan2(c.x - p.x, c.z - p.z); sp = 4.2; if (c.t <= 0) { c.st = 'idle'; c.t = 3; } }
+    if (c.st === 'flee') { const fr = c.from && c.from.on > t ? c.from : p; want = Math.atan2(c.x - fr.x, c.z - fr.z); sp = 4.2; if (c.t <= 0) { c.st = 'idle'; c.t = 3; } }
     else if (c.st === 'pet') { sp = 0; want = Math.atan2(p.x - c.x, p.z - c.z); if (c.t <= 0) { c.st = friend ? 'follow' : 'idle'; c.t = 3; } }
     else if (!friend && c.st === 'follow') { c.st = 'walk'; c.tx = c.home[0]; c.tz = c.home[1]; c.t = 40; } /* v18.34 the next day it goes home (it froze where it was) */
     else if (friend && (c.st === 'follow' || dP < 16)) { c.st = 'follow'; if (dP > 2.2) { want = Math.atan2(p.x - c.x, p.z - c.z); sp = Math.min(4.5, 0.9 + (dP - 2.2) * 1.2); } else if (c.t <= 0) { c.t = 2 + Math.random() * 3; } }
