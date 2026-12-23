@@ -21,7 +21,7 @@ const lk = (id, o) => { const d = (EP.npcs || []).find(n => n.id === id); return
 const B = Ba.list = [
   { id: 'hebron', n: '야곱의 장막', place: '헤브론 골짜기', ref: '창세기 37:1–14', v: ['내가 그리하겠나이다', '창세기 37:13'], from: 'p_wake', to: 'p_provision', x: 176, z: 153, fire: [176, 153], at: [171.6, 161.4, PI], chop: [181.2, 146.4], pile: [186.6, 150.6], rugR: 2.5,
     lamp: [[171.4, 156.6], [180.8, 157.6], [181, 149.6], [172, 147.4]], herb: [168.6, 157.4, 1.1], shade: [185.2, 147, -1.9], geese: [177.6, 165], view: [0.5, 30, 15, 17, 6.4], cast: ['hServ', 'bcNaara', 'bcHelmon', 'bcYoa'], fam: ['jacob', 'benjamin', 'leah', 'dinah'],
-    show: [['bcNaara', '여종 나아라. 새벽마다 가장 먼저 우물에 다녀옵니다.'], ['bcHelmon', '늙은 목자 헬몬. 양 떼와 함께 걸어온 길이 하란까지 닿습니다.'], ['jacob', '아버지 야곱.']], home: '형들이 양을 치러 간 동안, 이 장막이 요셉의 집입니다.' },
+    show: [['bcNaara', '물 긷는 여종. 새벽마다 가장 먼저 우물에 다녀옵니다.'], ['bcHelmon', '늙은 목자. 양 떼와 함께 걸어온 길이 하란까지 닿습니다.'], ['jacob', '아버지 야곱.']], home: '형들이 양을 치러 간 동안, 이 장막이 요셉의 집입니다.' },
   { id: 'house', n: '종들의 마당', place: '보디발의 집', ref: '창세기 39:1–6', v: ['여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어', '창세기 39:2'], from: 'c2_work', to: 'c2_tempt2', x: -35.6, z: 55, fire: [-35.6, 54.4], own: 1, at: [-37.7, 48.7, 0], chop: [-32.9, 61.6], pile: [-31.9, 66.4], rugR: 2.4,
     lamp: [[-31.8, 51], [-39.6, 57.4], [-31.8, 57.6], [-41, 52]], herb: [-32.2, 48.5, 0], shade: [-40.9, 66.4, PI], geese: [-47.4, 65.2], view: [0.25, 27, 15, 14, 6], cast: ['ameni', 'cook', 'weaver', 'gardener', 'neb', 'scribe'], fam: [],
     show: [['ameni', '늙은 종 아메니. 이 집에서 가장 먼저 일어나 불을 지핍니다.'], ['weaver', '베 짜는 여인 타뮈. 팔려 온 지 열두 해가 되었습니다.'], ['cook', '요리사 헤누. 솥 앞에서는 청지기도 그의 말을 듣습니다.']], home: '팔려 온 땅에서도 해가 뜨고, 할 일이 있고, 함께 밥을 먹는 사람들이 있습니다.' },
@@ -33,7 +33,7 @@ const B = Ba.list = [
     show: [['bcInet', '부엌어멈 타메트. 총리의 상보다 문밖에 나눌 상을 먼저 차립니다.'], ['stKeeper', '마구간지기 케티. 말의 숨소리만 들어도 어디가 아픈지 압니다.'], ['bcHapu', '심부름 소년 하푸. 온 도성에 모르는 골목이 없습니다.'], ['asenath', '아스낫.']], home: '옥에서 나온 지 얼마 되지 않아, 요셉은 이 집의 주인이 되었습니다.' },
   { id: 'goshen', n: '고센의 장막', place: '고센 땅', ref: '창세기 46:28–47:27', v: ['이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', '창세기 47:27'], from: 'f_goshen', to: null, x: 78, z: 57, fire: [78, 57], at: [71.6, 69.6, PI], chop: [74.8, 61.4], pile: [89.4, 51.4], rugR: 2.4,
     lamp: [[75.4, 57.8], [82, 53.4], [76.8, 51.4], [81, 60.2]], herb: [72, 58.2, 1.2], shade: [89, 64.6, -2.3], geese: [64.4, 69.4], view: [-2.86, 34, 15, 14.5, 5.6], cast: ['bcYoa2', 'bcNaara2', 'bcTirza'], fam: ['jacob', 'benjamin2', 'reuben', 'judah', 'levi', 'simeon'],
-    show: [['bcYoa2', '목자 요아. 헤브론에서 늑대를 보고 뛰던 그 아이입니다.'], ['bcNaara2', '나아라. 야곱의 우물에서 물을 긷던 손으로 이제 고센의 물을 긷습니다.'], ['jacob', '아버지 야곱.']], home: '스물두 해 만에, 아버지의 장막이 다시 요셉의 거점이 되었습니다.' }];
+    show: [['bcYoa2', '젊은 목자. 헤브론에서 늑대를 보고 뛰던 그 아이입니다.'], ['bcNaara2', '물 긷는 여인. 야곱의 우물에서 물을 긷던 손으로 이제 고센의 물을 긷습니다.'], ['jacob', '아버지 야곱.']], home: '스물두 해 만에, 아버지의 장막이 다시 요셉의 거점이 되었습니다.' }];
 const BY = {}; B.forEach(b => { b.a = ix(b.from); b.b = b.to ? ix(b.to) : 1e9; BY[b.id] = b; });
 const mine = () => { const s = S(); return !!s && s.ep === 'joseph' && !(s.flags && s.flags.dream) && !(G.DW && G.DW.on && G.DW.on()); };
 const at = (b, s) => { const i = ix(s.step); return i >= b.a && i <= b.b; };
@@ -48,17 +48,17 @@ const inB = (id, aft) => s => mine() && at(BY[id], s) && !(aft && ix(s.step) < i
 const KIDL = lk('yng') , add = (id, name, look, x, z, face, base, chat, o) => EP.npcs.push(Object.assign({ id, name, look, x, z, face, show: inB(base, BY[base].after), chat }, o || {}));
 const L0 = G.EP.joseph.LOOK || {}, LK = k => Object.assign({}, L0[k] || {});
 const heb = (k, o) => Object.assign(lk(k), o || {});
-add('bcNaara', '여종 나아라', heb('dinah', { top: 0xa88a5e, wrap: 0x8a5a3e, trim: 0x5a4030, yoke: 0xc0a070 }), 164.2, 151.4, 0.6, 'hebron', ['우물 줄이 또 닳았어요. 내일은 새로 꼬아야겠어요.', '도련님 옷은 냇물에서 봐도 금방 알아보겠어요. 색이 어찌나 고운지.', '새벽 우물물이 제일 달아요. 별이 아직 떠 있을 때요.'], { act: 'gather' });
-add('bcHelmon', '늙은 목자 헬몬', heb('hServ', { hair: 0xd8d0c4, beardCol: 0xe6e0d6, beard: 'long', age: 'old', top: 0x8a7658, trim: 0x5a4630 }), 180.6, 160.6, -2.2, 'hebron', ['양은 목소리를 압니다. 낯선 이가 부르면 백 번을 불러도 안 와요.', '하란에서 이 골짜기까지, 새끼 밴 양들 걸음에 맞춰 천천히 왔지요.', '구름이 헤르몬 쪽에서 오면 사흘 안에 비가 옵니다.'], { prop: 'staff' });
-add('bcYoa', '목동 소년 요아', heb('shepBoy', Object.keys(lk('shepBoy')).length ? {} : { kid: true, skin: 0xe2ab7c, top: 0xc8a878, trim: 0x6a4a30, hair: 0x2a1810, hairStyle: 'curly' }), 172.6, 165.4, 0, 'hebron', ['나도 크면 형들처럼 양 떼 몰고 세겜까지 갈 거예요!', '늑대 울음소리 흉내 내 볼까요? 아우우~!', '돌멩이로 저 그루터기 맞혔어요. 열 번에 한 번이지만요.'], { wander: 3.5 });
+add('bcNaara', '물 긷는 여종', heb('dinah', { top: 0xa88a5e, wrap: 0x8a5a3e, trim: 0x5a4030, yoke: 0xc0a070 }), 164.2, 151.4, 0.6, 'hebron', ['우물 줄이 또 닳았어요. 내일은 새로 꼬아야겠어요.', '도련님 옷은 냇물에서 봐도 금방 알아보겠어요. 색이 어찌나 고운지.', '새벽 우물물이 제일 달아요. 별이 아직 떠 있을 때요.'], { act: 'gather' });
+add('bcHelmon', '늙은 목자', heb('hServ', { hair: 0xd8d0c4, beardCol: 0xe6e0d6, beard: 'long', age: 'old', top: 0x8a7658, trim: 0x5a4630 }), 180.6, 160.6, -2.2, 'hebron', ['양은 목소리를 압니다. 낯선 이가 부르면 백 번을 불러도 안 와요.', '하란에서 이 골짜기까지, 새끼 밴 양들 걸음에 맞춰 천천히 왔지요.', '구름이 헤르몬 쪽에서 오면 사흘 안에 비가 옵니다.'], { prop: 'staff' });
+add('bcYoa', '목동 소년', heb('shepBoy', Object.keys(lk('shepBoy')).length ? {} : { kid: true, skin: 0xe2ab7c, top: 0xc8a878, trim: 0x6a4a30, hair: 0x2a1810, hairStyle: 'curly' }), 172.6, 165.4, 0, 'hebron', ['나도 크면 형들처럼 양 떼 몰고 세겜까지 갈 거예요!', '늑대 울음소리 흉내 내 볼까요? 아우우~!', '돌멩이로 저 그루터기 맞혔어요. 열 번에 한 번이지만요.'], { wander: 3.5 });
 add('bcHanu', '죄수 하누', heb('prisB'), -38.6, 2.6, 1.2, 'jail', ['마당에 나와 햇볕을 쬐다니. 자네가 맡은 뒤로 달라진 게 그걸세.', '세 해째 재판을 기다리네. 이젠 뭘 기다리는지도 잊었어.'], { act: 'gather' });
 add('bcSenu', '죄수 세누', heb('prisD', { hair: 0x5a3a24 }), -22.4, -1.8, -1.2, 'jail', ['빵 세 덩이 훔친 값으로 두 해일세. 비싼 빵이었지.', '짚을 엮고 있으면 하루가 조금 짧아져.'], { act: 'pick' });
 add('bcInet', '부엌어멈 타메트', heb('cook', { hairStyle: 'long', build: 1.12, fem: true, hair: 0x1c1412, top: 0xe6dac0 }), 7.6, -131.2, 0.4, 'vizier', ['총리님은 남기신 밥이 없어요. 남은 건 꼭 문 앞 사람들과 나누라 하세요.', '빵은 새벽에 반죽해야 해요. 해가 뜨면 반죽이 게을러지거든요.'], { act: 'pick' });
 add('bcHapu', '심부름 소년 하푸', heb('cowboy'), 7.4, -121, 0, 'vizier', ['편지 돌리고, 물 나르고, 거위 쫓고. 저 진짜 바빠요!', '도성에서 제일 빠른 길은 장터 뒤 골목이에요. 비밀이에요.'], { wander: 4 });
 add('bcMeri', '정원지기 하부', heb('gardener', { hair: 0xb8b0a8, age: 'old' }), 0.2, -137.4, 1.2, 'vizier', ['이 연못에 물 대는 게 제 일입니다. 물이 줄면 제일 먼저 압니다.', '나무는 서두르지 않아요. 그래서 나무 곁이 편합니다.'], { act: 'water' });
-add('bcYoa2', '목자 요아', heb('hServ', { top: 0xa07a50, trim: 0x5a3e2a, beard: 'short' }), 67.8, 57.4, 1.6, 'goshen', ['저를 기억하십니까? 헤브론에서 늑대 보고 뛰던 꼬마입니다.', '이 풀 좀 보세요. 양들이 고개를 안 들어요.', '이 지팡이는 헬몬 할아버지 것이에요. 제게 주고 가셨습니다.'], { prop: 'staff', wander: 3 });
-add('bcNaara2', '나아라', heb('dinah', { top: 0x9a7e58, wrap: 0x7a5240, trim: 0x4a3428, yoke: 0xb89a6c, hair: 0x7a6a5e, age: 'old' }), 88.2, 53.8, -2.25, 'goshen', ['그때 그 옷 빛깔을 아직도 기억해요. 냇물에서도 알아봤지요.', '수레에서 며칠을 흔들리다 여기 앉으니 땅이 다 고맙네요.'], { act: 'gather' });
-add('bcTirza', '실 잣는 아이 디르', Object.assign(heb('cowboy'), { bare: false, kilt: false, top: 0xb8906a, fem: true, hairStyle: 'long' }), 76.8, 62.4, 2.6, 'goshen', ['저 수레 타고 왔어요! 물 있는 강 처음 봤어요!', '여기 개구리 되게 커요. 진짜예요.'], { wander: 3 });
+add('bcYoa2', '젊은 목자', heb('hServ', { top: 0xa07a50, trim: 0x5a3e2a, beard: 'short' }), 67.8, 57.4, 1.6, 'goshen', ['저를 기억하십니까? 헤브론에서 늑대 보고 뛰던 꼬마입니다.', '이 풀 좀 보세요. 양들이 고개를 안 들어요.', '이 지팡이는 그 목자 할아버지 것이에요. 제게 주고 가셨습니다.'], { prop: 'staff', wander: 3 });
+add('bcNaara2', '물 긷는 여인', heb('dinah', { top: 0x9a7e58, wrap: 0x7a5240, trim: 0x4a3428, yoke: 0xb89a6c, hair: 0x7a6a5e, age: 'old' }), 88.2, 53.8, -2.25, 'goshen', ['그때 그 옷 빛깔을 아직도 기억해요. 냇물에서도 알아봤지요.', '수레에서 며칠을 흔들리다 여기 앉으니 땅이 다 고맙네요.'], { act: 'gather' });
+add('bcTirza', '실 잣는 아이', Object.assign(heb('cowboy'), { bare: false, kilt: false, top: 0xb8906a, fem: true, hairStyle: 'long' }), 76.8, 62.4, 2.6, 'goshen', ['저 수레 타고 왔어요! 물 있는 강 처음 봤어요!', '여기 개구리 되게 커요. 진짜예요.'], { wander: 3 });
 
 // =================================================================== 저녁 불가 이야기
 const TALK = {
@@ -80,7 +80,7 @@ const TALK = {
     [['bcMeri', '연못은 이만큼 줄었는데, 곳간은 아직 차 있으니.'], ['bcInet', '일곱 해 동안 쌓은 걸 두고 웃던 사람들이 생각나네요.'], ['stKeeper', '그 사람들도 오늘 줄에 서 있더이다.']]],
   goshen: [[['bcYoa2', '저 어릴 적에 이런 불가에서 늑대 이야기를 했지요.'], ['bcNaara2', '늑대가 아니라 네가 뛴 이야기였지.'], ['bcTirza', '아저씨가 뛰었어요?'], ['bcYoa2', '…지금도 빠르단다.']],
     [['bcNaara2', '물이 이렇게 가까이 있으니 꿈만 같아요.'], ['bcYoa2', '헤브론 우물은 줄이 서른 길이었는데.'], ['bcNaara2', '그 줄, 내가 다 꼬았단다.']],
-    [['bcYoa2', '헬몬 할아버지가 이 풀밭을 보셨으면 좋아하셨을 텐데요.'], ['bcNaara2', '그 어른 지팡이를 네가 들고 있잖니. 같이 온 거지.']]] };
+    [['bcYoa2', '그 목자 할아버지가 이 풀밭을 보셨으면 좋아하셨을 텐데요.'], ['bcNaara2', '그 어른 지팡이를 네가 들고 있잖니. 같이 온 거지.']]] };
 const GEST = ['point', 'laugh', 'think', 'clap', 'wave'];
 
 // =================================================================== 모습

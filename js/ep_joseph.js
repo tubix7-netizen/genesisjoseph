@@ -785,7 +785,7 @@ const steps = {
     talk: { oldP(S, G) { if (S.q.oldCare) return false; if (Object.keys(S.q.gave || {}).length < 4) { say([N('oldP', '…물… 물을…', '', 'weary')]); return; }
       say([N('oldP', '…누구냐… 간수냐…?', '', 'weary'), J('물을 가져왔어요, 할아버지. 그리고 제 몫의 떡도요. 조금이라도 드세요.', '', 'tender'), N('oldP', '네 몫을…? 여기서 남에게 떡을 주는 사람은 처음 보는구나…', '', 'weary'),
         T('요셉은 늙은 죄수의 이마를 젖은 천으로 닦아 주고, 밤새 곁을 지켰습니다.')], () => tick(S, 'oldCare')); } },
-    done(S, G, next) { say([N('keeper', '…너는 이상한 녀석이로구나. 차꼬를 차고도 남을 먼저 챙기다니.', '', 'cold'), N('keeper', '그 차꼬, 풀어 주마. 대신 내일부터는 옥 안의 일을 네가 도맡아라.'),
+    done(S, G, next) { say([T('간수장이 다가와 요셉의 차꼬를 풀었습니다.'),
       T('여호와께서 요셉과 함께하시고 그에게 인자를 더하사, 전옥에게 은혜를 받게 하시매…', '창세기 39:21')], () => { G.sfx('chain'); G.setOutfit('prisoner'); G.give('bread', 1, true); next(); }); }, next: 'c3_charge' },
   c3_charge: { ch: 4, obj: '옥중의 일을 맡다', list: S => [{ t: `감방마다 떡 나눠 주기 (${Object.keys(S.q.fed || {}).length}/4)`, ok: Object.keys(S.q.fed || {}).length >= 4 }, { t: '두 죄수의 싸움 말리기', ok: qd(S, 'fight') }],
     enter(S, G, re) { if (!re) narr([{ kick: '창세기 39:22', title: '옥중의 총무', t: '전옥이 옥중 죄수를 다 요셉의 손에 맡기므로, 그 제반 사무를 요셉이 처리하고…', ref: '창세기 39:22' }], () => G.UI.toast('옥 마당 탁자에 오늘 나눠 줄 떡 바구니가 놓여 있어요')); },
@@ -799,7 +799,7 @@ const steps = {
           { t: '"저는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 하지 않았습니다."', then: () => { GG.Deeds && GG.Deeds.char('protest'); setTimeout(() => say([N('cupbearer', '그렇군… 억울한 사람이 어디 자네 하나뿐이겠는가. 자네 마음은 알겠네.', '', 'sad')], () => tick(S, 'cupW')), 30); } },
           { t: '"저는 죄가 없으나, 하나님께서 보고 계심을 믿습니다."', then: () => { GG.Deeds && GG.Deeds.char('trust'); setTimeout(() => say([N('cupbearer', '…원망이 없구먼, 이상한 청년이야. 그런데 그 말이 이 어두운 옥에서는 이상하게 위로가 되는군.', '', 'tender')], () => tick(S, 'cupW')), 30); } }] }]); },
       baker(S, G) { if (S.q.bakeW) return false; say([J('나리, 떡을 드십시오.'), N('baker', '흥, 이걸 떡이라고… 왕궁에서는 이런 건 상에 올리지도 않는다.', '', 'cold'), N('baker', '…그래도 배는 고프구나. 고맙네.', '', 'weary')], () => tick(S, 'bakeW')); } },
-    done(S, G, next) { narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 여러 날이라. 그리고 어느 날 밤, 두 사람이 한꺼번에 꿈을 꾸었습니다.', ref: '창세기 40:4–5' }], () => { G.newDay(''); next(); }); }, next: 'c3_dreams' },
+    done(S, G, next) { narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 수 일이라. 그리고 어느 날 밤, 두 사람이 한꺼번에 꿈을 꾸었습니다.', ref: '창세기 40:4–5' }], () => { G.newDay(''); next(); }); }, next: 'c3_dreams' },
   c3_dreams: { ch: 4, obj: S => S.q.dreamGo ? (GG.DW && GG.DW.on() ? '꿈속의 빛나는 곳으로 걸어가기' : '「꿈의 세계」 단추를 눌러 꿈속으로 들어가기') : !qd(S, 'cupDone') ? '근심하는 술 맡은 관원장에게 말 걸기' : '떡 굽는 관원장의 꿈 듣기', target: S => S.q.dreamGo ? (GG.DW && GG.DW.on() ? { x: DREAM.x, z: DREAM.z } : null) : !qd(S, 'cupDone') ? 'npc:cupbearer' : 'npc:baker', need: ['cupbearer', 'baker'], check: S => qd(S, 'bakeDone'),
     talk: { cupbearer(S, G) { if (S.q.cupDone || S.q.dreamGo) return false; if (S.q.cupSeen) { cupTell(S, G); return; } cupDream(S, G); }, baker(S, G) { if (!S.q.cupDone || S.q.bakeDone || S.q.dreamGo) return false; if (S.q.bakeSeen) { bakerTell(S, G); return; } bakerDream(S, G); } }, /* v18.57 a dream already seen is not dreamt again (if the game stopped on the way out of the dream) */
     done(S, G, next) { cinBirthday(S, G, next); }, next: 'c3_wait' },
@@ -816,7 +816,7 @@ const steps = {
   c4_answer: { ch: 5, obj: '바로께 꿈을 해석해 드리기', enter(S, G, re) { answerScene(S, G); } },
   // =============================================================== 5장 · 일곱 해 풍년
   c5_patrol: { ch: 6, obj: '애굽 온 땅을 순찰하기', list: S => [{ t: '수레지기 호리에게 버금 수레 받기', ok: !S.q.needCart }, { t: '버금 수레 타기', ok: qd(S, 'rode') }].concat(S.q.cartTut ? [{ t: '전진을 두 번 눌러 보통 걸음으로 가기', ok: qd(S, 'tG2') }, { t: '가다가 「정지」로 수레 세우기', ok: qd(S, 'tStop') }, { t: '서기 카이를 옆자리에 태우기', ok: qd(S, 'tPax') }] : []).concat([{ t: '성읍 감독관 만나기', ok: qd(S, 'metC') }, { t: '서쪽 마을 촌장 만나기 · 곡식 표본 전하기 (북쪽 나루 건너)', ok: qd(S, 'metW') }].concat(S.q.sampleAsk && !qd(S, 'metW') ? [{ t: S.q.sampleAsk === 2 ? '맡겨 둔 곡식 표본 가방에 넣기' : '짐칸에서 곡식 표본 꺼내기', ok: GG.Game.inv('qSample') > 0 }] : []).concat([{ t: '남쪽 마을 촌장 만나기 (남쪽 나루 건너)', ok: qd(S, 'metS') }])),
-    enter(S, G, re) { if (!re) { narr([{ kick: '창세기 41:46', title: '순찰', t: '요셉이 바로 앞에서 나가 애굽 온 땅을 순찰하였습니다. 성문 밖에서 수레지기가 바로의 버금 수레를 들고 기다려요.', ref: '창세기 41:46' }], () => { GG.UI.featCard('chariot', { kick: '새로 열린 기능', n: '버금 수레', ic: 'donkey', d: '성문 밖 수레지기 호리에게 가면 수레를 내어 줘요. 탄 뒤에는 전진 한 번 걷기 · 두 번 보통 · 세 번부터 달리기. 왼쪽 「수레 부르기」로 언제든 불러요.' }); }); } },
+    enter(S, G, re) { if (!re) { narr([{ kick: '창세기 41:46', title: '순찰', t: '요셉이 바로 앞을 떠나 애굽 온 땅을 순찰하였습니다. 성문 밖에서 수레지기가 바로의 버금 수레를 들고 기다려요.', ref: '창세기 41:46' }], () => { GG.UI.featCard('chariot', { kick: '새로 열린 기능', n: '버금 수레', ic: 'donkey', d: '성문 밖 수레지기 호리에게 가면 수레를 내어 줘요. 탄 뒤에는 전진 한 번 걷기 · 두 번 보통 · 세 번부터 달리기. 왼쪽 「수레 부르기」로 언제든 불러요.' }); }); } },
     target: S => S.q.needCart ? 'npc:cartMan' : !qd(S, 'rode') && GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos() ? GG.Cart.rearPos() /* v18.41 next: climb on the wagon — the arrow shows where it stands */ : S.q.cartTut && qd(S, 'tStop') && !qd(S, 'tPax') ? 'npc:kaiClerk' : !qd(S, 'metC') ? 'npc:overseerC' : !qd(S, 'metW') ? (S.q.sampleAsk === 1 && GG.Game.inv('qSample') < 1 && GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos() ? GG.Cart.rearPos() : 'npc:overseerW') : !qd(S, 'metS') ? 'npc:overseerS' : null, check: S => qd(S, 'rode') && qd(S, 'metC') && qd(S, 'metW') && qd(S, 'metS'),
     talk: { cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다. 애굽에서 바로의 수레 다음으로 높은 수레지요.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'), { n: '요셉', t: '수레 모는 법을 배울까요?', choices: [
         { t: '"네, 가르쳐 주시오."', then: () => { S.q.cartTut = 1; setTimeout(() => say([N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음이고, 세 번부터는 달리지만 말이 지칩니다.'), N('cartMan', '「정지」로 세우고, 사람 곁에 서서 점프 자리의 「태우기」로 옆자리에 태우실 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')]), 30); } },
@@ -854,7 +854,7 @@ const steps = {
   // =============================================================== 6장 · 일곱 해 흉년
   c6_open: { ch: 7, obj: S => `곳간 문 열기 (${Object.keys(S.q.opened || {}).length}/3)`, list: S => [{ t: '성읍 곳간', ok: !!(S.q.opened || {}).A }, { t: '서쪽 마을 곳간', ok: !!(S.q.opened || {}).B }, { t: '남쪽 마을 곳간', ok: !!(S.q.opened || {}).C }],
     enter(S, G, re) { famineEnter(S, G, re); }, target: S => { const o = S.q.opened || {}; return !o.A ? 'spot:granaryA' : !o.B ? 'spot:granaryB' : !o.C ? 'spot:granaryC' : null; }, check: S => Object.keys(S.q.opened || {}).length >= 3,
-    done(S, G, next) { narr([{ kick: '창세기 41:56', title: '곳간을 열다', t: '온 지면에 기근이 있으매, 요셉이 모든 창고를 열고 애굽 백성에게 팔쌔…', ref: '창세기 41:56' }], next); }, next: 'c6_sell' },
+    done(S, G, next) { narr([{ kick: '창세기 41:56', title: '곳간을 열다', t: '온 지면에 기근이 있으매, 요셉이 모든 창고를 열고 애굽 백성에게 팔새…', ref: '창세기 41:56' }], next); }, next: 'c6_sell' },
   c6_sell: { ch: 7, obj: S => `성읍 곳간 앞의 사람들에게 곡식 팔기 (${Object.keys(S.q.sold || {}).length}/6)`, target: S => { const v = BUYERS.find(b => !(S.q.sold || {})[b.id] && (!b.last || Object.keys(S.q.sold || {}).length >= 5)); return v ? 'npc:' + v.id : null; },
     check: S => Object.keys(S.q.sold || {}).length >= 6, done(S, G, next) { say([{ n: '요셉', t: '(곳간 앞 줄이 길어집니다. 먼 가나안에서도 사람들이 오겠지요. 요셉의 마음속에는 오래전 도단의 구덩이가 스칩니다. 형들이 오면 어떤 마음으로 맞을까요? 어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
         { t: '"누가 오든 먼저 살펴 보자. 그 사람이 지금 어떤 사람인지 알고 나서 대하자."', then: () => { GG.Deeds && GG.Deeds.char('test', 'brothers'); } },
@@ -1285,7 +1285,7 @@ function pitPray(S, G) {
   cpose('kneelPray', 0, true);
   cine([{ cam: [PIT.x + 1.6, PIT.floor + 1.0, PIT.z + 1.2], look: [PIT.x + 0.6, PIT.floor + 0.8, PIT.z - 0.6], dur: 6, n: '요셉', t: '하나님… 아브라함과 이삭과, 우리 아버지 야곱의 하나님.', e: 'pray' },
     { cam: [PIT.x - 0.5, PIT.floor + 0.6, PIT.z - 1.4], look: [PIT.x + 0.6, PIT.floor + 1.1, PIT.z - 0.6], dur: 7, n: '요셉', t: '아버지에게 돌아가겠다고… 베냐민에게 금방 간다고 약속했어요. 저를 여기서 꺼내 주세요.', e: 'cry' },
-    { cam: [PIT.x + 0.6, PIT.floor + 0.5, PIT.z - 0.4], look: [PIT.x + 0.6, PIT.rim + 30, PIT.z - 0.6], dur: 7, t: '동그랗게 뚫린 하늘로 구름이 천천히 흘러갔습니다. 요셉의 기도를 듣는 이는 아무도 없는 것 같았습니다. 그러나 하나님은 듣고 계셨습니다.' }],
+    { cam: [PIT.x + 0.6, PIT.floor + 0.5, PIT.z - 0.4], look: [PIT.x + 0.6, PIT.rim + 30, PIT.z - 0.6], dur: 7, t: '동그랗게 뚫린 하늘로 구름이 천천히 흘러갔습니다.' }],
   () => { cpose(null); tick(S, 'pitPray'); });
 }
 // c1_pit done → sold for twenty pieces of silver (창 37:25–28), Reuben, Jacob's grief (37:29–35)
@@ -1307,7 +1307,7 @@ function cinSold(S, G, next) {
     { fn: () => { place('midian', top[0] + 2.4, top[1] - 1.6, -0.8); place('judah', top[0] + 1.2, top[1] + 0.2, 2.2); },
       cam: [top[0] + 4.4, hAt(top[0], top[1]) + 1.5, top[1] + 0.6], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.3, top[1] - 0.6], dur: 4 },
     { cam: [top[0] + 0.2, hAt(top[0], top[1]) + 1.5, top[1] + 2.4], look: [top[0] + 1.4, hAt(top[0], top[1]) + 1.4, top[1]], dur: 3 }, /* v18.42 no haggling over the boy */
-    { cam: [top[0] + 3.4, hAt(top[0], top[1]) + 1.3, top[1] - 0.2], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.0, top[1] - 0.8], who: ['judah', 'midian'], dur: 5.5, sfx: 'coins', t: '은 이십에 이스마엘 사람들에게 팔매', ref: '창세기 37:28', fn: () => emote('midian', 'pick', 2) },
+    { cam: [top[0] + 3.4, hAt(top[0], top[1]) + 1.3, top[1] - 0.2], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.0, top[1] - 0.8], who: ['judah', 'midian'], dur: 5.5, sfx: 'coins', t: '은 이십 개에 그를 이스마엘 사람들에게 팔매', ref: '창세기 37:28', fn: () => emote('midian', 'pick', 2) },
     { cam: [top[0] - 1.8, hAt(top[0], top[1]) + 1.4, top[1] - 1.2], look: [top[0], hAt(top[0], top[1]) + 1.4, top[1]], who: 'hero', size: 1.45, dur: 7, fov: 0.62, t: '요셉이 애걸하였으나, 형들은 듣지 아니하였습니다.', ref: '창세기 42:21', e: 'cry', each: () => { G.P.y = hAt(G.P.x, G.P.z); }, fn: () => cpose('beg', 0, true) },
     { cam: [top[0] + 1.2, hAt(top[0], top[1]) + 1.6, top[1] + 3.2], look: [top[0] + 1.2, hAt(top[0], top[1]) + 1.2, top[1] + 0.2], dur: 4 },
     { fn: () => { cpose('bound', 0, true); const L = [[150, -138], [146, -134], [142, -131], [138, -128], [134, -126], [130, -124]]; CAR.forEach((id, i) => { place(id, PIT.x + 6 - i * 3, PIT.z - 7.5 - i * 0.4, -2.2); walkTo(id, L[i][0], L[i][1], 2.1); }); G.teleport(PIT.x - 14, PIT.z - 5.8, -2.2); walkTo('ishBoy', PIT.x - 15, PIT.z - 7.5, 2); },
@@ -1444,7 +1444,7 @@ function cinPotiphar(S, G, next) {
   const hx = -28, hz = 41.6, hh = hAt(hx, hz);
   fade(() => { S.time = GG.Game.clockTo(S, 17.6, 0); place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); }, () => cine([
     { cam: [hx + 4, hh + 2, hz + 6], cam2: [hx + 2.6, hh + 1.6, hz + 4.4], look: [hx, hh + 1.1, hz - 1], dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
-    { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통하게 하심을 보았더라.', ref: '창세기 39:3' },
+    { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
   ], next));
 }
 const WANT = { guest1: { eg: '이르프!', ko: '포도주!', item: '포도주 항아리', prop: 'jar', arms: true }, guest2: { eg: '무… 무 네페르.', ko: '물… 좋은 물.', item: '물동이', prop: 'jarHead' },
@@ -1529,7 +1529,7 @@ function cinGrab(S, G) { /* v18.72 where he works (the ledger room): 39:12 only 
   ], () => G.go('c2_flee'));
 }
 function breakFree(S, G) { const n = G.npc('wife'), c = RT.chase, tx = G.P.x, tz = G.P.z, th = hAt(tx, tz); G.sfx('rip'); G.setOutfit('josephFled'); S.q.robe = 1; c.stun = 3.2; c.t = 0; if (n) { n.walk = null; n.act = null; n.emote = { k: 'grabCloth', t: 0, dur: 6 }; } /* v18.42 she stands holding the cloak (she was drawn fallen, like her false story) */ GG.UI.hint(null);
-  cine([{ fn: () => { G.P.face = 2.6; }, cam: [tx - 3.2, th + 1.6, tz + 1.5], look: [tx - 0.9, th + 0.7, tz], dur: 4.4, shake: 0.4, shakeDecay: 1.2, t: '요셉이 자기의 옷을 그 여인의 손에 버려두고 밖으로 나가매', ref: '창세기 39:12' },
+  cine([{ fn: () => { G.P.face = 2.6; }, cam: [tx - 3.2, th + 1.6, tz + 1.5], look: [tx - 0.9, th + 0.7, tz], dur: 4.4, shake: 0.4, shakeDecay: 1.2, t: '요셉이 자기 옷을 그 손에 버리고 도망하여 나가매', ref: '창세기 39:12' },
     garmentBeat(1, [tx - 1.1, th + 0.5, tz + 0.2], [tx - 0.2, th + 0.8, tz + 1.3], '두 번째 옷 · 이번에는 요셉이 스스로 내려놓았습니다. 죄 대신 옷을 잃기로 했습니다.'),
   ], () => { GG.UI.quest(); GG.UI.hint('달리기 버튼으로 뛰어요! 대문 밖까지!', 'flee', 'run'); }); }
 // c2_flee done → accused and imprisoned (창 39:13–20)
@@ -1580,7 +1580,7 @@ function windowPray(S, G) {
       { cam: [-19.8, h + 0.9, -6.6], look: [-18.4, h + 1.1, -8.3], dur: 7, n: '요셉', t: '날마다 문소리가 나면 혹시나 했어요. …이제는 그 문소리가 무서워요.', e: 'sad' },
       { cam: [-18.0, h + 1.1, -7.1], look: [-18.4, h + 1.2, -8.3], dur: 6.5, fov: 0.58, n: '요셉', t: '그래도… 하나님은 저를 잊지 않으셨죠? 사람은 잊어도요.', e: 'cry' },
       { cam: [-18.6, h + 0.5, -6.4], look: [-18.4, h + 2.6, -9.6], dur: 10, each: t => { RT.grace = Math.min(0.7, t / 8); },
-        t: '그날 밤 요셉은 원망 대신 감사로 기도를 마쳤습니다. 오늘도 살아 있게 하신 것과, 어린 타후에게 이야기를 들려줄 수 있었던 것과, 늙은 죄수가 웃으며 문을 나선 것을.' },
+        t: '만 이 년이 그렇게 흘러가고 있었습니다.' },
     ], () => { cpose(null); RT.grace = 0; S.q.wReady = 0; waitNext(S, G); });
   }
 }
@@ -1597,7 +1597,7 @@ function fight(S, G) { /* v18.73 no made-up words of Joseph's: he settles it as 
   if (typeof fightPose3 === 'function') fightPose3(true);
   say([N('prisA', '어이, 메루! 네 떡이 내 것보다 크잖아! 총무가 너만 챙겨 줬지?', '', 'angry'), N('prisB', '무슨 소리야, 케티! 네 물그릇이 더 가득했다고!', '', 'angry'),
     { n: '', t: '요셉이 두 감방의 떡과 물그릇을 창살 앞에 나란히 놓고 견주어 보았습니다. 떡도 물도 똑같았습니다.', fn: () => { G.P.emote = { k: 'pick', t: 0, dur: 1.4 }; } },
-    T('간수장이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22'),
+    T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22'),
     N('prisA', '……똑같네. 배가 고프니 남의 떡이 커 보였나 보다. 미안하다, 메루.', '', 'sad'), N('prisB', '…나도 소리친 거 미안하다, 케티.', '', 'sad')], () => { tick(S, 'fight'); if (typeof fightPose3 === 'function') fightPose3(false); });
 }
 
@@ -1612,7 +1612,7 @@ function cinOfficers(S, G) {
     { fn: () => walkTo('potiphar', gx, gz - 1.6, 1.4, () => face('potiphar', gx, gz - 4.4)), cam: [gx + 2.4, gh + 1.6, gz - 6], look: [gx, gh + 1.5, gz - 1], dur: 6, },
     { cam: [gx - 1.4, gh + 1.6, gz - 0.6], look: [gx, gh + 1.5, gz - 4.4], dur: 4.5, fov: 0.6, },
     /* (v18.72 the long look between Potiphar and Joseph was not in Scripture) */
-    { cam: [gx + 1.2, gh + 1.6, gz - 6.2], look: [gx, gh + 1.6, gz - 1.6], dur: 7, t: '시위대장이 요셉에게 그들을 수종하게 하였습니다.', ref: '창세기 40:4' },
+    { cam: [gx + 1.2, gh + 1.6, gz - 6.2], look: [gx, gh + 1.6, gz - 1.6], dur: 7, t: '시위대장이 요셉으로 그들에게 수종하게 하매 요셉이 그들을 섬겼더라.', ref: '창세기 40:4' },
     { fn: () => { walkTo('potiphar', gx, gz + 6, 1.6); place('cupbearer', CELL[3][0] - 1.1, CELL[3][1] - 0.2, 0); place('baker', CELL[3][0] + 1.1, CELL[3][1] - 0.4, 0); },
       cam: [CELL[3][0] + 1, hAt(CELL[3][0], -3) + 1.6, -2.4], look: [CELL[3][0], hAt(CELL[3][0], -8) + 1.1, -8], dur: 6, t: '시위대장이 요셉으로 그들에게 수종하게 하매 요셉이 그들을 섬겼더라.', ref: '창세기 40:4' },
   ], () => { S.q.potPrison = 0; GG.Game.musicOverride = null; stage(S, G); });
@@ -1627,36 +1627,36 @@ function cupDream(S, G) {
     { n: '요셉', t: '요셉은 무엇이라 대답했을까?', choices: [{ t: '해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', ok: true, ref: '창세기 40:8' },
       { t: '"제가 꿈을 잘 풉니다. 말씀해 보세요."', ok: false, fb: '요셉은 알고 있었습니다. 꿈을 푸는 지혜는 자기 것이 아니라 하나님께 있다는 것을.' }] },
     J('해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', '창세기 40:8'),
-    T('관원장이 꿈을 이야기하는 동안, 요셉은 하나님께 지혜를 구했습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.', '창세기 40:8–9')], () => { S.q.dreamGo = 'vine'; G.UI.quest(); }); }
+    T('관원장이 꿈을 이야기하는 동안, 요셉은 귀 기울여 들었습니다. 해석은 하나님께 있습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.', '창세기 40:8–9')], () => { S.q.dreamGo = 'vine'; G.UI.quest(); }); }
 /* v18.35 the dream is first seen, in the dream land: it grows before your eyes, and then God shows what it means; only after that does Joseph tell it */
 function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z); G.P.face = Math.atan2(x - G.P.x, z - G.P.z); const dawn = (t, a, b) => { GG.DW.dawn = t > a && t < b ? Math.sin((t - a) / (b - a) * Math.PI) : 0; };
   cine([
     { fn: () => { RT.dreamFx = 'vine'; RT.dreamK = 0; RT.godRay = 0; }, cam: [x + 7, h + 2.6, z + 8], cam2: [x + 4.6, h + 2, z + 5.6], look: [x, h + 1.3, z], dur: 7, fadeIn: 1, music: 'j_dream', n: '술 맡은 관원장', t: '꿈에 보니 내 앞에 포도나무가 있는데, 그 나무에 세 가지가 있고', ref: '창세기 40:9–10', each: t => { RT.dreamK = Math.min(0.3, t / 7 * 0.3); } },
     { cam: [x + 2.6, h + 1.5, z + 3.4], cam2: [x + 2, h + 1.7, z + 2.8], look: [x + 0.2, h + 1.7, z], dur: 7, n: '술 맡은 관원장', t: '싹이 나서 꽃이 피고, 포도송이가 익었고', ref: '창세기 40:10', sfx: 'insight', each: t => { RT.dreamK = 0.3 + t / 7 * 0.6; if (Math.random() < 0.3) G.FX.burst(x + (Math.random() - 0.5) * 2.4, h + 1 + Math.random() * 1.6, z + (Math.random() - 0.5) * 2.4, 2, { c: [1, 0.9, 0.7], sp: 0.3, up: 0.6, g: -0.1, life: 1.6, size: 0.1 }); } },
     { cam: [x - 2.8, h + 1.6, z + 2.6], look: [x + 0.55, h + 1.3, z + 0.5], dur: 8, n: '술 맡은 관원장', t: '내 손에 바로의 잔이 있기로, 내가 포도를 따서 그 즙을 바로의 잔에 짜서, 그 잔을 바로의 손에 드렸노라.', ref: '창세기 40:11', each: t => { RT.dreamK = 1; } },
-    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.6 }); }, cam: [x + 8, h + 1.1, z + 9], cam2: [x + 9, h + 3, z + 10], look: [x, h + 4, z], dur: 6.5, t: '요셉은 꿈을 지켜보며 마음속으로 하나님께 지혜를 구했습니다.', e: 'solemn', each: t => { RT.godRay = Math.min(1, t / 3); } },
-    { cam: [x + 6, h + 2, z + 7], look: [x, h + 2, z], dur: 9, t: '기도하자, 그 뜻이 마음에 또렷해졌습니다. 세 가지는… 사흘이었습니다.', e: 'solemn', each: t => { dawn(t, 0.4, 2.8); dawn2(t); } },
+    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.6 }); }, cam: [x + 8, h + 1.1, z + 9], cam2: [x + 9, h + 3, z + 10], look: [x, h + 4, z], dur: 6.5, t: '해석은 하나님께 있지 아니하니이까 (창세기 40:8)', e: 'solemn', each: t => { RT.godRay = Math.min(1, t / 3); } },
+    { cam: [x + 6, h + 2, z + 7], look: [x, h + 2, z], dur: 9, t: '세 가지는 사흘이라 (창세기 40:12)', e: 'solemn', each: t => { dawn(t, 0.4, 2.8); dawn2(t); } },
     { cam: [x + 2.4, h + 1.6, z + 3], look: [x, h + 1.6, z], dur: 7.5, fadeOut: 1.4, t: '사흘 안에 술 맡은 관원장이 다시 바로의 잔을 받들게 되리라는 것을, 요셉은 깨달았습니다.', e: 'solemn', each: t => { GG.DW.dawn = 0; RT.godRay = 1 - t / 7.5 * 0.6; } },
   ], () => { RT.dreamFx = null; RT.godRay = 0; GG.DW.dawn = 0; S.q.dreamGo = null; S.q.cupSeen = 1; GG.DW.exit(() => cupTell(S, G)); }); function dawn2(t) { if (t > 3 && t < 5.5) dawn(t, 3, 5.5); else if (t > 6 && t < 8.6) dawn(t, 6, 8.6); } }
-function cupTell(S, G) { say([T('요셉은 눈을 떴습니다. 꿈의 뜻이 마음에 또렷이 남아 있었습니다.')], () => { say([
+function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say([
     { n: '요셉', t: '세 가지는 무엇을 뜻할까?', choices: [{ t: '사흘', ok: true }, { t: '세 해', ok: false, fb: '기도할 때 마음에 또렷해진 뜻을 떠올려 보세요. 해석은 하나님께 있습니다 (창세기 40:8).' }, { t: '세 사람', ok: false, fb: '가지가 자라 열매 맺기까지의 「때」를 생각해 보세요.' }] },
     J('그 해석이 이러하니, 세 가지는 사흘이라. 지금부터 사흘 안에 바로가 당신의 머리를 들고 당신의 전직을 회복하리니, 당신이 이왕에 술 맡은 자가 되었을 때에 하던것 같이 바로의 잔을 그 손에 받들게 되리이다.', '창세기 40:12–13'),
     J('당신이 득의하거든 나를 생각하고 내게 은혜를 베풀어서, 내 사정을 바로에게 고하여 이 집에서 나를 건져내소서…', '창세기 40:14', 'urgent'),
     J('나는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 행치 아니하였나이다.', '창세기 40:15', 'sad')], () => tick(S, 'cupDone')); });
 }
 function bakerDream(S, G) {
-  say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('떡 굽는 관원장이 꿈을 이야기하는 동안, 요셉은 다시 하나님께 지혜를 구했습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.')], () => { S.q.dreamGo = 'baskets'; G.UI.quest(); }); }
+  say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('떡 굽는 관원장이 꿈을 이야기하는 동안, 요셉은 귀 기울여 들었습니다. 해석은 하나님께 있습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.')], () => { S.q.dreamGo = 'baskets'; G.UI.quest(); }); }
 function basketVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z); G.P.face = Math.atan2(x - G.P.x, z - G.P.z);
   cine([
     { fn: () => { RT.dreamFx = 'baskets'; RT.dreamK = 0; }, cam: [x + 5, h + 2, z + 6], cam2: [x + 3.4, h + 2.3, z + 4.4], look: [x, h + 1.9, z], dur: 7, fadeIn: 1, music: 'j_dread', n: '떡 굽는 관원장', t: '흰 떡 세 광주리가 내 머리에 있고', ref: '창세기 40:16' },
     { cam: [x + 2, h + 2.6, z + 2.6], look: [x, h + 2.2, z], dur: 7, n: '떡 굽는 관원장', t: '윗광주리에 바로를 위하여 만든 각종 구운 식물이 있는데', ref: '창세기 40:17' },
     { cam: [x - 3, h + 1.2, z + 3.4], look: [x, h + 2.8, z], dur: 8, shake: 0.1, sfx: 'flap', n: '떡 굽는 관원장', t: '새들이 내 머리의 광주리에서 그것을 먹더라.', ref: '창세기 40:17', each: t => { RT.dreamK = Math.min(1, t / 6); if (Math.random() < 0.3) G.FX.burst(x + (Math.random() - 0.5) * 1, h + 2.2, z + (Math.random() - 0.5) * 1, 2, { c: [0.1, 0.09, 0.1], sp: 0.8, up: 0.6, size: 0.1, g: 3, life: 0.9 }); } },
-    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.45 }); }, cam: [x + 8, h + 1.1, z + 9], look: [x, h + 3.4, z], dur: 6.5, t: '요셉은 다시 하나님께 구했습니다. 이번에 마음에 새겨진 뜻은 무겁고 슬펐습니다.', e: 'solemn', each: t => { RT.godRay = Math.min(0.6, t / 4); } },
+    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.45 }); }, cam: [x + 8, h + 1.1, z + 9], look: [x, h + 3.4, z], dur: 6.5, t: '세 광주리는 사흘이라 (창세기 40:18)', e: 'solemn', each: t => { RT.godRay = Math.min(0.6, t / 4); } },
     { cam: [x + 2.4, h + 1.7, z + 3], look: [x, h + 2, z], dur: 8, fadeOut: 1.4, t: '세 광주리도 사흘이었습니다. 그러나 그 끝은… 요셉은 한동안 입을 열 수 없었습니다.', e: 'solemn' },
   ], () => { RT.dreamFx = null; RT.godRay = 0; S.q.dreamGo = null; S.q.bakeSeen = 1; GG.DW.exit(() => bakerTell(S, G)); }); }
-function bakerTell(S, G) { say([T('요셉은 한참을 말없이 앉아 있었습니다. 그래도 하나님이 보이신 것을 거짓으로 말할 수는 없었습니다.')], () => { say([
-    T('요셉의 얼굴이 굳어졌습니다. 하나님이 보이신 뜻은 좋은 소식이 아니었습니다.'),
-    { n: '요셉', t: '어떻게 할까?', choices: [{ t: '하나님이 보이신 대로 정직하게 말한다', ok: true }, { t: '좋은 꿈이라고 둘러댄다', ok: false, fb: '듣기 좋은 거짓말은 그 사람을 준비하지 못하게 해요. 하나님이 보이신 것을 요셉은 바꿀 수 없었습니다.' }] },
+function bakerTell(S, G) { say([T('요셉은 한참을 말없이 앉아 있었습니다.')], () => { say([
+    T('요셉의 얼굴이 굳어졌습니다. 좋은 소식이 아니었습니다.'),
+    { n: '요셉', t: '어떻게 할까?', choices: [{ t: '꿈의 해석을 그대로 말한다', ok: true }, { t: '좋은 꿈이라고 둘러댄다', ok: false, fb: '듣기 좋은 거짓말은 그 사람을 준비하지 못하게 해요. 하나님이 보이신 것을 요셉은 바꿀 수 없었습니다.' }] },
     J('그 해석은 이러하니, 세 광주리는 사흘이라. 지금부터 사흘 안에 바로가 당신의 머리를 끊고 당신을 나무에 달리니, 새들이 당신의 고기를 뜯어 먹으리이다.', '창세기 40:18–19', 'solemn'),
     N('baker', '……', '', 'fear')], () => tick(S, 'bakeDone')); });
 }
@@ -1670,7 +1670,7 @@ function cinBirthday(S, G, next) {
     { fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('cupbearerC', px + 1.6, -173.6, -2.6, { act: 'present' }); }, cam: [px + 5, ph + 1.4, -168], look: [px, ph + 0.8, pz + 1], keepFrame: true, dur: 7, music: 'j_court',
       t: '술 맡은 관원장은 전직을 회복하매, 그가 잔을 바로의 손에 받들어 드렸고', ref: '창세기 40:21' },
     { fn: () => { const n = G.npc('baker'); if (n) n.forceVis = false; }, cam: [CELL[3][0] + 0.8, hAt(CELL[3][0], -4) + 1.5, -3], look: [CELL[3][0], hAt(CELL[3][0], -8) + 0.8, -8.2], dur: 6,
-      t: '떡 굽는 관원장은 매달리니, 요셉이 그들에게 해석함과 같이 되었으나', ref: '창세기 40:22' },
+      t: '떡 굽는 관원장은 매여 달리니, 요셉이 그들에게 해석함과 같이 되었으나', ref: '창세기 40:22' },
     { fn: () => { const n = G.npc('cupbearerC'); if (n) { n.act = 'laugh'; } ['magician', 'sage'].forEach(id => emote(id, 'laugh', 6)); }, cam: [px + 4.5, ph + 2.4, -163.5], cam2: [px + 3.5, ph + 1.7, -167], look: [px + 1.6, ph + 0.4, -173.6], dur: 9, fadeOut: 2, music: '',
       t: '술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', ref: '창세기 40:23', e: 'solemn' },
     { fn: () => { S.q.pharShow = 0; const c = G.npc('cupbearerC'); if (c) c.act = null; const b = G.npc('baker'); if (b) b.forceVis = undefined; G.teleport(PRAY[0], PRAY[1] + 0.6, Math.PI); }, fadeIn: 1.6, hour: 16.5, music: 'j_prison',
@@ -1756,12 +1756,12 @@ function courtIntro(S, G, next) {
   G.P.face = Math.PI;
   cine([
     { fn: () => { place('pharaoh', px, pz, 0, { sit: true }); }, cam: [cx + 6, chh + 3.4, cz + 10], cam2: [cx + 3, chh + 2.4, cz + 5], look: [px, ph + 1, pz], dur: 7, music: 'j_court',
-      t: '요셉이 바로에게 들어가니', ref: '창세기 41:14' },
+      t: '요셉이 … 바로에게 들어오니', ref: '창세기 41:14' },
     { cam: [px + 1.8, ph + 1.0, pz + 3.4], look: [px, ph + 1.3, pz], dur: 9, fov: 0.62, n: '바로', t: '내가 한 꿈을 꾸었으나 그것을 해석하는 자가 없더니, 들은즉 너는 꿈을 들으면 능히 푼다더라.', ref: '창세기 41:15', e: 'solemn' },
   ], () => say([{ n: '요셉', t: '요셉은 무엇이라 대답했을까?', choices: [{ t: '이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다.', ok: true, ref: '창세기 41:16' },
     { t: '"그렇습니다. 저는 어떤 꿈이든 풀 수 있습니다."', ok: false, fb: '이 년 전 옥에서처럼, 요셉은 공을 자기에게 돌리지 않았습니다.' }] },
     J('이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다.', '창세기 41:16', 'solemn'),
-    N('pharaoh', '…좋다. 들어라. 내가 꿈에 나일 강 가에 서서 보니…', '창세기 41:17', 'awe')], next));
+    N('pharaoh', '내가 꿈에 하숫가에 서서…', '창세기 41:17', 'awe')], next));
 }
 // c4_vision · walk inside Pharaoh's dream by the Nile (창 41:17–24)
 /* v18.35 in the dream land by the dream Nile (it was a sloping bank of the real map: grass hung in the air, the camera dived into the ground) */
@@ -1796,7 +1796,7 @@ const VIS_T = {
   nile: [{ n: '바로', t: '내가 꿈에 하숫가에 서서', ref: '창세기 41:17', e: 'awe' }, { n: '요셉', t: '(하나님, 이 꿈을 보여 주소서. 바로가 본 것을 저도 보게 하소서.)', e: 'pray' }],
   fat: [{ n: '바로', t: '살지고 아름다운 일곱 암소가 하숫가에 올라와 갈밭에서 뜯어 먹고', ref: '창세기 41:18', e: 'awe' }],
   thin: [{ n: '바로', t: '그 뒤에 또 약하고 심히 흉악하고 파리한 일곱 암소가 올라오니, 그같이 흉악한 것들은 애굽 땅에서 내가 아직 보지 못한 것이라.', ref: '창세기 41:19', e: 'fear' },
-    { n: '바로', t: '그 파리하고 흉악한 소가 처음의 일곱 살진 소를 먹었으며, 먹었으나 먹은듯하지 아니하여 여전히 흉악하더라.', ref: '창세기 41:20–21', e: 'fear' }],
+    { n: '바로', t: '그 파리하고 흉악한 소가 처음의 일곱 살찐 소를 먹었으며, 먹었으나 먹은듯하지 아니하여 여전히 흉악하더라.', ref: '창세기 41:20–21', e: 'fear' }],
   good: [{ n: '바로', t: '꿈에 보니, 한 줄기에 무성하고 충실한 일곱 이삭이 나오고', ref: '창세기 41:22', e: 'awe' }],
   blight: [{ n: '바로', t: '그 후에 또 세약하고 동풍에 마른 일곱 이삭이 나더니', ref: '창세기 41:23', e: 'fear' }, { n: '바로', t: '이삭이 좋은 일곱 이삭을 삼키더라.', ref: '창세기 41:24', e: 'fear' }] };
 function playVision(S, G, v) {
@@ -1825,11 +1825,11 @@ function answerScene(S, G) {
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
     J('바로께서 꿈을 두번 겹쳐 꾸신 것은, 하나님이 이 일을 정하셨음이라. 속히 행하시리니', '창세기 41:32', 'solemn'),
     { n: '요셉', t: '그렇다면 바로께 무엇을 아뢸까?', choices: [
-      { t: '"명철하고 지혜 있는 사람을 택하여 애굽 땅을 치리하게 하시고, 그 일곱해 풍년에 애굽 땅의 오분의 일을 거두어 흉년을 예비하소서."', ok: true, ref: '창세기 41:33–36' },
+      { t: '"명철하고 지혜 있는 사람을 택하여 애굽 땅을 치리하게 하시고, … 국중에 여러 관리를 두어 그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두되…"', ok: true, ref: '창세기 41:33–36' },
       { t: '"지금 실컷 먹고 즐기소서. 흉년은 그때 가서 걱정하면 됩니다."', ok: false, fb: '하나님이 미리 보이신 것은 준비하라는 뜻이었어요.' },
       { t: '"신들께 제물을 더 바치소서."', ok: false, fb: '요셉은 하나님이 보이신 길을 그대로 전했습니다. 거두고, 쌓고, 나누는 길을.' }] },
     J('양식을 위하여 각 성에 적치하게 하소서. 이와 같이 그 곡물을 이 땅에 저장하여 애굽 땅에 임할 일곱해 흉년을 예비하시면, 땅이 이 흉년을 인하여 멸망치 아니하리이다.', '창세기 41:35–36'),
-    N('pharaoh', '이와 같이 하나님의 신이 감동한 사람을 우리가 어찌 얻을 수 있으리요.', '창세기 41:38', 'awe'),
+    N('pharaoh', '이와 같이 하나님의 신에 감동한 사람을 우리가 어찌 얻을 수 있으리요.', '창세기 41:38', 'awe'),
     N('pharaoh', '하나님이 이 모든 것을 네게 보이셨으니 너와 같이 명철하고 지혜 있는 자가 없도다. 너는 내 집을 치리하라. 내 백성이 다 네 명을 복종하리니, 나는 너보다 높음이 보좌 뿐이니라.', '창세기 41:39–40', 'solemn'),
     { n: '요셉', t: '바로의 말에 요셉은 어떻게 대답했을까? (어느 쪽도 정답은 아니에요)', choices: [
       { t: '"이는 저의 지혜가 아니라, 하나님께서 보여 주신 것입니다."', then: () => { GG.Deeds && GG.Deeds.char('god', 'credit'); } },
@@ -1848,14 +1848,14 @@ function cinInvest(S, G) {
       t: '자기의 인장 반지를 빼어 요셉의 손에 끼우고, 그에게 세마포 옷을 입히고 금사슬을 목에 걸고', ref: '창세기 41:42' },
     garmentBeat(2, [jx, jh + 1.25, jz], [jx + Math.sin(jf) * 1.15 + Math.cos(jf) * 0.45, jh + 0.65, jz + Math.cos(jf) * 1.15 - Math.sin(jf) * 0.45], '세 번째 옷 · 빼앗기고 내려놓았던 자리에, 하나님이 새 옷을 입혀 주셨습니다.'),
     { cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 6, n: '바로', t: '내가 너로 애굽 온 땅을 총리하게 하노라.', ref: '창세기 41:41', e: 'solemn' },
-    { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, n: '바로', t: '네 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 네게 주어 아내를 삼게 하노라.', ref: '창세기 41:45' },
+    { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, n: '바로', t: '그가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
     { fn: () => { S.q.parade = 1; S.q.riding = 1; S.q.chariotOk = 1; const [x, z, f] = along(0); G.teleport(x, z, f); crowdLine(G, road, true); },
       cam: t => { const [x, z] = along(t / 16); return [x + 6, hAt(x, z) + 3, z + 4]; }, look: t => { const [x, z] = along(t / 16); return [x, hAt(x, z) + 1.4, z]; }, dur: 9, sfx: 'cheerC',
       each: t => { const [x, z, f] = along(t / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; },
       t: '자기에게 있는 버금 수레에 그를 태우매, 무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
     { cam: t => { const [x, z] = along((t + 9) / 16); return [x - 5, hAt(x, z) + 1.8, z + 7]; }, look: t => { const [x, z] = along((t + 9) / 16); return [x, hAt(x, z) + 1.6, z]; }, dur: 7, sfx: 'cheerC',
       each: t => { const [x, z, f] = along((t + 9) / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; }, t: '아브렉! 아브렉!', n: '애굽 백성', e: 'shout' },
-    { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -66], dur: 8, t: '바로가 그에게 애굽 전국을 총리로 다스리게 하였더라. 요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:43, 46', fadeOut: 1.6 },
+    { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -66], dur: 8, t: '바로가 그로 애굽 전국을 총리하게 하였더라. 요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:43, 46', fadeOut: 1.6 },
     { black: true, title: '5장 · 일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { S.q.parade = 0; crowdLine(G, road, false); } },
   ], () => { S.q.chariotOk = 1; S.q.riding = 0; S.q.needCart = 1; S.q.cartAt = { x: -20.6, z: -25.6, f: Math.PI }; G.teleport(-25, -29.5, 1.2); /* v18.47 further out from the town (the market setting up beside it was too much at once) */ GG.Game.musicOverride = null; G.go('c5_patrol'); }); /* v18.35 the wagon is handed over outside the town by its keeper: the patrol is where you learn to drive it */
 }
@@ -1873,14 +1873,14 @@ function birthScene(S, G, which) {
     { fn: () => { G.teleport(ax + 1.4, az + 1.8, -2.4); place('asenath', ax, az, 0.6, { sit: true }); S.time = GG.Game.clockTo(S, 19.6, 0); }, cam: [ax + 3.4, h + 1.6, az + 3.4], look: [ax + 0.6, h + 1, az + 0.8], dur: 7, music: 'j_night',
       t: '흉년이 들기 전에 요셉에게 두 아들을 낳되, 곧 온 제사장 보디베라의 딸 아스낫이 그에게 낳은지라.', ref: '창세기 41:50' },
     { cam: [ax + 2.75, h + 1.4, az - 0.7], look: [ax + 0.4, h + 1.0, az + 0.4], dur: 6, n: '아스낫', t: '당신을 닮았어요. 이 아이의 이름을 무엇이라 할까요?', e: 'tender' },
-    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '이 아이의 이름을 므낫세라 하리라. 하나님이 나로 나의 모든 고난과 나의 아비의 온 집 일을 잊어버리게 하셨다.', ref: '창세기 41:51', e: 'tender' },
+    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '요셉이 그 장자의 이름을 므낫세라 하였으니, 하나님이 나로 나의 모든 고난과 나의 아비의 온 집 일을 잊어버리게 하셨다 함이요.', ref: '창세기 41:51', e: 'tender' },
     { fn: () => { const a = G.npc('asenath'); if (a) a.sit = false; G.P.face = 1.2; }, hour: 22.5, cam: [ax - 2, h + 1.2, az + 4], look: [ax + 30, h + 14, az - 6], dur: 9,
       t: '그러나 그날 밤, 요셉은 오래도록 동쪽 하늘을 바라보았습니다. 가나안이 있는 쪽이었습니다.', fadeOut: 1.6 },
   ], () => { S.q.born1 = 1; GG.Game.musicOverride = null; G.newDay('풍년 둘째 해'); G.go('c5_year2'); });
   else cine([
     { fn: () => { G.teleport(ax + 1.4, az + 1.8, -2.4); place('asenath', ax, az, 0.6, { sit: true }); S.time = GG.Game.clockTo(S, 18.4, 0); }, cam: [ax + 3.4, h + 1.6, az + 3.4], look: [ax + 0.6, h + 1, az + 0.8], dur: 6, music: 'j_hope',
       t: '이듬해, 아스낫이 둘째 아들을 낳았습니다. 므낫세가 아장아장 걸어와 동생을 들여다보았습니다.' },
-    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '이 아이의 이름을 에브라임이라 하리라. 하나님이 나로 나의 수고한 땅에서 창성하게 하셨다.', ref: '창세기 41:52', e: 'happy' },
+    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '차자의 이름을 에브라임이라 하였으니, 하나님이 나로 나의 수고한 땅에서 창성하게 하셨다 함이었더라.', ref: '창세기 41:52', e: 'happy' },
     { cam: [ax + 5, h + 2.6, az + 6], look: [ax, h + 0.8, az], dur: 7, t: '구덩이에서 울던 소년은, 이제 두 아이의 아버지가 되었습니다.', fadeOut: 1.4 },
   ], () => { S.q.born2 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; G.go('c5_years'); });
 }
@@ -1991,7 +1991,7 @@ function cinSpies(S, G, next) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), jx = 
     { hour: 10, fn: () => { ageBrothers(); S.q.broShow = 1; G.teleport(jx, jz, 0); brosRow(gx, gz + 4, Math.PI); },
       cam: [gx + 6, gh + 2.2, gz + 9], look: [gx, gh + 1.2, gz + 3], dur: 6, music: 'j_mourn', t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고 그들에게 이르되,', ref: '창세기 42:9' },
     { cam: [jx + 1.4, gh + 1.7, jz + 1.2], look: [jx, gh + 1.6, jz], dur: 6, n: '요셉', t: '너희는 정탐들이라. 이 나라의 틈을 엿보려고 왔느니라.', ref: '창세기 42:9', e: 'cold' },
-    { cam: [gx - 2, gh + 1.3, gz + 1.8], look: [gx - 0.6, gh + 1.1, gz + 4], dur: 8, n: '유다', t: '내 주여 아니니이다. 우리는 다 한 사람의 아들로서 독실한 자니, 종들은 정탐이 아니니이다. 주의 종 우리들은 십 이 형제로서 가나안 땅 한 사람의 아들들이라. 말째 아들은 오늘 아버지와 함께 있고 또 하나는 없어졌나이다.', ref: '창세기 42:10–13', e: 'fear' },
+    { cam: [gx - 2, gh + 1.3, gz + 1.8], look: [gx - 0.6, gh + 1.1, gz + 4], dur: 8, n: '유다', t: '내 주여 아니니이다. 우리는 다 한 사람의 아들로서 독실한 자니, 종들은 정탐이 아니니이다. 주의 종 우리들은 십이 형제로서 가나안 땅 한 사람의 아들들이라. 말째 아들은 오늘 아버지와 함께 있고 또 하나는 없어졌나이다.', ref: '창세기 42:10–13', e: 'fear' },
     { cam: [jx + 0.9, gh + 1.7, jz + 1.1], look: [jx, gh + 1.6, jz], dur: 8, fov: 0.55, n: '요셉', t: '나는 하나님을 경외하노니 너희는 이같이 하여 생명을 보전하라 너희가 독실한 자이면 너희 형제중 한 사람만 그 옥에 갇히게 하고 너희는 곡식을 가지고 가서 너희 집들의 주림을 구하고, 너희 말째 아우를 내게로 데리고 오라.', ref: '창세기 42:18–20', e: 'cold' },
     { cam: [gx + 2.2, gh + 1.4, gz + 6.2], look: [gx, gh + 1.2, gz + 4.2], dur: 10, n: '형들', t: '우리가 아우의 일로 인하여 범죄하였도다. 그가 우리에게 애걸할 때에 그 마음의 괴로움을 보고도 듣지 아니하였으므로 이 괴로움이 우리에게 임하도다.', ref: '창세기 42:21', e: 'sad' }, /* v18.42 the brothers' confession (the pit scene's foreshadowing comes home) */
     { cam: [gx + 2.6, gh + 1.4, gz + 6.8], look: [gx, gh + 1.2, gz + 4.2], dur: 9, n: '르우벤', t: '내가 너희더러 그 아이에게 득죄하지 말라고 하지 아니하였느냐? 그래도 너희가 듣지 아니하였느니라. 그러므로 그의 피 값을 내게 되었도다.', ref: '창세기 42:22', e: 'sad' },
@@ -2015,14 +2015,14 @@ function cinJudahPledge(S, G, next) { const hh = hAt(G7HEB[0], G7HEB[1]);
     { hour: 8, fn: () => { S.q.heb2 = 1; brosRow(G7HEB[0], G7HEB[1] + 5, Math.PI, BRO.filter(id => id !== 'simeon')); place('jacob', G7HEB[0], G7HEB[1] + 2.6, 0); npcSet('jacob', { look: LOOK.jacobMourn }); },
       cam: [G7HEB[0] + 5, hh + 2.6, G7HEB[1] + 10], look: [G7HEB[0], hh + 1.2, G7HEB[1] + 3], dur: 7, music: 'j_mourn', t: '그 땅에 기근이 심하고, 그들이 애굽에서 가져온 곡식을 다 먹으매', ref: '창세기 43:1–2' },
     { cam: [G7HEB[0] - 1.6, hh + 1.5, G7HEB[1] + 5.4], look: [G7HEB[0] - 0.6, hh + 1.5, G7HEB[1] + 4.8], dur: 9, n: '유다', t: '저 아이를 나와 함께 보내시면 우리가 곧 가리니, 그러면 우리와 아버지와 우리 어린 것들이 다 살고 죽지 아니하리이다. 내가 그의 몸을 담보하오리니 아버지께서 내 손에 그를 물으소서…', ref: '창세기 43:8–9', e: 'solemn' },
-    { cam: [G7HEB[0] + 1.4, hh + 1.6, G7HEB[1] + 4.6], look: [G7HEB[0], hh + 1.5, G7HEB[1] + 2.6], dur: 9, n: '야곱', t: '그러할찐대 이렇게 하라. 너희는 이 땅의 아름다운 소산을 그릇에 담아가지고 내려가서 그 사람에게 예물을 삼을찌니 곧 유향 조금과 꿀 조금과 향품과 몰약과 비자와 파단행이니라.', ref: '창세기 43:11', e: 'weary' },
+    { cam: [G7HEB[0] + 1.4, hh + 1.6, G7HEB[1] + 4.6], look: [G7HEB[0], hh + 1.5, G7HEB[1] + 2.6], dur: 9, n: '야곱', t: '그러할진대 이렇게 하라. 너희는 이 땅의 아름다운 소산을 그릇에 담아가지고 내려가서 그 사람에게 예물을 삼을지니 곧 유향 조금과 꿀 조금과 향품과 몰약과 비자와 파단행이니라.', ref: '창세기 43:11', e: 'weary' },
     { cam: [G7HEB[0] + 2.8, hh + 1.4, G7HEB[1] + 3.4], look: [G7HEB[0], hh + 1.5, G7HEB[1] + 2.6], dur: 7, n: '야곱', t: '전능하신 하나님께서 그 사람 앞에서 너희에게 은혜를 베푸사, 그 사람으로 너희 다른 형제와 베냐민을 돌려보내게 하시기를 원하노라. 내가 자식을 잃게 되면 잃으리로다.', ref: '창세기 43:14', e: 'weary' },
   ], () => { S.q.heb2 = 0; npcSet('jacob', { look: LOOK.jacob }); next && next(); });
 }
 function cinFeast(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   cine([
     { hour: 12, fn: () => { G.teleport(hx, hz + 1.2, 0); S.q.broShow = 1; BRO11.forEach((id, i) => showAt(id, hx - 6 + (i % 6) * 2.2, hz + 6 + Math.floor(i / 6) * 2, Math.PI)); },
-      cam: [hx + 7, hh + 2.6, hz + 12], look: [hx, hh + 1.2, hz + 6], dur: 7, music: 'j_finale', t: '요셉이 베냐민이 그들과 함께 있음을 보고 그 청지기에게 이르되, 「이 사람들을 집으로 인도해 들이고 짐승을 잡고 준비하라. 이 사람들이 오정에 나와 함께 먹을 것이니라」', ref: '창세기 43:16' },
+      cam: [hx + 7, hh + 2.6, hz + 12], look: [hx, hh + 1.2, hz + 6], dur: 7, music: 'j_finale', t: '요셉이 베냐민이 그들과 함께 있음을 보고 청지기에게 이르되, 「이 사람들을 집으로 인도해 들이고 짐승을 잡고 준비하라. 이 사람들이 오정에 나와 함께 먹을 것이니라」', ref: '창세기 43:16' },
     { cam: [hx + 1.8, hh + 1.6, hz + 3.2], look: [hx + 0.4, hh + 1.4, hz + 6.2], dur: 7, fov: 0.55, n: '요셉', t: '너희 아버지 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하셨느냐?', ref: '창세기 43:27' },
     { fn: () => { BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'prostrate', t: -i * 0.1, dur: 7, amb: true }; }); }, cam: [hx - 4, hh + 2.4, hz + 2], look: [hx - 1, hh + 0.5, hz + 6.5], dur: 7, n: '유다', t: '주의 종 우리 아비가 평안하고 지금까지 생존하였나이다.', ref: '창세기 43:28' },
     { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }), cam: [hx + 4.2, hh + 1.5, hz + 8.8], look: [hx + 4.4, hh + 1.3, hz + 8], dur: 7, n: '요셉', t: '너희가 내게 말하던 너희 작은 동생이 이냐? …소자여, 하나님이 네게 은혜 베푸시기를 원하노라.', ref: '창세기 43:29' },
@@ -2055,8 +2055,8 @@ function cinCup(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), [hx, hz
 function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah');
   cine([
     { fn: () => { const n = jd(); if (n) { G.npcTo('judah', hx + 0.4, hz + 3.2, Math.PI, false); n.act = 'kneelRest'; } }, cam: [hx - 1.6, hh + 1.3, hz + 2.2], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, music: 'j_mourn',
-      n: '유다', t: '내 주여, 원하건대 당신의 종에게 내 주의 귀에 한 말씀을 아뢰게 하소서. 우리 아버지의 생명과 아이의 생명이 서로 하나로 묶여 있거늘,', ref: '창세기 44:18, 30', e: 'cry' },
-    { cam: [hx + 1.6, hh + 1.2, hz + 4], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '아이가 우리와 함께 가지 아니함을 아버지가 보면 아버지가 죽으리니, 이같이 되면 종들이 주의 종 우리 아버지가 흰 머리로 슬퍼하며 스올로 내려가게 함이니이다.', ref: '창세기 44:31', e: 'cry' },
+      n: '유다', t: '내 주여, 청컨대 종으로 내 주의 귀에 한 말씀을 고하게 하소서. … 아비의 생명과 아이의 생명이 서로 결탁되었거늘,', ref: '창세기 44:18, 30', e: 'cry' },
+    { cam: [hx + 1.6, hh + 1.2, hz + 4], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '아이의 없음을 보고 죽으리니, 이같이 되면 종들이 주의 종 우리 아비의 흰 머리로 슬피 음부로 내려가게 함이니이다.', ref: '창세기 44:31', e: 'cry' },
     { cam: [hx - 0.8, hh + 1.3, hz + 4.6], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
     { cam: [hx + 0.9, hh + 1.7, hz + 1], look: [hx, hh + 1.6, hz], dur: 7, fov: 0.5, t: '스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
   ], () => { const n = jd(); if (n) n.act = null; next && next(); });
@@ -2091,7 +2091,7 @@ function cinSendOff(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh 
       return sh; })(),
     { cam: [cx - 0.4, ch + 1.7, cz - 1.6], look: [cx - 2, ch + 1.6, cz - 3], dur: 6, n: '요셉', t: '당신들은 노중에서 다투지 말라.', ref: '창세기 45:24', e: 'happy' },
     { fn: () => { S.q.heb2 = 1; place('jacob', G7HEB[0], G7HEB[1] + 2.6, 0); npcSet('jacob', { look: LOOK.jacob }); }, cam: [G7HEB[0] + 3, hh + 1.5, G7HEB[1] + 5.6], look: [G7HEB[0], hh + 1.4, G7HEB[1] + 2.6], dur: 8, fadeIn: 0.8,
-      t: '그들이 가나안 땅으로 들어가서 아버지 야곱에게 이르러 알리되 「요셉이 지금까지 살아 있어 애굽 땅 총리가 되었더이다」 야곱이 그들을 믿지 아니하므로 기색하더니, 요셉의 자기를 태우려고 보낸 수레를 보고야 기운이 소생한지라.', ref: '창세기 45:26–27' },
+      t: '가나안 땅으로 들어가서 아비 야곱에게 이르러 고하여 가로되 「요셉이 지금까지 살아 있어 애굽 땅 총리가 되었더이다」 야곱이 그들을 믿지 아니하므로 기색하더니, 요셉의 자기를 태우려고 보낸 수레를 보고야 기운이 소생한지라.', ref: '창세기 45:26–27' },
     { cam: [G7HEB[0] + 1.2, hh + 1.6, G7HEB[1] + 4], look: [G7HEB[0], hh + 1.5, G7HEB[1] + 2.6], dur: 7, fov: 0.55, n: '야곱', t: '족하도다. 내 아들 요셉이 지금까지 살았으니 내가 죽기 전에 가서 그를 보리라.', ref: '창세기 45:28', e: 'cry' },
     { hour: 21, fn: () => { place('jacob', G7HEB[0] + 6, G7HEB[1] - 20, 0.3, { act: 'kneelRest' }); }, cam: [G7HEB[0] + 9, hAt(G7HEB[0] + 6, G7HEB[1] - 20) + 1.4, G7HEB[1] - 16], look: [G7HEB[0] + 6, hAt(G7HEB[0] + 6, G7HEB[1] - 20) + 1.2, G7HEB[1] - 20], dur: 9, fadeIn: 1,
       t: '이스라엘이 모든 소유를 이끌고 발행하여 브엘세바에 이르러 그 아비 이삭의 하나님께 희생을 드리니, 밤에 하나님이 이상 중에 이스라엘에게 나타나시고', ref: '창세기 46:1–2' },
@@ -2129,11 +2129,11 @@ function cinReunion(S, G, next) { const [x0, z0] = GOSHEN, gh = GH();
 function cinPharaoh(S, G, next) { const [cx, cz] = SPOTS.court, ch = hAt(cx, cz), FIVE = ['reuben', 'judah', 'levi', 'asher', 'benjamin2'];
   cine([
     { hour: 10, fn: () => { S.q.pharShow = 1; G.teleport(cx + 1.6, cz - 1, Math.PI); FIVE.forEach((id, i) => showAt(id, cx - 2.4 + i * 1.2, cz + 1.4, Math.PI)); showAt('jacob', cx, cz - 2.4, Math.PI); },
-      cam: [cx + 6, ch + 3, cz + 6], look: [cx, ch + 1.4, cz - 6], dur: 7, music: 'j_finale', t: '요셉이 형들중 오인을 택하여 바로에게 보이니', ref: '창세기 47:2' },
+      cam: [cx + 6, ch + 3, cz + 6], look: [cx, ch + 1.4, cz - 6], dur: 7, music: 'j_finale', t: '형들 중 오인을 택하여 바로에게 보이니', ref: '창세기 47:2' },
     { cam: [cx - 2, ch + 2.4, cz - 2], look: [-30, hAt(-30, -177) + 2, -177.2], dur: 6, n: '바로', t: '너희 생업이 무엇이냐?', ref: '창세기 47:3' },
     { cam: [cx + 2.4, ch + 1.5, cz - 1], look: [cx - 1, ch + 1.4, cz + 1.4], dur: 8, n: '유다', t: '종들은 목자이온데 우리와 선조가 다 그러하니이다. 하고 그들이 또 바로에게 고하되 가나안 땅에 기근이 심하여 종들의 떼를 칠 곳이 없기로 종들이 이곳에 우거하러 왔사오니 청컨대 종들로 고센 땅에 거하게 하소서…', ref: '창세기 47:3–4' },
-    { cam: [cx - 1.6, ch + 2.2, cz - 3], look: [-30, hAt(-30, -177) + 2, -177.2], dur: 8, n: '바로', t: '애굽 땅이 네 앞에 있으니 땅의 좋은 곳에 네 아비와 형들로 거하게 하되 고센 땅에 그들로 거하게 하고, 그들 중에 능한 자가 있는 줄을 알거든 그들로 나의 짐승을 주관하게 하라.', ref: '창세기 47:6' },
-    { cam: [cx + 1.6, ch + 1.6, cz - 4.2], look: [cx, ch + 1.5, cz - 2.4], dur: 7, n: '바로', t: '네 나이가 얼마냐?', ref: '창세기 47:8' },
+    { cam: [cx - 1.6, ch + 2.2, cz - 3], look: [-30, hAt(-30, -177) + 2, -177.2], dur: 8, n: '바로', t: '애굽 땅이 네 앞에 있으니 땅의 좋은 곳에 네 아비와 형들로 거하게 하되 고센 땅에 그들로 거하게 하고, 그들 중에 능한 자가 있는 줄 알거든 그들로 나의 짐승을 주관하게 하라.', ref: '창세기 47:6' },
+    { cam: [cx + 1.6, ch + 1.6, cz - 4.2], look: [cx, ch + 1.5, cz - 2.4], dur: 7, n: '바로', t: '네 연세가 얼마뇨?', ref: '창세기 47:8' },
     { cam: [cx - 1.2, ch + 1.6, cz - 1.2], look: [cx, ch + 1.5, cz - 2.4], dur: 9, n: '야곱', t: '내 나그네 길의 세월이 일백 삼십년이니이다. 나의 연세가 얼마 못되니 우리 조상의 나그네 길의 세월에 미치지 못하나 험악한 세월을 보내었나이다.', ref: '창세기 47:9', e: 'weary' },
     { fn: () => { const j = G.npc('jacob'); if (j) j.act = 'raiseHands'; }, cam: [cx + 3, ch + 2, cz - 0.6], look: [cx, ch + 1.6, cz - 3.4], dur: 7, t: '야곱이 바로에게 축복하고 그 앞에서 나오니라.', ref: '창세기 47:10' },
     { fn: () => { const j = G.npc('jacob'); if (j) j.act = null; placeGoshen(S); }, cam: [GOSHEN[0] + 20, GH() + 10, GOSHEN[1] - 16], cam2: [GOSHEN[0] + 14, GH() + 6, GOSHEN[1] - 10], look: [GOSHEN[0], GH() + 1, GOSHEN[1]], dur: 10, fadeIn: 1,
@@ -2179,14 +2179,14 @@ const STEPS7 = {
       setTimeout(() => { if (Gm().S().step !== 'g5_reveal') return; say([T('유다의 간청이 끝났습니다. 요셉은 더 이상 참을 수 없었습니다.'), { n: '요셉', t: '(어떻게 할까?)', choices: [
         { t: '"모든 사람은 내게서 물러가라."', then: () => tick(Gm().S(), 'revealJ') },
         { t: '조금 더 엄하게 대한다', then: () => setTimeout(() => say([T('요셉의 마음이 이미 무너지고 있었어요. 형들은 변했어요 — 유다가 아우 대신 종이 되겠다고 했잖아요.'), { n: '요셉', t: '(이제…)', choices: [{ t: '"모든 사람은 내게서 물러가라."', then: () => tick(Gm().S(), 'revealJ') }] }], null), 30) }] }], null); }, re ? 900 : 300); },
-    check: S => qd(S, 'revealJ') /* v18.58 q.reveal was already set back in chapter 1 (the slave market), so this step finished the instant it began: the scene played over the question and the choice came after it */, done(S, G, next) { cinIAmJoseph(S, G, () => narr([{ kick: '창세기 45:5', title: '나는 요셉이라', t: '"하나님이 생명을 구원하시려고 나를 당신들보다 먼저 보내셨나이다." 스무 해의 눈물이 화해로 바뀌었습니다. 이제 아버지를 모셔 올 차례예요.', ref: '창세기 45:5' }], next)); }, next: 'g6_wagons' },
+    check: S => qd(S, 'revealJ') /* v18.58 q.reveal was already set back in chapter 1 (the slave market), so this step finished the instant it began: the scene played over the question and the choice came after it */, done(S, G, next) { cinIAmJoseph(S, G, () => narr([{ kick: '창세기 45:5', title: '나는 요셉이라', t: '"하나님이 생명을 구원하시려고 나를 당신들 앞서 보내셨나이다." 스무 해의 눈물이 화해로 바뀌었습니다. 이제 아버지를 모셔 올 차례예요.', ref: '창세기 45:5' }], next)); }, next: 'g6_wagons' },
   // =============================================================== 8장 · 고센 땅
   g6_wagons: { ch: 9, obj: '아버지께 보낼 수레 채비', list: S => [{ t: '성읍 곳간에서 곡식 자루 싣기', ok: qd(S, 'wGrain') }, { t: '장터에서 애굽의 좋은 물품 고르기', ok: qd(S, 'wGoods') }, { t: '형들에게 옷 나눠 주기 (청지기)', ok: qd(S, 'wClothes') }],
     target: S => !qd(S, 'wGrain') ? { x: G7GRAN[0], z: G7GRAN[1] - 2 } : !qd(S, 'wGoods') ? { x: -22, z: -71 } : 'npc:steward2',
-    enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } /* v18.56 Asenath comes back after the reveal (she was sent out for 45:1) */ showAt('steward2', 15, -138.6, -0.6); /* v18.22 the steward is back at the house (the cup scene left him out on the road, so 「옷 나눠 주기」 pointed at an empty spot) */ if (!re) narr([{ kick: '창세기 45:17–20', title: '바로의 명령', t: '바로가 요셉에게 이르되 「너희는 애굽 땅에서 수레를 가져다가 너희 자녀와 아내를 태우고 너희 아비를 데려오라. 온 애굽 땅의 좋은 것이 너희 것임이니라」', ref: '창세기 45:17–20' }]); },
+    enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } /* v18.56 Asenath comes back after the reveal (she was sent out for 45:1) */ showAt('steward2', 15, -138.6, -0.6); /* v18.22 the steward is back at the house (the cup scene left him out on the road, so 「옷 나눠 주기」 pointed at an empty spot) */ if (!re) narr([{ kick: '창세기 45:17–20', title: '바로의 명령', t: '바로는 요셉에게 이르되 「너희는 애굽 땅에서 수레를 가져다가 너희 자녀와 아내를 태우고 너희 아비를 데려오라. 온 애굽 땅의 좋은 것이 너희 것임이니라」', ref: '창세기 45:17–20' }]); },
     talk: { steward2(S, G) { if (S.q.wClothes || !S.q.wGrain || !S.q.wGoods) return false; say([N('steward2', '형제분들께 드릴 옷을 마련해 두었습니다. 어떻게 나누어 드릴까요?'),
       { n: '요셉', t: '(창세기 45:22)', choices: [{ t: '모두에게 한 벌씩, 베냐민에게는 은 삼백과 옷 다섯 벌', then: () => setTimeout(() => say([N('steward2', '알겠습니다. 막내분께는 각별히요.', '', 'happy')], () => tick(S, 'wClothes')), 30) },
-        { t: '모두 똑같이 한 벌씩', then: () => setTimeout(() => say([N('steward2', '알겠습니다. 모두 같게 준비하겠습니다.'), T('성경은 베냐민에게 은 삼백과 옷 다섯 벌을 주었다고 기록해요. 그리고 요셉은 형들에게 「길에서 다투지 말라」고 당부했어요.', '창세기 45:22, 24')], () => tick(S, 'wClothes')), 30) } /* v18.42 both answers are accepted: equal gifts are not 'wrong' after a story about favouritism */] }], null); } },
+        { t: '모두 똑같이 한 벌씩', then: () => setTimeout(() => say([N('steward2', '알겠습니다. 모두 같게 준비하겠습니다.'), T('성경은 베냐민에게 은 삼백과 옷 다섯 벌을 주었다고 기록해요. 그리고 요셉은 형들에게 「당신들은 노중에서 다투지 말라」고 당부했어요.', '창세기 45:22, 24')], () => tick(S, 'wClothes')), 30) } /* v18.42 both answers are accepted: equal gifts are not 'wrong' after a story about favouritism */] }], null); } },
     check: S => qd(S, 'wGrain') && qd(S, 'wGoods') && qd(S, 'wClothes'), done(S, G, next) { cinSendOff(S, G, next); }, next: 'g7_goshen' },
   g7_goshen: { ch: 9, obj: '수레를 타고 고센으로 가서 아버지 맞이하기', target: { x: GOSHEN[0], z: GOSHEN[1] - 6 },
     enter(S, G, re) { if (Gm().FEATS && Gm().FEATS.ride) Gm().unlockFeat('ride', true); if (!re) narr([{ kick: '창세기 46:28', title: '고센으로', t: '아버지와 온 집안이 애굽 땅 고센에 이르렀다는 소식이 왔어요. 동쪽 광야 가장자리, 가나안으로 가는 길목의 고센 땅으로 가세요.', ref: '창세기 46:28' }]); },
@@ -2194,7 +2194,7 @@ const STEPS7 = {
   g8_pharaoh: { ch: 9, obj: '형들에게 바로 앞에서 할 말 일러 주기', target: 'npc:judah',
     enter(S, G) { S.q.goshen = 1; S.q.broShow = 1; ageBrothers(); goshenCamp(S); placeGoshen(S); },
     talk: { judah(S, G) { if (S.q.coach) return false; say([N('judah', '아우야, 내일 바로 앞에 선다지? 무엇이라 말해야 하느냐?'),
-      { n: '요셉', t: '바로가 「너희의 생업이 무엇이냐」 물으면… (창세기 46:33–34)', choices: [
+      { n: '요셉', t: '바로가 「너희의 업이 무엇이냐」 물으면… (창세기 46:33–34)', choices: [
         { t: '"우리 조상 때부터 가축을 치는 자들입니다" 하라', then: () => setTimeout(() => say([J('그리하면 형님들이 고센 땅에 살게 될 거예요. 애굽 사람은 목축을 다 가증히 여기니, 따로 떨어져 우리 식대로 살 수 있어요.'), N('judah', '허허, 우리 아우가 다 생각이 있었구나.', '', 'happy')], () => tick(S, 'coach')), 30) },
         { t: '"우리는 장사꾼입니다" 하라', then: () => setTimeout(() => say([T('형들은 목자예요. 정직하게 말하는 것이 좋고, 그래야 양 떼를 칠 고센 땅에서 살 수 있어요.')], () => setTimeout(() => G.talkTo('judah'), 60)), 30) },
         { t: '"총리의 형제이니 궁에서 살게 해 달라" 하라', then: () => setTimeout(() => say([T('요셉은 가족이 애굽 궁의 화려함보다, 하나님을 섬기며 목자로 살아가길 바랐어요.')], () => setTimeout(() => G.talkTo('judah'), 60)), 30) }] }], null); } },
@@ -2604,7 +2604,7 @@ const PRO_STEPS = {
   p_dothan: { ch: 1, obj: S => { const q = PR(S); return !q.gorge ? '도단으로 · 바위 골짜기 지나기' : '언덕 너머 도단 평원으로'; },
     target: S => !PR(S).gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : 'spot:dothanView',
     talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', '저 아래 들판이에요. 조심해서 가요.')]); return; }
-      say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('고맙습니다. 혹시 히브리 목자들을 보셨나요? 제 형들이에요.'),
+      say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('내가 나의 형들을 찾으오니…', '창세기 37:16'),
         N('prDotW1', '아, 열 명쯤 되는 형제들 말이지요? 어제 이 우물에서 양을 먹이고 저 아래 들판에 장막을 쳤어요.'),
         N('prDotW2', '아저씨 옷 진짜 예쁘다!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); } },
     check: (S, G) => { const q = PR(S); if (!q.gorge && G.P.z < SPOTS.gorge[1] - 6) { q.gorge = 1; GG.UI.quest(); } return !!q.gorge && G.P.z < -98; }, /* (the well women are on the way; speaking to them is up to you) */
@@ -2652,7 +2652,7 @@ GG.Game.CTX.push(function (S) {
     use: () => {
       G.P.emote = { k: 'pray', t: 0, dur: 4 };
       say([T('요셉은 형들을 불렀습니다. 아무도 대답하지 않자, 무릎을 꿇고 하나님께 부르짖었습니다.'),
-        T('훗날 형들은 「그가 애걸할 때에 우리가 그 마음의 괴로움을 보고도 듣지 아니하였으므로」라고 말했습니다.', '창세기 42:21')],
+        T('훗날 형들은 「그가 우리에게 애걸할 때에 그 마음의 괴로움을 보고도 듣지 아니하였으므로」라고 말했습니다.', '창세기 42:21')],
       () => { C1(S).resolved = 1; G.checkStep(); });
     } }];
 });
@@ -2752,7 +2752,7 @@ function seasonCtx(S, c, at) { const G = Gm(), p = G.P, se = c.se, t = c.st || (
   if (se === 2 && !t.count) at(SPOTS.store[0], SPOTS.store[1], 3, { label: '거둔 곡식 세어 장부에 적기', key: 'c2Count', use: () => { t.count = 1; p.emote = { k: 'gather', t: 0, dur: 1.6 }; GG.UI.quest(); say([N('scribe', '…한 번에 딱 맞는구먼! 자네가 쓴 장부는 고칠 데가 없어.', '', 'happy')], () => seasonCheck(S)); } }); }
 function seasonStart(S) { const c = C2(S), Q = SEAS[c.se]; c.st = {}; GG.UI.quest(); narr([{ kick: `보디발의 집 · ${Q[1]}`, title: Q[0], t: Q[2], ref: '' }]); }
 function seasonCheck(S) { const c = C2(S), t = c.st, done = c.se === 0 ? t.brick && t.lift : c.se === 1 ? t.seed && t.plough : !!t.count; if (!done) return;
-  const B = [[N('neb', '이웃 집들은 물에 담이 무너졌다는데, 우리 집은 멀쩡하구려. …총무 덕이오.', '', 'tender'), T('그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통하게 하심을 보았더라.', '창세기 39:3')],
+  const B = [[N('neb', '이웃 집들은 물에 담이 무너졌다는데, 우리 집은 멀쩡하구려. …총무 덕이오.', '', 'tender'), T('그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', '창세기 39:3')],
     [N('ameni', '요셉아, 너 키가 나보다 커졌구나. 처음 왔을 땐 비쩍 마른 아이였는데.', '', 'tender')],
     [T('곳간마다 곡식이 가득 찼습니다.')]][c.se];
   say(B, () => { c.se++; GG.UI.quest(); if (c.se === 2) grow(S); if (c.se >= 3) Gm().checkStep(); else fade(() => { S.day += 120; S.time = 8; }, () => seasonStart(S)); }); }
@@ -2781,8 +2781,8 @@ const CH2 = {
   c2_story: { ch: 3, obj: '저녁 · 아메니와 이야기하기', target: 'npc:ameni', need: ['ameni'],
     enter(S, G, re) { if (G.hour() < 19) S.time = GG.Game.clockTo(S, 19.4, 0); amWalk(-43.4, 52.6); },
     talk: { ameni(S, G) { say([N('ameni', '젊을 적에 나는 대상을 따라 가나안을 여러 번 오갔단다. 헤브론 근처 상수리나무 숲도 지나 봤지. 그래서 네 말을 조금 알아.', '', 'tender'),
-      J('헤브론이요? …제 아버지 장막이 거기 있어요. 아버지 이름은 야곱이에요. 막내 동생 베냐민도 있고요.', '', 'sad'), N('ameni', '…그렇구나. 아버지가 지금쯤 너를 찾고 계시겠구나.', '', 'sad'),
-      J('형들이… 들짐승이 저를 먹었다고 했을지도 몰라요.', '', 'cry'), N('ameni', '울어도 된다. 여기서는 아무도 안 본다. …내일도 새벽에 깨우마. 이제 자거라.', '', 'tender'), T('숙소 짚자리에서 자요.')], () => G.go('c2_night1')); } } },
+      T('헤브론이라는 말에 요셉이 고개를 들었습니다.'), N('ameni', '…거기가 네 고향이구나.', '', 'sad'),
+      T('요셉은 아무 말도 하지 못하고 불빛만 바라보았습니다.'), N('ameni', '울어도 된다. 여기서는 아무도 안 본다. …내일도 새벽에 깨우마. 이제 자거라.', '', 'tender'), T('숙소 짚자리에서 자요.')], () => G.go('c2_night1')); } } },
   c2_days: { ch: 3, obj: S => { const c = C2(S), D = DAYS[c.dd]; return !D ? '날들이 쌓였어요' : c.dayDone ? `${DAYN[c.dd]} 날 저녁 · 숙소 짚자리에서 자기` : `${DAYN[c.dd]} 날 · ${D[0]}`; },
     list: S => { const c = C2(S); return [{ t: '마당 쓸기' + (c.dd === 0 && !c.dayDone ? ` (${Object.keys(c.sw || {}).length}/4)` : ''), ok: c.dd > 0 || (c.dd === 0 && !!c.dayDone) }, { t: '곡식 자루 나르기' + (c.dd === 1 && !c.dayDone ? ` (${c.sk || 0}/2)` : ''), ok: c.dd > 1 || (c.dd === 1 && !!c.dayDone) }, { t: '헤누와 빵 굽기', ok: c.dd > 2 || (c.dd === 2 && !!c.dayDone) }]; }, need: ['ameni'],
     target: S => { const c = C2(S); if (c.dayDone) return { x: BED[0], z: BED[1] }; if (c.dd === 0) { const i = C2SPOT.sweep.findIndex((q, k) => !c.sw[k]); return i >= 0 ? { x: C2SPOT.sweep[i][0], z: C2SPOT.sweep[i][1] } : null; } if (c.dd === 1) return c.carry ? { x: C2SPOT.sackB[0], z: C2SPOT.sackB[1] } : { x: C2SPOT.sackA[0], z: C2SPOT.sackA[1] }; return { x: -10.6, z: 45 }; },
@@ -2933,7 +2933,7 @@ function vigil(S, c) { const v = c.vig || 0, G = Gm(); act('gather', 1.2);
 const DAYS3 = [
   { t: '아침 · 술 맡은 관원장에게 물 드리기', h: 8, lines: [T('아침마다 요셉은 두 관원장에게 물을 날랐습니다.')] },
   { t: '낮 · 떡 굽는 관원장에게 떡 드리기', h: 12.5, lines: [T('낮에는 떡을 날랐습니다.')] },
-  { t: '저녁 · 두 관원장에게 등잔 밝혀 드리기', h: 19, lines: [T('저녁에는 감방에 등잔을 밝혔습니다. 그들이 갇힌 지 여러 날이었습니다.', '창세기 40:4')] }];
+  { t: '저녁 · 두 관원장에게 등잔 밝혀 드리기', h: 19, lines: [T('저녁에는 감방에 등잔을 밝혔습니다.', '창세기 40:4')] }];
 
 // ------------------------------------------------------------------ ⑧ the forgotten two years: each season one door and two or three things that are not the same
 function waitCtx(S, c, at, bed) { const G = Gm(), p = G.P, w = S.q.wait || 0, W = c.w;
@@ -2972,7 +2972,7 @@ function waitSetup(S, G, re) { S.q.wait = S.q.wait || 0; if (S.q.wait === 0) S.q
     if (!W.door0) { say([N('youngP', '…엄마…', '', 'cry')]); return; }
     if (!W.tahu) { W._tahu = 1; /* the old talk ends with waitNext(): here it only marks Tahu */ return y0.call(this, S, G); }
     if (false) { say([J('타후, 이야기 하나 해 줄까? 우리 아버지 야곱이 젊을 때, 집을 떠나 혼자 광야에서 돌을 베고 잤대.', '', 'tender'),
-      J('그 밤에 꿈을 꾸셨어. 땅에서 하늘까지 닿는 사닥다리가 있고, 그 위로 하나님의 사자들이 오르락내리락했대.', '창세기 28:12'), J('그리고 하나님이 말씀하셨대. 「내가 너와 함께 있어 네가 어디로 가든지 너를 지키리라」', '창세기 28:15', 'calm'),
+      J('그 밤에 꿈을 꾸셨어. 땅에서 하늘까지 닿는 사닥다리가 있고, 그 위로 하나님의 사자들이 오르락내리락했대.', '창세기 28:12'), J('그리고 하나님이 말씀하셨대. 「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…」', '창세기 28:15', 'calm'),
       N('youngP', '…그 사닥다리가 이 옥에도 닿아요?', ''), J('응. 나는 그렇게 믿어.', '', 'calm'), T('타후는 창살에 기대어 잠이 들었습니다.')], () => { W.story = 1; GG.UI.quest(); }); return; }
     return false; };
   T0.oldP = function (S, G) { const W = C3(S).w; if ((S.q.wait || 0) !== 1 || !W.patch || W.gone || W.going) return false; W._pan = 1; return o0.call(this, S, G); }; }
@@ -3046,7 +3046,7 @@ Object.assign(steps.c3_officers, {
   },
   check: S => !!C3(S).offIn,
   done(S, G, next) {
-    say([T('그들이 옥에 갇힌 지 여러 날이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+    say([T('그들이 옥에 갇힌 지 수 일이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
   },
   next: 'c3_dreams'
 });
@@ -3056,7 +3056,7 @@ const CH3 = {
   c3_days: { ch: 4, obj: S => { const c = C3(S), D = DAYS3[c.d3 || 0]; if (!D) return '여러 날이 지났어요'; return !c.d3done ? D.t : (c.d3 || 0) === 2 && !c.patrol ? '한밤 · 등잔 들고 순찰하기' : '짚자리에서 자기'; },
     list: S => { const c = C3(S), k = c.d3 || 0; return DAYS3.map((D, i) => ({ t: D.t.split(' · ')[0] + ' · ' + ['물', '떡', '등잔'][i], ok: i < k || (i === k && !!c.d3done) })).concat([{ t: '밤 순찰', ok: !!c.patrol }]); },
     target: S => { const c = C3(S); if (!c.d3done || ((c.d3 || 0) === 2 && !c.patrol)) return { x: bars3(3)[0], z: bars3(3)[1] }; return { x: BED3[0], z: BED3[1] }; }, need: ['cupbearer', 'baker'],
-    enter(S, G, re) { const c = C3(S); if (!re) { c.d3 = 0; c.d3done = 0; c.patrol = 0; fade(() => { S.day += 1; S.time = 8; }, () => { c.d3At = S.day; narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 여러 날이라. 요셉은 날마다 두 관원장을 섬겼습니다.', ref: '창세기 40:4' }]); }); } },
+    enter(S, G, re) { const c = C3(S); if (!re) { c.d3 = 0; c.d3done = 0; c.patrol = 0; fade(() => { S.day += 1; S.time = 8; }, () => { c.d3At = S.day; narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 수 일이라. 요셉은 날마다 두 관원장을 섬겼습니다.', ref: '창세기 40:4' }]); }); } },
     check: S => { const c = C3(S); return (c.d3 || 0) >= 3; }, next: 'c3_dreams' },
   c3_three: { ch: 4, obj: S => { const c = C3(S); return !c.rem ? '술 맡은 관원장과 이야기하기' : !c.sit ? '떡 굽는 관원장 곁에 있어 주기' : !c.pray3 ? '창가에서 두 사람을 위해 기도하기' : '짚자리에서 자기'; },
     list: S => { const c = C3(S); return [{ t: '「저를 기억해 주세요」', ok: !!c.rem }, { t: '떡 굽는 관원장 곁에', ok: !!c.sit }, { t: '두 사람을 위한 기도', ok: !!c.pray3 }]; },
@@ -3159,7 +3159,7 @@ Object.assign(steps.c4_shave, {
 { const m = npcs.find(n => n.id === 'messenger'); if (m) m.show = S => S.step === 'c4_shave' || S.step === 'c4_go' || S.step === 'c4_court'; }
 
 // ------------------------------------------------------------------ ⑤ the plan: one fifth, and the cities (41:34–35)
-function oneFifth(S, G, then) { say([J('바로께서는 또 이같이 행하사 나라 안에 감독관들을 두어, 그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두소서.', '창세기 41:34'),
+function oneFifth(S, G, then) { say([J('바로께서는 또 이같이 행하사 국중에 여러 관리를 두어, 그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두되,', '창세기 41:34'),
     { n: '오분의 일', t: '밭에서 곡식 쉰 자루를 거두면, 다섯에 하나는 몇 자루일까? (애굽 숫자로)', choices: [{ t: '뒤꿈치뼈 하나 · 열 자루', ok: true }, { t: '막대 다섯 · 다섯 자루', ok: false, fb: '쉰을 다섯 몫으로 나누면 한 몫은…?' }, { t: '뒤꿈치뼈 다섯 · 쉰 자루', ok: false, fb: '그건 전부예요. 다섯에 하나만 거둬요.' }] },
     { n: '오분의 일', t: '곡식 백 자루라면?', choices: [{ t: '뒤꿈치뼈 둘 · 스무 자루', ok: true }, { t: '감긴 밧줄 하나 · 백 자루', ok: false, fb: '감긴 밧줄은 백, 전부예요.' }, { t: '뒤꿈치뼈 하나 · 열 자루', ok: false, fb: '백의 다섯에 하나는 열이 아니라…' }] }], then); }
 { const css = document.createElement('style'); css.textContent = `#c4map{position:fixed;inset:0;z-index:235;display:flex;align-items:center;justify-content:center;background:rgba(10,8,4,.55);touch-action:none}
@@ -3191,14 +3191,14 @@ function answerScene(S, G) {
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
     J('바로께서 꿈을 두번 겹쳐 꾸신 것은, 하나님이 이 일을 정하셨음이라. 속히 행하시리니', '창세기 41:32', 'solemn'),
     { n: '요셉', t: '그렇다면 바로께 무엇을 아뢸까?', choices: [
-      { t: '"명철하고 지혜 있는 사람을 택하여 애굽 땅을 치리하게 하시고, 그 일곱해 풍년에 애굽 땅의 오분의 일을 거두어 흉년을 예비하소서."', ok: true, ref: '창세기 41:33–36' },
+      { t: '"명철하고 지혜 있는 사람을 택하여 애굽 땅을 치리하게 하시고, … 국중에 여러 관리를 두어 그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두되…"', ok: true, ref: '창세기 41:33–36' },
       { t: '"지금 실컷 먹고 즐기소서. 흉년은 그때 가서 걱정하면 됩니다."', ok: false, fb: '하나님이 미리 보이신 것은 준비하라는 뜻이었어요.' },
       { t: '"신들께 제물을 더 바치소서."', ok: false, fb: '요셉은 하나님이 보이신 길을 그대로 전했습니다. 거두고, 쌓고, 나누는 길을.' }] },
-    J('이제 바로께서는 명철하고 지혜 있는 사람을 택하여 애굽 땅을 치리하게 하소서.', '창세기 41:33')],
-  () => oneFifth(S, G, () => say([J('그들로 장차 올 풍년의 모든 곡물을 거두고 그 곡물을 바로의 손에 돌려 양식을 위하여 각 성에 적치하게 하소서.', '창세기 41:35')], () => cityMap(() => say([
+    J('이제 바로께서는 명철하고 지혜 있는 사람을 택하여 애굽 땅을 치리하게 하시고,', '창세기 41:33')],
+  () => oneFifth(S, G, () => say([J('그 관리로 장차 올 풍년의 모든 곡물을 거두고 그 곡물을 바로의 손에 돌려 양식을 위하여 각 성에 적치하게 하소서.', '창세기 41:35')], () => cityMap(() => say([
     J('이와 같이 그 곡물을 이 땅에 저장하여 애굽 땅에 임할 일곱해 흉년을 예비하시면, 땅이 이 흉년을 인하여 멸망치 아니하리이다.', '창세기 41:36'),
     T('바로와 그 모든 신하가 이 일을 좋게 여긴지라.', '창세기 41:37'),
-    N('pharaoh', '이와 같이 하나님의 신이 감동한 사람을 우리가 어찌 얻을 수 있으리요.', '창세기 41:38', 'awe'),
+    N('pharaoh', '이와 같이 하나님의 신에 감동한 사람을 우리가 어찌 얻을 수 있으리요.', '창세기 41:38', 'awe'),
     N('pharaoh', '하나님이 이 모든 것을 네게 보이셨으니 너와 같이 명철하고 지혜 있는 자가 없도다. 너는 내 집을 치리하라. 내 백성이 다 네 명을 복종하리니, 나는 너보다 높음이 보좌 뿐이니라.', '창세기 41:39–40', 'solemn')],
     () => G.go('c4_robe'))))))));
 }
@@ -3221,8 +3221,8 @@ function cinParade4(S, G, next) {
       each: t => { const [x, z, f] = along((t + 9) / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; }, t: '아브렉! 아브렉!', n: '애굽 백성', e: 'shout', ref: '창세기 41:43' },
     { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -66], dur: 7, t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
     { fn: () => { S.q.parade = 0; S.q.riding = 0; crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
-      cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 너의 허락이 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
-    { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, t: '바로가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
+      cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
+    { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, t: '그가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
   ], () => { GG.Game.musicOverride = null; next(); });
 }
 
@@ -3238,7 +3238,7 @@ function wedStart(S, G, re) { const c = C4(S);
   if (c.wedIn) return;
   GG.Game.musicOverride = 'j_plenty';
   narr([{ kick: '창세기 41:45', title: '혼인 잔치',
-    t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하였습니다.', ref: '창세기 41:45' }],
+    t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' }],
   () => { c.wedIn = 1; G.checkStep(); });
 }
 function wedEnd(S, G, next) { const c = C4(S);
@@ -3303,7 +3303,7 @@ Object.assign(steps.c5_patrol, {
   obj: '성읍의 감독관과 곳간 터 정하기', list: () => [], target: 'npc:overseerC',
   enter(S, G, re) {
     stage(S, G); S.q.chariotOk = 1; S.q.needCart = 0;
-    if (!re) say([T('요셉은 바로 앞에서 나가 애굽 온 땅을 순찰하였습니다.', '창세기 41:46')]);
+    if (!re) say([T('요셉은 바로 앞을 떠나 애굽 온 땅을 순찰하였습니다.', '창세기 41:46')]);
   },
   check: S => qd(S, 'metC'),
   done(S, G, next) { next(); }, next: 'c5_build'
@@ -3323,19 +3323,19 @@ Object.assign(steps.c5_patrol.talk, {
     if (inBox || (!inBag && inCart)) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶은데요.'), T(inBox ? '곡식 표본 자루를 다른 곳에 맡겨 두었어요. 가져와서 다시 와요.' : '곡식 표본 자루는 수레 짐칸에 있어요. 꺼내서 다시 말을 걸어요.')], () => { S.q.sampleAsk = inBox ? 2 : 1; G.UI.quest(); if (!inBox && GG.UI.help) setTimeout(() => GG.UI.help('cartBox', '짐칸에서 꺼내기', '수레 뒤에 서면 뜨는 「짐칸」 단추를 누르거나, 수레 위에서 「짐칸」 단추를 눌러요 · 곡식 표본 자루를 눌러 가방에 넣고 촌장에게 다시 말을 걸어요'), 300); }); return; }
     say([N('overseerW', '오분의 일이라니요, 총리님! 풍년에 곡식을 왜 쌓아 둡니까? 지금 팔면 다 금이 될 텐데!', '', 'angry'),
       { n: '', t: '요셉은 바로 앞에서 아뢴 말을 촌장에게 들려주었어요. 무엇이라 했을까요?', choices: [
-        { t: '「그 양식으로 이 땅이 칠 년 흉년을 예비함이 되리니 땅이 이 흉년으로 인하여 멸망치 아니하리이다」', ok: true },
+        { t: '「애굽 땅에 임할 일곱 해 흉년을 예비하시면 땅이 이 흉년을 인하여 멸망치 아니하리이다」', ok: true },
         { t: '「바로의 명이니 따르지 않으면 벌을 받으리라」', ok: false, fb: '요셉이 바로 앞에서 한 말은 겁을 주는 말이 아니었어요. 흉년을 예비하자는 말이었어요(창 41:36).' },
         { t: '「곡식을 쌓아 두면 값이 오르리라」', ok: false, fb: '요셉의 계획은 돈벌이가 아니었어요. 흉년에 땅이 망하지 않게 하는 것이었어요(창 41:36).' }] },
-      J('그 양식으로 이 땅이 칠 년 흉년을 예비함이 되리니 땅이 이 흉년으로 인하여 멸망치 아니하리이다.', '창세기 41:36'),
+      J('이와 같이 그 곡물을 이 땅에 저장하여 애굽 땅에 임할 일곱 해 흉년을 예비하시면 땅이 이 흉년을 인하여 멸망치 아니하리이다.', '창세기 41:36'),
       N('overseerW', '…칠 년 흉년이라. 제 손녀가 이제 막 걸음마를 뗐습니다. 알겠습니다, 총리님. 서쪽 마을은 오분의 일을 바치겠습니다.', '', 'tender'), T('요셉은 곡식 표본 자루를 촌장에게 건넸어요.')],
       () => { if (G.inv('qSample') > 0) G.take('qSample', 1); else if (S.cartStore && S.cartStore.qSample) delete S.cartStore.qSample; S.q.sampleAsk = 0; GG.UI.pop && GG.UI.pop('곡식 표본을 전했어요', '퀘스트 물건', 'sack'); tick(S, 'metW'); }); },
   overseerS(S, G) { if (S.q.metS) return false;
     say([N('overseerS', '총리님, 저희 마을도 따르겠습니다. 다만… 해마다 거둔 것을 바치면 우리 아이들은 무엇을 먹습니까?', '', 'sad'),
       { n: '', t: '요셉은 바로 앞에서 아뢴 말을 들려주었어요. 무엇이라 했을까요?', choices: [
-        { t: '「그 칠 년 풍년에 애굽 땅의 오분 일을 거두되」', ok: true },
+        { t: '「그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두되」', ok: true },
         { t: '「거둔 것을 모두 바치라」', ok: false, fb: '요셉이 바로 앞에서 말한 것은 오분의 일이었어요(창 41:34).' },
         { t: '「바치지 않아도 되리라」', ok: false, fb: '오분의 일은 거두어 각 성에 쌓아 두어야 했어요(창 41:34–35).' }] },
-      J('바로께서는 이같이 행하사 국중에 감독관들을 두어 그 칠 년 풍년에 애굽 땅의 오분 일을 거두되', '창세기 41:34'),
+      J('바로께서는 또 이같이 행하사 국중에 여러 관리를 두어 그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두되', '창세기 41:34'),
       N('overseerS', '다섯에 하나라면… 넷은 우리 몫이군요! 곳간 터는 마을 서쪽 언덕 위라 들었습니다. 거기라면 강물이 넘쳐도 물 한 방울 들지 않겠지요.', '', 'happy')], () => tick(S, 'metS')); } });
 
 // ------------------------------------------------------------------ ② 풍년 첫해 · 왕실 밭 한 바퀴 (41:47–48 · 41:34)
@@ -3349,7 +3349,7 @@ CH5.c5_farm = { ch: 6, obj: S => farmObj5(S), list: S => { const c = C5(S), r = 
   target: S => { const c = C5(S); if ((c.plow || 0) < 2) { const [x, z] = rowPos5(ROWS5[c.plow || 0]); return { x, z }; } if ((c.sow || 0) < 2) { const [x, z] = rowPos5(ROWS5[c.sow || 0]); return { x, z }; }
     if (!c.harvest) { const [x, z] = rowPos5(0.5); return { x, z }; } if (!c.bind) { const [x, z] = rowPos5(0.5); return { x, z }; } if (!c.fifth && c.bag) return 'npc:kaiClerk'; return { x: THRESH5[0], z: THRESH5[1] }; },
   check: S => !!C5(S).fifth,
-  done(S, G, next) { narr([{ kick: '창세기 41:48', title: '각 성에 저장하되', t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저장하되, 각 성 주위의 밭의 곡물을 그 성 중에 쌓으매. 이제 성읍 곳간을 지어요.', ref: '창세기 41:48' }], next); }, next: 'c5_build',
+  done(S, G, next) { narr([{ kick: '창세기 41:48', title: '각 성에 저장하되', t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되, 각 성 주위의 밭의 곡물을 그 성 중에 저장하매. 이제 성읍 곳간을 지어요.', ref: '창세기 41:48' }], next); }, next: 'c5_build',
   talk: { kaiClerk(S, G) { const c = C5(S); if (!c.bag || c.fifth) return false;
     say([N('kaiClerk', '총리님, 열 자루가 나왔습니다. 바로께 드릴 오분의 일은 몇 자루입니까?'),
       { n: '', t: '열 자루의 오분의 일은? (4장에서 배운 애굽 숫자: │ 하나 · ∩ 열)', choices: [{ t: '││ (두 자루)', ok: true }, { t: '│││││ (다섯 자루)', ok: false, fb: '다섯 자루는 절반이에요. 다섯 자루마다 한 자루씩이니, 열 자루라면 두 자루예요.' }, { t: '∩ (열 자루)', ok: false, fb: '그러면 밭 임자 몫이 하나도 없어요. 다섯에 하나씩이에요.' }] },
@@ -3428,12 +3428,12 @@ function birthScene(S, G, which) { /* v18.77 (redeclared: no made-up words of As
   const ax = 7.6, az = -137.4, h = hAt(ax, az);
   if (which === 'manasseh') cine([
     { fn: () => { G.teleport(ax + 1.4, az + 1.8, -2.4); place('asenath', ax, az, 0.6, { sit: true }); S.time = GG.Game.clockTo(S, 19.6, 0); }, cam: [ax + 3.4, h + 1.6, az + 3.4], look: [ax + 0.6, h + 1, az + 0.8], dur: 7, music: 'j_night',
-      t: '흉년이 들기 전에 요셉에게 두 아들이 나되, 곧 온 제사장 보디베라의 딸 아스낫이 그에게서 낳은지라.', ref: '창세기 41:50' },
-    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '이 아이의 이름을 므낫세라 하리라. 하나님이 나로 내 모든 고난과 나의 아비의 온 집 일을 잊어버리게 하셨다.', ref: '창세기 41:51', e: 'tender', fadeOut: 1.4 },
+      t: '흉년이 들기 전에 요셉에게 두 아들을 낳되, 곧 온 제사장 보디베라의 딸 아스낫이 그에게 낳은지라.', ref: '창세기 41:50' },
+    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '요셉이 그 장자의 이름을 므낫세라 하였으니, 하나님이 나로 나의 모든 고난과 나의 아비의 온 집 일을 잊어버리게 하셨다 함이요.', ref: '창세기 41:51', e: 'tender', fadeOut: 1.4 },
   ], () => { S.q.born1 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; S.day += 1; S.time = 7; G.go('c5_ephraim'); });
   else cine([
     { fn: () => { G.teleport(ax + 1.4, az + 1.8, -2.4); place('asenath', ax, az, 0.6, { sit: true }); S.time = GG.Game.clockTo(S, 18.4, 0); }, cam: [ax + 3.4, h + 1.6, az + 3.4], look: [ax + 0.6, h + 1, az + 0.8], dur: 6, music: 'j_hope', t: '아스낫이 둘째 아들을 낳았습니다.', ref: '창세기 41:50' },
-    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '이 아이의 이름을 에브라임이라 하리라. 하나님이 나로 수고한 땅에서 번성하게 하셨다.', ref: '창세기 41:52', e: 'happy', fadeOut: 1.4 },
+    { cam: [ax + 1.45, h + 1.45, az + 0.5], look: [ax + 1.4, h + 1.55, az + 1.8], dur: 9, fov: 0.6, n: '요셉', t: '차자의 이름을 에브라임이라 하였으니, 하나님이 나로 나의 수고한 땅에서 창성하게 하셨다 함이었더라.', ref: '창세기 41:52', e: 'happy', fadeOut: 1.4 },
   ], () => { S.q.born2 = 1; GG.Game.musicOverride = null; const a = G.npc('asenath'); if (a) a.sit = false; G.go('c5_years'); });
 }
 
@@ -3460,14 +3460,14 @@ function count5(S, G) { const s = GR5('granA'), h = hAt(s.x, s.z); act('pick', 1
   MG5('count', { title: '곡식 세기', hint: '서기관이 부르는 대로 자루를 세어요.', need: 12, dur: 14, btn: '하나', unit: '자루' }, () => {
     say([T('열둘, 스물넷, 백… 서기관의 장부가 금세 가득 찼어요.'), T('그날 들어온 수레가 또 줄지어 섰어요.')], () => {
       MG5('count', { title: '곡식 세기 · 또', hint: '수레가 끝없이 들어와요. 계속 세어요.', need: 16, dur: 14, btn: '하나', unit: '자루' }, () => {
-        cine([{ cam: [s.x + 10, h + 5, s.z + 12], cam2: [s.x + 16, h + 9, s.z + 18], look: [s.x, h + 2, s.z], dur: 8, t: '요셉이 곡식을 저축하였으되 바다 모래 같이 심히 많아서 셀 수 없으므로 세기를 그쳤더라.', ref: '창세기 41:49' }], () => { C5(S).counted = 1; GG.UI.quest(); G.checkStep(); }); }); }); }); }
+        cine([{ cam: [s.x + 10, h + 5, s.z + 12], cam2: [s.x + 16, h + 9, s.z + 18], look: [s.x, h + 2, s.z], dur: 8, t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' }], () => { C5(S).counted = 1; GG.UI.quest(); G.checkStep(); }); }); }); }); }
 
 // ------------------------------------------------------------------ ⑧ the end of the plenty (41:53–54) · the old montage without its made-up line
 function plentyMontage(S, G) { /* v18.77 (redeclared) */ const gs = sites.map(s => [s.x, s.z, hAt(s.x, s.z)]);
   cine([
-    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 3; }, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 10], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 7], look: [gs[0][0], gs[0][2] + 1.5, gs[0][1]], dur: 7, music: 'j_plenty', title: '풍년 일곱째 해', sub: '', t: '요셉이 곡식을 저축하였으되 바다 모래 같이 심히 많아서 셀 수 없으므로 세기를 그쳤더라.', ref: '창세기 41:49' },
+    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 3; }, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 10], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 7], look: [gs[0][0], gs[0][2] + 1.5, gs[0][1]], dur: 7, music: 'j_plenty', title: '풍년 일곱째 해', sub: '', t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' },
     { fn: () => { LAND = 'famine'; G.W().recolor(color); }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind',
-      t: '애굽 땅에 칠 년 풍년이 그치고, 요셉의 말과 같이 칠 년 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
+      t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
     { black: true, title: '6장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
   ], () => { GG.Game.musicOverride = null; S.day += 7 * 360; G.go('c6_dry'); });
 }
@@ -3540,7 +3540,7 @@ for (const id of ['byFarmer', 'byWoman', 'buyElder']) { const d = npcs.find(n =>
 // ------------------------------------------------------------------ ① 기근 (41:54–55)
 const CH6 = {};
 CH6.c6_dry = { ch: 7, obj: '바로의 궁으로',
-  enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } crowd6(true); if (!re) narr([{ kick: '창세기 41:54', title: '흉년의 첫해', t: '애굽 땅에 칠 년 풍년이 그치고 요셉의 말과 같이 칠 년 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니.', ref: '창세기 41:54' }]); },
+  enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } crowd6(true); if (!re) narr([{ kick: '창세기 41:54', title: '흉년의 첫해', t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니.', ref: '창세기 41:54' }]); },
   target: () => ({ x: SPOTS.palaceGate[0], z: SPOTS.palaceGate[1] + 14 }), check: S => !!C6(S).cry,
   done(S, G, next) { crowd6(false); next(); }, next: 'c6_open' };
 function nile6(S, G) { const [x, z] = NILO6, h = hAt(x, z); act('gather', 1); cine([{ cam: [x + 3, h + 1.6, z + 3.4], look: [x - 3, h - 0.6, z - 1], dur: 6, t: '나일 강둑의 자에는 해마다 물이 오른 높이를 새겨 두었어요. 올해 물은 가장 아랫금에도 닿지 않았어요.' }],
@@ -3645,14 +3645,14 @@ function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
       cam: [heb[0] + 4.4, hh + 1.8, heb[1] + 9.6], look: [heb[0], hh + 1.2, heb[1] + 3.4], dur: 7, music: 'j_mourn', t: '때에 야곱이 애굽에 곡식이 있음을 보고 아들들에게 이르되,', ref: '창세기 42:1' },
     { cam: [heb[0] - 1.4, hh + 1.6, heb[1] + 5], look: [heb[0], hh + 1.4, heb[1] + 2.6], dur: 8, n: '야곱', t: '너희는 어찌하여 서로 관망만 하느냐. 내가 들은즉 저 애굽에 곡식이 있다 하니, 너희는 그리로 가서 거기서 우리를 위하여 사오라. 그리하면 우리가 살고 죽지 아니하리라.', ref: '창세기 42:1–2', e: 'weary' },
     { cam: [heb[0] + 3.6, hh + 1.4, heb[1] + 1.4], look: [heb[0] + 2.2, hh + 1.5, heb[1] + 2.4], dur: 8, t: '요셉의 형 십 인이 애굽에서 곡식을 사려고 내려갔으나, 야곱이 요셉의 아우 베냐민을 그 형들과 함께 보내지 아니하였으니, 이는 그의 말이 재난이 그에게 미칠까 두렵다 함이었더라.', ref: '창세기 42:3–4' },
-    { fn: () => { S.q.heb2 = 0; BRO.forEach((id, i) => place(id, road[0] - i * 2.2, road[1] + (i % 2) * 1.2, -1.57)); }, cam: [road[0] + 6, rh + 3, road[1] + 9], cam2: [road[0] - 4, rh + 3.4, road[1] + 10], look: [road[0] - 8, rh + 1.2, road[1]], dur: 8, music: 'j_egypt', t: '이스라엘의 아들들이 양식 사러 간 자 중에 섞여 갔으니, 가나안 땅에 기근이 있음이라.', ref: '창세기 42:5' },
+    { fn: () => { S.q.heb2 = 0; BRO.forEach((id, i) => place(id, road[0] - i * 2.2, road[1] + (i % 2) * 1.2, -1.57)); }, cam: [road[0] + 6, rh + 3, road[1] + 9], cam2: [road[0] - 4, rh + 3.4, road[1] + 10], look: [road[0] - 8, rh + 1.2, road[1]], dur: 8, music: 'j_egypt', t: '이스라엘의 아들들이 양식 사러 간 자 중에 있으니, 가나안 땅에 기근이 있음이라.', ref: '창세기 42:5' },
     { fn: () => { G.teleport(jx, jz, 0); BRO.forEach((id, i) => place(id, gx - 4.5 + (i % 5) * 2.2, gz + 4 + Math.floor(i / 5) * 1.8, Math.PI)); ['byFarmer', 'byWoman', 'buyElder', 'bySidon', 'byEdom'].forEach(id => G.npcShow(id, false)); },
       cam: [gx + 8, gh + 2.6, gz + 12], cam2: [gx + 5, gh + 2, gz + 9], look: [gx, gh + 1.2, gz + 2], dur: 7, music: 'j_finale', t: '때에 요셉이 나라의 총리로서 그 땅 모든 백성에게 팔더니, 요셉의 형들이 와서', ref: '창세기 42:6' },
     { fn: () => BRO.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'prostrate', t: -i * 0.15, dur: 14, amb: true }; } }), cam: [jx + 0.8, gh + 2.8, jz - 2.8], look: [gx, gh + 0.3, gz + 5], dur: 9, t: '그 앞에서 땅에 엎드려 절하매', ref: '창세기 42:6' },
     { cam: [jx - 1.2, gh + 1.7, jz + 1.4], look: [jx, gh + 1.6, jz], dur: 7, fov: 0.55, t: '요셉이 보고 형들인 줄 아나, 모르는 체하고 엄한 소리로 그들에게 말하여', ref: '창세기 42:7' },
     { cam: [jx + 1.6, gh + 1.7, jz + 1.2], look: [jx, gh + 1.6, jz], dur: 5, n: '요셉', t: '너희가 어디서 왔느냐?', ref: '창세기 42:7', e: 'cold' },
     { fn: () => { const n = G.npc('judah'); if (n) { n.emote = null; n.act = 'kneelRest'; } }, cam: [gx - 2, gh + 1.2, gz + 1.6], look: [gx - 0.1, gh + 0.9, gz + 4], dur: 6, n: '형들', t: '곡물을 사려고 가나안에서 왔나이다.', ref: '창세기 42:7', e: 'fear' },
-    { cam: [jx + 0.8, gh + 1.6, jz + 0.9], look: [jx, gh + 1.6, jz], dur: 7, fov: 0.5, t: '요셉은 그 형들을 알아보나, 그들은 요셉을 알지 못하더라.', ref: '창세기 42:8' },
+    { cam: [jx + 0.8, gh + 1.6, jz + 0.9], look: [jx, gh + 1.6, jz], dur: 7, fov: 0.5, t: '요셉은 그 형들을 아나, 그들은 요셉을 알지 못하더라.', ref: '창세기 42:8' },
     /* v29 the field the player himself bound his sheaf in: seen from behind his own sheaf, then the same angle on the brothers */
     { fn: () => { recall('field'); GG.Audio && GG.Audio.sfx('insight', { pitch: 0.7, vol: 0.6 }); }, cam: [DF.x + 0.7, DF.y + 4.7, DF.z - 7.2], cam2: [DF.x + 0.5, DF.y + 4.3, DF.z - 6.4], look: [DF.x, DF.y + 0.7, DF.z + 0.8], fov: innerHeight > innerWidth ? 1.12 : 0.8, dur: 9, fadeIn: 1.2,
       each: t => { DR.bow = clamp((t - 1.6) / 4, 0, 1); }, t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고', ref: '창세기 42:9' },
@@ -3702,22 +3702,22 @@ function cinSpies(S, G, next) { /* v18.78 (redeclared): 42:9–17 · the test an
     { hour: 10, fn: () => { ageBrothers(); S.q.broShow = 1; G.teleport(jx, jz, 0); brosRow(gx, gz + 4, Math.PI); },
       cam: [gx + 6, gh + 2.2, gz + 9], look: [gx, gh + 1.2, gz + 3], dur: 6, music: 'j_mourn', t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고 그들에게 이르되,', ref: '창세기 42:9' },
     { cam: [jx + 1.4, gh + 1.7, jz + 1.2], look: [jx, gh + 1.6, jz], dur: 6, n: '요셉', t: '너희는 정탐들이라. 이 나라의 틈을 엿보려고 왔느니라.', ref: '창세기 42:9', e: 'cold' },
-    { cam: [gx - 2, gh + 1.3, gz + 1.8], look: [gx - 0.6, gh + 1.1, gz + 4], dur: 9, n: '형들', t: '내 주여 아니니이다. 당신의 종들은 곡물을 사러 왔나이다. 우리는 다 한 사람의 아들들로서 확실한 자니이다. 당신의 종들은 정탐이 아니니이다.', ref: '창세기 42:10–11', e: 'fear' },
+    { cam: [gx - 2, gh + 1.3, gz + 1.8], look: [gx - 0.6, gh + 1.1, gz + 4], dur: 9, n: '형들', t: '내 주여 아니니이다. 종들은 곡물을 사러 왔나이다. 우리는 다 한 사람의 아들로서 독실한 자니, 종들은 정탐이 아니니이다.', ref: '창세기 42:10–11', e: 'fear' },
     { cam: [jx + 1.2, gh + 1.7, jz + 1.3], look: [jx, gh + 1.6, jz], dur: 5, n: '요셉', t: '아니라, 너희가 이 나라의 틈을 엿보러 왔느니라.', ref: '창세기 42:12', e: 'cold' },
-    { cam: [gx + 2, gh + 1.3, gz + 1.9], look: [gx + 0.4, gh + 1.1, gz + 4], dur: 9, n: '형들', t: '당신의 종 우리들은 열두 형제로서 가나안 땅 한 사람의 아들들이라. 말째는 오늘 아비와 함께 있고 하나는 없어졌나이다.', ref: '창세기 42:13', e: 'fear' },
-    { cam: [jx + 0.9, gh + 1.7, jz + 1.1], look: [jx, gh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '내가 너희에게 이르기를 너희는 정탐들이라 한 말이 이것이니라. 너희는 이같이 하여 시험을 받을지니, 바로의 생명으로 맹세하노니 너희 말째 아우가 여기 오지 아니하면 너희가 이곳에서 떠나지 못하리라.', ref: '창세기 42:14–15', e: 'cold' },
-    { cam: [jx - 1.1, gh + 1.7, jz + 1.4], look: [jx, gh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '너희 중 하나를 보내어 너희 아우를 데려오게 하고 너희는 갇히어 있으라. 내가 너희 말을 시험하여 너희 중에 진실이 있는지 보리라. 바로의 생명으로 맹세하노니 그리하지 아니하면 너희는 과연 정탐이니라.', ref: '창세기 42:16', e: 'cold' },
+    { cam: [gx + 2, gh + 1.3, gz + 1.9], look: [gx + 0.4, gh + 1.1, gz + 4], dur: 9, n: '형들', t: '주의 종 우리들은 십이 형제로서 가나안 땅 한 사람의 아들들이라. 말째 아들은 오늘 아버지와 함께 있고 또 하나는 없어졌나이다.', ref: '창세기 42:13', e: 'fear' },
+    { cam: [jx + 0.9, gh + 1.7, jz + 1.1], look: [jx, gh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '내가 너희에게 이르기를 너희는 정탐들이라 한 말이 이것이니라. 너희는 이같이 하여 너희 진실함을 증명할 것이라, 바로의 생명으로 맹세하노니 너희 말째 아우가 여기 오지 아니하면 너희가 여기서 나가지 못하리라.', ref: '창세기 42:14–15', e: 'cold' },
+    { cam: [jx - 1.1, gh + 1.7, jz + 1.4], look: [jx, gh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '너희 중 하나를 보내어 너희 아우를 데려오게 하고 너희는 갇히어 있으라. 내가 너희의 말을 시험하여 너희 중에 진실이 있는지 보리라. 바로의 생명으로 맹세하노니 그리하지 아니하면 너희는 과연 정탐이니라.', ref: '창세기 42:16', e: 'cold' },
     { fn: () => prisonRow7(), cam: [yx + 7, yh + 2.4, yz + 8], cam2: [yx + 5, yh + 2, yz + 6], look: [yx + 1, yh + 0.8, yz + 1.5], dur: 7, music: 'j_court', t: '그들을 다 함께 삼 일을 가두었더라.', ref: '창세기 42:17', fadeOut: 1.4 },
   ], () => { SPY7(S).day = S.day; GG.UI.quest(); next && next(); });
 }
 function cinSpiesB(S, G, next) { /* 42:18–24 · on the third day, at the prison where Joseph himself was once kept */ const [yx, yz] = SPOTS.yard, yh = hAt(yx, yz), jx = yx + 1, jz = yz - 2.4;
   cine([
-    { hour: 9, fn: () => { prisonRow7(); G.teleport(jx, jz, 0); BRO.forEach(id => { const n = G.npc(id); if (n) n.act = null; }); }, cam: [yx + 6, yh + 2.6, yz + 7], look: [yx + 1, yh + 1, yz], dur: 6, t: '사흘 만에 요셉이 그들에게 이르되,', ref: '창세기 42:18' },
-    { cam: [jx + 0.9, yh + 1.7, jz + 1.1], look: [jx, yh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '나는 하나님을 경외하노니 너희는 이같이 하여 생명을 보전하라. 너희가 확실한 자이면 너희 형제 중 한 사람만 너희 갇혔던 옥에 갇히게 하고, 너희는 곡식을 가지고 가서 너희 집의 굶주림을 구하고, 너희 말째 아우를 내게로 데리고 오라. 그러면 너희 말이 진실하게 되고 너희가 죽지 아니하리라.', ref: '창세기 42:18–20', e: 'calm' },
+    { hour: 9, fn: () => { prisonRow7(); G.teleport(jx, jz, 0); BRO.forEach(id => { const n = G.npc(id); if (n) n.act = null; }); }, cam: [yx + 6, yh + 2.6, yz + 7], look: [yx + 1, yh + 1, yz], dur: 6, t: '삼 일만에 요셉이 그들에게 이르되,', ref: '창세기 42:18' },
+    { cam: [jx + 0.9, yh + 1.7, jz + 1.1], look: [jx, yh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '나는 하나님을 경외하노니 너희는 이같이 하여 생명을 보전하라. 너희가 독실한 자이면 너희 형제 중 한 사람만 그 옥에 갇히게 하고, 너희는 곡식을 가지고 가서 너희 집들의 주림을 구하고, 너희 말째 아우를 내게로 데리고 오라. 그리하면 너희 말이 진실함이 되고 너희가 죽지 아니하리라.', ref: '창세기 42:18–20', e: 'calm' },
     { cam: [yx + 2.6, yh + 1.4, yz + 4], look: [yx + 1, yh + 1.1, yz + 1.6], dur: 10, n: '형들', t: '우리가 아우의 일로 인하여 범죄하였도다. 그가 우리에게 애걸할 때에 그 마음의 괴로움을 보고도 듣지 아니하였으므로 이 괴로움이 우리에게 임하도다.', ref: '창세기 42:21', e: 'sad' },
-    { cam: [yx + 3, yh + 1.4, yz + 4.4], look: [yx + 1, yh + 1.2, yz + 1.6], dur: 9, n: '르우벤', t: '내가 너희에게 그 아이에게 죄를 짓지 말라 하지 아니하였더냐. 그래도 너희가 듣지 아니하였느니라. 그러므로 그의 핏값을 치르게 되도다.', ref: '창세기 42:22', e: 'sad' },
-    { fn: () => cpose('weep', 6), cam: [jx - 3, yh + 1.5, jz - 2.4], look: [jx, yh + 1.4, jz], dur: 7, t: '그들 사이에 통역을 세웠으므로 그들은 요셉이 듣는 줄을 알지 못하였더라. 요셉이 그들을 떠나가서 울고,', ref: '창세기 42:23–24' },
-    { fn: () => { cpose(null); const n = G.npc('simeon'); if (n) { n.emote = null; n.act = 'kneelRest'; } }, cam: [yx - 0.6, yh + 1.6, yz + 0.4], look: [yx - 1.5, yh + 0.9, yz + 1.6], dur: 7, t: '다시 돌아와서 그들과 말하다가 그들 중에서 시므온을 끌어내어 그들의 눈앞에서 결박하고', ref: '창세기 42:24', fadeOut: 1.2 },
+    { cam: [yx + 3, yh + 1.4, yz + 4.4], look: [yx + 1, yh + 1.2, yz + 1.6], dur: 9, n: '르우벤', t: '내가 너희더러 그 아이에게 득죄하지 말라고 하지 아니하였느냐. 그래도 너희가 듣지 아니하였느니라. 그러므로 그의 피 값을 내게 되었도다.', ref: '창세기 42:22', e: 'sad' },
+    { fn: () => cpose('weep', 6), cam: [jx - 3, yh + 1.5, jz - 2.4], look: [jx, yh + 1.4, jz], dur: 7, t: '피차간에 통변을 세웠으므로 그들은 요셉이 그 말을 알아들은 줄을 알지 못하였더라. 요셉이 그들을 떠나가서 울고,', ref: '창세기 42:23–24' },
+    { fn: () => { cpose(null); const n = G.npc('simeon'); if (n) { n.emote = null; n.act = 'kneelRest'; } }, cam: [yx - 0.6, yh + 1.6, yz + 0.4], look: [yx - 1.5, yh + 0.9, yz + 1.6], dur: 7, t: '다시 돌아와서 그들과 말하다가 그들 중에서 시므온을 취하여 그들의 목전에서 결박하고', ref: '창세기 42:24', fadeOut: 1.2 },
   ], () => { const n = G.npc('simeon'); if (n) n.act = null; hide(['simeon']); BRO.forEach(id => { const m = G.npc(id); if (m && id !== 'simeon') m.act = null; }); G.teleport(SPOTS.josephHouse[0] + 3, SPOTS.josephHouse[1] + 6, 0); SPY7(S).b = 1; GG.UI.quest(); next && next(); });
 }
 const spyLeft7 = S => { const d = SPY7(S).day; return d === undefined ? 0 : Math.max(0, d + 2 - S.day); };
@@ -3777,16 +3777,16 @@ function readyTables8(S) {
 }
 function cine8Return(S, G) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), dx = HX8, dz = HZ8 - 5.2, dh = hAt(dx, dz); C8(S).met = 1;
   cine([
-    { hour: 9, fn: () => { G.teleport(gx, gz - 1.6, 0); showAt('steward2', gx + 1.8, gz - 1.4, -0.8); }, cam: [gx + 6, gh + 2.4, gz + 10], look: [gx, gh + 1.2, gz + 3.6], dur: 6, music: 'j_finale', t: '요셉은 베냐민이 그들과 함께 있음을 보고', ref: '창세기 43:16' },
+    { hour: 9, fn: () => { G.teleport(gx, gz - 1.6, 0); showAt('steward2', gx + 1.8, gz - 1.4, -0.8); }, cam: [gx + 6, gh + 2.4, gz + 10], look: [gx, gh + 1.2, gz + 3.6], dur: 6, music: 'j_finale', t: '요셉이 베냐민이 그들과 함께 있음을 보고', ref: '창세기 43:16' },
     { cam: [gx + 1.2, gh + 1.7, gz - 0.2], look: [gx, gh + 1.6, gz - 1.6], dur: 8, fov: 0.55, n: '요셉', t: '이 사람들을 집으로 인도해 들이고 짐승을 잡고 준비하라. 이 사람들이 오정에 나와 함께 먹을 것이니라.', ref: '창세기 43:16' },
     { fn: () => { G.teleport(HX8, HZ8 + 0.8, 0); bros10().forEach((id, i) => showAt(id, dx - 6 + (i % 6) * 2.2, dz + 3 + Math.floor(i / 6) * 1.6, Math.PI)); showAt('steward2', dx, dz + 0.6, 0); },
       cam: [dx + 7, dh + 2.6, dz + 9], look: [dx, dh + 1.2, dz + 2], dur: 7, fadeIn: 0.8, t: '그 사람이 요셉의 명대로 하여 그 사람들을 요셉의 집으로 인도하니, 그 사람들이 요셉의 집으로 인도되매 두려워하여 이르되', ref: '창세기 43:17–18' },
-    { cam: [dx - 2.4, dh + 1.5, dz + 6.4], look: [dx - 1, dh + 1.3, dz + 3.4], dur: 8, n: '형들', t: '전번에 우리 자루에 들어 있던 돈의 일로 우리가 끌려 드는도다. 이는 틈을 타서 우리에게 달려들어 우리를 잡아 노예를 삼고 우리 나귀를 빼앗으려 함이로다.', ref: '창세기 43:18', e: 'fear' },
-    { cam: [dx + 1.6, dh + 1.5, dz + 5.6], look: [dx, dh + 1.4, dz + 3], dur: 9, n: '형들', t: '내 주여, 우리가 전번에 내려와서 양식을 사가지고 여관에 이르러 자루를 푼즉 각 사람의 돈이 그 자루 아구에 있고 그 중수가 여전하기로 우리 손에 도로 가져왔고, 양식 살 다른 돈도 우리 손에 가지고 내려왔나이다. 우리의 돈을 누가 우리 자루에 넣었는지 우리가 알지 못하나이다.', ref: '창세기 43:20–22', e: 'fear' },
+    { cam: [dx - 2.4, dh + 1.5, dz + 6.4], look: [dx - 1, dh + 1.3, dz + 3.4], dur: 8, n: '형들', t: '전일 우리 자루에 넣여 있던 돈의 일로 우리가 끌려드도다. 이는 우리를 억류하고 달려들어 우리를 잡아 노예를 삼고 우리의 나귀를 빼앗으려 함이로다.', ref: '창세기 43:18', e: 'fear' },
+    { cam: [dx + 1.6, dh + 1.5, dz + 5.6], look: [dx, dh + 1.4, dz + 3], dur: 9, n: '형들', t: '내 주여, 우리가 전일에 내려와서 양식을 사가지고 객점에 이르러 자루를 풀어본즉 각인의 돈이 본수대로 자루 아구에 있기로 우리가 도로 가져왔고, 양식 살 다른 돈도 우리가 가지고 내려왔나이다. 우리의 돈을 우리 자루에 넣은 자는 누구인지 우리가 알지 못하나이다.', ref: '창세기 43:20–22', e: 'fear' },
     { cam: [dx + 1.2, dh + 1.6, dz + 2.4], look: [dx, dh + 1.5, dz + 0.6], dur: 9, n: '요셉의 청지기', t: '너희는 안심하라, 두려워 말라. 너희 하나님, 너희 아버지의 하나님이 재물을 너희 자루에 넣어 너희에게 주신 것이니라. 너희 돈은 내가 이미 받았느니라.', ref: '창세기 43:23', e: 'calm' },
     { fn: () => { showAt('simeon', dx + 12, dz + 1.6, -1.57); walkTo('simeon', dx + 7.6, dz + 3.4, 1.1); }, cam: [dx + 1, dh + 1.9, dz + 9.4], look: [dx + 6.4, dh + 1.1, dz + 2.8], dur: 8, t: '하고 시므온을 그들에게로 이끌어내고', ref: '창세기 43:23' },
-    { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, cam: [dx + 5, dh + 2, dz + 7.4], look: [dx, dh + 0.7, dz + 3], dur: 8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻기며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
-    { cam: [dx - 4, dh + 2.4, dz + 8], look: [dx, dh + 1, dz + 1], dur: 7, fadeOut: 1.2, t: '그들이 거기서 먹겠다 함을 들었으므로 예물을 정돈하고 요셉이 정오에 오기를 기다리더니', ref: '창세기 43:25' },
+    { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, cam: [dx + 5, dh + 2, dz + 7.4], look: [dx, dh + 0.7, dz + 3], dur: 8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻게 하며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
+    { cam: [dx - 4, dh + 2.4, dz + 8], look: [dx, dh + 1, dz + 1], dur: 7, fadeOut: 1.2, t: '그들이 여기서 먹겠다 함을 들으므로 예물을 정돈하고 요셉이 오정에 오기를 기다리더니', ref: '창세기 43:25' },
   ], () => { hide(BRO11); showAt('steward2', 15, -138.6, -0.6); readyTables8(S); GG.UI.quest(); });
 }
 
@@ -3804,10 +3804,10 @@ function bros8Wait() { const G = Gm(); BRO11.forEach((id, i) => { const k = WAIT
 function seatAll8() { BRO11.forEach((id, i) => { const [x, z] = SEAT8(i); showAt(id, x, z, Math.PI, { sit: true }); }); }
 function cine8Noon(S, G) { const c = C8(S), hh = hAt(HX8, HZ8 + 4); c.noon = 1;
   cine([
-    { hour: 12, fn: () => { G.teleport(HX8, HZ8 + 1.4, 0); bros8Wait(); BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'prostrate', t: -i * 0.1, dur: 8, amb: true }; }); }, cam: [HX8 + 7, hh + 2.8, HZ8 + 15], look: [HX8, hh + 1, HZ8 + 7], dur: 8, music: 'j_finale', t: '요셉이 집으로 오매 그들이 집으로 가지고 들어온 예물을 그 앞에 드리고 땅에 엎드려 절하니', ref: '창세기 43:26' },
+    { hour: 12, fn: () => { G.teleport(HX8, HZ8 + 1.4, 0); bros8Wait(); BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'prostrate', t: -i * 0.1, dur: 8, amb: true }; }); }, cam: [HX8 + 7, hh + 2.8, HZ8 + 15], look: [HX8, hh + 1, HZ8 + 7], dur: 8, music: 'j_finale', t: '요셉이 집으로 오매 그들이 그 집으로 들어가서 그 예물을 그에게 드리고 땅에 엎드리어 절하니', ref: '창세기 43:26' },
     /* v29 with Benjamin there are eleven now: a wordless moment on the hill of the second dream (37:9) */
     { fn: () => recall('hill'), cam: [DF.x + HTOP[0], DF.y + 12.6, DF.z + HTOP[1] + 5], cam2: [DF.x + HTOP[0], DF.y + 12.7, DF.z + HTOP[1] + 3.6], look: [DF.x + HTOP[0], DF.y + 21, DF.z + HTOP[1] - 30], look2: [DF.x + HTOP[0], DF.y + 18, DF.z + HTOP[1] - 30], fov: 1.1, dur: 6, fadeIn: 0.8, fadeOut: 0.6, each: t => { DR.celBow = clamp((t - 1.4) / 3, 0, 1); } },
-    { fn: () => { recallEnd(); BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); }, cam: [HX8 + 1.6, hh + 1.6, HZ8 + 3.4], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 7, fov: 0.55, n: '요셉', t: '너희 아비 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하였느냐?', ref: '창세기 43:27' },
+    { fn: () => { recallEnd(); BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); }, cam: [HX8 + 1.6, hh + 1.6, HZ8 + 3.4], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 7, fov: 0.55, n: '요셉', t: '너희 아버지 너희가 말하던 그 노인이 안녕하시냐? 지금까지 생존하셨느냐?', ref: '창세기 43:27' },
     { cam: [HX8 - 3, hh + 1.6, HZ8 + 6], look: [HX8 - 1, hh + 1.2, HZ8 + 9.6], dur: 7, n: '형들', t: '주의 종 우리 아비가 평안하고 지금까지 생존하였나이다.', ref: '창세기 43:28' },
     { fn: () => BRO11.forEach((id, i) => { const n = G.npc(id); if (n) n.emote = { k: 'bow', t: -i * 0.08, dur: 3 }; }), cam: [HX8 + 4, hh + 2, HZ8 + 6], look: [HX8, hh + 0.9, HZ8 + 9.6], dur: 5, t: '하고 머리 숙여 절하더라.', ref: '창세기 43:28' },
     { fn: () => { const b = G.npc('benjamin2'); if (b) b.face = Math.atan2(G.P.x - b.x, G.P.z - b.z); }, at: () => { const b = G.npc('benjamin2'); return b ? { look: [b.x, hAt(b.x, b.z) + 1.5, b.z], cam: [b.x - Math.sin(b.face) * -2.2 + 0.6, hAt(b.x, b.z) + 1.6, b.z + Math.cos(b.face) * 2.2] } : null; }, cam: [HX8 + 2, hh + 1.6, HZ8 + 7.4], look: [HX8 + 2, hh + 1.5, HZ8 + 9.6], dur: 9,
@@ -3846,26 +3846,26 @@ function cinMarvel(S, G, next) { /* v18.79 (redeclared): 43:33 was just read at 
 // ------------------------------------------------------------------ 7장 · 셋째 마디 · 은잔 (44:1–17)
 S8.g4_cup = { ch: 8, obj: S => !C8(S).cupCmd ? '청지기에게 이르기 (창세기 44:1–2)' : '밤이 지나고 · 새벽', target: 'npc:steward2',
   enter(S, G, re) { stage8(S, true); },
-  talk: { steward2(S, G) { const c = C8(S); if (c.cupCmd) return false; say([J('양식을 각인의 자루에 운반할 수 있을 만큼 채우고 각인의 돈을 그 자루 아구에 넣고, 또 나의 잔 곧 은잔을 그 소년의 자루 아구에 넣고 그 양식 값 돈도 함께 넣으라.', '창세기 44:1–2')], () => { c.cupCmd = 1; GG.UI.quest(); cine8Night(S, G); }); } },
+  talk: { steward2(S, G) { const c = C8(S); if (c.cupCmd) return false; say([J('양식을 각인의 자루에 실을 수 있을 만큼 채우고 각인의 돈을 그 자루에 넣고, 또 내 잔 곧 은잔을 그 소년의 자루 아구에 넣고 그 양식 값 돈도 함께 넣으라.', '창세기 44:1–2')], () => { c.cupCmd = 1; GG.UI.quest(); cine8Night(S, G); }); } },
   check: S => !!C8(S).dawn, done(S, G, next) { cinCup8(S, G, () => cinPlea(S, G, next)); }, next: 'g5_reveal' };
 function cine8Night(S, G) { const sx = HX8, sz = HZ8 - 3.6, h = hAt(sx, sz);
-  cine([{ hour: 22, fn: () => { place('steward2', sx - 0.4, sz + 0.6, -1.57, { act: 'gather', vis: true }); G.teleport(HX8 + 8, HZ8 + 6, -2.4); }, cam: [sx - 8.4, h + 2.3, sz + 5.4], look: [sx - 3, h + 0.5, sz + 0.2], dur: 8, music: 'j_mourn', t: '그가 요셉의 명대로 하고', ref: '창세기 44:2' }],
+  cine([{ hour: 22, fn: () => { place('steward2', sx - 0.4, sz + 0.6, -1.57, { act: 'gather', vis: true }); G.teleport(HX8 + 8, HZ8 + 6, -2.4); }, cam: [sx - 8.4, h + 2.3, sz + 5.4], look: [sx - 3, h + 0.5, sz + 0.2], dur: 8, music: 'j_mourn', t: '그가 요셉의 명령대로 하고', ref: '창세기 44:2' }],
     () => { const n = G.npc('steward2'); if (n) n.act = null; C8(S).dawn = 1; G.checkStep(); }); }
 function cinCup8(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh = hAt(HX8, HZ8 + 4), gp = (x, dy, z) => [x, hAt(x, z) + dy, z]; /* (the road is on a slope: every lens stands on its own ground) */
   cine([
-    { hour: 6, fn: () => { BRO11.forEach((id, i) => showAt(id, cx + (i % 6) * 1.6 - 4, cz + Math.floor(i / 6) * 1.8, 0.6)); hide(['steward2']); }, cam: gp(cx + 8, 3, cz - 8), look: gp(cx, 1.2, cz), dur: 6, music: 'j_mourn', t: '아침 밝을 때에 사람들과 그 나귀들을 보내니라.', ref: '창세기 44:3' },
+    { hour: 6, fn: () => { BRO11.forEach((id, i) => showAt(id, cx + (i % 6) * 1.6 - 4, cz + Math.floor(i / 6) * 1.8, 0.6)); hide(['steward2']); }, cam: gp(cx + 8, 3, cz - 8), look: gp(cx, 1.2, cz), dur: 6, music: 'j_mourn', t: '개동시에 사람들과 그 나귀를 보내니라.', ref: '창세기 44:3' },
     { fn: () => { G.teleport(HX8, HZ8 - 1, 0); showAt('steward2', HX8 + 1.2, HZ8 + 0.6, -2.4); }, cam: [HX8 + 2.2, hh + 1.6, HZ8 + 2.4], look: [HX8 + 0.4, hh + 1.5, HZ8 - 0.4], dur: 6, fadeIn: 0.6, t: '그들이 성에서 나가 멀리 가기 전에 요셉이 청지기에게 이르되', ref: '창세기 44:4' },
-    { cam: [HX8 + 1.4, hh + 1.7, HZ8 + 0.6], look: [HX8, hh + 1.6, HZ8 - 1], dur: 10, fov: 0.55, n: '요셉', t: '일어나 그 사람들을 따라 미쳐서 그들에게 이르기를, 너희가 어찌하여 선을 악으로 갚느냐? 이는 내 주인이 가지고 마시며 늘 점치는 데 쓰는 것이 아니냐? 너희가 이같이 하니 악하도다 하라.', ref: '창세기 44:4–5' },
-    { fn: () => showAt('steward2', cx - 3, cz - 4, 0.4), cam: gp(cx - 7, 2.4, cz - 8), look: gp(cx - 1, 1.2, cz), dur: 6, fadeIn: 0.6, t: '청지기가 그들에게 미쳐서 그대로 말하니', ref: '창세기 44:6' },
-    { cam: gp(cx - 4.6, 1.7, cz - 4.8), look: gp(cx - 1, 1.3, cz + 0.6), dur: 10, n: '형들', t: '내 주여, 어찌 이렇게 말씀하시나이까? 당신의 종들이 이런 일은 결단코 아니하나이다. … 당신의 종 중 누구에게서 발견되든지 그는 죽을 것이요, 우리는 내 주의 종이 되리이다.', ref: '창세기 44:7–9', e: 'fear' },
-    { cam: gp(cx - 1.2, 1.7, cz - 1.4), look: gp(cx - 3, 1.5, cz - 4), dur: 7, n: '요셉의 청지기', t: '그러면 너희 말과 같이 하리라. 그것이 발견되는 자는 내 종이 될 것이요, 너희는 무죄하리라.', ref: '창세기 44:10' },
+    { cam: [HX8 + 1.4, hh + 1.7, HZ8 + 0.6], look: [HX8, hh + 1.6, HZ8 - 1], dur: 10, fov: 0.55, n: '요셉', t: '일어나 그 사람들의 뒤를 따라 미칠 때에 그들에게 이르기를, 너희가 어찌하여 악으로 선을 갚느냐? 이것은 내 주인이 가지고 마시며 늘 점치는 데 쓰는 것이 아니냐? 너희가 이같이 하니 악하도다 하라.', ref: '창세기 44:4–5' },
+    { fn: () => showAt('steward2', cx - 3, cz - 4, 0.4), cam: gp(cx - 7, 2.4, cz - 8), look: gp(cx - 1, 1.2, cz), dur: 6, fadeIn: 0.6, t: '청지기가 그들에게 따라 미쳐 그대로 말하니', ref: '창세기 44:6' },
+    { cam: gp(cx - 4.6, 1.7, cz - 4.8), look: gp(cx - 1, 1.3, cz + 0.6), dur: 10, n: '형들', t: '우리 주여, 어찌 이렇게 말씀하시나이까? 이런 일은 종들이 결단코 아니하나이다. … 종들 중 뉘게서 발견되든지 그는 죽을 것이요, 우리는 우리 주의 종이 되리이다.', ref: '창세기 44:7–9', e: 'fear' },
+    { cam: gp(cx - 1.2, 1.7, cz - 1.4), look: gp(cx - 3, 1.5, cz - 4), dur: 7, n: '요셉의 청지기', t: '그러면 너희 말과 같이 하리라. 그것이 뉘게서든지 발견되면 그는 우리 종이 될 것이요, 너희에게는 책망이 없으리라.', ref: '창세기 44:10' },
     { fn: () => { const n = G.npc('benjamin2'); if (n) n.act = 'kneelRest'; }, at: () => { const b = G.npc('benjamin2'); return b ? { look: [b.x, hAt(b.x, b.z) + 0.7, b.z], cam: gp(b.x + 2.4, 1.5, b.z - 2) } : null; }, cam: gp(cx + 4.4, 1.4, cz + 3.2), look: gp(cx + 2.4, 0.8, cz + 1.8), dur: 8, t: '그들이 각각 급히 자루를 땅에 내려놓고 각기 푸니, 그가 나이 많은 자에게서부터 시작하여 나이 적은 자에게까지 수탐하매 잔이 베냐민의 자루에서 발견된지라.', ref: '창세기 44:11–12' },
     { fn: () => BRO11.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'weep', t: -i * 0.1, dur: 9, amb: true }; } }), cam: gp(cx - 3, 2.2, cz + 5), look: gp(cx, 1, cz + 0.6), dur: 6, t: '그들이 옷을 찢고 각기 짐을 나귀에 싣고 성으로 돌아오니라.', ref: '창세기 44:13' },
     { fn: () => { G.teleport(HX8, HZ8 + 1.2, 0); hide(['steward2']); BRO11.forEach((id, i) => { const n = showAt(id, HX8 - 5 + (i % 6) * 2, HZ8 + 5 + Math.floor(i / 6) * 1.6, Math.PI); if (n) n.emote = { k: 'prostrate', t: -i * 0.08, dur: 14, amb: true }; }); },
       cam: [HX8 + 5, hh + 2.4, HZ8 + 9], look: [HX8, hh + 0.6, HZ8 + 5], dur: 7, fadeIn: 0.8, t: '유다와 그 형제들이 요셉의 집에 이르니 요셉이 오히려 그곳에 있는지라. 그 앞 땅에 엎드리니', ref: '창세기 44:14' },
-    { cam: [HX8 + 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 7, fov: 0.55, n: '요셉', t: '너희가 어찌하여 이렇게 행하였느냐? 나 같은 사람이 점칠 줄을 너희가 알지 못하였느냐?', ref: '창세기 44:15', e: 'cold' },
-    { cam: [HX8 + 1.6, hh + 1.2, HZ8 + 4], look: [HX8 + 0.4, hh + 0.8, HZ8 + 3.2], dur: 10, n: '유다', t: '우리가 내 주께 무슨 말을 하오며 무슨 설명을 하오며 어떻게 우리의 정직함을 나타내리이까? 하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 노예가 되겠나이다.', ref: '창세기 44:16', e: 'cry' },
-    { cam: [HX8 - 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 9, fov: 0.55, n: '요셉', t: '내가 결단코 그리하지 아니하리라. 잔이 그 손에서 발견된 자만 내 종이 되고, 너희는 평안히 너희 아비에게로 도로 올라갈 것이니라.', ref: '창세기 44:17', e: 'cold' },
+    { cam: [HX8 + 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 7, fov: 0.55, n: '요셉', t: '너희가 어찌하여 이런 일을 행하였느냐? 나 같은 사람이 점 잘 칠 줄을 너희가 알지 못하느냐?', ref: '창세기 44:15', e: 'cold' },
+    { cam: [HX8 + 1.6, hh + 1.2, HZ8 + 4], look: [HX8 + 0.4, hh + 0.8, HZ8 + 3.2], dur: 10, n: '유다', t: '우리가 내 주께 무슨 말을 하오리이까 무슨 설명을 하오리이까 어떻게 우리의 정직을 나타내리이까? 하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' },
+    { cam: [HX8 - 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 9, fov: 0.55, n: '요셉', t: '내가 결코 그리하지 아니하리라. 잔이 그 손에서 발견된 자만 나의 종이 되고, 너희는 평안히 너희 아버지께로 도로 올라갈 것이니라.', ref: '창세기 44:17', e: 'cold' },
   ], () => { BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); next && next(); });
 }
 
@@ -3880,9 +3880,9 @@ function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 
     { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.act = 'kneelRest'; }), keepFrame: true, fov: 0.95, cam: [hx + 1.0, hh + 2.35, hz - 2.6], cam2: [hx + 0.8, hh + 2.2, hz - 2.0], look: [hx - 0.5, hh + 0.75, hz + 4.6], /* v35 over his shoulder: his brothers sink down before him */ dur: 6, t: '형들이 그 앞에서 놀라서 능히 대답하지 못하는지라.', ref: '창세기 45:3' },
     { at: onJ(1.40, 0.05, 1.60), cam: [hx + 1.4, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '나는 당신들의 아우 요셉이니 당신들이 애굽에 판 자라. 당신들이 나를 이곳에 팔았으므로 근심하지 마소서. 한탄하지 마소서. 하나님이 생명을 구원하시려고 나를 당신들 앞서 보내셨나이다.', ref: '창세기 45:4–5', e: 'cry' },
     { at: onJ(-1.20, 0.05, 1.80), cam: [hx - 1.2, hh + 1.6, hz + 1.8], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '그런즉 나를 이리로 보낸 자는 당신들이 아니요 하나님이시라. 하나님이 나로 바로의 아비를 삼으시며 그 온 집의 주를 삼으시며 애굽 온 땅의 치리자를 삼으셨나이다.', ref: '창세기 45:8', e: 'tender' },
-    { at: onJ(1.0, 0.1, 1.7), cam: [hx + 1, hh + 1.6, hz + 1.7], look: [hx, hh + 1.6, hz], dur: 11, n: '요셉', t: '당신들은 속히 아버지께로 올라가서 고하기를, 아버지의 아들 요셉의 말에 하나님이 나를 애굽 전국의 주로 세우셨으니 지체 말고 내게로 내려오사 아버지와 아버지의 아들들과 아버지의 손자들과 아버지의 양과 소와 모든 소유가 고센 땅에 머물며 나와 가깝게 하소서.', ref: '창세기 45:9–10', e: 'tender' },
-    { at: onJ(-1.1, 0.1, 1.6), cam: [hx - 1.1, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '흉년이 아직 다섯 해가 있으니 내가 거기서 아버지를 봉양하리이다. 아버지와 아버지의 가족과 아버지께 속한 모든 사람에게 부족함이 없도록 하리이다 하더라 하소서.', ref: '창세기 45:11', e: 'tender' },
-    { at: onJ(1.3, 0.1, 1.3), cam: [hx + 1.3, hh + 1.6, hz + 1.3], look: [hx, hh + 1.6, hz], dur: 10, n: '요셉', t: '당신들의 눈과 내 아우 베냐민의 눈이 보는 바 당신들에게 이렇게 말하는 것은 내 입이라. 당신들은 내가 애굽에서 받는 영화와 당신들이 본 모든 것을 내 아버지께 고하고 속히 모시고 내려오소서.', ref: '창세기 45:12–13', e: 'happy' },
+    { at: onJ(1.0, 0.1, 1.7), cam: [hx + 1, hh + 1.6, hz + 1.7], look: [hx, hh + 1.6, hz], dur: 11, n: '요셉', t: '당신들은 속히 아버지께로 올라가서 고하기를, 아버지의 아들 요셉의 말에 하나님이 나를 애굽 전국의 주로 세우셨으니 내게로 지체 말고 내려오사 아버지의 아들들과 아버지의 손자들과 아버지의 양과 소와 모든 소유가 고센 땅에 있어서 나와 가깝게 하소서.', ref: '창세기 45:9–10', e: 'tender' },
+    { at: onJ(-1.1, 0.1, 1.6), cam: [hx - 1.1, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '흉년이 아직 다섯 해가 있으니 내가 거기서 아버지를 봉양하리이다. 아버지와 아버지의 가속과 아버지의 모든 소속이 결핍할까 하나이다 하더라 하소서.', ref: '창세기 45:11', e: 'tender' },
+    { at: onJ(1.3, 0.1, 1.3), cam: [hx + 1.3, hh + 1.6, hz + 1.3], look: [hx, hh + 1.6, hz], dur: 10, n: '요셉', t: '당신들의 눈과 내 아우 베냐민의 눈이 보는 바 당신들에게 이 말을 하는 것은 내 입이라. 당신들은 나의 애굽에서의 영화와 당신들의 본 모든 것을 다 내 아버지께 고하고 속히 모시고 내려오소서.', ref: '창세기 45:12–13', e: 'happy' },
     { fn: () => { const b = G.npc('benjamin2'); if (b) { b.act = null; G.teleport(hx - 0.17, hz + 0.2, 0); cpose('hug', 0, true); G.npcTo('benjamin2', hx + 0.17, hz + 0.42, Math.PI, false); b.emote = { k: 'hug', t: 0, dur: 60, amb: true }; } }, keepFrame: true, fov: 0.66, e: 'cry', /* v35 they really hold each other */ cam: [hx - 2.1, hh + 1.6, hz + 1.65], cam2: [hx - 1.85, hh + 1.58, hz + 1.5], look: [hx, hh + 1.36, hz + 0.32], dur: 8,
       t: '자기 아우 베냐민의 목을 안고 우니 베냐민도 요셉의 목을 안고 우니라. 요셉이 또 형들과 입맞추며 안고 우니 형들이 그제야 요셉과 말하니라.', ref: '창세기 45:14–15' },
   ], () => { cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); next && next(); });
@@ -3890,12 +3890,12 @@ function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 
 
 // ------------------------------------------------------------------ 8장 · 첫째 마디 · 바로의 명령과 수레 (45:16–24)
 S8.g6_palace = { ch: 9, obj: '바로의 궁으로 · 바로 앞에 서기', target: { x: COURT8[0], z: COURT8[1] + 2 },
-  enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } showAt('steward2', 15, -138.6, -0.6); /* (he was sent out for 45:1) */ if (!re) narr([{ kick: '창세기 45:16', title: '바로의 궁에 들린 소문', t: '요셉의 형들이 왔다는 소문이 바로의 궁에 들리매 바로와 그 신하들이 기뻐하고', ref: '창세기 45:16' }]); },
+  enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } showAt('steward2', 15, -138.6, -0.6); /* (he was sent out for 45:1) */ if (!re) narr([{ kick: '창세기 45:16', title: '바로의 궁에 들린 소문', t: '요셉의 형들이 왔다는 소문이 바로의 궁에 들리매 바로와 그 신복이 기뻐하고', ref: '창세기 45:16' }]); },
   check: S => !!C8(S).order, next: 'g6_wagons' };
 function cine8Command(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).orderGo = 1;
   cine([
     { fn: () => { G.teleport(cx + 1.6, cz - 2, Math.PI); }, cam: [cx + 5, ch + 3, cz + 4], look: [cx, ch + 1.6, cz - 8], dur: 6, music: 'j_finale', t: '바로는 요셉에게 이르되', ref: '창세기 45:17' },
-    { cam: [cx - 2, ch + 2.4, cz - 2.4], look: PHAR8(), dur: 10, n: '바로', t: '너의 형들에게 명하기를, 너희는 이렇게 하여 너희 짐승에 싣고 가서 가나안 땅에 이르거든 너희 아비와 너희 가속을 이끌고 내게로 오라. 내가 너희에게 애굽의 좋은 땅을 주리니 너희가 나라의 기름진 것을 먹으리라 하라.', ref: '창세기 45:17–18' },
+    { cam: [cx - 2, ch + 2.4, cz - 2.4], look: PHAR8(), dur: 10, n: '바로', t: '네 형들에게 명하기를, 너희는 이렇게 하여 너희 양식을 싣고 가서 가나안 땅에 이르거든 너희 아비와 너희 가속을 이끌고 내게로 오라. 내가 너희에게 애굽 땅 아름다운 것을 주리니 너희가 나라의 기름진 것을 먹으리라.', ref: '창세기 45:17–18' },
     { cam: [cx + 2, ch + 2.2, cz - 3], look: PHAR8(), dur: 10, n: '바로', t: '이제 명을 받았으니 이렇게 하라. 너희는 애굽 땅에서 수레를 가져다가 너희 자녀와 아내를 태우고 너희 아비를 데려오라. 또 너희의 기구를 아끼지 말라. 온 애굽 땅의 좋은 것이 너희 것임이니라.', ref: '창세기 45:19–20' },
   ], () => { C8(S).order = 1; G.checkStep(); });
 }
@@ -3914,10 +3914,10 @@ function benj8(S, G) { const b = G.npc('benjamin2'); if (!b) { C8(S).benj = 1; r
     () => { C8(S).benj = 1; GG.UI.quest(); }); }
 function sendOff8(S, G) { const x0 = LINE8.x0 - 3, z0 = LINE8.z, h0 = hAt(x0, z0), hh = hAt(G7HEB[0], G7HEB[1]);
   cine([
-    { hour: 7, fn: () => { G.teleport(x0 - 1.6, z0 - 2.4, 0.6); bros10().concat(['simeon']).forEach((id, i) => showAt(id, x0 + (i % 6) * 1.4, z0 - 1.2 + Math.floor(i / 6) * 1.4, -2.6)); }, cam: [x0 + 5, h0 + 2.4, z0 - 6], look: [x0, h0 + 1.2, z0], dur: 6, music: 'j_finale', t: '이에 형들을 돌려보내며 떠날 때에 그들에게 이르되', ref: '창세기 45:24' },
+    { hour: 7, fn: () => { G.teleport(x0 - 1.6, z0 - 2.4, 0.6); bros10().concat(['simeon']).forEach((id, i) => showAt(id, x0 + (i % 6) * 1.4, z0 - 1.2 + Math.floor(i / 6) * 1.4, -2.6)); }, cam: [x0 + 5, h0 + 2.4, z0 - 6], look: [x0, h0 + 1.2, z0], dur: 6, music: 'j_finale', t: '이에 형들을 돌려보내며 그들에게 이르되', ref: '창세기 45:24' },
     { cam: [x0 - 0.6, h0 + 1.7, z0 - 1.2], look: [x0 - 1.6, h0 + 1.6, z0 - 2.4], dur: 6, n: '요셉', t: '당신들은 노중에서 다투지 말라.', ref: '창세기 45:24', e: 'happy' },
     { fn: () => { S.q.heb2 = 1; place('jacob', G7HEB[0], G7HEB[1] + 2.6, 0); npcSet('jacob', { look: LOOK.jacob }); }, cam: [G7HEB[0] + 3, hh + 1.5, G7HEB[1] + 5.6], look: [G7HEB[0], hh + 1.4, G7HEB[1] + 2.6], dur: 8, fadeIn: 0.8,
-      t: '그들이 애굽에서 올라와 가나안 땅에 들어가서 그 아비 야곱에게 이르러 고하여 가로되 「요셉이 지금까지 살아 있어 애굽 땅 총리가 되었더이다」 야곱이 그들을 믿지 아니하므로 기색하더니, 요셉의 자기를 태우려고 보낸 수레를 보고야 기운이 소생한지라.', ref: '창세기 45:25–27' },
+      t: '그들이 애굽에서 올라와 가나안 땅으로 들어가서 아비 야곱에게 이르러 고하여 가로되 「요셉이 지금까지 살아 있어 애굽 땅 총리가 되었더이다」 야곱이 그들을 믿지 아니하므로 기색하더니, 요셉의 자기를 태우려고 보낸 수레를 보고야 기운이 소생한지라.', ref: '창세기 45:25–27' },
     { cam: [G7HEB[0] + 1.2, hh + 1.6, G7HEB[1] + 4], look: [G7HEB[0], hh + 1.5, G7HEB[1] + 2.6], dur: 7, fov: 0.55, n: '야곱', t: '족하도다. 내 아들 요셉이 지금까지 살았으니 내가 죽기 전에 가서 그를 보리라.', ref: '창세기 45:28', e: 'cry' },
     { hour: 21, fn: () => { place('jacob', G7HEB[0] + 6, G7HEB[1] - 20, 0.3, { act: 'kneelRest' }); }, cam: [G7HEB[0] + 9, hAt(G7HEB[0] + 6, G7HEB[1] - 20) + 1.4, G7HEB[1] - 16], look: [G7HEB[0] + 6, hAt(G7HEB[0] + 6, G7HEB[1] - 20) + 1.2, G7HEB[1] - 20], dur: 9, fadeIn: 1,
       t: '이스라엘이 모든 소유를 이끌고 발행하여 브엘세바에 이르러 그 아비 이삭의 하나님께 희생을 드리니, 밤에 하나님이 이상 중에 이스라엘에게 나타나시고', ref: '창세기 46:1–2' },
@@ -3925,7 +3925,7 @@ function sendOff8(S, G) { const x0 = LINE8.x0 - 3, z0 = LINE8.z, h0 = hAt(x0, z0
       t: '「나는 하나님이라 네 아비의 하나님이니 애굽으로 내려가기를 두려워 말라. 내가 거기서 너로 큰 민족을 이루게 하리라. 내가 너와 함께 애굽으로 내려가겠고 정녕 너를 인도하여 다시 올라올 것이며」', ref: '창세기 46:3–4' },
     { hour: 9, fn: () => { const n = G.npc('jacob'); if (n) n.act = null; const [tx, tz] = [G7HEB[0] - 20, G7HEB[1] - 46]; RT.wag8T = [tx, tz]; place('jacob', tx + 0.3, tz + 0.1, -2.2, { sit: true }); bros10().concat(['simeon']).forEach((id, i) => showAt(id, tx - 2 - (i % 4) * 1.6, tz - 1 - Math.floor(i / 4) * 1.8, -2.2)); },
       at: () => { const w = RT.wag8T; return w ? { look: [w[0] - 2, hAt(w[0], w[1]) + 1, w[1] - 1.5], cam: [w[0] + 7, hAt(w[0], w[1]) + 3, w[1] + 6] } : null; }, cam: [G7HEB[0] - 13, hh + 3, G7HEB[1] - 40], look: [G7HEB[0] - 22, hh + 1, G7HEB[1] - 47], dur: 9, fadeIn: 1,
-      t: '이스라엘의 아들들이 바로가 그를 태우려고 보낸 수레에 그 아비 야곱과 그들의 처자들을 태우고, 그 가축과 가나안 땅에서 얻은 재물을 이끌었으며, 야곱과 그 자손들이 다 함께 애굽으로 갔더라.', ref: '창세기 46:5–7', fadeOut: 1 },
+      t: '이스라엘의 아들들이 바로의 태우려고 보낸 수레에 자기들의 아비 야곱과 자기들의 처자들을 태웠고, 그 생축과 가나안 땅에서 얻은 재물을 이끌었으며, 야곱과 그 자손들이 다 함께 애굽으로 갔더라.', ref: '창세기 46:5–7', fadeOut: 1 },
   ], () => { RT.wag8T = null; S.q.heb2 = 0; S.q.broShow = 0; S.q.famShow = 0; const n = G.npc('jacob'); if (n) { n.act = null; n.sit = false; } BRO11.forEach(id => { const n2 = G.npc(id); if (n2) n2.forceVis = undefined; });
     narr([{ kick: '창세기 46:8–27', title: '일흔 사람', t: '레아의 자손 서른세 명 · 실바의 자손 열여섯 명 · 라헬의 자손 열네 명 · 빌하의 자손 일곱 명. 야곱의 집 사람으로 애굽에 이른 자가 도합 칠십 명이었더라.', ref: '창세기 46:15–27' }], () => { C8(S).sent = 1; G.checkStep(); }); });
 }
@@ -3944,18 +3944,18 @@ function cine8Judah(S, G) { if (GG.Cine.on || C8(S).judah) return; const jx = HX
 function cinReunion(S, G, next) { /* v18.79 (redeclared): the Bible's words only (the seven made-up lines after 46:30 are gone) + 46:31–34 */ const [X0, Z0] = GOSHEN, x0 = X0 - 21, z0 = Z0 + 2, gh = hAt(x0, z0 + 5); /* v35 out on the open grass before the tents: nothing stands between us and them */
   cine([
     { hour: 16, fn: () => { S.q.goshen = 1; S.q.broShow = 1; goshenCamp(S); BRO11.forEach((id, i) => showAt(id, x0 - 4.4 + (i % 6) * 1.7, z0 + 10.5 + Math.floor(i / 6) * 1.6, Math.PI)); place('jacob', x0, z0 + 6, Math.PI); npcSet('jacob', { look: LOOK.jacob }); G.teleport(x0, z0 - 6, 0); },
-      cam: [x0 - 5, gh + 2.6, z0 - 13], cam2: [x0 - 2.6, gh + 1.9, z0 - 10], look: [x0, gh + 1.2, z0 + 4], keepFrame: true, dur: 8, music: 'j_finale', t: '요셉이 그의 수레를 갖추고 고센으로 올라가서 그의 아버지 이스라엘을 맞으며', ref: '창세기 46:29' },
+      cam: [x0 - 5, gh + 2.6, z0 - 13], cam2: [x0 - 2.6, gh + 1.9, z0 - 10], look: [x0, gh + 1.2, z0 + 4], keepFrame: true, dur: 8, music: 'j_finale', t: '요셉이 수레를 갖추고 고센으로 올라가서 아비 이스라엘을 맞으며', ref: '창세기 46:29' },
     /* 46:29 is played, not told: he sees him, runs, and holds his father's neck for a good while */
     { fn: () => { G.teleport(x0, z0 - 4.5, 0); cpose(null); }, who: 'jacob', cam: [x0 + 0.8, gh + 1.6, z0 + 3.4], look: [x0, gh + 1.5, z0 + 6], dur: 3.4, fov: 0.6 },
     { cam: () => [x0 + 0.85, G.P.y + 1.55, G.P.z - 2.5], look: () => [x0 + 0.05, gh + 1.35, z0 + 6], keepFrame: true, fov: 0.8, dur: 3,
       each: t => { const P = G.P, k = Math.min(1, t / 2.5), z = z0 - 4.5 + 10 * k * k * (1.6 - 0.6 * k); P.x = x0; P.z = Math.min(z0 + 5.42, z); P.y = hAt(P.x, P.z); P.face = 0; P.spd = k < 1 ? 1 + 4.4 * Math.sin(Math.PI * Math.min(1, k * 1.1)) : 0; } },
     { fn: () => { G.P.spd = 0; G.teleport(x0 - 0.17, z0 + 5.56, 0); cpose('hug', 0, true); const j = G.npc('jacob'); if (j) { j.x = x0 + 0.17; j.z = z0 + 5.78; j.face = Math.PI; j.emote = { k: 'hug', t: 0, dur: 60, amb: true }; } }, who: ['hero', 'jacob'], size: 1.75, cam: [x0 + 2.6, gh + 1.6, z0 + 5.2], look: [x0, gh + 1.4, z0 + 5.7], dur: 10, fov: 0.6, e: 'cry',
-      t: '그에게 보이고 그의 목을 어긋맞겨 안고 얼마 동안 울매', ref: '창세기 46:29' },
+      t: '그에게 보이고 그 목을 어긋맞겨 안고 얼마 동안 울매', ref: '창세기 46:29' },
     { fn: () => { cpose(null); G.teleport(x0 - 0.1, z0 + 5.0, 0); const j = G.npc('jacob'); if (j) j.emote = null; }, cam: [x0 - 1.4, gh + 1.6, z0 + 7.4], look: [x0, gh + 1.6, z0 + 6], dur: 9, n: '야곱', t: '네가 지금까지 살아 있고 내가 네 얼굴을 보았으니 지금 죽어도 가하도다.', ref: '창세기 46:30', e: 'cry' },
-    { fn: () => { cpose(null); const j = G.npc('jacob'); if (j) j.emote = null; G.teleport(x0 + 1.2, z0 + 4.4, -0.3); }, who: 'hero', cam: [x0 + 4.6, gh + 1.8, z0 + 2.4], look: [x0 - 1, gh + 1.3, z0 + 8.6], dur: 6, t: '요셉이 그의 형들과 그의 아버지의 가속에게 이르되', ref: '창세기 46:31' },
-    { cam: [x0 + 2.2, gh + 1.7, z0 + 5.8], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 11, n: '요셉', t: '내가 올라가서 바로에게 고하여 이르기를, 가나안 땅에 있던 내 형들과 내 아버지의 가속이 내게로 왔는데 그들은 목자라 목축하는 사람들이므로 그들의 양과 소와 모든 소유를 이끌고 왔나이다 하리니,', ref: '창세기 46:31–32' },
-    { cam: [x0 - 0.2, gh + 1.7, z0 + 6.2], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 11, n: '요셉', t: '바로가 당신들을 불러서 「너희의 생업이 무엇이냐」 묻거든, 당신들은 이르기를 「주의 종들은 어렸을 때부터 지금까지 목축하는 자들이온데 우리와 우리 선조가 그러하니이다」 하소서.', ref: '창세기 46:33–34' },
-    { cam: [x0 + 2.6, gh + 1.7, z0 + 3.2], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 8, n: '요셉', t: '그리하면 당신들이 고센 땅에 거하게 되리이다. 애굽 사람은 다 목축을 가증히 여기나이다.', ref: '창세기 46:34' },
+    { fn: () => { cpose(null); const j = G.npc('jacob'); if (j) j.emote = null; G.teleport(x0 + 1.2, z0 + 4.4, -0.3); }, who: 'hero', cam: [x0 + 4.6, gh + 1.8, z0 + 2.4], look: [x0 - 1, gh + 1.3, z0 + 8.6], dur: 6, t: '요셉이 그 형들과 아비의 권속에게 이르되', ref: '창세기 46:31' },
+    { cam: [x0 + 2.2, gh + 1.7, z0 + 5.8], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 11, n: '요셉', t: '내가 올라가서 바로에게 고하여 이르기를, 가나안 땅에 있던 내 형들과 내 아비의 권속이 내게로 왔는데 그들은 목자라 목축으로 업을 삼으므로 그 양과 소와 모든 소유를 이끌고 왔나이다 하리니,', ref: '창세기 46:31–32' },
+    { cam: [x0 - 0.2, gh + 1.7, z0 + 6.2], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 11, n: '요셉', t: '바로가 당신들을 불러서 「너희의 업이 무엇이냐」 묻거든, 당신들은 고하기를 「주의 종들은 어렸을 때부터 지금까지 목축하는 자이온데 우리와 우리 선조가 다 그러하니이다」 하소서.', ref: '창세기 46:33–34' },
+    { cam: [x0 + 2.6, gh + 1.7, z0 + 3.2], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 8, n: '요셉', t: '애굽 사람은 다 목축을 가증히 여기나니 당신들이 고센 땅에 거하게 되리이다.', ref: '창세기 46:34' },
     { cam: [x0 + 18, gh + 9, z0 + 18], cam2: [x0 + 22, gh + 14, z0 + 22], look: [x0, gh + 1, z0 + 3], dur: 9, fadeOut: 1.2, t: '야곱의 집 사람으로 애굽에 이른 자의 도합이 칠십 명이었더라.', ref: '창세기 46:27' },
   ], () => { placeGoshen(S); G.teleport(X0 + 2, Z0 - 4, 0); next && next(); });
 }
@@ -3968,18 +3968,18 @@ S8.g8_pharaoh = { ch: 9, obj: S => { const c = C8(S); return !c.five ? '요셉�
   check: S => !!C8(S).phar2, next: 'g9_land' };
 function cine8Phar1(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); FIVE8.forEach(id => G.npcFollow(id, false));
   cine([
-    { fn: () => { G.teleport(cx + 1.6, cz - 1, Math.PI); FIVE8.forEach((id, i) => showAt(id, cx - 2.4 + i * 1.2, cz + 1.4, Math.PI)); }, cam: [cx + 5, ch + 2.6, cz + 5], look: [cx, ch + 1.4, cz - 6], dur: 6, music: 'j_finale', t: '요셉이 바로에게 가서 고하여 이르되', ref: '창세기 47:1' },
-    { cam: [cx + 2.6, ch + 1.7, cz - 0.2], look: [cx + 1.6, ch + 1.6, cz - 1], dur: 9, fov: 0.55, n: '요셉', t: '내 아버지와 내 형들과 그들의 양과 소와 모든 소유가 가나안 땅에서 와서 고센 땅에 있나이다.', ref: '창세기 47:1' },
-    { cam: [cx + 6, ch + 3, cz + 6], look: [cx, ch + 1.4, cz - 6], dur: 6, t: '그의 형들 중 다섯 명을 택하여 바로에게 보이니', ref: '창세기 47:2' },
+    { fn: () => { G.teleport(cx + 1.6, cz - 1, Math.PI); FIVE8.forEach((id, i) => showAt(id, cx - 2.4 + i * 1.2, cz + 1.4, Math.PI)); }, cam: [cx + 5, ch + 2.6, cz + 5], look: [cx, ch + 1.4, cz - 6], dur: 6, music: 'j_finale', t: '요셉이 바로에게 가서 고하여 가로되', ref: '창세기 47:1' },
+    { cam: [cx + 2.6, ch + 1.7, cz - 0.2], look: [cx + 1.6, ch + 1.6, cz - 1], dur: 9, fov: 0.55, n: '요셉', t: '나의 아비와 형들과 그들의 양과 소와 모든 소유가 가나안 땅에서 와서 고센 땅에 있나이다.', ref: '창세기 47:1' },
+    { cam: [cx + 6, ch + 3, cz + 6], look: [cx, ch + 1.4, cz - 6], dur: 6, t: '형들 중 오인을 택하여 바로에게 보이니', ref: '창세기 47:2' },
     { cam: [cx - 2, ch + 2.4, cz - 2], look: PHAR8(), dur: 5, n: '바로', t: '너희 생업이 무엇이냐?', ref: '창세기 47:3' },
-    { cam: [cx + 2.4, ch + 1.5, cz - 1], look: [cx - 1, ch + 1.4, cz + 1.4], dur: 11, n: '형들', t: '종들은 목자이온데 우리와 선조가 다 그러하니이다. … 가나안 땅에 기근이 심하여 종들의 양 떼를 칠 곳이 없기로 종들이 이곳에 거류하고자 왔사오니, 청하건대 종들로 고센 땅에 거하게 하소서.', ref: '창세기 47:3–4' },
-    { cam: [cx - 1.6, ch + 2.2, cz - 3], look: PHAR8(), dur: 11, n: '바로', t: '네 아비와 형들이 네게 왔은즉 애굽 땅이 네 앞에 있으니 땅의 좋은 곳에 네 아비와 형들로 거하게 하되 고센 땅에 그들로 거하게 하고, 그들 중에 능한 자가 있는 줄을 알거든 그들로 나의 짐승을 주관하게 하라.', ref: '창세기 47:5–6' },
+    { cam: [cx + 2.4, ch + 1.5, cz - 1], look: [cx - 1, ch + 1.4, cz + 1.4], dur: 11, n: '형들', t: '종들은 목자이온데 우리와 선조가 다 그러하니이다. … 가나안 땅에 기근이 심하여 종들의 떼를 칠 곳이 없기로 종들이 이곳에 우거하러 왔사오니, 청컨대 종들로 고센 땅에 거하게 하소서.', ref: '창세기 47:3–4' },
+    { cam: [cx - 1.6, ch + 2.2, cz - 3], look: PHAR8(), dur: 11, n: '바로', t: '네 아비와 형들이 네게 왔은즉 애굽 땅이 네 앞에 있으니 땅의 좋은 곳에 네 아비와 형들로 거하게 하되 고센 땅에 그들로 거하게 하고, 그들 중에 능한 자가 있는 줄 알거든 그들로 나의 짐승을 주관하게 하라.', ref: '창세기 47:5–6' },
   ], () => { const c = C8(S); c.phar1 = 1; FIVE8.forEach((id, i) => showAt(id, cx + 4 + (i % 3) * 1.2, cz + 3 + Math.floor(i / 3) * 1.2, Math.PI)); showAt('jacob', PALG8[0], PALG8[1], Math.PI); GG.UI.quest(); GG.UI.toast('궁 문 밖에서 아버지가 기다려요', true); });
 }
 function cine8Phar2(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).walkEnd = 1;
   cine([
-    { fn: () => { G.teleport(cx + 1.4, cz - 1.6, Math.PI); place('jacob', cx, cz - 2.4, Math.PI, { vis: true }); }, cam: [cx + 4, ch + 2.4, cz + 3], look: [cx, ch + 1.5, cz - 4], dur: 8, music: 'j_finale', t: '요셉이 자기 아버지 야곱을 인도하여 바로 앞에 서게 하니 야곱이 바로에게 축복하매', ref: '창세기 47:7' },
-    { cam: [cx + 1.6, ch + 1.6, cz - 4.2], look: [cx, ch + 1.5, cz - 2.4], dur: 6, n: '바로', t: '네 나이가 얼마냐?', ref: '창세기 47:8' },
+    { fn: () => { G.teleport(cx + 1.4, cz - 1.6, Math.PI); place('jacob', cx, cz - 2.4, Math.PI, { vis: true }); }, cam: [cx + 4, ch + 2.4, cz + 3], look: [cx, ch + 1.5, cz - 4], dur: 8, music: 'j_finale', t: '요셉이 자기 아비 야곱을 인도하여 바로 앞에 서게 하니 야곱이 바로에게 축복하매', ref: '창세기 47:7' },
+    { cam: [cx + 1.6, ch + 1.6, cz - 4.2], look: [cx, ch + 1.5, cz - 2.4], dur: 6, n: '바로', t: '네 연세가 얼마뇨?', ref: '창세기 47:8' },
     { cam: [cx - 1.2, ch + 1.6, cz - 1.2], look: [cx, ch + 1.5, cz - 2.4], dur: 10, n: '야곱', t: '내 나그네 길의 세월이 일백 삼십 년이니이다. 나의 연세가 얼마 못 되니 우리 조상의 나그네 길의 세월에 미치지 못하나 험악한 세월을 보내었나이다.', ref: '창세기 47:9', e: 'weary' },
     { fn: () => { const j = G.npc('jacob'); if (j) j.act = 'raiseHands'; }, cam: [cx + 3, ch + 2, cz - 0.6], look: [cx, ch + 1.6, cz - 3.4], dur: 7, t: '야곱이 바로에게 축복하고 그 앞에서 나오니라.', ref: '창세기 47:10', fadeOut: 1 },
   ], () => { const j = G.npc('jacob'); if (j) j.act = null; FIVE8.concat(['jacob']).forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); placeGoshen(S); C8(S).phar2 = 1; G.checkStep(); });
@@ -4187,7 +4187,7 @@ function coatScene(S, G) { const { x, z } = TELL, h = hAt(x, z), jx = x + 1.25, 
         BRO.forEach((id, i) => { const row = i < 5 ? 0 : 1, n = place(id, x - 2.2 + (i % 5) * 1.3 + row * 0.6, z + 8.2 + row * 1.5, Math.PI + (i % 5 - 2) * 0.1, { vis: true }); if (n) { n.noTagNow = true; n.act = null; } }); emote('jacob', 'present', 3.4); },
       cam: [x + 0.4, h + 1.6, z - (tall ? 4.5 : 3.1)], cam2: [x + 0.5, h + 1.5, z - (tall ? 3.9 : 2.6)], look: [x + 0.62, h + 1.15, z + 0.2], fov: 0.84, dur: 6.6, fadeIn: 0.7, t: '요셉은 노년에 얻은 아들이므로 이스라엘이 여러 아들보다 그를 깊이 사랑하여', ref: '창세기 37:3', e: 'happy', fadeOut: 0.5 },
     { fn: () => { G.setOutfit('josephCoat'); G.sfx('insight', { vol: 0.4, pitch: 0.9 }); }, cam: [x + 1.7, h + 0.6, z - 1.7], cam2: [x + 1.35, h + 1.5, z - 1.2], look: [x, h + 0.55, z], look2: [x, h + 1.42, z], fov: tall ? 0.8 : 0.72, dur: 5.8, fadeIn: 0.7, t: '위하여 채색옷을 지었더니', ref: '창세기 37:3', e: 'happy' },
-    { cam: [x + 0.6, h + 2.0, z + 11.6], cam2: [x + 0.3, h + 1.85, z + 10.6], look: [x + 0.5, h + 1.1, z], fov: 0.7, dur: 6, t: '그 형들이 아비가 형들보다 그를 사랑함을 보고', ref: '창세기 37:4' },
+    { cam: [x + 0.6, h + 2.0, z + 11.6], cam2: [x + 0.3, h + 1.85, z + 10.6], look: [x + 0.5, h + 1.1, z], fov: 0.7, dur: 6, t: '그 형들이 아비가 형제들보다 그를 사랑함을 보고', ref: '창세기 37:4' },
     { cam: [x - 0.6, h + 1.4, z + (tall ? 4.4 : 5.4)], cam2: [x + 1.0, h + 1.45, z + (tall ? 4.6 : 5.5)], look: [x - 0.4, h + 1.4, z + 8.6], look2: [x + 1.0, h + 1.4, z + 8.6], fov: tall ? 0.86 : 0.72, dur: 6.4, music: 'j_mourn', t: '그를 미워하여 그에게 언사가 불평하였더라.', ref: '창세기 37:4', fadeOut: 1 },
     { hour: 23.2, fn: () => { broFree(); G.npcShow('jacob', undefined); place('benjamin', nx - 6, nz + 7, 2.2, { vis: true }); G.teleport(nx, nz, NIGHT0.f); cpose('lie', 0, true); }, cam: [nx - 2.0, nh + 1.9, nz + 2.7], cam2: [nx - 1.5, nh + 1.15, nz + 1.5], look: [nx + 0.3, nh + 0.5, nz - 0.8], look2: [nx - 0.3, nh + 0.35, nz - 0.4], fov: tall ? 1.0 : 0.8, dur: 5.4, music: 'j_dream', fadeIn: 1.2, fadeOut: 1.6 }],
   () => { cpose(null); if (S.outfit !== 'josephCoat') G.setOutfit('josephCoat'); if (S.step === 'p_dream') dreamField(S, G); }, { cut: true }); }
@@ -4263,13 +4263,13 @@ const MISSIONS = [
   { id: 'field', a: 'p_shechem', t: '들에서 방황하는 자', ref: '창세기 37:15–17', v: '내가 나의 형들을 찾으오니', vr: '창세기 37:16' },
   { id: 'dothan', a: 'p_dothan', t: '도단', ref: '창세기 37:17–20', v: '꿈 꾸는 자가 오는도다', vr: '창세기 37:19' },
   { id: 'pit', a: 'c1_pit', t: '빈 구덩이', ref: '창세기 37:23–28', v: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라', vr: '창세기 37:24' },
-  { id: 'road', a: 'c1_caravan', t: '은 이십', ref: '창세기 37:28–36', v: '그들이 요셉을 데리고 애굽으로 갔더라', vr: '창세기 37:28' },
+  { id: 'road', a: 'c1_caravan', t: '은 이십', ref: '창세기 37:28–36', v: '그 상고들이 요셉을 데리고 애굽으로 갔더라', vr: '창세기 37:28' },
   { id: 'slave', a: 'c2_arrive', t: '애굽 사람의 집', ref: '창세기 39:1–2', v: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어', vr: '창세기 39:2' },
   { id: 'steward', a: 'c2_store', t: '가정 총무', ref: '창세기 39:3–6', v: '주인이 그 소유를 다 요셉의 손에 위임하고', vr: '창세기 39:6' },
   { id: 'cloak', a: 'c2_tempt1', t: '버려 둔 옷', ref: '창세기 39:7–20', v: '내가 어찌 이 큰 악을 행하여 하나님께 득죄하리이까', vr: '창세기 39:9' },
   { id: 'jail', a: 'c3_cell', t: '왕의 죄수를 가두는 곳', ref: '창세기 39:20–23', v: '여호와께서 그의 범사에 형통케 하셨더라', vr: '창세기 39:23' },
   { id: 'two', a: 'c3_officers', t: '두 관원장의 꿈', ref: '창세기 40장', v: '해석은 하나님께 있지 아니하니이까', vr: '창세기 40:8' },
-  { id: 'pharaoh', a: 'c4_shave', t: '바로의 꿈', ref: '창세기 41:1–36', v: '이는 내게 있지 아니하니이다', vr: '창세기 41:16' },
+  { id: 'pharaoh', a: 'c4_shave', t: '바로의 꿈', ref: '창세기 41:1–36', v: '이는 내게 있는 것이 아니라', vr: '창세기 41:16' },
   { id: 'ring', a: 'c4_robe', t: '인장 반지', ref: '창세기 41:37–45', v: '내가 너로 애굽 온 땅을 총리하게 하노라', vr: '창세기 41:41' },
   { id: 'land', a: 'c5_patrol', t: '애굽 온 땅을 순찰하다', ref: '창세기 41:46–48', v: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되', vr: '창세기 41:48' },
   { id: 'first', a: 'c5_manasseh', t: '므낫세', ref: '창세기 41:50–51', v: '하나님이 나로 나의 모든 고난과 나의 아비의 온 집 일을 잊어버리게 하셨다', vr: '창세기 41:51' },
@@ -4407,8 +4407,8 @@ function chase(dt, S, G) { const c = RT.chase || (RT.chase = { t: 0, w: 0, b: 0,
     G.npcWalk('wife', P.x, P.z, null, Math.min(4.9, 3.5 + (c.t - c.stun) * 0.2), path); if (n.walk) n.walk.chase = true; }
   if (RT.t - c.b > 3) { c.b = RT.t; bubble('wife', CHASE_L[Math.floor(Math.random() * CHASE_L.length)], 2.2); } }
 function caught(S, G, n) { const c = RT.chase; c.caught = true; n.walk = null; n.face = Math.atan2(G.P.x - n.x, G.P.z - n.z); G.P.vx = G.P.vz = 0; G.P.sprint = false; G.sfx('rip', { pitch: 0.7 });
-  say([N('wife', '(요셉의 팔을 붙잡으며) …어디로 가려느냐.', '', 'cold'), T('여종 하나가 그 모습을 보고 말았습니다. 저녁이 되기도 전에, 집 안에 이상한 소문이 퍼지기 시작했습니다.')],
-    () => narr([{ kick: '다시 하기', title: '소문이 퍼졌어요', t: '요셉은 유혹 앞에서 「밖으로 나가」 피했습니다(창 39:12). 붙잡히지 않도록 달리기로 뛰어 대문 밖까지 피하세요. 뿌리친 뒤로 돌아가요.', ref: '창세기 39:12', e: 'solemn' }],
+  say([T('그 여인이 그 옷을 잡고…', '창세기 39:12')],
+    () => narr([{ kick: '다시 하기', title: '옷을 붙잡혔어요', t: '「자기 옷을 그 손에 버리고 도망하여 나가매」(창 39:12). 붙잡히지 않도록 달리기로 뛰어 대문 밖까지 피하세요. 뿌리친 뒤로 돌아가요.', ref: '창세기 39:12', e: 'solemn' }],
       () => GG.UI.fade(() => { n.walk = null; G.P.sprint = false; G.teleport(GRAB.x, GRAB.z, 2.6); place('wife', GRAB.x - 0.9, GRAB.z + 0.1, 1.5); n.act = 'fallen'; RT.chase = { t: 0, w: 0, b: 0, caught: false, held: 0, stun: 2.6 }; }, () => { GG.UI.hint('달리기 버튼으로 뛰어요! 대문 밖까지!', 'flee', 'run'); }))); }
 const FLEE_T = 22, CRY_T = 3.4, FLEE_FOLK = [['ameni', -29.6, 35.6, 0.5], ['cook', -31.4, 35.2, 0.9], ['weaver', -28.6, 36.4, 1.3], ['gardener', -30.4, 36.6, 2.4], ['neb', -30.5, 34.6, 4.6]]; /* [who, where they run to, seconds after the cry]: those who stand along the way out (the gardener, the steward at the gate) turn last, so a Joseph who runs at once is already past them */
 function fleeFail(S, G, n, why, who) { const c = RT.chase; c.caught = true; G.P.vx = G.P.vz = 0; G.P.sprint = false; G.sfx('thud'); if (who) bubble(who.id, '저기다! 히브리 종이 저기 있다!', 2.6);
@@ -4858,8 +4858,8 @@ const CARD_ART = {
 };
 const CARD_VERSE = { 2: ['그를 잡아 구덩이에 던지니 그 구덩이는 빈 것이라 그 속에 물이 없었더라.', '창세기 37:24'], 3: ['여호와께서 요셉과 함께 하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', '창세기 39:2'],
   4: ['여호와께서 요셉과 함께 하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', '창세기 39:21'], 5: ['만 이 년 후에 바로가 꿈을 꾼즉 자기가 하숫가에 섰는데', '창세기 41:1'],
-  6: ['칠 년 풍년에 토지 소산이 심히 많은지라.', '창세기 41:47'], 7: ['온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새', '창세기 41:56'],
-  8: ['그들이 피차에 말하되 우리가 아우의 일로 인하여 범죄하였도다.', '창세기 42:21'], 9: ['요셉이 … 그 아비 이스라엘을 맞으러 고센으로 올라가서 아비에게 보이고 그 목을 어긋맞추어 안고 얼마 동안 울매', '창세기 46:29'] };
+  6: ['일곱 해 풍년에 토지 소출이 심히 많은지라.', '창세기 41:47'], 7: ['온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새', '창세기 41:56'],
+  8: ['그들이 서로 말하되 우리가 아우의 일로 인하여 범죄하였도다.', '창세기 42:21'], 9: ['요셉이 수레를 갖추고 고센으로 올라가서 아비 이스라엘을 맞으며 그에게 보이고 그 목을 어긋맞겨 안고 얼마 동안 울매', '창세기 46:29'] };
 G.EP.joseph.chapterCards = {}; for (const k in CARD_ART) { const ch = +k, c = G.EP.joseph.chapters[ch - 1] || {}; G.EP.joseph.chapterCards[ch] = { art: CARD_ART[k], kick: c.r ? c.r.replace(/^창 /, '창세기 ') : '', title: c.t || '', t: CARD_VERSE[k][0], ref: CARD_VERSE[k][1] }; }
 Object.assign(G.EP.joseph, { missions: MISSIONS, news: NEWS }); // v30
 GG.NpcAI && GG.NpcAI.register(G.EP.joseph);

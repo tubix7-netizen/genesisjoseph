@@ -47,7 +47,7 @@ const DREAMS = [
     dream: '한 줄기에 무성하고 충실한 이삭 일곱이 나오더니, 뒤이어 동풍에 마른 이삭 일곱이 나와 충실한 이삭을 삼켜 버렸어요.',
     mean: '두 꿈은 하나예요. 하나님이 이 일을 정하셨고 속히 이루실 거라 두 번 보여 주신 거예요(창 41:32).',
     heart: '꿈을 풀어 준 요셉은 지혜롭게 준비할 길까지 함께 말했어요. 믿음은 앞날을 대비하는 손길이 되었어요.' },
-  { id: 'ladder', t: '아버지 야곱의 사다리', ref: '창세기 28:12–15', open: () => { const s = S(); return !!(s && s.side && s.side.done && s.side.done.g_story !== undefined); },
+  { id: 'ladder', t: '아버지 야곱의 사다리', ref: '창세기 28:12–15', open: () => { const s = S(); return !!(s && s.step === 'j_end'); },
     art: SV('#0e1430', `${stars(50, 31)}<path d="M130 180 L180 10 M160 180 L210 10" stroke="#e8d8a0" stroke-width="3"/>${Array.from({ length: 12 }, (_, i) => { const y = 170 - i * 14, k = (180 - y) / 170 * 50; return `<path d="M${130 + k} ${y} L${160 + k} ${y}" stroke="#e8d8a0" stroke-width="2"/>`; }).join('')}<circle cx="190" cy="14" r="30" fill="#fff6c0" opacity=".25"/><ellipse cx="90" cy="168" rx="30" ry="8" fill="#5a4a3a"/>`),
     dream: '아버지 야곱이 벧엘에서 돌베개를 베고 잘 때, 땅에서 하늘까지 닿은 사다리 위로 천사들이 오르내렸어요.',
     mean: '하나님은 "내가 너와 함께 있어 네가 어디로 가든지 너를 지키리라" 약속하셨어요. 그 약속은 요셉에게도 이루어졌어요.',

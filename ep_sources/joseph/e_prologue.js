@@ -332,7 +332,7 @@ const PRO_STEPS = {
   p_dothan: { ch: 1, obj: S => { const q = PR(S); return !q.gorge ? '도단으로 · 바위 골짜기 지나기' : '언덕 너머 도단 평원으로'; },
     target: S => !PR(S).gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : 'spot:dothanView',
     talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', '저 아래 들판이에요. 조심해서 가요.')]); return; }
-      say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('고맙습니다. 혹시 히브리 목자들을 보셨나요? 제 형들이에요.'),
+      say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('내가 나의 형들을 찾으오니…', '창세기 37:16'),
         N('prDotW1', '아, 열 명쯤 되는 형제들 말이지요? 어제 이 우물에서 양을 먹이고 저 아래 들판에 장막을 쳤어요.'),
         N('prDotW2', '아저씨 옷 진짜 예쁘다!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); } },
     check: (S, G) => { const q = PR(S); if (!q.gorge && G.P.z < SPOTS.gorge[1] - 6) { q.gorge = 1; GG.UI.quest(); } return !!q.gorge && G.P.z < -98; }, /* (the well women are on the way; speaking to them is up to you) */

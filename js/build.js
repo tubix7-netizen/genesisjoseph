@@ -101,7 +101,7 @@ function pray(b) {
   const S = Game.S();
   if (S.flags.prayDay === S.day) return { label: '오늘은 이미 기도했어요', disabled: true };
   return { label: '제단에서 기도하기', use: () => { S.flags.prayDay = S.day; const P = Game.P; P.kneel = true; P.face = Math.atan2(b.x - P.x, b.z - P.z); sfx('insight', { pitch: 0.9 });
-    G.UI.say([{ n: '', t: '제단 앞에 엎드려 기도합니다. "나의 출생으로부터 지금까지 나를 기르신 하나님."', ref: '창세기 48:15' }], () => { P.kneel = false; const H = S.hero; if (H) H.hp = H.hpMax; if (S.surv) S.surv.warm = 100; P.stam = (H && H.stamMax) || 100; G.UI.toast('마음이 평안해지고 몸에 힘이 솟아요'); if (G.Combat) G.Combat.hpDirty = 1;
+    G.UI.say([{ n: '', t: '제단 앞에 엎드려 기도합니다. "나의 남으로부터 지금까지 나를 기르신 하나님."', ref: '창세기 48:15' }], () => { P.kneel = false; const H = S.hero; if (H) H.hp = H.hpMax; if (S.surv) S.surv.warm = 100; P.stam = (H && H.stamMax) || 100; G.UI.toast('마음이 평안해지고 몸에 힘이 솟아요'); if (G.Combat) G.Combat.hpDirty = 1;
       G.FX.burst(b.x, b.y + 1.4, b.z, 24, { c: [1, 0.9, 0.55], sp: 1, up: 2.2 }); if (!S.flags.firstPray) { S.flags.firstPray = 1; Game.insight && setTimeout(() => Game.insight(1, '나의 제단'), 300); } }); } };
 }
 Bd.shelterAt = function (x, z) { const S = Game.S(); let best = 0; for (const b of bld(S)) { const bp = bps()[b.k]; if (!bp || !bp.shelter) continue; const [sx, sz] = loc(b, bp.shelter[0], bp.shelter[1]); const d = Math.hypot(sx - x, sz - z); if (d < bp.shelter[2]) best = Math.max(best, 1 - d / (bp.shelter[2] * 1.25)); } return best; };

@@ -53,7 +53,7 @@ function vigil(S, c) { const v = c.vig || 0, G = Gm(); act('gather', 1.2);
 const DAYS3 = [
   { t: '아침 · 술 맡은 관원장에게 물 드리기', h: 8, lines: [T('아침마다 요셉은 두 관원장에게 물을 날랐습니다.')] },
   { t: '낮 · 떡 굽는 관원장에게 떡 드리기', h: 12.5, lines: [T('낮에는 떡을 날랐습니다.')] },
-  { t: '저녁 · 두 관원장에게 등잔 밝혀 드리기', h: 19, lines: [T('저녁에는 감방에 등잔을 밝혔습니다. 그들이 갇힌 지 여러 날이었습니다.', '창세기 40:4')] }];
+  { t: '저녁 · 두 관원장에게 등잔 밝혀 드리기', h: 19, lines: [T('저녁에는 감방에 등잔을 밝혔습니다.', '창세기 40:4')] }];
 
 // ------------------------------------------------------------------ ⑧ the forgotten two years: each season one door and two or three things that are not the same
 function waitCtx(S, c, at, bed) { const G = Gm(), p = G.P, w = S.q.wait || 0, W = c.w;
@@ -92,7 +92,7 @@ function waitSetup(S, G, re) { S.q.wait = S.q.wait || 0; if (S.q.wait === 0) S.q
     if (!W.door0) { say([N('youngP', '…엄마…', '', 'cry')]); return; }
     if (!W.tahu) { W._tahu = 1; /* the old talk ends with waitNext(): here it only marks Tahu */ return y0.call(this, S, G); }
     if (false) { say([J('타후, 이야기 하나 해 줄까? 우리 아버지 야곱이 젊을 때, 집을 떠나 혼자 광야에서 돌을 베고 잤대.', '', 'tender'),
-      J('그 밤에 꿈을 꾸셨어. 땅에서 하늘까지 닿는 사닥다리가 있고, 그 위로 하나님의 사자들이 오르락내리락했대.', '창세기 28:12'), J('그리고 하나님이 말씀하셨대. 「내가 너와 함께 있어 네가 어디로 가든지 너를 지키리라」', '창세기 28:15', 'calm'),
+      J('그 밤에 꿈을 꾸셨어. 땅에서 하늘까지 닿는 사닥다리가 있고, 그 위로 하나님의 사자들이 오르락내리락했대.', '창세기 28:12'), J('그리고 하나님이 말씀하셨대. 「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…」', '창세기 28:15', 'calm'),
       N('youngP', '…그 사닥다리가 이 옥에도 닿아요?', ''), J('응. 나는 그렇게 믿어.', '', 'calm'), T('타후는 창살에 기대어 잠이 들었습니다.')], () => { W.story = 1; GG.UI.quest(); }); return; }
     return false; };
   T0.oldP = function (S, G) { const W = C3(S).w; if ((S.q.wait || 0) !== 1 || !W.patch || W.gone || W.going) return false; W._pan = 1; return o0.call(this, S, G); }; }
@@ -166,7 +166,7 @@ Object.assign(steps.c3_officers, {
   },
   check: S => !!C3(S).offIn,
   done(S, G, next) {
-    say([T('그들이 옥에 갇힌 지 여러 날이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+    say([T('그들이 옥에 갇힌 지 수 일이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
   },
   next: 'c3_dreams'
 });
@@ -176,7 +176,7 @@ const CH3 = {
   c3_days: { ch: 4, obj: S => { const c = C3(S), D = DAYS3[c.d3 || 0]; if (!D) return '여러 날이 지났어요'; return !c.d3done ? D.t : (c.d3 || 0) === 2 && !c.patrol ? '한밤 · 등잔 들고 순찰하기' : '짚자리에서 자기'; },
     list: S => { const c = C3(S), k = c.d3 || 0; return DAYS3.map((D, i) => ({ t: D.t.split(' · ')[0] + ' · ' + ['물', '떡', '등잔'][i], ok: i < k || (i === k && !!c.d3done) })).concat([{ t: '밤 순찰', ok: !!c.patrol }]); },
     target: S => { const c = C3(S); if (!c.d3done || ((c.d3 || 0) === 2 && !c.patrol)) return { x: bars3(3)[0], z: bars3(3)[1] }; return { x: BED3[0], z: BED3[1] }; }, need: ['cupbearer', 'baker'],
-    enter(S, G, re) { const c = C3(S); if (!re) { c.d3 = 0; c.d3done = 0; c.patrol = 0; fade(() => { S.day += 1; S.time = 8; }, () => { c.d3At = S.day; narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 여러 날이라. 요셉은 날마다 두 관원장을 섬겼습니다.', ref: '창세기 40:4' }]); }); } },
+    enter(S, G, re) { const c = C3(S); if (!re) { c.d3 = 0; c.d3done = 0; c.patrol = 0; fade(() => { S.day += 1; S.time = 8; }, () => { c.d3At = S.day; narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 수 일이라. 요셉은 날마다 두 관원장을 섬겼습니다.', ref: '창세기 40:4' }]); }); } },
     check: S => { const c = C3(S); return (c.d3 || 0) >= 3; }, next: 'c3_dreams' },
   c3_three: { ch: 4, obj: S => { const c = C3(S); return !c.rem ? '술 맡은 관원장과 이야기하기' : !c.sit ? '떡 굽는 관원장 곁에 있어 주기' : !c.pray3 ? '창가에서 두 사람을 위해 기도하기' : '짚자리에서 자기'; },
     list: S => { const c = C3(S); return [{ t: '「저를 기억해 주세요」', ok: !!c.rem }, { t: '떡 굽는 관원장 곁에', ok: !!c.sit }, { t: '두 사람을 위한 기도', ok: !!c.pray3 }]; },

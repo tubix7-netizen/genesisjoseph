@@ -195,7 +195,7 @@ function pitPray(S, G) {
   cpose('kneelPray', 0, true);
   cine([{ cam: [PIT.x + 1.6, PIT.floor + 1.0, PIT.z + 1.2], look: [PIT.x + 0.6, PIT.floor + 0.8, PIT.z - 0.6], dur: 6, n: '요셉', t: '하나님… 아브라함과 이삭과, 우리 아버지 야곱의 하나님.', e: 'pray' },
     { cam: [PIT.x - 0.5, PIT.floor + 0.6, PIT.z - 1.4], look: [PIT.x + 0.6, PIT.floor + 1.1, PIT.z - 0.6], dur: 7, n: '요셉', t: '아버지에게 돌아가겠다고… 베냐민에게 금방 간다고 약속했어요. 저를 여기서 꺼내 주세요.', e: 'cry' },
-    { cam: [PIT.x + 0.6, PIT.floor + 0.5, PIT.z - 0.4], look: [PIT.x + 0.6, PIT.rim + 30, PIT.z - 0.6], dur: 7, t: '동그랗게 뚫린 하늘로 구름이 천천히 흘러갔습니다. 요셉의 기도를 듣는 이는 아무도 없는 것 같았습니다. 그러나 하나님은 듣고 계셨습니다.' }],
+    { cam: [PIT.x + 0.6, PIT.floor + 0.5, PIT.z - 0.4], look: [PIT.x + 0.6, PIT.rim + 30, PIT.z - 0.6], dur: 7, t: '동그랗게 뚫린 하늘로 구름이 천천히 흘러갔습니다.' }],
   () => { cpose(null); tick(S, 'pitPray'); });
 }
 // c1_pit done → sold for twenty pieces of silver (창 37:25–28), Reuben, Jacob's grief (37:29–35)
@@ -217,7 +217,7 @@ function cinSold(S, G, next) {
     { fn: () => { place('midian', top[0] + 2.4, top[1] - 1.6, -0.8); place('judah', top[0] + 1.2, top[1] + 0.2, 2.2); },
       cam: [top[0] + 4.4, hAt(top[0], top[1]) + 1.5, top[1] + 0.6], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.3, top[1] - 0.6], dur: 4 },
     { cam: [top[0] + 0.2, hAt(top[0], top[1]) + 1.5, top[1] + 2.4], look: [top[0] + 1.4, hAt(top[0], top[1]) + 1.4, top[1]], dur: 3 }, /* v18.42 no haggling over the boy */
-    { cam: [top[0] + 3.4, hAt(top[0], top[1]) + 1.3, top[1] - 0.2], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.0, top[1] - 0.8], who: ['judah', 'midian'], dur: 5.5, sfx: 'coins', t: '은 이십에 이스마엘 사람들에게 팔매', ref: '창세기 37:28', fn: () => emote('midian', 'pick', 2) },
+    { cam: [top[0] + 3.4, hAt(top[0], top[1]) + 1.3, top[1] - 0.2], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.0, top[1] - 0.8], who: ['judah', 'midian'], dur: 5.5, sfx: 'coins', t: '은 이십 개에 그를 이스마엘 사람들에게 팔매', ref: '창세기 37:28', fn: () => emote('midian', 'pick', 2) },
     { cam: [top[0] - 1.8, hAt(top[0], top[1]) + 1.4, top[1] - 1.2], look: [top[0], hAt(top[0], top[1]) + 1.4, top[1]], who: 'hero', size: 1.45, dur: 7, fov: 0.62, t: '요셉이 애걸하였으나, 형들은 듣지 아니하였습니다.', ref: '창세기 42:21', e: 'cry', each: () => { G.P.y = hAt(G.P.x, G.P.z); }, fn: () => cpose('beg', 0, true) },
     { cam: [top[0] + 1.2, hAt(top[0], top[1]) + 1.6, top[1] + 3.2], look: [top[0] + 1.2, hAt(top[0], top[1]) + 1.2, top[1] + 0.2], dur: 4 },
     { fn: () => { cpose('bound', 0, true); const L = [[150, -138], [146, -134], [142, -131], [138, -128], [134, -126], [130, -124]]; CAR.forEach((id, i) => { place(id, PIT.x + 6 - i * 3, PIT.z - 7.5 - i * 0.4, -2.2); walkTo(id, L[i][0], L[i][1], 2.1); }); G.teleport(PIT.x - 14, PIT.z - 5.8, -2.2); walkTo('ishBoy', PIT.x - 15, PIT.z - 7.5, 2); },
@@ -354,7 +354,7 @@ function cinPotiphar(S, G, next) {
   const hx = -28, hz = 41.6, hh = hAt(hx, hz);
   fade(() => { S.time = GG.Game.clockTo(S, 17.6, 0); place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); }, () => cine([
     { cam: [hx + 4, hh + 2, hz + 6], cam2: [hx + 2.6, hh + 1.6, hz + 4.4], look: [hx, hh + 1.1, hz - 1], dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
-    { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통하게 하심을 보았더라.', ref: '창세기 39:3' },
+    { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
   ], next));
 }
 const WANT = { guest1: { eg: '이르프!', ko: '포도주!', item: '포도주 항아리', prop: 'jar', arms: true }, guest2: { eg: '무… 무 네페르.', ko: '물… 좋은 물.', item: '물동이', prop: 'jarHead' },
@@ -439,7 +439,7 @@ function cinGrab(S, G) { /* v18.72 where he works (the ledger room): 39:12 only 
   ], () => G.go('c2_flee'));
 }
 function breakFree(S, G) { const n = G.npc('wife'), c = RT.chase, tx = G.P.x, tz = G.P.z, th = hAt(tx, tz); G.sfx('rip'); G.setOutfit('josephFled'); S.q.robe = 1; c.stun = 3.2; c.t = 0; if (n) { n.walk = null; n.act = null; n.emote = { k: 'grabCloth', t: 0, dur: 6 }; } /* v18.42 she stands holding the cloak (she was drawn fallen, like her false story) */ GG.UI.hint(null);
-  cine([{ fn: () => { G.P.face = 2.6; }, cam: [tx - 3.2, th + 1.6, tz + 1.5], look: [tx - 0.9, th + 0.7, tz], dur: 4.4, shake: 0.4, shakeDecay: 1.2, t: '요셉이 자기의 옷을 그 여인의 손에 버려두고 밖으로 나가매', ref: '창세기 39:12' },
+  cine([{ fn: () => { G.P.face = 2.6; }, cam: [tx - 3.2, th + 1.6, tz + 1.5], look: [tx - 0.9, th + 0.7, tz], dur: 4.4, shake: 0.4, shakeDecay: 1.2, t: '요셉이 자기 옷을 그 손에 버리고 도망하여 나가매', ref: '창세기 39:12' },
     garmentBeat(1, [tx - 1.1, th + 0.5, tz + 0.2], [tx - 0.2, th + 0.8, tz + 1.3], '두 번째 옷 · 이번에는 요셉이 스스로 내려놓았습니다. 죄 대신 옷을 잃기로 했습니다.'),
   ], () => { GG.UI.quest(); GG.UI.hint('달리기 버튼으로 뛰어요! 대문 밖까지!', 'flee', 'run'); }); }
 // c2_flee done → accused and imprisoned (창 39:13–20)

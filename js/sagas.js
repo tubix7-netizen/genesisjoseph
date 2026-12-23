@@ -359,7 +359,7 @@ if (L.mark) { const m0 = L.mark; L.mark = function (id) { const r = m0.apply(thi
   return pend[id] ? '!' : null; }; }
 // 발자취: 사연
 addEventListener('DOMContentLoaded', () => { if (!(G.Trail && G.Trail.GROUPS)) return; const D = id => s => s.side && s.side.done && s.side.done[id] !== undefined ? 1 : 0;
-  G.Trail.GROUPS.push({ t: '사연', on: () => { const s = S(); return !!(s && (s.flags.kfMet || s.flags.land_haranMet || s.flags.land_kushMet || s.flags.land_midianMet || (s.flags.fvNetN || 0) > 0)); }, list: [
+  G.Trail.GROUPS.push({ t: '사연', on: () => { if (G.Script) return false; /* v36 */ const s = S(); return !!(s && (s.flags.kfMet || s.flags.land_haranMet || s.flags.land_kushMet || s.flags.land_midianMet || (s.flags.fvNetN || 0) > 0)); }, list: [
     { id: 'sgKf', n: '꺼지지 않는 등잔', h: '갑돌 섬의 도공 키라', v: D('kfLamp2'), max: 1 }, { id: 'sgHr', n: '미스바의 돌', h: '하란의 라반의 손자 엘닷', v: D('hrHeap2'), max: 1 },
     { id: 'sgKu', n: '반쪽 다리', h: '구스의 요새 대장 세네브', v: D('kuArrow2'), max: 1 }, { id: 'sgMd', n: '살피시는 분의 샘', h: '미디안의 대상 사람 르우', v: D('mdWell2'), max: 1 },
     { id: 'sgFv', n: '집으로 흐르는 강', h: '갈대 어촌의 메르티 할머니', v: D('fvBoat2'), max: 1 }, { id: 'sgAll', n: '다섯 꿈의 들판', h: '다섯 사연을 마친 뒤 · 꿈의 들판의 천사', v: D('sgFive'), max: 1 }] }); });

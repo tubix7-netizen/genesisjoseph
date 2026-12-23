@@ -97,18 +97,18 @@ function GG_bub(id, t) { if (G.Life && G.Life.bubble && Game.npc(id)) G.Life.bub
 // ------------------------------------------------------------------ ④ 아버지와 저녁 이야기 (세 밤, 밤마다 다른 일)
 const NIGHTS = [
   { job: '아버지와 땔감 줍고 모닥불 피우기', mg: ['wrestle', { title: '마른 가지 꺾기', hint: '아버지가 가리키는 마른 덤불을 꺾어 한 아름 모아요.', need: 5, dur: 14, btn: '꺾기', unit: '번' }], at: () => FIRE(),
-    talk: [L('jacob', '하란의 들에 우물이 있었다. 아귀를 큰 돌이 덮고 있었지. 목자들이 다 모여야 그 돌을 굴린다더구나.', 'tender'), L('jacob', '그런데 네 어머니가 양을 몰고 오는 걸 보고… 나 혼자 그 돌을 굴렸다. 힘이 어디서 났는지 지금도 모르겠다.', 'happy')] },
+    talk: [L('jacob', '이전에 가나안 땅 루스에서 전능한 하나님이 내게 나타나 복을 허락하여 내게 이르시되, 내가 너로 생육하게 하며 번성하게 하여 네게서 많은 백성이 나게 하고 내가 이 땅을 네 후손에게 주어 영원한 기업이 되게 하리라 하셨느니라.', 'tender', '창세기 48:3–4')] },
   { job: '아버지 지팡이 끝을 숫돌에 갈기', mg: ['rhythm', { title: '지팡이 손질', hint: '숫돌에 지팡이 끝을 대고, 줄에 닿을 때 밀어요.', need: 5 }], at: () => TENT.jacob(),
-    talk: [L('jacob', '얍복 나루에서 밤새 누군가와 씨름했다. 날이 새도록. 그가 내 허벅지 관절을 쳤지.', 'tender'), L('jacob', '「내가 하나님과 대면하여 보았으나 내 생명이 보전되었다」(창 32:30). 그날부터 이 지팡이 없이는 못 걷는다. 그래도 그 절뚝임이 내게는 복이었다.', 'calm')] },
+    talk: [L('jacob', '내가 이전에 내가 밧단에서 올 때에 라헬이 나를 따르는 노중 가나안 땅에서 죽었는데, … 내가 거기서 그를 에브랏 길에 장사하였느니라.', 'sad', '창세기 48:7')] },
   { job: '아버지 장막의 등잔에 기름 채우기', mg: ['balance', { title: '등잔에 기름 붓기', hint: '좁은 주둥이에 기름이 흘러넘치지 않게 천천히 기울여요.', dur: 8 }], at: () => TENT.jacob(),
-    talk: [L('jacob', '네 어머니를 위해 일곱 해를 일했다. 「그를 사랑하는 까닭에 칠 년을 수일같이 여겼더라」(창 29:20). 그리고 또 일곱 해.', 'tender'), L('jacob', '…이 등잔 빛이 네 어머니 장막의 빛과 닮았구나. 이제 자자, 요셉아.', 'calm')] }];
+    talk: [L('jacob', '내가 네 얼굴을 보리라고는 뜻하지 못하였더니 하나님이 내게 네 소생까지 보이셨도다.', 'tender', '창세기 48:11')] }];
 QS.g_story = { giver: 'jacob', title: '아버지와 저녁 이야기', when: after,
   offer: ['요셉아, 해가 지면 이 늙은 아비와 앉아 있자꾸나. 오늘만이 아니라, 며칠 밤만.'],
   start() { const f = F('story'); f.s = 0; f.day = -1; },
   obj: NIGHTS.map((n, i) => ({ t: `${['첫째', '둘째', '셋째'][i]} 밤 · ${n.job}`, ok: () => (F('story').s | 0) > i })),
   loc: () => { const f = F('story'), n = NIGHTS[f.s | 0]; if (!n) return null; const p = n.at(); return { x: p[0] + 1.2, z: p[1] + 1.6 }; },
   prog: () => { const f = F('story'); if ((f.s | 0) >= 3) return '세 밤이 다 지났구나.'; if (f.day === S().day) return '오늘 밤은 다 이야기했다. 내일 밤에 또 오너라.'; return night() ? '왔구나. 앉자.' : '해가 지면 오너라.'; },
-  done: [L('jacob', '네 할아버지 이삭도, 증조할아버지 아브라함도 이렇게 불가에서 하나님 이야기를 하셨단다.', 'tender'), L('jacob', '내가 벧엘에서 본 사다리… 하나님은 그때 한 약속을 다 지키셨구나. 너를 내게 돌려주셨으니.', 'cry')],
+  done: [L('jacob', '내 조부 아브라함과 아버지 이삭의 섬기던 하나님, 나의 남으로부터 지금까지 나를 기르신 하나님,', 'tender', '창세기 48:15')],
   finish() { goHome('jacob'); }, reward: { insight: 1, items: { jacobGift: 1 } } };
 function storyNight(i) { const n = NIGHTS[i]; mg(n.mg[0], n.mg[1], () => { const p = FIRE(), h = hAt(p[0], p[1]); if (i === 0) { sfx('fire', { vol: 0.6 }); }
   cine([{ hour: Math.max(19.5, hour()), fn: () => { Game.teleport(p[0] + 1.3, p[1] + 0.6, -1.6); const j = Game.npc('jacob'); if (j) { j.walk = null; j.wander = null; Game.npcTo('jacob', p[0] - 1.3, p[1] + 0.4, 1.6, false); j.sit = true; } P().cpose = { k: 'sitg', t: 0, dur: 30, hold: true }; },

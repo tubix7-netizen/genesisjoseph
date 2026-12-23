@@ -94,15 +94,7 @@ const btn = document.createElement('button'); btn.id = 'dreamBtn'; btn.className
 setTimeout(() => (document.getElementById('hud') || document.body).appendChild(btn), 0);
 btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.UI.busy() || Game.cineOn) return; if (DW.stage) { DW.stage.exit && DW.stage.exit(); return; } if (DW.on()) { DW.exit(); return; } const po = portal(); if (!po) return; const why = blocked(); if (why) { G.UI.toast(why); return; } DW.enter(po.zone, po); });
 const PORTALS = [
-  { id: 'tent', x: 183, z: 157, r: 9, zone: 'sheaf', when: () => !!(S().flags && S().flags.free) },
-  { id: 'jacobTent', x: 170, z: 148, r: 9, zone: 'sheaf', when: () => !!(S().flags && S().flags.free) },
   { id: 'prison', x: -30, z: -2, r: 24, zone: 'vine', when: () => { const s = S(); return s.step === 'c3_dreams' && !!s.q.dreamGo; }, story: 1 },
-  { id: 'palace', x: -30, z: -168, r: 24, zone: 'nile', when: () => after('c5_patrol') },
-  { id: 'oak', x: 186, z: 32, r: 9, zone: 'ladder', when: () => !!(S().flags && S().flags.free) },
-  { id: 'jhouse', x: 10, z: -140, r: 13, zone: 'hub', when: () => after('c5_year1') },
-  { id: 'ford', x: -92, z: -60, r: 9, zone: 'lake', when: () => after('c5_year1') },
-  { id: 'pyramid', x: -200, z: -160, r: 22, zone: 'hub', when: () => after('c5_year1') },
-  { id: 'temple', x: 12, z: -100, r: 12, zone: 'ladder', when: () => after('c5_year1') },
 ];
 function portal() { const p = P(); for (const q of PORTALS) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r && q.when()) return q; return null; }
 function blocked() { const s = S(), p = P(); if ((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside())) return '동굴 안에서는 꿈에 들어갈 수 없어요'; /* v18.57 */ if (s.q && s.q.riding) return '수레에서 내려야 꿈에 들어갈 수 있어요'; if (p.ride) return '탈것에서 내려야 꿈에 들어갈 수 있어요'; if (Game.hand() || p.carry || (G.Phys && G.Phys.held)) return '빈손이어야 꿈에 들어갈 수 있어요'; return ''; }
@@ -148,7 +140,8 @@ const ANGELS = [
 ];
 const ALOOK = { skin: 0xf0d8b8, top: 0xfffaf0, bottom: 0xfffaf0, trim: 0xf0d890, long: true, longSleeve: true, hair: 0xf0d890, hairStyle: 'long', barefoot: true, belt: 0xf0d890 };
 const ALOOKS = [{}, { hair: 0xe8c878, trim: 0xa8c8f0, belt: 0xa8c8f0 }, { hair: 0xf8f0e0, hairStyle: 'short', trim: 0xf0b8c8, belt: 0xf0b8c8 }, { hair: 0xd8a860, trim: 0xb8e0c0, belt: 0xb8e0c0 }, { hair: 0xc8d8f8, trim: 0x9ad0e8, belt: 0x9ad0e8 }, { hair: 0xf0c860, trim: 0xf0c860 }, { hair: 0xe8e0d0, trim: 0x88c8b8, belt: 0x88c8b8 }, { hair: 0xd0a8e0, trim: 0xb890e0, belt: 0xb890e0 }];
-function people(on) { if (on) { const s = S(); for (const a of ANGELS) { if (Game.npc(a.id)) continue; const [x, z] = DW.zone(a.z); Game.spawnNPC({ id: a.id, name: a.n, look: Object.assign({}, ALOOK, ALOOKS[ANGELS.indexOf(a) % ALOOKS.length]), x: x + a.dx, z: z + a.dz, face: 2.4 + ANGELS.indexOf(a) * 1.3, talkR: 3, noTag: false, noBond: true, chat: () => { const L = a.chat.concat(a.tales), T = s.flags.dAt || (s.flags.dAt = {}), k = (T[a.id] || 0) % L.length; T[a.id] = k + 1; return [L[k]]; } }); /* each greeting, then each deeper word, in turn */ }
+const DEAD = true; /* v36 no angels or a departed mother with words of our own: nobody stands in the dream land */
+function people(on) { if (DEAD) on = false; if (on) { const s = S(); for (const a of ANGELS) { if (Game.npc(a.id)) continue; const [x, z] = DW.zone(a.z); Game.spawnNPC({ id: a.id, name: a.n, look: Object.assign({}, ALOOK, ALOOKS[ANGELS.indexOf(a) % ALOOKS.length]), x: x + a.dx, z: z + a.dz, face: 2.4 + ANGELS.indexOf(a) * 1.3, talkR: 3, noTag: false, noBond: true, chat: () => { const L = a.chat.concat(a.tales), T = s.flags.dAt || (s.flags.dAt = {}), k = (T[a.id] || 0) % L.length; T[a.id] = k + 1; return [L[k]]; } }); /* each greeting, then each deeper word, in turn */ }
     if (after('j_end') && !Game.npc('dRachel')) { const [x, z] = DW.zone('lake'); Game.spawnNPC({ id: 'dRachel', name: '꿈속의 어머니', look: { skin: 0xe2ab7c, top: 0xd8c8e8, bottom: 0xc0b0d8, trim: 0xf0e0f0, long: true, fem: true, hair: 0x2a1810, hairStyle: 'long', barefoot: true }, x, z, face: 0.5, talkR: 3 }); } }
   else { for (const a of ANGELS) if (Game.npc(a.id)) Game.removeNPC(a.id); if (Game.npc('dRachel')) Game.removeNPC('dRachel'); } }
 function sync() { const on = DW.on(); document.body.classList.toggle('dreamOn', on); const mm = document.getElementById('mapwrap'); if (mm && on) mm.style.visibility = 'hidden'; else if (mm && DW._mm) mm.style.visibility = ''; DW._mm = on; EP.noGrass = on || EP.noGrass && !!((G.Caves && G.Caves.inside()) || (G.Cave && G.Cave.inside()) || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy())); }

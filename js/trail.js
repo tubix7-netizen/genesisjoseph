@@ -39,8 +39,8 @@ const GROUPS = [
     { id: 'byblos3', n: '그발과 세 번 교역', h: '곡식 자루를 백향목으로 바꿔 와요', v: s => fl(s).byTradeN || 0, max: 3 }] },
   { t: '꿈', list: [
     { id: 'album', n: '꿈 앨범 일곱 장', h: '이야기를 따라가면 그림이 하나씩 열려요', v: s => cnt(fl(s).dreamsTold), max: 7 },
-    { id: 'verse', n: '약속의 집 일곱 채', h: '꿈의 세계 돌 고리 둘레 · 문 두드리기', v: s => cnt(fl(s).dVerse), max: 7, on: s => !!(fl(s).dream || fl(s).dSeen || cnt(fl(s).dVerse)) },
-    { id: 'shard', n: '별빛 조각 일곱', h: '꿈의 세계에서 천사의 부탁을 받아요', v: s => cnt(fl(s).dShards), max: 7, on: s => !!(fl(s).dream || fl(s).dSeen || cnt(fl(s).dShards)) }] }];
+    { id: 'verse', n: '약속의 집 일곱 채', h: '꿈의 세계 돌 고리 둘레 · 문 두드리기', v: s => cnt(fl(s).dVerse), max: 7, on: () => false /* v36 the dream land is only for the dreams the Bible tells */ },
+    { id: 'shard', n: '별빛 조각 일곱', h: '꿈의 세계에서 천사의 부탁을 받아요', v: s => cnt(fl(s).dShards), max: 7, on: () => false }] }];
 
 const val = (g, s) => { try { return Math.max(0, Math.min(g.max, Math.floor(+g.v(s) || 0))); } catch (e) { return 0; } };
 const shown = (x, s) => { try { return !x.on || !!x.on(s); } catch (e) { return false; } };
