@@ -262,6 +262,7 @@ function envAt(hour, mood) {
   const ang = dayT * Math.PI; let sx = Math.cos(ang), sy = Math.sin(ang) * (G.REAL ? 0.74 : 0.95) + 0.05, sz = G.REAL ? 0.5 : 0.35;
   const night = 1 - smooth(4.3, 6.3, hour) + smooth(18.9, 21.3, hour);
   e.night = clamp(night, 0, 1);
+  if (G.REAL) { /* the film curve sinks the dark: a moon and an open dusk sky bright enough to read a face by */ const lo = 1 - smooth(5.0, 6.8, hour) * (1 - smooth(17.2, 19.0, hour)), up = (c, k) => c.map(v => v * (1 + k)); e.sunCol = up(e.sunCol, 1.3 * e.night); e.skyAmb = up(e.skyAmb, 0.85 * lo); e.gndAmb = up(e.gndAmb, 0.9 * lo); e.skyHor = up(e.skyHor, 0.35 * e.night); }
   if (e.night > 0.5) { const nt = ((hour + 24 - 19.5) % 24) / 10.5; const na = nt * Math.PI; sx = -Math.cos(na); sy = Math.sin(na) * 0.8 + 0.2; sz = -0.3; }
   const l = Math.hypot(sx, sy, sz); e.sunDir = [sx / l, Math.max(0.08, sy / l), sz / l];
   e.fogDen = (1 + 0.64 * (1 - sy) * (1 - e.night)) / (G.REAL ? 400 : 295); e.wind = 1; e.cloud = 0.5; e.rock = [0.66, 0.58, 0.48];

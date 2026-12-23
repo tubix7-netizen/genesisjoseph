@@ -673,7 +673,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   vec3 ambR=amb*mix(vec3(0.92,0.95,1.04),vec3(1.10,1.0,0.98),faceK);
   col=mix(vec3(dot(col,vec3(0.30,0.59,0.11))),col,0.86);
   float fill=max(dot(N,V),0.0)*mix(0.10,0.34,faceK)*(1.0-0.55*dot(lt,vec3(0.34))); // a soft bounce from the camera's side, as on a film set: a face in the shade can still act
-  vec3 c=col*(ambR+sunC*lt+(amb*0.75+uSunCol*0.25)*fill);
+  vec3 c=col*(ambR+sunC*lt+(amb*0.75+uSunCol*0.25+vec3(0.13,0.125,0.13))*fill);
   float fr=1.0-max(dot(N,V),0.0);vec3 Hv=normalize(uSunDir+V);float nh=max(dot(N,Hv),0.0);
   c+=sunC*(pow(nh,22.0)*0.055*faceK+pow(nh,34.0)*0.10*hk+pow(nh,8.0)*0.012)*shs*smoothstep(0.0,0.2,ndl);
   c+=(uSkyAmb*0.10+sunC*col*0.55*smoothstep(-0.15,0.55,dot(N,uSunDir)+0.35)*pow(max(dot(-V,uSunDir)*0.5+0.5,0.0),2.0)*shs)*pow(fr,3.2);

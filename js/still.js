@@ -15,7 +15,7 @@ body.st:not(.stHud) #questBox,body.st:not(.stHud) #mapwrap,body.st:not(.stHud) #
 body.st:not(.stHud):not(.stAct) #tags{opacity:0!important}
 ${REST.map(s => 'body.st:not(.stAct) ' + not(s)).join(',')}{opacity:0!important;pointer-events:none!important}
 body.st:not(.stAct) #btnJump:not(.fNew),body.st:not(.stAct) #btnRun:not(.fNew){opacity:0!important;pointer-events:none!important}body.st.stGo:not(.stAct) #btnJump:not(.fNew),body.st.stGo:not(.stAct) #btnRun:not(.fNew){opacity:.34!important;pointer-events:auto!important}
-@media (pointer:coarse){body.st #btnA::after{display:none}}body.st #btnA.off:not(.fNew){opacity:0!important}
+body.st #btnA.off:not(.fNew){opacity:0!important}
 body.st .cbtn{background:rgba(10,9,8,.34);border:1.5px solid rgba(240,230,210,.42);box-shadow:none;color:#f2ead9;text-shadow:0 1px 3px #000}body.st #btnA:not(.off){background:rgba(16,13,10,.5);border-color:rgba(240,230,210,.8)}
 body.st #controls .stick{background:none;border:1.5px solid rgba(240,230,210,.16);box-shadow:none}body.st #controls .stick .knob{background:rgba(240,230,210,.2);box-shadow:none;border:0}
 body.st #zoneR .stick{opacity:0}body.st.stAct #zoneR .stick{opacity:1}body.st.stGo #zoneL .stick{opacity:.55}
@@ -41,6 +41,7 @@ function tick(dt) { const on = Game.mode === 'play' && B.contains('film'); B.tog
   if (foe() || P.ride || P.swim || P.climb || (s.q && s.q.riding) || (Game.CAM.aimK || 0) > 0.05 || (G.Combat && G.Combat.fish)) T.act = Math.max(T.act, 1.2);
   /* the music steps back while he simply walks the land: wind, birds and his own footsteps. A new task, a scene or danger brings it in again */
   { const quiet = !UI.busy() && !Game.cineOn && !foe() && (T.free = q === q1 ? (T.free || 0) + dt : 0) > 28; q1 = q; if (UI.busy() || Game.cineOn) T.free = 0; const r = quiet ? 0.22 : 1; if (G.Audio && G.Audio.roam !== r) { G.Audio.roam = r; G.Audio.applyVolume(); } }
+  if ($('hint') && $('hint').classList.contains('show')) T.hud = Math.max(T.hud, 0.6); /* a hint speaks of the arrow and the map: they are there while it is read */
   B.toggle('stHud', T.hud > 0); B.toggle('stAct', T.act > 0); B.toggle('stGo', go > 0.3); }
 (function loop(t) { const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; try { tick(dt); } catch (e) { } requestAnimationFrame(loop); })(0); T.tick = tick;
 })(window.G);
