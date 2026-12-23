@@ -88,7 +88,7 @@ function dreamField(S, G) {
   const c = [DF.x, hAt(DF.x, DF.z), DF.z];
   cine([{ black: true, dur: 3.4, music: 'j_dream', cam: [c[0], c[1] + 6, c[2] + 16], look: c, t: '요셉이 꿈을 꾸고', ref: '창세기 37:5' },
     { cam: [c[0] - 13, c[1] + 6.5, c[2] + 15], cam2: [c[0] - 5, c[1] + 3.4, c[2] + 12.5], look: [c[0] + 2, c[1] + 1.5, c[2] - 4], look2: [c[0], c[1] + 0.9, c[2]], dur: 7.5, fadeIn: 1.8, n: '요셉', t: '우리가 밭에서 곡식을 묶더니', ref: '창세기 37:7' }],
-  () => { G.CAM.yaw = 0; G.CAM.pitch = 0.3; G.snapCam && G.snapCam(); GG.Game.musicOverride = 'j_dream'; GG.UI.quest(); GG.UI.hint('왼쪽 아래를 끌어 걷기 · 빛나는 곡식 곁에서 A', 'dreamF', 'move'); }, { cut: true });
+  () => { G.CAM.yaw = 0; G.CAM.pitch = 0.3; G.snapCam && G.snapCam(); GG.Game.musicOverride = 'j_dream'; GG.UI.quest(); if (!matchMedia('(pointer: coarse)').matches) GG.UI.hint('W A S D 걷기 · 곡식 곁에서 E', 'dreamF', 'move'); }, { cut: true });
 }
 GG.Game.CTX.push(function (S) { if (S.step !== 'p_dream' || DR.ph !== 1 || !dreamCalm()) return null; const P = P_(), n = DR.got.reduce((a, b) => a + b, 0), out = [];
   if (n < 3) DSWATH.forEach(([x, z], i) => { if (DR.got[i]) return; const X0 = DF.x + x, Z0 = DF.z + z, d = Math.hypot(P.x - X0, P.z - Z0); if (d < 2.2) out.push({ d: d - 0.6, story: true, noMagnet: true, label: '곡식 거두어 안기', x: X0, z: Z0, yAbs: hAt(X0, Z0) + 0.9, key: 'dSw' + i, anim: 'gather', dur: 1.15, fn: () => { DR.got[i] = 1; Gm().sfx('page', { vol: 0.5, pitch: 0.8 }); Gm().sfx('insight', { vol: 0.35, pitch: 0.9 + DR.got.reduce((a, b) => a + b, 0) * 0.16 }); GG.FX && GG.FX.burst(X0, hAt(X0, Z0) + 0.4, Z0, 18, { c: [1, 0.84, 0.4], sp: 1.3, up: 1.8, g: 2, life: 1.2, size: 0.07 }); GG.UI.quest(); if (DR.got.every(Boolean)) GG.UI.hint('한가운데로 가서 내 단을 묶어요', 'dreamB', 'star'); } }); });

@@ -461,7 +461,7 @@ const OPENING = {
   music: 'j_theme', startLabel: '이야기 시작하기',
   /* v29 no still pages any more: the first settings over the live world, then 창 37:2–4 as a scene and the two dreams, played (e_dream.js) */
   pages: [],
-  setup: true, setupFirst: true, setupArt: '',
+  setup: false, /* v32 the story begins at once; the settings are in the menu */
   after(S, G) { if (S.step === 'p_dream') coatScene(S, G); else morningFire(S, G); },
 };
 /* the morning by the fire, right after the dreams (v18.35 he begins out in the open) */

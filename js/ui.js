@@ -297,17 +297,18 @@ UI.fade = function (mid, after) { busyFlags.fade = true; $('fader').classList.ad
 
 // ------------------------------------------------------------------ dialogue
 let DL = null, typeT = null;
-UI.say = function (lines, done) { DL = { lines: lines.slice(), i: 0, done }; busyFlags.dialog = true; $('dialog').hidden = false; showLine(); };
+UI.say = function (lines, done) { DL = { lines: UI.film && G.Actor && G.Actor.split ? lines.flatMap(G.Actor.split) : lines.slice(), i: 0, done }; busyFlags.dialog = true; $('dialog').hidden = false; showLine(); };
 UI.speaker = () => (G.Cine && G.Cine.on && G.Cine.speaker !== undefined && !DL) ? G.Cine.speaker : DL && DL.lines[DL.i] && DL.lines[DL.i].n;
 UI.inDialog = () => !!DL;
 function showLine() {
   const L = DL.lines[DL.i]; let nm = L.n || ''; if (/^[A-Za-z][A-Za-z0-9_]*$/.test(nm)) { /* v18.58 a code name must never reach the name tag: use the person's own name, or none */ const who = Game.npc && Game.npc(nm); nm = who && who.name && !/^[A-Za-z0-9_]+$/.test(who.name) ? who.name : ''; } $('dName').textContent = nm; $('dText').classList.toggle('n', !nm); $('dRef').textContent = L.ref || '';
   $('dChoices').hidden = true; $('dChoices').innerHTML = ''; $('dNext').hidden = true;
   if (L.fn) L.fn();
+  if (G.Actor && G.Actor.start) G.Actor.start(nm, UI.txt(L.t || ''), L.ref, L.e, L._p, L._n);
   if (UI.onLine) { try { UI.onLine(L); } catch (e) { } } /* v18.49 js/voice.js: a sound and a gesture for the speaker */
   DL.full = UI.txt(L.t || ''); DL.typing = true; DL.shownT = performance.now(); let k = 0; clearInterval(typeT); $('dText').textContent = '';
   const myDL = DL, myI = DL.i;
-  typeT = setInterval(() => { k += 2; $('dText').textContent = DL.full.slice(0, k); if (k >= DL.full.length) finishType(); }, 24);
+  if (UI.film) { const e = $('dText'); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; e.style.animationDelay = G.Actor && G.Actor.pre && !L._p ? Math.min(1.6, G.Actor.pre(nm, L.ref, L.e) * 0.8) + 's' : ''; } typeT = setInterval(() => { k += UI.film ? 999 : 2; $('dText').textContent = DL.full.slice(0, k); if (k >= DL.full.length) finishType(); }, 24);
 }
 function finishType() {
   if (!DL) return; clearInterval(typeT); DL.typing = false; $('dText').textContent = DL.full; const L = DL.lines[DL.i];
@@ -320,7 +321,7 @@ function finishType() {
     if (quiz) { opts = opts.slice(); for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; } }
     opts.forEach(c => { const b = document.createElement('button'); b.textContent = c.t; b.onclick = ev => { ev.stopPropagation(); pick(c); }; ch.appendChild(b); }); }
   else { $('dNext').hidden = false; // 대사 자동 넘김 (설정): give the player time to read, longer for longer lines
-    if (Game.SET.auto === 'on') { const myDL = DL, myI = DL.i; setTimeout(() => { if (DL === myDL && DL.i === myI && !DL.typing) nextLine(); }, 1400 + DL.full.length * 55); } }
+    if (Game.SET.auto === 'on' || UI.film) { const myDL = DL, myI = DL.i, turn = () => { if (DL !== myDL || DL.i !== myI || DL.typing) return; if (G.Dub && G.Dub.speaking && !(L._n && L._p < L._n - 1)) { setTimeout(turn, 350); return; } nextLine(); }; setTimeout(turn, UI.film && Game.SET.auto !== 'on' ? Math.max(1500 + DL.full.length * 95, G.Actor && G.Actor.len ? 700 + 1000 * G.Actor.len(L.n, DL.full, L.ref, L.e, L._p) : 0) : 1400 + DL.full.length * 55); } }
 }
 function pick(c) {
   if (!DL) return; /* v18.49 a second tap on a choice after the talk closed */
@@ -434,6 +435,7 @@ function renderMenu(tab, body) {
       <div class="set"><span>효과음</span><input type="range" id="sSfx" min="0" max="1" step="0.05" value="${SET.sfx === undefined ? 0.8 : SET.sfx}"></div>
       ${navigator.vibrate ? `<div class="set"><span>진동</span><div class="seg"><button data-hp="on" class="${SET.haptic !== 'off' ? 'on' : ''}">켜기</button><button data-hp="off" class="${SET.haptic === 'off' ? 'on' : ''}">끄기</button></div></div>` : ''}
       <div class="set"><span>연출 색감 (컷신 분위기 색)</span><div class="seg"><button data-cg="on" class="${SET.cgrade !== 'off' ? 'on' : ''}">켜기</button><button data-cg="off" class="${SET.cgrade === 'off' ? 'on' : ''}">끄기</button></div></div>
+      ${G.Dub && G.Dub.ready ? `<div class="set"><span>한국어 더빙</span><div class="seg"><button data-db="on" class="${SET.dub !== 'off' ? 'on' : ''}">켜기</button><button data-db="off" class="${SET.dub === 'off' ? 'on' : ''}">끄기</button></div></div>` : ''}
       <div class="set"><span>대사 자동 넘김</span><div class="seg"><button data-au="on" class="${SET.auto === 'on' ? 'on' : ''}">켜기</button><button data-au="off" class="${SET.auto !== 'on' ? 'on' : ''}">끄기</button></div></div>
       <div class="set"><span>시점</span><div class="seg"><button data-v="shoulder" class="${SET.view !== 'classic' ? 'on' : ''}">어깨 너머</button><button data-v="classic" class="${SET.view === 'classic' ? 'on' : ''}">일반 3인칭</button></div></div>
       <div class="set"><span>어깨 방향</span><div class="seg"><button data-sd="right" class="${SET.side !== 'left' ? 'on' : ''}">오른쪽</button><button data-sd="left" class="${SET.side === 'left' ? 'on' : ''}">왼쪽</button></div></div>
@@ -455,6 +457,7 @@ function renderMenu(tab, body) {
       if (b.dataset.in) { SET.input = b.dataset.in; Game.saveSettings(); UI.applyMode(); renderMenu('set', body); }
       if (b.dataset.cg) { SET.cgrade = b.dataset.cg; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.hp) { SET.haptic = b.dataset.hp; Game.saveSettings(); G.haptic && G.haptic('hit'); renderMenu('set', body); }
+      if (b.dataset.db) { SET.dub = b.dataset.db; Game.saveSettings(); if (G.Dub && SET.dub === 'off') G.Dub.stop(); renderMenu('set', body); }
       if (b.dataset.au) { SET.auto = b.dataset.au; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.v) { SET.view = b.dataset.v; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.sd) { SET.side = b.dataset.sd; Game.saveSettings(); renderMenu('set', body); }

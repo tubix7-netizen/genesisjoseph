@@ -746,6 +746,7 @@ function faceAnim(rig, st, t) {
   if (t < b.next - 10) b.next = t + 1; if (t > b.next) { const p = (t - b.next) / 0.17; if (p >= 1) b.next = t + 2.2 + Math.random() * 3.8; else k = 1 - Math.sin(p * PI) * 0.92; }
   if (st.sleep || st.eyesClosed) k = 0.08; rig.scl[15 * 3 + 1] = k;
   let m = st.mouth !== undefined ? st.mouth : 0.16; if (st.talk) m = 0.18 + 0.62 * Math.max(0, Math.sin(t * 13.5) * (0.6 + 0.4 * Math.sin(t * 4.3 + 1)));
+  if (st.talk && st.lip !== undefined && st.lip !== null) { rig.lipK = (rig.lipK || 0) + (st.lip - (rig.lipK || 0)) * 0.55; m = 0.15 + 0.68 * rig.lipK; } /* v32 the mouth says the words (js/actor.js) */
   rig.scl[16 * 3 + 1] = m;
 }
 /* secondary motion for the cape bone: a damped spring that keeps the cloth hanging under gravity,
@@ -903,8 +904,8 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   if (st.carry === 'one') { rig.set(B.uArmR, -0.35, 0, 0.12); rig.set(B.fArmR, -0.55, 0, 0); } /* v18.22 a light thing hangs from the right hand */
   if (st.carry === 'arms') { rig.set(B.uArmL, -0.7, 0, -0.15); rig.set(B.uArmR, -0.7, 0, 0.15); rig.set(B.fArmL, -1.1, 0, 0); rig.set(B.fArmR, -1.1, 0, 0); }
   if (st.talk) { const k = Math.sin(t * 5); rig.set(B.uArmR, -0.35 + k * 0.08, 0, -0.25); rig.set(B.fArmR, -1.1 + k * 0.15, 0, 0); rig.set(B.head, -0.05 + Math.sin(t * 3) * 0.04, st.look || 0, 0); }
-  if (st.staff) { const pl = Math.sin((st.phase || 0) * 0.5) * Math.min(1, (st.speed || 0) / 2.2); // fist in front at the hip, elbow bent, reaching forward as the staff is planted
-    rig.set(B.uArmR, -0.32 - pl * 0.22, 0, -0.16); rig.set(B.fArmR, -1.05 + pl * 0.15, 0, 0); }
+  if (st.staff) { const tl = st.trail || 0, pl = Math.sin((st.phase || 0) * 0.5) * Math.min(1, (st.speed || 0) / 2.2); // fist in front at the hip, elbow bent, reaching forward as the staff is planted
+    const rs = Math.sin(st.phase || 0); rig.set(B.uArmR, lerp(-0.32 - pl * 0.22, 0.02 - rs * 0.3, tl), 0, lerp(-0.16, -0.2, tl)); rig.set(B.fArmR, lerp(-1.05 + pl * 0.15, -0.42 - 0.12 * rs, tl), 0, 0); } /* v32 at a run the arm hangs and swings, the staff level in the fist */
   return false;
 }
 function actPose(rig, st, t) {

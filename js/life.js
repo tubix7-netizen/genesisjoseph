@@ -12,7 +12,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const bubbles = [];
 /* v18.34 time to read a line: about 7 Korean letters a second plus a moment to find the bubble (lines vanished before they could be read) */
 L.readT = text => Math.min(9, 2.0 + String(text || '').length * 0.14);
-L.bubble = function (who, text, dur) { dur = Math.max(dur || 0, L.readT(text));
+L.bubble = function (who, text, dur) { if (/^Z+/i.test(text) && G.DW && G.DW.on && G.DW.on()) return; /* v32 no snoring inside his own dream */ dur = Math.max(dur || 0, L.readT(text));
   const el = document.createElement('div'); el.className = 'bub'; el.textContent = text; el.hidden = true; /* v18.21 shown only once placed over the speaker (it flashed in the top-left corner) */ $('bubbles').appendChild(el);
   for (const b of bubbles) if (b.who === who && b.t > 0.4) b.t = 0.4; /* one bubble per speaker: the old one makes way */
   bubbles.push({ who, el, t: dur });
@@ -214,6 +214,8 @@ function next() {
   if (sh.shake && (typeof sh.shake !== 'number' || sh.shake >= 0.4)) G.haptic && G.haptic('thud');
   $('cineN').textContent = sh.n || ''; $('cineN').hidden = !sh.n; $('cineT').textContent = sh.t || ''; $('cineR').textContent = sh.ref || ''; $('cineBox').hidden = !sh.t;
   Cine.speaker = sh.t ? (sh.n || '') : undefined;
+  if (G.Actor && G.Actor.start) G.Actor.start(sh.n, sh.t, sh.ref, sh.e);
+  if (G.Dub && G.Dub.line) { if (sh.t) G.Dub.line(sh.n, sh.t); else G.Dub.stop && G.Dub.stop(); }
   if (Cine.onShot && sh.t && sh.n) { try { Cine.onShot(sh); } catch (e) { } } /* v18.49 js/voice.js */
   titleCard(sh.title ? sh : null);
   if (sh.t) sfx(sh.n ? 'blip' : 'page', { vol: 0.5 });
@@ -278,7 +280,9 @@ const SHARED = { cry: 0.45, sad: 0.5, fear: 0.55, awe: 0.6, solemn: 0.6, pray: 0
 Cine.emoOf = function (name) { if (!Cine.on) return null; const sh = Cine.shots[Cine.i]; if (!sh || !sh.e || !sh.t) return null;
   if (sh.n === name) return [sh.e, 1]; const k = SHARED[sh.e]; return k && sh.n ? [sh.e === 'cry' ? 'sad' : sh.e, k] : null; };
 /* v31 can the camera at c see what is at l? · Cine.side(n, 거리, 높이, 볼 높이) → the clearest angle round a person, their face first */
-Cine.clearAt = (c, l) => { const W = Game.W(); if (!W) return true; if (c[1] < W.heightAt(c[0], c[2]) + 0.25 || (W.near && inSolid(W, c[0], c[1], c[2])) || (W.canopies && inCanopy(W, c[0], c[1], c[2]))) return false; return !W.ray || W.ray(c[0], c[1], c[2], l[0], l[1], l[2]) >= 0.97; };
+/* low leaves on the lens: a bush the camera stands in, or one within the first few steps of its look */
+Cine.inShrub = (c, l) => { const W = Game.W(); if (!W || !W.shrubs) return false; const dx = l[0] - c[0], dy = l[1] - c[1], dz = l[2] - c[2], L = Math.hypot(dx, dy, dz) || 1; for (const s of W.shrubs) { if (Math.abs(s.x - c[0]) > 9 || Math.abs(s.z - c[2]) > 9) continue; for (let d = 0; d < Math.min(L - 1.5, 6); d += 1) { const x = c[0] + dx / L * d, y = c[1] + dy / L * d, z = c[2] + dz / L * d; if (y < s.y1 && Math.hypot(x - s.x, z - s.z) < s.r + (d < 1 ? 0.6 : 0)) return true; } } return false; };
+Cine.clearAt = (c, l) => { const W = Game.W(); if (!W) return true; if (c[1] < W.heightAt(c[0], c[2]) + 0.25 || (W.near && inSolid(W, c[0], c[1], c[2])) || (W.canopies && inCanopy(W, c[0], c[1], c[2])) || Cine.inShrub(c, l)) return false; return !W.ray || W.ray(c[0], c[1], c[2], l[0], l[1], l[2]) >= 0.97; };
 Cine.side = (n, R, h, lh, first) => { const f = first || 0.55; for (const o of [f, -f, f * 1.7, -f * 1.7, 0.1, 1.5, -1.5, 2, -2]) { const a = n.face + o; if (Cine.clearAt([n.x + Math.sin(a) * R, n.y + h, n.z + Math.cos(a) * R], [n.x, n.y + lh, n.z])) return a; } return n.face + f; };
 Cine.canopyAt = (x, y, z) => { const W = Game.W(); return W && W.canopies ? inCanopy(W, x, y, z) : null; };
 /* v16.8 camera grammar from the line's emotion (프롬프트 8장 recipes), laid over the authored shot without changing its framing:
@@ -311,7 +315,7 @@ Cine.update = function (dt) {
   if (sh.each) { try { sh.each(Cine.t, Game.S(), Game); } catch (e) { console.error('cine each', e); sh.each = null; } }
   /* v18.52 a spoken line always gets time to be read (about 9 letters a second, at least 2.4 s); the last line of a scene waits for a tap (▼),
      or 7 s more, so a scene never closes on a line nobody could finish reading */
-  const D = sh.t ? Math.max(dur, 1.2 + String(sh.t).length * 0.11, 2.4) : dur, lastLine = sh.t && !sh.black && !Cine.shots.slice(Cine.i + 1).some(q => q && q.t);
+  const D0 = sh.t ? Math.max(dur, 1.2 + String(sh.t).length * 0.11, 2.4, G.Actor && G.Actor.len ? G.Actor.len(sh.n, sh.t, sh.ref, sh.e) : 0) : dur, D = sh.t && G.Dub && G.Dub.speaking && Cine.t < D0 + 10 ? Math.max(D0, Cine.t + 0.4) : D0, lastLine = sh.t && !sh.black && !Cine.shots.slice(Cine.i + 1).some(q => q && q.t);
   let fo = 0; if (sh.black) fo = 1; if (sh.fadeIn) fo = Math.max(fo, 1 - Cine.t / sh.fadeIn); if (sh.fadeOut) fo = Math.max(fo, (Cine.t - (D - sh.fadeOut)) / sh.fadeOut); setFade(fo);
   if (Cine.T > 1.6 && $('cineSkip').hidden && !Cine.opt.noSkip) $('cineSkip').hidden = false;
   const box = $('cineBox'), wait = lastLine && !sh.fadeOut && Cine.t >= D; if (box && box.classList.contains('wait') !== wait) box.classList.toggle('wait', wait);

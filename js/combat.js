@@ -284,7 +284,9 @@ function updateAttack(dt) {
   }
   atk.t += dt;
   if (!atk.fired && atk.t >= atk.hit) { atk.fired = true; fireAttack(atk); }
-  if (atk.t < atk.dur) return;
+  /* v32 blows run into one another: a queued one starts out of the follow-through; a pushed stick ends the recovery */
+  const over = P.atkQ && atk.t >= atk.dur * 0.64 || atk.fired && atk.t >= atk.dur * 0.76 && Math.hypot(Game.INPUT.mx, Game.INPUT.my) > 0.4;
+  if (atk.t < atk.dur && !over) return;
   P.lastAtk = { k: atk.k, combo: atk.combo || 0, end: C.tAll };
   P.atk = null;
   const queued = P.atkQ;
@@ -318,7 +320,8 @@ C.attack = function (held = false) {
   P.stam -= cost; P.stamT = 0;
   const tg = tgt && tgt.st !== 'dead' && tgt.st !== 'gone' ? tgt : null;
   if (k === 'staff') { P.lungeT = 0; P.magnet = null; }
-  else if (tg) { P.face = Math.atan2(tg.x - P.x, tg.z - P.z); const d = Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 0.6 : 0.2);
+  if (!tg && g.kind === 'melee') { const I = Game.INPUT, m = Math.hypot(I.mx, I.my); if (m > 0.3) { const y = Game.CAM.yaw; P.face = Math.atan2(Math.sin(y) * I.my + Math.cos(y) * I.mx, Math.cos(y) * I.my - Math.sin(y) * I.mx); } } /* v32 he strikes where the stick points */
+  if (tg && k !== 'staff') { P.face = Math.atan2(tg.x - P.x, tg.z - P.z); const d = Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 0.6 : 0.2);
     if (g.kind === 'melee' && d > g.reach * 0.6 && d < g.reach + 2.2) { P.lungeT = 0.2; P.lungeV = Math.min(9, (d - g.reach * 0.55) / 0.2); P.lungeDir = [Math.sin(P.face), Math.cos(P.face)]; } }
   // melee combo: attacks chained within a short window cycle through three moves; the third is a heavier finisher
   const combo = g.kind === 'melee' ? nextCombo(P, k) : 0, fin = combo === 2;
@@ -328,8 +331,12 @@ C.attack = function (held = false) {
   if (G.Acts) G.Acts.stop();
   const charging = k === 'staff' && fin && held && canWindStaff(P);
   P.atk = { k, g, t: 0, dur: rate, hit: g.kind === 'ranged' ? rate * 0.55 : rate * (fin ? 0.46 : 0.42), fired: false, tg, anim, combo, fin, charging, charge: 0, power: 0 };
+  if (g.kind === 'melee' && !(P.lungeT > 0)) { const d = tg ? Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 1.7 : 1.15) : fin ? 0.62 : 0.42; P.atk.step = { d: clamp(d, tg ? -0.1 : 0, fin ? 1.5 : 1.15), a: rate * 0.12, b: rate * (fin ? 0.5 : 0.46), f: tg ? Math.atan2(tg.x - P.x, tg.z - P.z) : P.face }; }
+  C.lastBlow = C.tAll || 0;
   if (!charging) playSwing(P.atk);
 };
+/* v32 on his guard: a weapon in hand and an angry beast near, or a blow just struck */
+C.ready = function () { const P = Game.P; if (P.ride || P.swim || P.act || P.crouch || Game.cineOn || !C.armedK()) return false; if ((C.tAll || 0) - (C.lastBlow ?? -9) < 1.6) return true; for (const a of C.wild()) if (a.st !== 'dead' && a.st !== 'gone' && (a.angry || a.st === 'windup' || a.st === 'attack') && Math.hypot(a.x - P.x, a.z - P.z) < 9) return true; return false; };
 let pip = null, pipT = 0;
 C.comboPip = function (n) { if (!pip) { pip = document.createElement('div'); pip.style.cssText = 'position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:30;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#ffe9a8;text-shadow:0 2px 6px #000a;opacity:0;transition:opacity .15s'; document.body.appendChild(pip); } pip.textContent = n === 2 ? '3타! 마무리' : n + 1 + '타'; pip.style.opacity = '1'; clearTimeout(pipT); pipT = setTimeout(() => { pip.style.opacity = '0'; }, 550); };
 function critRoll(g) { const h = C.hero(); return Math.random() < 0.06 + (g.crit || 0) + h.sk.eye * 0.04; }

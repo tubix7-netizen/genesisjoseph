@@ -146,6 +146,7 @@ function faceOf(n) {
 function act(f, rig) { // the face of this moment: the person's own face, bent by the feeling of the scene
   const o = f.out, k = rig && rig.emF ? EXPR[rig.emF] : null, w = k ? Math.min(1, rig.emW || 0) : 0;
   o.f0[0] = f.dy + (k ? k[2] * 0.0035 * w : 0); o.f0[1] = f.thick; o.f0[2] = f.tilt * (1 - 0.6 * w) + (k ? k[0] * w : 0); o.f0[3] = f.arch + (k ? Math.max(0, k[2]) * 0.6 * w : 0);
+  if (rig) { const t = performance.now(), dt = Math.min(0.1, (t - (rig.trT || t)) / 1000); rig.trT = t; const c = k && rig.emF === 'cry' && w > 0.55; rig.tear = Math.max(0, Math.min(1, (rig.tear || 0) + (c ? dt / 3.2 : -dt / 7))); o.tear = rig.tear; } else o.tear = 0; /* v32 tears well up and run down while someone weeps, and dry slowly */
   o.f1[0] = f.smile * (1 - w) + (k ? k[1] * w : 0); o.f1[1] = f.age; o.f1[2] = f.lash; o.f1[3] = f.freck; o.brow = f.brow; o.eye = f.eye; return o;
 }
 const HERO_F = { dy: 0.0005, thick: 0.0112, tilt: 0.05, arch: 1, smile: 0, age: 0, lash: 0, freck: 0, brow: hex3(0x120a08), eye: [0, 0, 0] /* his own painted eyes */, out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0] } };

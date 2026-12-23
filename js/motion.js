@@ -36,7 +36,7 @@ M.FEEL = {
   bal: { acc: 22, dec: 30, turn: 14, air: 8, brake: 1, n: '균형' }, // v10: stops in ≈0.35 s instead of sliding 0.9 m
   snappy: { acc: 42, dec: 48, turn: 24, air: 12, brake: 0.5, n: '경쾌하게' },
   wild: { acc: 30, dec: 26, turn: 19, air: 10, brake: 0.85, n: '자유롭게' },
-  calm: { acc: 20, dec: 26, turn: 13, air: 7, brake: 1.1, n: '느긋하게' } }; // v24 조작감: still weighty, but full pace in ≈0.45 s and a stop in ≈0.35 s (was 0.7 s / 0.6 s), quicker turns // v18.66 default: weight in every step — a gentle start, a short settle on stopping, unhurried turns // v16.7 default: quick to start, a short skid on hard stops, crisp turns
+  calm: { acc: 15, dec: 17, turn: 12, air: 7, brake: 1.25, n: '느긋하게' } }; // v24 조작감: still weighty, but full pace in ≈0.45 s and a stop in ≈0.35 s (was 0.7 s / 0.6 s), quicker turns // v18.66 default: weight in every step — a gentle start, a short settle on stopping, unhurried turns // v16.7 default: quick to start, a short skid on hard stops, crisp turns
 M.feel = () => M.FEEL[(G.Game && G.Game.SET && G.Game.SET.feel) || 'calm'] || M.FEEL.calm;
 
 // body info from a look (sex / build / age), cached on the rig
@@ -95,6 +95,7 @@ for (const [name, side] of [['swingStaff', 1], ['swingStaff2', -1]]) {
     add(rig, leadShin, lerp(0.26, reverse ? 1.23 : 0.96, hips), 0, 0, weight);
     add(rig, rear, lerp(-0.51, 0.22, hips), -side * 0.24, -side * 0.17, weight);
     add(rig, rearShin, lerp(0.83, 0.18, hips), 0, 0, weight);
+    const set2 = ph01(p, 0.5, 0.86); add(rig, B.chest, 0.09 * set2, -side * 0.2 * set2, 0, weight); add(rig, B.pelvis, 0, -side * 0.1 * set2, 0, weight); add(rig, B.head, -0.06 * set2, side * 0.26 * set2, 0, weight); /* v32 the weight of the staff carries him on a little */
     rig.off[0] += side * lerp(-0.075, 0.11, hips) * weight;
     rig.off[1] -= lerp(0.07, reverse ? 0.16 : 0.105, hips) * weight;
     rig.off[2] += 0.075 * hips * weight;
@@ -400,7 +401,7 @@ const GEST = [
   (r, e, t) => { add(r, B.uArmR, -1.25, 0, 0.1, e); add(r, B.fArmR, -0.45 + Math.sin(t * 6) * 0.15, 0, 0, e); add(r, B.chest, 0, -0.1, 0, e); } ]; // pointing out
 function convo(rig, st, t, A) {
   if (A > 0.3 || st.act) return; const sd = (rig.fid && rig.fid.seed) || 0;
-  if (st.talk) { const T = 2.3 + hashf(Math.floor(sd * 7)) * 1.1, slot = Math.floor(t / T + sd), q = (t / T + sd) % 1, rest = hashf(slot + 0.37) < 0.22, g = GEST[Math.floor(hashf(slot) * GEST.length)], e = sst(0, 0.22, q) * (1 - sst(0.72, 1, q)) * (rest ? 0.15 : 1) * (0.75 + 0.35 * hashf(slot + 5.1)); /* v31 13 gestures of different size, now and then a rest */
+  if (st.talk) { const T = 2.3 + hashf(Math.floor(sd * 7)) * 1.1, slot = Math.floor(t / T + sd), q = (t / T + sd) % 1, rest = hashf(slot + 0.37) < 0.22, g = GEST[Math.floor(hashf(slot) * GEST.length)], e = sst(0, 0.22, q) * (1 - sst(0.72, 1, q)) * (rest ? 0.15 : 1) * (0.75 + 0.35 * hashf(slot + 5.1)) * (rig.gk = lerp(rig.gk === undefined ? 1 : rig.gk, st.gest === undefined ? 1 : st.gest, 0.12)); /* v31 13 gestures of different size, now and then a rest */
     // the base talk pose raises the right forearm; fade it to neutral and lay the new gesture on top
     rig.set(B.uArmR, 0, 0, -0.12); rig.set(B.fArmR, -0.18, 0, 0); g(rig, e * 0.9 + 0.1, t); add(rig, B.head, Math.sin(t * 3.1) * 0.04, Math.sin(t * 0.8 + sd) * 0.12, 0, 1); }
   else if (st.listen) { const n = Math.pow(Math.max(0, Math.sin(t * 1.7 + sd)), 6); rig.nod = 0.14 * n; /* (laid on after the gaze) */ add(rig, B.head, 0.03, 0, 0.05 * Math.sin(t * 0.4 + sd), 1);
@@ -427,7 +428,13 @@ function gaitStyle(rig, st, t, A, dt) {
     add(rig, B.chest, 0.15, 0, 0, 1); add(rig, B.head, -0.12, 0, 0, 1); for (const b of [B.thighL, B.thighR]) rig.rot[b * 3] *= 0.8; add(rig, B.shinL, 0.06, 0, 0, 1); add(rig, B.shinR, 0.06, 0, 0, 1); rig.off[1] -= 0.012;
   }
   // braking skid: lead leg plants forward, torso leans back, arms come forward
-  const fl = M.feel(), br = (rig.brk = lerp(rig.brk || 0, clamp((-(lm.acc || 0) - 3.2) / 6, 0, 1) * sst(2.6, 5, lm.sp0 = Math.max(sp, (lm.sp0 || 0) * Math.exp(-6.32 * dt))) * fl.brake * (st.act ? 0 : 1), Math.min(1, dt * 10)));
+  const fl = M.feel(), br = (rig.brk = lerp(rig.brk || 0, clamp((-(st.hero ? (rig.acF = lerp(rig.acF || 0, clamp((sp - (rig.spF ?? sp)) / Math.max(dt, 0.004), -24, 16), Math.min(1, dt * 20))) : lm.acc || 0) - 3.2) / 6, 0, 1) * sst(2.6, 5, lm.sp0 = Math.max(sp, (lm.sp0 || 0) * Math.exp(-(st.hero ? 2.2 : 6.32) * dt))) * fl.brake * (st.act ? 0 : 1), Math.min(1, dt * 16)));
+  /* v32 the hero throws his weight into the first steps: the trunk goes ahead of the feet while he gathers speed, and comes up again as the pace settles */
+  if (st.hero) { rig.spF = sp; const go = (rig.goL = lerp(rig.goL || 0, st.act || st.air || st.swim ? 0 : clamp((rig.acF || 0) / 8, 0, 1), Math.min(1, dt * 14))); if (go > 0.01) { add(rig, B.pelvis, 0.15, 0, 0, go); add(rig, B.chest, 0.17, 0, 0, go); add(rig, B.head, -0.24, 0, 0, go); rig.off[1] -= 0.03 * go; rig.off[2] += 0.05 * go; }
+    /* ready to fight: knees soft, one foot ahead, the trunk forward (no standing to attention between blows) */
+    const rd = (rig.rdy = lerp(rig.rdy || 0, st.ready && !st.act && !st.air && !st.swim ? 1 : 0, Math.min(1, dt * (st.ready ? 14 : 3.5)))); if (rd > 0.01) { const q = rd * (1 - 0.75 * A), br2 = Math.sin(t * 3.1) * 0.5 + 0.5;
+      rig.off[1] -= (0.075 + 0.012 * br2) * q; add(rig, B.thighL, -0.46, 0.1, 0.12, q); add(rig, B.shinL, 0.62, 0, 0, q); add(rig, B.thighR, 0.06, -0.22, -0.14, q); add(rig, B.shinR, 0.42, 0, 0, q); add(rig, B.pelvis, 0.06, -0.24, 0, q);
+      add(rig, B.chest, 0.16 + 0.03 * br2, -0.1, 0, rd); add(rig, B.head, -0.18, 0.3, 0, rd); add(rig, B.uArmL, -0.5, 0, 0.16, q); add(rig, B.fArmL, -0.9, 0.2, 0, q); } }
   if (br > 0.01) { const b = Math.min(1.2, br);
     add(rig, B.chest, -0.3, 0, 0, b); add(rig, B.pelvis, -0.08, 0, 0, b); add(rig, B.head, 0.15, 0, 0, b);
     rig.rot[B.thighL * 3] = lerp(rig.rot[B.thighL * 3], -0.6, Math.min(1, b)); rig.rot[B.shinL * 3] = lerp(rig.rot[B.shinL * 3], 0.12, Math.min(1, b));
@@ -715,7 +722,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
   rig.tk = lerp(rig.tk || 0, st.torch && !st.act && !hold ? 1 : 0, Math.min(1, dt * 7));
   if (rig.tk > 0.01) { const k = rig.tk, o = B.uArmR * 3, f = B.fArmR * 3; rig.rot[o] = lerp(rig.rot[o], -1.32 + 0.15 * rig.rot[o], k); /* v18.34 keeps a little of the walk's swing so the raised arm isn't frozen */ rig.rot[o + 1] = lerp(rig.rot[o + 1], 0.1, k); rig.rot[o + 2] = lerp(rig.rot[o + 2], 0.16, k);
     rig.rot[f] = lerp(rig.rot[f], -0.95, k); rig.rot[f + 1] = lerp(rig.rot[f + 1], 0, k); rig.rot[f + 2] = lerp(rig.rot[f + 2], 0, k); }
-  if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod) add(rig, B.head, rig.nod, 0, 0, 1); // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
+  if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod) add(rig, B.head, rig.nod, 0, 0, 1); if (st.hd) add(rig, B.head, st.hd[0], st.hd[1], st.hd[2], 1); /* v32 the actor's head (js/actor.js) */ // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
   const choreo = postureChoreo(rig, st, t); // v16.9 lie ↔ stand goes through a kneel (target pose)
   if (M.timing) { const t0 = performance.now(); inertialize(rig, st, t, choreo); M.iStats.ms += performance.now() - t0; M.iStats.n++; } else inertialize(rig, st, t, choreo); // v16.9 one inertializer for every change (replaces inertia())
   if (rig.rc && rig.rc.on) reactStep(rig, dt, false); // v18.1 P8 hit reaction (after the inertializer)

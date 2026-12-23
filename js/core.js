@@ -605,6 +605,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       float taper=smoothstep(0.025,0.027,f.x)*(1.0-smoothstep(0.033,0.036,f.x));
       float ink=1.0-smoothstep(0.0011-px,0.0011+px,abs(f.y-lipY));
       col=mix(col,dk,taper*ink*min(1.0,abs(sm))*0.8*mm.r);}
+    if(uFx>1.02){float tr=uFx-1.0,rt=smoothstep(0.0,0.25,tr),x0=0.0515+sin(f.y*190.0)*0.0011+(1.62-f.y)*0.05,run=smoothstep(0.18,1.0,tr)*0.058,end=1.6185-run; // eyes brim over, a tear runs down the cheek
+      vec2 dc=vec2(f.x-(0.0515+(1.62-end)*0.05),f.y-end-0.003);float wd=0.0030+0.0009*sin(f.y*150.0),ax=abs(f.x-x0),on=step(end,f.y)*step(f.y,1.619),live=step(0.004,run);
+      float w=(1.0-smoothstep(wd-px,wd+px,ax))*on,dl=length(dc/vec2(0.0058,0.0078)),dr=(1.0-smoothstep(1.0-px*150.0,1.0+px*150.0,dl))*live,body=max(w,dr);
+      float edge=max((1.0-smoothstep(wd+0.0010-px,wd+0.0010+px,ax))*on,(1.0-smoothstep(1.17,1.24,dl))*live)*(1.0-body); // a thin darker rim, like the drawn lines of the face
+      float gl=max((1.0-smoothstep(0.0006,0.0014,abs(f.x-x0+0.0011)))*on,(1.0-smoothstep(0.55,1.0,length((dc-vec2(-0.0018,0.0022))/vec2(0.0019,0.0026))))*live);
+      float lid=(1.0-smoothstep(0.0012,0.0028,abs(f.y-(1.6185+1.8*(f.x-0.047)*(f.x-0.047)))))*step(0.028,f.x)*step(f.x,0.067),sk=1.0-mm.g;
+      col=mix(col,col*vec3(1.04,0.84,0.82),0.45*rt*(1.0-smoothstep(0.4,1.0,length(vec2((f.x-0.045)/0.03,(f.y-1.606)/0.013))))*mm.r);
+      col=mix(col,col*vec3(0.62,0.66,0.78),edge*rt*0.75*sk);col=mix(col,vec3(0.62,0.85,1.0),max(body*0.88,lid*0.8)*rt*sk);col=mix(col,vec3(1.0),gl*rt*0.95*sk);}
     if(uFx1.w>0.0){vec2 c=floor(f/0.0042),o2=f-(c+0.5)*0.0042-(vec2(hash2(c),hash2(c+7.3))-0.5)*0.0025;float e=length(vec2((f.x-0.03)/0.042,(f.y-1.603)/0.012));
       col=mix(col,col*vec3(0.78,0.64,0.55),(1.0-smoothstep(0.0006,0.0009,length(o2)))*step(hash2(c+3.1),0.45)*(1.0-smoothstep(0.8,1.0,e))*uFx1.w*mm.r);}
   }
@@ -1403,7 +1411,7 @@ R.render = function (S, W, H) {
     for (const k of S.skinned) {
       if (k.cull || !k.tex) continue; skinBones(P, k); gl.bindTexture(gl.TEXTURE_2D, k.tex); if (P.clean !== (k.mesh.folkUV || 0)) gl.uniform1f(P.U.uClean, P.clean = k.mesh.folkUV || 0);
       const rc = k.rc && R.folkMask ? k.rc : null; if (rc || re !== 0) { gl.uniform1f(P.U.uRe, rc ? 1 : 0); re = rc ? 1 : 0; }
-      const fx = k.fx && R.folkMask ? k.fx : null; gl.uniform1f(P.U.uFx, fx ? 1 : 0);
+      const fx = k.fx && R.folkMask ? k.fx : null; gl.uniform1f(P.U.uFx, fx ? 1 + (fx.tear || 0) : 0);
       if (fx) { gl.uniform4fv(P.U.uFx0, fx.f0); gl.uniform4fv(P.U.uFx1, fx.f1); gl.uniform3fv(P.U.uBrowC, fx.brow); gl.uniform3fv(P.U.uEyeC, fx.eye); }
       if (rc) { gl.uniform3fv(P.U.uRcSkin, rc.skin); gl.uniform3fv(P.U.uRcHair, rc.hair); gl.uniform3fv(P.U.uRcCoatA, rc.coatA); gl.uniform3fv(P.U.uRcCoatB, rc.coatB);
         gl.uniform3fv(P.U.uRcCloth, rc.cloth); gl.uniform3fv(P.U.uRcLeath, rc.leath); gl.uniform3fv(P.U.uRcRosy, rc.rosy); gl.uniform4fv(P.U.uRcK, rc.k); }

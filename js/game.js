@@ -353,7 +353,7 @@ function placeStaff(m, wrist, attack) {
   const x = wrist[12] + wrist[0] * gripX + wrist[4] * gripY + wrist[8] * gripZ;
   const y = wrist[13] + wrist[1] * gripX + wrist[5] * gripY + wrist[9] * gripZ;
   const z = wrist[14] + wrist[2] * gripX + wrist[6] * gripY + wrist[10] * gripZ;
-  let yaw = P.face, pitch = 0.05 + 0.18 * Math.sin(P.phase * 0.5) * Math.min(1, (P.spd || 0) / 2.2), roll = 0.06;
+  let yaw = P.face, pitch = 0.05 + 0.18 * Math.sin(P.phase * 0.5) * Math.min(1, (P.spd || 0) / 2.2), roll = 0.06; { const k = P.stfRun || 0; if (k > 0.01 && !attack) { pitch = lerp(pitch, 1.42 + 0.07 * Math.sin(P.phase), k); yaw += 0.1 * k; roll *= 1 - k; } }
   if (P.staffGuard) {
     const left = P.rig.world[HBI.handL];
     const dx = left[12] - left[0] * gripX + left[4] * gripY + left[8] * gripZ - x;
@@ -994,13 +994,14 @@ function updatePlayer(dt) {
     if (!P.dodgeDir) { let ddx = mag > 0 ? dx : -Math.sin(P.face), ddz = mag > 0 ? dz : -Math.cos(P.face); P.dodgeDir = [ddx, ddz]; P.face = mag > 0 ? Math.atan2(ddx, ddz) : P.face; }
     P.dodgeT -= dt; const sp = 9.5 * (P.limp ? 0.75 : 1) * Math.min(1, P.dodgeT * 4 + 0.3); P.vx = P.dodgeDir[0] * sp; P.vz = P.dodgeDir[1] * sp; }
   if (P.lungeT > 0) { P.lungeT -= dt; P.vx = P.lungeDir[0] * P.lungeV; P.vz = P.lungeDir[1] * P.lungeV; }
+  { const s = P.atk && P.atk.step; if (s && !P.atk.charging) { /* v32 a blow is a step: the body goes in with the wind-up and is there when it lands */ const u = (P.atk.t - s.a) / (s.b - s.a), v = u > 0 && u < 1 ? 6 * u * (1 - u) * s.d / (s.b - s.a) : 0; P.vx = Math.sin(s.f) * v; P.vz = Math.cos(s.f) * v; } }
   if (P.tintT > 0) { P.tintT -= dt; if (P.tintT <= 0) P.tint = null; }
   P.spd = Math.hypot(P.vx, P.vz);
   const guardTarget = P.staffGuard && G.Combat.target();
   const aim = P.atk?.tg || (guardTarget && Math.hypot(guardTarget.x - P.x, guardTarget.z - P.z) < 6 ? guardTarget : null);
   if (aim && aim.st !== 'dead' && aim.st !== 'gone') P.face += angDiff(P.face, Math.atan2(aim.x - P.x, aim.z - P.z)) * Math.min(1, dt * 14);
   else if (mag > 0 && P.atk?.k !== 'staff' && !cartOn && !(P.dodgeT > 0) && (P.spd > 0.25 || P.grounded)) { // face the stick (not the lagging velocity); pivot faster from a standstill
-    const want = Math.atan2(dx, dz), piv = 1 + 1.2 * (1 - Math.min(1, P.spd / 3)); P.face += angDiff(P.face, want) * (1 - Math.exp(-dt * (P.grounded ? FL.turn * piv : 5))); } /* v18.42 the same turn at 30 and 60 fps (it snapped round in one frame at 30) */
+    const want = Math.atan2(dx, dz), piv = 1 + 1.2 * (1 - Math.min(1, P.spd / 3)), da = angDiff(P.face, want) * (1 - Math.exp(-dt * (P.grounded ? FL.turn * piv : 5))), mx1 = (P.spd > 2 ? 9.5 : 12.5) * dt; P.face += clamp(da, -mx1, mx1); /* v32 a body takes a third of a second to come about */ } /* v18.42 the same turn at 30 and 60 fps (it snapped round in one frame at 30) */
   // move with slope check
   // swept in short steps so a sprint, a dodge or a slow frame never tunnels through a wall
   const stepStartX = P.x, stepStartZ = P.z;
@@ -1121,9 +1122,9 @@ function updateNPCs(dt, t) { npcFrame++;
     n.aspd = (n.aspd || 0) + (speed - (n.aspd || 0)) * Math.min(1, dt * 7); n.st.face = n.face; const nsc = n.d.animal ? 1 : (n.scale || 1); n.st.speed = n.aspd / nsc; n.st.phase = (n.st.phase || 0) + (n.d.animal ? n.aspd * dt * 3.2 : G.stepRate(n.aspd / nsc) * dt); /* v18.34 small people take small steps (children's feet slid) */ n.st.idle = 1;
     n.st.talk = n.talking && ((G.UI.speaker && G.UI.speaker() === n.name) || (G.NpcAI && G.NpcAI.speaking === n));
     if (n.rig.bodyLook !== n.d.look) { n.rig.body = G.Motion.bodyOf(n.d.look); n.rig.bodyLook = n.d.look; } n.gndOff = -(n.d.dy || 0); n.st.gnd = (cc ? Math.min(dist, Math.hypot(n.x - cc.x, n.z - cc.z)) : dist) < 30 && !n.d.animal && !(n.d.sit || n.sit) ? G.Motion.groundFn(n) : null; /* v18.35 seated legs don't reach for the ground (on a dais they trembled) */ n.st.npcLoop = true;
-    n.st.listen = n.talking && !n.st.talk; n.st.cold = G.Surv && G.Surv.cold > 8;
+    n.st.listen = n.talking && !n.st.talk; if (G.Actor && G.Actor.pose && !n.d.animal) { if (n.st.talk || (Game.cineOn && dist < 40)) G.Actor.pose(n.name, n.st, dt); else if (n.st.hd) G.Actor.off(n.st); } n.st.cold = G.Surv && G.Surv.cold > 8;
     if (n.emote) { n.emote.t += dt; if (n.emote.t >= n.emote.dur || n.walk || n.talking) n.emote = null; else if (!n.emote.amb) n.face += angDiff(n.face, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 5); }
-    const emo = n.emote && n.emote.t >= 0 && !(n._ldK && !Game.cineOn) ? n.emote : null; /* v31 (with a jar on the head nobody claps) */ n.st.act = emo ? emo.k : G.Craft && !n.d.animal ? G.Craft.act(n, dt) : n.act; n.st.actT = emo ? Math.min(1, emo.t / emo.dur) : G.Craft && !n.d.animal ? G.Craft.clock(n, t) : (t * 0.8) % 1; /* v31 each at their own trade and their own beat */ n.st.kneel = n.d.kneel; n.st.sit = (n.d.sit || n.sit) && !n.noSit; n.st.sleep = n.sleep; n.st.limp = n.d.limp; n.st.long = n.d.look && n.d.look.long; n.st.ride = !!((n.pass && !n._inCart) || n.seatY); /* v18.23 in the chariot they sit on its floor, not astride */ { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(n.name) : null; n.st.emo = em && !n.d.animal ? em[0] : null; n.st.emoK = em ? em[1] : 1; /* v16.8 acting */ n.hopY = 0; if (!n.d.animal && G.Voice && (n._va || (!em && n.talking))) G.Voice.act(n, t, !!em); /* v18.49 a laugh, a start, a little hop */ } n.st.passenger = !!n.pass && !n._inCart; n.st.rideSp = n.pass ? P.spd : n.aspd; n.st.ridePh = n.pass ? (P.ride ? P.ride.ph || 0 : 0) : (n.mph || 0); n.st.shiver = n.shiver;
+    const emo = n.emote && n.emote.t >= 0 && !(n._ldK && !Game.cineOn) ? n.emote : null; /* v31 (with a jar on the head nobody claps) */ n.st.act = emo ? emo.k : G.Craft && !n.d.animal ? G.Craft.act(n, dt) : n.act; n.st.actT = emo ? Math.min(1, emo.t / emo.dur) : G.Craft && !n.d.animal ? G.Craft.clock(n, t) : (t * 0.8) % 1; /* v31 each at their own trade and their own beat */ n.st.kneel = n.d.kneel; n.st.sit = (n.d.sit || n.sit) && !n.noSit; n.st.sleep = n.sleep; n.st.limp = n.d.limp; n.st.long = n.d.look && n.d.look.long; n.st.ride = !!((n.pass && !n._inCart) || n.seatY); /* v18.23 in the chariot they sit on its floor, not astride */ { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(n.name) : null; n.st.emo = em && !n.d.animal ? em[0] : null; n.st.emoK = em ? em[1] : 1; /* v16.8 acting */ n.hopY = 0; if (!n.d.animal && G.Voice && (n._va || (!Game.cineOn && n.talking))) G.Voice.act(n, t, Game.cineOn); /* v18.49 a laugh, a start, a little hop */ } n.st.passenger = !!n.pass && !n._inCart; n.st.rideSp = n.pass ? P.spd : n.aspd; n.st.ridePh = n.pass ? (P.ride ? P.ride.ph || 0 : 0) : (n.mph || 0); n.st.shiver = n.shiver;
     n.st.graze = n.d.animal && !speed && Math.sin(t * 0.3 + n.x) > 0.2;
     /* v18.24 phones: people far away or behind the camera re-pose every 2nd-4th frame (their place still moves every frame; the pose clock is absolute, so nothing drifts) */
     if (COARSE && !Game.cineOn && !n.talking && n.rig.bones && n.M) { if (n._ah === undefined) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; n._ah = Math.abs(h); }
@@ -1232,6 +1233,10 @@ function updateCamera(dt, snap) {
   const f = W.ray(px, py, pz, px + dx * dist, py + dy * dist, pz + dz * dist); if (f < 1) dist = Math.max(sh || aw > 0.5 ? 0.75 : 1.2, dist * f - 0.3);
   if (W.roofs.length) { // never park the camera inside a room the hero isn't in (looking out through cell bars or a wall)
     for (let it = 0; it < 6 && dist > 0.8 && W.inRoof(px + dx * dist, pz + dz * dist, py + dy * dist, roof); it++) dist = Math.max(0.8, dist * 0.72); }
+  if (W.canopies && W.canopies.length && !P.indoor) { /* v32 the lens never sits inside a tree's crown or looks through one: the boom draws in softly before the leaves */
+    let lim = dist; for (const c of W.canopies) { const cx = c.x - px, cz = c.z - pz; if (Math.abs(cx) > c.r + dist || Math.abs(cz) > c.r + dist) continue; const rr = c.r * 0.94 + 0.25; if (py > c.y0 - 0.3 && py < c.y1 && cx * cx + cz * cz < rr * rr) continue; /* he is in the leaves himself */
+      for (let i = 1; i <= 10; i++) { const u = lim * i / 10, y = py + dy * u; if (y > c.y0 - 0.45 && y < c.y1 + 0.2 && Math.hypot(px + dx * u - c.x, pz + dz * u - c.z) < rr) { lim = Math.max(1.7, lim * (i - 1) / 10); break; } } }
+    CAM.leafK = snap || CAM.leafK === undefined ? lim / dist : lerp(CAM.leafK, lim / dist, 1 - Math.exp(-dt * (lim / dist < CAM.leafK ? 7 : 1.6))); dist *= CAM.leafK; }
   if (snap || CAM.cDist === undefined || dist < CAM.cDist) CAM.cDist = dist; else CAM.cDist = lerp(CAM.cDist, dist, 1 - Math.exp(-dt * 3.5)); /* v18.42 the boom shortens at once when a wall comes between (it slid behind walls for a few frames), and eases back out */
   let ex2 = px + dx * CAM.cDist, ey2 = py + dy * CAM.cDist, ez2 = pz + dz * CAM.cDist;
   const gAt = (x, z) => { const h = W.heightAt(x, z); if (!EP.floor) return h; const f = EP.floor(x, z, S); return f != null && f > h ? f : h; }; /* v18.34 floors (caves, rooms, the stage) count as ground for the camera too: it sank under the cave floor */
@@ -1262,6 +1267,7 @@ function dialogCam(dt) {
   if (inDlg && !n) { let bd = 6; for (const id in ENT.npcs) { const m = ENT.npcs[id]; if (!m.talking || !m.vis || m.d.animal) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; n = m; } } }
   if (spk && n && spk !== n.name && spk !== EP.hero && spk !== '이스라엘') { for (const id in ENT.npcs) { const m = ENT.npcs[id]; if (m.vis && !m.d.animal && m.name === spk && Math.hypot(m.x - P.x, m.z - P.z) < 8) { n = m; break; } } }
   const on = inDlg && n && n.vis && !Game.cineOn && !Game.noDlgCam && Math.hypot(n.x - P.x, n.z - P.z) < 6.5;
+  if (on && G.UI.film && Game.dlgW < 0.05 && !DC.ok) Game.dlgW = 0.985; /* v32 a film cuts to the face, it doesn't fly there */
   Game.dlgW += ((on ? 1 : 0) - Game.dlgW) * Math.min(1, dt * (on ? 3.2 : 4.5)); if (!inDlg && Game.dlgW < 0.01) { Game.dlgNpc = null; DC.ok = false; DC.side = null; }
   if (on && spk !== '' && spk !== undefined) {
     const heroTalks = spk === EP.hero || spk === '이스라엘', A = heroTalks ? n : P, Bn = heroTalks ? P : n;
@@ -1273,7 +1279,7 @@ function dialogCam(dt) {
     const ay = hA ? hA[1] + 0.03 : A.y + 1.63 * sa, by = hB ? hB[1] : Bn.y + 1.6 * sb;
     /* v12: the shoulder must never hide the face. Swing wider and further back, and when the one we look at is shorter
        (a child, someone seated) drop the camera toward their eye line so it looks past the shoulder, not through it */
-    const low = clamp((ay - by) / 0.5, 0, 1), sideO = 0.62 + 0.25 * low, back = 0.95 + 0.25 * low;
+    const low = clamp((ay - by) / 0.5, 0, 1), film = !!G.UI.film, push = film ? (DC.push = (DC.i0 === spk ? (DC.push || 0) + dt : 0), DC.i0 = spk, 0.22 * (1 - Math.exp(-DC.push / 5))) : 0, sideO = film ? 0.44 + 0.1 * low : 0.62 + 0.25 * low, back = film ? clamp(1.85 - dl, -0.5, 0.95) - push : 0.95 + 0.25 * low; /* v32 a film's single: past the listener's shoulder and hands, on the speaker's face, drawing in very slowly */
     let cx = A.x - dx * back + sx * sideO, cz = A.z - dz * back + sz * sideO, cy = lerp(ay + 0.05, by + 0.12, 0.55 * low + 0.15);
     const f = W.ray(A.x, ay, A.z, cx, cy, cz); if (f < 1) { cx = A.x + (cx - A.x) * Math.max(0.3, f - 0.1); cz = A.z + (cz - A.z) * Math.max(0.3, f - 0.1); }
     const tx = hB ? hB[0] : Bn.x - dx * 0.05, tz = hB ? hB[2] : Bn.z - dz * 0.05, ty = by - 0.07;
@@ -1449,7 +1455,7 @@ function render(dt) {
   // player
   const pst = P.pst || (P.pst = {}); const spk = G.UI.speaker && G.UI.speaker();
   { /* v18.58 Joseph looks down at a child he is talking with */ let want = 0; const dn = Game.dlgNpc; if (dn && dn.talking && dn.vis && !dn.d.animal && G.UI.inDialog && G.UI.inDialog() && !P.sit && !P.kneel) { const sc = dn.scale || (dn.d && dn.d.scale) || 1, low = dn.sit || (dn.d && dn.d.sit) ? 0.55 : 0, hh = 1.55 * sc - low, d = Math.max(0.8, Math.hypot(dn.x - P.x, dn.z - P.z)); if (hh < 1.3) want = clamp(Math.atan2(1.55 - hh, d) * 0.85, 0, 0.6); } pst.lookDn = (pst.lookDn || 0) + (want - (pst.lookDn || 0)) * Math.min(1, dt * 5); if (pst.lookDn < 0.005) pst.lookDn = 0; }
-  const poseSpeed = Game.cineOn ? P.spd : (P.travelSpeed ?? P.spd);
+  const poseSpeed = Game.cineOn ? P.spd : P.atk && P.atk.step ? 0 : (P.travelSpeed ?? P.spd); /* (the step of a blow is the pose's own) */
   P.phase += G.stepRate(poseSpeed) * dt * (Game.cineOn ? 1 : (Game.worldScale || 1));
   Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && !Game.cineOn, long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
   { pst.vy = P.vy; pst.hero = true; pst.sprint = P.sprint && P.spd > 5.8; // v16.7 야숨: the hero glances at what he could use / who he could talk to
@@ -1458,15 +1464,18 @@ function render(dt) {
   pst.gnd = P.grounded && !P.swim && !(EP.floor && EP.floor(P.x, P.z, S) !== null) ? G.Motion.groundFn(P) : null; pst.listen = !pst.talk && !!spk; pst.swim = P.swim; { const wO = EP.waterAt ? EP.waterAt(P.x, P.z, S) : null, wl0 = wO ? wO.level : W.water ? W.water.level : -99; pst.swimLift = P.swim ? Math.max(0, P.y - (wl0 - 1.25)) : 0; } /* v18.34 the same float height in shallower deep water */
   if (!pst.act && P.emote) { pst.act = P.emote.k; pst.actT = P.emote.dur ? Math.min(1, P.emote.t / P.emote.dur) : (P.emote.t % 2) / 2; }
   if (P.atkPose) { pst.act = P.atkPose; pst.actT = 0.5; } else if (P.atk) { pst.act = P.atk.anim; pst.actT = P.atk.t / P.atk.dur; } else if (P.dodgeT > 0) { pst.act = 'dodge'; pst.actT = 1 - P.dodgeT / (P.dodgeDur || 0.45); } else if (P.staffGuard) { pst.act = 'swingStaffGuard'; pst.actT = P.staffGuard.recoil; }
-  pst.hurt = P.tintT > 0;
+  pst.hurt = P.tintT > 0; pst.ready = !!(G.Combat && G.Combat.ready && G.Combat.ready());
+  { const run = !P.atk && !P.staffGuard && P.grounded ? clamp((P.spd - 4.4) / 1.4, 0, 1) : 0; P.stfRun = lerp(P.stfRun || 0, run, 1 - Math.exp(-dt * 7)); pst.trail = P.stfRun; } /* v32 at a run the staff is carried level at his side */
   if (pst.staff && pst.act && !pst.act.startsWith('swingStaff') && !(G.Acts && G.Acts.walkable(pst.act))) pst.staff = false; // kneeling, praying, bowing… the staff is set aside
   pst.crouch = !!P.crouch && !P.ride && !P.swim; if (G.Phys && G.Phys.held && !pst.carry) pst.carry = 'head'; /* a lifted jar is held up on the head with both hands */ pst.landT = P.landT > 0 ? P.landT : 0;
   { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(EP.hero) : null; // v16.8 acting: the line's feeling, or out of breath / cold in play
     const mo = !em && G.Mood ? G.Mood.hero(dt) : null; // v17.7 P4: fear / weary from the game itself (js/mood.js)
     pst.emo = em ? em[0] : mo ? mo[0] : !Game.cineOn && (P.exhausted || (P.stam !== undefined && P.stam < 12)) && P.spd < 0.5 && !P.act && !P.swim && !P.climb && !P.ride ? 'tired' : !Game.cineOn && pst.shiver > 0.35 && P.spd < 0.5 && !P.act ? 'cold' : null; pst.emoK = em ? em[1] : mo ? mo[1] : 1; }
+  if (G.Actor && G.Actor.pose) { G.Actor.tick(); if (pst.talk || Game.cineOn) G.Actor.pose(EP.hero, pst, dt); else if (pst.hd) G.Actor.off(pst); }
   pst.torch = hand() === 'torch' && !!G.Chem && G.Chem.torchT > 0 && !P.carry && !(G.Phys && G.Phys.held) && !P.ride && !P.swim && !P.climb && !P.sleeping; /* v18.34 held up while it burns */
-  if (EP.pose) EP.pose(pst, S, Game);
+  if (EP.pose) EP.pose(pst, S, Game); if (G.Actor && G.Actor.face && Game.cineOn) G.Actor.face(EP.hero, pst);
   if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; }
+  if (Game.cineOn && pst.staff && G.UI.film && (pst.talk || G.Cine.speaker === EP.hero || /^(cry|sad|weary|pray|tender)$/.test(pst.emo || ''))) pst.staff = false; /* v32 nothing in front of a speaking face */
   if (P.climb) { pst.act = 'climb'; pst.actT = ((P.climbPh || 0) / (PI * 2)) % 1; pst.speed = 0; pst.air = false; pst.gnd = null; pst.staff = false; }
   heroAsset();
   if (G.Gaze) { G.Gaze.tick(dt); G.Gaze.hero(pst, dt, tAll); }
@@ -1495,7 +1504,7 @@ function render(dt) {
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
   const freeHand = !P.carry && !P.ride && !P.sleeping && !Game.cineOn && !(P.emote && (P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
-  const busyP = P.actProp || (G.Combat && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
+  const busyP = P.actProp || (G.Combat && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = Game.mode !== 'play' ? null : busyP || (hk && !((hk === 'staff' || hk === 'hoe') && !pst.staff) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (hp) scene.dyn.push(P.propD || (P.propD = { outline: true, m: P.propM = m4() })), P.propD.mesh = propMesh(hp), P.propD.m.set(P.rig.world[hp === 'bow' ? HBI.handL : HBI.handR]);
   if (hp === 'staff') {
@@ -1521,7 +1530,8 @@ function render(dt) {
   let crowd = 0; if (COARSE) for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (n.vis && n.near && Math.hypot(n.x - CAM.x, n.z - CAM.z) < 62) crowd++; }
   const LK = COARSE && Game.mode === 'play' && !Game.cineOn ? PERF.lod : 1; /* v26 distance detail (perfTick): < 1 when the phone falls behind 60 */
   const ND = COARSE ? (crowd > 55 ? 40 : 62) * Math.max(0.7, LK) : 85, OD = COARSE ? 24 * LK : 40, SHD = COARSE ? 22 * LK : 34;
-  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || !n.near) continue; const d = Math.hypot(n.x - CAM.x, n.z - CAM.z); if ((d > ND && !n.follow && !(Game.curTarget && Game.curTarget.npc === id)) || (d < 1.0 && Game.mode === 'play')) continue; if (G.Folk && G.Folk.dress(n, n.sk, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK), scene.skinned)) { /* dedicated character asset (js/folk.js) */ if (n.d.prop) scene.dyn.push({ mesh: propMesh(n.d.prop), m: n.rig.world[HBI.handR], outline: d < 30 }); continue; } const sk = n.sk || (n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] }); sk.mesh = npcMesh(n, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK)); sk.outline = d < OD && !n.d.emis; sk.shadow = !!(d < SHD || n.follow || Game.cineOn); sk.meshS = sk.shadow && !Game.cineOn ? npcMesh(n, d < 11 ? 12 : 33) : null; /* (and one level coarser in the shadow map: nobody sees a shadow's fingers) */ /* v18.94 a far person's shadow is a smudge in the shadow map: only the near ones cast it (people were half of the shadow pass) */ sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.8 * (n.scale || 1); scene.skinned.push(sk); if (n.d.prop) scene.dyn.push({ mesh: propMesh(n.d.prop), m: n.rig.world[HBI.handR], outline: d < 30 }); }
+  let bs = null; if (Game.cineOn && G.UI.film && G.Cine.speaker) { const sn = G.Cine.speaker; let t = sn === EP.hero ? P : null; if (!t) for (const id in ENT.npcs) if (ENT.npcs[id].vis && ENT.npcs[id].name === sn) { t = ENT.npcs[id]; break; } if (t) { const x = t.x - CAM.x, z = t.z - CAM.z, l = Math.hypot(x, z); if (l > 0.5 && l < 3.6) bs = { t, x: x / l, z: z / l, l }; } } /* v32 close-up: whoever stands between the lens and the speaking face is left out of that shot */
+  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || !n.near) continue; const d = Math.hypot(n.x - CAM.x, n.z - CAM.z); if (bs && n !== bs.t) { const ex = n.x - CAM.x, ez = n.z - CAM.z, u = ex * bs.x + ez * bs.z; if (u > -0.4 && u < bs.l - 0.3 && Math.abs(ex * bs.z - ez * bs.x) < 0.85) continue; } if ((d > ND && !n.follow && !(Game.curTarget && Game.curTarget.npc === id)) || (d < 1.0 && Game.mode === 'play')) continue; if (G.Folk && G.Folk.dress(n, n.sk, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK), scene.skinned)) { /* dedicated character asset (js/folk.js) */ if (n.d.prop) scene.dyn.push({ mesh: propMesh(n.d.prop), m: n.rig.world[HBI.handR], outline: d < 30 }); continue; } const sk = n.sk || (n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] }); sk.mesh = npcMesh(n, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK)); sk.outline = d < OD && !n.d.emis; sk.shadow = !!(d < SHD || n.follow || Game.cineOn); sk.meshS = sk.shadow && !Game.cineOn ? npcMesh(n, d < 11 ? 12 : 33) : null; /* (and one level coarser in the shadow map: nobody sees a shadow's fingers) */ /* v18.94 a far person's shadow is a smudge in the shadow map: only the near ones cast it (people were half of the shadow pass) */ sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.8 * (n.scale || 1); scene.skinned.push(sk); if (n.d.prop) scene.dyn.push({ mesh: propMesh(n.d.prop), m: n.rig.world[HBI.handR], outline: d < 30 }); }
   for (const a of ENT.animals) { if (!a.near) continue; const d = Math.hypot(a.x - CAM.x, a.z - CAM.z); if (d > (COARSE ? 50 * Math.max(0.7, LK) : 65) || d < 0.9) continue; const sk = a.sk || (a.sk = { mesh: a.mesh, bones: a.rig.bones, bs: [0, 0, 0, 1.6] }); sk.outline = d < (COARSE ? 20 * LK : 30); sk.shadow = d < (COARSE ? 18 * LK : 28); sk.bs[0] = a.x; sk.bs[1] = a.y + 0.7; sk.bs[2] = a.z; scene.skinned.push(sk); }
   if (EP.skinned) EP.skinned(scene.skinned, S, Game, tAll);
   if (G.Ride) G.Ride.skinned(scene.skinned, tAll); if (G.NpcAI) G.NpcAI.skinned(scene.skinned, tAll);
