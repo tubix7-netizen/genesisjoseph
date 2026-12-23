@@ -95,7 +95,7 @@ H.draw = function () {
   $('cookBook').innerHTML = H.ALL.map(k => kn[k] ? `<div class="cb on">${icon(k)}<div><b>${esc(I[k].n)}</b><span>${esc(H.howTo(k))}</span></div></div>` : `<div class="cb"><i class="cbq">?</i><div><b>???</b><span>${esc(hintOf(k))}</span></div></div>`).join('');
 };
 /* v18.13c the more dishes you know, the more of each recipe the hint shows (one ingredient, then one more per 12 known dishes; the last one is always left to find) */
-function hintOf(k) { let h = H.howTo(k) || ''; const tonic = /^보양 · /.test(h); h = h.replace(/^보양 · /, '');
+H.hintOf = hintOf; function hintOf(k) { let h = H.howTo(k) || ''; const tonic = /^보양 · /.test(h); h = h.replace(/^보양 · /, '');
   const parts = h.split(' + ').map(x => x.replace(/\(.*\)/, '').trim()).filter(Boolean), kn = H.ALL.filter(x => H.known()[x]).length;
   const n = Math.max(1, Math.min(parts.length - 1, 1 + Math.floor(kn / 12)));
   return `${tonic ? '보양 요리 · ' : ''}힌트 · ${parts.slice(0, n).join(' + ')}${parts.length > n ? ' + ?' : ''}${n < parts.length - 1 ? ' …' : ''}`; }
@@ -146,6 +146,8 @@ const SCRIPT = { // [text, act, sound, fx] per stage; the last stage is always t
 H.METHOD = METHOD; H.LOOKS = LOOKS;
 const TASTE = H.TASTE = { lentilStew: '구수하다… 에서 형님도 이 냄새는 못 참았겠는걸.', fishStew: '나일 강 냄새가 나는 국이야.', fishHoney: '짭짤하고 달콤하다!', honeyMeat: '꿀이 졸아서 반짝반짝해!', flatbread: '겉은 바삭, 속은 촉촉!',
   parched: '고소하다! 한 줌만 더…', porridge: '따뜻한 죽이 속을 달래 줘.', milkHoney: '아, 이게 젖과 꿀의 맛이구나.', figCake: '쫀득쫀득 달다!', figCheese: '달콤하고 짭짤해.', eggHerb: '새알이 보들보들해.', cucSalad: '아삭아삭 시원하다!', shepherd: '들에서 먹으니 더 맛있다.' };
+/* v38 what waits for a finished dish (the first night's story) */
+H.done = []; H.fireDone = k => { for (const f of H.done) try { f(k); } catch (e) { console.warn(e); } };
 H.cook = function (pick, r, st) {
   const S = Game.S(), P = Game.P, W = Game.W(); if (!st) st = { x: P.x + Math.sin(P.face) * 1.3, z: P.z + Math.cos(P.face) * 1.3 };
   for (const k in pick) Game.take(k, pick[k]); if (r.water) S.water = Math.max(0, S.water - r.water);
@@ -177,12 +179,13 @@ H.cook = function (pick, r, st) {
     n: G.Quiet && G.Quiet.hero() ? '' : '요셉', t: G.Quiet && G.Quiet.hero() ? `${G.Quiet.ga(name)} 알맞게 익었습니다.` /* v18.76 no made-up words of Joseph's (js/quiet.js) */ : TASTE[r.out] || ['음… 맛있다!', '따뜻하다… 살 것 같아.', '아버지가 해 주시던 맛이 나.'][Math.floor(Math.random() * 3)], each: t => { if (P.emote) P.emote.t = t * 0.7; } });
   G.Cine.play(shots, () => { P.emote = null; H.ware = null; H.slab = null; G.UI.gain && G.UI.gain(r.out, r.n);
     if (H.newDish === r.out) { H.newDish = null; const n = H.ALL.filter(k => H.known()[k]).length, d = DISH[r.out]; G.UI.featCard && G.UI.featCard('dish', { kick: `새 요리 · ${n} / ${H.ALL.length}`, n: name, ic: 'bread', d: d && d.ref ? d.ref : '요리 비법에 적어 두었어요' }); }
-    G.UI.toast(`${name} ${r.n}개를 만들었어요 · 가방에서 먹을 수 있어요`); Game.checkStep(); });
+    G.UI.toast(`${name} ${r.n}개를 만들었어요 · 가방에서 먹을 수 있어요`); Game.checkStep(); H.fireDone(r.out); });
 };
 
 // ------------------------------------------------------------------ eating you can see
 const FOODM = {};
-function foodMesh(k) { const it = Game.ITEMS[k], ic = it && it.ic, key = ic === 'meat' || ic === 'fish' || ic === 'bread' || ic === 'berry' ? ic : 'misc'; if (FOODM[key]) return FOODM[key]; const g = new G.GB(40 + key.length);
+H.handMesh = null; /* v38 js/kitchen.js gives real little models */
+function foodMesh(k) { if (H.handMesh) { const m = H.handMesh(k); if (m) return m; } const it = Game.ITEMS[k], ic = it && it.ic, key = ic === 'meat' || ic === 'fish' || ic === 'bread' || ic === 'berry' ? ic : 'misc'; if (FOODM[key]) return FOODM[key]; const g = new G.GB(40 + key.length);
   if (key === 'meat') { g.sph(0.06, 6, 5, { s: [1.5, 1, 1], c: 0xa8582a }); g.cyl(0.012, 0.012, 0.12, 4, { at: [0.09, 0, 0], rz: PI / 2, c: 0xece4d0 }); }
   else if (key === 'fish') { g.sph(0.05, 6, 5, { s: [2.4, 1, 0.6], c: 0xc88a40 }); g.sph(0.035, 4, 3, { at: [0.13, 0, 0], s: [0.6, 1.2, 0.3], c: 0xa86a30 }); }
   else if (key === 'bread') { g.sph(0.07, 7, 5, { s: [1.2, 0.6, 1], c: 0xd8a85a }); }

@@ -2621,7 +2621,7 @@ function viewShechem(S, G) { const p = G.P, x = SPOTS.shechemView[0], z = SPOTS.
   cine([{ cam: [x - 1.5, h + 2.4, z + 2], cam2: [x - 1, h + 2.6, z + 1.2], look: [188, hAt(188, -12) + 4, -12], dur: 6, t: '해 질 녘, 언덕 위에서 두 산 사이로 펼쳐진 세겜 골짜기가 보였습니다. 들판 어귀에 큰 상수리나무 한 그루가 서 있었습니다.', music: 'j_night' }],
     () => { PR(S).view2 = 1; G.checkStep(); }); }
 /* hooks: cooking, eating and sleeping by the fire on the Shechem night; the lost wander; the walk */
-setTimeout(() => { if (GG.Hearth && GG.Hearth.cook) { const c0 = GG.Hearth.cook; GG.Hearth.cook = function () { const r = c0.apply(this, arguments); try { const S = Gm().S(); if (S && S.step === 'p_micah' && S.q.camp1Lit && !PR(S).cooked1) { PR(S).cooked1 = 1; GG.UI.quest(); setTimeout(() => GG.UI.toast('다 익었어요 · 「가방」에서 먹어요'), 600); } } catch (e) { } return r; }; } }, 0);
+setTimeout(() => { if (GG.Hearth && GG.Hearth.done) GG.Hearth.done.push(() => { try { const S = Gm().S(); if (S && S.step === 'p_micah' && S.q.camp1Lit && !PR(S).cooked1) { PR(S).cooked1 = 1; GG.UI.quest(); setTimeout(() => GG.UI.toast('다 익었어요 · 「가방」에서 먹어요'), 600); } } catch (e) { } }); }, 0);
 { const e0 = GG.Game.eat; if (e0) GG.Game.eat = function () { const r = e0.apply(this, arguments); try { const S = Gm().S(); if (S && S.step === 'p_micah' && PR(S).cooked1 && !PR(S).ate1) { PR(S).ate1 = 1; GG.UI.quest(); setTimeout(() => say([T('배가 든든해졌어요. 이제 같은 불가에서 자요.')]), 800); } } catch (e) { } return r; }; }
 /* sleeping by the fire on the Shechem night is the story's own night (the stars, the dream remembered) */
 GG.storyNight = S => !!S && (S.step === 'p_micah' || S.step === 'p_night') && S.time % 24 >= 17.5; /* v18.78 the first two nights on the road: 「불가에서 자기」 even at dusk (not a nap that never ends the night) */

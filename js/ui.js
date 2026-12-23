@@ -83,7 +83,7 @@ const IC = {
 };
 function icon(ic, col) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${(IC[ic] || IC.sack).replace(/"C"/g, '"' + (col || '#e5b552') + '"')}</svg>`; }
 UI.icon = icon;
-const itemIcon = k => { const it = Game.ITEMS[k]; return icon(it ? it.ic : 'sack', it ? it.c : '#ccc'); }; UI.itemIcon = itemIcon;
+const itemIcon = k => { const it = Game.ITEMS[k], o = icon(it ? it.ic : 'sack', it ? it.c : '#ccc'); return G.Food && G.Food.icon && G.Food.has(k) ? G.Food.icon(k, o) : o; }; /* v38 food shows as a photo (js/foodview.js) */ UI.itemIcon = itemIcon;
 
 // ------------------------------------------------------------------ sizing
 const canvas = $('view');

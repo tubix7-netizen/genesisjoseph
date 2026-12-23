@@ -127,7 +127,7 @@ const HAPPEN = [ // [text, emote, sound, fx, shake, extra]
   ['타닥! 불똥이 튀었어요 — 앗 뜨거!', 'wave', 'fire', 'spark', 0.25],
   ['연기가 확… 콜록콜록! 눈이 매워요', 'weep', 'whoosh', 'steam', 0],
   ['휙! 공중에서 한 바퀴 — 받았다!', 'cheer', 'whoosh', 'pop', 0],
-  ['흥얼흥얼… 아버지께 배운 노래를 부르며 저어요', 'dance', 'flute', 'note', 0],
+  ['흥얼흥얼… 콧노래를 부르며 저어요', 'dance', 'flute', 'note', 0],
   ['킁킁… 냄새를 맡아 보고, 고개를 끄덕여요', 'think', 'blip', 'steam', 0],
   ['조금 맛을 보고… 음, 소금을 아주 조금만 더!', 'eat', 'click', null, 0],
   ['불이 약해져서 후— 후— 불어요', 'squat', 'whoosh', 'spark', 0],
