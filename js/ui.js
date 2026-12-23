@@ -89,7 +89,7 @@ const itemIcon = k => { const it = Game.ITEMS[k]; return icon(it ? it.ic : 'sack
 const canvas = $('view');
 UI.resize = function () {
   UI.W = innerWidth; UI.H = innerHeight; const dpr = (Game.dpr || Math.min(devicePixelRatio || 1, 2)) * ((Game.perf && Game.perf.scale) || 1);
-  UI.cw = Math.round(UI.W * dpr); UI.ch = Math.round(UI.H * dpr); if (canvas.width !== UI.cw) canvas.width = UI.cw; if (canvas.height !== UI.ch) canvas.height = UI.ch;
+  UI.cw = Math.round(UI.W * dpr); UI.ch = Math.round(UI.H * dpr); { /* v37 the canvas keeps (nearly) the screen's own sharpness; only the 3D picture inside it is drawn smaller when the phone needs it (js/post.js enlarges it cleanly) */ const po = G.R && G.R.post, k = po && po.level > 0 && po.ok !== false && po.ok !== null ? Math.max(1, Math.min(devicePixelRatio || 1, 2) / dpr) : 1, w = Math.round(UI.W * dpr * k), h = Math.round(UI.H * dpr * k); if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h; UI.cvK = k; }
   document.body.classList.toggle('portrait', UI.H > UI.W * 1.05); UI.applyUIScale(); UI.checkRotate();
 };
 /* UI scale. A phone that lays the page out at desktop width (a scaled-down preview frame, "desktop site" mode, a missing

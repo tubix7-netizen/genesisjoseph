@@ -156,15 +156,15 @@ function prepareJoseph(asset, data, uv, indices, img) {
     data[i + 2] = z + (data[i + 2] - z) * scale;
   }
   asset.playerMesh = G.R.meshTex(data, uv, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
-  asset.makeCloth = () => makeClothAtlas(img, asset.cpu.pos, uv, indices);
+  asset.makeCloth = () => makeClothAtlas(img, asset.cpu.pos, uv, indices, asset.src && asset.src.img);
 }
 
 // The source model has a single baked atlas. Mark garment texels using the
 // original surface, so the face, hair, neck and exposed hands keep their texture.
 const CLOTH = { skin: 1, robe: 2, lining: 3, leather: 4, collar: 5, collarEdge: 6, hem: 7, cuff: 8, sandals: 9 };
-function clothZone(x, y, z, r, g, b) {
+function clothZone(x, y, z, r, g, b, bare) {
   x = Math.abs(x);
-  const peach = r > 156 && r - g > 32 && r - g < 105 && g >= b + 5 && g - b < 53 && r - b < 121;
+  const peach = bare >= 0 ? bare > 110 : r > 156 && r - g > 32 && r - g < 105 && g >= b + 5 && g - b < 53 && r - b < 121;
   if (y > 1.484 || (y > 1.392 && x < 0.097 && peach) || (y < 1.01 && y > 0.69 && x > 0.17 && peach) || (y < 0.28 && peach)) return CLOTH.skin;
   if (y < 0.25) return CLOTH.sandals;
   const front = z > 0.036;
@@ -175,10 +175,11 @@ function clothZone(x, y, z, r, g, b) {
   if (y < 0.44 || (front && x < 0.057 && r - b < 47 && r - g < 28 && r + g + b > 390)) return CLOTH.lining;
   return CLOTH.robe;
 }
-function makeClothAtlas(img, pos, uv, indices) {
+function makeClothAtlas(img, pos, uv, indices, mask) {
   const canvas = document.createElement('canvas'), w = canvas.width = img.width, h = canvas.height = img.height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(img, 0, 0);
+  let bare = null; if (mask) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0, mask.width, mask.height / 3, 0, 0, w, h); bare = x.getImageData(0, 0, w, h).data; } // v37 bare skin is read from the painted mask, not guessed from its colour (orange stripes of the coat were taken for skin and stayed on every other robe)
   const original = ctx.getImageData(0, 0, w, h), src = original.data, zones = new Uint8Array(w * h);
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
@@ -198,18 +199,23 @@ function makeClothAtlas(img, pos, uv, indices) {
       const l = 1 - j - k;
       zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
         pos[a * 3 + 1] * l + pos[b * 3 + 1] * j + pos[c * 3 + 1] * k,
-        pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2]);
+        pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[t] : -1);
     }
   }
-  // Color the atlas gutters too, keeping the original skin at UV seams and mip levels.
-  for (let n = 0; n < 5; n++) {
-    const snapshot = zones.slice();
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x;
-      if (!snapshot[i]) zones[i] = snapshot[i - 1] || snapshot[i + 1] || snapshot[i - w] || snapshot[i + w];
+  // v37 The zones were judged point by point from the painted colours, so their edges were frayed and full of single stray points
+  // (gold specks on white linen). Points on an edge take what most of their neighbours are, a few times over.
+  for (let n = 0; n < 4; n++) {
+    const s = zones.slice(), c = new Uint8Array(10), R = n < 2 ? 3 : 2;
+    for (let y = R; y < h - R; y++) for (let x = R; x < w - R; x++) {
+      const i = y * w + x, z = s[i]; if (z < 2 || /* (skin and hair stay as they are; a scrap of cloth between them must not be eaten) */ ((s[i - 1] === z || !s[i - 1]) && (s[i + 1] === z || !s[i + 1]) && (s[i - w] === z || !s[i - w]) && (s[i + w] === z || !s[i + w]))) continue;
+      c.fill(0); for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) c[s[i + b * w + a]]++;
+      let best = z, m = c[z]; for (let k = 2; k < 10; k++) if (c[k] > m) { m = c[k]; best = k; } zones[i] = best;
     }
   }
-  return { canvas, ctx, original, zones, paint: ctx.createImageData(w, h) };
+  // Every empty point of the atlas takes after the nearest garment or skin (seams used to show hairlines of the old striped coat).
+  const from = new Int32Array(w * h); let q = []; for (let i = 0; i < from.length; i++) { from[i] = i; if (zones[i]) { const x = i % w; if ((x && !zones[i - 1]) || (x < w - 1 && !zones[i + 1]) || (i >= w && !zones[i - w]) || (i < from.length - w && !zones[i + w])) q.push(i); } }
+  for (let n = 0; n < 14 && q.length; n++) { const nx = []; for (const i of q) { const x = i % w; for (const j of [x ? i - 1 : i, x < w - 1 ? i + 1 : i, i >= w ? i - w : i, i < from.length - w ? i + w : i]) if (!zones[j]) { zones[j] = zones[i]; from[j] = from[i]; nx.push(j); } } q = nx; }
+  return { canvas, ctx, original, zones, from, paint: ctx.createImageData(w, h) };
 }
 
 H.josephClothes = function (asset, look) {
@@ -221,19 +227,19 @@ H.josephClothes = function (asset, look) {
   const polished = !!look.sash, key = colors.join('/') + '/' + polished;
   if (asset.clothKey === key) return asset.clothTex;
   const atlas = asset.clothAtlas || (asset.clothAtlas = asset.makeCloth());
-  const { canvas, ctx, original, zones, paint } = atlas, src = original.data, dst = paint.data;
+  const { canvas, ctx, original, zones, from, paint } = atlas, src = original.data, dst = paint.data, W = canvas.width, tone = atlas.tone || (atlas.tone = new Float32Array(zones.length));
   dst.set(src);
   const rgb = colors.map(c => [c >> 16, (c >> 8) & 255, c & 255]);
-  for (let i = 0; i < zones.length; i++) {
-    const zone = zones[i];
-    if (zone < CLOTH.robe) continue;
-    const p = i * 4, r = src[p], g = src[p + 1], b = src[p + 2], l = r * 0.24 + g * 0.65 + b * 0.11;
-    const neutral = Math.max(r, g, b) - Math.min(r, g, b) < 44;
-    const standard = zone === CLOTH.leather || zone === CLOTH.sandals ? 109 : neutral && l > 159 ? 190 : g > r + 7 ? 128 : b > r + 12 ? 115 : 130;
-    const shade = G.clamp((l - standard) * (polished ? 0.32 : 0.44), -43, 32), tint = rgb[zone];
-    dst[p] = tint[0] + shade;
-    dst[p + 1] = tint[1] + shade;
-    dst[p + 2] = tint[2] + shade;
+  if (!atlas.toned) { atlas.toned = 1; const t0 = new Float32Array(zones.length); // how light or dark each point of the cloth is against its own dye, softened so no single point stands out
+    for (let i = 0; i < zones.length; i++) { const zone = zones[i]; if (zone < CLOTH.robe) continue; const p = from[i] * 4, r = src[p], g = src[p + 1], b = src[p + 2], l = r * 0.24 + g * 0.65 + b * 0.11, neutral = Math.max(r, g, b) - Math.min(r, g, b) < 44;
+      t0[i] = G.clamp(l - (zone === CLOTH.leather || zone === CLOTH.sandals ? 109 : neutral && l > 159 ? 190 : g > r + 7 ? 128 : b > r + 12 ? 115 : 130), -90, 55); }
+    for (let i = W + 1; i < zones.length - W - 1; i++) { if (zones[i] < CLOTH.robe) continue; let s = 0, n = 0; for (const j of [i - W - 1, i - W, i - W + 1, i - 1, i, i + 1, i + W - 1, i + W, i + W + 1]) if (zones[j] >= CLOTH.robe) { s += t0[j]; n++; } tone[i] = s / n; } }
+  for (let i = W + 1; i < zones.length - W - 1; i++) {
+    const zone = zones[i], p = i * 4; if (!zone) continue;
+    if (zone < CLOTH.robe) { const q = from[i] * 4; if (q !== p) { dst[p] = src[q]; dst[p + 1] = src[q + 1]; dst[p + 2] = src[q + 2]; } continue; }
+    const shade = G.clamp(tone[i] * (polished ? 0.30 : 0.40), -36, 22); let a = rgb[zone];
+    if (zones[i - 1] !== zone || zones[i + 1] !== zone || zones[i - W] !== zone || zones[i + W] !== zone) { let r = 0, g = 0, b = 0, n = 0; for (const j of [i - W - 1, i - W, i - W + 1, i - 1, i, i, i + 1, i + W - 1, i + W, i + W + 1]) { const z = zones[j]; if (z >= CLOTH.robe) { r += rgb[z][0]; g += rgb[z][1]; b += rgb[z][2]; n++; } } a = [r / n, g / n, b / n]; } // (the line between two dyes is soft)
+    dst[p] = a[0] + shade; dst[p + 1] = a[1] + shade; dst[p + 2] = a[2] + shade;
   }
   ctx.putImageData(paint, 0, 0);
   asset.clothTex = G.R.texture(canvas, asset.clothTex);

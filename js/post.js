@@ -19,13 +19,16 @@ const FS_SHAFT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uSun;un
 const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uZ;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT;
 float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 void main(){
-  vec3 c=texture(uA,v).rgb;
+  vec3 c;{ // v37 the picture is enlarged here, not by the browser: a cubic filter keeps lines clean when it was drawn smaller than the screen
+    vec2 sp=v/uPx,tc=floor(sp-0.5)+0.5,f=sp-tc,w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f),w12=w1+w2,t0=(tc-1.0)*uPx,t3=(tc+2.0)*uPx,t12=(tc+w2/w12)*uPx;
+    vec4 s=vec4(texture(uA,t12).rgb,1.0)*w12.x*w12.y+vec4(texture(uA,vec2(t12.x,t0.y)).rgb,1.0)*w12.x*w0.y+vec4(texture(uA,vec2(t0.x,t12.y)).rgb,1.0)*w0.x*w12.y+vec4(texture(uA,vec2(t3.x,t12.y)).rgb,1.0)*w3.x*w12.y+vec4(texture(uA,vec2(t12.x,t3.y)).rgb,1.0)*w12.x*w3.y;c=clamp(s.rgb/s.a,0.0,1.0);}
 #ifdef AA
   { // edge smoothing where the picture was not multisampled
     vec3 a=texture(uA,v+uPx*vec2(-0.75,-0.75)).rgb,b=texture(uA,v+uPx*vec2(0.75,-0.75)).rgb,d=texture(uA,v+uPx*vec2(-0.75,0.75)).rgb,e=texture(uA,v+uPx*0.75).rgb;
     float la=lum(a),lb=lum(b),ld=lum(d),le=lum(e),lc=lum(c),mn=min(lc,min(min(la,lb),min(ld,le))),mx=max(lc,max(max(la,lb),max(ld,le)));
     if(mx-mn>max(0.045,mx*0.12)){vec2 dir=vec2(-((la+lb)-(ld+le)),((la+ld)-(lb+le)));float rd=max((la+lb+ld+le)*0.03,0.008),m=1.0/(min(abs(dir.x),abs(dir.y))+rd);dir=clamp(dir*m,-6.0,6.0)*uPx;
       vec3 r1=0.5*(texture(uA,v+dir*(1.0/3.0-0.5)).rgb+texture(uA,v+dir*(2.0/3.0-0.5)).rgb),r2=r1*0.5+0.25*(texture(uA,v-dir*0.5).rgb+texture(uA,v+dir*0.5).rgb);float l2=lum(r2);c=(l2<mn||l2>mx)?r1:r2;}
+    else{vec3 av=(a+b+d+e)*0.25;c=clamp(c+(c-av)*0.45,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e))));}
   }
 #endif
 #ifdef DOF
@@ -44,7 +47,7 @@ void main(){
     c=mix(vec3(lum(c)),c,0.90);
     c*=mix(vec3(0.90,0.97,1.09),vec3(1.075,1.0,0.89),smoothstep(0.08,0.62,l));c=c*0.965+vec3(0.020,0.017,0.021);
     vec2 q=v-0.5;c*=1.0-(uK.z+0.24)*smoothstep(0.18,0.95,dot(q,q)*2.0);
-    float gn=fract(sin(dot(floor(gl_FragCoord.xy/1.5)+uT,vec2(12.9898,78.233)))*43758.5453)-0.5;c+=gn*0.042*(1.0-0.6*l);
+    float gn=fract(sin(dot(floor(gl_FragCoord.xy/1.5)+uT,vec2(12.9898,78.233)))*43758.5453)-0.5;c+=gn*0.016*(1.0-0.6*l);
     o=vec4(clamp(c,0.0,1.0),1.0);return;
   }
 #endif
@@ -101,7 +104,7 @@ Post.end = function (W, H, S) {
   if (full && !S.indoor && cw > 1) { SV[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw * 0.5 + 0.5; SV[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw * 0.5 + 0.5; const o = Math.max(Math.abs(SV[0] - 0.5), Math.abs(SV[1] - 0.5)); shaft = Math.max(0, Math.min(1, (1.05 - o) / 0.5)) * (1 - env.night) * (1 - Math.max(0, (env.cloud || 0) - 0.5) * 1.8); }
   if (shaft > 0.02) pass(Pg.shaft, T.fs, T.w8, T.h8, T.q, 0, 0, u => { gl.uniform2f(u.uSun, SV[0], SV[1]); gl.uniform1f(u.uAsp, W / H); });
   if (dof) { pass(Pg.blur, T.fq2, T.w4, T.h4, T.q, 1.25 / T.w4, 0); pass(Pg.blur, T.fq, T.w4, T.h4, T.q2, 0, 1.25 / T.h4); }
-  const P = fin(!T.msf, dof, shaft > 0.02), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.p);
+  const P = fin(!T.msf, dof, shaft > 0.02), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
   bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); gl.activeTexture(gl.TEXTURE0);
   if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);

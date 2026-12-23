@@ -437,7 +437,7 @@ function gaitStyle(rig, st, t, A, dt) {
       add(rig, B.chest, 0.16 + 0.03 * br2, -0.1, 0, rd); add(rig, B.head, -0.18, 0.3, 0, rd); add(rig, B.uArmL, -0.5, 0, 0.16, q); add(rig, B.fArmL, -0.9, 0.2, 0, q); } }
   if (br > 0.01) { const b = Math.min(1.2, br);
     add(rig, B.chest, -0.3, 0, 0, b); add(rig, B.pelvis, -0.08, 0, 0, b); add(rig, B.head, 0.15, 0, 0, b);
-    rig.rot[B.thighL * 3] = lerp(rig.rot[B.thighL * 3], -0.6, Math.min(1, b)); rig.rot[B.shinL * 3] = lerp(rig.rot[B.shinL * 3], 0.12, Math.min(1, b));
+    rig.rot[B.thighL * 3] = lerp(rig.rot[B.thighL * 3], -0.5, Math.min(1, b)); rig.rot[B.shinL * 3] = lerp(rig.rot[B.shinL * 3], 0.3, Math.min(1, b)); /* v37 the heel lands with a giving knee (a straight leg in the air looked like a kick) */
     rig.rot[B.thighR * 3] = lerp(rig.rot[B.thighR * 3], 0.3, Math.min(1, b)); rig.rot[B.shinR * 3] = lerp(rig.rot[B.shinR * 3], 0.55, Math.min(1, b));
     if (!st.carry) { add(rig, B.uArmL, -0.45, 0, 0.15, b); add(rig, B.uArmR, -0.45, 0, -0.15, b); } rig.off[1] -= 0.13 * b; } /* v18.34 hips 0.13 (was 0.07) so the planted feet touch the ground (they floated 6–9 cm); hands stay on a carried load */
   // turning on the spot: a little shuffle of the feet instead of sliding
@@ -596,8 +596,8 @@ function acting(rig, st, t, dt0, hold) {
   const ew = rig.ew || (rig.ew = {}), want = st.emo && EMO[st.emo] ? st.emo : null, K = st.emoK === undefined ? 1 : st.emoK, q = ((rig.fid && rig.fid.seed) || 0) * 3.1;
   if (want && !(want in ew)) ew[want] = 0;
   let face = null, fw = 0;
-  for (const k in ew) { const on = k === want, rate = AU[k] ? AU[k][4] : 3; ew[k] += ((on ? K : 0) - ew[k]) * Math.min(1, dt * (on ? rate : rate * 0.7));
-    if (!on && ew[k] < 0.01) { delete ew[k]; continue; } const w = ew[k];
+  for (const k in ew) { const on = k === want, rate = AU[k] ? AU[k][4] : 3; { /* v37 a feeling gathers in the body before it shows (it used to start at full speed) */ const ev = rig.ev || (rig.ev = {}), y = (on ? rate : rate * 0.7) * 1.9, d = ew[k] - (on ? K : 0), j = (ev[k] || 0) + y * d, e = Math.exp(-y * dt); ew[k] = Math.max(0, (on ? K : 0) + (d + j * dt) * e); ev[k] = (ev[k] - y * j * dt) * e || 0; }
+    if (!on && ew[k] < 0.004) { delete ew[k]; if (rig.ev) delete rig.ev[k]; continue; } const w = ew[k];
     if (!hold) EMO[k](rig, w, t, st.act ? 0 : 1 - 0.5 * Math.min(1, (st.speed || 0) / 2), q); // a hold pose (sitting, kneeling, sleeping) keeps its body; the face still acts
     if (w > fw) { fw = w; face = k; } }
   rig.emF = face && AU[face] ? face : null; rig.emW = fw; rig.emQ = q;
@@ -737,10 +737,11 @@ function animHuman(rig, st, t) { rig.nod = 0;
     rig.rot[f] = lerp(rig.rot[f], -0.95, k); rig.rot[f + 1] = lerp(rig.rot[f + 1], 0, k); rig.rot[f + 2] = lerp(rig.rot[f + 2], 0, k); }
   if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod) add(rig, B.head, rig.nod, 0, 0, 1); if (st.hd) add(rig, B.head, st.hd[0], st.hd[1], st.hd[2], 1); /* v32 the actor's head (js/actor.js) */ // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
   const choreo = postureChoreo(rig, st, t); // v16.9 lie ↔ stand goes through a kneel (target pose)
-  if (M.timing) { const t0 = performance.now(); inertialize(rig, st, t, choreo); M.iStats.ms += performance.now() - t0; M.iStats.n++; } else inertialize(rig, st, t, choreo); // v16.9 one inertializer for every change (replaces inertia())
+  if (M.timing) { const t0 = performance.now(); (M.inertialize || inertialize)(rig, st, t, choreo); M.iStats.ms += performance.now() - t0; M.iStats.n++; } else (M.inertialize || inertialize)(rig, st, t, choreo); /* v37 js/muscle.js */ // v16.9 one inertializer for every change (replaces inertia())
   if (M.drag) M.drag(rig, st, dt); // v33 wrists and head trail behind the big bones
   if (rig.rc && rig.rc.on) reactStep(rig, dt, false); // v18.1 P8 hit reaction (after the inertializer)
   if (!hold && !HOLD_IK_OFF.has(st.act)) footIK(rig, st, A, dt); else if (rig.ik) rig.ik.w = 0;
+  if (M.legCap) M.legCap(rig, st, dt); /* v37 */
   clothSim(rig, st, t); faceAnim(rig, st, t); footRoll(rig, st, A, dt, hold);
   if (rig.n >= 17) { if (rig.faceM !== undefined && !st.talk) rig.scl[16 * 3 + 1] = rig.faceM; if (rig.faceE !== undefined && !st.sleep) rig.scl[15 * 3 + 1] = Math.min(rig.scl[15 * 3 + 1], Math.max(0.08, rig.faceE)); }
   actFace(rig, st, t);
@@ -759,7 +760,7 @@ function footRoll(rig, st, A, dt, hold) {
     if (sum > 0.9) { const m = clamp(A * 3, 0, 1); want = lerp(want, lerp(PI - sum, 0.3, m), sst(lerp(0.9, 0.95, m), lerp(1.0, 1.45, m), sum)); } /* v18.34 kneeling: the foot lies back along the floor (0.3 left the toes 11-17 cm in the ground in kneel, pray, sitg, kneelRest, prostrate); walking and running keep the old 0.3 */
     if (rig.swFoot !== undefined) want = lerp(want, rig.swFoot, rig.swk || 0); /* v18.34 pointed in the glide, flexed for the frog kick */
     if (st.ride) want = 0.25; else if (st.sit || st.sleep) want *= 0.5;
-    fl[i] = lerp(fl[i], clamp(want, -0.9, 1.3), gw ? Math.min(1, dt * 45) : k); rig.rot[ft * 3] = fl[i]; } /* v18.34 -0.9 (was -0.6): in a deep knee bend (hard landing, crouch, pet) the sole stays flat instead of the toes dipping 2-5 cm into the ground */
+    { const to = lerp(fl[i], clamp(want, -0.9, 1.3), gw ? Math.min(1, dt * 45) : k), m = st.landT > 0 ? 9 : dt * (gw ? 16 : 11); /* v37 an ankle turns, it does not flick */ fl[i] += clamp(to - fl[i], -m, m); } rig.rot[ft * 3] = fl[i]; } /* v18.34 -0.9 (was -0.6): in a deep knee bend (hard landing, crouch, pet) the sole stays flat instead of the toes dipping 2-5 cm into the ground */
 }
 // seated villagers: hands on knees, chin in hand, leaning back, chatting — chosen per person and changed now and then
 function seatedLife(rig, st, t) {

@@ -546,7 +546,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col=mix(col,uRcHair*clamp(pow(L/uRefL.x,0.7),0.3,2.0),ma.g);
     float sel=mix(smoothstep(-0.07,0.07,t.b+t.g*0.35-t.r*0.92),smoothstep(-0.12,0.12,sin(atan(vBP.x,vBP.z)*13.0)),q); // blue and green bands take the second colour, red, orange and yellow the first
     col=mix(col,mix(uRcCoatA,uRcCoatB,sel)*mix(1.0,clamp(L/uRefL.y,0.5,1.6),uRcK.x),ma.b);
-    col=mix(col,uRcCloth*clamp(mix(1.0,L/uRefL.z,0.85),0.55,1.2),mb.r);
+    col=mix(col,mix(uRcCloth,uRcCoatA*0.72,smoothstep(0.40,0.52,vBP.y)*(1.0-smoothstep(0.98,1.06,vBP.y)))*clamp(mix(1.0,L/uRefL.z,0.85),0.55,1.2),mb.r); // v37 what a bent knee pushes through the skirt has the skirt's colour (white holes in the robe of anyone who sat or knelt)
     col=mix(col,uRcLeath*clamp(L/uRefL.w,0.45,1.7),mb.g);
     col=mix(col,mix(col,uRcHair,0.6),mb.b*uRcK.y); // stubble / the edge of a beard
     col=mix(col,col*uRcRosy,mf.r*uRcK.z); // lips and cheeks
@@ -631,7 +631,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(green>0.01){ // v29 painted meadow: broad brush patches, short strokes, and the wind running over it in light bands (the blades use the same band)
     float br=noise(vW.xz*0.13+7.0),st=noise(vec2(vW.x*1.7+vW.z*0.5,vW.z*0.55-vW.x*0.2)*1.6);
     col=mix(col,col*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,br)),0.75*green);
-    col*=1.0+(st-0.5)*0.17*green*(0.35+0.65*detail);
+    col*=1.0+(st-0.5)*0.07*green*(0.35+0.65*detail);
     col+=vec3(0.075,0.085,0.02)*windBand(vW.xz,uTime)*green;
   }
   float strata=sin(vW.y*2.1+3.5*n1+0.55*n2);
@@ -646,9 +646,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec2 p1=vW.xz*3.1,p2=vW.xz*13.0;float a0=noise(p1),b0=noise(p2);
     vec2 g=vec2(noise(p1+vec2(0.22,0.0))-a0,noise(p1+vec2(0.0,0.22))-a0)*1.5*detail+vec2(noise(p2+vec2(0.3,0.0))-b0,noise(p2+vec2(0.0,0.3))-b0)*1.0*near;
     g+=vec2(0.83,0.56)*cos(dot(vW.xz,vec2(0.83,0.56))*4.2+n1*7.0)*0.10*sandy*detail;
-    N=normalize(N-vec3(g.x,0.0,g.y)*(1.0+0.8*slope*4.0));
+    N=normalize(N-vec3(g.x,0.0,g.y)*(0.55/(1.0+14.0*slope))); // v37 (it grew with the slope: hillsides were covered in streaks)
     float peb=smoothstep(0.74,0.86,b0)*near;col=mix(col,vec3(dot(col,vec3(0.34)))*vec3(1.16,1.06,0.92),peb*0.45);
-    col*=mix(1.0,0.89+0.22*a0,0.8*detail);col*=0.90+0.2*b0*near+0.1*(1.0-near);
+    float fl=1.0/(1.0+6.0*slope);col*=mix(1.0,0.95+0.10*a0,0.8*detail*fl);col*=0.95+0.10*b0*near+0.05*(1.0-near);
     float dry=smoothstep(0.42,0.75,noise(vW.xz*0.055+31.0));col=mix(col,vec3(0.56,0.49,0.34)*(0.72+0.5*n2),green*(0.22+0.42*dry));
   }
 #endif

@@ -303,7 +303,7 @@ Game.applyQuality = function () {
   R.setFarK(PERF.farMax = (/[?&]far=(\d(?:\.\d+)?)\b/.exec(location.search) || [])[1] ? +RegExp.$1 : (COARSE ? (q === 'high' ? 0.85 : q === 'mid' ? 0.7 : 0.6) : 1)); // v18.6 phone draw distance (?far=1 for the old one)
   R.cloudLo = COARSE; R.waterLite = COARSE && q !== 'high' && !/[?&]wlite=0\b/.test(location.search); R.cloudSh = R.skyOn && q !== 'low' ? 1 : 0; // v18.3 P10: cloud shadows (a little noise per pixel) are off on the lowest quality, as are shadows; ?sky=0 turns the whole new sky/fog look off
   if (R.grass) { R.grass.n0 = Math.min(R.grass.max, q === 'high' ? (COARSE ? 8000 : 15000) : q === 'mid' ? (COARSE ? 4600 : 9000) : 0); R.grass.n = PERF.lod < 1 ? Math.round(R.grass.n0 * (0.45 + 0.55 * (PERF.lod - 0.55) / 0.45)) : R.grass.n0; } // v26 n0: the quality's count (never past the buffer: a phone switched 중간 → 높음 asked for 5500 of 5000 and drew no grass at all); n: thinned by the distance detail
-  Game.dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? (COARSE ? 1.65 : 2) : q === 'mid' ? (COARSE ? 1.25 : 1.5) : 1);
+  Game.dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? (COARSE ? 1.65 : 2) : q === 'mid' ? (COARSE ? 1.5 : 1.5) : COARSE ? 1.15 : 1); /* v37 (phones: was 1.25 / 1) */
   if (R.post) { R.post.level = q === 'low' ? 0 : q === 'mid' && COARSE ? 1 : 2; R.post.msaa = q === 'high' ? (COARSE ? 2 : 4) : COARSE ? 0 : 4; if (q === 'low') R.post.drop(); } // v29 js/post.js
   G.UI.resize && G.UI.resize();
 };
@@ -425,7 +425,7 @@ Game.npc = id => ENT.npcs[id];
 Game.spawnNPC = function (d) { const n = addNPC(d); n.dyn = true; return n; };
 Game.removeNPC = function (id) { const n = ENT.npcs[id]; if (!n) return; n.col.on = false; P.follow = P.follow.filter(f => f !== n); delete ENT.npcs[id]; delete S.npcPos[id]; G.UI.dropTag && G.UI.dropTag(id); };
 Game.npcShow = function (id, v) { const n = ENT.npcs[id]; if (!n) return; n.forceVis = v; };
-Game.npcTo = function (id, x, z, face, persist) { const n = ENT.npcs[id]; if (!n) return; if (W.avoids.length) { const q = W.avoid({ x, z }); x = q.x; z = q.z; } n.x = x; n.z = z; n.y = W.heightAt(x, z); if (face !== undefined) { n.face = n.homeFace = face; } n.col.x = x; n.col.z = z; n.walk = null; if (n.wander) { n.wander.cx = x; n.wander.cz = z; } if (persist !== false) S.npcPos[id] = [x, z, n.face]; };
+Game.npcTo = function (id, x, z, face, persist) { const n = ENT.npcs[id]; if (!n) return; if (n.rig && (Game.cineOn || Math.hypot(n.x - x, n.z - z) > 1.2)) { n.rig.cut = 1; n._f1 = undefined; n._fv = 0; } /* v37 placed anew: nothing to blend from */ if (W.avoids.length) { const q = W.avoid({ x, z }); x = q.x; z = q.z; } n.x = x; n.z = z; n.y = W.heightAt(x, z); if (face !== undefined) { n.face = n.homeFace = face; } n.col.x = x; n.col.z = z; n.walk = null; if (n.wander) { n.wander.cx = x; n.wander.cz = z; } if (persist !== false) S.npcPos[id] = [x, z, n.face]; };
 Game.npcWalk = function (id, x, z, cb, speed, path) { const n = ENT.npcs[id]; if (!n) return; n.walk = { x, z, cb, sp: speed || 2.2, path: path && path.length ? path.slice() : null, stuck: 0 }; S.npcPos[id] = [x, z]; };
 Game.npcFollow = function (id, on) { const n = ENT.npcs[id]; if (!n) return; n.follow = on; if (on && !P.follow.includes(n)) P.follow.push(n); if (!on) P.follow = P.follow.filter(f => f !== n); };
 function npcVisible(n) { if (n.schedHidden) return false; if (n.forceVis !== undefined) return n.forceVis; return n.d.show ? n.d.show(S, Game) : true; }
@@ -1114,6 +1114,7 @@ function updateNPCs(dt, t) { npcFrame++;
     }
     if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && !n.d.animal) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
       gy += n.seatY || 0; n.y = n.y === undefined || Math.abs(gy - n.y) > 1.2 ? gy : n.y + (gy - n.y) * Math.min(1, dt * 14); } // ease over steps; snap only on a real jump
+    if (G.Motion.Muscle && !n.d.animal && !n.pass && !n._inCart) { if (n._f1 !== undefined && dt > 0 && Math.hypot(n.x - (n._x1 || 0), n.z - (n._z1 || 0)) < 1.2) G.Motion.Muscle.face(n, n._f1, dt, n.walk || n.follow ? 5.5 : 3.6, n.walk || n.follow ? 26 : 11); n._f1 = n.face; n._x1 = n.x; n._z1 = n.z; } /* v37 */
     n.col.x = n.x; n.col.z = n.z;
     // Drive the walking pose by the distance left after wall and slope constraints.
     if (speed && dt > 0 && !n.pass && !n._inCart) {
@@ -1218,7 +1219,7 @@ function updateCamera(dt, snap) {
   if (CAM.inK > 0.01 && !live && aw < 0.05) CAM.pitch += (lerp(pRest, 0.06, CAM.inK) - CAM.pitch) * Math.min(1, dt * 2.5 * CAM.inK);
   const arrivalTime = CAM.arrival = snap ? 0 : Math.max(0, (CAM.arrival || 0) - dt);
   const vista = smooth(0, 1.1, arrivalTime) * (1 - smooth(3.2, 4.2, arrivalTime)) * (1 - aw) * (1 - CAM.inK);
-  let dist = ((sh ? C.dist + run * C.run : CAM.dist) + CAM.rideK * 1.3) * SET.dist * (CAM.zoom || 1) * (1 - 0.18 * CAM.inK) + 0.9 * vista;
+  let dist = ((sh ? C.dist + run * C.run : CAM.dist) + CAM.rideK * 1.3) * SET.dist * (CAM.zoom || 1) * (1 - 0.18 * CAM.inK) * (1 + 0.34 * (CAM.afK || 0) * (1 - CAM.inK)) + 0.9 * vista; /* v37 afK: js/after.js, the slow step back after a great scene */
   dist = lerp(dist, AC.dist * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
   // shoulder offset along camera right
   const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw); let off = lerp(sh ? C.off * side : 0, AC.off * side, aw2);
@@ -1329,6 +1330,7 @@ PERF.sm = { ph: 'run', at: 0, cool: 20, bad: 0 };
 Game.fpsTarget = () => { const m = SET.fps; if (m === '30') return 30; if (m === 'f60') return 60; if (smart()) return PERF.sm.ph === 'lock' ? 30 : 60; if (m === '60') return 60; return PERF.autoLock ? 30 : 0; };
 function p90() { const n = Math.min(PERF.hn, 120); if (n < 30) return PERF.avg; const a = Array.prototype.slice.call(PERF.hist, 0, n).sort((x, y) => x - y); return a[Math.floor(n * 0.9)]; }
 PERF.p90 = p90;
+const SCMIN = () => !COARSE ? 0.6 : clamp((PERF.hard ? 0.78 : 1.02) / (Game.dpr || 1), 0.5, 1); /* v37 never fewer than one drawn point for each point of the page: below that faces and cloth broke up into blocks (unless even 30 frames cannot be held: PERF.hard) */
 function perfTick(rawMs, dt) {
   if (!(rawMs > 0 && rawMs < 250) || document.hidden) return;
   if (G.UI.overlayOn && G.UI.overlayOn()) { PERF.ovl = true; return; } if (PERF.ovl) { PERF.ovl = false; PERF.hn = 0; } // a menu is open (drawn at 15 fps on phones): those frame times are not a measurement
@@ -1344,22 +1346,23 @@ function perfTick(rawMs, dt) {
     else if (sm.capT) { /* every frame came at 30 Hz: is it the screen (iPhone 저전력 모드) or a phone too busy for 60? The picture was made much cheaper for two seconds to see */
       if (tAll - sm.capT.at > 2 && PERF.hn >= 45) { if (capped()) { sm.ph = 'lock'; sm.at = tAll; sm.cool = 60; sm.bad = 0; PERF.hn = 0; sm.q60 = null; setQ(sm.capT.q); PERF.lowPow = (PERF.lowPow || 0) + 1; } // still 30: the screen — back to the full picture at 30 (try 60 again in a minute: 저전력 모드 may be off by then)
         else { PERF.dropAt = tAll; PERF.lodAt = tAll; } /* faster: the phone was busy — stay at 60 with the cheaper picture, which comes back step by step if there is room */ sm.capT = null; } }
-    else { const spent = PERF.lod <= LODMIN + 1e-3 && PERF.scale <= 0.6 + 1e-3; sm.bad = p > 24 && spent ? sm.bad + 1 : 0; if (!sm.q) sm.q = { scale: PERF.scale, lod: PERF.lod };
-      if (capped()) { sm.capT = { at: tAll, q: { scale: Math.max(PERF.scale, sm.q.scale), lod: Math.max(PERF.lod, sm.q.lod) } }; PERF.scale = 0.6; PERF.lod = LODMIN; PERF.hn = 0; }
+    else { const spent = PERF.lod <= LODMIN + 1e-3 && PERF.scale <= SCMIN() + 1e-3; sm.bad = p > 24 && spent ? sm.bad + 1 : 0; if (!sm.q) sm.q = { scale: PERF.scale, lod: PERF.lod };
+      if (capped()) { sm.capT = { at: tAll, q: { scale: Math.max(PERF.scale, sm.q.scale), lod: Math.max(PERF.lod, sm.q.lod) } }; PERF.scale = SCMIN(); PERF.lod = LODMIN; PERF.hn = 0; }
       else if (sm.bad >= 6) { sm.ph = 'lock'; sm.at = tAll; sm.bad = 0; PERF.hn = 0; sm.q60 = { scale: PERF.scale, lod: PERF.lod }; } }
   }
   // shadow update rate
   PERF.slow = p > tgt * 1.25 ? PERF.slow + 1 : 0; PERF.fast = p <= tgt * 1.1 ? PERF.fast + 1 : 0; PERF.good = p <= tgt * 1.1 ? PERF.good + 1 : 0;
   if (R.shadowLock) R.shadowRate = R.shadowLock; else if (PERF.slow >= 4) R.shadowRate = 2; else if (PERF.fast >= 4) R.shadowRate = COARSE ? 2 : 1; // v18.8: phones keep the shadow map at every 2nd frame (a fresh map is still forced when the hero moves > 2.5 m)
   // v18.6 draw distance: still slow after the shadows are halved and the picture is at 70% size or less → draw a little less far (never raised again until the quality is set)
-  if (Game.mode === 'play' && PERF.slow >= 6 && R.shadowRate === 2 && PERF.scale <= 0.7 && (!COARSE || PERF.lod <= LODMIN + 1e-3) && R.farK > 0.5) { R.setFarK(R.farK - 0.1); PERF.slow = 0; }
+  if (Game.mode === 'play' && PERF.slow >= 6 && R.shadowRate === 2 && PERF.scale <= Math.max(0.7, SCMIN() + 0.02) && (!COARSE || PERF.lod <= LODMIN + 1e-3) && R.farK > 0.5) { R.setFarK(R.farK - 0.1); PERF.slow = 0; }
+  PERF.hardN = COARSE && Game.mode === 'play' && tg === 30 && p > tgt * 1.3 && PERF.lod <= LODMIN + 1e-3 && PERF.scale <= SCMIN() + 1e-3 ? (PERF.hardN || 0) + 1 : 0; if (PERF.hardN >= 5) PERF.hard = 1;
   // resolution (and on phones the distance detail first)
   if (tAll - PERF.ceilAt > 180) PERF.ceil = 1; // (a ceiling set by a failed rise is forgotten after three minutes)
   const fresh = PERF.hn >= 30 && !(sm && sm.capT); // v26 (right after a switch between 30 and 60 there are no fresh frame times yet: the old average would have cut the detail for nothing)
   if (!fresh) { }
   else if (p > tgt * 1.3) {
     if (COARSE && Game.mode === 'play' && PERF.lod > LODMIN + 1e-3 && PERF.scale > 0.75) { PERF.lod = Math.max(LODMIN, PERF.lod - 0.15); PERF.lodAt = tAll; } // v26 the cheap step first: nobody near is touched
-    else if (PERF.scale > 0.6) { PERF.scale = Math.max(0.6, PERF.scale - 0.1); if (tAll - PERF.raiseAt < 25) { PERF.ceil = PERF.scale; PERF.ceilAt = tAll; } PERF.dropAt = tAll; } // a drop soon after a rise: that size was too much, do not try it again for a while
+    else if (PERF.scale > SCMIN() + 1e-3) { PERF.scale = Math.max(SCMIN(), PERF.scale - 0.1); if (tAll - PERF.raiseAt < 25) { PERF.ceil = PERF.scale; PERF.ceilAt = tAll; } PERF.dropAt = tAll; } // a drop soon after a rise: that size was too much, do not try it again for a while
     else if (COARSE && Game.mode === 'play' && PERF.lod > LODMIN + 1e-3) { PERF.lod = Math.max(LODMIN, PERF.lod - 0.15); PERF.lodAt = tAll; }
   }
   else if (run60 && p <= tgt * 1.1 && PERF.scale < PERF.ceil && tAll - PERF.dropAt > 30 && tAll - PERF.raiseAt > 12) { PERF.scale = Math.min(PERF.ceil, PERF.scale + 0.05); PERF.raiseAt = tAll; }
@@ -1569,7 +1572,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face) { P.x = x; P.z = z; P.y = W.heightAt(x, z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face) { if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.x = x; P.z = z; P.y = W.heightAt(x, z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });
