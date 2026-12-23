@@ -4,7 +4,7 @@ const BRO = ['reuben', 'simeon', 'levi', 'judah', 'dan', 'naphtali', 'gad', 'ash
 const show = (a, b) => S => between(S, a, b);
 const inEgyptHouse = S => between(S, 'c2_arrive', 'c2_flee');
 const CELL = [[-41, -8], [-35.5, -8], [-30, -8.4], [-24.5, -8]];
-LOOK.benjaminAdult = { skin: 0xe2ab7c, top: 0xe0c8a0, trim: 0x3e8a66, sash: 0x3e8a66, hair: 0x2a1810, hairStyle: 'curly', beard: 'short', beardCol: 0x2a1810, belt: 0x6a4428, build: 0.9, eye: 0x5a3a20 };
+LOOK.benjaminAdult = { own: true, /* v35 he was drawn balding by the crowd's random hair */ skin: 0xe2ab7c, top: 0xe0c8a0, trim: 0x3e8a66, sash: 0x3e8a66, hair: 0x2a1810, hairStyle: 'curly', beard: 'short', beardCol: 0x2a1810, belt: 0x6a4428, build: 0.9, eye: 0x5a3a20 };
 LOOK.ameniOld = Object.assign({}, LOOK.ameni, { build: 0.4, bottom: 0x9a8a6a });
 const npcs = [
   // ---- Hebron valley

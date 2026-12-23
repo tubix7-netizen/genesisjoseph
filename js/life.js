@@ -283,7 +283,7 @@ Cine.emoOf = function (name) { if (!Cine.on) return null; const sh = Cine.shots[
 /* low leaves on the lens: a bush the camera stands in, or one within the first few steps of its look */
 Cine.inShrub = (c, l) => { const W = Game.W(); if (!W || !W.shrubs) return false; const dx = l[0] - c[0], dy = l[1] - c[1], dz = l[2] - c[2], L = Math.hypot(dx, dy, dz) || 1; for (const s of W.shrubs) { if (Math.abs(s.x - c[0]) > 9 || Math.abs(s.z - c[2]) > 9) continue; for (let d = 0; d < Math.min(L - 1.5, 6); d += 1) { const x = c[0] + dx / L * d, y = c[1] + dy / L * d, z = c[2] + dz / L * d; if (y < s.y1 && Math.hypot(x - s.x, z - s.z) < s.r + (d < 1 ? 0.6 : 0)) return true; } } return false; };
 Cine.clearAt = (c, l) => { const W = Game.W(); if (!W) return true; if (c[1] < W.heightAt(c[0], c[2]) + 0.25 || (W.near && inSolid(W, c[0], c[1], c[2])) || (W.canopies && inCanopy(W, c[0], c[1], c[2])) || Cine.inShrub(c, l)) return false; return !W.ray || W.ray(c[0], c[1], c[2], l[0], l[1], l[2]) >= 0.97; };
-Cine.side = (n, R, h, lh, first) => { const f = first || 0.55; for (const o of [f, -f, f * 1.7, -f * 1.7, 0.1, 1.5, -1.5, 2, -2]) { const a = n.face + o; if (Cine.clearAt([n.x + Math.sin(a) * R, n.y + h, n.z + Math.cos(a) * R], [n.x, n.y + lh, n.z])) return a; } return n.face + f; };
+Cine.ndc = ndc; Cine.side = (n, R, h, lh, first) => { const f = first || 0.55; for (const o of [f, -f, f * 1.7, -f * 1.7, 0.1, 1.5, -1.5, 2, -2]) { const a = n.face + o; if (Cine.clearAt([n.x + Math.sin(a) * R, n.y + h, n.z + Math.cos(a) * R], [n.x, n.y + lh, n.z])) return a; } return n.face + f; };
 Cine.canopyAt = (x, y, z) => { const W = Game.W(); return W && W.canopies ? inCanopy(W, x, y, z) : null; };
 /* v16.8 camera grammar from the line's emotion (프롬프트 8장 recipes), laid over the authored shot without changing its framing:
    · sorrow, tenderness, prayer, whispering → a slow, nearly linear push-in (up to 9% of the distance) that draws you into the
@@ -308,7 +308,7 @@ Cine.update = function (dt) {
   const cc = Game.cineCam || (Game.cineCam = {}); cc.x = c0[0] + (c1[0] - c0[0]) * e; cc.y = c0[1] + (c1[1] - c0[1]) * e; cc.z = c0[2] + (c1[2] - c0[2]) * e; cc.lx = l0[0] + (l1[0] - l0[0]) * e; cc.ly = l0[1] + (l1[1] - l0[1]) * e; cc.lz = l0[2] + (l1[2] - l0[2]) * e;
   cc.fov = sh.fov2 ? (sh.fov || 0.9) + (sh.fov2 - (sh.fov || 0.9)) * e : (sh.fov || 0.9);
   grammar(cc, sh, k, dur);
-  keepOutOfTrees(cc); if (!sh.inside) keepOutOfWalls(cc); unblock(cc); frameSpeaker(cc, sh);
+  keepOutOfTrees(cc); if (!sh.inside) keepOutOfWalls(cc); unblock(cc); frameSpeaker(cc, sh); if (G.Dop) G.Dop.frame(cc, sh, dt); /* v35 js/dop.js */
   if (Cine.enter) { const en = Cine.enter; if (Cine.T < 0.05 && Math.hypot(en.x - cc.x, en.y - cc.y, en.z - cc.z) > 40) Cine.enter = null; else if (Cine.T >= en.dur) Cine.enter = null; else { const u = Cine.T / en.dur, w = 1 - u * u * (3 - 2 * u); // (smoothstep weight of the play camera, fading out)
     cc.x += (en.x - cc.x) * w; cc.y += (en.y - cc.y) * w; cc.z += (en.z - cc.z) * w; cc.lx += (en.lx - cc.lx) * w; cc.ly += (en.ly - cc.ly) * w; cc.lz += (en.lz - cc.lz) * w; cc.fov += (en.fov - cc.fov) * w; } }
   if (sh.shake) { const a = (typeof sh.shake === 'number' ? sh.shake : 0.3) * (sh.shakeDecay ? Math.max(0, 1 - Cine.t / sh.shakeDecay) : 1); cc.x += (Math.random() - 0.5) * a * 0.3; cc.y += (Math.random() - 0.5) * a * 0.3; cc.lx += (Math.random() - 0.5) * a * 0.2; cc.ly += (Math.random() - 0.5) * a * 0.2; }

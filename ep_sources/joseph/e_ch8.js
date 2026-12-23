@@ -140,13 +140,13 @@ function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 
     { fn: () => { G.teleport(hx, hz, 0); cpose('weep', 10); hide(['asenath', 'steward2']); BRO11.forEach((id, i) => showAt(id, hx - 4 + (i % 6) * 1.6, hz + 4 + Math.floor(i / 6) * 1.5, Math.PI)); }, cam: [hx + 2, hh + 1.6, hz - 1.8], look: [hx, hh + 1.5, hz + 0.6], dur: 8, music: 'j_finale',
       t: '요셉이 시종하는 자들 앞에서 그 정을 억제하지 못하여 소리질러 「모든 사람을 자기에게서 물러가라」 하고, 그 형제에게 자기를 알리니 때에 그와 함께한 자가 없었더라. 요셉이 방성대곡하니 애굽 사람에게 들리며 바로의 궁중에 들리더라.', ref: '창세기 45:1–2' },
     { at: onJ(1.22, 0.05, 1.46), cam: [hx + 1, hh + 1.7, hz + 1.2], look: [hx, hh + 1.6, hz], dur: 7, fov: 0.48, n: '요셉', t: '나는 요셉이라. 내 아버지께서 아직 살아 계시니이까?', ref: '창세기 45:3', e: 'cry' },
-    { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.act = 'kneelRest'; }), cam: [hx - 3, hh + 1.8, hz + 1], look: [hx - 1, hh + 1, hz + 4.5], dur: 6, t: '형들이 그 앞에서 놀라서 능히 대답하지 못하는지라.', ref: '창세기 45:3' },
+    { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.act = 'kneelRest'; }), keepFrame: true, fov: 0.95, cam: [hx + 1.0, hh + 2.35, hz - 2.6], cam2: [hx + 0.8, hh + 2.2, hz - 2.0], look: [hx - 0.5, hh + 0.75, hz + 4.6], /* v35 over his shoulder: his brothers sink down before him */ dur: 6, t: '형들이 그 앞에서 놀라서 능히 대답하지 못하는지라.', ref: '창세기 45:3' },
     { at: onJ(1.40, 0.05, 1.60), cam: [hx + 1.4, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '나는 당신들의 아우 요셉이니 당신들이 애굽에 판 자라. 당신들이 나를 이곳에 팔았으므로 근심하지 마소서. 한탄하지 마소서. 하나님이 생명을 구원하시려고 나를 당신들 앞서 보내셨나이다.', ref: '창세기 45:4–5', e: 'cry' },
     { at: onJ(-1.20, 0.05, 1.80), cam: [hx - 1.2, hh + 1.6, hz + 1.8], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '그런즉 나를 이리로 보낸 자는 당신들이 아니요 하나님이시라. 하나님이 나로 바로의 아비를 삼으시며 그 온 집의 주를 삼으시며 애굽 온 땅의 치리자를 삼으셨나이다.', ref: '창세기 45:8', e: 'tender' },
     { at: onJ(1.0, 0.1, 1.7), cam: [hx + 1, hh + 1.6, hz + 1.7], look: [hx, hh + 1.6, hz], dur: 11, n: '요셉', t: '당신들은 속히 아버지께로 올라가서 고하기를, 아버지의 아들 요셉의 말에 하나님이 나를 애굽 전국의 주로 세우셨으니 지체 말고 내게로 내려오사 아버지와 아버지의 아들들과 아버지의 손자들과 아버지의 양과 소와 모든 소유가 고센 땅에 머물며 나와 가깝게 하소서.', ref: '창세기 45:9–10', e: 'tender' },
     { at: onJ(-1.1, 0.1, 1.6), cam: [hx - 1.1, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '흉년이 아직 다섯 해가 있으니 내가 거기서 아버지를 봉양하리이다. 아버지와 아버지의 가족과 아버지께 속한 모든 사람에게 부족함이 없도록 하리이다 하더라 하소서.', ref: '창세기 45:11', e: 'tender' },
     { at: onJ(1.3, 0.1, 1.3), cam: [hx + 1.3, hh + 1.6, hz + 1.3], look: [hx, hh + 1.6, hz], dur: 10, n: '요셉', t: '당신들의 눈과 내 아우 베냐민의 눈이 보는 바 당신들에게 이렇게 말하는 것은 내 입이라. 당신들은 내가 애굽에서 받는 영화와 당신들이 본 모든 것을 내 아버지께 고하고 속히 모시고 내려오소서.', ref: '창세기 45:12–13', e: 'happy' },
-    { fn: () => { const b = G.npc('benjamin2'); if (b) { b.act = null; G.npcTo('benjamin2', hx + 0.5, hz + 0.9, Math.PI, false); b.emote = { k: 'weep', t: 0, dur: 22, amb: true }; } }, cam: [hx + 2.6, hh + 1.5, hz + 0.4], look: [hx + 0.2, hh + 1.4, hz + 0.5], dur: 8,
+    { fn: () => { const b = G.npc('benjamin2'); if (b) { b.act = null; G.teleport(hx - 0.17, hz + 0.2, 0); cpose('hug', 0, true); G.npcTo('benjamin2', hx + 0.17, hz + 0.42, Math.PI, false); b.emote = { k: 'hug', t: 0, dur: 60, amb: true }; } }, keepFrame: true, fov: 0.66, e: 'cry', /* v35 they really hold each other */ cam: [hx - 2.1, hh + 1.6, hz + 1.65], cam2: [hx - 1.85, hh + 1.58, hz + 1.5], look: [hx, hh + 1.36, hz + 0.32], dur: 8,
       t: '자기 아우 베냐민의 목을 안고 우니 베냐민도 요셉의 목을 안고 우니라. 요셉이 또 형들과 입맞추며 안고 우니 형들이 그제야 요셉과 말하니라.', ref: '창세기 45:14–15' },
   ], () => { cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); next && next(); });
 }
@@ -204,19 +204,23 @@ S8.g7_goshen = { ch: 9, obj: S => { const c = C8(S); return S.q.chariotOk && !c.
 function cine8Judah(S, G) { if (GG.Cine.on || C8(S).judah) return; const jx = HX8 + 4, jz = HZ8 + 4, h = hAt(jx, jz); C8(S).judah = 1;
   cine([{ hour: 10, fn: () => { ageBrothers(); showAt('judah', jx + 14, jz + 10, -2.2); walkTo('judah', jx, jz, 1.8); G.teleport(HX8, HZ8 + 1, 0.4); }, cam: [jx - 4, h + 2.2, jz - 3], look: [jx + 6, h + 1.2, jz + 5], dur: 8, music: 'j_finale', t: '야곱이 유다를 요셉에게 미리 보내어 자기를 고센으로 인도하게 하고 다 고센 땅에 이르니', ref: '창세기 46:28' }],
     () => { hide(['judah']); GG.UI.quest(); if (S.q.chariotOk) GG.UI.toast('요셉이 그의 수레를 갖추고 · 앞마당 동쪽 버금 수레로 가요 (창세기 46:29)', true); }); }
-function cinReunion(S, G, next) { /* v18.79 (redeclared): the Bible's words only (the seven made-up lines after 46:30 are gone) + 46:31–34 */ const [x0, z0] = GOSHEN, gh = GH();
+function cinReunion(S, G, next) { /* v18.79 (redeclared): the Bible's words only (the seven made-up lines after 46:30 are gone) + 46:31–34 */ const [X0, Z0] = GOSHEN, x0 = X0 - 21, z0 = Z0 + 2, gh = hAt(x0, z0 + 5); /* v35 out on the open grass before the tents: nothing stands between us and them */
   cine([
-    { hour: 16, fn: () => { S.q.goshen = 1; S.q.broShow = 1; goshenCamp(S); BRO11.forEach((id, i) => showAt(id, x0 - 8 + (i % 6) * 2.4, z0 + 10 + Math.floor(i / 6) * 2, Math.PI)); place('jacob', x0, z0 + 6, Math.PI); npcSet('jacob', { look: LOOK.jacob }); G.teleport(x0, z0 - 6, 0); },
-      cam: [x0 + 14, gh + 4, z0 - 6], cam2: [x0 + 10, gh + 3, z0 - 2], look: [x0, gh + 1.2, z0 + 4], dur: 8, music: 'j_finale', t: '요셉이 그의 수레를 갖추고 고센으로 올라가서 그의 아버지 이스라엘을 맞으며', ref: '창세기 46:29' },
-    { fn: () => { G.teleport(x0, z0 + 4.8, 0); cpose('weep', 12); const j = G.npc('jacob'); if (j) j.emote = { k: 'weep', t: 0, dur: 12, amb: true }; }, cam: [x0 + 2.4, gh + 1.6, z0 + 5.6], look: [x0, gh + 1.5, z0 + 5.4], dur: 9, fov: 0.6,
+    { hour: 16, fn: () => { S.q.goshen = 1; S.q.broShow = 1; goshenCamp(S); BRO11.forEach((id, i) => showAt(id, x0 - 4.4 + (i % 6) * 1.7, z0 + 10.5 + Math.floor(i / 6) * 1.6, Math.PI)); place('jacob', x0, z0 + 6, Math.PI); npcSet('jacob', { look: LOOK.jacob }); G.teleport(x0, z0 - 6, 0); },
+      cam: [x0 - 5, gh + 2.6, z0 - 13], cam2: [x0 - 2.6, gh + 1.9, z0 - 10], look: [x0, gh + 1.2, z0 + 4], keepFrame: true, dur: 8, music: 'j_finale', t: '요셉이 그의 수레를 갖추고 고센으로 올라가서 그의 아버지 이스라엘을 맞으며', ref: '창세기 46:29' },
+    /* 46:29 is played, not told: he sees him, runs, and holds his father's neck for a good while */
+    { fn: () => { G.teleport(x0, z0 - 4.5, 0); cpose(null); }, who: 'jacob', cam: [x0 + 0.8, gh + 1.6, z0 + 3.4], look: [x0, gh + 1.5, z0 + 6], dur: 3.4, fov: 0.6 },
+    { cam: () => [x0 + 0.85, G.P.y + 1.55, G.P.z - 2.5], look: () => [x0 + 0.05, gh + 1.35, z0 + 6], keepFrame: true, fov: 0.8, dur: 3,
+      each: t => { const P = G.P, k = Math.min(1, t / 2.5), z = z0 - 4.5 + 10 * k * k * (1.6 - 0.6 * k); P.x = x0; P.z = Math.min(z0 + 5.42, z); P.y = hAt(P.x, P.z); P.face = 0; P.spd = k < 1 ? 1 + 4.4 * Math.sin(Math.PI * Math.min(1, k * 1.1)) : 0; } },
+    { fn: () => { G.P.spd = 0; G.teleport(x0 - 0.17, z0 + 5.56, 0); cpose('hug', 0, true); const j = G.npc('jacob'); if (j) { j.x = x0 + 0.17; j.z = z0 + 5.78; j.face = Math.PI; j.emote = { k: 'hug', t: 0, dur: 60, amb: true }; } }, who: ['hero', 'jacob'], size: 1.75, cam: [x0 + 2.6, gh + 1.6, z0 + 5.2], look: [x0, gh + 1.4, z0 + 5.7], dur: 10, fov: 0.6, e: 'cry',
       t: '그에게 보이고 그의 목을 어긋맞겨 안고 얼마 동안 울매', ref: '창세기 46:29' },
-    { cam: [x0 - 1.4, gh + 1.6, z0 + 7.4], look: [x0, gh + 1.6, z0 + 6], dur: 9, n: '야곱', t: '네가 지금까지 살아 있고 내가 네 얼굴을 보았으니 지금 죽어도 가하도다.', ref: '창세기 46:30', e: 'cry' },
-    { fn: () => { cpose(null); const j = G.npc('jacob'); if (j) j.emote = null; G.teleport(x0 + 1.2, z0 + 4.4, -0.3); }, cam: [x0 + 4.6, gh + 1.8, z0 + 2.4], look: [x0 - 1, gh + 1.3, z0 + 8.6], dur: 6, t: '요셉이 그의 형들과 그의 아버지의 가속에게 이르되', ref: '창세기 46:31' },
+    { fn: () => { cpose(null); G.teleport(x0 - 0.1, z0 + 5.0, 0); const j = G.npc('jacob'); if (j) j.emote = null; }, cam: [x0 - 1.4, gh + 1.6, z0 + 7.4], look: [x0, gh + 1.6, z0 + 6], dur: 9, n: '야곱', t: '네가 지금까지 살아 있고 내가 네 얼굴을 보았으니 지금 죽어도 가하도다.', ref: '창세기 46:30', e: 'cry' },
+    { fn: () => { cpose(null); const j = G.npc('jacob'); if (j) j.emote = null; G.teleport(x0 + 1.2, z0 + 4.4, -0.3); }, who: 'hero', cam: [x0 + 4.6, gh + 1.8, z0 + 2.4], look: [x0 - 1, gh + 1.3, z0 + 8.6], dur: 6, t: '요셉이 그의 형들과 그의 아버지의 가속에게 이르되', ref: '창세기 46:31' },
     { cam: [x0 + 2.2, gh + 1.7, z0 + 5.8], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 11, n: '요셉', t: '내가 올라가서 바로에게 고하여 이르기를, 가나안 땅에 있던 내 형들과 내 아버지의 가속이 내게로 왔는데 그들은 목자라 목축하는 사람들이므로 그들의 양과 소와 모든 소유를 이끌고 왔나이다 하리니,', ref: '창세기 46:31–32' },
     { cam: [x0 - 0.2, gh + 1.7, z0 + 6.2], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 11, n: '요셉', t: '바로가 당신들을 불러서 「너희의 생업이 무엇이냐」 묻거든, 당신들은 이르기를 「주의 종들은 어렸을 때부터 지금까지 목축하는 자들이온데 우리와 우리 선조가 그러하니이다」 하소서.', ref: '창세기 46:33–34' },
     { cam: [x0 + 2.6, gh + 1.7, z0 + 3.2], look: [x0 + 1.2, gh + 1.6, z0 + 4.4], dur: 8, n: '요셉', t: '그리하면 당신들이 고센 땅에 거하게 되리이다. 애굽 사람은 다 목축을 가증히 여기나이다.', ref: '창세기 46:34' },
     { cam: [x0 + 18, gh + 9, z0 + 18], cam2: [x0 + 22, gh + 14, z0 + 22], look: [x0, gh + 1, z0 + 3], dur: 9, fadeOut: 1.2, t: '야곱의 집 사람으로 애굽에 이른 자의 도합이 칠십 명이었더라.', ref: '창세기 46:27' },
-  ], () => { placeGoshen(S); G.teleport(x0 + 2, z0 - 4, 0); next && next(); });
+  ], () => { placeGoshen(S); G.teleport(X0 + 2, Z0 - 4, 0); next && next(); });
 }
 
 // ------------------------------------------------------------------ 8장 · 넷째 마디 · 바로 앞에서 (47:1–10)
