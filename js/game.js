@@ -1168,6 +1168,14 @@ function updateAnimals(dt, t, night) {
 }
 
 // =================================================================== CAMERA
+/* v31 a slender thing (a pillar, a trunk) between the lens and his back: the camera leans to the nearer free side and comes back when it is past. Measured on the
+   unleaned line, so it never chases itself; short passes on the run are ignored. */
+let pkT = 0, pkS = 0; const PKS = new Set();
+function peekAt(dt, dist, cp) { const W = Game.W(), of = CAM.cOff || 0, bx = Math.sin(CAM.yaw) * dist * cp + Math.cos(CAM.yaw) * of, bz = Math.cos(CAM.yaw) * dist * cp - Math.sin(CAM.yaw) * of, L = Math.hypot(bx, bz) || 1, sx = bx / L, sz = bz / L, /* (from his body to where the lens stands, over the shoulder) */ y0 = CAM.ty, y1 = CAM.ty + Math.sin(CAM.pitch) * dist; if (L < 1.2) { pkT = 0; return 0; } let need = [0, 0], any = false; PKS.clear();
+  for (let i = 1; i <= 5; i++) for (const c of W.near(CAM.tx + sx * L * i / 5, CAM.tz + sz * L * i / 5)) { if (!c.on || c.t !== 'c' || c.r < 0.12 || c.r > 1.3 || c.y1 - c.y0 < 2.1 || PKS.has(c)) continue; PKS.add(c); const ax = c.x - CAM.tx, az = c.z - CAM.tz, al = ax * sx + az * sz, d = ax * sz - az * sx; /* turning the line left (yaw −) makes d grow, right makes it shrink */ if (al < 0.35 || al > L + c.r + 0.3) continue; const u = Math.min(al, L), y = lerp(y0, y1, u / L); if (y > c.y1 || y < c.y0) continue; const R = c.r + 0.34; if (Math.abs(d) < R) any = true; if (Math.abs(d) < R + 1.2) { const a = (d + R + 0.1) / al, b = (R + 0.1 - d) / al; if (R - d > 0) need[0] = Math.max(need[0], b); if (d + R > 0) need[1] = Math.max(need[1], a); } }
+  if (!any) { pkT = Math.max(0, pkT - dt * 2); if (pkT <= 0) pkS = 0; return 0; } pkT = Math.min(0.6, pkT + dt); if (pkT < (P.spd > 3 ? 0.4 : 0.12)) return CAM.peek || 0;
+  const good = k => { const a = Math.atan(need[k]); if (a > 0.85) return 0; const w = CAM.yaw + (k ? -a : a) * -1, q = W.ray(CAM.tx, CAM.ty, CAM.tz, CAM.tx + Math.sin(w) * L, y1, CAM.tz + Math.cos(w) * L); return q > 0.9 ? a : 0; };
+  const A = good(0), Bq = good(1); if (!pkS || !(pkS > 0 ? Bq : A)) pkS = A && (!Bq || A <= Bq) ? -1 : Bq ? 1 : 0; return pkS < 0 ? -A : pkS > 0 ? Bq : 0; }
 function updateCamera(dt, snap) {
   if (!Game.cineCam && EP && EP.camera && Game.mode === 'play') { const c = EP.camera(S, Game, dt); if (c) { CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.lx = c.lx; CAM.ly = c.ly; CAM.lz = c.lz; CAM.fov = c.fov || 1; CAM.tx = P.x; CAM.tz = P.z; CAM.ty = P.y + 1.4; CAM.cDist = undefined; if (c.yaw !== undefined) CAM.yaw = c.yaw; return; } }
   if (Game.cineCam) { const c = Game.cineCam; CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.lx = c.lx; CAM.ly = c.ly; CAM.lz = c.lz; CAM.fov = c.fov; CAM.tx = P.x; CAM.tz = P.z; CAM.ty = P.y + 1.4; CAM.cDist = undefined; return; }
@@ -1213,7 +1221,8 @@ function updateCamera(dt, snap) {
   dist = lerp(dist, AC.dist * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
   // shoulder offset along camera right
   const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw); let off = lerp(sh ? C.off * side : 0, AC.off * side, aw2);
-  const cp = Math.cos(CAM.pitch); const dx = Math.sin(CAM.yaw) * cp, dy = Math.sin(CAM.pitch), dz = Math.cos(CAM.yaw) * cp;
+  const cp = Math.cos(CAM.pitch); { const pk = snap || aw > 0.05 || Game.cineOn || CAM.regK || CAM.tripK ? 0 : peekAt(dt, dist, cp); CAM.peek = snap ? 0 : lerp(CAM.peek || 0, pk, 1 - Math.exp(-dt * (pk ? 4 : 2.2))); if (Math.abs(CAM.peek) < 0.002) CAM.peek = 0; } const yw = CAM.yaw + CAM.peek;
+  const dx = Math.sin(yw) * cp, dy = Math.sin(CAM.pitch), dz = Math.cos(yw) * cp;
   // obstruction: from character to shoulder, then shoulder to camera
   if (off) { const fo = W.ray(CAM.tx, CAM.ty, CAM.tz, CAM.tx + rx * off * 1.3, CAM.ty, CAM.tz + rz * off * 1.3); if (fo < 1) off *= Math.max(0, fo - 0.15); }
   // smooth only the shoulder offset and the boom length; the orbit itself follows yaw/pitch exactly, so turning never "swims"
@@ -1236,7 +1245,7 @@ function updateCamera(dt, snap) {
   CAM.lx = lerp(CAM.tx, plx, shW); CAM.ly = lerp(CAM.ty, ply, shW); CAM.lz = lerp(CAM.tz, plz, shW);
   const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) + run * 0.08 + vista * 0.07, wantFov = lerp(baseFov, AC.fov * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
   CAM.punch = (CAM.punch || 0) * Math.exp(-dt * 4.5); CAM.fov = lerp(CAM.fov, wantFov * (1 - (CAM.punch || 0)), snap ? 1 : 1 - Math.exp(-dt * 6));
-  if (CAM.regK && G.Regard) G.Regard.cam(dt); /* v31 초점: its own two-shot */
+  if (CAM.regK && G.Regard) G.Regard.cam(dt); /* v31 초점: its own two-shot */ if (CAM.tripK && G.Journey) G.Journey.cam(dt); /* v31 여행길 */
   // v16.8 cutscene → gameplay: blend position, look and lens from the last cutscene frame instead of cutting (≈0.8 s)
   const bl = Game.camBlend; if (bl) { bl.t += dt; const u = clamp(bl.t / bl.dur, 0, 1), e = u * u * (3 - 2 * u), a = 1 - e;
     CAM.x = lerp(CAM.x, bl.x, a); CAM.y = lerp(CAM.y, bl.y, a); CAM.z = lerp(CAM.z, bl.z, a); CAM.lx = lerp(CAM.lx, bl.lx, a); CAM.ly = lerp(CAM.ly, bl.ly, a); CAM.lz = lerp(CAM.lz, bl.lz, a); CAM.fov = lerp(CAM.fov, bl.fov, a);
@@ -1384,7 +1393,7 @@ Game.frame = function (now) {
     PM.b('logic'); ctx = G.UI.busy() || P.act ? null : resolveContext();
     if (holdRepeat > 0) { holdRepeat -= dt; if (holdRepeat <= 0 && INPUT.actHeld && ctx && ctx.repeat && !ctx.disabled) Game.useAction(ctx); }
     if (G.Combat) G.Combat.update(wdt, tAll); if (G.Life) { G.Life.update(dt, tAll); Q.firstFrame = false; }
-    if (G.Regard) G.Regard.tick(dt); /* v31 초점 */ if (EP.update) EP.update(dt, S, Game, tAll);
+    if (G.Regard) G.Regard.tick(dt); /* v31 초점 */ if (G.Journey) G.Journey.tick(dt); /* v31 여행길 */ if (EP.update) EP.update(dt, S, Game, tAll);
     if (G.Audio && G.Audio.on) { Game.sndT = (Game.sndT || 0) - dt; if (Game.sndT <= 0) { Game.sndT = 0.25; const hr = S.time % 24;
       const mood = (Game.musicOverride) || (EP.music && EP.music(S, Game, hr)) || (hr < 5.2 || hr > 20.6 ? 'night' : 'haran'); G.Audio.setMood(mood);
       let fire = 99; for (const st of EP.stations || []) if (st.type === 'fire' && (!st.on || st.on(S, Game))) fire = Math.min(fire, Math.hypot(st.x - P.x, st.z - P.z));

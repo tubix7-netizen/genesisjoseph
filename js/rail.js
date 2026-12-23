@@ -5,7 +5,7 @@
    넣으면 그 배율만큼 어긋났어요. 이제 요소마다 실제 배율로 나눠서 넣어요. 보이는 것이 바뀌면 바로 다시 줄을 세워요. */
 'use strict';
 (function (G) {
-const ORDER = ['#compass', '#autoBtn', '#dreamBtn', '#climChip', '#starBtn', '#gains'];
+const ORDER = ['#compass', '#autoBtn', '#tripBtn', '#dreamBtn', '#climChip', '#starBtn', '#gains'];
 const GAP = 6;
 const $ = s => document.querySelector(s);
 const shown = e => !!e && e.isConnected && !e.hidden && e.style.display !== 'none' && e.style.visibility !== 'hidden' && !e.closest('[hidden]');

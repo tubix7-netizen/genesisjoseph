@@ -26,7 +26,7 @@ C.update = function (dt) { const S = Game.S(), P = Game.P, W = Game.W(); if (!S 
   // carts and mounts stay out of the water
   const E_ = Game.EP(), wO_ = E_ && E_.waterAt ? E_.waterAt(P.x, P.z, S) : null, fl_ = E_ && E_.floor ? E_.floor(P.x, P.z, S) : null; /* v18.34 a floor (Byblos, a cave, a room) or a sea of its own, not the map far below */
   const wl = wO_ ? wO_.level : W.water ? W.water.level : -99, gh = wO_ ? wO_.bed : Math.max(W.heightAt(P.x, P.z), fl_ != null ? fl_ : -1e9);
-  if ((P.ride && gh < wl + 0.15) || (S.q && S.q.riding && gh < wl - 0.6)) { /* v18.28 the chariot fords the shallow crossings (나루); only deep water stops it */ if (C.lastDry) { P.x = C.lastDry[0]; P.z = C.lastDry[1]; P.vx = P.vz = 0; } if (S.q && S.q.riding && G.Cart && G.Cart.halt) G.Cart.halt(); /* v18.41 the wagon stops dead instead of rocking on the bank */ say('cart', P.ride ? '탈것은 물에 들어갈 수 없어요' : '수레는 물에 들어갈 수 없어요', 4000); }
+  if ((P.ride && gh < wl - 0.72) /* v31 a mount wades the shallows, like the wagon */ || (S.q && S.q.riding && gh < wl - 0.6)) { /* v18.28 the chariot fords the shallow crossings (나루); only deep water stops it */ if (C.lastDry) { P.x = C.lastDry[0]; P.z = C.lastDry[1]; P.vx = P.vz = 0; } if (S.q && S.q.riding && G.Cart && G.Cart.halt) G.Cart.halt(); /* v18.41 the wagon stops dead instead of rocking on the bank */ say('cart', P.ride ? '물이 깊어 더는 못 가요 · 얕은 나루로 건너요' : '수레는 물에 들어갈 수 없어요', 4000); }
   else if (gh > wl + 0.3) C.lastDry = [P.x, P.z];
   if (S.flags && S.flags.dream) { C.wet = 0; C.cold = false; C.hot = 0; C.heat = 0; const ch = $('climChip'); if (ch && !ch.hidden) { ch.hidden = true; ch.innerHTML = ''; ch.dataset.h = ''; } return; } /* v18.47 a dream is never cold, hot or wet */
   if (calm) return;
