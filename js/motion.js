@@ -403,10 +403,10 @@ function convo(rig, st, t, A) {
   if (A > 0.3 || st.act) return; const sd = (rig.fid && rig.fid.seed) || 0;
   if (st.talk) { const T = 2.3 + hashf(Math.floor(sd * 7)) * 1.1, slot = Math.floor(t / T + sd), q = (t / T + sd) % 1, rest = hashf(slot + 0.37) < 0.22, g = GEST[Math.floor(hashf(slot) * GEST.length)], e = sst(0, 0.22, q) * (1 - sst(0.72, 1, q)) * (rest ? 0.15 : 1) * (0.75 + 0.35 * hashf(slot + 5.1)) * (rig.gk = lerp(rig.gk === undefined ? 1 : rig.gk, st.gest === undefined ? 1 : st.gest, 0.12)); /* v31 13 gestures of different size, now and then a rest */
     // the base talk pose raises the right forearm; fade it to neutral and lay the new gesture on top
-    rig.set(B.uArmR, 0, 0, -0.12); rig.set(B.fArmR, -0.18, 0, 0); g(rig, e * 0.9 + 0.1, t); add(rig, B.head, Math.sin(t * 3.1) * 0.04, Math.sin(t * 0.8 + sd) * 0.12, 0, 1); }
+    if (G.Human) { to(rig, B.uArmL, 0.04, 0.1, 0.04, st.staff || st.carry ? 0 : 1); to(rig, B.fArmL, -0.28, -0.35, 0, st.staff || st.carry ? 0 : 1); if (st.pole) G.Human.reach(rig, 'R', 'c', [-0.21, 1.1, 0.2], 1, [0.8, -1, -0.4]); else rig.set(B.uArmR, 0.03, -0.1, -0.04); rig.set(B.fArmR, -0.26, 0.35, 0); g(rig, e, t); } else { rig.set(B.uArmR, 0, 0, -0.12); rig.set(B.fArmR, -0.18, 0, 0); g(rig, e * 0.9 + 0.1, t); } add(rig, B.head, Math.sin(t * 3.1) * 0.04, Math.sin(t * 0.8 + sd) * 0.12, 0, 1); }
   else if (st.listen) { const n = Math.pow(Math.max(0, Math.sin(t * 1.7 + sd)), 6); rig.nod = 0.14 * n; /* (laid on after the gaze) */ add(rig, B.head, 0.03, 0, 0.05 * Math.sin(t * 0.4 + sd), 1);
     const sl = t / 5.5 + sd, h = hashf(Math.floor(sl)), q = sl % 1, e = sst(0, 0.18, q) * (1 - sst(0.82, 1, q)); /* v31 listening with the body: a hand at the chin, folded hands, the weight on one leg */
-    if (!st.carry && !st.staff && !st.torch) { if (h < 0.22) { add(rig, B.uArmR, -0.85, 0, 0.4, e); add(rig, B.fArmR, -2.0, -0.25, 0, e); add(rig, B.uArmL, -0.35, 0, 0.35, e); add(rig, B.fArmL, -1.45, 0.9, 0, e); } else if (h < 0.5) { add(rig, B.uArmL, -0.42, 0, 0.14, e); add(rig, B.uArmR, -0.42, 0, -0.14, e); add(rig, B.fArmL, -1.0, 0.8, 0, e); add(rig, B.fArmR, -1.0, -0.8, 0, e); } else if (h < 0.75) FID.shiftWeight(rig, e); } }
+    if (!st.carry && !st.staff && !st.torch) { if (G.Human) { to(rig, B.uArmL, 0.04, 0.1, 0.04, 1); to(rig, B.fArmL, -0.28, -0.35, 0, 1); to(rig, B.uArmR, 0.03, -0.1, -0.04, 1); to(rig, B.fArmR, -0.26, 0.35, 0, 1); G.Human.listen(rig, h, e); } else if (h < 0.22) { add(rig, B.uArmR, -0.85, 0, 0.4, e); add(rig, B.fArmR, -2.0, -0.25, 0, e); add(rig, B.uArmL, -0.35, 0, 0.35, e); add(rig, B.fArmL, -1.45, 0.9, 0, e); } else if (h < 0.5) { add(rig, B.uArmL, -0.42, 0, 0.14, e); add(rig, B.uArmR, -0.42, 0, -0.14, e); add(rig, B.fArmL, -1.0, 0.8, 0, e); add(rig, B.fArmR, -1.0, -0.8, 0, e); } else if (h < 0.75) FID.shiftWeight(rig, e); } }
   if (st.lookDn) add(rig, B.head, st.lookDn, 0, 0, 1); /* v18.58 talking with a child (or someone seated): look down at them */
 }
 
@@ -650,6 +650,14 @@ const WORKP = new Set(['gather', 'harvest', 'pick', 'plant', 'water', 'dig', 'sq
 const HL = { recline: 0.55, rise: 0.24, combat: 0.05, air: 0.06, land: 0.08, start: 0.08, brake: 0.1, turn: 0.09, sharp: 0.09, gesture: 0.12, posture: 0.2, choreo: 0.15 };
 M.HL = HL; M.inertialOn = true;
 const CLOTH0 = 14 * 3, CLOTH1 = 15 * 3; // the cape has its own spring (clothSim)
+/* v33 hips and arms come out of one pose into the next along the shortest turn (angle by angle the arm took a detour whenever it was near level) */
+const QB = [B.pelvis, B.uArmL, B.fArmL, B.uArmR, B.fArmR], ISQ = {}; for (const b of QB) for (let c = 0; c < 3; c++) ISQ[b * 3 + c] = 1;
+const QA = new Float64Array(9), QC = new Float64Array(9), QM = new Float64Array(9);
+function rotvec(p, q, o) { const H = G.Human, A = H.eul(QA, p[o], p[o + 1], p[o + 2]), C = H.eul(QC, q[o], q[o + 1], q[o + 2]), T = [C[0], C[3], C[6], C[1], C[4], C[7], C[2], C[5], C[8]], m = H.mul(A, T, QM); // A·Cᵀ
+  const c = clamp((m[0] + m[4] + m[8] - 1) / 2, -1, 1), th = Math.acos(c); if (th < 1e-4) return [0, 0, 0]; let x = m[7] - m[5], y = m[2] - m[6], z = m[3] - m[1], l = Math.hypot(x, y, z); if (l < 1e-5) return [0, 0, 0]; return [x / l * th, y / l * th, z / l * th]; }
+function turnBy(r, ref, o, x, y, z) { const H = G.Human, th = Math.hypot(x, y, z), c = Math.cos(th), s = Math.sin(th), k = 1 - c; x /= th; y /= th; z /= th;
+  QA[0] = c + x * x * k; QA[1] = x * y * k - z * s; QA[2] = x * z * k + y * s; QA[3] = y * x * k + z * s; QA[4] = c + y * y * k; QA[5] = y * z * k - x * s; QA[6] = z * x * k - y * s; QA[7] = z * y * k + x * s; QA[8] = c + z * z * k;
+  const a = H.angles(H.mul(QA, H.eul(QC, r[o], r[o + 1], r[o + 2]), QM), ref[o], ref[o + 1], ref[o + 2]); r[o] = a[0]; r[o + 1] = a[1]; r[o + 2] = a[2]; }
 function iKey(st) { if (st.sleep) return 'sleep'; if (st.ride) return 'ride'; if (st.kneel) return 'kneel'; if (st.sit) return 'sit'; return st.act || 'loco'; }
 function inertialize(rig, st, t, choreo) {
   const n = rig.n * 3, z = rig.iz || (rig.iz = { off: new Float32Array(n), vel: new Float32Array(n), prev: new Float32Array(n), prev2: new Float32Array(n), oo: [0, 0, 0], ov: [0, 0, 0], po: [0, 0, 0], po2: [0, 0, 0],
@@ -668,13 +676,15 @@ function inertialize(rig, st, t, choreo) {
   z.key = key; z.air = !!st.air; z.mode = mode;
   // --- start (or restart) a transition from what is on screen
   if (hl) { z.hl = hl; z.live = true; const R = rig.rot;
-    for (let i = 0; i < n; i++) { if (i >= CLOTH0 && i < CLOTH1) { z.off[i] = z.vel[i] = 0; continue; } let d = z.prev[i] - R[i]; if (d > PI) d -= TAU; else if (d < -PI) d += TAU;
+    if (G.Human) for (const b of QB) { const o = b * 3, a = rotvec(z.prev, R, o); z.off[o] = a[0]; z.off[o + 1] = a[1]; z.off[o + 2] = a[2]; const w = fromWork ? [0, 0, 0] : rotvec(z.prev, z.prev2, o); for (let c = 0; c < 3; c++) z.vel[o + c] = clamp(w[c] / dt, -14, 14); }
+    for (let i = 0; i < n; i++) { if (G.Human && ISQ[i]) continue; if (i >= CLOTH0 && i < CLOTH1) { z.off[i] = z.vel[i] = 0; continue; } let d = z.prev[i] - R[i]; if (d > PI) d -= TAU; else if (d < -PI) d += TAU;
       z.off[i] = d; z.vel[i] = fromWork ? 0 : clamp((z.prev[i] - z.prev2[i]) / dt, -25, 25); }
     for (let c = 0; c < 3; c++) { z.oo[c] = z.po[c] - rig.off[c]; z.ov[c] = fromWork ? 0 : clamp((z.po[c] - z.po2[c]) / dt, -6, 6); } }
   // --- decay the offsets (exact critically damped spring) and show new pose + offset
   if (z.live) { const y = 4 * Math.LN2 / z.hl / 2, e = Math.exp(-y * dt); let left = 0;
     for (let i = 0; i < n; i++) { const o = z.off[i], v = z.vel[i]; if (o === 0 && v === 0) continue; const j1 = v + o * y; const no = e * (o + j1 * dt), nv = e * (v - j1 * y * dt);
-      if (Math.abs(no) < 1e-4 && Math.abs(nv) < 1e-3) { z.off[i] = z.vel[i] = 0; continue; } z.off[i] = no; z.vel[i] = nv; rig.rot[i] += no; left++; }
+      if (Math.abs(no) < 1e-4 && Math.abs(nv) < 1e-3) { z.off[i] = z.vel[i] = 0; continue; } z.off[i] = no; z.vel[i] = nv; if (!(G.Human && ISQ[i])) rig.rot[i] += no; left++; }
+    if (G.Human) for (const b of QB) { const o = b * 3, x = z.off[o], v = z.off[o + 1], w = z.off[o + 2]; if (x * x + v * v + w * w > 1e-7) turnBy(rig.rot, z.prev, o, x, v, w); }
     for (let c = 0; c < 3; c++) { const o = z.oo[c], v = z.ov[c], j1 = v + o * y; z.oo[c] = e * (o + j1 * dt); z.ov[c] = e * (v - j1 * y * dt); rig.off[c] += z.oo[c]; }
     if (!left && Math.abs(z.oo[1]) < 1e-4) z.live = false; }
   z.prev2.set(z.prev); z.prev.set(rig.rot.subarray(0, n)); for (let c = 0; c < 3; c++) { z.po2[c] = z.po[c]; z.po[c] = rig.off[c]; }
@@ -692,6 +702,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
   if (!hold) {
     const swk = swimPose(rig, st, t, dt); /* v18.34 breaststroke / treading water replaces the walk in deep water (gait styling, skid and slope lean are for feet on the ground) */
     if (swk < 0.99) gaitStyle(rig, st, t, A * (1 - swk), dt);
+    if (M.stand) M.stand(rig, st, t, A); // v33 the weight goes from one leg to the other, the feet stay where they are
     const a = st.act, fn = a && P[a];
     if (a) {
       const up = fn ? fn.up : UP_BASE.has(a), wMove = up ? sst(0.06, 0.45, A) : 0;
@@ -713,10 +724,12 @@ function animHuman(rig, st, t) { rig.nod = 0;
       rig.off[1] += 0.07 * lnd - 0.87 * (1 - Math.cos(th)); /* v18.34 the hips drop by what the bent legs lose in height (thigh -th, shin +2th: 0.87·(1 - cos th)) instead of linearly in k, which put the feet up to 7 cm in the ground while standing up again (k≈0.5); the same 0.3 m at k = 1 */ add(rig, B.thighL, -0.86 * k + 0.4 * ld, 0, 0.1 * k, 1); add(rig, B.thighR, -0.86 * k + 0.4 * ld, 0, -0.1 * k, 1); add(rig, B.shinL, 1.72 * k - 0.8 * ld, 0, 0, 1); add(rig, B.shinR, 1.72 * k - 0.8 * ld, 0, 0, 1); /* (matches locoPose's landing dip: 0.07 / 0.4 / 0.8) */
       add(rig, B.chest, 0.4, 0, 0, k); add(rig, B.uArmL, -0.5, 0, -0.5, k); add(rig, B.uArmR, -0.5, 0, 0.5, k); }
     if (swk < 0.5) { fidgets(rig, st, t, dt, A); convo(rig, st, t, A); } /* v18.34 no hands-behind-the-back fidgets while treading water */
-  } else if (st.sit && !st.ride) { const sf = st.act && P[st.act]; /* v18.34 a seated person with an upper-body act (the brothers at Joseph's table: sit + eat) did nothing — the hold skipped the act; now the arms play it and the seat keeps the legs */
+  } else if (st.sleep && M.sleepPose) M.sleepPose(rig, st, t);
+  else if (st.kneel && !st.ride && M.kneelArms) M.kneelArms(rig, st, t);
+  else if (st.sit && !st.ride) { if (M.sitArms) M.sitArms(rig, st, t); const sf = st.act && P[st.act]; /* v18.34 a seated person with an upper-body act (the brothers at Joseph's table: sit + eat) did nothing — the hold skipped the act; now the arms play it and the seat keeps the legs */
     if (sf && sf.up) { for (let i = 0; i < LOWER.length; i++) { const o = LOWER[i] * 3; SAVE[i * 3] = rig.rot[o]; SAVE[i * 3 + 1] = rig.rot[o + 1]; SAVE[i * 3 + 2] = rig.rot[o + 2]; } SOFF[0] = rig.off[0]; SOFF[1] = rig.off[1]; SOFF[2] = rig.off[2];
       sf(rig, st.actT || 0, t, st); for (let i = 0; i < LOWER.length; i++) { const o = LOWER[i] * 3; rig.rot[o] = SAVE[i * 3]; rig.rot[o + 1] = SAVE[i * 3 + 1]; rig.rot[o + 2] = SAVE[i * 3 + 2]; } rig.off[0] = SOFF[0]; rig.off[1] = SOFF[1]; rig.off[2] = SOFF[2]; }
-    else seatedLife(rig, st, t); }
+    else if (G.Human) G.Human.seated(rig, st, t); else seatedLife(rig, st, t); }
   if (st.emo || rig.ew) acting(rig, st, t, dt, hold || (rig.swk || 0) > 0.5); else rig.emF = null; /* v18.34 swimming keeps its stroke; the face still acts */
   /* v18.34 a lit torch is held up: the right arm raised forward, the elbow bent so the fist is above the shoulder (the walk's arm swing is mostly taken out) */
   rig.tk = lerp(rig.tk || 0, st.torch && !st.act && !hold ? 1 : 0, Math.min(1, dt * 7));
@@ -725,6 +738,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
   if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod) add(rig, B.head, rig.nod, 0, 0, 1); if (st.hd) add(rig, B.head, st.hd[0], st.hd[1], st.hd[2], 1); /* v32 the actor's head (js/actor.js) */ // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
   const choreo = postureChoreo(rig, st, t); // v16.9 lie ↔ stand goes through a kneel (target pose)
   if (M.timing) { const t0 = performance.now(); inertialize(rig, st, t, choreo); M.iStats.ms += performance.now() - t0; M.iStats.n++; } else inertialize(rig, st, t, choreo); // v16.9 one inertializer for every change (replaces inertia())
+  if (M.drag) M.drag(rig, st, dt); // v33 wrists and head trail behind the big bones
   if (rig.rc && rig.rc.on) reactStep(rig, dt, false); // v18.1 P8 hit reaction (after the inertializer)
   if (!hold && !HOLD_IK_OFF.has(st.act)) footIK(rig, st, A, dt); else if (rig.ik) rig.ik.w = 0;
   clothSim(rig, st, t); faceAnim(rig, st, t); footRoll(rig, st, A, dt, hold);
@@ -838,7 +852,7 @@ M.groundFn = function (ent) { // st.gnd sampler: height of the ground at a point
     const k = ent.scale || 1; return (W.heightAt(ent.x + (lx * c + lz * s) * k, ent.z + (-lx * s + lz * c) * k) - (ent.y || 0) + (ent.gndOff || 0)) / k; });
 };
 M.isRest = k => k === 'stoolWarm' || k === 'sitg' || k === 'sitHug' || k === 'lie' || k === 'kneelRest' || k === 'squat' || k === 'warmHands';
-M.reactStep = reactStep; M.GEST = GEST; G.animHuman = animHuman; G.animAnimal = animAnimal; M.legIK = legIK; M.swimPose = swimPose;
+M.reactStep = reactStep; M.GEST = GEST; M._ = { B, P, EMO, FID, FKEYS, GEST, add, set, to, sst, hashf, bell }; /* v33 js/human.js */ G.animHuman = animHuman; G.animAnimal = animAnimal; M.legIK = legIK; M.swimPose = swimPose;
 // v17.1 P11: with ?perf=1 the animators are timed (M.animMs, summed per frame, read by js/perf.js); game.js picks these up when it loads
 if (/[?&]perf\b/.test(location.search)) { M.animMs = 0; const ah = animHuman, aa = animAnimal;
   G.animHuman = function () { const t = performance.now(); const r = ah.apply(this, arguments); M.animMs += performance.now() - t; return r; };

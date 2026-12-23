@@ -879,8 +879,8 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   lm.aph = cyc - lag; const aw = Ag * (1 - turnK * 0.7) * (0.55 + 0.45 * Math.min(1, sp / 1.6)); lm.aamp += (aw - lm.aamp) * -Math.expm1(-ldt * (aw > lm.aamp ? 8 : 5));
   const swL = Math.cos(lm.aph), swR = -swL, dgL = Math.cos(lm.aph - 0.5), ampA = lerp(0.36, 0.7 + 0.16 * spr, R), ctr = lerp(0.05, 0.2, R); // + = back
   const armS = (u, f, s, dg, side, asy) => { const k = lm.aamp * asy, fwd = 0.5 - 0.5 * dg; /* 1 = the hand in front */
-    rig.set(u, ctr * A + ampA * k * s, side * R * 0.1 * s, side * (lerp(0.1, 0.17, R) + 0.05 * R * s));
-    rig.set(f, lerp(-0.16 - (0.1 + 0.42 * fwd) * k, -1.32 - 0.5 * fwd, R), -side * R * (0.12 + 0.3 * fwd), 0); rig.set(f === B.fArmL ? B.handL : B.handR, lerp(-0.1 * dg * k, -0.12, R), 0, 0); };
+    rig.set(u, ctr * A + ampA * k * s, side * lerp(0.08, 0.05 * s, R), side * (lerp(0.045, 0.15, R) + 0.04 * R * s)); /* v33 closer to the body */
+    rig.set(f, lerp(-0.16 - (0.1 + 0.42 * fwd) * k, -1.32 - 0.5 * fwd, R), -side * lerp(0.28, 0.02 + 0.16 * fwd, R), 0); rig.set(f === B.fArmL ? B.handL : B.handR, lerp(-0.1 * dg * k, -0.12, R), 0, 0); };
   armS(B.uArmL, B.fArmL, swL, dgL, 1, lm.asym); armS(B.uArmR, B.fArmR, swR, -dgL, -1, 2 - lm.asym);
   const lean = clamp(-lm.turn * sp * 0.04, -0.34, 0.34), accLean = clamp(lm.acc * 0.022, -0.14, 0.2);
   const breath = Math.sin(t * 1.7 + lm.seed) * 0.018 * (1 - A), shift = Math.sin(t * 0.33 + lm.seed) * (1 - A);
@@ -889,7 +889,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   rig.set(B.pelvis, pelP, twP, lean + drop + shift * 0.022 + (st.hero && A < 0.1 ? 0.035 : 0)); /* v16.7 야숨: at rest the hero stands hip-shot */ // the sprinter leans from the ankles
   const bounce = Math.cos(4 * PI * (uL - gaitDuty(R, spr) / 2) - 0.5), chP = 0.045 + R * (0.075 + 0.14 * spr) + accLean + breath + 0.1 * lm.startK + 0.03 * R * Ag * bounce + 0.012 * W1 * Ag * bounce; // the trunk folds a touch as the foot takes the weight, and opens in the air
   rig.set(B.chest, chP, twC - twP, -lean * 0.45 - drop * 0.75);
-  rig.off[0] = -Math.sin(cyc) * 0.02 * Ag * (W1 + 0.4 * R) + shift * 0.014;
+  rig.off[0] = -Math.sin(cyc) * 0.028 * Ag * (W1 + 0.4 * R) + shift * 0.014;
   rig.off[1] = hipK + (st.limp ? Math.max(0, -Math.sin(cyc)) * -0.05 * A : 0) - lm.land * 0.07;
   const idleLook = st.idle && A < 0.1 && !st.talk && st.look === undefined ? Math.sin(t * 0.21 + lm.seed) * 0.22 * Math.max(0, Math.sin(t * 0.09 + lm.seed * 2)) : 0;
   rig.set(B.head, -0.03 - (chP - 0.045 - breath) * 0.8 - pelP * 0.7 + (st.lookDown || 0), (st.look || 0) - twC * 0.9 + idleLook + clamp(lm.turn, -3, 3) * 0.1 * turnK, -lean * 0.3 + drop * 0.4); // eyes stay level and forward

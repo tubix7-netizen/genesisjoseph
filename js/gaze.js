@@ -64,7 +64,7 @@ Z.tick = dt => { if (SAY && (SAY.t -= dt) <= 0) SAY = null; for (let i = LOUD.le
 
 // ------------------------------------------------------------------ 말할 때의 손짓을 더해요 (motion.js의 GEST 뒤에 붙어요)
 const add = (rig, b, x, y, z, w) => { const o = b * 3; rig.rot[o] += (x || 0) * w; rig.rot[o + 1] += (y || 0) * w; rig.rot[o + 2] += (z || 0) * w; };
-if (M.GEST) M.GEST.push(
+if (M.GEST && !G.Human) M.GEST.push(
   (r, e, t) => { const k = Math.floor((t * 1.6) % 3) * 0.12, h = Math.max(0, Math.sin(t * 10)); add(r, B.uArmL, -0.75, 0, 0.12, e); add(r, B.fArmL, -1.35, 0.5, 0, e); add(r, B.uArmR, -0.8, 0, -0.15 + k, e); add(r, B.fArmR, -1.25 - h * 0.12, -0.75, 0, e); add(r, B.head, 0.14, 0, 0, e); },   // 손가락으로 하나, 둘, 셋
   (r, e, t) => { const k = Math.pow(Math.max(0, Math.sin(t * 3.4)), 3); add(r, B.uArmL, -0.7, 0, 0.1, e); add(r, B.fArmL, -1.1, 0.55, 0, e); add(r, B.uArmR, -0.95 + k * 0.35, 0, 0, e); add(r, B.fArmR, -1.2 + k * 0.4, -0.35, 0, e); add(r, B.chest, 0.05 * k, 0, 0, e); },   // 손바닥을 치며 힘주어
   (r, e, t) => { const s = Math.sin(t * 1.3); add(r, B.uArmL, -0.45, 0, 0.75 + s * 0.08, e); add(r, B.uArmR, -0.45, 0, -0.75 - s * 0.08, e); add(r, B.fArmL, -0.7, 0, 0, e); add(r, B.fArmR, -0.7, 0, 0, e); add(r, B.chest, -0.08, 0, 0, e); add(r, B.head, -0.05, 0, 0, e); },   // 두 팔을 벌려

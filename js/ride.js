@@ -160,7 +160,8 @@ Rd.update = function (dt, t) {
   // NPCs that ride their own animal
   const ENT = Game.ENT;
   for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.d.mount) continue; let q = Rd.npcM.get(id);
-    if (!q) { const sp = MT[n.d.mount] || MT.donkey; q = { sp: n.d.mount, rig: new Rig(AB[n.d.mount]), mesh: Game.animalMesh(n.d.mount, 'plain', n.d.mountX || { saddle: sp.saddle, pack: n.d.mount === 'donkey' && n.d.pack ? n.d.pack : undefined }), M: m4(), ph: 0 }; Rd.npcM.set(id, q); n.seatY = sp.seatY - HIP * (n.scale || 1); }
+    if (!q) { const sp = MT[n.d.mount] || MT.donkey; q = { sp: n.d.mount, rig: new Rig(AB[n.d.mount]), mesh: Game.animalMesh(n.d.mount, 'plain', n.d.mountX || { saddle: sp.saddle, pack: n.d.mount === 'donkey' && n.d.pack ? n.d.pack : undefined }), M: m4(), ph: 0 }; Rd.npcM.set(id, q); q.sit = false; }
+    if (!q.sit) { if (q.mesh.wait) continue; q.sit = true; n.seatY = (MT[n.d.mount] || MT.donkey).seatY - HIP * (n.scale || 1); } /* v33 on foot until the animal has loaded (he sat in the air) */
     if (!n.vis || !n.near) continue; const spd = n.aspd || 0, gq = Rd.gaitStep(q, MT[q.sp] || MT.donkey, spd, dt); q.ph += gq.rate * dt; n.mph = q.ph;
     animAnimal(q.rig, { speed: spd, phase: q.ph, gw: gq.gw, ampK: gq.amp, graze: spd < 0.05 && Math.sin(t * 0.3 + n.x) > 0.3, seed: 1 }, t);
     q.rig.update(m4trs(q.M, n.x, n.y - n.seatY, n.z, n.face)); }
