@@ -57,7 +57,7 @@ const Q = []; let end = 0, calm = 0; const cineOn = () => !!((G.Cine && G.Cine.o
 function show(c) { const m = c.m, d = c.k === 'done', n = d && M.free() ? marks.length : 0, e = card.children; e[0].textContent = d ? '임무 완료' : '임무'; e[1].textContent = m.t; e[3].textContent = d ? m.v : ''; e[4].textContent = d ? m.vr + (n ? ` · 자유 시간 · 부탁 ${n}곳` : M.free() ? ' · 자유 시간' : '') : m.ref;
   card.classList.add('on'); document.body.classList.add('misOn'); end = performance.now() + (d ? 5200 : 3800); sfx(d ? 'insight' : 'quest', { vol: 0.7, pitch: d ? 1 : 0.85 }); }
 function hide() { card.classList.remove('on'); document.body.classList.remove('misOn'); end = 0; calm = 0; }
-function cards(dt) { const t = performance.now(), busy = UI.busy() || cineOn() || Game.mode !== 'play'; if (end) { if (t > end || busy) hide(); return; } if (!Q.length) return; if (busy) { calm = 0; return; } if ((calm += dt) < 0.9) return; { const pb = $('popBox'), av = $('arrive'); if (calm < 7 && ((pb && pb.children.length) || (av && av.offsetParent && !av.hidden))) return; } // (after whatever note is up)
+function cards(dt) { const t = performance.now(), busy = UI.busy() || cineOn() || Game.mode !== 'play' || !!(G.Regard && G.Regard.on); if (end) { if (t > end || busy) hide(); return; } if (!Q.length) return; if (busy) { calm = 0; return; } if ((calm += dt) < 0.9) return; { const pb = $('popBox'), av = $('arrive'); if (calm < 7 && ((pb && pb.children.length) || (av && av.offsetParent && !av.hidden))) return; } // (after whatever note is up)
   if (Q[0].k === 'done') { arT = 0; try { look(); } catch (e) { } } show(Q.shift()); }
 
 // ------------------------------------------------------------------ the mark of the next story, in the world and on the small map

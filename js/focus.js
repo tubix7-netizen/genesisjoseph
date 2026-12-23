@@ -77,6 +77,8 @@ F.press = function () { if (Game.mode !== 'play' || calm()) return; const S = Ga
   G.UI.tagReveal = 3.2; /* v18.24 a moment of every name nearby, even behind walls, then it fades */ F.sense = { list, t: 0, dur: 8 }; marks.innerHTML = list.map(o => `<i class="sm ${o.k}"></i>`).join('');
   const nc = list.filter(o => o.k === 'chest').length, nj = list.filter(o => o.k === 'jar').length;
   G.UI.toast(`정신을 모았어요 (정신력 15) · ${said}${nc ? ` · 가까이에 보물상자 ${nc}개!` : ''}${nj ? ` · 항아리·상자 ${nj}개` : ''}`); };
+/* v31 someone has shown the way: the trail of light alone, no spirit spent */
+F.glow = t => { const pts = t && F.path(t.x, t.z); if (pts && pts.length > 1) F.trail = { pts: resample(pts, 0.55, 140), head: 0, t: 0, side: !!t.side }; return !!(pts && pts.length > 1); };
 F.aimOn = () => F.aim && mind() >= 6;
 F.off = function () { F.aim = false; F.pref = false; btn.classList.remove('armed'); }; // v18.12 one shot per 집중 (called by sling.js after the stone is loosed)
 

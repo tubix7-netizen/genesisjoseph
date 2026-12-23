@@ -38,7 +38,7 @@ const pn = document.createElement('div'); pn.id = 'placeName'; pn.innerHTML = '<
 const pq = []; let pnEnd = 0;
 UI.place = n => { if (!n || pq.includes(n) || (pnEnd && pn.firstChild.textContent === n)) return; pq.push(n); };
 function placeTick(t) { if (pnEnd) { if (t > pnEnd) { pn.classList.remove('on'); if (t > pnEnd + 1100) pnEnd = 0; } return; }
-  if (!pq.length || UI.busy() || cineOn() || Game.mode !== 'play') return; const n = pq.pop(); pq.length = 0; pn.firstChild.textContent = n; pn.classList.add('on'); pnEnd = t + 3400; }
+  if (!pq.length || UI.busy() || cineOn() || Game.mode !== 'play' || B.classList.contains('misOn') || B.classList.contains('regard') || vis($('featCard'))) return; const n = pq.pop(); pq.length = 0; pn.firstChild.textContent = n; pn.classList.add('on'); pnEnd = t + 3400; }
 { const pop0 = UI.pop; UI.pop = function (t, sub, ic) { if (t === '지도에 새 장소' && sub) { UI.place(sub); return; } return pop0.apply(this, arguments); }; }
 
 // ------------------------------------------------------------------ one lane for every note
@@ -47,7 +47,7 @@ const rectOf = id => { const e = $(id); if (!e || e.hidden || !e.offsetParent) r
 let laneY = 0;
 function lane() { const st = document.documentElement.style, tall = innerHeight > innerWidth, k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1;
   let y = 12; if (tall) { for (const id of ['questBox', 'mapwrap', 'compass']) { const r = rectOf(id); if (r && r.top < innerHeight * 0.45) y = Math.max(y, r.bottom); } y += 12; } else { const r = rectOf('compass'); y = Math.max(52, r ? r.bottom + 10 : 0); }
-  y = Math.min(y, innerHeight * 0.42); if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
+  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ y = Math.min(y, innerHeight * 0.46); if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
   /* the card first, a toast under it; a hint only shows while nothing else is up */
   const pb = $('popBox'), card = pb && pb.children.length ? pb.getBoundingClientRect() : null, fc = $('featCard'), f = vis(fc) ? fc.getBoundingClientRect() : null, ts = $('toast'), tOn = ts && ts.classList.contains('show');
   const y1 = card ? card.bottom + 8 : y; st.setProperty('--laneB', y1 / k + 'px'); const y2 = f ? f.height + y1 + 8 : y1; st.setProperty('--lane', y2 / k + 'px');
