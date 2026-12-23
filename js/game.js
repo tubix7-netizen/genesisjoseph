@@ -311,8 +311,8 @@ Game.snapCam = () => snapCam();
 function snapCam() { CAM.tx = P.x; CAM.ty = P.y + camCfg().piv; CAM.tz = P.z; updateCamera(0, true); }
 /* camera presets. Portrait phones get a farther, nearly centred over-the-shoulder view with the hero in the middle of the
    screen (above the thumb controls); landscape keeps the classic left-of-centre shoulder framing, a bit farther than before. */
-const CAM_P = { dist: 4.5, run: 0.6, off: 0.26, piv: 1.22, pMin: -0.38, pMax: 0.95, pRest: 0.2, fov: 1.2 };
-const CAM_L = { dist: 3.7, run: 0.5, off: 0.62, piv: 1.5, pMin: -0.45, pMax: 0.95, pRest: 0.14, fov: 1.0 };
+const CAM_P = { dist: 3.9, run: 0.55, off: 0.30, piv: 1.36, pMin: -0.38, pMax: 0.95, pRest: 0.10, fov: 1.06 }; /* v34 lower and closer: he fills the picture, the land stands behind him */
+const CAM_L = { dist: 3.3, run: 0.5, off: 0.60, piv: 1.46, pMin: -0.45, pMax: 0.95, pRest: 0.09, fov: 0.92 };
 const CAM_C = { dist: 6.2, run: 0, off: 0, piv: 1.45, pMin: -0.25, pMax: 1.2, pRest: 0.26, fov: 0.98 };
 function isPortrait() { return G.UI.H > G.UI.W * 1.05; }
 /* v16.8 aiming always goes over the shoulder (even in 일반 3인칭): a short boom behind the right shoulder at eye height, a
@@ -1206,7 +1206,7 @@ function updateCamera(dt, snap) {
   // aiming: tilt so the line of sight through the shoulder pivot meets what is aimed at (unless the right stick is moving)
   if (aw > 0.02 && !live && CAM.aimAt) { const a = CAM.aimAt, hd = Math.max(2, Math.hypot(a.x - P.x, a.z - P.z)), want = clamp(Math.atan2(P.y + AC.piv - a.y, hd) + 0.05, -0.3, 0.55);
     CAM.pitch += (want - CAM.pitch) * Math.min(1, dt * 3.5 * aw); }
-  const k = snap ? 1 : 1 - Math.exp(-dt * (sh ? 16 : 12)), kv = snap ? 1 : 1 - Math.exp(-dt * 8);
+  const k = snap ? 1 : 1 - Math.exp(-dt * (G.Still ? 10 : sh ? 16 : 12)), kv = snap ? 1 : 1 - Math.exp(-dt * 8);
   const rideUp = P.ride && G.Ride ? G.Ride.spec(P.ride).camUp : S.q && S.q.riding && S.q.chariotOk ? (G.Cart && G.Cart.camUp ? G.Cart.camUp() : 1.0) : 0; /* v18.43 no canopy on the chariot: the camera comes down to see Joseph standing at the reins */ /* v18.41 0.7 → 1.7: high enough to look over the canopy roof */ /* v18.30 over the canopy on the wagon, so you see Joseph and the horses */ CAM.rideK = lerp(CAM.rideK || 0, rideUp, snap ? 1 : 1 - Math.exp(-dt * 3));
   CAM.tx = lerp(CAM.tx, P.x, k); CAM.tz = lerp(CAM.tz, P.z, k); CAM.ty = lerp(CAM.ty, P.y + lerp(C.piv, AC.piv, aw2) + CAM.rideK, kv);
   const sprintFraming = P.sprint ? clamp((P.spd - 4.8) / 2, 0, 1) : 0;
@@ -1248,6 +1248,8 @@ function updateCamera(dt, snap) {
   // look point: parallel to view direction so the hero sits off-centre (일반 3인칭 looks at the hero, blending to parallel while aiming)
   const plx = CAM.x - dx * 10, ply = CAM.y - dy * 10, plz = CAM.z - dz * 10;
   CAM.lx = lerp(CAM.tx, plx, shW); CAM.ly = lerp(CAM.ty, ply, shW); CAM.lz = lerp(CAM.tz, plz, shW);
+  if (G.Still && !snap && aw < 0.05) { /* v34 somebody holds this camera: it breathes, and it feels his steps */ const T = CAM.hT = (CAM.hT || 0) + dt, sp = clamp((P.spd || 0) / 5, 0, 1), st = Math.sin((P.phase || 0) * 2) * sp;
+    CAM.lx += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rx; CAM.lz += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rz; CAM.ly += (Math.sin(T * 0.83 + 2) + 0.5 * Math.sin(T * 1.71)) * 0.04 + st * 0.05; CAM.y += st * 0.012; }
   const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) + run * 0.08 + vista * 0.07, wantFov = lerp(baseFov, AC.fov * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
   CAM.punch = (CAM.punch || 0) * Math.exp(-dt * 4.5); CAM.fov = lerp(CAM.fov, wantFov * (1 - (CAM.punch || 0)), snap ? 1 : 1 - Math.exp(-dt * 6));
   if (CAM.regK && G.Regard) G.Regard.cam(dt); /* v31 초점: its own two-shot */ if (CAM.tripK && G.Journey) G.Journey.cam(dt); /* v31 여행길 */

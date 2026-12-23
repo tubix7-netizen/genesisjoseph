@@ -290,7 +290,9 @@ class GB {
 }
 
 // ------------------------------------------------------------------ shaders
-const HEAD = '#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n';
+/* v34 영화 화풍: 셀 음영 · 외곽선 · 사탕색 대신 실제 햇빛과 깊은 그늘. ?toon=1 이면 예전 만화 화풍 */
+const REAL = G.REAL = !/[?&]toon=1/.test(location.search);
+const HEAD = '#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n' + (REAL ? '#define REAL\n' : '');
 const NOISE = `
 uniform highp sampler2D uNoise; // v26: the lattice values come from a 256×256 table (R.init: each texel holds its own corner and its three neighbours), one texelFetch instead of four sin() hashes per noise()
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
@@ -474,7 +476,11 @@ float shadowF(vec4 S){
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
 vec3 ptL(vec3 p,vec3 n,float k){float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}return uPtC*min(s,1.6);}
+#ifdef REAL
+vec3 tone(vec3 c){c*=0.92;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.04),0.0,1.0);}
+#else
 vec3 tone(vec3 c){c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);}
+#endif
 vec3 fog(vec3 c,vec3 w){
   vec3 rv=w-uCamPos;float d=length(rv);
   float hk=exp(-max(rv.y,0.0)*uFogX.y); // things above the eye stand in thinner air (a valley is hazier than a ridge)
@@ -495,7 +501,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uTime,uCloudSh,uCloudLo; // uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec3 uTint,uEmis,uRock;uniform float uDet,uTime,uCloudSh,uCloudLo; // uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -634,6 +640,18 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   float sandy=clamp((col.r-col.b)*3.2-0.75,0.0,1.0)*(1.0-smoothstep(0.2,0.45,slope));
   float rip=sin(dot(vW.xz,vec2(0.83,0.56))*4.2+n1*7.0);
   col*=1.0+0.055*rip*sandy*detail;
+#ifdef REAL
+  { // earth, grit and small stones: the light catches them (a bent normal), dry patches and trodden dust
+    float near=1.0-smoothstep(0.012,0.09,max(fwidth(vW.x),fwidth(vW.z)));
+    vec2 p1=vW.xz*3.1,p2=vW.xz*13.0;float a0=noise(p1),b0=noise(p2);
+    vec2 g=vec2(noise(p1+vec2(0.22,0.0))-a0,noise(p1+vec2(0.0,0.22))-a0)*1.5*detail+vec2(noise(p2+vec2(0.3,0.0))-b0,noise(p2+vec2(0.0,0.3))-b0)*1.0*near;
+    g+=vec2(0.83,0.56)*cos(dot(vW.xz,vec2(0.83,0.56))*4.2+n1*7.0)*0.10*sandy*detail;
+    N=normalize(N-vec3(g.x,0.0,g.y)*(1.0+0.8*slope*4.0));
+    float peb=smoothstep(0.74,0.86,b0)*near;col=mix(col,vec3(dot(col,vec3(0.34)))*vec3(1.16,1.06,0.92),peb*0.45);
+    col*=mix(1.0,0.89+0.22*a0,0.8*detail);col*=0.90+0.2*b0*near+0.1*(1.0-near);
+    float dry=smoothstep(0.42,0.75,noise(vW.xz*0.055+31.0));col=mix(col,vec3(0.56,0.49,0.34)*(0.72+0.5*n2),green*(0.22+0.42*dry));
+  }
+#endif
 #endif
   float ndl=dot(N,uSunDir);
   float sh=shadowF(vS);
@@ -646,6 +664,20 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   // back-lit face falls into shadow) so features read cleanly; shadows are tinted (warm peach on skin, cool violet on cloth)
   // instead of grey, lit areas are flat and bright, and a soft rim outlines the silhouette.
   float faceK=smoothstep(0.6,1.0,vSoft);
+#ifdef REAL
+  /* v34 one sun, real shade: wrapped light on skin with a warm edge where it turns into shadow, plain cloth, a thin sky sheen */
+  vec3 sunC=uSunCol*1.62;float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0);
+  float wr=mix(0.10,0.34,faceK),nl=clamp((ndl+wr)/(1.0+wr),0.0,1.0);nl*=mix(1.0,nl,0.35);
+  float shs=mix(sh,1.0,0.10*faceK);
+  vec3 lt=vec3(nl*shs);lt+=vec3(0.20,0.055,0.02)*faceK*smoothstep(0.0,0.35,nl)*(1.0-smoothstep(0.30,0.75,nl))*shs;
+  vec3 ambR=amb*mix(vec3(0.92,0.95,1.04),vec3(1.10,1.0,0.98),faceK);
+  col=mix(vec3(dot(col,vec3(0.30,0.59,0.11))),col,0.86);
+  float fill=max(dot(N,V),0.0)*mix(0.10,0.34,faceK)*(1.0-0.55*dot(lt,vec3(0.34))); // a soft bounce from the camera's side, as on a film set: a face in the shade can still act
+  vec3 c=col*(ambR+sunC*lt+(amb*0.75+uSunCol*0.25)*fill);
+  float fr=1.0-max(dot(N,V),0.0);vec3 Hv=normalize(uSunDir+V);float nh=max(dot(N,Hv),0.0);
+  c+=sunC*(pow(nh,22.0)*0.055*faceK+pow(nh,34.0)*0.10*hk+pow(nh,8.0)*0.012)*shs*smoothstep(0.0,0.2,ndl);
+  c+=(uSkyAmb*0.10+sunC*col*0.55*smoothstep(-0.15,0.55,dot(N,uSunDir)+0.35)*pow(max(dot(-V,uSunDir)*0.5+0.5,0.0),2.0)*shs)*pow(fr,3.2);
+#else
   float bodyLit=(0.19+0.51*smoothstep(-0.23,0.17,ndl)+0.30*smoothstep(0.18,0.86,ndl))*mix(sh,1.0,0.12); // v16.6: a smoother body terminator (still two-tone, no hard facets)
   float faceLit=mix(mix(0.66,0.77,faceAge),1.0,smoothstep(-0.34,0.28,ndl))*mix(sh,1.0,mix(0.30,0.52,faceAge));
   float lit=mix(bodyLit,faceLit,faceK);
@@ -662,25 +694,50 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   c+=(col*0.6+uSunCol*0.25)*smoothstep(0.55,0.72,fr)*side*0.55*mix(sh,1.0,0.3);
   // a little sheen on hair (the half-soft strands)
   float hairK=1.0-abs(vSoft-0.45)*6.0; if(hairK>0.0){vec3 H2=normalize(uSunDir+V);c+=uSunCol*col*pow(max(dot(N,H2),0.0),28.0)*0.5*hairK*lit;}
+#endif
 #else
   // v29 cartoon light on the whole world, not only on the people: a clear light side and shade side with a short painted edge, a second
   // soft step where the sun strikes full, and shade that turns cool blue instead of grey
 #ifdef TERRAIN
   float lit=(0.72*smoothstep(-0.06,0.24,ndl)+0.28*smoothstep(0.3,0.85,ndl))*sh;
 #else
+#if defined(REAL)&&!defined(LEAF)
+  if(uDet>0.5){ // plaster, mud brick, wood and rock are never one flat colour
+    vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float k1=noise(q*1.7+3.0),k2=noise(q*vec2(9.0,11.0)),k3=noise(q*vec2(31.0,27.0));float nr=1.0-smoothstep(0.006,0.05,length(fwidth(q)));
+    col*=(0.80+0.36*k1)*(0.93+0.16*k2)*(1.0+0.16*(k3-0.5)*nr);
+    vec2 e2=vec2(noise(q*vec2(9.0,11.0)+vec2(0.3,0.0))-k2,noise(q*vec2(9.0,11.0)+vec2(0.0,0.3))-k2)*0.42*nr;N=normalize(N-(an.y>0.6?vec3(e2.x,0.0,e2.y):(an.x>an.z?vec3(0.0,e2.y,e2.x):vec3(e2.x,e2.y,0.0))));ndl=dot(N,uSunDir);
+  }
+#endif
   float tn=ndl;
 #ifdef LEAF
   if(leaf)tn=ndl+(lfS-0.5)*0.75;
 #endif
   float lit=(0.70*smoothstep(-0.03,0.09,tn)+0.30*smoothstep(0.34,0.62,tn))*sh;
 #endif
+#ifdef REAL
+#ifdef TERRAIN
+  lit=clamp((dot(N,uSunDir)+0.04)/1.04,0.0,1.0)*sh;
+#else
+  lit=clamp((tn+0.06)/1.06,0.0,1.0)*sh;
+#endif
+#endif
   if(uCloudSh>0.01){float cn=noise(vW.xz*0.016+vec2(uTime*0.021,uTime*0.009))*0.65+(uCloudLo>0.5?0.175:noise(vW.xz*0.045-vec2(uTime*0.012,0.0))*0.35);lit*=1.0-smoothstep(0.5,0.78,cn)*uCloudSh*0.55;} // drifting cloud shadows on the ground
   float rim=pow(1.0-max(dot(N,V),0.0),4.0);
 #ifdef LEAF
   if(leaf)col*=mix(0.80,1.18,lfS);
+#ifdef REAL
+  if(leaf)col=mix(col,vec3(0.50,0.49,0.30)*(0.45+0.9*dot(col,vec3(0.34))),0.48)*0.86; // olive and dust, not lime
 #endif
+#endif
+#ifdef REAL
+  col=mix(vec3(dot(col,vec3(0.30,0.59,0.11))),pow(col,vec3(1.40)),0.86);
+  vec3 c=col*(amb*mix(vec3(0.86,0.94,1.10),vec3(0.80),lit)+uSunCol*1.66*lit);
+  c+=col*uSunCol*rim*0.18*sh+uSkyAmb*vec3(0.014,0.017,0.024);
+#else
   vec3 c=col*(amb*mix(vec3(0.93,1.02,1.20),vec3(1.0),lit)+uSunCol*lit);
-  c+=col*uSunCol*rim*0.28*(0.35+0.65*lit)+uSkyAmb*vec3(0.030,0.036,0.052)*(1.0-lit); // (a little sky in every shade: dark wool in the shade is deep blue-brown, never a black hole)
+  c+=col*uSunCol*rim*0.28*(0.35+0.65*lit)+uSkyAmb*vec3(0.030,0.036,0.052)*(1.0-lit);
+#endif
+ // (a little sky in every shade: dark wool in the shade is deep blue-brown, never a black hole)
 #ifdef LEAF
   if(leaf){float bk=pow(max(dot(-V,uSunDir),0.0),3.0);c+=col*vec3(1.1,1.2,0.45)*uSunCol*bk*(0.25+0.6*lfS);} // sun through the leaves
 #endif
@@ -745,7 +802,12 @@ const FS_GRASS = `in vec3 vC;in vec3 vW;in vec4 vS;in float vY;out vec4 o;` + FS
 void main(){
   float sh=shadowF(vS);
   float lit=(0.72*smoothstep(-0.06,0.24,uSunDir.y)+0.28*smoothstep(0.3,0.85,uSunDir.y))*sh;
+#ifdef REAL
+  vec3 gv=mix(vC,vec3(0.66,0.54,0.33)*(0.55+0.75*dot(vC,vec3(0.34))),0.30+0.38*vY);gv=pow(gv,vec3(1.40));lit=clamp(uSunDir.y*0.75+0.18,0.0,1.0)*sh;
+  vec3 c=gv*(uSkyAmb*mix(vec3(0.86,0.94,1.10),vec3(0.80),lit)+uSunCol*1.66*lit)*mix(0.90,1.16,vY);
+#else
   vec3 c=vC*(uSkyAmb*mix(vec3(0.93,1.02,1.20),vec3(1.0),lit)+uSunCol*lit);
+#endif
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
@@ -848,6 +910,17 @@ void main(){
     float ci=noise(vec2(uv2.x*0.6+uv2.y*0.9,uv2.y*3.4-uv2.x*0.7)*1.5)*0.6+noise(vec2(uv2.x*1.5+uv2.y*2.1,uv2.y*8.0-uv2.x*1.6)*1.4)*0.4;
     ci=smoothstep(0.56,0.86,ci)*smoothstep(0.16,0.5,h)*0.42;
     c=mix(c,uCloudCol*1.04+uSunCol*0.06*day,ci*(0.3+0.7*day));
+#ifdef REAL
+    { // v34 clouds on a real ceiling: torn banks lit from the sun's side, thinning into the haze
+      float hh=h+0.10;vec2 uv=dir.xz/hh*0.55+vec2(uTime*0.0035,uTime*0.0016);
+      vec2 wq=vec2(noise(uv*1.3+4.0),noise(uv*1.3+9.0))-0.5;uv+=wq*0.55;
+      float cov=mix(0.66,0.46,clamp(uCloud,0.0,1.0)),d0=fbm(uv*1.5+7.0),dn=smoothstep(cov,cov+0.24,d0);
+      if(dn>0.002){float d1=fbm(uv*1.5+7.0+lxz*0.16*(1.0-0.5*L.y)),li=clamp(0.52+(d0-d1)*4.2,0.0,1.0),thick=smoothstep(cov+0.05,cov+0.36,d0);
+        vec3 dk=mix(uHor,uTop,0.45)*0.78+vec3(0.03),lc=uCloudCol*0.96+uSunCol*vec3(0.26,0.17,0.09)*(0.4+low);
+        vec3 cc=mix(dk,lc,li*(1.0-0.45*thick));cc+=uSunCol*pow(sd,6.0)*(1.0-thick)*0.55*day;
+        cc=mix(cc,uHor,1.0-smoothstep(0.02,0.24,h));c=mix(c,cc,dn*0.90*smoothstep(0.015,0.12,h)*(1.0-0.72*uNight));}
+    }
+#else
     if(el<0.75){
       float wob=(noise(vec2(az*9.0,el*20.0)+uTime*0.02)-0.5)*0.030+(noise(vec2(az*28.0,el*55.0))-0.5)*0.012;
       vec3 shC=mix(uCloudCol*vec3(0.66,0.76,0.95),uHor,0.30),liC=uCloudCol*1.06+uSunCol*vec3(0.10,0.07,0.03);
@@ -880,6 +953,7 @@ void main(){
         }
       }
     }
+#endif
     if(uCloud>0.56){
       float hh=max(h,0.0)+0.06,ov=smoothstep(0.56,0.95,uCloud);vec2 uv=dir.xz/hh*0.5+vec2(uTime*0.007,uTime*0.0035);
       float cov=mix(0.72,0.26,ov),d0=fbm(uv*1.2),dens=smoothstep(cov,cov+0.26,d0)*smoothstep(-0.02,0.12,h);
@@ -889,7 +963,11 @@ void main(){
     c=mix(c,mix(uHor,uGround,0.35),(1.0-smoothstep(0.0,0.1,h))*0.35);
   }
   c+=vec3(0.75,0.8,1.0)*uFlash;
+#ifdef REAL
+  c*=0.94;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);
+#else
   c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);
+#endif
   o=vec4(c,0.0); // (alpha 0 marks the sky for js/post.js: light shafts are cut by everything that is not sky)
 }`;
 // rain streaks: instanced thin quads that fall through a box that wraps around the camera
@@ -1370,10 +1448,10 @@ R.render = function (S, W, H) {
   let P = R.P.terrain; gl.useProgram(P.p); setCommon(P, S); gl.uniform3fv(P.U.uRock, env.rock || [0.6, 0.5, 0.42]);
   for (const m of S.terrain) if (!farOff(m, S.cam, R_FAR) && visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
   // statics + dynamic
-  P = R.P.lit; gl.useProgram(P.p); setCommon(P, S);
+  P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
   gl.disable(gl.CULL_FACE);
   for (const m of S.statics) if (!m.leaf && !farOff(m, S.cam, m.cullDist || R_FAR) && visible(m.bs)) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist);
-  let dynLeaf = 0;
+  let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
   for (const d of S.dyn) {
     if (!visible(d.mesh.bs, d.m)) continue; if (d.mesh.leaf) { dynLeaf++; continue; }
     gl.uniformMatrix4fv(P.U.uModel, false, d.m);
@@ -1382,7 +1460,7 @@ R.render = function (S, W, H) {
     if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (d.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
   }
   gl.uniformMatrix4fv(P.U.uModel, false, IDM);
-  P = R.P.inst; gl.useProgram(P.p); setCommon(P, S);
+  P = R.P.inst; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
   let instLeaf = 0;
   for (const s of S.insts) if (s.n && !farOff(s, S.cam, R_FAR) && visible(s.bs)) { if (s.mesh.leaf) instLeaf++; else instDraw(s, false, S.cam); }
   // v29 leaves (cut out of their cards; with multisampling the cut edge is smoothed by coverage)
@@ -1422,13 +1500,13 @@ R.render = function (S, W, H) {
     gl.activeTexture(gl.TEXTURE0);
   }
   // outlines (back faces)
-  gl.cullFace(gl.FRONT); const lnK = 2 * Math.tan(S.fov / 2) / H;
+  if (!REAL) { gl.cullFace(gl.FRONT); const lnK = 2 * Math.tan(S.fov / 2) / H;
   P = R.P.outSkin; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.0058); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, [0.27, 0.18, 0.15]); // v16.7 야숨: a finer, warmer line round the characters
   for (const k of S.skinned) { if (!k.outline || k.cull) continue; if (k.bs) { const d = Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]); if (0.0058 * Math.min(4, Math.max(0.7, d * 0.045)) < d * lnK * 0.2) continue; } const mo = k.meshO || k.mm; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
   P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
   for (const d of S.dyn) { if (!d.outline || d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
   for (const m of S.statics) { if (!m.outline || !visible(m.bs)) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
-  gl.cullFace(gl.BACK);
+  gl.cullFace(gl.BACK); }
   // grass
   if (S.grass && S.grass.on && R.grass) {
     const g = S.grass; P = R.P.grass; gl.useProgram(P.p); setCommon(P, S); gl.disable(gl.CULL_FACE);

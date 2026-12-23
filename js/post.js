@@ -36,6 +36,18 @@ void main(){
 #ifdef SHAFT
   c+=uSunCol*texture(uS,v).r*uK.y*(1.0-c*0.55);
 #endif
+#ifdef REAL
+  { // v34 film: local contrast, deep but open shadows, amber highlights over slate shade, dusty greens, grain
+    vec3 wide=texture(uD,v).rgb;c+=clamp((c-wide)*0.30,-0.07,0.07);c=clamp(c,0.0,1.0);
+    float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.42);
+    float gr=clamp((c.g-max(c.r*0.96,c.b))*4.0,0.0,1.0);c=mix(c,vec3(l*0.99,l*0.985,l*0.74),gr*0.42);
+    c=mix(vec3(lum(c)),c,0.90);
+    c*=mix(vec3(0.90,0.97,1.09),vec3(1.075,1.0,0.89),smoothstep(0.08,0.62,l));c=c*0.965+vec3(0.020,0.017,0.021);
+    vec2 q=v-0.5;c*=1.0-(uK.z+0.24)*smoothstep(0.18,0.95,dot(q,q)*2.0);
+    float gn=fract(sin(dot(floor(gl_FragCoord.xy/1.5)+uT,vec2(12.9898,78.233)))*43758.5453)-0.5;c+=gn*0.042*(1.0-0.6*l);
+    o=vec4(clamp(c,0.0,1.0),1.0);return;
+  }
+#endif
   // grade: a gentle S-curve, warm lights, blue-violet shade, a touch more life in the weak colours
   float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.26*uK.w);
   c*=mix(vec3(0.965,0.985,1.06),vec3(1.022,1.006,0.978),smoothstep(0.12,0.72,l));
@@ -92,7 +104,7 @@ Post.end = function (W, H, S) {
   const P = fin(!T.msf, dof, shaft > 0.02), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.p);
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
   bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); gl.activeTexture(gl.TEXTURE0);
-  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol);
+  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);

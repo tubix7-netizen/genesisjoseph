@@ -28,7 +28,7 @@ Au.init = function () {
   ambInit();
 };
 let ducked = false;
-Au.applyVolume = function () { if (!ctx) return; const s = SETV(); musicBus.gain.setTargetAtTime(0.5 * (s.music === undefined ? 0.6 : s.music) * (ducked ? 0.58 : 1), ctx.currentTime, ducked ? 0.25 : 0.6); sfxBus.gain.setTargetAtTime(s.sfx === undefined ? 0.8 : s.sfx, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(0.75 * (s.sfx === undefined ? 0.8 : s.sfx) * (ducked ? 0.7 : 1), ctx.currentTime, 0.3); };
+Au.applyVolume = function () { if (!ctx) return; const s = SETV(); musicBus.gain.setTargetAtTime(0.5 * (s.music === undefined ? 0.6 : s.music) * (ducked ? 0.58 : 1) * (Au.roam === undefined ? 1 : Au.roam), ctx.currentTime, ducked ? 0.25 : Au.roam < 1 ? 5 : 0.9); sfxBus.gain.setTargetAtTime(s.sfx === undefined ? 0.8 : s.sfx, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(0.75 * (s.sfx === undefined ? 0.8 : s.sfx) * (ducked ? 0.7 : 1), ctx.currentTime, 0.3); };
 // lower the music a little (kept for episodes that duck under a scene)
 Au.core = () => ctx && Au.on ? { ctx, bus: sfxBus, verb: verbSend, noise: noiseBuf } : null; /* v18.49 for js/voice.js */
 Au.duck = function (on) { if (ducked === !!on) return; ducked = !!on; Au.applyVolume(); };

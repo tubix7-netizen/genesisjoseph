@@ -1400,7 +1400,8 @@ function cinReveal(S, G, then) {
   cine([
     { cam: [P.x - 1.5, h + 2.4, P.z + 3.5], cam2: [P.x - 20, h + 32, P.z + 12], look: [P.x - 10, h + 1, P.z - 3], look2: [-92, 0, 80], dur: 8, music: 'j_egypt', title: '애굽', sub: '나일 강의 땅',
       t: '광야가 끝나는 곳에, 끝없이 푸른 땅이 펼쳐졌습니다.' },
-    { cam: [-20, 30, 120], cam2: [-60, 26, 70], look: [-110, 4, 20], look2: [-180, 20, -140], dur: 9, t: '강을 따라 늘어선 종려나무와 푸른 밭, 흰 벽의 집들. 그리고 저 멀리, 하늘을 찌르는 거대한 돌산이 서 있었습니다.' },
+    { cam: [-20, 30, 120], cam2: [-60, 26, 70], look: [-110, 4, 20], look2: [-150, 6, -20], dur: 6, t: '강을 따라 늘어선 종려나무와 푸른 밭, 흰 벽의 집들.' },
+    { cam: [-70, 5, -146], cam2: [-84, 7, -150], look: [-205, 20, -172], fov: 0.85, dur: 6.4, ease: 'lin', t: '그리고 저 멀리, 하늘을 찌르는 거대한 돌산이 서 있었습니다.' }, // v34 (it was said but never seen: 250 m away in the haze)
     { cam: [P.x - 1.6, h + 1.6, P.z - 2.4], look: [P.x, h + 1.5, P.z], dur: 4, fov: 0.65 },
   ], () => { G.UI.quest(); if (then) then(); });
 }
@@ -4164,6 +4165,17 @@ const hillStage = { name: 'hill', h: hillH, r: 0, wake: '꿈에서 깨기',
 const dreamCalm = () => !(GG.Opening && GG.Opening.on) && !GG.Cine.on && !GG.Game.cineOn && !GG.UI.busy();
 const broFree = () => DREAM_BRO.forEach(id => { const n = Gm().npc(id); if (!n) return; n.forceVis = undefined; n.noTagNow = false; n.act = null; n.emote = null; n.walk = null; n.sit = !!n.d.sit; Gm().npcTo(id, n.d.x, n.d.z, n.d.face, false); delete Gm().S().npcPos[id]; });
 /* v29 창 37:2–4, seen instead of read: the lad among the flock, the coat, the brothers who watch, and the night on which he dreams */
+/* v34 the film opens where the story is darkest: the bottom of the empty pit, and the brothers' own words about his dreams (창 37:20, 24).
+   Black, the name — and only then the boy of seventeen with the sheep. Scripture's words only. */
+function coldOpen(S, G) { const P = G.P, tall = innerHeight > innerWidth, rim = (a, r) => [PIT.x + Math.cos(a) * r, PIT.z + Math.sin(a) * r], jx = PIT.x + 0.3, jz = PIT.z + 0.2, out = () => { S.q.inPit = 0; cpose(null); broFree(); };
+  cine([{ black: true, hour: 18.2, dur: 3.6, t: '그를 잡아 구덩이에 던지니', ref: '창세기 37:24', music: 'j_pit', sfx: 'thud', cam: [jx, PIT.floor + 2, jz], look: [jx, PIT.floor, jz],
+      fn: () => { G.setOutfit('josephPlain'); S.q.inPit = 1; G.teleport(jx, jz, 0.6); P.y = PIT.floor; cpose('fallen', 0, true); [['simeon', 0.7], ['levi', 1.25], ['judah', 1.9], ['dan', 2.6], ['gad', 0.1]].forEach(([id, a]) => { const [x, z] = rim(a, PIT.wall + 0.85), n = place(id, x, z, Math.atan2(PIT.x - x, PIT.z - z), { vis: true }); if (n) { n.noTagNow = true; n.act = null; } }); } },
+    { cam: [PIT.x - 0.9, PIT.floor + 0.35, PIT.z - 1.3], cam2: [PIT.x - 0.75, PIT.floor + 0.55, PIT.z - 1.1], look: [PIT.x + 0.35, PIT.rim + 0.8, PIT.z + 1.5], look2: [PIT.x + 0.3, PIT.rim + 0.3, PIT.z + 1.3], fov: tall ? 1.25 : 1.0, dur: 6.4, fadeIn: 1.6, ease: 'lin' },
+    { fn: () => cpose('sitHug', 0, true), cam: [jx + 1.5, PIT.floor + 0.75, jz + 1.35], cam2: [jx + 1.15, PIT.floor + 0.7, jz + 1.05], look: [jx, PIT.floor + 0.5, jz], fov: tall ? 0.95 : 0.75, dur: 6.2, ease: 'lin', t: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24' },
+    { cam: [PIT.x + 0.3, PIT.floor + 0.8, PIT.z - 0.7], look: [PIT.x + 0.7, PIT.rim + 1.3, PIT.z + 2.6], fov: 0.72, dur: 5.6, ease: 'lin', n: '형들', t: '그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
+    { fn: () => { cpose('reach', 0, true); ['simeon', 'levi', 'judah', 'dan', 'gad'].forEach((id, i) => { const [x, z] = rim(0.7 + i * 0.5, 13); walkTo(id, x, z, 1.5); }); }, cam: [PIT.x + 0.2, PIT.rim + 0.6, PIT.z - 0.3], cam2: [PIT.x + 0.2, PIT.rim + 8.5, PIT.z - 1.2], look: [jx, PIT.floor + 0.9, jz], fov: tall ? 0.95 : 0.8, dur: 7.5, ease: 'in', fadeOut: 1.4 },
+    { fn: out, black: true, music: 'j_canaan', dur: 5.2, title: '요 셉', sub: '창세기 37장 — 50장', cam: [jx, PIT.rim + 9, jz], look: [jx, PIT.rim, jz] }],
+  () => { out(); coatScene(S, G); }, { cut: true }); }
 function coatScene(S, G) { const { x, z } = TELL, h = hAt(x, z), jx = x + 1.25, jz = z + 0.35, tall = innerHeight > innerWidth, fx = 190.4, fz = 169.6, fh = hAt(fx, fz), nx = NIGHT0.x, nz = NIGHT0.z, nh = hAt(nx, nz); S.time = 15.6; cpose(null);
   cine([{ hour: 15.6, fn: () => { G.setOutfit('josephPlain'); G.teleport(fx, fz, 0.7); [['dan', 5.6, 7.4], ['naphtali', 7.4, 6.6], ['gad', 0.4, 7.6], ['asher', 2.0, 8.4]].forEach(([id, a, b], i) => { const n = place(id, fx + a, fz + b, Math.PI + (i - 1.5) * 0.4, { vis: true }); if (n) n.noTagNow = true; }); },
       cam: [fx - 6.6, fh + 6.4, fz - 8.2], cam2: [fx - 3.2, fh + 3.5, fz - 4.6], look: [fx + 1.6, fh + 0.4, fz + 2.6], look2: [fx + 0.9, fh + 0.6, fz + 1.4], fov: tall ? 1.05 : 0.86, dur: 8, fadeIn: 1.4, music: 'j_canaan', t: '요셉이 십칠 세의 소년으로서 그 형제와 함께 양을 칠 때에', ref: '창세기 37:2' },
@@ -4764,7 +4776,7 @@ const OPENING = {
   /* v29 no still pages any more: the first settings over the live world, then 창 37:2–4 as a scene and the two dreams, played (e_dream.js) */
   pages: [],
   setup: false, /* v32 the story begins at once; the settings are in the menu */
-  after(S, G) { if (S.step === 'p_dream') coatScene(S, G); else morningFire(S, G); },
+  after(S, G) { if (S.step === 'p_dream') coldOpen(S, G); else morningFire(S, G); },
 };
 /* the morning by the fire, right after the dreams (v18.35 he begins out in the open) */
 function morningFire(S, G) {
@@ -4795,7 +4807,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, titleVista, dream: { coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)
