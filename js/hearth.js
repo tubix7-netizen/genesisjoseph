@@ -91,7 +91,7 @@ H.draw = function () {
   const ks = Object.keys(S.inv).filter(k => S.inv[k] > 0 && KIND[k]);
   $('cookInv').innerHTML = ks.length ? ks.map(k => `<button class="card" data-k="${k}">${icon(k)}<div class="t"><b>${esc(I[k].n)}</b><span>×${S.inv[k] - (H.pick[k] || 0)}</span></div></button>`).join('') : '<p class="muted">요리할 재료가 없어요 · 사냥하고, 낚고, 들에서 약초와 열매를 찾아보세요.</p>';
   $('cookGo').disabled = !r;
-  const kn = H.known(), n = H.ALL.filter(k => kn[k]).length; $('cookBookH').textContent = `요리 비법 · 알아낸 요리 ${n} / ${H.ALL.length}`;
+  const kn = H.known(), n = H.ALL.filter(k => kn[k]).length; $('cookBookH').textContent = n ? `요리 비법 · 지금까지 ${n}가지를 만들어 봤어요` : '요리 비법';
   $('cookBook').innerHTML = H.ALL.map(k => kn[k] ? `<div class="cb on">${icon(k)}<div><b>${esc(I[k].n)}</b><span>${esc(H.howTo(k))}</span></div></div>` : `<div class="cb"><i class="cbq">?</i><div><b>???</b><span>${esc(hintOf(k))}</span></div></div>`).join('');
 };
 /* v18.13c the more dishes you know, the more of each recipe the hint shows (one ingredient, then one more per 12 known dishes; the last one is always left to find) */

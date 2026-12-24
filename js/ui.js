@@ -78,9 +78,17 @@ const IC = {
   jump: '<path d="M12 3 L18 10 H14 V16 H10 V10 H6Z" fill="C"/><path d="M4 21 H20" stroke="C" stroke-width="2.4" stroke-linecap="round"/>',
   run: '<circle cx="14.5" cy="4.5" r="2.4" fill="C"/><path d="M13 8 L9 12 L11 14 L8 20 M13 8 L16 12 L20 12 M11 14 L15 16 L14 21 M9 12 L5 11" stroke="C" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   chain: '<rect x="3" y="9" width="8" height="6" rx="3" fill="none" stroke="C" stroke-width="2"/><rect x="13" y="9" width="8" height="6" rx="3" fill="none" stroke="C" stroke-width="2"/><path d="M9 12 H15" stroke="C" stroke-width="2"/>',
+  /* v41 each tool has its own small picture (they were all an axe, the water jar too) */
+  t_jar: '<path d="M9.5 3 H14.5 L14 6 Q19 9 18.5 14 Q18 19 14 21 H10 Q6 19 5.5 14 Q5 9 10 6Z" fill="C"/><path d="M9.8 6 Q5 5.5 5.8 11 M14.2 6 Q19 5.5 18.2 11" fill="none" stroke="C" stroke-width="1.6"/><path d="M6.2 12.5 Q12 14.5 17.8 12.5" fill="none" stroke="#7a4a2c" stroke-width="1.3"/>',
+  t_staff: '<path d="M9 21 L13 8 Q14.5 3 17.5 4.2 Q20 5.5 18 8.6" fill="none" stroke="C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  t_hoe: '<path d="M6 21 L15 5" stroke="#a87a4c" stroke-width="2.4" stroke-linecap="round"/><path d="M13.5 3 L20 6.5 Q20.5 10 18 12.5 L15.5 11 Q17 8.5 13 6.5Z" fill="C"/>',
+  t_sickle: '<path d="M6 21 L9 15" stroke="#a87a4c" stroke-width="3" stroke-linecap="round"/><path d="M8 15.5 Q5 5 14 3.5 Q20 3.5 20.5 9 Q17 5.8 13.5 7 Q9.5 8.6 10.5 14.8Z" fill="C"/>',
+  t_shears: '<path d="M8 3 L13.2 14 M16 3 L10.8 14" stroke="C" stroke-width="2.4" stroke-linecap="round"/><circle cx="9" cy="17.5" r="3" fill="none" stroke="C" stroke-width="2"/><circle cx="15" cy="17.5" r="3" fill="none" stroke="C" stroke-width="2"/>',
+  t_umbrella: '<path d="M12 7 V20 Q12 22 14.5 21" fill="none" stroke="#a87a4c" stroke-width="2" stroke-linecap="round"/><path d="M2.5 13 Q4 4 12 3 Q20 4 21.5 13 Q18.5 10.8 15.5 13 Q12 10.6 8.5 13 Q5.5 10.8 2.5 13Z" fill="C"/>',
   pray: '<path d="M12 3 Q10 8 9 12 L7 19 H11 L12 14 L13 19 H17 L15 12 Q14 8 12 3Z" fill="C"/>',
   heart: '<path d="M12 20 Q3 14 3 8.5 Q3 5 6.5 5 Q9.5 5 12 8 Q14.5 5 17.5 5 Q21 5 21 8.5 Q21 14 12 20Z" fill="C"/>',
 };
+const toolIc = k => k === 'bigjar' ? 't_jar' : k === 'hammer' ? 'hammer' : IC['t_' + k] ? 't_' + k : 'tool'; UI.toolIc = toolIc;
 function icon(ic, col) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${(IC[ic] || IC.sack).replace(/"C"/g, '"' + (col || '#e5b552') + '"')}</svg>`; }
 UI.icon = icon;
 const itemIcon = k => { const it = Game.ITEMS[k], o = icon(it ? it.ic : 'sack', it ? it.c : '#ccc'); return G.Food && G.Food.icon && G.Food.has(k) ? G.Food.icon(k, o) : o; }; /* v38 food shows as a photo (js/foodview.js) */ UI.itemIcon = itemIcon;
@@ -372,7 +380,7 @@ function renderMenu(tab, body) {
   else if (tab === 'bag') {
     const items = Object.keys(S.inv).filter(k => S.inv[k] > 0 && Game.ITEMS[k]);
     const tools = Object.keys(S.tools).filter(k => S.tools[k]);
-    body.innerHTML = `<div class="sec">도구</div><div class="grid">${tools.length ? tools.map(k => `<div class="card">${icon('tool', Game.hand() === k ? '#f0d8b0' : '#c8c0b0')}<div class="t"><b>${esc(Game.TOOLS[k])}</b><span>${k === 'jar' || k === 'bigjar' ? `물 ${S.water}/${S.jarMax}` : Game.hand() === k ? '손에 들고 있어요' : '가방 속'}</span></div>${Game.TOOL_PROP[k] ? `<button class="sbtn" data-hold="${Game.hand() === k ? '' : k}">${Game.hand() === k ? '내려놓기' : '손에 들기'}</button>` : ''}</div>`).join('') : '<div class="card"><div class="t"><span>아직 도구가 없어요. 제작 탭에서 만들 수 있어요.</span></div></div>'}</div>
+    body.innerHTML = `<div class="sec">도구</div><div class="grid">${tools.length ? tools.map(k => `<div class="card">${icon(toolIc(k), Game.hand() === k ? '#f0d8b0' : '#d8b98c')}<div class="t"><b>${esc(Game.TOOLS[k])}</b><span>${k === 'jar' || k === 'bigjar' ? `물 ${S.water}/${S.jarMax}` : Game.hand() === k ? '손에 들고 있어요' : '가방 속'}</span></div>${Game.TOOL_PROP[k] ? `<button class="sbtn" data-hold="${Game.hand() === k ? '' : k}">${Game.hand() === k ? '내려놓기' : '손에 들기'}</button>` : ''}</div>`).join('') : '<div class="card"><div class="t"><span>아직 도구가 없어요. 제작 탭에서 만들 수 있어요.</span></div></div>'}</div>
       <div class="sec">소지품 · 은 ${S.silver}</div><div class="grid">${items.length ? items.map(k => { const it = Game.ITEMS[k]; return `<div class="card">${itemIcon(k)}<div class="t"><b>${esc(it.n)}</b><span>×${S.inv[k]}</span></div>${it.stam || it.hp || (G.Surv && G.Surv.food(k) > 0) ? `<button class="sbtn" data-eat="${k}">먹기</button>` : ''}</div>`; }).join('') : '<div class="card"><div class="t"><span>비어 있어요</span></div></div>'}</div>`;
     body.onclick = e => { const b = e.target.closest('[data-eat]'); if (b) { Game.eat(b.dataset.eat); renderMenu('bag', body); } const h = e.target.closest('[data-hold]'); if (h) { Game.hold(h.dataset.hold || null); renderMenu('bag', body); } };
   } else if (tab === 'gear') { /* v18.21 the gear tab looks like the bag: what you own, as cards — making new gear lives in the craft tab */
@@ -410,7 +418,7 @@ function renderMenu(tab, body) {
     rs.forEach((r, i) => { if (!here(r.st)) { hidden++; return; } (groups[r.st || 'hand'] = groups[r.st || 'hand'] || []).push([r, i]); });
     const gearNow = gearKeys.filter(k => k === 'sling' || forge); hidden += gearKeys.length - gearNow.length;
     const card = (r, i) => { const can = Object.keys(r.in).every(k => Game.have(k, r.in[k])) && (!r.water || S.water >= r.water) && !(r.tool && S.tools[r.tool]); let ch = costHTML(r.in); if (r.water) ch = ch.replace('</div>', `<em class="${S.water >= r.water ? '' : 'no'}">물 ${r.water}</em></div>`);
-      return `<div class="card">${r.tool ? icon('tool', '#c8c0b0') : itemIcon(Object.keys(r.out)[0])}<div class="t"><b>${esc(r.n)}${r.tool && S.tools[r.tool] ? ' ✓' : ''}</b>${ch}</div><div class="bb"><button class="sbtn ${can ? 'pri' : ''}" data-r="${i}" ${can ? '' : 'disabled'}>만들기</button>${!r.tool ? `<button class="sbtn" data-r5="${i}" ${can ? '' : 'disabled'}>×5</button>` : ''}</div></div>`; };
+      return `<div class="card">${r.tool ? icon(toolIc(r.tool), '#d8b98c') : itemIcon(Object.keys(r.out)[0])}<div class="t"><b>${esc(r.n)}${r.tool && S.tools[r.tool] ? ' ✓' : ''}</b>${ch}</div><div class="bb"><button class="sbtn ${can ? 'pri' : ''}" data-r="${i}" ${can ? '' : 'disabled'}>만들기</button>${!r.tool ? `<button class="sbtn" data-r5="${i}" ${can ? '' : 'disabled'}>×5</button>` : ''}</div></div>`; };
     const gcard = k => { const g = GE[k], can = Object.keys(g.recipe).every(x => Game.have(x, g.recipe[x])), hint = g.rareW && !Object.keys(g.recipe).some(x => Game.have(x));
       return `<div class="card">${icon(g.kind === 'armor' ? 'shield' : g.kind === 'ranged' ? (g.ammo === 'stone' ? 'sling' : 'bow') : 'sword', '#c8c0b0')}<div class="t"><b>${hint ? '??? · 희귀한 재료' : esc(g.n)}</b>${hint ? '' : costHTML(g.recipe)}</div><div class="bb"><button class="sbtn ${can ? 'pri' : ''}" data-mk="${k}" ${can ? '' : 'disabled'}>만들기</button></div></div>`; };
     const sec = (t, cards) => cards ? `<div class="sec">${t}</div><div class="grid bagG">${cards}</div>` : '';
@@ -484,7 +492,7 @@ UI.shop = function (shopId) {
       body.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; Game.sell(b.dataset.s, +b.dataset.n, shop.mul); render('sell', body); };
     } else {
       const list = shop.buy.filter(x => !x.when || x.when(S, Game)).concat(G.Stones ? G.Stones.shopList(shopId) : []); const St = G.Stones;
-      body.innerHTML = `<div class="sec">가진 은 ${S.silver}</div>` + list.map((x, i) => `<div class="row" data-lore="${x.item || x.tool || x.fn || ''}" data-lored="${esc(x.d || '')}">${x.item ? itemIcon(x.item) : icon(x.tool ? 'tool' : 'wool', '#e8dcc0')}<div class="t"><b>${esc(x.n)}</b><span>${esc(x.d || '')}</span></div><button class="sbtn pri" data-b="${i}" ${S.silver >= x.price && (!x.daily || St.left(shopId, x) > 0) ? '' : 'disabled'}>${x.daily ? (St.left(shopId, x) > 0 ? `은 ${x.price} · 오늘 ${St.left(shopId, x)}번` : '오늘은 다 팔렸어요') : `은 ${x.price}`}</button></div>`).join('');
+      body.innerHTML = `<div class="sec">가진 은 ${S.silver}</div>` + list.map((x, i) => `<div class="row" data-lore="${x.item || x.tool || x.fn || ''}" data-lored="${esc(x.d || '')}">${x.item ? itemIcon(x.item) : icon(x.tool ? toolIc(x.tool) : 'wool', '#e8dcc0')}<div class="t"><b>${esc(x.n)}</b><span>${esc(x.d || '')}</span></div><button class="sbtn pri" data-b="${i}" ${S.silver >= x.price && (!x.daily || St.left(shopId, x) > 0) ? '' : 'disabled'}>${x.daily ? (St.left(shopId, x) > 0 ? `은 ${x.price} · 오늘 ${St.left(shopId, x)}번` : '오늘은 다 팔렸어요') : `은 ${x.price}`}</button></div>`).join('');
       body.onclick = e => { const b = e.target.closest('[data-b]'); if (!b || b.disabled) return; const ent = list[+b.dataset.b]; if (Game.buy(ent) && ent.daily) St.spent(shopId, ent); render('buy', body); };
     }
   });
@@ -655,7 +663,7 @@ UI.hud = function () { try { /* v18.34 the right-hand column follows the map and
   const hasJar = Game.tool('jar') || Game.tool('bigjar');
   $('waterBtn').hidden = !hasJar; $('waterBtn').innerHTML = icon('drop', '#63c3b6') + `<span class="wbar"><i style="width:${S.water / S.jarMax * 100}%"></i></span>${S.water}`;
   $('bagBtn').innerHTML = icon('bag', '#e5b552') + '가방';
-  { const hk = Game.hand(), any = (Object.keys(S.tools).some(k => S.tools[k] && Game.TOOL_PROP[k]) || (G.Combat && G.Combat.hasWeapon())) && !(Game.handLock && Game.handLock()); $('handBtn').hidden = !any; if (any) { const lab = hk ? Game.handName(hk) : '빈손'; if ($('handBtn').dataset.l !== lab) { $('handBtn').dataset.l = lab; $('handBtn').innerHTML = icon('tool', hk ? '#f0d8b0' : '#8a8070') + esc(lab); } } }
+  { const hk = Game.hand(), any = (Object.keys(S.tools).some(k => S.tools[k] && Game.TOOL_PROP[k]) || (G.Combat && G.Combat.hasWeapon())) && !(Game.handLock && Game.handLock()); $('handBtn').hidden = !any; if (any) { const lab = hk ? Game.handName(hk) : '빈손'; if ($('handBtn').dataset.l !== lab) { $('handBtn').dataset.l = lab; $('handBtn').innerHTML = icon(toolIc(hk), hk ? '#f0d8b0' : '#8a8070') + esc(lab); } } }
   $('seedBtn').hidden = !Object.keys(S.inv).some(k => Game.ITEMS[k] && Game.ITEMS[k].cat === 'seed') && !Game.tool('hoe');
   const H = S.hero; if (H) { $('hpFill').style.width = (H.hp / H.hpMax * 100).toFixed(1) + '%'; $('hpTxt').textContent = `${Math.ceil(H.hp)} / ${H.hpMax}`; $('lvlTxt').textContent = `체력 Lv${H.lvl}`; $('menuDot').hidden = !(H.ip > 0);
     const C = G.Combat, mel = H.weapon || (Game.tool('staff') ? 'staff' : null); btnAtk.hidden = !Game.P.atk?.charging && ((!mel && !H.ranged) || (!(C && C.inCombat) && ((G.Cart && G.Cart.town && G.Cart.town(Game.P.x, Game.P.z)) || (S.flags && S.flags.inHouse)))); /* v18.42 no red attack button in town or indoors unless a fight is on */
@@ -757,7 +765,7 @@ $('bmClr').onclick = () => { Game.S().wp = null; $('bmClr').hidden = true; UI.to
 function drawBig() {
   const cv = $('bmC'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Game.W(), S = Game.S(), P = Game.P, EP = Game.EP(); if (!r.width) return;
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
-  const c = cv.getContext('2d'), w = r.width, h = r.height, k = BM.k; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#20293f'; c.fillRect(0, 0, w, h);
+  const c = cv.getContext('2d'), w = r.width, h = r.height, k = BM.k; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#3a2820'; c.fillRect(0, 0, w, h);
   BM.cx = Math.max(-W.half, Math.min(W.half, BM.cx)); BM.cz = Math.max(-W.half, Math.min(W.half, BM.cz));
   const sx = x => w / 2 + (x - BM.cx) * k, sz = z => h / 2 + (z - BM.cz) * k; c.imageSmoothingEnabled = true;
   c.drawImage(bigImg, sx(-W.half), sz(-W.half), W.size * k, W.size * k);
@@ -780,8 +788,8 @@ function drawBig() {
   // hero
   c.save(); c.translate(sx(P.x), sz(P.z)); c.rotate(Math.PI - P.face); c.fillStyle = '#fff'; c.strokeStyle = '#14213d'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 8); c.lineTo(0, 4); c.lineTo(-8, 8); c.closePath(); c.stroke(); c.fill(); c.restore();
   // compass rose & scale
-  c.fillStyle = 'rgba(9,16,34,.75)'; c.beginPath(); c.arc(w - 30, 30, 20, 0, 7); c.fill(); c.fillStyle = '#ffd98a'; c.font = '800 13px sans-serif'; c.fillText('북', w - 30, 18); c.fillStyle = '#f4e8cc'; c.font = '600 10px sans-serif'; c.fillText('남', w - 30, 43); c.fillText('동', w - 15, 30); c.fillText('서', w - 45, 30);
-  const L = k > 4 ? 20 : k > 1.6 ? 50 : 100; c.fillStyle = 'rgba(9,16,34,.75)'; c.fillRect(10, h - 26, L * k + 16, 18); c.fillStyle = '#f4e8cc'; c.fillRect(18, h - 18, L * k, 3); c.font = '600 10px sans-serif'; c.textAlign = 'left'; c.fillText(`${L}걸음`, 18 + L * k + 4 > w ? 18 : 18, h - 22);
+  c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); c.arc(w - 30, 30, 20, 0, 7); c.fill(); c.fillStyle = '#ffd98a'; c.font = '800 13px sans-serif'; c.fillText('북', w - 30, 18); c.fillStyle = '#f4e8cc'; c.font = '600 10px sans-serif'; c.fillText('남', w - 30, 43); c.fillText('동', w - 15, 30); c.fillText('서', w - 45, 30);
+  const L = k > 4 ? 20 : k > 1.6 ? 50 : 100; c.fillStyle = 'rgba(38,25,21,.78)'; c.fillRect(10, h - 26, L * k + 16, 18); c.fillStyle = '#f4e8cc'; c.fillRect(18, h - 18, L * k, 3); c.font = '600 10px sans-serif'; c.textAlign = 'left'; c.fillText(`${L}걸음`, 18 + L * k + 4 > w ? 18 : 18, h - 22);
 }
 let tagEls = {}, hudT = 0, mapT = 0; UI.tagOf = id => tagEls[id]; let qbR = null, qbT = 0; const qbRect = () => qbR;
 UI.frame = function (dt) {

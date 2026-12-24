@@ -11,13 +11,15 @@ const $ = s => document.querySelector(s);
 const shown = e => !!e && e.isConnected && !e.hidden && e.style.display !== 'none' && e.style.visibility !== 'hidden' && !e.closest('[hidden]');
 const zoomOf = e => { const w = e.offsetWidth; if (!w) return 1; const r = e.getBoundingClientRect().width; return r > 0 ? r / w : 1; };
 function anchor() { const mw = document.getElementById('mapwrap'); if (!mw || !shown(mw) || !mw.offsetWidth) return null; let b = mw.getBoundingClientRect().bottom; mw.querySelectorAll('.core').forEach(c => { const r = c.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); }); return b; }
+/* v41 what he has just got goes under a notice that is up, never on it */
+const NOTES = ['popBox', 'featCard', 'toast', 'hint']; function clear(y, e, left) { const h = e.offsetHeight, l = e.getBoundingClientRect().left; for (const id of NOTES) { const n = document.getElementById(id); if (!n || n.hidden || !(id === 'popBox' ? n.children.length : n.classList.contains('show'))) continue; const r = n.getBoundingClientRect(); if (r.height && r.right > l - 4 && r.top < y + h && r.bottom > y) y = r.bottom + GAP; } return y; }
 let sig = '', last = 0; G.Rail = G.Rail || { box: null };
 function lay(force) { const els = ORDER.map($), vis = els.map(e => shown(e)); /* (no layout reads here: this runs every frame) */
   const tst = document.getElementById('toast'), tOn = !!(tst && shown(tst) && tst.classList.contains('show'));
-  const s = vis.map((v, i) => v ? (els[i].id + (els[i].textContent || '').length) : '').join('|') + '|' + innerWidth + 'x' + innerHeight + '|t' + (tOn ? tst.className + tst.textContent.length : 0);
+  const s = vis.map((v, i) => v ? (els[i].id + (els[i].textContent || '').length) : '').join('|') + '|' + innerWidth + 'x' + innerHeight + '|t' + (tOn ? tst.className + tst.textContent.length : 0) + '|p' + ((document.getElementById('popBox') || {}).childElementCount | 0);
   const now = performance.now(); if (!force && s === sig && now - last < 600) return; sig = s; last = now;
   let y = anchor(); if (y === null) { for (const e of els) if (e && e.style.top) e.style.top = ''; G.Rail.box = null; return; } const y0 = y; y += GAP; let left = document.getElementById('mapwrap').getBoundingClientRect().left;
-  for (let i = 0; i < els.length; i++) { const e = els[i]; if (!e || !vis[i] || !e.offsetHeight) continue; const k = zoomOf(e) || 1, want = (y / k).toFixed(1) + 'px';
+  for (let i = 0; i < els.length; i++) { const e = els[i]; if (!e || !vis[i] || !e.offsetHeight) continue; if (e.id === 'gains') y = clear(y, e, left); const k = zoomOf(e) || 1, want = (y / k).toFixed(1) + 'px';
     if (e.style.top !== want) e.style.top = want; if (e.style.bottom) e.style.bottom = 'auto';
     const rr = e.getBoundingClientRect(); if (e.id !== 'gains') { y += rr.height + GAP; if (rr.width) left = Math.min(left, rr.left); } }
   G.Rail.box = { left, top: y0, bottom: y }; /* v18.42 the right column's box: speech bubbles and the wide notice keep out of it */

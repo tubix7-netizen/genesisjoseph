@@ -104,8 +104,7 @@ T.mile = function () { const S = Game.S(); if (!S || !S.hero) return; const n = 
   G.UI.featCard && G.UI.featCard('cookMile', { kick: `요리 도감 ${m[0]}가지`, n: m[2], ic: 'bread', d: a.join(' · ') || '깨달음을 얻었어요' }); sfx('quest'); G.UI.hud(); };
 const draw0 = H.draw;
 H.draw = function () { draw0.apply(this, arguments); const el = document.getElementById('cookBookH'), S = Game.S(); if (!el || !S) return;
-  const m = T.next(), n = known(), fm = S.flags.foodMax;
-  el.textContent += m ? ` · 다음 선물까지 ${Math.max(0, m[0] - n)}가지` : ' · 도감 선물을 모두 받았어요';
+  const fm = S.flags.foodMax; /* v41 no count of what is left: the book is a memory, not a list to clear */
   if (fm && (fm.hp || fm.stam || fm.mind)) el.textContent += ` · 음식으로 오른 최대치 체력+${fm.hp} 기력+${fm.stam} 정신력+${fm.mind}`; };
 
 // ------------------------------------------------------------------ per frame
