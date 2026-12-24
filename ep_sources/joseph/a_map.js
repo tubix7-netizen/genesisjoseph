@@ -135,6 +135,7 @@ function color1(x, z, h, ny) {
   return [c[0], c[1], c[2], dens];
 }
 // named places
+const TANNUR = { x: -10.6, z: 42.7, f: 0 }; window.G.TANNURS = [TANNUR]; /* v48 the kitchen's bread oven; f = the way the baker looks (js/labor.js stands him there) */
 const SPOTS = {
   hebron: [176, 152], jacobTent: [170, 147], josephTent: [183, 157], bedHeb: [184.21, 158.61], log: [181.1, 84], restOak: [186, 32], restBed: [189.2, 32.4], /* v18.41 off the road, in front of the oak beside the fire */
   waystone: [181, 131], shadeOak: [139, 108], micah: [160, 97], micahTent: [165, 101], micahLamb: [116, 90], hamlet: [118, 32], hamletWell: [124, 29], shechemView: [146, 19], clue4: [200, -6], gorge: [137, -74], dothanWell: [158, -98], /* v18.67 the prologue's new places (e_prologue.js) */

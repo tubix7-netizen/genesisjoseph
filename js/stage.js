@@ -38,7 +38,7 @@ const pn = document.createElement('div'); pn.id = 'placeName'; pn.innerHTML = '<
 const pq = []; let pnEnd = 0;
 UI.place = n => { if (!n || pq.includes(n) || (pnEnd && pn.firstChild.textContent === n)) return; pq.push(n); };
 function placeTick(t) { if (pnEnd) { if (t > pnEnd) { pn.classList.remove('on'); if (t > pnEnd + 1100) pnEnd = 0; } return; }
-  if (!pq.length || UI.busy() || cineOn() || Game.mode !== 'play' || B.classList.contains('misOn') || B.classList.contains('regard') || vis($('featCard')) || vis($('toast')) || UI.titleWait || ($('popBox') && $('popBox').children.length) || (UI.titleUp && UI.titleUp('placeName'))) return; const n = pq.pop(); pq.length = 0; pn.firstChild.textContent = n; pn.classList.add('on'); pnEnd = t + 3400; }
+  if (!pq.length || UI.busy() || cineOn() || Game.mode !== 'play' || B.classList.contains('misOn') || B.classList.contains('regard') || vis($('featCard')) || vis($('toast')) || UI.titleWait || ($('popBox') && $('popBox').children.length) || (UI.titleUp && UI.titleUp('placeName'))) return; const n = pq.pop(); pq.length = 0; pn.firstChild.textContent = n; { const r = rectOf('questBox'), tall = innerHeight > innerWidth; pn.style.top = tall && r && r.bottom + 6 > innerHeight * 0.31 && r.top < innerHeight * 0.4 ? Math.min(innerHeight * 0.44, r.bottom + 10) + 'px' : ''; } /* v48 under the goal, not on it */ pn.classList.add('on'); pnEnd = t + 3400; }
 { const pop0 = UI.pop; UI.pop = function (t, sub, ic) { if (t === '지도에 새 장소' && sub) { UI.place(sub); return; } return pop0.apply(this, arguments); }; }
 
 // ------------------------------------------------------------------ one lane for every note
