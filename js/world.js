@@ -255,14 +255,17 @@ function envAt(hour, mood) {
   for (let i = 0; i < KEYS.length - 1; i++) if (hour >= KEYS[i][0] && hour <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   const t = (hour - a[0]) / (b[0] - a[0] || 1), L = (i) => [lerp(a[i][0], b[i][0], t), lerp(a[i][1], b[i][1], t), lerp(a[i][2], b[i][2], t)];
   const e = { sunCol: L(1), skyAmb: L(2), gndAmb: L(3), skyTop: L(4), skyHor: L(5), fogCol: L(6), cloudCol: L(7) };
-  if (G.REAL) { /* v34 dust in the air, a deeper and quieter blue overhead */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), gr = c => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [l, l, l]; };
+  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour));
+    e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
+  else if (G.REAL) { /* v34 dust in the air, a deeper and quieter blue overhead */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), gr = c => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [l, l, l]; };
     e.skyTop = m3(m3(e.skyTop, gr(e.skyTop), 0.22), [0.16, 0.34, 0.60], 0.5 * dy); e.skyHor = m3(e.skyHor, [0.80, 0.79, 0.74], 0.52 * dy); e.fogCol = m3(e.fogCol, [0.70, 0.69, 0.65], 0.55 * dy); e.sunCol = m3(e.sunCol, [1.12, 0.90, 0.64], 0.5 * dy); e.skyAmb = m3(e.skyAmb, gr(e.skyAmb), 0.25); if (dy < 1) { const k = 0.42 * (1 - dy); e.skyTop = m3(e.skyTop, gr(e.skyTop), k); e.skyHor = m3(e.skyHor, gr(e.skyHor), k * 0.6); } }
   // sun position: rises east (+x) at 6, sets west at 18.6
   const dayT = clamp((hour - 5.8) / 13.0, 0, 1);
   const ang = dayT * Math.PI; let sx = Math.cos(ang), sy = Math.sin(ang) * (G.REAL ? 0.74 : 0.95) + 0.05, sz = G.REAL ? 0.5 : 0.35;
   const night = 1 - smooth(4.3, 6.3, hour) + smooth(18.9, 21.3, hour);
   e.night = clamp(night, 0, 1);
-  if (G.REAL) { /* the film curve sinks the dark: a moon and an open dusk sky bright enough to read a face by */ const lo = 1 - smooth(5.0, 6.8, hour) * (1 - smooth(17.2, 19.0, hour)), up = (c, k) => c.map(v => v * (1 + k)); e.sunCol = up(e.sunCol, 1.3 * e.night); e.skyAmb = up(e.skyAmb, 0.85 * lo); e.gndAmb = up(e.gndAmb, 0.9 * lo); e.skyHor = up(e.skyHor, 0.35 * e.night); }
+  if (G.PAINT) { /* v41 a storybook night: blue moonlight you can still see a face by, embers and lamps do the rest */ const lo = 1 - smooth(5.0, 6.8, hour) * (1 - smooth(17.2, 19.0, hour)), up = (c, k) => c.map(v => v * (1 + k)); e.sunCol = [e.sunCol[0] * (1 + 0.5 * e.night), e.sunCol[1] * (1 + 0.8 * e.night), e.sunCol[2] * (1 + 0.95 * e.night)]; e.skyAmb = up(e.skyAmb, 0.38 * lo); e.gndAmb = up(e.gndAmb, 0.45 * lo); if (e.night > 0) { const n = e.night, c = e.skyAmb; e.skyAmb = [c[0] * (1 - 0.30 * n), c[1] * (1 + 0.10 * n), c[2] * (1 + 0.10 * n)]; } }
+  else if (G.REAL) { /* the film curve sinks the dark: a moon and an open dusk sky bright enough to read a face by */ const lo = 1 - smooth(5.0, 6.8, hour) * (1 - smooth(17.2, 19.0, hour)), up = (c, k) => c.map(v => v * (1 + k)); e.sunCol = up(e.sunCol, 1.3 * e.night); e.skyAmb = up(e.skyAmb, 0.85 * lo); e.gndAmb = up(e.gndAmb, 0.9 * lo); e.skyHor = up(e.skyHor, 0.35 * e.night); }
   if (e.night > 0.5) { const nt = ((hour + 24 - 19.5) % 24) / 10.5; const na = nt * Math.PI; sx = -Math.cos(na); sy = Math.sin(na) * 0.8 + 0.2; sz = -0.3; }
   const l = Math.hypot(sx, sy, sz); e.sunDir = [sx / l, Math.max(0.08, sy / l), sz / l];
   e.fogDen = (1 + 0.64 * (1 - sy) * (1 - e.night)) / (G.REAL ? 400 : 295); e.wind = 1; e.cloud = 0.5; e.rock = [0.66, 0.58, 0.48];

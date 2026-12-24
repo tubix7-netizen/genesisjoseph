@@ -16,7 +16,16 @@ const FS_BLUR = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;void
 const FS_SHAFT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uSun;uniform float uAsp;void main(){vec2 d=(uSun-v)/14.0;vec2 p=v;float s=0.0,w=1.0,t=0.0;
   float j=fract(sin(dot(v,vec2(12.98,78.23)))*43758.5);p+=d*j;for(int i=0;i<13;i++){vec4 c=texture(uA,p);s+=(1.0-c.a)*smoothstep(0.55,0.95,max(c.r,c.g))*w;t+=w;w*=0.93;p+=d;}
   float r=length((v-uSun)*vec2(uAsp,1.0));o=vec4(vec3(s/t*exp(-r*1.9)),1.0);}`;
-const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uZ;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT;
+/* v41 contact shade: 1/z runs straight across any flat surface, so a pair of opposite samples that lie nearer than the middle can only mean a hollow —
+   where a jar meets the ground, under a bench, in the folds of a coat. No normals needed, no false shade on slopes. Quarter size, then blurred. */
+const FS_AO = `in vec2 v;out vec4 o;uniform highp sampler2D uA;uniform vec2 uPx;uniform vec4 uPj;
+float iz(vec2 p){return 1.0-texture(uA,p).r;}
+void main(){float c=iz(v);if(c<1e-5){o=vec4(0.0);return;}float z=uPj.x/c;float s=0.0,a=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)*3.1416;
+  for(int i=0;i<5;i++){float r=(i<3?0.16:0.55)*(0.55+0.225*float(i%3));vec2 d=vec2(cos(a),sin(a))*clamp(r*uPj.y/z,0.0015,0.09);d.x*=uPj.z;a+=1.257;
+    float p=iz(v+d),q=iz(v-d);float zp=uPj.x/max(p,1e-6),zq=uPj.x/max(q,1e-6);
+    float k=((p+q)*0.5/c-1.0)*z/r,f=1.0-smoothstep(1.2,2.6,max(abs(zp-z),abs(zq-z))/r);s+=clamp(k*1.5-0.06,0.0,1.0)*f;}
+  o=vec4(vec3(clamp(s*0.36,0.0,1.0)*(1.0-smoothstep(35.0,70.0,z))),1.0);}`;
+const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;
 float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 void main(){
   vec3 c;{ // v37 the picture is enlarged here, not by the browser: a cubic filter keeps lines clean when it was drawn smaller than the screen
@@ -35,11 +44,38 @@ void main(){
   if(uDof.x>0.01){float z=texture(uZ,v).r*2.0-1.0;z=2.0*uDof.z*uDof.w/(uDof.w+uDof.z-z*(uDof.w-uDof.z));
     float k=smoothstep(uDof.y*1.35+1.2,uDof.y*3.2+9.0,z)*uDof.x;c=mix(c,texture(uD,v).rgb,k);}
 #endif
+#ifdef INK
+  { // v41 a fine drawn line where one thing ends in front of another (1/z again: a flat floor never makes a line), and the soft contact shade
+    float zc=1.0-texture(uZ,v).r;float sky=texture(uA,v).a;
+#ifdef AO
+    float ao=texture(uO,v).r;c*=mix(vec3(1.0),vec3(0.56,0.50,0.60),ao*0.72);
+#endif
+    vec2 e=uPj.w*uPx;float l=1.0-texture(uZ,v-vec2(e.x,0.0)).r,r=1.0-texture(uZ,v+vec2(e.x,0.0)).r,u=1.0-texture(uZ,v+vec2(0.0,e.y)).r,d=1.0-texture(uZ,v-vec2(0.0,e.y)).r;
+    float m=max(zc,1e-6),z=uPj.x/m,pxa=uPj.w*uPx.y/uPj.y*0.5; // (size of a pixel at one metre)
+    float cv=max(max((zc*2.0-l-r),(zc*2.0-u-d)),0.0)/m; // only on the nearer side: the line belongs to the thing in front
+    float gap=cv*z,sil=smoothstep(0.05,0.16,gap)*smoothstep(6.0,16.0,cv/pxa);
+    float grn=clamp((c.g-max(c.r*0.98,c.b))*5.0,0.0,1.0);
+    float grass=step(0.85,sky)*(1.0-step(0.94,sky)),leaf=step(0.94,sky)*(1.0-step(0.985,sky)); // (marked in js/core.js)
+    sil=mix(sil,smoothstep(0.25,1.6,gap)*smoothstep(8.0,22.0,cv/pxa)*0.42,max(leaf,grn*0.7));
+    float k=sil*(1.0-grass)*(1.0-smoothstep(26.0,60.0,z))*uPj2;
+    c=mix(c,c*vec3(0.40,0.30,0.30)+vec3(0.020,0.008,0.012),k*0.80);
+  }
+#endif
   vec3 bl=texture(uB,v).rgb*uK.x;c=1.0-(1.0-c)*(1.0-clamp(bl,0.0,1.0));
 #ifdef SHAFT
   c+=uSunCol*texture(uS,v).r*uK.y*(1.0-c*0.55);
 #endif
-#ifdef REAL
+#ifdef PAINT
+  { // v41 the last wash: gentle depth, warm light over slate-violet shade, clean colours, hardly any vignette, no grain
+    vec3 wide=texture(uD,v).rgb;c+=clamp((c-wide)*0.16,-0.04,0.04);c=clamp(c,0.0,1.0);
+    float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.24);
+    c*=mix(vec3(0.95,0.975,1.07),vec3(1.035,1.0,0.955),smoothstep(0.10,0.66,l));
+    float st=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);c=mix(vec3(lum(c)),c,1.0+0.14*(1.0-st));
+    vec2 q=v-0.5;c*=1.0-(uK.z+0.05)*smoothstep(0.25,1.0,dot(q,q)*2.0);
+    c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;
+    o=vec4(clamp(c,0.0,1.0),1.0);return;
+  }
+#elif defined(REAL)
   { // v34 film: local contrast, deep but open shadows, amber highlights over slate shade, dusty greens, grain
     vec3 wide=texture(uD,v).rgb;c+=clamp((c-wide)*0.30,-0.07,0.07);c=clamp(c,0.0,1.0);
     float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.42);
@@ -73,15 +109,15 @@ function build(W, H, ms) {
     const c = rb(gl.RGBA8), d = rb(gl.DEPTH_COMPONENT24); T.msf = gl.createFramebuffer(); T.fb.push(T.msf); gl.bindFramebuffer(gl.FRAMEBUFFER, T.msf); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) T.msf = null; }
   const w4 = T.w4 = Math.max(8, W >> 2), h4 = T.h4 = Math.max(8, H >> 2), w8 = T.w8 = Math.max(4, W >> 3), h8 = T.h8 = Math.max(4, H >> 3);
-  T.q = tx(w4, h4); T.fq = fb(T.q); T.q2 = tx(w4, h4); T.fq2 = fb(T.q2); T.b1 = tx(w8, h8); T.f1 = fb(T.b1); T.b2 = tx(w8, h8); T.f2 = fb(T.b2); T.s = tx(w8, h8); T.fs = fb(T.s);
+  T.q = tx(w4, h4); T.fq = fb(T.q); T.q2 = tx(w4, h4); T.fq2 = fb(T.q2); T.b1 = tx(w8, h8); T.f1 = fb(T.b1); T.b2 = tx(w8, h8); T.f2 = fb(T.b2); T.s = tx(w8, h8); T.fs = fb(T.s); if (G.PAINT) { T.ao = tx(w4, h4); T.fa = fb(T.ao); T.ao2 = tx(w4, h4); T.fa2 = fb(T.ao2); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
   if (!ok) { drop(); return false; } Post.t = T; return true;
 }
 function setup() {
-  gl = R.gl; const C = (f, d) => R.compile(VS, f, d); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT) }; q = {};
+  gl = R.gl; const C = (f, d) => R.compile(VS, f, d); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT), ao: C(FS_AO) }; q = {};
   Post.max = gl.getInternalformatParameter ? Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) || [0])) : 0;
 }
-const fin = (aa, dof, sh) => { const k = (aa ? 1 : 0) + (dof ? 2 : 0) + (sh ? 4 : 0); return q[k] || (q[k] = R.compile(VS, FS_FIN, [aa && 'AA', dof && 'DOF', sh && 'SHAFT'].filter(Boolean))); };
+const fin = (aa, dof, sh, ink) => { const k = (aa ? 1 : 0) + (dof ? 2 : 0) + (sh ? 4 : 0) + (ink ? 8 : 0) + (ink && Post.level >= 2 ? 16 : 0); return q[k] || (q[k] = R.compile(VS, FS_FIN, [aa && 'AA', dof && 'DOF', sh && 'SHAFT', ink && 'INK', ink && Post.level >= 2 && 'AO'].filter(Boolean))); };
 Post.begin = function (W, H) {
   R.a2c = false; if (OFF || !Post.level || Post.ok === false || W < 16 || H < 16) return false;
   try {
@@ -92,8 +128,8 @@ Post.begin = function (W, H) {
 };
 const SV = [0, 0, 0];
 Post.end = function (W, H, S) {
-  const T = Post.t, env = S.env, full = Post.level >= 2, dof = full && Post.dof > 0.01;
-  if (T.msf) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msf); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.main); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | (dof ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
+  const T = Post.t, env = S.env, full = Post.level >= 2, dof = full && Post.dof > 0.01, ink = !!T.ao && !Post.noInk, pj = [S.near || 0.15, 0.5 / Math.tan((S.fov || 1) / 2), H / W, Math.max(1, H / 1000)];
+  if (T.msf) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msf); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.main); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | (dof || ink ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
     if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
   gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.fs.vao);
   const pass = (P, f, w, h, src, px, py, more) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(P.U.uA, 0); if (P.U.uPx) gl.uniform2f(P.U.uPx, px, py); if (more) more(P.U); gl.drawArrays(gl.TRIANGLES, 0, 3); };
@@ -104,9 +140,10 @@ Post.end = function (W, H, S) {
   if (full && !S.indoor && cw > 1) { SV[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw * 0.5 + 0.5; SV[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw * 0.5 + 0.5; const o = Math.max(Math.abs(SV[0] - 0.5), Math.abs(SV[1] - 0.5)); shaft = Math.max(0, Math.min(1, (1.05 - o) / 0.5)) * (1 - env.night) * (1 - Math.max(0, (env.cloud || 0) - 0.5) * 1.8); }
   if (shaft > 0.02) pass(Pg.shaft, T.fs, T.w8, T.h8, T.q, 0, 0, u => { gl.uniform2f(u.uSun, SV[0], SV[1]); gl.uniform1f(u.uAsp, W / H); });
   if (dof) { pass(Pg.blur, T.fq2, T.w4, T.h4, T.q, 1.25 / T.w4, 0); pass(Pg.blur, T.fq, T.w4, T.h4, T.q2, 0, 1.25 / T.h4); }
-  const P = fin(!T.msf, dof, shaft > 0.02), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
+  if (ink && full) { pass(Pg.ao, T.fa, T.w4, T.h4, T.dep, 1 / T.w4, 1 / T.h4, u => gl.uniform4fv(u.uPj, pj)); pass(Pg.blur, T.fa2, T.w4, T.h4, T.ao, 0.9 / T.w4, 0); pass(Pg.blur, T.fa, T.w4, T.h4, T.ao2, 0, 0.9 / T.h4); }
+  const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
-  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); gl.activeTexture(gl.TEXTURE0);
+  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, Post.ink === undefined ? 1 : Post.ink); } gl.activeTexture(gl.TEXTURE0);
   if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);

@@ -1421,7 +1421,7 @@ const LEAF_COOL = 0x1f5a50, LEAF_SUN = 0xcfd84a;
 function leafMass(g, M, r, o) { // o: c [x,y,z], R [rx,ry,rz], n tufts, size, cols, kind, top/bottom of the whole crown, mid of the whole crown
   const L = g.leaf || g, c = o.c, R = o.R, C = o.cols, n = o.n, lo = o.lo, hi = o.hi, mid = o.mid || c, off = r() * 6;
   const base = C[Math.floor(r() * C.length)], cool = o.cool === undefined ? 0.5 : o.cool, sun = o.sun === undefined ? 0.34 : o.sun;
-  if (!o.noCore) g.sph(1, G.treeLod ? 8 : 10, G.treeLod ? 5 : 7, { m: M, at: c, s: [R[0] * 0.74, R[1] * 0.74, R[2] * 0.74], j: 0, sw: 0.3, c: (x, y) => mixHex(mixHex(base, LEAF_COOL, 0.62), base, clamp(y * 0.5 + 0.3, 0, 0.6)) });
+  if (!o.noCore) g.sph(1, G.treeLod ? 8 : 10, G.treeLod ? 5 : 7, { raw: true, m: M, at: c, s: [R[0] * 0.74, R[1] * 0.74, R[2] * 0.74], j: 0, sw: 0.3, c: (x, y) => mixHex(mixHex(base, LEAF_COOL, 0.62), base, clamp(y * 0.5 + 0.3, 0, 0.6)) });
   for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + 0.5) / n, y0 = v * 0.96 + 0.04, a = off + i * 2.39996 + (r() - 0.5) * 0.5, q = Math.sqrt(Math.max(0, 1 - y0 * y0)), k = 0.80 + r() * 0.18;
     const d = [Math.cos(a) * q, y0, Math.sin(a) * q], p = [c[0] + d[0] * R[0] * k, c[1] + d[1] * R[1] * k, c[2] + d[2] * R[2] * k];
     const mx = p[0] - mid[0], my = (p[1] - mid[1]) * 1.3, mz = p[2] - mid[2], ml = Math.hypot(mx, my, mz) || 1, nn = [d[0] * 0.62 + mx / ml * 0.55, d[1] * 0.62 + my / ml * 0.55 + 0.12, d[2] * 0.62 + mz / ml * 0.55];

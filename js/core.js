@@ -104,6 +104,10 @@ function mixHex(a, b, t) { const A = hexRGB(a), B = hexRGB(b); return ((Math.rou
 
 // ------------------------------------------------------------------ geometry builder
 const TMP = m4();
+/* v41 rounder things: nothing a hand can hold is a prism any more. (?paint=0 and ?toon=1 keep the old shapes) */
+const FINE = !/[?&](paint=0|toon=1)/.test(location.search), JIT = FINE ? 0.28 : 1;
+const finer = (seg, r, o, z) => { if (!FINE || o.flat || seg < (z ? 8 : 7) || o.raw) return seg; const k = r * (o.s ? Math.max(Math.abs(o.s[0]), Math.abs(o.s[2])) : 1) * mScale(o.m); return k < 0.1 || k > 3 ? seg : Math.max(seg, Math.min(16, Math.round(8 + Math.sqrt(k) * 9))); }; // (only what is big enough to show its corners, and only shapes that were meant to be round)
+const mScale = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
 class GB {
   /* v18.12: vertices used to be pushed into one plain JS array (8 bytes per number, doubled again while it grew). Building the whole
      world that way peaked at ~650-880 MB of JS memory, which killed the tab on iPhone. Now they are written straight into Float32
@@ -139,7 +143,7 @@ class GB {
     const base = typeof o.c === 'number' ? hexRGB(o.c) : [1, 1, 1];
     const fn = typeof o.c === 'function' ? o.c : null; const dk = o.dark || 0;
     for (let t = 0; t < P.length; t += 9) {
-      const jj = j ? (this.r() - 0.5) * 2 * j : 0;
+      const jj = j ? (this.r() - 0.5) * 2 * j * JIT : 0;
       const tc = fn && o.flatC ? hexRGB(fn((P[t] + P[t + 3] + P[t + 6]) / 3, (P[t + 1] + P[t + 4] + P[t + 7]) / 3, (P[t + 2] + P[t + 5] + P[t + 8]) / 3)) : null;
       for (let k = 0; k < 3; k++) {
         const x = P[t + k * 3], y = P[t + k * 3 + 1], z = P[t + k * 3 + 2];
@@ -175,7 +179,7 @@ class GB {
     return this._emit(P, N, o);
   }
   cyl(rt, rb, h, seg, o) {
-    o = o || {}; seg = seg || 8; const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
+    o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
     const sl = (rb - rt) / h; const a0 = o.a0 || 0, al = o.al || Math.PI * 2;
     for (let i = 0; i < seg; i++) {
       const A = a0 + al * i / seg, B = a0 + al * (i + 1) / seg, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B);
@@ -191,6 +195,8 @@ class GB {
   }
   sph(r, ws, hs, o) {
     o = o || {}; ws = ws || 10; hs = hs || 7; const t0 = o.t0 || 0, tl = o.tl || Math.PI, P = [], N = [];
+    if (FINE && o.flat && t0 === 0 && tl === Math.PI && ws >= 5) return this.stone(r, ws, hs, o);
+    if (FINE && ws >= 8 && r > 0.14) { const w2 = finer(ws, r, o, 1); if (w2 > ws) { hs = Math.max(hs, Math.min(12, Math.round(hs * Math.min(1.6, w2 / ws)))); ws = w2; } }
     const pt = (i, j) => { const th = t0 + tl * j / hs, ph = Math.PI * 2 * i / ws; const x = -Math.cos(ph) * Math.sin(th), y = Math.cos(th), z = Math.sin(ph) * Math.sin(th); return [x, y, z]; };
     for (let j = 0; j < hs; j++) for (let i = 0; i < ws; i++) {
       const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
@@ -200,8 +206,31 @@ class GB {
     }
     return this._emit(P, N, o);
   }
+  /* v41 a field stone: a ball cut by a dozen soft planes, so it has broad worn faces with rounded edges (it was a ball of five flat facets) */
+  stone(r, ws, hs, o) {
+    const rr = rng(((o.at ? o.at[0] * 917 + o.at[2] * 353 + o.at[1] * 71 : 3) * 131 + r * 7919 + (o.m ? o.m[12] * 57 + o.m[14] * 91 : 0)) | 0), Q = [];
+    for (let i = 0; i < 11; i++) { const z = 1 - 2 * (i + 0.5) / 11, a = i * 2.39996 + rr() * 0.9, q = Math.sqrt(1 - z * z); Q.push([Math.cos(a) * q, z, Math.sin(a) * q, 0.80 + rr() * 0.20]); }
+    const big = r * mScale(o.m) > 0.5, o2 = Object.assign({}, o); delete o2.flat;
+    return this.surf((u, v) => { const th = Math.PI * (1 - v), a = -u * Math.PI * 2, x = Math.cos(a) * Math.sin(th), y = Math.cos(th), z = Math.sin(a) * Math.sin(th); let s = 0;
+      for (const p of Q) { const d = (x * p[0] + y * p[1] + z * p[2]) / p[3]; if (d > 0) s += Math.pow(d, 14); } const k = r * 1.04 * Math.pow(s + 1e-6, -1 / 14); return [x * k, y * k, z * k]; }, big ? 14 : r * mScale(o.m) > 0.24 ? 9 : Math.min(ws, 6), big ? 8 : r * mScale(o.m) > 0.24 ? 5 : Math.min(hs, 4), o2);
+  }
   lathe(prof, seg, o) { // prof: [[r,y],...] bottom->top
-    o = o || {}; seg = seg || 10; const P = [], N = [];
+    o = o || {}; seg = finer(seg || 10, prof.reduce((a, q) => Math.max(a, q[0]), 0), o); const P = [], N = [];
+    if (FINE && !o.flat && prof.length > 2) { // the outline is one curve: neighbouring bands share their normal unless a real edge lies between them
+      if (prof.length < 9 && prof.reduce((a, q) => Math.max(a, q[0]), 0) * mScale(o.m) > 0.09) { // a potter's outline: the few points given are joined by a curve, real edges stay
+        const n = prof.length, d = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l, l]; }, sg = []; for (let k = 0; k < n - 1; k++) sg.push(d(prof[k], prof[k + 1]));
+        const soft = k => k > 0 && k < n - 1 && sg[k - 1][0] * sg[k][0] + sg[k - 1][1] * sg[k][1] > 0.35, tn = (k, s) => { if (!soft(k)) return sg[s]; const x = sg[k - 1][0] + sg[k][0], y = sg[k - 1][1] + sg[k][1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, q = [prof[0]];
+        for (let k = 0; k < n - 1; k++) { if (soft(k) || soft(k + 1)) { const a = tn(k, k), b = tn(k + 1, k), l = sg[k][2], p = prof[k], r = prof[k + 1]; q.push([Math.max(0, (p[0] + r[0]) / 2 + (a[0] - b[0]) * l / 8), (p[1] + r[1]) / 2 + (a[1] - b[1]) * l / 8]); } q.push(prof[k + 1]); }
+        prof = q;
+      }
+      const S = prof.length - 1, nn = []; for (let k = 0; k < S; k++) { const dy = prof[k + 1][1] - prof[k][1], dr = prof[k + 1][0] - prof[k][0], l = Math.hypot(dy, dr) || 1; nn.push([dy / l, -dr / l, l]); }
+      const at = (k, j) => { const a = nn[k], b = nn[j]; if (!b || a[0] * b[0] + a[1] * b[1] < 0.35) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+      for (let k = 0; k < S; k++) { const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], a = at(k, k - 1), b = at(k, k + 1); if (Math.abs(r0) + Math.abs(r1) < 1e-6) continue;
+        for (let i = 0; i < seg; i++) { const A = Math.PI * 2 * i / seg, B = Math.PI * 2 * (i + 1) / seg, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B);
+          P.push(ca * r0, y0, sa * r0, ca * r1, y1, sa * r1, cb * r1, y1, sb * r1, ca * r0, y0, sa * r0, cb * r1, y1, sb * r1, cb * r0, y0, sb * r0);
+          N.push(ca * a[0], a[1], sa * a[0], ca * b[0], b[1], sa * b[0], cb * b[0], b[1], sb * b[0], ca * a[0], a[1], sa * a[0], cb * b[0], b[1], sb * b[0], cb * a[0], a[1], sb * a[0]); } }
+      return this._emit(P, N, o);
+    }
     for (let k = 0; k < prof.length - 1; k++) {
       const [r0, y0] = prof[k], [r1, y1] = prof[k + 1]; const dy = y1 - y0, dr = r1 - r0, l = Math.hypot(dy, dr) || 1; const ny = -dr / l, nr = dy / l;
       for (let i = 0; i < seg; i++) {
@@ -292,7 +321,10 @@ class GB {
 // ------------------------------------------------------------------ shaders
 /* v34 영화 화풍: 셀 음영 · 외곽선 · 사탕색 대신 실제 햇빛과 깊은 그늘. ?toon=1 이면 예전 만화 화풍 */
 const REAL = G.REAL = !/[?&]toon=1/.test(location.search);
-const HEAD = '#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n' + (REAL ? '#define REAL\n' : '');
+/* v41 the painted look: the cooking scenes' hand (js/foodview.js) for the whole world — clean colour, light laid on in soft-edged steps, shade that turns
+   blue-violet instead of grey, brush marks and small drawn stones on the ground, and in js/post.js a fine ink line and a soft contact shade. ?paint=0: v34 as it was. */
+const PAINT = G.PAINT = REAL && !/[?&]paint=0/.test(location.search);
+const HEAD = '#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n' + (REAL ? '#define REAL\n' : '') + (PAINT ? '#define PAINT\n' : '');
 const NOISE = `
 uniform highp sampler2D uNoise; // v26: the lattice values come from a 256×256 table (R.init: each texel holds its own corner and its three neighbours), one texelFetch instead of four sin() hashes per noise()
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
@@ -476,7 +508,11 @@ float shadowF(vec4 S){
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
 vec3 ptL(vec3 p,vec3 n,float k){float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}return uPtC*min(s,1.6);}
-#ifdef REAL
+#ifdef PAINT
+vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}
+float stp(float a,float b,float x){return smoothstep(a,b,x);}
+vec3 shadeT(vec3 col,float lit){float l=dot(col,vec3(0.34));return mix(mix(vec3(0.86,0.91,1.13),vec3(0.98,0.89,1.02),smoothstep(0.05,0.5,col.r-col.b)),vec3(1.0),lit);} // what lies in the shade takes the sky's blue; warm things keep some of their own warmth
+#elif defined(REAL)
 vec3 tone(vec3 c){c*=0.92;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.04),0.0,1.0);}
 #else
 vec3 tone(vec3 c){c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);}
@@ -640,7 +676,31 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   float sandy=clamp((col.r-col.b)*3.2-0.75,0.0,1.0)*(1.0-smoothstep(0.2,0.45,slope));
   float rip=sin(dot(vW.xz,vec2(0.83,0.56))*4.2+n1*7.0);
   col*=1.0+0.055*rip*sandy*detail;
-#ifdef REAL
+#ifdef PAINT
+  { // v41 painted earth: broad washes with a soft torn edge, dry-brush strokes, and near the eye drawn stones, cracks and straw, each with its lit side and its little shade
+    float px=max(fwidth(vW.x),fwidth(vW.z)),near=1.0-smoothstep(0.010,0.075,px),mid=1.0-smoothstep(0.05,0.30,px),flat0=1.0-smoothstep(0.22,0.5,slope);
+    float w0=noise(vW.xz*0.42+13.0)*0.62+noise(vW.xz*1.9+5.0)*0.26+n3*0.12,ed=0.018+px*0.5;
+    float wa=smoothstep(0.56-ed,0.56+ed,w0),wb=smoothstep(0.40+ed,0.40-ed,w0);
+    vec3 warm=mix(vec3(1.0),vec3(1.07,1.035,0.95),wa),cool=mix(vec3(1.0),vec3(0.90,0.885,0.90),wb);
+    col*=mix(vec3(1.0),warm*cool,flat0*mix(0.55,1.0,mid));
+    vec2 sd2=vec2(vW.x*0.83+vW.z*0.56,vW.z*0.83-vW.x*0.56);float st2=noise(sd2*vec2(1.3,9.0));
+    col*=1.0-0.075*smoothstep(0.62,0.70,st2)*mid*flat0*(1.0-green*0.5);col*=1.0+0.06*smoothstep(0.68,0.75,noise(sd2*vec2(1.7,11.0)+31.0))*mid*flat0;
+    if(near>0.01){
+      vec2 sl=normalize(uSunDir.xz+vec2(1e-4));
+      for(int i=0;i<2;i++){float cs=i==0?0.71:0.19;vec2 q=vW.xz/cs+float(i)*17.3,ci=floor(q),fq=q-ci;vec4 r=texelFetch(uNoise,ivec2(mod(ci,256.0)),0);
+        float some=noise(vW.xz*0.31+float(i)*9.0);if(r.x<(i==0?0.30:0.36)*smoothstep(0.50,0.82,some)*(1.0-0.6*green)){
+          float rd=0.035+0.20*r.y*r.y*r.y+0.03*r.z;vec2 c0=vec2(0.28)+0.44*r.zw,dq=fq-c0;float an=r.y*19.0;dq=vec2(cos(an)*dq.x-sin(an)*dq.y,sin(an)*dq.x+cos(an)*dq.y)*vec2(1.0,1.35+r.z*0.5);
+          float l=length(dq)*(1.0+0.10*sin(atan(dq.y,dq.x)*3.0+an)),aa=px/cs*0.8+0.004;
+          vec2 sq=fq-c0+sl*rd*0.55;float shd=(1.0-smoothstep(rd*0.9-aa,rd*1.35+aa,length(sq)));
+          col*=1.0-0.34*shd*near*flat0*smoothstep(rd,rd+aa,l);
+          float on=(1.0-smoothstep(rd-aa,rd+aa,l))*near*flat0,li=dot(normalize(fq-c0+1e-4),sl)*l/rd;
+          vec3 st0=mix(vec3(0.70,0.655,0.60),vec3(0.80,0.70,0.56),r.w)*mix(0.86,1.12,smoothstep(-0.05,0.12,li+0.15))*(1.0+0.12*smoothstep(0.42,0.5,li));
+          st0=mix(st0,st0*0.66,smoothstep(rd-aa*2.6,rd-aa*0.6,l)*0.8);col=mix(col,mix(col*1.04,st0*(0.55+0.6*dot(col,vec3(0.34))),0.78),on);}}
+      vec2 e3=vec2(noise(vW.xz*3.1+vec2(0.22,0.0))-noise(vW.xz*3.1),noise(vW.xz*3.1+vec2(0.0,0.22))-noise(vW.xz*3.1))*0.75;N=normalize(N-vec3(e3.x,0.0,e3.y)*(0.35/(1.0+14.0*slope))*near);
+    }
+    col=mix(col,col*mix(vec3(0.80,0.93,0.88),vec3(1.12,1.09,0.80),wa),green*0.6);
+  }
+#elif defined(REAL)
   { // earth, grit and small stones: the light catches them (a bent normal), dry patches and trodden dust
     float near=1.0-smoothstep(0.012,0.09,max(fwidth(vW.x),fwidth(vW.z)));
     vec2 p1=vW.xz*3.1,p2=vW.xz*13.0;float a0=noise(p1),b0=noise(p2);
@@ -664,7 +724,23 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   // back-lit face falls into shadow) so features read cleanly; shadows are tinted (warm peach on skin, cool violet on cloth)
   // instead of grey, lit areas are flat and bright, and a soft rim outlines the silhouette.
   float faceK=smoothstep(0.6,1.0,vSoft);
-#ifdef REAL
+#ifdef PAINT
+  { }
+  float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0),fr=1.0-max(dot(N,V),0.0);
+  col=mix(col,pow(col,vec3(0.94)),1.0);
+  float shs=mix(sh,1.0,mix(0.08,0.30,faceK));
+  float bl=0.66*smoothstep(-0.13,0.09,ndl)+0.34*smoothstep(0.30,0.58,ndl),fl=mix(0.10,0.0,faceAge)+0.90*smoothstep(-0.30,0.16,ndl);
+  float lit=mix(bl,fl,faceK)*shs;
+  vec3 shT=mix(shadeT(col,0.0)*0.98,vec3(1.10,0.90,0.92),faceK);
+  float fill=max(dot(N,V),0.0)*mix(0.16,0.34,faceK)*(1.0-0.6*lit);
+  vec3 sunS=mix(uSunCol,vec3(dot(uSunCol,vec3(0.35,0.45,0.2))),0.35*faceK);
+  vec3 c=col*(amb*mix(shT,vec3(0.86),lit)+sunS*1.12*lit+(amb*0.55+uSunCol*0.18+vec3(0.10,0.095,0.11))*fill);
+  c+=col*sunS*vec3(0.42,0.10,0.03)*faceK*smoothstep(0.02,0.25,lit)*(1.0-smoothstep(0.35,0.85,lit))*0.55; // the warm edge where skin turns away from the sun
+  vec3 Hv=normalize(uSunDir+V);float nh=max(dot(N,Hv),0.0);
+  c+=uSunCol*(smoothstep(0.90,0.935,nh)*0.10*hk*col*4.0+pow(nh,20.0)*0.05*faceK)*shs;
+  vec2 sx=normalize(uSunDir.xz+vec2(1e-4)),nx=N.xz/max(length(N.xz),1e-3);float side=smoothstep(-0.25,0.55,dot(nx,sx));
+  c+=(col*0.75+0.10)*uSunCol*smoothstep(0.52,0.70,fr)*side*0.50*mix(sh,1.0,0.2)+uSkyAmb*(col*0.6+0.06)*smoothstep(0.62,0.86,fr)*0.28*(1.0-side);
+#elif defined(REAL)
   /* v34 one sun, real shade: wrapped light on skin with a warm edge where it turns into shadow, plain cloth, a thin sky sheen */
   vec3 sunC=uSunCol*1.62;float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0);
   float wr=mix(0.10,0.34,faceK),nl=clamp((ndl+wr)/(1.0+wr),0.0,1.0);nl*=mix(1.0,nl,0.35);
@@ -701,7 +777,15 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef TERRAIN
   float lit=(0.72*smoothstep(-0.06,0.24,ndl)+0.28*smoothstep(0.3,0.85,ndl))*sh;
 #else
-#if defined(REAL)&&!defined(LEAF)
+#if defined(PAINT)&&!defined(LEAF)
+  if(uDet>0.5){ // v41 plaster, brick, wood and rock as a brush would do them: washes with an edge, a few dry strokes along the grain, chipped light spots
+    vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float px=length(fwidth(q)),nr=1.0-smoothstep(0.008,0.06,px),md=1.0-smoothstep(0.05,0.3,px),e0=0.02+px*0.6;
+    float k1=noise(q*1.15+3.0)*0.7+noise(q*4.6+1.0)*0.3,k2=noise(q*vec2(2.6,13.0)+7.0),k3=noise(q*vec2(17.0,19.0));
+    col*=mix(1.0,1.075,smoothstep(0.55-e0,0.55+e0,k1))*mix(1.0,0.90,smoothstep(0.41+e0,0.41-e0,k1));
+    col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr;
+    if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
+  }
+#elif defined(REAL)&&!defined(LEAF)
   if(uDet>0.5){ // plaster, mud brick, wood and rock are never one flat colour
     vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float k1=noise(q*1.7+3.0),k2=noise(q*vec2(9.0,11.0)),k3=noise(q*vec2(31.0,27.0));float nr=1.0-smoothstep(0.006,0.05,length(fwidth(q)));
     col*=(0.80+0.36*k1)*(0.93+0.16*k2)*(1.0+0.16*(k3-0.5)*nr);
@@ -714,7 +798,12 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
   float lit=(0.70*smoothstep(-0.03,0.09,tn)+0.30*smoothstep(0.34,0.62,tn))*sh;
 #endif
-#ifdef REAL
+#ifdef PAINT
+  lit=lit;
+#ifdef TERRAIN
+  lit=(0.60*smoothstep(-0.04,0.18,dot(N,uSunDir))+0.40*smoothstep(0.12,0.72,dot(N,uSunDir)))*sh;
+#endif
+#elif defined(REAL)
 #ifdef TERRAIN
   lit=clamp((dot(N,uSunDir)+0.04)/1.04,0.0,1.0)*sh;
 #else
@@ -725,11 +814,18 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   float rim=pow(1.0-max(dot(N,V),0.0),4.0);
 #ifdef LEAF
   if(leaf)col*=mix(0.80,1.18,lfS);
-#ifdef REAL
+#ifdef PAINT
+  if(leaf){float hv=noise(vW.xz*0.11+19.0),hs=noise(vW.xz*0.9+vW.y*0.7);float gl=dot(col,vec3(0.34)); // each tree its own green: olive-silver, warm oak, deep shade
+    col=mix(col,mix(vec3(0.40,0.52,0.30),vec3(0.58,0.60,0.26),hv)*(0.35+1.25*gl),0.55);col*=mix(vec3(0.86,0.95,1.02),vec3(1.10,1.05,0.86),smoothstep(0.45,0.58,hs));}
+#elif defined(REAL)
   if(leaf)col=mix(col,vec3(0.50,0.49,0.30)*(0.45+0.9*dot(col,vec3(0.34))),0.48)*0.86; // olive and dust, not lime
 #endif
 #endif
-#ifdef REAL
+#ifdef PAINT
+  col=mix(col,pow(col,vec3(1.30)),0.8);
+  vec3 c=col*(amb*shadeT(col,lit)*mix(1.10,0.92,lit)+uSunCol*1.24*lit);
+  c+=col*uSunCol*smoothstep(0.35,0.62,rim)*0.30*(0.25+0.75*lit)+uSkyAmb*vec3(0.020,0.024,0.040)*(1.0-lit);
+#elif defined(REAL)
   col=mix(vec3(dot(col,vec3(0.30,0.59,0.11))),pow(col,vec3(1.40)),0.86);
   vec3 c=col*(amb*mix(vec3(0.86,0.94,1.10),vec3(0.80),lit)+uSunCol*1.66*lit);
   c+=col*uSunCol*rim*0.18*sh+uSkyAmb*vec3(0.014,0.017,0.024);
@@ -743,7 +839,11 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #endif
 #ifdef CONTACT
+#ifdef PAINT
+  c*=1.0-0.20*max(contact(uFootL),contact(uFootR))*smoothstep(0.35,0.85,N.y);
+#else
   c*=1.0-0.38*max(contact(uFootL),contact(uFootR))*smoothstep(0.35,0.85,N.y);
+#endif
 #endif
 #ifdef SKIN
   if(uPtN>0)c+=col*ptL(vW,N,0.62)*1.05;
@@ -754,6 +854,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
   c=c*uTint+uEmis;
   o=vec4(tone(fog(c,vW)),oa);
+#if defined(PAINT)&&defined(LEAF)
+  if(leaf)o.a=min(oa,0.97); // (js/post.js draws a paler line round leaves, and none round blades of grass)
+#endif
 }`;
 const FS_OUT = `in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;uniform vec3 uLineCol;out vec4 o;` + FS_COMMON + `void main(){vec3 lc=mix(uLineCol,vC*0.3,0.5);
   lc=mix(lc,pow(min(vC,vec3(1.1)),vec3(1.38))*vec3(0.55,0.4,0.36),smoothstep(0.6,1.0,vSoft)*0.7); // v17.0 외곽선: a skin line is a darker skin tone, not a brown stroke
@@ -802,7 +905,10 @@ const FS_GRASS = `in vec3 vC;in vec3 vW;in vec4 vS;in float vY;out vec4 o;` + FS
 void main(){
   float sh=shadowF(vS);
   float lit=(0.72*smoothstep(-0.06,0.24,uSunDir.y)+0.28*smoothstep(0.3,0.85,uSunDir.y))*sh;
-#ifdef REAL
+#ifdef PAINT
+  vec3 gv=pow(vC,vec3(1.26));lit=smoothstep(-0.04,0.30,uSunDir.y)*sh;
+  vec3 c=gv*(uSkyAmb*mix(vec3(0.82,0.96,1.16),vec3(0.95),lit)+uSunCol*1.22*lit)*(0.86+0.10*smoothstep(0.30,0.36,vY)+0.26*smoothstep(0.62,0.72,vY));
+#elif defined(REAL)
   vec3 gv=mix(vC,vec3(0.66,0.54,0.33)*(0.55+0.75*dot(vC,vec3(0.34))),0.30+0.38*vY);gv=pow(gv,vec3(1.40));lit=clamp(uSunDir.y*0.75+0.18,0.0,1.0)*sh;
   vec3 c=gv*(uSkyAmb*mix(vec3(0.86,0.94,1.10),vec3(0.80),lit)+uSunCol*1.66*lit)*mix(0.90,1.16,vY);
 #else
@@ -811,7 +917,11 @@ void main(){
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
+#ifdef PAINT
+  o=vec4(tone(fog(c,vW)),0.90);
+#else
   o=vec4(tone(fog(c,vW)),1.0);
+#endif
 }`;
 const VS_WATER = `layout(location=0) in vec3 aPos;uniform mat4 uVP;uniform float uLevel,uTime,uPool;out vec3 vW;
 void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0.03+cos(uTime*1.1+w.z*0.3)*0.03)*(uPool>0.5?0.2:1.0);vW=w;gl_Position=uVP*vec4(w,1.0);}`; /* v18.24 uPool: garden pools keep their own height per vertex */
@@ -910,7 +1020,7 @@ void main(){
     float ci=noise(vec2(uv2.x*0.6+uv2.y*0.9,uv2.y*3.4-uv2.x*0.7)*1.5)*0.6+noise(vec2(uv2.x*1.5+uv2.y*2.1,uv2.y*8.0-uv2.x*1.6)*1.4)*0.4;
     ci=smoothstep(0.56,0.86,ci)*smoothstep(0.16,0.5,h)*0.42;
     c=mix(c,uCloudCol*1.04+uSunCol*0.06*day,ci*(0.3+0.7*day));
-#ifdef REAL
+#if defined(REAL)&&!defined(PAINT)
     { // v34 clouds on a real ceiling: torn banks lit from the sun's side, thinning into the haze
       float hh=h+0.10;vec2 uv=dir.xz/hh*0.55+vec2(uTime*0.0035,uTime*0.0016);
       vec2 wq=vec2(noise(uv*1.3+4.0),noise(uv*1.3+9.0))-0.5;uv+=wq*0.55;
@@ -923,6 +1033,9 @@ void main(){
 #else
     if(el<0.75){
       float wob=(noise(vec2(az*9.0,el*20.0)+uTime*0.02)-0.5)*0.030+(noise(vec2(az*28.0,el*55.0))-0.5)*0.012;
+#ifdef PAINT
+      vec2 fz=(vec2(noise(vec2(az*17.0,el*19.0)+3.0),noise(vec2(az*17.0,el*19.0)+41.0))-0.5)*0.050+(vec2(noise(vec2(az*52.0,el*58.0)),noise(vec2(az*52.0,el*58.0)+27.0))-0.5)*0.022;
+#endif
       vec3 shC=mix(uCloudCol*vec3(0.66,0.76,0.95),uHor,0.30),liC=uCloudCol*1.06+uSunCol*vec3(0.10,0.07,0.03);
       liC+=uSunCol*vec3(0.20,0.06,0.0)*low;shC+=vec3(0.10,0.02,0.05)*low;
       for(int ly=0;ly<2;ly++){
@@ -934,6 +1047,9 @@ void main(){
           float w=(ly==0?0.17:0.27)*(0.55+0.75*r1.y),b=(ly==0?0.035:0.13)+r1.z*(ly==0?0.05:0.13);
           float cx=(ci0+float(j)+0.5+(r1.w-0.5)*0.5-u)*6.2831853/n; // radians from here to the cloud's middle
           float X=-cx*max(cos(el),0.35)+wob,Y=el-b+wob*0.7;
+#ifdef PAINT
+          X+=fz.x*(0.4+w*2.6);Y+=fz.y*(0.4+w*2.6);
+#endif
           if(abs(X)>w*1.45||Y>w*1.35||Y<-0.05)continue;
           for(int k=0;k<7;k++){
             float t=float(k)/6.0*2.0-1.0,hk=fract(r2[k&3]*7.31+float(k)*0.37+r1.y*3.0),rd=w*(0.24+0.24*(1.0-t*t)+0.12*hk);
@@ -946,9 +1062,15 @@ void main(){
           vec2 ld=normalize(vec2(sin(saz-az),sel-el)+vec2(0.0,0.35));
           float foot=smoothstep(-0.02,0.10,by),li=dot(bd,ld)*0.8+bd.y*0.25+(by-0.35)*0.75;
           float band=0.62*smoothstep(-0.16,0.02,li)+0.38*smoothstep(0.28,0.46,li);
+#ifdef PAINT
+          li+=(fz.x-fz.y)*9.0;band=0.50*smoothstep(-0.30,0.10,li)+0.30*smoothstep(0.10,0.42,li)+0.20*smoothstep(0.45,0.70,li);
+#endif
           vec3 cc=mix(shC,liC,band);cc+=uSunCol*pow(sd,8.0)*0.35*day;
           cc=mix(cc,mix(uHor,uGround,0.35),far*0.30+(1.0-smoothstep(0.0,0.16,h))*0.35);
           float al=smoothstep(0.0,0.07,best)*foot*(1.0-0.75*uNight);
+#ifdef PAINT
+          al=smoothstep(0.0,0.13,best)*smoothstep(-0.05,0.24,by+fz.x*3.0)*(1.0-0.75*uNight);
+#endif
           c=mix(c,cc,al*mix(0.96,0.80,far));
         }
       }
@@ -963,7 +1085,9 @@ void main(){
     c=mix(c,mix(uHor,uGround,0.35),(1.0-smoothstep(0.0,0.1,h))*0.35);
   }
   c+=vec3(0.75,0.8,1.0)*uFlash;
-#ifdef REAL
+#ifdef PAINT
+  c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.10),0.0,1.0);
+#elif defined(REAL)
   c*=0.94;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);
 #else
   c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);
