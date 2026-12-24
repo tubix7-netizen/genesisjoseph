@@ -93,7 +93,10 @@ F.update = function (dt) { const S = Game.S(), P = Game.P, W = Game.W(), CAM = G
   if (slowNow) { const H = S.hero; H.mind = Math.max(0, mind() - 5 * dt); H.mindT = 0; if (H.mind <= 0) { sl.focus = false; sfx('click', { pitch: 0.7, vol: 0.4 }); } }
   F.slow += ((slowNow ? 0.3 : 1) - F.slow) * Math.min(1, dt * (slowNow ? 14 : 5)); Game.worldScale = F.slow; document.body.classList.toggle('slowmo', F.slow < 0.8); slowFx.style.opacity = Math.max(0, Math.min(1, (1 - F.slow) / 0.7)).toFixed(2);
   // aim zoom
-  const aiming = (lk || (G.Lock && G.Lock.aim)) && !Game.cineOn && !Game.cineCam && !G.UI.busy(), want = aiming ? (F.slow < 0.8 ? 1.35 : 1) : 0; // v16.8 any aim → over the shoulder
+  if (G.Lock && G.Lock.free && (lk || G.Lock.aim || P.ride || P.swim || P.act || (P.spd || 0) > 4.6 || Game.cineOn || G.UI.busy())) G.Lock.free = false;
+  const aiming = (lk || (G.Lock && G.Lock.aim) || (sl && sl.t > 0)) && !Game.cineOn && !Game.cineCam && !G.UI.busy(), look = !aiming && !Game.cineOn && !Game.cineCam && !G.UI.busy() && !P.ride && !S.q.riding && G.Lock && (G.Lock.free || G.Lock.pick), want = aiming ? (F.slow < 0.8 ? 1.35 : 1) : look ? 1 : 0;
+  /* v49 the farther the thing he aims at, the closer the lens draws; a drawn sling or bow draws it a little more */
+  { const q = aiming && G.Lock ? G.Lock.point() : G.Lock && G.Lock.pick, d = q ? Math.hypot(q.x - P.x, q.z - P.z) : 8, k = Math.max(0, Math.min(1, (d - 5) / 17)), z = (1 - 0.24 * k * k * (3 - 2 * k)) * (1 - 0.1 * Math.min(1, (sl ? sl.t : 0) / 1.2)); CAM.aimZ = (CAM.aimZ || 1) + (z - (CAM.aimZ || 1)) * Math.min(1, dt * 3); } // v16.8 any aim → over the shoulder
   CAM.aimK = (CAM.aimK || 0) + (want - (CAM.aimK || 0)) * Math.min(1, dt * (want > (CAM.aimK || 0) ? 5 : 4)); CAM.aimAt = aiming && G.Lock ? G.Lock.point() : null; document.body.classList.toggle('aiming', CAM.aimK > 0.5);
   // light along the way
   const tr = F.trail; if (tr) { tr.t += dt; const prev = Math.floor(tr.head); tr.head = Math.min(tr.pts.length - 1, tr.head + dt * 55);

@@ -27,11 +27,13 @@ L.press = function () { if (G.UI.busy() || (G.Cine && G.Cine.on)) return; const 
   if (L.pick) { const pp = people(), i = pp.findIndex(o => o.t === L.pick); if (pp.length > 1 && i >= 0 && i < pp.length - 1 && (L.pickN = (L.pickN || 0) + 1) < pp.length) { L.pick = pp[i + 1].t; sfx('click', { pitch: 1.3 }); return; } L.pick = null; L.pickN = 0; sfx('click', { pitch: 0.8 }); return; }
   if (riding() || (!c.length && !L.aim && !L.target && !(G.Phys && G.Phys.held))) { const pp = people(); if (pp.length) { L.pick = pp[0].t; L.pickN = 0; sfx('click', { pitch: 1.2 }); G.UI.toast(riding() ? `${pp[0].t.name} · 「태우기」로 불러요` : `${pp[0].t.name} · 한 번 더 누르면 다음 사람`); return; } if (riding()) { G.UI.toast('가까이에 사람이 없어요'); return; } }
   if (L.aim) { L.aim = null; sfx('click', { pitch: 0.8 }); return; }
+  if (L.free) { L.free = false; sfx('click', { pitch: 0.8 }); return; }
   if (L.target) { L.release(); return; } // v16.1: while locked the button reads 「해제」 and lets go
   if (c.length) { L.target = c[0].t; sfx('click', { pitch: 1.2 }); if (!Game.S().flags.tipLock) { Game.S().flags.tipLock = 1; G.UI.toast('조준 · 한 번 더 누르면 해제돼요'); } return; }
   if (G.Phys && G.Phys.held) { const P = Game.P; L.aim = { x: P.x + Math.sin(P.face) * 6, z: P.z + Math.cos(P.face) * 6 }; sfx('click', { pitch: 1.1 }); G.UI.toast('던질 곳 정하기 · 이동 조작으로 표시를 옮기고 던지기(B·F)를 눌러요'); return; }
+  if (!riding() && !(G.Game.P.ride)) { L.free = true; sfx('click', { pitch: 1.1 }); return; } /* v49 nothing to lock onto: he still narrows his eyes and looks closer */
   G.UI.toast('조준할 대상이 없어요'); };
-L.release = function () { L.target = null; L.aim = null; L.pick = null; sfx('click', { pitch: 0.8 }); };
+L.release = function () { L.target = null; L.aim = null; L.pick = null; L.free = false; sfx('click', { pitch: 0.8 }); };
 L.point = function () { if (L.aim) return { x: L.aim.x, y: Game.W().heightAt(L.aim.x, L.aim.z) + 0.2, z: L.aim.z }; if (L.target && (L.target.K ? !L.target.gone : alive(L.target))) return posOf(L.target); return null; };
 // the left stick moves the landing mark while aiming (called from updatePlayer; returns true when it used the stick)
 L.steer = function (mx, my, dt) { if (!L.aim) return false; const P = Game.P, CAM = Game.CAM, sp = 9 * dt; // stick is camera-relative, like walking
@@ -53,7 +55,7 @@ L.update = function (dt) { const P = Game.P, CAM = Game.CAM, IN = Game.INPUT;
   if (L.pick && !L.target && !G.UI.busy() && !Game.cineOn) { const n = L.pick, q = R.project(n.x, (n.y || 0) + 1.25, n.z, G.UI.W, G.UI.H); if (q) { ring.hidden = false; ring.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1.1, 8 / q[2]))})`; } else ring.hidden = true; } else
   if (L.target && !G.UI.busy() && !Game.cineOn) { const q = R.project(p.x, p.y + 0.3, p.z, G.UI.W, G.UI.H); if (q) { ring.hidden = !!(G.Sling && G.Sling.on); ring.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1.1, 8 / q[2]))})`; } else ring.hidden = true; } else ring.hidden = true;
   if (L.aim && !G.UI.busy() && !Game.cineOn) { const q = R.project(p.x, p.y, p.z, G.UI.W, G.UI.H); if (q) { mark.hidden = false; mark.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.5, Math.min(1.6, 10 / q[2]))}) rotateX(62deg)`; } else mark.hidden = true; } else mark.hidden = true;
-  const b = $('btnLock'); if (b) { const lab = L.target || L.aim ? '해제' : L.pick ? '다음' : '조준'; if (b.dataset.l !== lab) { b.dataset.l = lab; b.setAttribute('aria-label', lab); b.querySelector('span').textContent = lab; } b.classList.toggle('on', !!(L.target || L.aim || L.pick)); } };
+  const b = $('btnLock'); if (b) { const lab = L.target || L.aim || L.free ? '해제' : L.pick ? '다음' : '조준'; if (b.dataset.l !== lab) { b.dataset.l = lab; b.setAttribute('aria-label', lab); b.querySelector('span').textContent = lab; } b.classList.toggle('on', !!(L.target || L.aim || L.pick || L.free)); } };
 // the sling / bow / staff go for the locked target
 if (G.Combat) { const pick0 = G.Combat.pickTarget; G.Combat.pickTarget = function () { if (L.target && !L.target.K && alive(L.target)) return L.target; return null; }; } // v16.6: no auto-target — the target (and its health bar) only when you lock on
 // thrown things fly in an arc onto the target or the mark

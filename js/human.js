@@ -81,7 +81,7 @@ M.stand = function (rig, st, t, A) {
   if (!hold) { M._.to(rig, B.uArmR, 0.04 - aL, -0.1, -0.035 - 0.04 * Math.max(0, -s), k); M._.to(rig, B.fArmR, -0.24 - 0.06 * Math.max(0, -s) - 0.012 * br, 0.35, 0, k); }
   if (hold || rig.fid && rig.fid.k) { if (hold && v < 0.3) reach(rig, 'L', 'c', [0.155, 1.055, 0.125], e, [1, -0.45, -0.7]); return; }
   if (v < 0.18) reach(rig, 'L', 'c', [0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); // a hand on the belt
-  else if (v < 0.34) { reach(rig, 'L', 'c', [0.035, 1.02, 0.205], e); reach(rig, 'R', 'c', [-0.03, 1.045, 0.225], e); } // hands folded in front
+  else if (v < 0.3) reach(rig, 'R', 'c', [-0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); // v49 the other hand on the belt (both hands folded in front looked like bound wrists)
   else if (v < 0.46) both(rig, 'c', [0.045, 1.03, -0.17], e, [1, -0.35, -0.5]); // hands behind the back
 };
 
@@ -140,7 +140,7 @@ wrapB('cheer', true, (rig, p, t) => { const k = Math.abs(Math.sin(t * 7)); reach
 wrapB('fish', true, (rig, p, t) => { grip(rig, 0.06, -0.06, -0.06); });
 wrapB('bow', false, (rig, p) => { const k = cr(p); set(rig, B.pelvis, 0.42 * k); set(rig, B.chest, 0.5 * k); set(rig, B.head, 0.28 * k); add(rig, B.thighL, -0.42 * k, 0, 0, 1); add(rig, B.thighR, -0.42 * k, 0, 0, 1); rig.off[2] -= 0.07 * k; reach(rig, 'R', 'c', [0.0, 1.2, 0.185], k, [1, -0.7, 0]); reach(rig, 'L', 'c', [0.13, 0.98, 0.14], k); });
 wrapB('dance', false, (rig, p, t) => { const k = Math.sin(t * 6); reach(rig, 'L', 'c', [0.24, 1.6 + 0.07 * k, 0.16], 1, [1, -0.5, 0]); reach(rig, 'R', 'c', [-0.24, 1.6 - 0.07 * k, 0.16], 1, [1, -0.5, 0]); });
-M.carryArms = (rig, st) => { if (st.carry === 'arms') { reach(rig, 'L', 'c', [0.1, 1.06, 0.29], 1); reach(rig, 'R', 'c', [-0.1, 1.06, 0.29], 1); add(rig, B.chest, -0.06, 0, 0, 1); } else if (st.carry === 'shoulder') { add(rig, B.chest, 0.08, 0, 0.06, 1); add(rig, B.head, 0, 0.06, 0.1, 1); reach(rig, 'R', 'c', [-0.21, 1.44, 0.33], 1, [1, -0.9, 0.1]); } else if (st.carry === 'head') { reach(rig, 'R', 'h', [-0.13, 1.76, 0.03], 1, [1, -0.15, 0.25]); reach(rig, 'L', 'h', [0.13, 1.76, 0.03], 1, [1, -0.15, 0.25]); } };
+M.carryArms = (rig, st) => { if (st.carry === 'arms') { reach(rig, 'L', 'c', [0.15, 1.04, 0.27], 1, [1, -0.75, 0.1]); reach(rig, 'R', 'c', [-0.13, 0.97, 0.31], 1, [1, -0.75, 0.1]); add(rig, B.chest, -0.08, 0, 0, 1); } /* v49 one arm round it, one hand under it */ else if (st.carry === 'shoulder') { add(rig, B.chest, 0.08, 0, 0.06, 1); add(rig, B.head, 0, 0.06, 0.1, 1); reach(rig, 'R', 'c', [-0.21, 1.44, 0.33], 1, [1, -0.9, 0.1]); } else if (st.carry === 'head') { reach(rig, 'R', 'h', [-0.13, 1.76, 0.03], 1, [1, -0.15, 0.25]); reach(rig, 'L', 'h', [0.13, 1.76, 0.03], 1, [1, -0.15, 0.25]); } };
 H.seated = function (rig, st, t) { const q = seedOf(rig), v = Math.floor(hashf(Math.floor(t / 18 + q) + q) * 5), u = (t / 18 + q) % 1, e = sst(0, 0.07, u) * (1 - sst(0.93, 1, u));
   if (v === 1) { add(rig, B.chest, 0.24, 0, 0, e); add(rig, B.head, -0.14, 0, 0.09, e); reach(rig, 'R', 'h', [-0.06, 1.405, 0.14], e, [0.3, -1, 0.4]); }
   else if (v === 2) { add(rig, B.chest, 0.18, 0, 0, e); reach(rig, 'L', 'c', [0.03, 1.0, 0.31], e); reach(rig, 'R', 'c', [-0.02, 1.02, 0.33], e); }
@@ -173,10 +173,10 @@ GEST.push(
   (r, e, t) => { const k = sst(-0.2, 0.7, Math.sin(t * 1.7)); add(r, B.chest, -0.03 * k, 0, 0, e); add(r, B.head, 0, 0, 0.07 * k, e); both(r, 'c', [0.17 + 0.08 * k, 1.1 + 0.03 * k, 0.24], e); }, // 두 손바닥을 열어 보이기
   (r, e, t) => { const b = beat(t, 2.2); add(r, B.chest, 0.02, -0.12, 0, e); add(r, B.head, 0, 0.1, 0, e); reach(r, 'R', 'c', [-0.26, 1.24 + 0.02 * b, 0.33 + 0.04 * b], e, [0.8, -1, -0.2]); }, // 저쪽을 가리키기
   (r, e, t) => { const b = beat(t, 2.9); add(r, B.chest, 0.03, -0.07, 0, e); reach(r, 'L', 'c', [0.17, 1.13 - 0.03 * b, 0.28 + 0.05 * b], e); },
-  (r, e, t) => { const w = 0.006 * Math.sin(t * 2.1); reach(r, 'L', 'c', [0.03, 1.05 + w, 0.205], e); reach(r, 'R', 'c', [-0.025, 1.07 + w, 0.225], e); }, // 두 손을 모아 쥐고
+  (r, e, t) => { const b = beat(t, 2.4); add(r, B.chest, 0.02, 0.05, 0, e); reach(r, 'L', 'c', [0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); reach(r, 'R', 'c', [-0.2, 1.05 + 0.02 * b, 0.26 + 0.03 * b], e); }, // v49 한 손은 허리띠에, 한 손은 낮게 펴서
   (r, e, t) => { const b = beat(t, 3.4); add(r, B.chest, 0.05, 0.04, 0, e); add(r, B.head, 0.04 * b, 0, 0, e); reach(r, 'R', 'c', [-0.15, 1.3 - 0.05 * b, 0.26 + 0.03 * b], e, [0.6, -1, -0.1]); }, // 손을 들어 힘주어
   (r, e, t) => { const b = beat(t, 2.5); reach(r, 'L', 'c', [0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); add(r, B.chest, 0, 0.06, -0.03, e); reach(r, 'R', 'c', [-0.16, 1.1 - 0.02 * b, 0.25 + 0.03 * b], e * 0.85); });
-H.listen = function (rig, h, e) { if (h < 0.18) { reach(rig, 'L', 'c', [-0.08, 1.13, 0.19], e, [1, -0.8, 0.1]); reach(rig, 'R', 'h', [-0.045, 1.405, 0.165], e, [0.35, -1, 0.35]); } else if (h < 0.42) { reach(rig, 'L', 'c', [0.03, 1.03, 0.2], e); reach(rig, 'R', 'c', [-0.025, 1.05, 0.22], e); }
+H.listen = function (rig, h, e) { if (h < 0.18) { reach(rig, 'L', 'c', [-0.08, 1.13, 0.19], e, [1, -0.8, 0.1]); reach(rig, 'R', 'h', [-0.045, 1.405, 0.165], e, [0.35, -1, 0.35]); } else if (h < 0.34) reach(rig, 'R', 'c', [-0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); else if (h < 0.42) both(rig, 'c', [0.045, 1.03, -0.17], e, [1, -0.35, -0.5]);
   else if (h < 0.56) { reach(rig, 'L', 'c', [-0.075, 1.155, 0.185], e, [1, -0.75, 0.1]); reach(rig, 'R', 'c', [0.07, 1.215, 0.21], e, [1, -0.6, 0.15]); } else if (h < 0.7) reach(rig, 'L', 'c', [0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); };
 Object.assign(FID, {
   shadeEyes: (r, e) => { reach(r, 'R', 'h', [-0.09, 1.665, 0.17], e, [1, -0.4, 0.2]); add(r, B.head, -0.12, 0.25, 0, e); },
@@ -201,8 +201,8 @@ Object.assign(EMO, {
   angry: (r, w, t, a, q) => { const k = Math.pow(Math.max(0, Math.sin(t * 2.1 + q)), 8); add(r, B.chest, 0.12 + k * 0.08, 0.06 * k, 0, w); add(r, B.head, -0.05, 0, 0, w); reach(r, 'L', 'c', [0.24, 0.98, 0.07], w * a, [1, -0.3, -0.6]); reach(r, 'R', 'c', [-0.22 + 0.06 * k, 1.02 + 0.17 * k, 0.1 + 0.24 * k], w * a, [1, -0.5, -0.5]); },
   urgent: (r, w, t, a, q) => { const k = Math.sin(t * 4.5 + q); add(r, B.chest, 0.16, 0.05, 0, w); add(r, B.head, -0.06, 0, 0, w); reach(r, 'R', 'c', [-0.13, 1.2 + 0.03 * k, 0.33 + 0.02 * k], w * a); reach(r, 'L', 'c', [0.12, 1.1, 0.24], w * a * 0.8); },
   happy: (r, w, t, a, q) => { const k = Math.abs(Math.sin(t * 2.4 + q)); add(r, B.chest, -0.08, 0, 0.02 * Math.sin(t * 1.2 + q), w); add(r, B.head, -0.09, 0, 0.05 * Math.sin(t * 1.5), w); r.off[1] -= (1 - k) * 0.008 * w; both(r, 'c', [0.22 + 0.02 * k, 1.09 + 0.03 * k, 0.21], w * a * 0.75); },
-  tender: (r, w, t, a) => { add(r, B.chest, 0.05, 0, 0, w); add(r, B.head, 0.09, 0, 0.12, w); const b = 0.006 * Math.sin(t * 1.4); reach(r, 'L', 'c', [0.03, 1.1 + b, 0.2], w * a * 0.9); reach(r, 'R', 'c', [-0.02, 1.12 + b, 0.22], w * a * 0.9); },
-  solemn: (r, w, t, a) => { add(r, B.chest, -0.03, 0, 0, w); add(r, B.head, 0.09, 0, 0, w); reach(r, 'L', 'c', [0.035, 1.01, 0.205], w * a); reach(r, 'R', 'c', [-0.03, 1.03, 0.225], w * a); },
+  tender: (r, w, t, a) => { add(r, B.chest, 0.05, 0, 0, w); add(r, B.head, 0.09, 0, 0.12, w); const b = 0.006 * Math.sin(t * 1.4); reach(r, 'R', 'c', [0.0, 1.23 + b, 0.19], w * a * 0.9, [1, -0.8, 0]); } /* v49 a hand on the heart, the other hangs */,
+  solemn: (r, w, t, a) => { add(r, B.chest, -0.03, 0, 0, w); add(r, B.head, 0.09, 0, 0, w); } /* v49 he stands straight, both arms hanging */,
   pray: (r, w, t, a) => { add(r, B.chest, 0.07, 0, 0, w); add(r, B.head, 0.33, 0, 0, w); reach(r, 'L', 'c', [0.026, 1.24, 0.2], w * a, [0.7, -1, 0]); reach(r, 'R', 'c', [-0.022, 1.245, 0.21], w * a, [0.7, -1, 0]); },
   awe: (r, w, t, a) => { add(r, B.chest, -0.1, 0, 0, w); add(r, B.head, -0.28, 0, 0, w); both(r, 'c', [0.2, 1.05, 0.2], w * a * 0.75); },
   whisper: (r, w, t, a) => { add(r, B.chest, 0.12, 0, 0, w); add(r, B.head, 0.08, 0, -0.1, w); reach(r, 'R', 'h', [-0.09, 1.49, 0.17], w * a * 0.9, [0.5, -1, 0.2]); },

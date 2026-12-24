@@ -55,6 +55,14 @@ const ENVX = {
     for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * (w - 0.8), z = (r() - 0.5) * (d - 0.8); g.cyl(0.28, 0.28, 0.015, 8, { m: M, at: [x, LV + 0.012, z], c: 0x4a8a4a, j: 0.1 }); if (i % 3 === 0) g.sph(0.09, 6, 4, { m: M, at: [x + 0.1, LV + 0.08, z], c: [0xf0e0f0, 0x8aa0e0, 0xf0f0f8][i % 3] }); }
     const P4 = (x, z) => [M[0] * x + M[8] * z + M[4] * LV + M[12], M[1] * x + M[9] * z + M[5] * LV + M[13], M[2] * x + M[10] * z + M[6] * LV + M[14]];
     (GG.POOLS = GG.POOLS || []).push([P4(-w / 2, -d / 2), P4(w / 2, -d / 2), P4(w / 2, d / 2), P4(-w / 2, d / 2)]); },
+  /* v49 an irrigation ditch: water between two trodden banks, reeds, and the soft mud beside it (the 'canal' had been bare ground) */
+  ditch(g, M, r, w, d) { const LV = 0.13; g.box(w + 1, 0.04, d + 0.5, { m: M, at: [0, 0.02, 0], c: 0x4a3a28, j: 0.03 });
+    for (const s of [1, -1]) for (let i = 0; i <= w * 1.1; i++) g.sph(0.62, 10, 7, { m: M, at: [-w / 2 + i / 1.1, 0.02, s * (d / 2 + 0.42 + r() * 0.08)], s: [1.5, 0.42 + r() * 0.08, 0.95], ry: r() * 0.4, c: [0x8a6a44, 0x7c5e3c, 0x94744c][i % 3], j: 0.04 });
+    for (const s of [1, -1]) g.sph(0.7, 10, 7, { m: M, at: [s * (w / 2 + 0.4), 0.02, 0], s: [0.9, 0.42, d * 0.95], c: 0x7c5e3c, j: 0.04 });
+    for (let i = 0; i < 26; i++) { const s = r() < 0.8 ? 1 : -1, x = (r() - 0.5) * w; if (s < 0 && Math.abs(x) < 2.6) continue; const h = 0.8 + r() * 0.8, z = s * (d / 2 - 0.05 + r() * 0.2), a = (r() - 0.5) * 0.3; g.cyl(0.012, 0.022, h, 5, { m: M, at: [x, h / 2 + 0.1, z], rz: a, c: [0x6a8a3e, 0x7f9a4a, 0x587a36][i % 3] }); if (i % 3 === 0) g.sph(0.05, 6, 5, { m: M, at: [x - Math.sin(a) * h / 2, h + 0.12, z], s: [0.7, 2.4, 0.7], c: 0x9a7a4a }); }
+    for (const [x, z, a, b2, c] of [[0, -d / 2 - 1.75, 2.0, 1.25, 0x4e3824], [0.2, -d / 2 - 1.8, 1.45, 0.86, 0x402d1c], [-2.1, -d / 2 - 1.5, 0.8, 0.5, 0x4e3824]]) g.sph(1, 18, 6, { m: M, at: [x, 0.0, z], s: [a, c === 0x402d1c ? 0.062 : 0.05, b2], c, j: 0.05 });
+    const P4 = (x, z) => [M[0] * x + M[8] * z + M[4] * LV + M[12], M[1] * x + M[9] * z + M[5] * LV + M[13], M[2] * x + M[10] * z + M[6] * LV + M[14]];
+    (GG.POOLS = GG.POOLS || []).push([P4(-w / 2 - 0.3, -d / 2 - 0.2), P4(w / 2 + 0.3, -d / 2 - 0.2), P4(w / 2 + 0.3, d / 2 + 0.2), P4(-w / 2 - 0.3, d / 2 + 0.2)]); },
   cellRow(g, M, r, n, w, d, h, doorCell) { // prison cells: back wall, side walls, roof, iron/wood bars in front (v18.35 doorCell: that cell has a barred door, drawn apart)
     h = h || 2.8; const W2 = n * w; g.box(W2, h, 0.5, { m: M, at: [0, h / 2, -d / 2], c: 0xb8a888, j: 0.03 }); g.box(W2 + 0.5, 0.25, d + 0.3, { m: M, at: [0, h + 0.05, 0], c: 0xa89878, j: 0.03 });
     for (let i = 0; i <= n; i++) g.box(0.4, h, d, { m: M, at: [-W2 / 2 + i * w, h / 2, 0], c: 0xb0a080, j: 0.03 });

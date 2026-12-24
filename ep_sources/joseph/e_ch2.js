@@ -85,6 +85,7 @@ function ch2Build(W, P) { try {
   P('sacks', C2SPOT.sackA[0] + 0.6, C2SPOT.sackA[1] + 0.5, { ry: 0.4 }); P('sacks', C2SPOT.sackA[0] - 0.7, C2SPOT.sackA[1] + 0.8, { ry: 1.6 }); /* the grain sacks at the gate */
   P('sacks', C2SPOT.seed[0] + 0.8, C2SPOT.seed[1] + 0.4, { ry: 0.8 }); P('baskets', C2SPOT.seed[0] - 0.8, C2SPOT.seed[1] - 0.4, { args: [2] }); /* the seed sacks */
   P('hangRack', C2SPOT.rack[0] + 1.4, C2SPOT.rack[1] + 0.6, { ry: 0.3 }); P('stool', C2SPOT.rack[0], C2SPOT.rack[1] - 0.4); P('baskets', C2SPOT.rack[0] + 0.6, C2SPOT.rack[1] - 1.2, { args: [1] }); P('woodStack', C2SPOT.rack[0] - 1.4, C2SPOT.rack[1] + 0.4, { ry: 0.9 }); /* flax drying and the beating board */
+  P('ditch', SPOTS.canal[0], SPOTS.canal[1] + 3.35, { args: [11, 1.5] });
   P('bales', C2SPOT.brick[0] + 1.6, C2SPOT.brick[1] - 0.6, { ry: 0.5 }); P('woodStack', C2SPOT.brick[0] - 0.4, C2SPOT.brick[1] + 0.9, { ry: 0.2 }); P('pots', C2SPOT.brick[0] - 1.6, C2SPOT.brick[1] - 0.4, { ry: 0.3 }); /* mud, straw and the brick moulds */
   for (const [dx, dz] of [[0, 0], [1.2, 0.6], [-1.1, 0.7], [0.4, -1]]) P('herbBush', C2SPOT.herb[0] + dx, C2SPOT.herb[1] + dz, { s: 0.8, keep: 1 }); /* the herb bed in the garden */
 } catch (e) { console.error('ch2Build', e); } }

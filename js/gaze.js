@@ -70,7 +70,7 @@ if (M.GEST && !G.Human) M.GEST.push(
   (r, e, t) => { const s = Math.sin(t * 1.3); add(r, B.uArmL, -0.45, 0, 0.75 + s * 0.08, e); add(r, B.uArmR, -0.45, 0, -0.75 - s * 0.08, e); add(r, B.fArmL, -0.7, 0, 0, e); add(r, B.fArmR, -0.7, 0, 0, e); add(r, B.chest, -0.08, 0, 0, e); add(r, B.head, -0.05, 0, 0, e); },   // 두 팔을 벌려
   (r, e, t) => { add(r, B.uArmR, -0.95, 0, 0.42, e); add(r, B.fArmR, -2.0, -0.25, 0, e); add(r, B.uArmL, -0.35, 0, 0.35, e); add(r, B.fArmL, -1.5, 0.9, 0, e); add(r, B.head, 0.1, 0.12, 0.08, e); },   // 턱을 만지며 생각
   (r, e, t) => { const k = Math.max(0, Math.sin(t * 5)); add(r, B.uArmR, -1.1, 0, -0.15, e); add(r, B.fArmR, -0.5 - k * 0.6, 0, 0, e); add(r, B.chest, 0, -0.08, 0, e); add(r, B.head, -0.04, 0.05, -0.06, e); },   // 이리 와 보라고
-  (r, e, t) => { add(r, B.uArmL, -0.55, 0, 0.18, e); add(r, B.uArmR, -0.55, 0, -0.18, e); add(r, B.fArmL, -1.35, 0.85, 0, e); add(r, B.fArmR, -1.35, -0.85, 0, e); add(r, B.chest, 0.05, Math.sin(t * 0.9) * 0.05, 0, e); },   // 두 손을 모아
+  (r, e, t) => { add(r, B.uArmR, -0.55, 0, -0.18, e); add(r, B.fArmR, -1.0, 0, 0, e); add(r, B.chest, 0.05, Math.sin(t * 0.9) * 0.05, 0, e); }, /* v49 */   // 두 손을 모아
   (r, e, t) => { const k = Math.sin(t * 5.5); add(r, B.uArmR, -0.8, 0, -0.3 + k * 0.22, e); add(r, B.fArmR, -1.0, k * 0.3, 0, e); add(r, B.head, 0, k * 0.1, 0, e); },   // 아니라고 손을 저으며
   (r, e, t) => { add(r, B.pelvis, 0, 0.1, 0.05, e); add(r, B.uArmL, 0.15, 0, 0.5, e); add(r, B.fArmL, -1.45, 0.9, 0, e); add(r, B.uArmR, -0.6, 0, -0.2, e); add(r, B.fArmR, -0.9 + Math.sin(t * 4.4) * 0.2, 0, 0, e); });   // 한 손은 허리에
 })(window.G);

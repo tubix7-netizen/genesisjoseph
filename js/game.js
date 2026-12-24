@@ -318,7 +318,7 @@ function isPortrait() { return G.UI.H > G.UI.W * 1.05; }
 /* v16.8 aiming always goes over the shoulder (even in 일반 3인칭): a short boom behind the right shoulder at eye height, a
    longer lens (≈ 50–60 mm instead of ≈ 30 mm) so the target reads large, Joseph framed on the left third with lead room
    toward the target. CAM.aimK (0..1, a little more in slow motion) blends every parameter. */
-const CAM_AP = { dist: 2.75, off: 0.36, piv: 1.62, fov: 1.0 }, CAM_AL = { dist: 2.0, off: 0.6, piv: 1.62, fov: 0.76 };
+const CAM_AP = { dist: 2.55, off: 0.4, piv: 1.62, fov: 0.82 }, CAM_AL = { dist: 2.0, off: 0.6, piv: 1.62, fov: 0.66 }; /* v49 aiming really draws near (portrait went 1.06 → 1.0, which nobody could see) */
 function camCfg() { const c = SET.view === 'classic' ? CAM_C : isPortrait() ? CAM_P : CAM_L; return c; }
 Game.camCfg = camCfg;
 // direct swipe-look (drag on empty screen area)
@@ -1257,7 +1257,7 @@ function updateCamera(dt, snap) {
   CAM.lx = lerp(CAM.tx, plx, shW); CAM.ly = lerp(CAM.ty, ply, shW); CAM.lz = lerp(CAM.tz, plz, shW);
   if (G.Still && !snap && aw < 0.05) { /* v34 somebody holds this camera: it breathes, and it feels his steps */ const T = CAM.hT = (CAM.hT || 0) + dt, sp = clamp((P.spd || 0) / 5, 0, 1), st = Math.sin((P.phase || 0) * 2) * sp;
     CAM.lx += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rx; CAM.lz += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rz; CAM.ly += (Math.sin(T * 0.83 + 2) + 0.5 * Math.sin(T * 1.71)) * 0.04 + st * 0.05; CAM.y += st * 0.012; }
-  const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) + run * 0.08 + vista * 0.07, wantFov = lerp(baseFov, AC.fov * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
+  const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) + run * 0.08 + vista * 0.07, wantFov = lerp(baseFov, AC.fov * (CAM.aimZ || 1) * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
   CAM.punch = (CAM.punch || 0) * Math.exp(-dt * 4.5); CAM.fov = lerp(CAM.fov, wantFov * (1 - (CAM.punch || 0)), snap ? 1 : 1 - Math.exp(-dt * 6));
   if (G.Deed && G.Deed.k) G.Deed.cam(dt); /* v35 js/deed.js */ if (CAM.regK && G.Regard) G.Regard.cam(dt); /* v31 초점: its own two-shot */ if (CAM.tripK && G.Journey) G.Journey.cam(dt); /* v31 여행길 */
   // v16.8 cutscene → gameplay: blend position, look and lens from the last cutscene frame instead of cutting (≈0.8 s)
@@ -1544,7 +1544,7 @@ function render(dt) {
   if (G.Hearth && Game.mode === 'play') G.Hearth.dyn(scene.dyn);
   if (G.Phys) G.Phys.dyn(scene.dyn); if (G.Loot) G.Loot.dyn(scene.dyn); if (G.Deed) G.Deed.dyn(scene.dyn); if (G.Climate) G.Climate.dyn(scene.dyn);
   if (gk && !hp) { const m = P.carryM || (P.carryM = m4()); G.Grasp.place(m, HOLDER(P.rig, P.face, P.y, 1, gk, pst)); scene.dyn.push({ mesh: G.Grasp.mesh(gk), m, outline: true }); }
-  else if (P.carry && Game.mode === 'play') scene.dyn.push({ mesh: propMesh(P.carry), m: P.carry === 'sack' ? m4mul(P.carryM || (P.carryM = m4()), P.rig.world[HBI.chest], m4trs(TMP2, -0.2, 0.4, 0.03, PI / 2, 0, -0.16, 0.92, 0.92, 0.92)) /* v46 on the shoulder: the face and both hands are seen */ : P.carryArms ? P.rig.world[HBI.handR] : m4mul(P.carryM || (P.carryM = m4()), P.rig.world[HBI.head], m4trs(TMP2, 0, 0.36, 0)), outline: true });
+  else if (P.carry && Game.mode === 'play') scene.dyn.push({ mesh: propMesh(P.carry), m: P.carry === 'sack' ? m4mul(P.carryM || (P.carryM = m4()), P.rig.world[HBI.chest], m4trs(TMP2, -0.2, 0.4, 0.03, PI / 2, 0, -0.16, 0.92, 0.92, 0.92)) /* v46 on the shoulder: the face and both hands are seen */ : P.carryArms ? P.carry === 'fish' ? P.rig.world[HBI.handR] : (() => { const a = P.rig.world[HBI.handL], b = P.rig.world[HBI.handR], sf = Math.sin(P.face), cf = Math.cos(P.face); return m4trs(P.carryM || (P.carryM = m4()), (a[12] + b[12]) / 2 + sf * 0.03, (a[13] + b[13]) / 2 - 0.24, (a[14] + b[14]) / 2 + cf * 0.03, P.face); })() /* v49 held against the belly between both arms (it hung beside him from one wrist) */ : m4mul(P.carryM || (P.carryM = m4()), P.rig.world[HBI.head], m4trs(TMP2, 0, 0.36, 0)), outline: true });
   /* v18.33 phones: people are drawn out to 62 m (not 85), the ink outline only within 24 m, and in a big crowd the ones past 40 m are left out */
   let crowd = 0; if (COARSE) for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (n.vis && n.near && Math.hypot(n.x - CAM.x, n.z - CAM.z) < 62) crowd++; }
   const LK = COARSE && Game.mode === 'play' && !Game.cineOn ? PERF.lod : 1; /* v26 distance detail (perfTick): < 1 when the phone falls behind 60 */
