@@ -2733,11 +2733,11 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
   return out.length ? out : null; });
 function prepDone(S) { const pr = C2(S).prep; if (pr.bread && pr.wine && pr.lotus && !S.q.prepDone) { S.q.prepDone = 1; say([N('cook', '다 됐다! 손님들이 오신다!', '', 'happy')], () => banquetStart(S, Gm(), false)); } }
 
-/* ③ three days of work */
+/* ③ one full day of work, from daybreak to evening (v48: it was three days with a walk to the bed after each; he sleeps once in this house, on the first night) */
 const DAYS = [['마당 쓸기', '숙소 앞마당 세 곳을 쓸어요', ['iin', 'shema']], ['자루 나르기', '대문 앞 곡식 자루를 곳간으로 두 번 날라요', ['seheb', 'irp']], ['빵 굽기', '부엌 화덕에서 요리사 헤누를 도와 종들이 먹을 빵을 구워요 (물 긷기는 첫날에 했어요)', ['ta', 'dab']]]; /* v18.80 not the first day's water again */
-const DAYN = ['셋째', '넷째', '다섯째'];
+const DAYH = [7, 11, 15.5];
 function daysCtx(S, c, at) { const G = Gm(), p = G.P, d = c.dd;
-  if (c.dayDone) { at(BED[0], BED[1], 2.6, { label: '숙소 짚자리에서 자기', key: 'c2DSleep', use: () => sleepHere('하루가 저물었습니다. 숙소 지붕 틈으로 별이 보였어요.') }); return; }
+  if (c.dayDone) return;
   if (d === 0) C2SPOT.sweep.forEach(([x, z], i) => { if (!c.sw[i]) at(x, z, 2, { label: `빗자루로 마당 쓸기 (${Object.keys(c.sw).length}/3)`, key: 'c2Sw' + i, use: () => { G.hold(null); Object.assign(p, { act: 'cr_sweep', actT: 0, actDur: 1.1, actHits: 3, actProp: null, fired: false, actRepeat: false, actFn: () => { G.sfx('rustle'); c.sw[i] = 1; GG.UI.quest(); if (Object.keys(c.sw).length >= 3) setTimeout(() => dayEnd(S), 500); } }); } }); });
   if (d === 1) { if (!c.carry && c.sk < 2) at(C2SPOT.sackA[0], C2SPOT.sackA[1], 2.6, { label: `곡식 자루 지기 (${c.sk}/2)`, key: 'c2SackA', use: () => { c.carry = 1; G.hold(null); p.emote = { k: 'pick', t: 0, dur: 0.9 }; setTimeout(() => sackOn(S), 500); GG.UI.quest(); } });
     if (c.carry) at(C2SPOT.sackB[0], C2SPOT.sackB[1], 2.6, { label: '곳간에 자루 내려놓기', key: 'c2SackB', use: () => { sackOff(); c.carry = 0; c.sk++; p.emote = { k: 'pick', t: 0, dur: 0.7 }; G.sfx('thud', { vol: 0.5 }); GG.UI.quest(); if (c.sk >= 2) dayEnd(S); } }); }
@@ -2745,14 +2745,16 @@ function daysCtx(S, c, at) { const G = Gm(), p = G.P, d = c.dd;
 /* v46 the sack is really on his shoulder, the box says where it goes, and he may put it down again */
 function sackOn(S) { const c = C2(S), G = Gm(); if (S.step !== 'c2_days' || !c.carry || G.P.carry) return; G.P.carry = 'sack'; G.P.carryArms = false; if (GG.Chore) GG.Chore.set({ key: 'c2sack', item: '곡식 자루', t: `자루를 곳간 안으로 (${c.sk}/2)`, sub: '흰 고리가 있는 곳에서 「곳간에 자루 내려놓기」', quit: '잠시 내려놓기', goal: () => ({ x: C2SPOT.sackB[0], z: C2SPOT.sackB[1] }), stop: () => { c.carry = 0; G.P.carry = null; GG.UI.quest(); GG.UI.toast('자루를 내려놓았어요 · 대문 앞 자루 더미에서 다시 질 수 있어요'); } }); }
 function sackOff() { Gm().P.carry = null; if (GG.Chore) GG.Chore.end('c2sack'); }
-function dayStart(S) { const c = C2(S), D = DAYS[c.dd]; if (!D) return; c.sw = {}; c.sk = 0; c.carry = 0; c.pour = 0; c.baked = 0;
-  narr([{ kick: '보디발의 집 · 날들이 쌓이다', title: `${DAYN[c.dd]} 날 · ${D[0]}`, t: D[1] + '. 아메니가 곁에서 함께해요.', ref: '' }], () => {
-    if (c.dd === 0) amWalk(-34.5, 53, '쓸 때는 바람 부는 쪽에서부터 쓸어라.'); if (c.dd === 1) amWalk(-25.5, 66, '무릎으로 들어라. 허리로 들면 나처럼 된다, 하하.'); if (c.dd === 2) amWalk(-12.2, 45.4, '빵은 화덕 벽에 붙여 굽는단다. 손 데지 마라.'); }); }
-function dayEnd(S) { const c = C2(S), D = DAYS[c.dd]; D[2].forEach(k => learn(k)); c.dayDone = 1; c.dayAt = S.day; S.time = Math.max(S.time, 18.6); GG.UI.quest();
-  const L = [[N('ameni', '말도 두 개 배워 두자. 「이 인」은 이리 오라, 「셰마」는 가라는 말이다. 네브가 부르면 빨리 대답해야 한다.')], [N('ameni', '「세헤브」는 서둘러라. 네브가 입에 달고 사는 말이지. 「이르프」는 포도주란다. 잔치 때 꼭 듣게 될 게다.')],
-    [N('ameni', '「타」는 빵, 「데브」는 무화과. 헤누가 빵 사이에 무화과를 넣어 주었구나.'), N('ameni', '…그나저나 이상하구나. 네가 구운 빵은 한 번도 타지 않는구나. 헤누가 눈이 휘둥그레졌다.', '', 'awe'), T('여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', '창세기 39:2'), N('ameni', '이제 나보다 빠르구나. 늙은이는 구경이나 해야겠다.', '', 'laugh')]][c.dd];
-  say(L.concat([T('해가 졌어요. 숙소 짚자리에서 자요.')])); }
-function daysTick(S, c) { if (c.dd === 1 && c.carry && !Gm().P.carry && !Gm().P.emote && !GG.UI.busy()) sackOn(S); if (!c.dayDone || S.day <= (c.dayAt || 0) || GG.UI.busy() || GG.Cine.on) return; c.dd++; c.dayDone = 0; GG.UI.quest(); if (c.dd >= 3) Gm().checkStep(); else setTimeout(() => dayStart(S), 900); }
+function dayStart(S) { const c = C2(S), D = DAYS[c.dd]; if (!D) return; c.sw = {}; c.sk = 0; c.carry = 0; c.pour = 0; c.baked = 0; GG.UI.quest(); S.time = Math.max(S.time, DAYH[c.dd]);
+  const am = () => { if (c.dd === 0) amWalk(-34.5, 53, '쓸 때는 바람 부는 쪽에서부터 쓸어라.'); if (c.dd === 1) amWalk(-25.5, 66, '무릎으로 들어라. 허리로 들면 나처럼 된다, 하하.'); if (c.dd === 2) amWalk(-12.2, 45.4, '빵은 화덕 벽에 붙여 굽는단다. 손 데지 마라.'); };
+  if (c.dd === 0) narr([{ kick: '보디발의 집', title: '새벽부터 저녁까지', t: '아직 어두운 새벽, 종들의 하루가 시작됩니다. 마당을 쓸고, 자루를 나르고, 빵을 구워요. 아메니가 곁에서 함께해요.', ref: '' }], am); else am(); }
+function dayEnd(S) { const c = C2(S), D = DAYS[c.dd], d = c.dd; if (c.dayDone) return; D[2].forEach(k => learn(k)); c.dayDone = 1; if (d === 2) S.time = Math.max(S.time, 18.6); GG.UI.quest();
+  const L = [[N('ameni', '말도 두 개 배워 두자. 「이 인」은 이리 오라, 「셰마」는 가라는 말이다. 네브가 부르면 빨리 대답해야 한다.'), N('ameni', '자, 해가 떴구나. 대문 앞에 곡식 자루가 왔다. 곳간으로 두 번이면 된다.')], [N('ameni', '「세헤브」는 서둘러라. 네브가 입에 달고 사는 말이지. 「이르프」는 포도주란다.'), N('ameni', '이제 부엌으로 가자. 헤누가 화덕에 불을 넣었을 게다.')],
+    [N('ameni', '「타」는 빵, 「데브」는 무화과. 헤누가 빵 사이에 무화과를 넣어 주었구나.'), N('ameni', '…그나저나 이상하구나. 네가 구운 빵은 한 번도 타지 않는구나. 헤누가 눈이 휘둥그레졌다.', '', 'awe'), T('여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', '창세기 39:2'), N('ameni', '이제 나보다 빠르구나. 늙은이는 구경이나 해야겠다.', '', 'laugh')]][d];
+  say(L, () => dayNext(S, c)); }
+function dayNext(S, c) { if (!c.dayDone || S.step !== 'c2_days') return; c.dd++; c.dayDone = 0; GG.UI.quest(); if (c.dd >= 3) Gm().checkStep(); else dayStart(S); }
+/* (a save made while the words were being said, or in the old way before going to bed, goes on from here) */
+let dayWait = 0; function daysTick(S, c) { if (c.dd === 1 && c.carry && !Gm().P.carry && !Gm().P.emote && !GG.UI.busy()) sackOn(S); if (!c.dayDone || GG.UI.busy() || GG.Cine.on) { dayWait = 0; return; } const n = performance.now(); if (!dayWait) dayWait = n; else if (n - dayWait > 1500) { dayWait = 0; dayNext(S, c); } }
 
 /* ⑧ the three seasons (years go by) */
 const SEAS = [['아케트 · 범람의 철', '한 해가 지나', '나일 강물이 넘쳐 밭이 물에 잠겼습니다. 무너진 담을 흙벽돌로 고치고, 곡식을 높은 선반으로 옮겨요.'], ['페레트 · 씨뿌림의 철', '또 해가 바뀌어', '물이 빠진 검은 땅에 씨를 뿌리는 철입니다. 일꾼들에게 씨앗을 나누고, 소에 쟁기를 매요.'], ['셰무 · 거둠의 철', '여러 해가 흘러', '곡식이 누렇게 익었습니다. 거둔 곡식을 세어 장부에 적어요.']];
@@ -2808,12 +2810,12 @@ const CH2 = {
     talk: { ameni(S, G) { say([N('ameni', '젊을 적에 나는 대상을 따라 가나안을 여러 번 오갔단다. 헤브론 근처 상수리나무 숲도 지나 봤지. 그래서 네 말을 조금 알아.', '', 'tender'),
       T('헤브론이라는 말에 요셉이 고개를 들었습니다.'), N('ameni', '…거기가 네 고향이구나.', '', 'sad'),
       T('요셉은 아무 말도 하지 못하고 불빛만 바라보았습니다.'), N('ameni', '울어도 된다. 여기서는 아무도 안 본다. …내일도 새벽에 깨우마. 이제 자거라.', '', 'tender'), T('숙소 짚자리에서 자요.')], () => G.go('c2_night1')); } } },
-  c2_days: { ch: 3, obj: S => { const c = C2(S), D = DAYS[c.dd]; return !D ? '날들이 쌓였어요' : c.dayDone ? `${DAYN[c.dd]} 날 저녁 · 숙소 짚자리에서 자기` : `${DAYN[c.dd]} 날 · ${D[0]}`; },
-    list: S => { const c = C2(S); return [{ t: '마당 쓸기' + (c.dd === 0 && !c.dayDone ? ` (${Object.keys(c.sw || {}).length}/3)` : ''), ok: c.dd > 0 || (c.dd === 0 && !!c.dayDone) }, { t: '곡식 자루 나르기' + (c.dd === 1 && !c.dayDone ? ` (${c.sk || 0}/2)` : ''), ok: c.dd > 1 || (c.dd === 1 && !!c.dayDone) }, { t: '헤누와 빵 굽기', ok: c.dd > 2 || (c.dd === 2 && !!c.dayDone) }]; }, need: ['ameni'],
-    target: S => { const c = C2(S); if (c.dayDone) return { x: BED[0], z: BED[1] }; if (c.dd === 0) { const i = C2SPOT.sweep.findIndex((q, k) => !c.sw[k]); return i >= 0 ? { x: C2SPOT.sweep[i][0], z: C2SPOT.sweep[i][1] } : null; } if (c.dd === 1) return c.carry ? { x: C2SPOT.sackB[0], z: C2SPOT.sackB[1] } : { x: C2SPOT.sackA[0], z: C2SPOT.sackA[1] }; return { x: -10.6, z: 45 }; },
+  c2_days: { ch: 3, obj: S => { const c = C2(S), D = DAYS[c.dd]; return D ? D[0] : '하루가 저물었어요'; },
+    list: S => { const c = C2(S); return [{ t: '마당 쓸기' + (c.dd === 0 && !c.dayDone ? ` (${Object.keys(c.sw || {}).length}/3)` : ''), ok: c.dd > 0 || !!c.dayDone }, { t: '곡식 자루 나르기' + (c.dd === 1 && !c.dayDone ? ` (${c.sk || 0}/2)` : ''), ok: c.dd > 1 || (c.dd === 1 && !!c.dayDone) }, { t: '헤누와 빵 굽기', ok: c.dd > 2 || (c.dd === 2 && !!c.dayDone) }]; }, need: ['ameni'],
+    target: S => { const c = C2(S); if (c.dayDone) return null; if (c.dd === 0) { const i = C2SPOT.sweep.findIndex((q, k) => !c.sw[k]); return i >= 0 ? { x: C2SPOT.sweep[i][0], z: C2SPOT.sweep[i][1] } : null; } if (c.dd === 1) return c.carry ? { x: C2SPOT.sackB[0], z: C2SPOT.sackB[1] } : { x: C2SPOT.sackA[0], z: C2SPOT.sackA[1] }; return { x: -10.6, z: 45 }; },
     enter(S, G, re) { const c = C2(S); if (!re) { c.dd = 0; c.dayDone = 0; } if (c.dd < 3 && !c.dayDone) setTimeout(() => dayStart(S), re ? 400 : 1200); },
     check: S => C2(S).dd >= 3,
-    done(S, G, next) { narr([{ kick: '보디발의 집', title: '밭으로', t: '아메니가 요셉을 깨웠습니다. "오늘은 밭에 나가자. 아마를 거두는 날이다. 세마포를 짜는 그 아마 말이다."', ref: '' }], next); }, next: 'c2_field' },
+    done(S, G, next) { fade(() => { S.day++; S.time = 7; }, () => narr([{ kick: '보디발의 집', title: '밭으로', t: '여러 날이 그렇게 지났습니다. 어느 새벽, 아메니가 요셉을 깨웠습니다. "오늘은 밭에 나가자. 아마를 거두는 날이다. 세마포를 짜는 그 아마 말이다."', ref: '' }], next)); }, next: 'c2_field' },
   c2_flax2: { ch: 3, obj: S => ['아마 다발 운하 물에 담그기', '이틀을 기다려요', '아마 건져 볕에 널기', '방망이로 아마 두드리기', '세마포가 될 실'][C2(S).fl] || '',
     list: S => { const f = C2(S).fl; return [{ t: '물에 담그기', ok: f >= 1 }, { t: '건져 널기', ok: f >= 3 }, { t: '두드려 섬유 고르기', ok: f >= 4 }]; },
     target: S => { const f = C2(S).fl; return f === 3 ? { x: C2SPOT.rack[0], z: C2SPOT.rack[1] } : { x: SPOTS.canal[0], z: SPOTS.canal[1] }; },

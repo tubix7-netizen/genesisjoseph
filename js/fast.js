@@ -1,0 +1,15 @@
+/* 약속의 길 — v48 최적화: 가장 먼저 읽는 파일 (fast.js)
+   · Math.hypot: 거리 계산은 한 프레임에 수천 번 쓰이는데, 원래 함수는 부를 때마다 임시 데이터를 만들어 휴대폰이 자주 청소하느라 멈칫했다.
+   · hidden: 이미 숨은 단추를 매 프레임 또 숨기면 브라우저가 화면 꾸미기를 처음부터 다시 셈했다. 바뀔 때만 적는다.
+   · 서비스 워커(sw.js): 판 번호가 붙은 파일은 한 번만 받는다. ?sw=0 이면 끄고 지운다. */
+'use strict';
+(function () {
+const h0 = Math.hypot, sqrt = Math.sqrt;
+Math.hypot = function hypot(a, b, c) { const n = arguments.length; return n === 2 ? sqrt(a * a + b * b) : n === 3 ? sqrt(a * a + b * b + c * c) : h0.apply(Math, arguments); };
+const d = window.HTMLElement && Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+if (d && d.set && d.configurable) Object.defineProperty(HTMLElement.prototype, 'hidden', { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { if (typeof v !== 'boolean' || this.hasAttribute('hidden') !== v || (v && this.getAttribute('hidden') !== '')) d.set.call(this, v); } });
+const sw = navigator.serviceWorker; if (!sw || !/^https?:$/.test(location.protocol)) return;
+if (/[?&]sw=0\b/.test(location.search)) { sw.getRegistrations().then(L => L.forEach(r => r.unregister())).catch(() => { }); if (window.caches) caches.keys().then(K => K.forEach(k => /^yaksok-/.test(k) && caches.delete(k))).catch(() => { }); return; }
+addEventListener('load', () => setTimeout(() => sw.register('sw.js').then(() => sw.ready).then(r => { // what this first visit has already loaded is kept too
+  const L = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin)); if (r.active) r.active.postMessage({ keep: L }); }).catch(() => { }), 6000));
+})();

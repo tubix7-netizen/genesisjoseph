@@ -172,6 +172,9 @@ function gearMesh(L) {
   const g = new GB(hash(key) % 997 + 5); [HP, HS] = HEADS[hairOf(L)[0] > 0.55 && L.headwear !== 'turban' ? 1 : 0]; BP = HEADS[L.satchel ? 0 : 1][2]; build(g, L); [HP, HS, BP] = HEADS[0]; return (GEAR[key] = g.count ? G.R.mesh(g) : null);
 }
 F.gearMesh = gearMesh;
+/* v48 the headcloths and beards of people still far off are made ahead, one at a time (they used to be made as they came near, several in one frame) */
+F.ahead = function () { if (!F.ready) return; const P = G.Game.P, N = G.Game.ENT.npcs; let best = null, bd = 130; for (const id in N) { const n = N[id]; if (n.vis === false || n.d.animal || !n.d.look || n.d.noFolk || F.HEROINES[id]) continue; const L = F.lookOf(n); if (n._gl === L) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; best = n; } }
+  if (best) { const L = F.lookOf(best), k = gearKey(L); if (GEAR[k] === undefined) { gearMesh(L); if (GEAR[k] === undefined) return; } best._gl = L; } };
 /* a sheet laid over a measured outline: az from a0 to a1 (u), height from yT(az) down to yB(az) (v), radius rad(az, y, v) */
 function sheet(g, a0, a1, yT, yB, rad, nu, nv, o) {
   g.surf((u, v) => { const az = a0 + (a1 - a0) * u, y0 = yT(az), y1 = yB(az), y = y0 + (y1 - y0) * v; return at(az, rad(az, y, v, u), y); }, nu, nv, Object.assign({ ds: true, inner: 0.35 }, o));

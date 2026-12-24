@@ -16,7 +16,7 @@ html body #toast{top:var(--lane,27%);transition:opacity .25s,transform .25s,top 
 html body #featCard{top:var(--laneB,20%);padding:7px 14px 7px 8px;gap:9px;border-radius:999px;border-color:rgba(229,181,82,.55);background:rgba(12,20,42,.86);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 body #featCard i{width:30px;height:30px;border-radius:50%}body #featCard i svg{width:19px;height:19px}body #featCard small{display:none}body #featCard b{font-size:14px;margin:0}body #featCard span{font-size:12px;line-height:1.35}
 html body #hint{top:var(--laneB,24%);bottom:auto;border-color:rgba(229,181,82,.5);background:rgba(9,16,34,.8);transition:opacity .3s,transform .3s,top .25s}
-body.laneBusy #hint{opacity:0}
+body.laneBusy #hint,body.titled #hint,body.titled #exHud,body.titled #shadeTip{opacity:0}#exHud{transition:opacity .3s}
 .popC{min-width:0;padding:8px 16px 8px 9px;gap:10px;border-radius:999px}.popC .pi{width:32px;height:32px}.popC .pi svg{width:19px;height:19px}.popC b{font-size:15px}.popC span{font-size:12px;margin-top:0}
 #questBox{transition:opacity .5s,background .6s,border-color .6s}
 #questBox.slim{background:none;border-left-color:rgba(229,181,82,.55);padding-top:3px;padding-bottom:3px}
@@ -38,7 +38,7 @@ const pn = document.createElement('div'); pn.id = 'placeName'; pn.innerHTML = '<
 const pq = []; let pnEnd = 0;
 UI.place = n => { if (!n || pq.includes(n) || (pnEnd && pn.firstChild.textContent === n)) return; pq.push(n); };
 function placeTick(t) { if (pnEnd) { if (t > pnEnd) { pn.classList.remove('on'); if (t > pnEnd + 1100) pnEnd = 0; } return; }
-  if (!pq.length || UI.busy() || cineOn() || Game.mode !== 'play' || B.classList.contains('misOn') || B.classList.contains('regard') || vis($('featCard'))) return; const n = pq.pop(); pq.length = 0; pn.firstChild.textContent = n; pn.classList.add('on'); pnEnd = t + 3400; }
+  if (!pq.length || UI.busy() || cineOn() || Game.mode !== 'play' || B.classList.contains('misOn') || B.classList.contains('regard') || vis($('featCard')) || vis($('toast')) || UI.titleWait || ($('popBox') && $('popBox').children.length) || (UI.titleUp && UI.titleUp('placeName'))) return; const n = pq.pop(); pq.length = 0; pn.firstChild.textContent = n; pn.classList.add('on'); pnEnd = t + 3400; }
 { const pop0 = UI.pop; UI.pop = function (t, sub, ic) { if (t === '지도에 새 장소' && sub) { UI.place(sub); return; } return pop0.apply(this, arguments); }; }
 
 // ------------------------------------------------------------------ one lane for every note
@@ -49,7 +49,7 @@ let laneY = 0;
 const bubs = document.getElementsByClassName('bub'), under = (y, r) => { if (!r || !r.height) return y; for (const e of bubs) { if (e.hidden) continue; const q = e.getBoundingClientRect(); if (q.height && q.right > r.left - 4 && q.left < r.right + 4 && q.top < y + r.height + 4 && q.bottom + 12 > y) y = Math.max(y, q.bottom + 14); } return y; };
 function lane() { const st = document.documentElement.style, tall = innerHeight > innerWidth, k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1;
   let y = 12; if (tall) { for (const id of ['questBox', 'mapwrap', 'compass']) { const r = rectOf(id); if (r && r.top < innerHeight * 0.45) y = Math.max(y, r.bottom); } y += 12; } else { const r = rectOf('compass'); y = Math.max(52, r ? r.bottom + 10 : 0); }
-  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ y = Math.min(y, innerHeight * 0.46); { const p0 = $('popBox'); if (p0 && p0.children.length) y = under(y, p0.getBoundingClientRect()); } if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
+  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ if (tall) st.setProperty('--laneH', Math.min(y, innerHeight * 0.4) + 'px'); for (const id of ['stVerse', 'daycard', 'arrival', 'bossBar', 'exHud', 'helpC']) { const e = UI.bigOf && UI.bigOf(id), r = e && e.getBoundingClientRect(); if (r && r.height && r.top < y + 60 && r.bottom > y - 4) y = r.bottom + 10; } /* v48 nor on a verse, the day, a bar */ y = Math.min(y, innerHeight * 0.46); { const p0 = $('popBox'); if (p0 && p0.children.length) y = under(y, p0.getBoundingClientRect()); } if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
   /* the card first, a toast under it; a hint only shows while nothing else is up */
   const pb = $('popBox'), card = pb && pb.children.length ? pb.getBoundingClientRect() : null, fc = $('featCard'), f = vis(fc) ? fc.getBoundingClientRect() : null, ts = $('toast'), tOn = ts && ts.classList.contains('show');
   const y1 = card ? card.bottom + 8 : y; st.setProperty('--laneB', y1 / k + 'px'); let y2 = f ? f.height + y1 + 8 : y1; if (tOn) y2 = under(y2, ts.getBoundingClientRect()); st.setProperty('--lane', y2 / k + 'px');
@@ -76,7 +76,10 @@ function strollTick(t, dt) { const p = Game.P, s = Game.S(); if (!p || !s) retur
   B.classList.toggle('strollHud', !FULL && walk > 2.4 && t > silT && !UI.busy());
   if (!UI.busy() && !cineOn()) playT += dt; B.classList.toggle('noLegend', !FULL && playT > 24 && still < 25); }
 
+/* v48 a toast finds its place before it is seen, and one that comes under a mission's title waits for the title to go */
+{ const t0 = UI.toast; let held = null; const wait = () => B.classList.contains('misOn') || !!(UI.bigOf && (UI.bigOf('daycard') || UI.bigOf('arrival'))) || vis($('featCard')); UI.toast = function (m, full) { if (wait()) { held = [m, full, now()]; return; } held = null; try { if (Game.mode === 'play') lane(); } catch (e) { } return t0.apply(this, arguments); };
+  setInterval(() => { if (held && !wait()) { const h = held; held = null; if (now() - h[2] < 9000 && !cineOn()) UI.toast(h[0], h[1]); } }, 200); }
 let last = now();
-setInterval(() => { const t = now(), dt = Math.min(0.5, (t - last) / 1000); last = t; try { if (Game.mode !== 'play' || !Game.S()) { B.classList.remove('strollHud'); pn.classList.remove('on'); return; } lane(); questTick(t); coreTick(t); strollTick(t, dt); placeTick(t); } catch (e) { console.error('stage', e); } }, 160);
+setInterval(() => { const t = now(), dt = Math.min(0.5, (t - last) / 1000); last = t; try { B.classList.toggle('titled', !!(UI.titleUp && UI.titleUp())); if (Game.mode !== 'play' || !Game.S()) { B.classList.remove('strollHud'); pn.classList.remove('on'); return; } lane(); questTick(t); coreTick(t); strollTick(t, dt); placeTick(t); } catch (e) { console.error('stage', e); } }, 160);
 G.Stage = { openQuest: ms => openQ(ms || 7000) };
 })(window.G);

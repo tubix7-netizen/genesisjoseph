@@ -54,7 +54,7 @@ function m4inv(o, a) {
 }
 // R = Ry * Rx * Rz ; o = T * R * S
 function m4trs(o, x, y, z, ry, rx, rz, sx, sy, sz) {
-  const cy = Math.cos(ry || 0), syn = Math.sin(ry || 0), cx = Math.cos(rx || 0), sxn = Math.sin(rx || 0), cz = Math.cos(rz || 0), szn = Math.sin(rz || 0);
+  const cy = ry ? Math.cos(ry) : 1, syn = ry ? Math.sin(ry) : 0, cx = rx ? Math.cos(rx) : 1, sxn = rx ? Math.sin(rx) : 0, cz = rz ? Math.cos(rz) : 1, szn = rz ? Math.sin(rz) : 0; // (v48 most joints turn about one axis only)
   // Ry*Rx
   const a00 = cy, a01 = syn * sxn, a02 = syn * cx, a10 = 0, a11 = cx, a12 = -sxn, a20 = -syn, a21 = cy * sxn, a22 = cy * cx;
   // *Rz
@@ -212,7 +212,7 @@ class GB {
     for (let i = 0; i < 11; i++) { const z = 1 - 2 * (i + 0.5) / 11, a = i * 2.39996 + rr() * 0.9, q = Math.sqrt(1 - z * z); Q.push([Math.cos(a) * q, z, Math.sin(a) * q, 0.80 + rr() * 0.20]); }
     const big = r * mScale(o.m) > 0.5, o2 = Object.assign({}, o); delete o2.flat;
     return this.surf((u, v) => { const th = Math.PI * (1 - v), a = -u * Math.PI * 2, x = Math.cos(a) * Math.sin(th), y = Math.cos(th), z = Math.sin(a) * Math.sin(th); let s = 0;
-      for (const p of Q) { const d = (x * p[0] + y * p[1] + z * p[2]) / p[3]; if (d > 0) s += Math.pow(d, 14); } const k = r * 1.04 * Math.pow(s + 1e-6, -1 / 14); return [x * k, y * k, z * k]; }, big ? 14 : r * mScale(o.m) > 0.24 ? 9 : Math.min(ws, 6), big ? 8 : r * mScale(o.m) > 0.24 ? 5 : Math.min(hs, 4), o2);
+      for (let i = 0; i < 11; i++) { const p = Q[i], d = (x * p[0] + y * p[1] + z * p[2]) / p[3]; if (d > 0) { const d2 = d * d, d4 = d2 * d2; s += d4 * d4 * d4 * d2; } } const k = r * 1.04 * Math.pow(s + 1e-6, -1 / 14); return [x * k, y * k, z * k]; }, big ? 14 : r * mScale(o.m) > 0.24 ? 9 : Math.min(ws, 6), big ? 8 : r * mScale(o.m) > 0.24 ? 5 : Math.min(hs, 4), o2);
   }
   lathe(prof, seg, o) { // prof: [[r,y],...] bottom->top
     o = o || {}; seg = finer(seg || 10, prof.reduce((a, q) => Math.max(a, q[0]), 0), o); const P = [], N = [];
@@ -1128,15 +1128,21 @@ const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;floa
 // ------------------------------------------------------------------ renderer
 const R = {};
 let gl;
-function compile(vs, fs, defs) {
+/* v48 a shader is handed over first and asked about later: asking at once made the browser finish them one after another, while it can work on several at a time */
+function handOver(vs, fs, defs) {
   const pre = HEAD + (defs || []).map(d => '#define ' + d + '\n').join('');
-  const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, pre + s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(sh) + '\n' + (defs || []).join(',')); return sh; };
-  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+  const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, pre + s); gl.compileShader(sh); return sh; };
+  const p = gl.createProgram(), v = mk(gl.VERTEX_SHADER, vs), f = mk(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+  return { p, U: null, v, f, defs };
+}
+function ready(o) {
+  if (o.U) return o; const p = o.p;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { for (const sh of [o.v, o.f]) if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(sh) + '\n' + (o.defs || []).join(',')); throw new Error('link: ' + gl.getProgramInfoLog(p)); }
   const U = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace('[0]', ''); U[nm] = gl.getUniformLocation(p, info.name); }
-  return { p, U };
+  o.U = U; gl.deleteShader(o.v); gl.deleteShader(o.f); o.v = o.f = null; return o;
 }
+const compile = (v, f, d) => ready(handOver(v, f, d));
 /* v29 what has to touch the GPU waits for this: files that come straight from the browser cache can be ready before the canvas is */
 let glUp; R.whenUp = new Promise(ok => { glUp = ok; });
 R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (phones below 「높음」: it costs a lot of fill rate and heat; the 1.4× upscale smooths the edges anyway)
@@ -1144,14 +1150,15 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   if (!gl) return false;
   R.gl = gl;
   const P = R.P = {};
-  P.lit = compile(VS_LIT, FS_LIT, ['CONTACT']); P.skin = compile(VS_LIT, FS_LIT, ['SKIN']); P.inst = compile(VS_LIT, FS_LIT, ['INST']);
-  P.skinTex = compile(VS_LIT, FS_LIT, ['SKIN', 'TEX']); // v19 textured GLB characters
-  P.terrain = compile(VS_LIT, FS_LIT, ['TERRAIN','CONTACT']);
-  P.leaf = compile(VS_LIT, FS_LIT, ['LEAF']); P.instLeaf = compile(VS_LIT, FS_LIT, ['INST', 'LEAF']); P.dLeaf = compile(VS_LIT, FS_DEPTH, ['DEPTH', 'LEAF']); P.dInstLeaf = compile(VS_LIT, FS_DEPTH, ['DEPTH', 'INST', 'LEAF']); // v29 leaf cards
-  P.outSkin = compile(VS_LIT, FS_OUT, ['SKIN', 'OUTLINE']); P.out = compile(VS_LIT, FS_OUT, ['OUTLINE']);
-  P.dLit = compile(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = compile(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = compile(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
-  P.grass = compile(VS_GRASS, FS_GRASS); P.water = compile(VS_WATER, FS_WATER); P.waterLite = compile(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = compile(VS_SKY, FS_SKY);
-  P.flat = compile(VS_FLAT, FS_FLAT); P.pts = compile(VS_PTS, FS_PTS); P.fire = compile(VS_PTS, FS_FIRE); P.rain = compile(VS_RAIN, FS_RAIN);
+  P.lit = handOver(VS_LIT, FS_LIT, ['CONTACT']); P.skin = handOver(VS_LIT, FS_LIT, ['SKIN']); P.inst = handOver(VS_LIT, FS_LIT, ['INST']);
+  P.skinTex = handOver(VS_LIT, FS_LIT, ['SKIN', 'TEX']); // v19 textured GLB characters
+  P.terrain = handOver(VS_LIT, FS_LIT, ['TERRAIN','CONTACT']);
+  P.leaf = handOver(VS_LIT, FS_LIT, ['LEAF']); P.instLeaf = handOver(VS_LIT, FS_LIT, ['INST', 'LEAF']); P.dLeaf = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'LEAF']); P.dInstLeaf = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST', 'LEAF']); // v29 leaf cards
+  P.outSkin = handOver(VS_LIT, FS_OUT, ['SKIN', 'OUTLINE']); P.out = handOver(VS_LIT, FS_OUT, ['OUTLINE']);
+  P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
+  P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
+  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.rain = handOver(VS_RAIN, FS_RAIN);
+  R.leafTex = leafAtlas(); for (const k in P) ready(P[k]);
   /* v26 noise table for the shaders' noise() (terrain grain, cloud shadows, sky, water): texel (x, y) = the random values at the lattice corners
      (x, y), (x+1, y), (x, y+1), (x+1, y+1), wrapping at 256. It sits on texture unit 7 for good (nothing else uses that unit). */
   { const N = 256, h = new Uint8Array(N * N), r = rng(2611); for (let i = 0; i < N * N; i++) h[i] = Math.floor(r() * 256) & 255;
@@ -1159,7 +1166,6 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
     const t = R.noiseTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.activeTexture(gl.TEXTURE0);
     for (const k in P) if (P[k].U.uNoise) { gl.useProgram(P[k].p); gl.uniform1i(P[k].U.uNoise, 7); } gl.useProgram(null); }
-  R.leafTex = leafAtlas();
   // fullscreen tri
   R.fs = R.mesh(new Float32Array([-1, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 3, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, -1, 3, 0, 0, 0, 0, 1, 1, 1, 0, 0]));
   // grass blade
@@ -1189,7 +1195,7 @@ function leafAtlas() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
 }
-R.compile = (v, f, d) => compile(v, f, d);
+R.compile = (v, f, d) => compile(v, f, d); R.handOver = handOver; R.ready = ready;
 R.setShadow = function (size) {
   if (R.shadowTex) { gl.deleteTexture(R.shadowTex); gl.deleteFramebuffer(R.shadowFB); R.shadowTex = null; }
   if (R.shadowTex0) { gl.deleteTexture(R.shadowTex0); gl.deleteFramebuffer(R.shadowFB0); R.shadowTex0 = null; R.shadowFB0 = null; }
@@ -1437,7 +1443,9 @@ function visible(bs, mm) {
 }
 R.visible = visible;
 let R_FAR = 172; R.FAR = R_FAR; R.farK = 1; R.setFarK = k => { k = Math.max(0.5, Math.min(1, k)); if (k === R.farK) return; R.farK = k; R_FAR = 172 * k; R.FAR = R_FAR; }; // v18.6: phones draw less far (the full-fog band moves in with it, so the picture stays consistent) // v16.6 draw distance: beyond it the fog is total, so nothing is drawn
-function farOff(m, c, d) { const b = m.bs; return Math.hypot(b[0] - c[0], b[2] - c[2]) - b[3] > d; }
+function farOff(m, c, d) { const b = m.bs, x = b[0] - c[0], z = b[2] - c[2], r = d + b[3]; return x * x + z * z > r * r; }
+/* v48 the still things in the picture, once a frame and the near ones first: what stands behind them is then skipped by the depth test. (It used to be worked out four times.) */
+const SEEN = [], byDist = (a, b) => a._sd - b._sd; function seenStatics(S) { SEEN.length = 0; const L = S.statics, c = S.cam; for (let i = 0; i < L.length; i++) { const m = L[i]; if (farOff(m, c, m.cullDist || R_FAR) || !visible(m.bs)) continue; const b = m.bs, x = b[0] - c[0], y = b[1] - c[1], z = b[2] - c[2]; m._sd = Math.sqrt(x * x + y * y + z * z) - b[3]; SEEN.push(m); } return SEEN.sort(byDist); }
 
 R.skyOn = !/[?&]sky=0\b/.test(location.search); R.fogX = R.skyOn ? [0.6, 0.03] : [0, 0]; R.cloudSh = R.skyOn ? 1 : 0; // v18.3 P10: ?sky=0 = the old look
 const VP = m4(), V = m4(), PR = m4(), IVP = m4(), LV = m4(), LP = m4(), LVP = m4(), IDM = m4();
@@ -1488,7 +1496,7 @@ R.dummyShadow = function () {
    so with ~16 m the tallest caster that matters, D ≤ ext·1.42 + 16/tan(sun) (cells wholly beyond that are skipped; R.noShadowFar = true draws them all, for comparing) */
 function shFarOf(sd, ext) { const sunH = Math.hypot(sd[0], sd[2]); return R.noShadowFar ? 0 : Math.min(150, ext * 1.42 + 16 * sunH / Math.max(sd[1], 0.08)); }
 function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
-const NO_FACE_WARP = [0, 0, 0, 0];
+const NO_FACE_WARP = [0, 0, 0, 0], ROCK0 = [0.6, 0.5, 0.42];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
   { const b = k.body; if (P.U.uBody) { if (b) { gl.uniform4f(P.U.uBody, b[0], b[1], b[2], b[3]); if (P.U.uPlain) gl.uniform1f(P.U.uPlain, b[3] > 0.75 ? 1 : 0); if (P.U.uBald) gl.uniform1f(P.U.uBald, b[6] || 0); gl.uniform2f(P.U.uHair, b[4], b[5]); } else { gl.uniform4f(P.U.uBody, 0, 0, 0, 0); if (P.U.uPlain) gl.uniform1f(P.U.uPlain, 0); if (P.U.uBald) gl.uniform1f(P.U.uBald, 0); gl.uniform2f(P.U.uHair, 0, 0); } } }
@@ -1545,14 +1553,14 @@ R.render = function (S, W, H) {
     let P = R.P.dLit; gl.useProgram(P.p); setCommonDepth(P, SV);
     for (const m of S.terrain) if (visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
     const shFar = shFarOf(sd, ext); // (v18.6, see shFarOf)
-    for (const m of S.statics) if (!m.leaf && m.shadow !== false && !(m.cullDist && farOff(m, S.cam, 40)) && visible(m.bs)) drawStatic(m, shFar ? f : null, shFar);
+    let shLeaf = 0; for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; m._sv = m.shadow !== false && !(m.cullDist && farOff(m, S.cam, 40)) && visible(m.bs); if (!m._sv) continue; if (m.leaf) shLeaf++; else drawStatic(m, shFar ? f : null, shFar); }
     if (!split) shadowMovers(S, SV, P);
     gl.uniformMatrix4fv(P.U.uModel, false, IDM);
     P = R.P.dInst; gl.useProgram(P.p); setCommonDepth(P, SV); let nLeaf = 0;
     for (const s of S.insts) if (s.n && s.shadow && visible(s.bs)) { if (s.mesh.leaf) nLeaf++; else instDraw(s, true, f, shFar); }
     if (nLeaf) { P = R.P.dInstLeaf; gl.useProgram(P.p); setCommonDepth(P, SV); for (const s of S.insts) if (s.n && s.shadow && s.mesh.leaf && visible(s.bs)) instDraw(s, true, f, shFar); }
     P = R.P.dLeaf; gl.useProgram(P.p); setCommonDepth(P, SV);
-    for (const m of S.statics) if (m.leaf && m.shadow !== false && !(m.cullDist && farOff(m, S.cam, 40)) && visible(m.bs)) drawStatic(m, shFar ? f : null, shFar);
+    if (shLeaf) for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; if (m._sv && m.leaf) drawStatic(m, shFar ? f : null, shFar); }
     for (const d of S.dyn) if (d.mesh.leaf && d.shadow !== false && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
     if (!split) shadowSkinned(S, SV);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE);
@@ -1574,12 +1582,10 @@ R.render = function (S, W, H) {
   gl.clearColor(env.fogCol[0], env.fogCol[1], env.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   frustum(VP);
   // terrain (v26: the sky is drawn after the solid things, below, so its clouds and stars are worked out only where the sky shows)
-  let P = R.P.terrain; gl.useProgram(P.p); setCommon(P, S); gl.uniform3fv(P.U.uRock, env.rock || [0.6, 0.5, 0.42]);
-  for (const m of S.terrain) if (!farOff(m, S.cam, R_FAR) && visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
   // statics + dynamic
-  P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
+  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
   gl.disable(gl.CULL_FACE);
-  for (const m of S.statics) if (!m.leaf && !farOff(m, S.cam, m.cullDist || R_FAR) && visible(m.bs)) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist);
+  for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.leaf) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist); }
   let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
   for (const d of S.dyn) {
     if (!visible(d.mesh.bs, d.m)) continue; if (d.mesh.leaf) { dynLeaf++; continue; }
@@ -1592,10 +1598,14 @@ R.render = function (S, W, H) {
   P = R.P.inst; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
   let instLeaf = 0;
   for (const s of S.insts) if (s.n && !farOff(s, S.cam, R_FAR) && visible(s.bs)) { if (s.mesh.leaf) instLeaf++; else instDraw(s, false, S.cam); }
+  /* v48 the ground after what stands on it: walls, trunks and rocks hide much of it */
+  gl.enable(gl.CULL_FACE); P = R.P.terrain; gl.useProgram(P.p); setCommon(P, S); gl.uniform3fv(P.U.uRock, env.rock || ROCK0);
+  for (let i = 0, T = S.terrain; i < T.length; i++) { const m = T[i]; if (!farOff(m, S.cam, R_FAR) && visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); } }
+  gl.disable(gl.CULL_FACE);
   // v29 leaves (cut out of their cards; with multisampling the cut edge is smoothed by coverage)
   if (R.a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   P = R.P.leaf; gl.useProgram(P.p); setCommon(P, S);
-  for (const m of S.statics) if (m.leaf && !farOff(m, S.cam, m.cullDist || R_FAR) && visible(m.bs)) drawStatic(m, R.farK < 1 ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0);
+  for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (m.leaf) drawStatic(m, R.farK < 1 ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0); }
   if (dynLeaf) for (const d of S.dyn) { if (!d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); if (d.tint) gl.uniform3fv(P.U.uTint, d.tint); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); }
   if (instLeaf) { P = R.P.instLeaf; gl.useProgram(P.p); setCommon(P, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !farOff(s, S.cam, R_FAR) && visible(s.bs)) instDraw(s, false, S.cam); }
   if (R.a2c) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -1634,7 +1644,7 @@ R.render = function (S, W, H) {
   for (const k of S.skinned) { if (!k.outline || k.cull) continue; if (k.bs) { const d = Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]); if (0.0058 * Math.min(4, Math.max(0.7, d * 0.045)) < d * lnK * 0.2) continue; } const mo = k.meshO || k.mm; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
   P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
   for (const d of S.dyn) { if (!d.outline || d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
-  for (const m of S.statics) { if (!m.outline || !visible(m.bs)) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
+  for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.outline) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
   gl.cullFace(gl.BACK); }
   // grass
   if (S.grass && S.grass.on && R.grass) {

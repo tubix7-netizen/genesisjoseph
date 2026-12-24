@@ -36,7 +36,7 @@ const press = e => { if (A.on && A.t > 0.6 && ((e.clientY !== undefined && e.cli
 addEventListener('pointerdown', press, true); addEventListener('keydown', e => { if (e.code === 'Tab' || e.code === 'KeyM' || e.code === 'Escape') A.stop(); }, true);
 A.tick = function (dt) { const P = Game.P, s = S(); if (!P || !s) return;
   if (wait && !A.on) { if (s.step !== wait) wait = ''; else if (!free()) since = 0; else if ((since += dt) > 0.7 && P.spd > 0.7) { const v = V[wait]; (s.flags.after || (s.flags.after = {}))[wait] = 1; el.children[0].textContent = v[0]; el.children[1].textContent = v[1]; A.on = true; A.t = 0; A.idle = 0; A.emo = v[2]; wait = ''; B.add('after'); } }
-  if (A.on) { A.t += dt; A.idle = P.spd < 0.3 ? A.idle + dt : 0; el.classList.toggle('on', A.t > 3.4 && A.t < 11.5); if (!free() || A.t > 24 || (A.idle > 5 && A.t > 12)) A.stop(); else if (G.Still) G.Still.free = 0; /* (the music stays) */ }
+  if (A.on) { A.t += dt; A.idle = P.spd < 0.3 ? A.idle + dt : 0; el.classList.toggle('on', A.t > 3.4 && A.t < 11.5 && (el.classList.contains('on') || !UI.titleUp || !UI.titleUp('afterV'))); if (!free() || A.t > 24 || (A.idle > 5 && A.t > 12)) A.stop(); else if (G.Still) G.Still.free = 0; /* (the music stays) */ }
   A.k += ((A.on ? 1 : 0) - A.k) * (1 - Math.exp(-dt * (A.on ? 0.55 : 1.3))); if (A.k < 0.002) A.k = 0; CAM.afK = A.k; };
 /* what he carries out of the scene stays on his face and shoulders */
 if (G.Mood && G.Mood.hero) { const h0 = G.Mood.hero; G.Mood.hero = function (dt) { return h0.call(this, dt) || (A.k > 0.15 && A.emo && !Game.P.act && !Game.P.atk ? [A.emo, 0.6 * A.k] : null); }; }

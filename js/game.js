@@ -129,7 +129,7 @@ Game.unlockFeat = function (k, quiet) {
   const f = (EP && EP.featText && EP.featText[k]) || FEATS[k]; if (!quiet && f && G.UI.featCard) G.UI.featCard(k, f);
   if (EP && EP.onFeat) EP.onFeat(k, S, Game, quiet); G.UI.hud && G.UI.hud(); return true;
 };
-Game.stepOrder = () => Object.keys(EP.steps);
+let ordOf = null, ordL = null; Game.stepOrder = () => { if (Game.mode !== 'play') return Object.keys(EP.steps); if (ordOf !== EP.steps) { ordOf = EP.steps; ordL = Object.keys(ordOf); } return ordL; }; /* v48 one list, made once: some forty places asked for it in every frame */
 function featCheck(quiet) { const at = EP.featAt; if (!at || !S) return; const order = Game.stepOrder(), i = order.indexOf(S.step); for (const k in at) { const j = order.indexOf(at[k]); if (j >= 0 && i >= j) Game.unlockFeat(k, quiet); } }
 Game.featCheck = featCheck;
 // other modules add interaction candidates here: fn(S, Game) -> [{ d, label, x, z, y, use, key }]
@@ -839,12 +839,13 @@ function resolveT(t) {
 
 // =================================================================== INTERACTION RESOLUTION
 let ctx = null; Game.ctx = () => ctx;
+let ctxN = 0;
 function resolveContext() {
   const cands = [];
   const fx = Math.sin(P.face), fz = Math.cos(P.face);
   // specials
   for (const sp of ENT.specials) {
-    if (sp.on && !sp.on(S, Game)) continue; const d = Math.hypot(sp.x - P.x, sp.z - P.z); if (d > (sp.r || 2.4)) continue;
+    const d = Math.hypot(sp.x - P.x, sp.z - P.z); if (d > (sp.r || 2.4)) { if ((++ctxN & 15) === 0 && sp.on) sp.on(S, Game); continue; } if (sp.on && !sp.on(S, Game)) continue; /* v48 how far first, then whether (the few that note something down when asked are still asked now and then) */
     cands.push({ d: d - 1.5, label: typeof sp.label === 'function' ? sp.label(S, Game) : sp.label, x: sp.x, z: sp.z, y: sp.y || 1.6, use: () => sp.use(S, Game), key: 'sp:' + sp.id, reach: sp.reach || 0.8 }); // v16.6: step right up to the thing you pick up
   }
   // npcs
@@ -1060,19 +1061,21 @@ let holdRepeat = 0;
 
 // =================================================================== NPC / ANIMAL UPDATE
 /* v18.24 walkers look ahead: if a wall, house or stall stands in the next 1.6 m they turn aside (keeping to one side) instead of walking into it */
-function solidAt(x, z, pad, self) { for (const c of W.near(x, z)) { if (!c.on || c === self || (c.y1 !== undefined && c.y1 - (c.y0 || 0) < 0.7)) continue;
+function solidAt(x, z, pad, self) { const L = W.near(x, z); for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c.on || c === self || (c.y1 !== undefined && c.y1 - (c.y0 || 0) < 0.7)) continue;
     if (c.t === 'b') { const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + pad && Math.abs(lz) < c.hd + pad) return true; }
     else if (c.r && c.r > 0.45 && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; } return false; }
-function aheadFree(n, a, L) { for (const k of [0.55, 1.0, L]) { if (solidAt(n.x + Math.sin(a) * k, n.z + Math.cos(a) * k, 0.3, n.col)) return false; } return true; }
+function aheadFree(n, a, L) { const s = Math.sin(a), c = Math.cos(a); return !solidAt(n.x + s * 0.55, n.z + c * 0.55, 0.3, n.col) && !solidAt(n.x + s, n.z + c, 0.3, n.col) && !solidAt(n.x + s * L, n.z + c * L, 0.3, n.col); }
 function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.min(1.6, d);
   if (w.det && (w.det.t -= dt) > 0 && aheadFree(n, w.det.a, 1.0)) return w.det.a;
-  if (aheadFree(n, a0, L)) { w.det = null; return a0; }
+  if ((w.okT = (w.okT || 0) - dt) > 0 && Math.abs(angDiff(w.okA, a0)) < 0.08) return a0; /* v48 the way was clear a moment ago (they look 1.6 m ahead and walk 0.1 m in this time) */
+  if (aheadFree(n, a0, L)) { w.det = null; w.okT = L > 1.2 ? 0.08 : 0; w.okA = a0; return a0; }
+  w.okT = 0;
   const sd = w.side || (w.side = Math.random() < 0.5 ? 1 : -1);
   for (const o of [0.5, 0.95, 1.4, 1.9, 2.5]) for (const s2 of [sd, -sd]) { const a = a0 + o * s2; if (aheadFree(n, a, 1.3)) { w.det = { a, t: 0.5 }; if (s2 !== sd) w.side = s2; return a; } }
   return a0; }
 Game.solidAt = (x, z, pad) => solidAt(x, z, pad || 0.3, null);
 let npcFrame = 0;
-function updateNPCs(dt, t) { npcFrame++;
+function updateNPCs(dt, t) { npcFrame++; if (npcFrame % 12 === 0 && dt < 0.036 && P.spd < 0.2 && G.Folk && G.Folk.ahead && !Game.cineOn) G.Folk.ahead(); /* (one at a time and only while he stands: a picture that does not move hides the moment it takes) */
   for (const id in ENT.npcs) {
     const n = ENT.npcs[id]; n.vis = npcVisible(n); n.col.on = n.vis && !n.follow && !n.pass; if (!n.vis) continue;
     const dist = Math.hypot(n.x - P.x, n.z - P.z); const cc = Game.cineCam; n.near = dist < 90 || (!!cc && Math.hypot(n.x - cc.x, n.z - cc.z) < 90); if (!n.near) continue;
@@ -1133,7 +1136,7 @@ function updateNPCs(dt, t) { npcFrame++;
     /* v18.24 phones: people far away or behind the camera re-pose every 2nd-4th frame (their place still moves every frame; the pose clock is absolute, so nothing drifts) */
     if (COARSE && !Game.cineOn && !n.talking && n.rig.bones && n.M) { if (n._ah === undefined) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; n._ah = Math.abs(h); }
       const vx = -Math.sin(CAM.yaw), vz = -Math.cos(CAM.yaw), bx = n.x - CAM.x, bz = n.z - CAM.z, behind = dist > 7 && vx * bx + vz * bz < -0.25 * Math.hypot(bx, bz);
-      const lk = PERF.lod, k = behind ? 4 : dist > 55 * lk ? 3 : dist > 28 * lk ? 2 : 1; /* v26 (lk: the distance detail, 1 = as before) */ if (k > 1 && (npcFrame + n._ah) % k) { n.rig.update(m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); continue; } } /* (only the pose maths is skipped; the bones follow the body every frame) */
+      const lk = PERF.lod, k = behind ? 4 : dist > 55 * lk ? 3 : dist > 28 * lk ? 2 : 1; /* v26 (lk: the distance detail, 1 = as before) */ if (k > 1 && (npcFrame + n._ah) % k) { const M = n.M; if (M[12] === Math.fround(n.x) && M[13] === Math.fround(n.y + (n.d.dy || 0) + (n.hopY || 0)) && M[14] === Math.fround(n.z) && n._uf === n.face) continue; /* v48 (standing still: the bones are already there) */ n._uf = n.face; n.rig.update(m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); continue; } } /* (only the pose maths is skipped; the bones follow the body every frame) */
     if (G.Gaze) G.Gaze.npc(n, dist, dt, t); /* v31 */ if (n.d.animal) animAnimal(n.rig, n.st, t); else animHuman(n.rig, n.st, t + (n._to === undefined ? (n._to = Math.random() * 50) : n._to)); /* v18.34 a steady clock per person (it ran with the x position) */
     if (n.fk && G.Folk) G.Folk.shape(n);
     n.rig.update(m4trs(n.M || (n.M = m4()), n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale));

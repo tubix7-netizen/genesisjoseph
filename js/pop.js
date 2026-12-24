@@ -19,31 +19,43 @@ const css = document.createElement('style'); css.textContent = `
 @keyframes popIn{0%{opacity:0;transform:translateY(-14px) scale(.6)}100%{opacity:1;transform:none}}@keyframes popOut{to{opacity:0;transform:translateY(-10px) scale(.92)}}
 @keyframes popShine{to{transform:translateX(120%)}}@keyframes popSp{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 /* v32 a tip is a quiet line at the side of the picture: it never stops the game and goes by itself */
-#helpC{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(118px + env(safe-area-inset-top));z-index:46;width:min(62vw,270px);pointer-events:none;animation:tipIn .45s ease-out both;transition:opacity .5s}#helpC.out{opacity:0}
+#helpC{position:fixed;left:calc(10px + env(safe-area-inset-left));top:var(--laneH,calc(118px + env(safe-area-inset-top)));transition:top .25s,opacity .5s;z-index:46;width:min(62vw,270px);pointer-events:none;animation:tipIn .45s ease-out both}#helpC.out{opacity:0}
 #helpC .hc{padding:10px 13px 11px;border-radius:3px;text-align:left;color:#f4ecd8;background:linear-gradient(90deg,rgba(10,9,8,.82),rgba(10,9,8,.5));border-left:3px solid #e2b85c}
 #helpC small,#helpC .ok{display:none}#helpC b{display:block;font-size:14.5px;margin-bottom:3px;color:#ffe0a0}#helpC p{margin:0;font-size:13px;line-height:1.5;opacity:.94;word-break:keep-all}@keyframes tipIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}body.misOn #helpC,body.cine #helpC,body.photo #helpC{visibility:hidden}
 @keyframes popFade{from{opacity:0}}`;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'popBox'; document.body.appendChild(box);
 const q = []; let busy = false;
+/* v48 big words take turns. A title that is still fading away counts as being there: a 「부탁 완료」 card used to come up on the last of a mission's title.
+   UI.titleUp(skip): is a big title (mission, place, verse, day, arrival) to be seen now, apart from the one named? */
+const toastUp = () => { const e = document.getElementById('toast'); return !!e && e.classList.contains('show'); };
+const BIG = ['misCard', 'placeName', 'stVerse', 'afterV', 'daycard', 'arrival'];
+UI.bigOf = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const c = getComputedStyle(e); return +c.opacity > 0.03 && c.visibility !== 'hidden' && c.display !== 'none' || e.classList.contains('on') && c.visibility !== 'hidden' ? e : null; };
+/* the day and a verse wait for whatever is up; what has waited too long is let go */
+UI.turn = (fn, max) => { const t0 = performance.now(), up = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.classList.contains('show'); }, ok = () => !(scene() || (UI._bf && (UI._bf.fade || UI._bf.narr)) || UI.titleWait || UI.titleUp() || box.children.length || up('toast') || up('featCard'));
+  if (ok()) return fn(); const iv = setInterval(() => { if (ok()) { clearInterval(iv); fn(); } else if (performance.now() - t0 > (max || 9000)) clearInterval(iv); }, 120); };
+{ const d0 = UI.dayCard; UI.dayCard = function (...a) { UI.turn(() => { d0.apply(UI, a); }); }; }
+UI.titleUp = skip => BIG.some(id => id !== skip && !!UI.bigOf(id));
+const scene = () => (G.Cine && G.Cine.on) || Game.cineOn || (G.Opening && G.Opening.on), covered = () => scene() || document.body.classList.contains('misOn');
 UI.pop = function (t, sub, ic) { q.push([t, sub, ic]); if (!busy) next(); };
 const mapOpen = () => { const m = document.getElementById('bigmap'); return !!(m && !m.hidden && m.offsetParent !== null); };
 const featUp = () => { const f = document.getElementById('featCard'); return !!(f && !f.hidden && f.classList.contains('show')); };
 UI.cardUp = () => !!document.getElementById('helpC') || featUp() || !!(box && box.children.length); /* v18.42 one card on screen at a time */
-function next() { if (q.length && ((UI._bf && (UI._bf.fade || UI._bf.narr || UI._bf.panel)) || (G.Cine && G.Cine.on) || Game.cineOn || mapOpen() || document.getElementById('helpC') || featUp())) { /* v18.42 nor over a help card or a new-feature card */ /* (v18.34 nor over the big map or a menu) */ busy = true; setTimeout(() => { busy = false; next(); }, 400); return; } /* v18.34 a pop waits until the fade / story card / cutscene is over */
+function next() { if (q.length && (scene() || UI.titleWait || UI.titleUp() || toastUp() || document.body.classList.contains('after') || (UI._bf && (UI._bf.fade || UI._bf.narr || UI._bf.panel)) || (G.Cine && G.Cine.on) || Game.cineOn || mapOpen() || document.getElementById('helpC') || featUp())) { /* v18.42 nor over a help card or a new-feature card */ /* (v18.34 nor over the big map or a menu) */ busy = true; setTimeout(() => { busy = false; next(); }, 400); return; } /* v18.34 a pop waits until the fade / story card / cutscene is over */
   const it = q.shift(); if (!it) { busy = false; return; } busy = true; const [t, sub, ic] = it;
   const c = document.createElement('div'); c.className = 'popC'; c.innerHTML = `<div class="pi">${UI.icon(ic || 'star', '#5a3a10')}</div><div><b></b>${sub ? '<span></span>' : ''}</div>`;
   c.querySelector('b').textContent = UI.txt(t); if (sub) c.querySelector('span').textContent = UI.txt(sub);
   for (let i = 0; i < 9; i++) { const s = document.createElement('i'); s.className = 'sp'; const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 60; s.style.left = '30px'; s.style.top = '30px'; s.style.setProperty('--dx', Math.cos(a) * r + 'px'); s.style.setProperty('--dy', Math.sin(a) * r + 'px'); s.style.animationDelay = (Math.random() * 0.15) + 's'; c.appendChild(s); }
   box.appendChild(c); sfx('levelup', { vol: 0.32, pitch: 1.5 });
-  setTimeout(() => { c.classList.add('out'); setTimeout(() => { c.remove(); next(); }, 330); }, q.length ? 1100 : 1650); }
+  /* a scene or a title that begins over a card: the card goes at once, and comes again later if it could hardly be read */
+  const T = q.length ? 1100 : 1650, t0 = performance.now(), iv = setInterval(() => { const n = performance.now() - t0; if (covered()) { clearInterval(iv); c.remove(); if (n < 900) q.unshift(it); next(); } else if (n >= T) { clearInterval(iv); c.classList.add('out'); setTimeout(() => { c.remove(); next(); }, 330); } }, 60); }
 // first-time help: one card, once per save
 const HQ = []; /* v18.34 one help card at a time (two at once doubled the backdrop and freed the controls under the second) */
 UI.help = function (key, t, line) { const S = Game.S(); if (!S) return false; const f = S.flags.tips = S.flags.tips || {}; if (f[key]) return false; f[key] = 1;
-  if (document.getElementById('helpC') || !calm()) { HQ.push([t, line]); return true; } return showHelp(t, line); };
+  if (document.getElementById('helpC') || !calm() || box.children.length || toastUp() || UI.titleWait || UI.titleUp()) { HQ.push([t, line]); return true; } return showHelp(t, line); };
 /* v18.42 a help card (it stops the controls) waits while Joseph swims, runs or drives, and never covers another card; then they come one by one */
 const calm = () => { if ((G.Cine && G.Cine.on) || Game.cineOn || document.body.classList.contains('misOn') || document.body.classList.contains('regard') || (UI._bf && UI._bf.narr)) return false; /* v31 nor over the mission title */ /* v29 never over a scene */ const P = Game.P, s = Game.S(); if (!P || Game.mode !== 'play') return true; if (s && s.q && s.q.riding && G.Cart && G.Cart.speed && Math.abs(G.Cart.speed()) > 1.2) return false; if (P.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 1.2) return false; return true; };
-setInterval(() => { if (cur && G.Cine && G.Cine.on) { const c = cur; if (performance.now() - c.t0 < 4000) HQ.unshift(c.it); c.close(); return; } /* v29 a scene begins under an open card: the card steps aside and comes back after it */ if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); showHelp(n[0], n[1]); }, 350);
+setInterval(() => { if (cur && G.Cine && G.Cine.on) { const c = cur; if (performance.now() - c.t0 < 4000) HQ.unshift(c.it); c.close(); return; } /* v29 a scene begins under an open card: the card steps aside and comes back after it */ if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); showHelp(n[0], n[1]); }, 350);
 let cur = null;
 function showHelp(t, line) {
   const el = document.createElement('div'); el.id = 'helpC'; el.innerHTML = `<div class="hc"><small>처음이에요</small><b></b><p></p><div class="ok">눌러서 닫기</div></div>`; el.querySelector('b').textContent = UI.txt(t); el.querySelector('p').textContent = UI.txt(line);

@@ -100,7 +100,8 @@ if (EP.onKill) { const k0 = EP.onKill; EP.onKill = function (a) { try { St.fell(
 // =================================================================== 손질: 짐승 곁에 무릎을 꿇고
 /* v45 done by hand: he goes to its flank, kneels and works while you look about; moving the stick leaves it for later */
 let job = null; St.job = () => job; const vEl = document.createElement('div'); vEl.id = 'stVerse'; document.body.appendChild(vEl); let vT = 0;
-St.say = (t, ref) => { vEl.innerHTML = ''; const a = document.createElement('span'); a.textContent = t; vEl.appendChild(a); if (ref) { const b = document.createElement('small'); b.textContent = ref; vEl.appendChild(b); } vEl.classList.add('on'); clearTimeout(vT); vT = setTimeout(() => vEl.classList.remove('on'), 6200); };
+St.say = (t, ref) => G.UI.turn ? G.UI.turn(() => say1(t, ref)) : say1(t, ref);
+const say1 = (t, ref) => { vEl.innerHTML = ''; const a = document.createElement('span'); a.textContent = t; vEl.appendChild(a); if (ref) { const b = document.createElement('small'); b.textContent = ref; vEl.appendChild(b); } vEl.classList.add('on'); clearTimeout(vT); vT = setTimeout(() => vEl.classList.remove('on'), 6200); };
 function dress(a) { if (a.st !== 'dead' || busyStory() || job) return; const b = big(a), dx = P.x - a.x, dz = P.z - a.z, ax = Math.cos(a.face), az = -Math.sin(a.face), sd = dx * ax + dz * az >= 0 ? 1 : -1, r = 0.62 + 0.34 * b; P.crouch && G.Vitals && G.Vitals.crouch(false); if (G.Lock) G.Lock.target = null; P.emote = null;
   job = { a, x: a.x + ax * sd * r, z: a.z + az * sd * r, t: 0, n: 0, need: 1.7 + 0.5 * b, go: 0 }; }
 function jobTick(dt) { const j = job; if (!j) return; const I = Game.INPUT || {}, mag = hyp(I.mx || 0, I.my || 0), a = j.a; if (a.st !== 'dead' || busyStory() || P.ride || P.swim || mag > 0.25) { if (P.emote && P.emote.job) P.emote = null; P.actProp = null; job = null; return; }

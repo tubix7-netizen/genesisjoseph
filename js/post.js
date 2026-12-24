@@ -114,10 +114,17 @@ function build(W, H, ms) {
   if (!ok) { drop(); return false; } Post.t = T; return true;
 }
 function setup() {
-  gl = R.gl; const C = (f, d) => R.compile(VS, f, d); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT), ao: C(FS_AO) }; q = {};
+  gl = R.gl; const C = f => R.handOver(VS, f); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT), ao: C(FS_AO) }; for (const k in Pg) R.ready(Pg[k]); q = {};
   Post.max = gl.getInternalformatParameter ? Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) || [0])) : 0;
 }
-const fin = (aa, dof, sh, ink) => { const k = (aa ? 1 : 0) + (dof ? 2 : 0) + (sh ? 4 : 0) + (ink ? 8 : 0) + (ink && Post.level >= 2 ? 16 : 0); return q[k] || (q[k] = R.compile(VS, FS_FIN, [aa && 'AA', dof && 'DOF', sh && 'SHAFT', ink && 'INK', ink && Post.level >= 2 && 'AO'].filter(Boolean))); };
+const finK = (aa, dof, sh, ink) => (aa ? 1 : 0) + (dof ? 2 : 0) + (sh ? 4 : 0) + (ink ? 8 : 0) + (ink && Post.level >= 2 ? 16 : 0);
+const give = (aa, dof, sh, ink) => { const k = finK(aa, dof, sh, ink); return q[k] || (q[k] = R.handOver(VS, FS_FIN, [aa && 'AA', dof && 'DOF', sh && 'SHAFT', ink && 'INK', ink && Post.level >= 2 && 'AO'].filter(Boolean))); };
+const fin = (aa, dof, sh, ink) => R.ready(give(aa, dof, sh, ink));
+/* v48 the finish with a soft background is first needed when a scene begins, and the one with sun shafts when he turns to the sun: made only then,
+   they held that very frame. Now all of them are handed over at the start and each is tried once on a single point, one a frame. */
+let wk = -1, WL = [];
+function ahead(aa, ink) { const k = finK(aa, 0, 0, ink); if (k !== wk) { wk = k; WL = []; for (const [d, s] of [[1, 0], [0, 1], [1, 1]]) WL.push(give(aa, d, s, ink)); WL.t = 12; return; } if (!WL.length || --WL.t > 0) return; WL.t = 3;
+  const P = R.ready(WL.shift()), z = P.U; gl.useProgram(P.p); for (const [u, n] of [['uA', 0], ['uB', 1], ['uS', 2], ['uD', 3], ['uZ', 5], ['uO', 6]]) if (z[u]) gl.uniform1i(z[u], n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); }
 Post.begin = function (W, H) {
   R.a2c = false; if (OFF || !Post.level || Post.ok === false || W < 16 || H < 16) return false;
   try {
@@ -141,7 +148,7 @@ Post.end = function (W, H, S) {
   if (shaft > 0.02) pass(Pg.shaft, T.fs, T.w8, T.h8, T.q, 0, 0, u => { gl.uniform2f(u.uSun, SV[0], SV[1]); gl.uniform1f(u.uAsp, W / H); });
   if (dof) { pass(Pg.blur, T.fq2, T.w4, T.h4, T.q, 1.25 / T.w4, 0); pass(Pg.blur, T.fq, T.w4, T.h4, T.q2, 0, 1.25 / T.h4); }
   if (ink && full) { pass(Pg.ao, T.fa, T.w4, T.h4, T.dep, 1 / T.w4, 1 / T.h4, u => gl.uniform4fv(u.uPj, pj)); pass(Pg.blur, T.fa2, T.w4, T.h4, T.ao, 0.9 / T.w4, 0); pass(Pg.blur, T.fa, T.w4, T.h4, T.ao2, 0, 0.9 / T.h4); }
-  const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
+  const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
   bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, Post.ink === undefined ? 1 : Post.ink); } gl.activeTexture(gl.TEXTURE0);
   if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);

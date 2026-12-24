@@ -17,6 +17,7 @@ const ROCKY = { rock: 1.2, outcrop: 2.4, rockField: 3.4, cliff: 4.5, honeyRock: 
 (function (G) {
 const { GB, R, m4, m4trs, clamp, lerp, smooth, rng, hexRGB, fbm, vnoise } = G;
 
+const NONE = Object.freeze([]);
 class World {
   constructor(spec) {
     this.spec = spec; this.size = spec.size; this.half = spec.size / 2; this.cell = spec.cell || 2;
@@ -133,7 +134,7 @@ class World {
   /* v18.85 is (x, z) inside a building, tent, pyramid or cave mouth (a solid box wider than a fence), or under a walk-in roof? (m: how far outside it still counts · above: only walls that reach higher than this, for a tree's crown) */
   inBuilding(x, z, m, above) { m = m || 0; const H = this.HC, seen = new Set(); for (let gx = Math.floor((x - m) / H); gx <= Math.floor((x + m) / H); gx++) for (let gz = Math.floor((z - m) / H); gz <= Math.floor((z + m) / H); gz++) for (const c of this.hash.get(gx * 10007 + gz) || []) { if (seen.has(c)) continue; seen.add(c); if (!c.on || c.t !== 'b' || c.hw < 0.3 || c.hd < 0.3 || c.npcOnly || (above !== undefined && c.y1 < above)) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m) return true; }
     for (const r of this.roofs || []) { if (above !== undefined && r.y < above) continue; const dx = x - r.x, dz = z - r.z, ca = Math.cos(r.a || 0), sa = Math.sin(r.a || 0), lx = dx * ca - dz * sa, lz = dx * sa + dz * ca; if (Math.abs(lx) < r.w / 2 + m && Math.abs(lz) < r.d / 2 + m) return true; } return false; }
-  near(x, z) { return this.hash.get(Math.floor(x / this.HC) * 10007 + Math.floor(z / this.HC)) || []; }
+  near(x, z) { return this.hash.get(Math.floor(x / this.HC) * 10007 + Math.floor(z / this.HC)) || NONE; }
   collide(p, r, y) {
     const list = this.near(p.x, p.z);
     for (const c of list) {

@@ -32,14 +32,13 @@ class Rig {
   }
   zero() { this.rot.fill(0); this.scl.fill(1); this.off[0] = this.off[1] = this.off[2] = 0; }
   update(M) {
-    const d = this.def, L = this.L, sc = this.scl;
+    const d = this.def, L = this.L, sc = this.scl, rot = this.rot, B = this.bones;
     for (let i = 0; i < this.n; i++) {
       const b = d[i], p = b[1];
       const tx = p < 0 ? b[2] + this.off[0] : b[2] - d[p][2], ty = p < 0 ? b[3] + this.off[1] : b[3] - d[p][3], tz = p < 0 ? b[4] + this.off[2] : b[4] - d[p][4];
-      m4trs(L, tx, ty, tz, this.rot[i * 3 + 1], this.rot[i * 3], this.rot[i * 3 + 2], sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2]);
-      m4mul(this.world[i], p < 0 ? M : this.world[p], L);
-      const w = this.world[i], o = i * 16;
-      for (let k = 0; k < 12; k++) this.bones[o + k] = w[k];
+      m4trs(L, tx, ty, tz, rot[i * 3 + 1], rot[i * 3], rot[i * 3 + 2], sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2]);
+      const w = this.world[i], o = i * 16; m4mul(w, p < 0 ? M : this.world[p], L);
+      for (let k = 0; k < 12; k++) B[o + k] = w[k];
       this.bones[o + 12] = w[12] - (w[0] * b[2] + w[4] * b[3] + w[8] * b[4]);
       this.bones[o + 13] = w[13] - (w[1] * b[2] + w[5] * b[3] + w[9] * b[4]);
       this.bones[o + 14] = w[14] - (w[2] * b[2] + w[6] * b[3] + w[10] * b[4]);
