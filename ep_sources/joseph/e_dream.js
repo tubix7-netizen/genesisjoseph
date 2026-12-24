@@ -146,7 +146,7 @@ function dreamTick(dt, S) { if (S.step !== 'p_dream') return; const G = Gm(); DR
   if (DR.ph === 4 && GG.DW.stage) { const v = (DF.z + 9 - P_().z) / (9 - HTOP[1] - 6), n = Math.min(11, 1 + Math.floor(clamp(v, 0, 1) * 10.4)); for (let i = 0; i < n; i++) starOn(STAR_SEQ[i]); if (v >= 0.98) starsBow(S, G); return; }
   if ((DR.idle += dt) > 0.7) { DR.idle = 0; dreamField(S, G); } } /* a game picked up again in this step begins the dream anew */
 { const all = Object.keys(steps).map(k => [k, steps[k]]); for (const [k] of all) delete steps[k];
-  steps.p_dream = { ch: 1, obj: '요셉이 꿈을 꾸고', list: () => [], enter(S) { S.q.tut = 'move'; DR.ph = 0; DR.idle = 0; }, check: () => false, next: 'p_wake' };
+  steps.p_dream = { ch: 1, obj: '요셉이 꿈을 꾸고', list: () => [], enter(S, G, re) { S.q.tut = 'move'; DR.ph = 0; DR.idle = 0; if (re && S.flags.opened) setTimeout(() => { if (Gm().S() === S && S.step === 'p_dream' && DR.ph === 0 && !GG.DW.stage && !GG.Cine.on) dreamField(S, Gm()); }, 0); /* v47 picked up again: the dream opens from the dark, the camp is not shown first */ }, check: () => false, next: 'p_wake' };
   for (const [k, v] of all) steps[k] = v; ORDER = Object.keys(steps); }
 
 // ---- the dreams remembered (창 42:9): a cut inside a later scene, back to the very field and hill the player walked in. No words are added.

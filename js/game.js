@@ -307,7 +307,7 @@ Game.applyQuality = function () {
   if (R.post) { R.post.level = q === 'low' ? 0 : q === 'mid' && COARSE ? 1 : 2; R.post.msaa = q === 'high' ? (COARSE ? 2 : 4) : COARSE ? 0 : 4; if (q === 'low') R.post.drop(); } // v29 js/post.js
   G.UI.resize && G.UI.resize();
 };
-Game.snapCam = () => snapCam();
+Game.snapCam = () => snapCam(); Game.redraw = () => render(0); /* v47 js/veil.js */
 function snapCam() { CAM.tx = P.x; CAM.ty = P.y + camCfg().piv; CAM.tz = P.z; updateCamera(0, true); }
 /* camera presets. Portrait phones get a farther, nearly centred over-the-shoulder view with the hero in the middle of the
    screen (above the thumb controls); landscape keeps the classic left-of-centre shoulder framing, a bit farther than before. */
@@ -767,10 +767,12 @@ Game.skipDays = function (n) { for (let i = 0; i < n; i++) { S.day++; S.weather 
 
 // =================================================================== QUEST ENGINE
 const Q = Game.Q = {};
+const OPENS = /\bcin(?=[A-Z0-9])|\bcine\d|Cine\.play|\bdayStart\(|\bsay\(|\bnarr\(|G\.go\(/;
 Game.go = function (id, resume) {
   const st = EP.steps[id]; if (!st) { console.warn('no step', id); return; }
   S.step = id; Q.cur = st; Q.doneFor = null; if (G.UI && G.UI.hint) G.UI.hint(null);
-  if (st.enter) st.enter(S, Game, !!resume);
+  /* v47 a step that opens with a scene used to start it 0.03–1.2 s later, and the bare map stood there until then: scenes set off by enter() now start at once (under the black, after a load) */
+  if (st.enter) { const T0 = window.setTimeout; window.setTimeout = function (f, ms) { if (typeof f === 'function' && ms > 0 && ms <= 1500 && OPENS.test(String(f))) arguments[1] = 0; return T0.apply(window, arguments); }; try { st.enter(S, Game, !!resume); } finally { window.setTimeout = T0; } }
   if (!resume) featCheck(false);
   if (!resume) Game.sendHome(); G.UI.quest(); Game.save(true);
   if (!resume && st.ch && Game.mode === 'play') { sfx('quest'); haptic('quest'); }
@@ -1398,6 +1400,7 @@ Game.frame = function (now) {
     if (Game.critSlow > 0) { Game.critSlow -= dt; Game.worldScale = Math.min(Game.worldScale || 1, 0.35); } // v18.12 a short slow beat after a great hit (the 집중 clock stays real-time)
     const wdt = dt * (Game.worldScale || 1); // v16.7 집중: the world slows down; v18.12: Joseph slows too (not the camera or the 정신력 clock), and wdt is read after Focus.update so it follows the same frame
     if (G.Phys) G.Phys.update(wdt); if (G.Loot) G.Loot.update(dt); if (G.Lock) G.Lock.update(dt); if (G.Bond) G.Bond.update(dt); if (G.Companion) G.Companion.update(wdt); if (G.Chem) G.Chem.update(wdt); if (G.Deeds) G.Deeds.update(dt); if (G.QCam) G.QCam.update(dt); if (G.Climate) G.Climate.update(wdt); if (G.Sling) G.Sling.update(wdt); if (G.Fireside) G.Fireside.update(dt); if (G.Sites) G.Sites.update(dt);
+    if (G.Cine) G.Cine.update(dt); /* v47 before the camera and the people of this frame: at every cut they used to stand in the new shot for one frame while the camera was still in the old one */
     updateCamera(dt); dialogCam(dt); if (G.Seam) G.Seam.cam(dt, CAM); /* v33 js/seam.js */ PM.e('sys');
     const hour = S.time % 24, night = hour < 5.5 || hour > 20.2;
     PM.b('npc'); updateNPCs(wdt, tAll); separateNPCs(wdt); updateAnimals(wdt, tAll, night && !EP.noSleepAnim); PM.e('npc');
@@ -1415,7 +1418,7 @@ Game.frame = function (now) {
     if (G.Weather) G.Weather.update(dt, S);
     if (G.Surv) G.Surv.update(dt, S);
     if (G.Ride) G.Ride.update(dt, tAll); if (G.Build) G.Build.update(dt); if (G.NpcAI) G.NpcAI.update(dt, tAll);
-    PM.e('logic'); PM.b('prep'); render(dt); PM.e('prep');
+    if (G.Veil) G.Veil.tick(dt); PM.e('logic'); PM.b('prep'); render(dt); PM.e('prep');
     PM.b('ui'); G.UI.frame(dt); if (G.Wilds) { G.Wilds.frame(); G.Wilds.thoughts && G.Wilds.thoughts(dt); } PM.e('ui');
   } else if (Game.mode === 'title' && W) {
     if (G.Audio && G.Audio.on) G.Audio.setMood(EP.titleMusic || 'title');
@@ -1483,11 +1486,13 @@ function render(dt) {
   if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; }
   if (Game.cineOn && pst.staff && G.UI.film && (pst.talk || G.Cine.speaker === EP.hero || /^(cry|sad|weary|pray|tender)$/.test(pst.emo || ''))) pst.staff = false; /* v32 nothing in front of a speaking face */
   if (P.climb) { pst.act = 'climb'; pst.actT = ((P.climbPh || 0) / (PI * 2)) % 1; pst.speed = 0; pst.air = false; pst.gnd = null; pst.staff = false; }
+  const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
-  const freeHand = !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
-  const busyP = P.actProp || P.holdProp || (G.Combat && !((P.ride && G.Reins) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
+  const freeHand = !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
+  const busyP = P.actProp || P.holdProp || (G.Combat && !((P.ride && G.Reins) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = Game.mode !== 'play' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
+  if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
   pst.tool = gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
   heroAsset();
