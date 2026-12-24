@@ -54,7 +54,7 @@ const steps = {
   p_dothan: { ch: 1, obj: '형들을 따라 북쪽 도단으로', target: 'spot:dothanView', check: (S, G) => G.P.z < -98,
     done(S, G, next) { cinPlot(S, G, next); }, next: 'p_approach' },
   p_approach: { ch: 1, obj: '도단 들판의 형들에게 가기', target: 'spot:dothanCamp', check: (S, G) => G.dist(SPOTS.dothanCamp[0], SPOTS.dothanCamp[1] + 6) < 7,
-    done(S, G, next) { cinPit(S, G, next); }, next: 'c1_pit' },
+    enter(S) { S.flags.metBro = 1; }, done(S, G, next) { cinPit(S, G, next); }, next: 'c1_pit' },
   // =============================================================== 1장 · 구덩이
   c1_pit: { ch: 2, obj: '빈 구덩이 속에서', list: S => [{ t: `벽을 기어오르려 해 보기 · 점프 (${Math.min(2, S.q.climb || 0)}/2)`, ok: (S.q.climb || 0) >= 2 }, { t: '형들을 불러 보기', ok: qd(S, 'shout') }, { t: '하나님께 부르짖기', ok: qd(S, 'pitPray') }],
     enter(S, G, re) { S.q.inPit = 1; if (!re) setTimeout(() => G.UI.hint('구덩이 벽이 높아요 · 점프 버튼으로 기어올라 보세요', 'pitJump', 'jump'), 900); },
@@ -106,7 +106,7 @@ const steps = {
     enter(S, G, re) { if (!re) narr([{ kick: '창세기 39:4', title: '가정 총무', t: '보디발이 요셉을 가정 총무로 삼고 자기의 소유를 다 그의 손에 위탁했습니다. 이제 집안의 모든 일꾼과 곳간과 밭이 요셉의 손에 있습니다.', ref: '창세기 39:4' }]); },
     target: S => !qd(S, 'assign') ? { x: -30, z: 44.9 } : !qd(S, 'quarrel') ? 'npc:cook' : !qd(S, 'nebOk') ? 'npc:neb' : null, check: S => qd(S, 'assign') && qd(S, 'quarrel') && qd(S, 'nebOk'),
     talk: { cook(S, G) { if (S.q.quarrel) return false; quarrel(S, G); }, gardener(S, G) { if (S.q.quarrel) return false; quarrel(S, G); },
-      neb(S, G) { if (S.q.nebOk) return false; say([N('neb', '…히브리 종이 하루아침에 총무라니. 이 집에서 서른 해를 일한 나는 무엇이란 말이오.', '', 'cold'),
+      neb(S, G) { if (S.q.nebOk) return false; say([N('neb', '…히브리 종이 총무라니. 이 집에서 서른 해를 일한 나는 무엇이란 말이오.', '', 'cold'),
         { n: '요셉', t: '네브에게 무엇이라 말할까?', choices: [
           { t: '"네브, 대문과 손님 맞는 일은 이 집에서 당신이 제일 잘해요. 그 일을 맡아 주세요. 저는 당신에게 배울 게 많아요."', ok: true },
           { t: '"이제 내가 총무요. 내 말을 따르시오."', ok: false, fb: '요셉은 말을 삼켰습니다. 높아진 자리일수록 낮은 마음이 필요했습니다.' },
@@ -168,7 +168,7 @@ const steps = {
     done(S, G, next) { courtIntro(S, G, next); }, next: 'c4_vision' },
   c4_vision: { ch: 5, obj: S => `바로의 꿈속 장면 살피기 (${Object.keys(S.q.seen || {}).length}/5)`, enter(S, G, re) { visionEnter(S, G, re); },
     target: S => { const k = VISION.find(v => !(S.q.seen || {})[v.id]); return k ? { x: k.x, z: k.z } : null; } },
-  c4_answer: { ch: 5, obj: '바로께 꿈을 해석해 드리기', enter(S, G, re) { answerScene(S, G); } },
+  c4_answer: { ch: 5, obj: '바로께 꿈을 해석해 드리기', target: 'npc:pharaoh', enter(S, G, re) { answerScene(S, G); } },
   // =============================================================== 5장 · 일곱 해 풍년
   c5_patrol: { ch: 6, obj: '애굽 온 땅을 순찰하기', list: S => [{ t: '수레지기 호리에게 버금 수레 받기', ok: !S.q.needCart }, { t: '버금 수레 타기', ok: qd(S, 'rode') }].concat(S.q.cartTut ? [{ t: '전진을 두 번 눌러 보통 걸음으로 가기', ok: qd(S, 'tG2') }, { t: '가다가 「정지」로 수레 세우기', ok: qd(S, 'tStop') }, { t: '서기 카이를 옆자리에 태우기', ok: qd(S, 'tPax') }] : []).concat([{ t: '성읍 감독관 만나기', ok: qd(S, 'metC') }, { t: '서쪽 마을 촌장 만나기 · 곡식 표본 전하기 (북쪽 나루 건너)', ok: qd(S, 'metW') }].concat(S.q.sampleAsk && !qd(S, 'metW') ? [{ t: S.q.sampleAsk === 2 ? '맡겨 둔 곡식 표본 가방에 넣기' : '짐칸에서 곡식 표본 꺼내기', ok: GG.Game.inv('qSample') > 0 }] : []).concat([{ t: '남쪽 마을 촌장 만나기 (남쪽 나루 건너)', ok: qd(S, 'metS') }])),
     enter(S, G, re) { if (!re) { narr([{ kick: '창세기 41:46', title: '순찰', t: '요셉이 바로 앞을 떠나 애굽 온 땅을 순찰하였습니다. 성문 밖에서 수레지기가 바로의 버금 수레를 들고 기다려요.', ref: '창세기 41:46' }], () => { GG.UI.featCard('chariot', { kick: '새로 열린 기능', n: '버금 수레', ic: 'donkey', d: '성문 밖 수레지기 호리에게 가면 수레를 내어 줘요. 탄 뒤에는 전진 한 번 걷기 · 두 번 보통 · 세 번부터 달리기. 왼쪽 「수레 부르기」로 언제든 불러요.' }); }); } },

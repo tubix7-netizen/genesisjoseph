@@ -200,7 +200,7 @@ Pe.of = id => { build(); return prof[id]; };
 const youOf = p => { const e = era(); return p.age === 'kid' ? (e === 'canaan' ? '형' : e === 'slave' || e === 'prison' ? '아저씨' : '총리님') : ''; };
 function poolFor(p) { const r = p.reg, R = r.startsWith('kid') ? 'kid' : r, k = p.age === 'kid' ? 1 : 0, out = [], e = era(), S2 = S(), h = S2.time % 24, Wx = G.Weather, wk = Wx && Wx.kind ? Wx.kind(S2) : 'clear';
   const vars = { hobby: p.hobby, worry: p.worry, dream: p.dream, food: p.food, you: youOf(p) };
-  const m = p.main && p.main.lines; if (m && m[e]) out.push(...m[e]); // the story's own words first
+  const m = p.main && p.main.lines; if (m && m[e]) out.push(...m[e].filter(t => !(S() && S().flags && S().flags.metBro && /형들.*(세겜|도단)/.test(t)))); // the story's own words first
   out.push(...p.own);
   for (const t of SELF[r] || SELF[R] || []) out.push(fill(t, vars));
   const mb = MB[R] || MB.man; for (const c of p.mbti) if (mb[c]) out.push(...mb[c].map(t => fill(t, vars)));

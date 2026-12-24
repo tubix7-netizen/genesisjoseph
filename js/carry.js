@@ -69,7 +69,7 @@ if (Ph) {
   const pick0 = Ph.pick; Ph.pick = function () { const s = S(), was = s.hand || null; const r = pick0.apply(this, arguments); if (Ph.held) { s.flags.handBack = was; s.hand = null; } G.UI.hud(); /* v18.22 both hands go to the thing: the tool is put away for a moment */ help('lift', '물건을 들었어요', useOf(Ph.held) ? 'A키 먹기·살펴보기 · A키를 아래로 끌면 두기 · B키 던지기' : 'A키 두기 · B키 던지기'); return r; };
 }
 const USE = { // what the small 「쓰기」 button does with the thing in your arms
-  melon: { l: '쪼개 먹기', f: b => { brk(b); breath(30); if (G.Surv && G.Surv.fed) G.Surv.fed('melon', 12); if (G.Acts) G.Acts.play('eat', { quiet: true }); pop('시원한 수박!', '기력 +30', 'berry'); } },
+  melon: { l: '쪼개 먹기', f: b => { brk(b); breath(30); if (G.Surv && G.Surv.fed) G.Surv.fed('melon', 12); if (G.Acts) { G.Acts.play('eat', { quiet: true }); if (G.Savor) G.Savor.sip('melon', true); } pop('시원한 수박!', '기력 +30', 'berry'); } },
   jar: { l: '물 마시기', f: b => once(b, 'drink', () => { breath(25); if (G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); pop('꿀꺽!', '기력 +25', 'drop'); }, '항아리가 비었어요 · 내일 다시 채워져요') },
   pot: { l: '들여다보기', f: b => once(b, 'peek', () => gift(['olive', 'honey', 'dates'], '작은 단지 안에')) },
   basket: { l: '살펴보기', f: b => once(b, 'peek', () => gift(['bread', 'fig', 'dates', 'cucumber', 'onion'], '바구니 안에')) },

@@ -103,14 +103,21 @@ function letGo(c, toHome) { const n = npc(c.id); if (!n) return; if (n.walk && c
   if (c.wasFol) { n.follow = true; return; } if (c.sched) { n.schedSlot = -1; return; } /* back to their day (js/life.js) */
   if (toHome !== false && c.home && Math.hypot(n.x - c.home[0], n.z - c.home[1]) > 1.2) { const S = Game.S(); Game.npcWalk(c.id, c.home[0], c.home[1], () => { n.face = n.homeFace = c.home[2]; }, 1.2); if (S.npcPos) delete S.npcPos[c.id]; } }
 function arrTick(dt) { const r = ring; if (!r || !r.come) return; for (const c of r.come) { if (c.gone || c.sat || c.walking) continue; if ((c.t -= dt) <= 0) walkIn(r, c); } }
+/* v46 a log, a stool or a bench by the fire: he sits on it, not on the ground */
+const sitK = () => ring && ring.seat ? 'stoolWarm' : 'sitg';
+function seatNear(f) { const P = Game.P, L = [], add = (x, z, r) => { const d = Math.hypot(x - f.x, z - f.z); if (d > 0.9 && d < 3.4) L.push([Math.hypot(x - P.x, z - P.z), x, z]); };
+  const b = G.Base && G.Base.cur && G.Base.cur(); if (b && b.fire && G.Base.seats && Math.hypot(b.fire[0] - f.x, b.fire[1] - f.z) < 1.5) for (const q of G.Base.seats(b)) for (const u of [-0.42, 0.42]) add(q.x + Math.cos(q.a) * u, q.z - Math.sin(q.a) * u);
+  for (const [k, x, z] of G.PROPLOG || []) if (/^(logSeat|stool|seatEg|bench)$/.test(k)) add(x, z);
+  const N = Game.ENT.npcs; L.sort((a, b) => a[0] - b[0]); for (const [, x, z] of L) { let busy = false; for (const id in N) { const n = N[id]; if (n.vis && Math.hypot(n.x - x, n.z - z) < 0.6) { busy = true; break; } } if (!busy) return { x, z }; } return null; }
 F.sit = function (f, back) { const S = Game.S(), P = Game.P, C = G.Climate; if (ring || calm()) return; inTalk = 0; const key = nightKey(S), first = S.flags.fsNight !== key;
   const kp = kept && kept.f === f ? kept : null; if (kept && !kp) release(); kept = null;
   ring = kp ? Object.assign(kp.r, { atMenu: false }) : { f, ids: [], key, told: 0, come: [], news: [], seats: [], nSeat: 0, atMenu: false };
   G.UI.fade(() => { const W = Game.W(), y = W.heightAt(f.x, f.z) + 1.1; let a0 = Math.atan2(P.x - f.x, P.z - f.z), best = -1;
-    if (kp) a0 = ring.a0; else // pick the side with room for Joseph behind him and for the camera across the fire
+    const seat = kp ? kp.r.seat : seatNear(f); ring.seat = seat; if (seat) ring.a0 = Math.atan2(seat.x - f.x, seat.z - f.z);
+    if (kp) a0 = ring.a0; else if (!seat) // pick the side with room for Joseph behind him and for the camera across the fire
     for (let k = 0; k < 12; k++) { const a = a0 + k / 12 * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a); const me = W.ray(f.x + sx, y, f.z + sz, f.x + sx * 3, y, f.z + sz * 3), cam = W.ray(f.x - sx, y, f.z - sz, f.x - sx * 5, y + 1, f.z - sz * 5);
       const cx = f.x - sx * 4.2, cz = f.z - sz * 4.2, roofed = (W.inRoof && W.inRoof(cx, cz, y + 1.2, null) ? 1 : 0) + (inCrown(W, cx, y + 1.3, cz) ? 1.5 : 0) + Math.min(2, treeOnLine(cx, cz, f.x + sx * 1.7, f.z + sz * 1.7)) * 0.8; /* v18.76 nor inside a tree crown (the Shechem oak) */ const wet = W.heightAt(f.x + sx * 1.7, f.z + sz * 1.7) < (W.water ? W.water.level : -99) + 0.25 ? 3 : 0; const sc = Math.min(1, me) + Math.min(1, cam) * 1.4 - roofed * 2 - wet - k * 0.002; if (sc > best) { best = sc; ring.a0 = a; } }
-    a0 = ring.a0; P.x = f.x + Math.sin(a0) * 1.7; P.z = f.z + Math.cos(a0) * 1.7; P.face = a0 + Math.PI; P.vx = P.vz = 0; P.emote = { k: 'sitg', t: 0, dur: 1e4 };
+    a0 = ring.a0; P.x = f.x + Math.sin(a0) * 1.7; P.z = f.z + Math.cos(a0) * 1.7; P.face = a0 + Math.PI; P.vx = P.vz = 0; if (seat) { P.x = seat.x; P.z = seat.z; } P.emote = { k: sitK(), t: 0, dur: 1e4 };
     const wl = W.water ? W.water.level : -99, dry = a => { const x = f.x + Math.sin(a) * 1.75, z = f.z + Math.cos(a) * 1.75; return W.heightAt(x, z) > wl + 0.25 && !(W.waterAt && W.waterAt(x, z)) && W.ray(f.x + Math.sin(a), y, f.z + Math.cos(a), x + Math.sin(a) * 0.4, y, z + Math.cos(a) * 0.4) >= 1; };
     if (!kp) ring.seats = [0.95, -0.95, 1.85, -1.85, 2.5, -2.5].map(d => a0 + d).filter(dry);
     if (C) { C.wet = 0; C.warm(300); } if (first) { S.flags.fsNight = key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(15); }
@@ -184,7 +191,7 @@ function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.em
   for (const id of others) { const cf = castFire(id); if (cf && cf.amen) ls.push({ n: npc(id).name, t: cf.amen }); }
   if (r.ids.some(quiet)) ls.push({ n: '', t: '불가에 앉은 가족도 고개를 숙였습니다.' });
   if (others.length && !others.some(id => castFire(id) && castFire(id).amen)) ls.push({ n: npc(others[0]).name, t: G.Cast && G.Cast.gentile && G.Cast.gentile(npc(others[0])) ? rnd(['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는구려. 처음 보오.', '당신의 신은 이름도 형상도 없다지요. 그런데도 듣는다니, 신기한 일이오.']) : rnd(['…아멘.', '(조용히 눈을 감고 함께 기도한다)']) });
-  G.UI.say(ls, () => { P.emote = null; P.emote = { k: 'sitg', t: 0, dur: 1e4 }; if (S.flags.fsPray !== r.key) { S.flags.fsPray = r.key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); G.UI.toast('마음이 고요해졌어요 · 정신력 +20'); } menu(); }); }
+  G.UI.say(ls, () => { P.emote = null; P.emote = { k: sitK(), t: 0, dur: 1e4 }; if (S.flags.fsPray !== r.key) { S.flags.fsPray = r.key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); G.UI.toast('마음이 고요해졌어요 · 정신력 +20'); } menu(); }); }
 /* 요리하기: get up quietly, open the cooking sheet; when the dish is done (or the sheet is closed) sit back down by the same fire (the others stay seated) */
 function cook() { const r = ring; if (!r) return; const f = r.f; stand(true, true); G.Hearth.open(f); let n = 0;
   const iv = setInterval(() => { const el = $('cookUI'); if (++n > 600) { clearInterval(iv); release(); return; } if ((el && !el.hidden) || calm()) return; clearInterval(iv); if (Math.hypot(Game.P.x - f.x, Game.P.z - f.z) < 4) F.sit(f, true); else release(); }, 300); }

@@ -30,6 +30,8 @@ const josa = t => typeof t !== 'string' ? t : t.replace(/([가-힣])(이\(가\)|
 const UI = G.UI; UI.josa = josa; { const to = UI.toast, po = UI.pop, sa = UI.say; UI.toast = function (t, ...a) { return to.call(this, josa(t), ...a); }; if (po) UI.pop = function (t, s, ...a) { return po.call(this, josa(t), josa(s), ...a); }; UI.say = function (L, ...a) { return sa.call(this, Array.isArray(L) ? L.map(l => l && l.t ? Object.assign({}, l, { t: josa(l.t) }) : l) : L, ...a); }; }
 { const css = document.createElement('style'); css.textContent = '#clock{white-space:nowrap}'; document.head.appendChild(css); }
 const t0 = Game.target; Game.target = function () { const t = t0.apply(this, arguments), p = Game.P, s = Game.S(); if (!t || t.wp || p.ride || p.x > 1500 || (s.q && s.q.riding) || (G.Homes && G.Homes.inside()) || (G.Caves && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside())) return t;
+  { /* v46 in a corridor whose inner room holds the goal: straight to that room's door (the arrow used to send him back out) */ let me = null; for (let i = R.length - 1; i >= 0 && !me; i--) if (has(R[i], p.x, p.z)) me = R[i];
+    if (me && !has(me, t.x, t.z)) for (const r of R) if (r !== me && has(r, t.x, t.z) && !has(r, p.x, p.z)) { const d = r[4].find(q => has(me, q[0], q[1])); if (d) { if (Math.hypot(d[0] - p.x, d[1] - p.z) > 1.8) return Object.assign({}, t, { x: d[0], z: d[1], via: true }); return t; } } }
   let way = null; for (let i = R.length - 1; i >= 0 && !way; i--) if (has(R[i], p.x, p.z) && !has(R[i], t.x, t.z)) way = near(R[i], t.x, t.z);
   let inR = null; if (!way) for (const r of R) if (has(r, t.x, t.z) && !has(r, p.x, p.z)) { way = near(r, p.x, p.z); inR = r; break; }
   if (!way) return t;

@@ -106,7 +106,7 @@ function update(dt, S, G, t) {
   if (S.step === 'j_end' && !S.flags.clearMark) { S.flags.clearMark = 1; clearMark(S); } /* v18.73 (the vizier title) */
   dreamTick(dt, S); if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
   const P = G.P, st = S.step; RT.t += dt;
-  roadsideTick(S, G);
+  roadsideTick(S, G); dothanAnyWay(S, G);
   if (P.cpose) { P.cpose.t += dt; if (P.cpose.dur && !P.cpose.hold && P.cpose.t > P.cpose.dur) P.cpose = null; }
   if (P.cpose && P.spd > 0.6 && !GG.Cine.on && ['reach', 'scratchWall', 'shave', 'think', 'bow', 'gather'].includes(P.cpose.k)) P.cpose = null;
   if (P.cpose && P.cpose.hold && !GG.Cine.on && P.spd > 0.6 && !['bound'].includes(P.cpose.k)) P.cpose = null;
@@ -116,6 +116,8 @@ function update(dt, S, G, t) {
   if (P.spd > 0.8 && P.grounded && !P.ride) for (const p of GG.WADE || []) if (Math.abs(P.x - p.x) < p.w / 2 && Math.abs(P.z - p.z) < p.d / 2) { if ((RT.wadeT = (RT.wadeT || 0) - dt) <= 0) { RT.wadeT = P.spd > 3.5 ? 0.22 : 0.38; G.sfx('step', { surf: 'water', vol: 0.5 }); if (GG.FX && GG.FX.burst) GG.FX.burst(P.x, p.y + 0.4, P.z, 4, { c: [0.75, 0.88, 0.95], sp: 0.7, up: 0.8, size: 0.06, g: 5 }); } break; }
   if (S.q.chain && !between(S, 'c3_cell', 'c3_keeper')) S.q.chain = 0; /* v18.70 the fetters are back for the first night and day (시 105:18); old saves that kept them on lose them */
   if (S.outfit === 'josephFettered' && !GG.Cine.on && !S.q.chain) G.setOutfit('josephPrisoner');
+  if (S.q.bound && !between(S, 'p_approach', 'c1_market')) S.q.bound = 0; /* v46 never bound hands without a rope */
+  if (S.q.inPit && !between(S, 'p_approach', 'c1_market')) { S.q.inPit = 0; G.P.cpose = null; } /* and never held in a pit he has left */
   if (S.q.bound && !P.cpose && !GG.Cine.on) P.cpose = { k: 'bound', t: 0, dur: 0, hold: true }; /* (fetters are on the feet: the hands stay free to carry water) */
   if (!S.q.bound && P.cpose && P.cpose.k === 'bound' && !GG.Cine.on) P.cpose = null;
   if (S.q.bound || S.q.chain) P.sprint = false;
@@ -245,6 +247,10 @@ function dyn(list, S, G, t) {
       for (let i = 0; i < 3; i++) g.sph(0.045, 6, 4, { at: [Math.cos(i * 2.1 + 0.6) * 0.06, 0.27, Math.sin(i * 2.1 + 0.6) * 0.06], c: 0x6a3a52 }); }), m: mat('provBread', 178.9, hAt(178.9, 152.2), 152.2, 0.4) /* v18.57 a step away from the fire */, outline: true });
     if (!S.q.skin) list.push({ mesh: mk('provSkin', g => { g.sph(0.2, 10, 8, { at: [0, 0.16, 0], s: [1.25, 0.75, 0.85], c: 0x7a5034 }); g.cyl(0.035, 0.045, 0.12, 6, { at: [0.26, 0.24, 0], rz: -1.1, c: 0x6a4228 });
       g.cyl(0.012, 0.012, 0.5, 4, { at: [0, 0.3, 0], rz: 1.5708, c: 0x3a2a1a }); }), m: mat('provSkin', 182.2, hAt(182.2, 155.2), 155.2, 1.1), outline: true }); }
+  // v46 whoever stands with bound hands really has a rope round the wrists
+  { const tie = (rig, id) => { if (!rig || !rig.world) return; const R = rig.world[HBI.handR], L = rig.world[HBI.handL]; if (!R || !L) return; const ring = mk('wristRope', g => { for (const y of [-0.012, 0.008, 0.028]) g.lathe([[0.034, y - 0.01], [0.049, y - 0.006], [0.049, y + 0.006], [0.034, y + 0.01]], 12, { c: y ? 0xa8854e : 0x8c6a38 }); });
+      list.push({ mesh: ring, m: R, outline: true }, { mesh: ring, m: L, outline: true }); const a = wpos(R), b = wpos(L), mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.05, (a[2] + b[2]) / 2]; ropeSeg(list, id + 'a', a, mid); ropeSeg(list, id + 'b', mid, b); ropeSeg(list, id + 'c', mid, [mid[0], mid[1] - 0.24, mid[2]]); };
+    if (P.cpose && P.cpose.k === 'bound') tie(P.rig, 'wb'); for (const id of ['cupbearer', 'baker', 'simeon']) { const n = G.npc(id); if (n && n.vis && n.act === 'bound') tie(n.rig, 'wb' + id); } }
   // the rope: last camel → Joseph's hands
   if (S.step === 'c1_caravan' && S.q.bound && RT.car) { const n = G.npc('camel3'); if (n && n.vis) { const a = [n.x - Math.sin(n.face) * 0.9, n.y + 1.2, n.z - Math.cos(n.face) * 0.9], h = wpos(P.rig.world[HBI.handR]), mid = [(a[0] + h[0]) / 2, Math.min(a[1], h[1]) - 0.35, (a[2] + h[2]) / 2];
     ropeSeg(list, 'r1', a, mid); ropeSeg(list, 'r2', mid, h); } }
@@ -345,9 +351,8 @@ function flats(list, S, G, t) {
 // ------------------------------------------------------------------ LOAD · DAY
 const SHORTER_STEPS = {
   p_micah: 'p_shechem', p_road2: 'p_shechem', p_night: 'p_shechem',
-  c2_tour: 'c2_work', c2_supper: 'c2_work',
-  c2_quiz: 'c2_store', c2_story: 'c2_store', c2_night1: 'c2_store',
-  c2_days: 'c2_store', c2_field: 'c2_store', c2_flax2: 'c2_store',
+  c2_tour: 'c2_work',
+  c2_quiz: 'c2_days', c2_story: 'c2_days', c2_night1: 'c2_days', c2_flax2: 'c2_store', /* v46 the days of work are back: trust is earned */
   c2_banquet: 'c2_manage', c2_seasons: 'c2_tempt1',
   c3_charge: 'c3_officers', c3_days: 'c3_dreams',
   c5_year1: 'c5_build', c5_farm: 'c5_build',
@@ -480,8 +485,8 @@ G.EP.joseph = {
   floor: (x, z) => { for (const p of GG.WADE || []) { const dx = Math.abs(x - p.x), dz = Math.abs(z - p.z); if (dx < p.w / 2 + 0.4 && dz < p.d / 2 + 0.4) return dx >= p.w / 2 || dz >= p.d / 2 ? p.y + 0.42 : p.y + 0.04; } return pitFloor(x, z); }, // v16.9 the pit collar · v18.35 pools to wade in
   id: 'joseph', title: '요셉 편 · 꿈꾸는 자', hero: '요셉', sub: '창세기 37–47장',
   blurb: '채색옷을 입은 소년이 형들을 찾아 나섰다가 구덩이에 던져집니다. 은 이십에 팔려 애굽의 종이 되고, 누명을 쓰고 옥에 갇혀도 하나님은 그와 함께 하셨습니다. 보디발의 집과 왕의 옥을 지나 바로 앞에 서기까지.',
-  chapters: [{ t: '프롤로그 · 형들을 찾아서', r: '창 37:12–17' }, { t: '1장 · 구덩이', r: '창 37:18–36' }, { t: '2장 · 보디발의 집', r: '창 39:1–20' }, { t: '3장 · 왕의 옥', r: '창 39:20–41:14' },
-    { t: '4장 · 바로의 꿈', r: '창 41:14–45' }, { t: '5장 · 일곱 해 풍년', r: '창 41:46–52' }, { t: '6장 · 일곱 해 흉년', r: '창 41:53–42:9' }, { t: '7장 · 형제들', r: '창 42:9–45:15' }, { t: '8장 · 고센 땅', r: '창 45:16–47:26' }, { t: '에필로그 · 고센의 이스라엘', r: '창 47:27' }],
+  chapters: [{ t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36' }, { t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', same: 1 } /* v46 the pit and the road to Egypt belong to the prologue; the inner numbers stay, so old saves go on */, { t: '1장 · 보디발의 집', r: '창 39:1–20' }, { t: '2장 · 왕의 옥', r: '창 39:20–41:14' },
+    { t: '3장 · 바로의 꿈', r: '창 41:14–45' }, { t: '4장 · 일곱 해 풍년', r: '창 41:46–52' }, { t: '5장 · 일곱 해 흉년', r: '창 41:53–42:9' }, { t: '6장 · 형제들', r: '창 42:9–45:15' }, { t: '7장 · 고센 땅', r: '창 45:16–47:26' }, { t: '에필로그 · 고센의 이스라엘', r: '창 47:27' }],
   spec: { size: SIZE, cell: 2, seed: 37, height, color, water: { level: -0.35, shallow: [0.36, 0.62, 0.56], deep: [0.14, 0.32, 0.36] } },
   build, npcs, pens, fields, sites, specials, shops, stations, spots: SPOTS, steps, talk, chatter, envx: ENVX, quests: QUESTS,
   outfits: Object.assign({ default: LOOK.josephCoat }, ...['josephCoat', 'josephPlain', 'josephSlave', 'josephServant', 'josephSteward', 'josephFled', 'josephPrisoner', 'josephFettered', 'josephShaved', 'josephVizier'].map(k => ({ [k]: LOOK[k] })), { prisoner: LOOK.josephPrisoner }, WARD_LOOKS),
@@ -542,7 +547,7 @@ const CARD_VERSE = { 2: ['그를 잡아 구덩이에 던지니 그 구덩이는 
   4: ['여호와께서 요셉과 함께 하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', '창세기 39:21'], 5: ['만 이 년 후에 바로가 꿈을 꾼즉 자기가 하숫가에 섰는데', '창세기 41:1'],
   6: ['일곱 해 풍년에 토지 소출이 심히 많은지라.', '창세기 41:47'], 7: ['온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새', '창세기 41:56'],
   8: ['그들이 서로 말하되 우리가 아우의 일로 인하여 범죄하였도다.', '창세기 42:21'], 9: ['요셉이 수레를 갖추고 고센으로 올라가서 아비 이스라엘을 맞으며 그에게 보이고 그 목을 어긋맞겨 안고 얼마 동안 울매', '창세기 46:29'] };
-G.EP.joseph.chapterCards = {}; for (const k in CARD_ART) { const ch = +k, c = G.EP.joseph.chapters[ch - 1] || {}; G.EP.joseph.chapterCards[ch] = { art: CARD_ART[k], kick: c.r ? c.r.replace(/^창 /, '창세기 ') : '', title: c.t || '', t: CARD_VERSE[k][0], ref: CARD_VERSE[k][1] }; }
+G.EP.joseph.chapterCards = {}; for (const k in CARD_ART) { if (G.EP.joseph.chapters[+k - 1].same) continue; const ch = +k, c = G.EP.joseph.chapters[ch - 1] || {}; G.EP.joseph.chapterCards[ch] = { art: CARD_ART[k], kick: c.r ? c.r.replace(/^창 /, '창세기 ') : '', title: c.t || '', t: CARD_VERSE[k][0], ref: CARD_VERSE[k][1] }; }
 Object.assign(G.EP.joseph, { missions: MISSIONS, news: NEWS }); // v30
 GG.NpcAI && GG.NpcAI.register(G.EP.joseph);
 })(window.G);

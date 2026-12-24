@@ -562,7 +562,7 @@ void main(){
 #else
   if(!gl_FrontFacing)N=-N;
 #endif
-  vec3 col=vC;float faceAge=0.0;
+  vec3 col=vC;float faceAge=0.0,skinM=0.0;
 #ifdef TEX
   col=texture(uTex,vUV).rgb; // v19: the painted texture replaces the vertex colour (same cel shading below)
   vec3 painted=col;
@@ -575,7 +575,7 @@ void main(){
     float q=0.0;
     if(uPlain>0.5&&vBP.x>0.075&&vBP.y<1.058&&vBP.y>0.69){vec2 h=vec2(vBP.x,vBP.z-0.006);float r=length(h),sa=h.x/r;
 q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);mb*=1.0-q;L=mix(L,uRefL.y*(0.93+0.07*sin(vBP.y*31.0+vBP.x*40.0)),q);}
-    vec3 mf=texture(uMask,vec3(vUV,2.0)).rgb;
+    vec3 mf=texture(uMask,vec3(vUV,2.0)).rgb;skinM=ma.r;
     if(uBald>0.5&&vBP.y>1.5){float hq=ma.g;ma.r=max(ma.r,hq);ma.g=0.0;t=mix(t,uRefS,hq);} // what is left of the curls round the ears of a shaven head
     col=mix(uRcCoatA*0.95,col,smoothstep(1.5,1.54,vBP.y)); // v30 below the neck nothing of Joseph's own coat shows through, whatever the masks leave open
     col=mix(col,uRcSkin*clamp(t/uRefS,vec3(0.3),vec3(1.12)),ma.r); // v25 (was ≤1.5): whitish paint round Joseph's eyes no longer leaves a pale ring on darker skin
@@ -610,6 +610,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float L=dot(painted,vec3(0.3,0.59,0.11)),nr=length(vec2(vBP.x,vBP.z+0.018));vec2 f=vec2(abs(vBP.x),vBP.y);
     float nk=(1.0-smoothstep(0.074,0.084,nr))*smoothstep(1.44,1.455,f.y)*(1.0-smoothstep(1.525,1.545,f.y))*smoothstep(0.25,0.5,mask0.g)*(1.0-smoothstep(0.2,0.45,mask0.b)); // stray locks painted on the neck
     float hr=mask0.g*(1.0-nk)*step(1.5,f.y)*(1.0-step(0.3,uBald)),sk=max(max(mask0.r,nk),mask0.g*step(0.3,uBald)*step(1.5,f.y))*(1.0-hr);
+    { float nz=length(vec2(vBP.x/0.98,vBP.z+0.022)),nf=(1.0-smoothstep(0.083,0.092,nz))*smoothstep(1.447,1.456,f.y)*(1.0-smoothstep(1.53,1.55,f.y))*(1.0-hr);sk=max(sk,nf); } // v46 the whole column of the neck is skin: the shirt's pale paint ran up it in blotches
+    skinM=max(skinM,sk);
     float fr=smoothstep(0.02,0.055,vBP.z)*step(1.53,f.y)*(1.0-step(1.7,f.y));
     float art=fr*max(1.0-smoothstep(0.92,1.25,length((f-vec2(0.047,1.634))/vec2(0.0275,0.0175))),1.0-smoothstep(0.6,1.1,length((f-vec2(0.0,1.566))/vec2(0.028,0.0085))));
     float ear=smoothstep(0.098,0.106,f.x)*step(1.57,f.y)*(1.0-step(1.7,f.y)),low=1.0-smoothstep(1.43,1.455,f.y),lim=low*step(f.x,0.15)*step(1.1,f.y); // (the ear keeps its folds; the open collar keeps its hem)
@@ -723,12 +725,15 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   // v16.5 cel look (anime adventure style): cloth and hair get a crisp two-tone edge; faces stay evenly lit (only a truly
   // back-lit face falls into shadow) so features read cleanly; shadows are tinted (warm peach on skin, cool violet on cloth)
   // instead of grey, lit areas are flat and bright, and a soft rim outlines the silhouette.
-  float faceK=smoothstep(0.6,1.0,vSoft);
+  float faceK=smoothstep(0.6,1.0,vSoft),neckK=0.0;
+#ifdef TEX
+  { float s1=smoothstep(0.35,0.75,skinM);neckK=s1*(1.0-faceK);faceK=max(faceK,s1); } // v46 one skin, one light: the neck, the chest and the hands were shaded as cloth (cool, hard-edged) under a warm, evenly lit face
+#endif
 #ifdef PAINT
   { }
   float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0),fr=1.0-max(dot(N,V),0.0);
   col=mix(col,pow(col,vec3(0.94)),1.0);
-  float shs=mix(sh,1.0,mix(0.08,0.30,faceK));
+  float shs=mix(sh,1.0,mix(0.08,0.30,faceK)+0.34*neckK);
   float bl=0.66*smoothstep(-0.13,0.09,ndl)+0.34*smoothstep(0.30,0.58,ndl),fl=mix(0.10,0.0,faceAge)+0.90*smoothstep(-0.30,0.16,ndl);
   float lit=mix(bl,fl,faceK)*shs;
   vec3 shT=mix(shadeT(col,0.0)*0.98,vec3(1.10,0.90,0.92),faceK);

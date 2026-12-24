@@ -164,6 +164,7 @@ function prepareJoseph(asset, data, uv, indices, img) {
 const CLOTH = { skin: 1, robe: 2, lining: 3, leather: 4, collar: 5, collarEdge: 6, hem: 7, cuff: 8, sandals: 9 };
 function clothZone(x, y, z, r, g, b, bare) {
   x = Math.abs(x);
+  if (y < 1.6 && y > 0.28 && ((b > r + 12 && b > g - 6) || (g > r + 14 && b > r + 4))) return y > 1.36 ? CLOTH.collar : CLOTH.robe; /* v46 blue and teal thread of the old coat is never skin */
   const peach = bare >= 0 ? bare > 110 : r > 156 && r - g > 32 && r - g < 105 && g >= b + 5 && g - b < 53 && r - b < 121;
   if (y > 1.484 || (y > 1.392 && x < 0.097 && peach) || (y < 1.01 && y > 0.69 && x > 0.17 && peach) || (y < 0.28 && peach)) return CLOTH.skin;
   if (y < 0.25) return CLOTH.sandals;
@@ -220,10 +221,10 @@ function makeClothAtlas(img, pos, uv, indices, mask) {
 
 H.josephClothes = function (asset, look) {
   const top = look.top || look.bottom || 0xc7b896, linen = look.under || look.bottom || top;
-  const trim = look.trim || look.collar || top, belt = look.belt || look.sash || 0x574132;
+  const trim = look.trim || look.collar || top, belt = look.belt || 0x574132; /* v46 the pouch and straps are leather whatever he wears: a gold sash left yellow stains on white linen */
   const ornate = !!(look.collar || look.sash || look.mantle), outer = look.mantle || top;
   const sandals = look.sandal ? G.mixHex(look.sandal, 0x644830, 0.32) : look.barefoot ? 0x856a50 : 0x664a33;
-  const colors = [0, 0, outer, linen, belt, look.collar || trim, look.collar2 || trim, ornate ? trim : top, look.gloves || (ornate ? trim : top), sandals];
+  const colors = [0, 0, outer, linen, belt, look.long ? look.collar || trim : outer, look.long ? look.collar2 || trim : outer, outer, look.gloves || outer, sandals] /* v46 no dyed hem or cuff: the wavy edge caught it in ragged spots */;
   const polished = !!look.sash, key = colors.join('/') + '/' + polished;
   if (asset.clothKey === key) return asset.clothTex;
   const atlas = asset.clothAtlas || (asset.clothAtlas = asset.makeCloth());

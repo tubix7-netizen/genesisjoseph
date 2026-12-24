@@ -18,7 +18,7 @@ const npcs = [
   { id: 'man', name: '들의 사람', look: LOOK.man, x: SPOTS.manSpot[0], z: SPOTS.manSpot[1], face: -2.6, talkR: 3.4, show: S => S.step === 'p_man' },
   // ---- the ten brothers (Dothan; Hebron in the mourning scene; Egypt at the end)
   ...BRO.map((id, i) => { const a = i / BRO.length * Math.PI * 2; return { id, name: NM[id], look: LOOK[id], x: 158 + Math.cos(a) * 3.4, z: -150 + Math.sin(a) * 3.4, face: Math.atan2(-Math.cos(a), -Math.sin(a)), sit: i % 3 !== 0, noTalk: S => !(steps[S.step] && steps[S.step].talk && steps[S.step].talk[id]) && !(S.step === 'j_end' && S.q.goshen), /* v18.21 a brother can be spoken to when the story wants it (시므온 in the prison) · v18.81 and in Goshen after the story (their requests; js/quiet.js keeps the small talk off) */
-    show: S => between(S, 'p_dothan', 'c1_pit') || !!S.q.broShow }; }),
+    show: S => between(S, 'p_wake', 'c1_pit') || !!S.q.broShow }; }),
   // ---- the caravan (창 37:25, 28)
   { id: 'ishmael', name: '이스마엘 상인', look: LOOK.ishmael, x: 236, z: -158, face: -1.6, prop: 'staff', noTalk: true, show: S => !!S.q.caravanOn },
   { id: 'midian', name: '미디안 상인', look: LOOK.midian, x: 238, z: -160, face: -1.6, noTalk: true, show: S => !!S.q.caravanOn },
@@ -206,6 +206,6 @@ const fields = [
 ];
 const pens = [
   { id: 'hebFlock', n: '야곱의 양 떼', x: 192, z: 171, w: 12, d: 9, owner: 'jacob', cap: 40, init: [...Array(10)].map((_, i) => [i % 3 ? 'sheep' : 'goat', i === 4 ? 'speckled' : i === 7 ? 'spotted' : 'plain', i % 4 ? 0 : 1, 12]), trough0: 12, hidden: S => !before(S, 'p_road') },
-  { id: 'dotFlock', n: '형들의 양 떼', x: 148, z: -175, w: 14, d: 10, owner: 'bro', cap: 40, init: [...Array(14)].map((_, i) => [i % 4 ? 'sheep' : 'goat', i % 5 === 0 ? 'speckled' : i % 7 === 0 ? 'spotted' : 'plain', i % 5 ? 0 : 1, 12]), trough0: 12, hidden: S => !between(S, 'p_dothan', 'c1_pit') },
+  { id: 'dotFlock', n: '형들의 양 떼', x: 148, z: -175, w: 14, d: 10, owner: 'bro', cap: 40, init: [...Array(14)].map((_, i) => [i % 4 ? 'sheep' : 'goat', i % 5 === 0 ? 'speckled' : i % 7 === 0 ? 'spotted' : 'plain', i % 5 ? 0 : 1, 12]), trough0: 12, hidden: S => !between(S, 'p_wake', 'c1_pit') },
   { id: 'pcattle', n: '보디발의 외양간', x: 9, z: 76, w: 10, d: 11, owner: 'potiphar', cap: 30, init: [['cow', 'plain', 0, 20], ['cow', 'plain', 0, 20], ['cow', 'plain', 1, 20], ['cow', 'plain', 0, 3], ['goat', 'plain', 0, 12], ['goat', 'brown', 0, 12]], trough0: 12, hidden: S => before(S, 'c1_market') },
 ];

@@ -298,7 +298,7 @@ const PRO_STEPS = {
       say([N('prWellW', '아이고, 이 두레박 줄이 왜 이리 무거운지… 젊은이, 좀 거들어 주겠소?')], () =>
         mg('push', { title: '두레박 끌어올리기', hint: '꾹 눌러 줄을 당기다가, 팔이 아프면 잠깐 놓아요.', btn: '당기기' }, ok => { if (!ok) { GG.UI.toast('두레박이 다시 내려갔어요 · 다시 당겨요'); return; }
           G.sfx('splash', { vol: 0.5 }); S.water = S.jarMax || 12; G.give('bread', 1); q.well = 1; GG.UI.quest();
-          say([N('prWellW', '고맙소! 자, 물가죽도 채우고, 이 빵도 가져가오.', '', 'happy'), N('prWellW', '그러고 보니 며칠 전에도 히브리 목자들이 여기서 물을 먹이고 세겜 들판 쪽으로 가더군. 조심해서 가시오.')]); })); } },
+          say([N('prWellW', '고맙소! 자, 물가죽도 채우고, 이 빵도 가져가오.', '', 'happy'), S.flags.metBro ? N('prWellW', '먼 길에 몸조심하시오.') : N('prWellW', '그러고 보니 며칠 전에도 히브리 목자들이 여기서 물을 먹이고 세겜 들판 쪽으로 가더군. 조심해서 가시오.')]); })); } },
     next: 'p_night' },
   p_night: { ch: 1, obj: S => { const f = (S.flags.ex && S.flags.ex.stars) || {}; return !S.q.oakLit ? '세겜 들판 어귀 · 어젯밤처럼 불 피우기' : !f.eleven ? '하늘을 보며 별자리 찾기 (✦ 단추)' : '불가에 앉아 「활동하기」 → 「불가에서 자기」'; }, /* v18.78 the cooking and eating are the first night's (one fire, all of it) — no second round here */
     list: S => { const f = (S.flags.ex && S.flags.ex.stars) || {}; return [{ t: '불 피우기', ok: !!S.q.oakLit }, { t: '열한 별 찾기', ok: !!f.eleven }, { t: '불가에서 자기', ok: false }]; },
@@ -315,8 +315,10 @@ const PRO_STEPS = {
     },
     target(S, G) {
       if (PR(S).trav === 2 || G.dist(...SPOTS.clue1) < 10) return 'spot:clue1';
-      if (SHECHEM_TRACK.some(point => G.dist(...point) < 12)) return null;
-      const [x, z] = SHECHEM_TRACK[0];
+      let near = 0; SHECHEM_TRACK.forEach((point, i) => { if (G.dist(...point) < G.dist(...SHECHEM_TRACK[near])) near = i; }); /* v46 the arrow leads along the hoof prints, one stretch at a time */
+      if (G.dist(...SHECHEM_TRACK[near]) < 9) near++;
+      if (near >= SHECHEM_TRACK.length) return 'spot:clue1';
+      const [x, z] = SHECHEM_TRACK[near];
       return { x, z };
     },
     focusTarget: () => ({ x: SPOTS.clue1[0], z: SPOTS.clue1[1] }),
@@ -331,7 +333,8 @@ const PRO_STEPS = {
     check: S => !!S.q.prWalkDone, next: 'p_dothan' },
   p_dothan: { ch: 1, obj: S => { const q = PR(S); return !q.gorge ? '도단으로 · 바위 골짜기 지나기' : '언덕 너머 도단 평원으로'; },
     target: S => !PR(S).gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : 'spot:dothanView',
-    talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', '저 아래 들판이에요. 조심해서 가요.')]); return; }
+    talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', S.flags.metBro ? '물은 넉넉해요. 언제든 들러요.' : '저 아래 들판이에요. 조심해서 가요.')]); return; }
+      if (S.flags.metBro) { say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), N('prDotW2', '아저씨 옷 진짜 예쁘다!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); return; }
       say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('내가 나의 형들을 찾으오니…', '창세기 37:16'),
         N('prDotW1', '아, 열 명쯤 되는 형제들 말이지요? 어제 이 우물에서 양을 먹이고 저 아래 들판에 장막을 쳤어요.'),
         N('prDotW2', '아저씨 옷 진짜 예쁘다!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); } },
@@ -361,6 +364,12 @@ GG.prFireSleep = function (S) { if (!S) return false; const q = PR(S), f = (S.fl
   cinNight(S, Gm()); return true; };
 PRO_STEPS.p_night.check = S => false;
 PRO_STEPS.p_road.talk = Object.assign({}, MICAH_TALK, PRO_STEPS.p_road.talk); /* Micah can be met on the road */
+/* v46 whichever way he comes to the plain of Dothan, his brothers are there: the man in the field need not have been met */
+let dotT = 0;
+function dothanAnyWay(S, G) { if (!between(S, 'p_wake', 'p_man') || GG.Cine.on || GG.UI.busy() || G.cineOn || (dotT = (dotT + 1) % 20)) return; const p = G.P; if (p.x > 1000 || Math.hypot(p.x - SPOTS.dothanCamp[0], p.z - SPOTS.dothanCamp[1]) > 50 || p.z > -99) return;
+  if (S.step === 'p_wake') { S.flags.metBro = 1; if (!S.q.dotEarly) { S.q.dotEarly = 1; GG.UI.toast('형들이 보여요 · 먼저 아버지 야곱의 말씀을 들어야 해요'); } return; }
+  S.flags.metBro = 1; const q = PR(S); q.rescue = q.rescue === 'search' || q.rescue === 'fight' ? null : q.rescue; q.gorge = 1; S.q.prWalkDone = 1; G.npcShow('man', false);
+  G.go('p_dothan'); } /* he has found them himself: nobody needs to tell him where they are */
 function proTick(dt, S) { if (!S) return; try { if (S.step === 'p_shechem' && S.q.prLost) { const p = Gm().P; if (p.spd > 0.6) PR(S).lostT = (PR(S).lostT || 0) + dt; } if ((S.step === 'p_road' || S.step === 'p_micah') && PR(S).mi === 5.5) { PR(S).jT = (PR(S).jT || 0) - dt; if (PR(S).jT <= 0) { PR(S).jT = 0.5; micahJackals(S); } } } catch (e) { console.error('prologue', e); } }
 /* put the new steps in order: the old p_wake … p_approach keys are kept (old saves land in them), p_micah and p_road2 slot in after p_road */
 { const keys = Object.keys(steps), at = keys.indexOf('p_road'); const rest = keys.slice(at + 1).map(k => [k, steps[k]]); for (const [k] of rest) delete steps[k];

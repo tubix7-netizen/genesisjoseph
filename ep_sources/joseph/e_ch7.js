@@ -25,16 +25,19 @@ function cinSpiesB(S, G, next) { /* 42:18–24 · on the third day, at the priso
     { cam: [yx + 2.6, yh + 1.4, yz + 4], look: [yx + 1, yh + 1.1, yz + 1.6], dur: 10, n: '형들', t: '우리가 아우의 일로 인하여 범죄하였도다. 그가 우리에게 애걸할 때에 그 마음의 괴로움을 보고도 듣지 아니하였으므로 이 괴로움이 우리에게 임하도다.', ref: '창세기 42:21', e: 'sad' },
     { cam: [yx + 3, yh + 1.4, yz + 4.4], look: [yx + 1, yh + 1.2, yz + 1.6], dur: 9, n: '르우벤', t: '내가 너희더러 그 아이에게 득죄하지 말라고 하지 아니하였느냐. 그래도 너희가 듣지 아니하였느니라. 그러므로 그의 피 값을 내게 되었도다.', ref: '창세기 42:22', e: 'sad' },
     { fn: () => cpose('weep', 6), cam: [jx - 3, yh + 1.5, jz - 2.4], look: [jx, yh + 1.4, jz], dur: 7, t: '피차간에 통변을 세웠으므로 그들은 요셉이 그 말을 알아들은 줄을 알지 못하였더라. 요셉이 그들을 떠나가서 울고,', ref: '창세기 42:23–24' },
-    { fn: () => { cpose(null); const n = G.npc('simeon'); if (n) { n.emote = null; n.act = 'kneelRest'; } }, cam: [yx - 0.6, yh + 1.6, yz + 0.4], look: [yx - 1.5, yh + 0.9, yz + 1.6], dur: 7, t: '다시 돌아와서 그들과 말하다가 그들 중에서 시므온을 취하여 그들의 목전에서 결박하고', ref: '창세기 42:24', fadeOut: 1.2 },
+    { fn: () => { cpose(null); const n = G.npc('simeon'); if (n) { n.emote = null; n.act = 'bound'; } }, cam: [yx - 0.6, yh + 1.6, yz + 0.4], look: [yx - 1.5, yh + 0.9, yz + 1.6], dur: 7, t: '다시 돌아와서 그들과 말하다가 그들 중에서 시므온을 취하여 그들의 목전에서 결박하고', ref: '창세기 42:24', fadeOut: 1.2 },
   ], () => { const n = G.npc('simeon'); if (n) n.act = null; hide(['simeon']); BRO.forEach(id => { const m = G.npc(id); if (m && id !== 'simeon') m.act = null; }); G.teleport(SPOTS.josephHouse[0] + 3, SPOTS.josephHouse[1] + 6, 0); SPY7(S).b = 1; GG.UI.quest(); next && next(); });
 }
 const spyLeft7 = S => { const d = SPY7(S).day; return d === undefined ? 0 : Math.max(0, d + 2 - S.day); };
 Object.assign(steps.g1_spy, {
-  obj: S => { const c = SPY7(S); if (c.day === undefined) return '정탐이라 하기'; if (!c.b) return spyLeft7(S) ? `형들이 옥에 갇혀 있어요 · 사흘째까지 ${spyLeft7(S)}일 (곁이야기를 해도 돼요)` : '사흘째 · 옥으로 가서 형들 앞에 서기'; return '청지기에게 형들의 자루를 채우라 이르기'; },
+  obj: S => { const c = SPY7(S); if (c.day === undefined) return '정탐이라 하기'; if (!c.b) return spyLeft7(S) ? '집 침상에서 사흘째 되는 날 기다리기' : '사흘째 · 옥으로 가서 형들 앞에 서기'; return '청지기에게 형들의 자루를 채우라 이르기'; },
   list: S => { const c = SPY7(S); return [{ t: '사흘 동안 기다리기', ok: c.day !== undefined && !spyLeft7(S) }, { t: '사흘째 옥으로 가기', ok: !!c.b }, { t: '청지기에게 이르기', ok: qd(S, 'sacks') }]; },
   enter(S, G, re) { ageBrothers(); const c = SPY7(S); if (!re && c.day === undefined) cinSpies(S, G, () => G.teleport(SPOTS.josephHouse[0] + 3, SPOTS.josephHouse[1] + 6, 0)); else if (!c.b) { S.q.broShow = 1; prisonRow7(); } },
-  target: S => { const c = SPY7(S); if (!c.b) return spyLeft7(S) ? null : { x: GATE3[0], z: GATE3[1] - 2 }; return 'npc:steward2'; },
+  target: S => { const c = SPY7(S); if (!c.b) return spyLeft7(S) ? { x: 10, z: -141.2 } : { x: GATE3[0], z: GATE3[1] - 2 }; return 'npc:steward2'; },
   next: 'g3_feast', done(S, G, next) { cinDepart(S, G, () => { hide(['simeon']); cinJudahPledge(S, G, next); }); } });
+/* v46 the three days pass at a word, by day or night: no wondering what to do meanwhile */
+GG.Game.CTX.push(S => { const G = Gm(), p = G.P; if (!S || S.step !== 'g1_spy' || SPY7(S).b || !spyLeft7(S) || G.cineOn || GG.UI.busy()) return null; const d = Math.hypot(10 - p.x, -141.2 - p.z); if (d > 3) return null;
+  return [{ d: d - 2, label: '사흘째 되는 날까지 기다리기', x: 10, z: -141.2, y: 1, key: 'g1Wait', noMagnet: true, story: true, use: () => GG.UI.fade(() => { S.day += spyLeft7(S); S.time = 8; GG.UI.quest(); }, () => narr([{ kick: '창세기 42:17–18', title: '사흘', t: '그들을 다 함께 삼일을 가두었더라. 삼일 만에…', ref: '창세기 42:17' }], () => { GG.UI.quest(); G.save(true); })) }]; });
 { const t0 = steps.g1_spy.talk.steward2; steps.g1_spy.talk.steward2 = function (S, G) { if (!SPY7(S).b) return false; const say0 = GG.UI.say; GG.UI.say = function (lines, done) { lines = lines.map(l => l && l.t && /형들의 마음이 변했는지/.test(l.t) ? Object.assign({}, l, { t: '요셉이 명한 것은 곡물을 그 그릇에 채우게 하는 것이었어요.', ref: '창세기 42:25' }) : l); return say0.call(this, lines, done); }; try { return t0.call(this, S, G); } finally { GG.UI.say = say0; } }; }
 /* the old Simeon visit (not in the Bible) is gone: an old save there goes on to Judah's pledge and the feast */
 Object.assign(steps.g2_simeon, { obj: '형들이 가나안으로 돌아갔어요', talk: {}, check: () => false, target: null, enter(S, G) { hide(['simeon']); setTimeout(() => cinJudahPledge(S, G, () => G.go('g3_feast')), 80); } });

@@ -158,7 +158,7 @@ const HAIR = { curly: [0, 0.03], wild: [0, 0.17], mop: [0.3, 0.06], short: [0.72
 const styleOf = L => { const fem = F.isFem(L), st = L.hairStyle || (fem ? 'long' : 'short'); return fem && L.collar && !/wig|bun|braid|bald/.test(st) ? 'bun' : st; }; // (over a broad collar a woman wears her hair up)
 function hairOf(L) {
   const hw = L.headwear, st = styleOf(L);
-  if (hw && hw !== 'band') return [hw === 'veil' ? 0.75 : 0.95, 0, st === 'bald' || hw === 'nemes' ? 0.6 : 0];
+  if (hw && hw !== 'band') return [hw === 'veil' ? 0.88 : 0.95, 0, st === 'bald' || hw === 'nemes' ? 0.6 : 0];
   return HAIR[st] || HAIR.short;
 }
 const GEAR = {};
@@ -228,11 +228,11 @@ function build(g, L) {
   const clothC = stripe ? (x, y, z) => (Math.abs(x) > 0.15 || y < 1.47) && Math.abs(Math.floor((y - 1.3) * 30)) % 6 === 2 ? stripe : cloth : cloth;
   if (hw === 'cloth' || hw === 'veil') {
     const veil = hw === 'veil', front = veil ? 1.69 : 1.715;
-    cap(g, clothC, front, 1.6, 0.01);
+    cap(g, clothC, front, 1.6, 0.021); // (v46 0.01: the fringe came through the cloth in brown patches)
     const open = veil ? 0.62 : 0.78; // the face opening (half width, radians)
     const back = az => sst(1.9, 2.7, Math.abs(Math.atan2(Math.sin(az), Math.cos(az)))); // 0 at the sides and front, 1 down the back
     sheet(g, open, TAU - open, az => 1.66 - 0.05 * Math.max(0, Math.cos(az)), az => (veil ? 1.4 : 1.42) - back(az) * (veil ? 0.32 : 0.06),
-      (az, y, v) => { const sh = Math.abs(Math.sin(az)), r = y > 1.5 ? headR(y, az) + 0.016 : Math.max(bodyR(Math.min(y, 1.5), az) + 0.03, Math.min(headR(1.5, az) + 0.016 + (1.5 - y) * 1.3, 0.12 + 0.1 * sh));
+      (az, y, v) => { const sh = Math.abs(Math.sin(az)), r = y > 1.5 ? headR(y, az) + 0.024 : Math.max(bodyR(Math.min(y, 1.5), az) + 0.03, Math.min(headR(1.5, az) + 0.024 + (1.5 - y) * 1.3, 0.12 + 0.1 * sh));
         return r + 0.008 * Math.sin(az * 9) * v; }, 30, veil ? 12 : 7, { c: clothC, bf: (x, y, z) => BW(BN.head, BN.chest, sst(1.6, 1.4, y)), j: 0 });
     if (!veil) { // the band (agal) holding the cloth
       for (const dy of [0, 0.026]) g.surf((u, v) => { const az = u * TAU, a = v * TAU, y = 1.742 + dy + Math.sin(a) * 0.011; return at(az, headR(1.742 + dy, az) + 0.022 + Math.cos(a) * 0.011, y); }, 24, 4, { c: band, b: BN.head });
@@ -310,7 +310,7 @@ function build(g, L) {
   // ---- Egyptian broad collar
   if (L.collar) { const c1 = L.collar, c2 = L.collar2 || mixHex(c1, 0xffffff, 0.3);
     // a broad collar of bead rows: from the neck out over the collarbones and the top of the shoulders, lying on the coat
-    const cp = (az, v) => { const sh = Math.abs(Math.sin(az)), y = 1.492 - v * (0.1 + 0.03 * Math.max(0, Math.cos(az))) - v * v * 0.012 * sh, r = 0.075 + v * (0.122 + 0.064 * sh); return at(az, Math.max(r, bodyR(Math.min(y, 1.5), az) + 0.015 + 0.016 * sh * v), y + 0.026 * sh * v); };
+    const cp = (az, v) => { const sh = Math.abs(Math.sin(az)), y = 1.492 - v * (0.1 + 0.03 * Math.max(0, Math.cos(az))) - v * v * 0.012 * sh, r = 0.075 + v * (0.122 + 0.064 * sh); return at(az, Math.max(r, bodyR(Math.min(y, 1.5), az) + 0.017 + 0.028 * sh * v), y + 0.034 * sh * v); };
     for (let k = 0; k < 5; k++) g.surf((u, v) => cp(u * TAU, (k + v * 1.02) / 5), 40, 1, { c: k % 2 ? c2 : c1, b: BN.chest, ds: true, j: 0 });
     for (let i = 0; i < 26; i++) { const p = cp(i / 26 * TAU, 1.0); g.sph(0.0085, 5, 4, { at: [p[0], p[1] - 0.004, p[2]], s: [1, 1.5, 1], c: i % 2 ? c1 : c2, b: BN.chest, j: 0, soft: 0.3 }); } } // the last row: drop beads
   // ---- sash
@@ -378,7 +378,7 @@ F.dress = function (n, sk, d, list) {
   sk.mesh = lv.mesh; sk.tex = F.hi.tex; if (n.bodyL !== L) { n.bodyL = L; n.body = bodyOf(n); } sk.body = n.body; if (F.dbgBody) sk.body = F.dbgBody; sk.rc = palette(L); sk.bones = n.rig.bones;
   const bare = !!(sk.body && sk.body[6] > 0.9), bm = bare ? G.HeroAsset.shaven(lv) : null; if (bm) sk.mesh = bm; // v30 a shaven head is a head of its own, not a cap
   sk.fx = lv === F.lo2 ? null : act(face, n.rig); // (far away the face is a few pixels)
-  sk.curl = n.curl = lv === F.lo2 ? 0.4 : G.HeroAsset.curl(n.curl, n.emote ? n.emote.k : n.act, n.st.speed || 0, !!(n.st.carry || n.st.staff), n.talking, 1 / 60);
+  sk.curl = n.curl = lv === F.lo2 ? 0.4 : G.HeroAsset.curl(n.curl, n.emote ? n.emote.k : n.act, n.st.speed || 0, !!(n.st.carry || n.st.staff || n.st.tool), n.talking, 1 / 60);
   sk.faceWarp = face.warp; { const t = performance.now(), o = n.swayO; sk.sway = lv === F.lo2 ? null : (n.swayO = G.HeroAsset.sway(t - (n.swayT || 0) > 400 ? null : o, n.x, n.y, n.z, n.face, (t - (n.swayT || t)) / 1000)); n.swayT = t; } // v29
   sk.outline = d < (G.Game.COARSE ? 17 : 40) && !n.d.emis; sk.shadow = !!(d < (G.Game.COARSE ? 22 : 34) || n.follow || G.Game.cineOn); sk.meshS = sk.shadow ? F.lo2.mesh : null;
   sk.meshO = lv === F.hi && d > 7 ? (bare && G.HeroAsset.shaven(F.lo)) || F.lo.mesh : null; // v24 the outline pass draws the body again: beyond 7 m the 10k copy draws the same line

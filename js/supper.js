@@ -13,25 +13,26 @@ if (MP && MP.sitg && MP.eat && MP.drink) {
   mk2('eat', 0.34); mk2('drink', 0.24); if (G.Motion.HOLD_IK_OFF) { G.Motion.HOLD_IK_OFF.add('sit_eat'); G.Motion.HOLD_IK_OFF.add('sit_drink'); } }
 const MEAL = { on: false, t: 0, n: null };
 let spreadMesh = null; const SM = G.m4(), HM = G.m4(), HM2 = G.m4(), FLIP = G.m4trs(G.m4(), 0, -0.06, 0.12, 0, Math.PI, 0, 1, 1, 1); /* v18.34 the bowl turned the right way up when it is lifted to the mouth */
-const spreads = {}; function spread(cloth) { const key = cloth ? 'c' : 'n'; if (spreads[key]) return spreads[key]; const g = new G.GB(31);
+const spreads = {}; /* v46 e = how far the meal has gone (0..5): dishes empty one after another, plates and bowls stay */
+function spread(cloth, e) { e = e | 0; const key = (cloth ? 'c' : 'n') + e; if (spreads[key]) return spreads[key]; const g = new G.GB(31);
   /* v18.34 laid along the table (1.4 × 0.7 m): a white linen cloth a little smaller than the top, and everything resting on it */
   const T = 0.012; g.box(1.16, T, 0.5, { at: [0, T / 2, 0], c: (x, y, z) => (Math.abs(z) > 0.215 || Math.abs(x) > 0.54 ? 0xd8c8a0 : 0xf2ece0), j: 0 });
   const on = T; /* everything sits on the cloth's top */
   const plate = (x, z, r, c) => g.cyl(r, r * 0.86, 0.018, 12, { at: [x, on + 0.009, z], c: c || 0xc89a6a });
-  const bowl = (x, z, food) => { g.lathe([[0.03, 0], [0.085, 0.008], [0.1, 0.05], [0.105, 0.065]], 12, { at: [x, on, z], c: 0xb5673a }); g.cyl(0.092, 0.092, 0.008, 12, { at: [x, on + 0.056, z], c: food }); };
+  const bowl = (x, z, food, end) => { g.lathe([[0.03, 0], [0.085, 0.008], [0.1, 0.05], [0.105, 0.065]], 12, { at: [x, on, z], c: 0xb5673a }); const l = Math.min(1, e / end), q = 0.092 - 0.03 * l; g.cyl(q, q, 0.008, 12, { at: [x, on + 0.056 - 0.045 * l, z], c: l >= 1 ? 0x8a4c2c : food }); };
   /* bread: a stack of flat loaves on a board */
-  g.box(0.26, 0.02, 0.18, { at: [-0.42, on + 0.01, -0.06], c: 0x8a6440 }); for (let i = 0; i < 3; i++) g.sph(0.07, 9, 5, { at: [-0.46 + i * 0.045, on + 0.035 + i * 0.022, -0.06], s: [1, 0.3, 1], c: i % 2 ? 0xd8a060 : 0xc8884a });
+  g.box(0.26, 0.02, 0.18, { at: [-0.42, on + 0.01, -0.06], c: 0x8a6440 }); for (let i = 0; i < 3 - Math.min(3, e); i++) g.sph(0.07, 9, 5, { at: [-0.46 + i * 0.045, on + 0.035 + i * 0.022, -0.06], s: [1, 0.3, 1], c: i % 2 ? 0xd8a060 : 0xc8884a });
   /* a grilled Nile fish on a plate, with a lemon-less herb garnish */
-  plate(-0.1, -0.1, 0.13); g.sph(1, 10, 6, { at: [-0.1, on + 0.045, -0.1], s: [0.11, 0.026, 0.035], c: (x) => (Math.floor((x + 1) * 40) % 2 ? 0xb07840 : 0x8a5a2a) }); g.box(0.008, 0.04, 0.04, { at: [0.02, on + 0.045, -0.1], rx: 0.785, c: 0x8a5a2a }); g.sph(0.018, 5, 4, { at: [-0.16, on + 0.04, -0.06], c: 0x5a8a3a });
+  plate(-0.1, -0.1, 0.13); if (e < 3) g.sph(1, 10, 6, { at: [-0.1, on + 0.045, -0.1], s: [0.11, 0.026, e > 1 ? 0.018 : 0.035], c: (x) => (Math.floor((x + 1) * 40) % 2 ? 0xb07840 : 0x8a5a2a) }); g.box(0.008, 0.04, 0.04, { at: [0.02, on + 0.045, -0.1], rx: 0.785, c: 0x8a5a2a }); g.sph(0.018, 5, 4, { at: [-0.16, on + 0.04, -0.06], c: 0x5a8a3a });
   /* lentil stew and greens */
-  bowl(0.17, -0.1, 0x8a4a22); bowl(0.38, -0.1, 0x6a8a3a);
+  bowl(0.17, -0.1, 0x8a4a22, 2); bowl(0.38, -0.1, 0x6a8a3a, 4);
   /* fruit: figs, a pomegranate, grapes, dates */
-  plate(0.12, 0.12, 0.1, 0xb5673a); for (let i = 0; i < 4; i++) g.sph(0.026, 6, 5, { at: [0.08 + (i % 2) * 0.06, on + 0.04, 0.09 + Math.floor(i / 2) * 0.055], s: [1, 1.15, 1], c: 0x5a3050 }); g.sph(0.04, 8, 6, { at: [0.15, on + 0.06, 0.15], c: 0xa8302a });
-  for (let i = 0; i < 9; i++) g.sph(0.017, 5, 4, { at: [0.33 + (i % 3) * 0.03, on + 0.02 + Math.floor(i / 3) * 0.022, 0.12 + (i % 2) * 0.015 - Math.floor(i / 3) * 0.006], c: 0x6a7a2a });
-  for (let i = 0; i < 6; i++) g.sph(0.02, 5, 4, { at: [0.47 + (i % 2) * 0.035, on + 0.018, 0.06 + Math.floor(i / 2) * 0.04], s: [1, 0.7, 1.4], c: 0x5a2a18 });
+  plate(0.12, 0.12, 0.1, 0xb5673a); for (let i = 0; i < 4 - Math.min(4, e); i++) g.sph(0.026, 6, 5, { at: [0.08 + (i % 2) * 0.06, on + 0.04, 0.09 + Math.floor(i / 2) * 0.055], s: [1, 1.15, 1], c: 0x5a3050 }); if (e < 4) g.sph(0.04, 8, 6, { at: [0.15, on + 0.06, 0.15], c: 0xa8302a });
+  for (let i = 0; i < 9 - Math.min(9, e * 2); i++) g.sph(0.017, 5, 4, { at: [0.33 + (i % 3) * 0.03, on + 0.02 + Math.floor(i / 3) * 0.022, 0.12 + (i % 2) * 0.015 - Math.floor(i / 3) * 0.006], c: 0x6a7a2a });
+  for (let i = 0; i < 6 - Math.min(6, e * 2); i++) g.sph(0.02, 5, 4, { at: [0.47 + (i % 2) * 0.035, on + 0.018, 0.06 + Math.floor(i / 2) * 0.04], s: [1, 0.7, 1.4], c: 0x5a2a18 });
   /* cheese, honey, onions */
-  g.cyl(0.05, 0.05, 0.04, 10, { at: [-0.32, on + 0.02, 0.13], c: 0xf0e2b8 }); g.lathe([[0.02, 0], [0.045, 0.02], [0.04, 0.06], [0.025, 0.07]], 9, { at: [-0.18, on, 0.14], c: 0x8a5a2a }); g.cyl(0.026, 0.026, 0.006, 9, { at: [-0.18, on + 0.072, 0.14], c: 0xe0a030 });
-  for (let i = 0; i < 2; i++) g.sph(0.026, 7, 5, { at: [-0.04 + i * 0.05, on + 0.024, 0.15], c: 0xe8d8b0 });
+  if (e < 4) g.cyl(0.05 - 0.008 * e, 0.05 - 0.008 * e, 0.04, 10, { at: [-0.32, on + 0.02, 0.13], c: 0xf0e2b8 }); g.lathe([[0.02, 0], [0.045, 0.02], [0.04, 0.06], [0.025, 0.07]], 9, { at: [-0.18, on, 0.14], c: 0x8a5a2a }); g.cyl(0.026, 0.026, 0.006, 9, { at: [-0.18, on + 0.072, 0.14], c: 0xe0a030 });
+  for (let i = 0; i < 2 - Math.min(2, e); i++) g.sph(0.026, 7, 5, { at: [-0.04 + i * 0.05, on + 0.024, 0.15], c: 0xe8d8b0 });
   /* a water jug and two cups */
   g.lathe([[0.03, 0], [0.07, 0.05], [0.075, 0.16], [0.04, 0.22], [0.045, 0.25]], 9, { at: [-0.5, on, 0.15], c: 0xc0784a });
   for (const [x, z] of [[-0.42, 0.21], [0.5, -0.19]]) g.lathe([[0.02, 0], [0.032, 0.01], [0.034, 0.06], [0.036, 0.065]], 9, { at: [x, on, z], c: 0xb87a4a });
@@ -41,7 +42,7 @@ const HOUSE = [10, -144];
 let fireAt = null, fireMesh = null; const FM = G.m4();
 function campfireMesh() { if (fireMesh) return fireMesh; const g = new G.GB(23); G.env.campfire(g, G.m4(), G.rng(7)); fireMesh = G.R.mesh(g); return fireMesh; }
 const dyn0 = EPJ.dyn; EPJ.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments);
-  if (spreadAt) { G.m4trs(SM, spreadAt[0], spreadAt[1], spreadAt[2], spreadAt[3], 0, 0, 1, 1, 1); list.push({ mesh: spread(true), m: SM, outline: true }); }
+  if (spreadAt) { G.m4trs(SM, spreadAt[0], spreadAt[1], spreadAt[2], spreadAt[3], 0, 0, 1, 1, 1); list.push({ mesh: spread(true, MEAL.on ? Math.min(5, MEAL.t / 5) : 0), m: SM, outline: true }); }
   if (MEAL.on) { const P = Game.P, n = MEAL.n, HB = G.HBI; /* bread or bowl in the eating hand */
     if (P.rig && P.rig.world && P.emote) { const dr = P.emote.k === 'sit_drink'; list.push({ mesh: Game.propMesh(dr ? 'bowl' : 'bread'), m: dr ? G.m4mul(HM, P.rig.world[HB.handR], FLIP) || HM : (HM.set(P.rig.world[HB.handR]), HM), outline: true }); }
     if (n && n.rig && n.rig.world && n.act && n.act.startsWith('sit_')) { const dr = n.act === 'sit_drink'; list.push({ mesh: Game.propMesh(dr ? 'bowl' : 'bread'), m: dr ? G.m4mul(HM2, n.rig.world[HB.handR], FLIP) || HM2 : (HM2.set(n.rig.world[HB.handR]), HM2), outline: true }); } }
