@@ -125,7 +125,7 @@ setTimeout(() => (document.getElementById('hud') || document.body).appendChild(a
 ab.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.Ride && G.Ride.isHorse && G.Ride.isHorse()) { G.Ride.autoToggle(); syncAuto(); return; } Ct.autoToggle(); });
 function syncAuto() { const hz = G.Ride && G.Ride.isHorse && G.Ride.isHorse(); if (hz) { const on = !G.UI.busy(); if (ab.hidden === on) ab.hidden = !on; ab.classList.toggle('on', !!G.Ride.H.auto); ab.classList.toggle('off', !G.Ride.H.auto && !(G.Nav && G.Nav.path())); return; } const show = driving() && !G.UI.busy(); if (ab.hidden === show) ab.hidden = !show; ab.classList.toggle('on', AUTO.on); const s = S(); ab.classList.toggle('off', !AUTO.on && (!!(s && autoBlock(s)) || !(G.Nav && G.Nav.path()))); }
 Ct.jumpLabel = () => driving() ? (BOARD.length ? '타는 중' : paxCand() ? '태우기' : Math.abs(D.v) < 0.3 && paxCount() ? '내려 주기' : '짐칸') : null; Ct.feeding = () => driving() && D.feedT > 0; /* v18.34 ui.js asks these (the label was written twice a frame) */
-Ct.speed = () => D.v; Ct.hv = () => D.hv; Ct.sx = () => D.sx;
+Ct.speed = () => D.v; Ct.pulling = () => !!D.brake; Ct.hv = () => D.hv; Ct.sx = () => D.sx;
 /* the horses' stamina ring (shown in place of Joseph's while he drives) */
 Ct.ring = () => { const s = S(); if (!s || !driving()) return null; const st = s.q.horseSt === undefined ? 100 : s.q.horseSt; return { f: st / 100, tired: D.tired, buff: s.q.horseBuffT > 0 }; };
 /* the buttons while driving: 달리기 → 먹이 주기, 점프 → 짐칸(태우기), 앉기 → 정지/후진 */
@@ -349,7 +349,7 @@ function wagon() { const g = new G.GB(43), PI = Math.PI, GOLD = 0xe2b440, GOLDH 
   for (const z of [0.5, 1.4, 2.3]) g.box(0.1, 0.1, 0.05, { at: [0, z < 1 ? 0.43 : z < 2 ? 0.55 : 0.8, z], c: GOLD });
   g.box(1.6, 0.08, 0.08, { at: [0, 1.12, 3.0], c: WHITE }); for (const sx of [1, -1]) { g.sph(0.06, 8, 6, { at: [sx * 0.82, 1.12, 3.0], c: GOLDH }); g.box(0.05, 0.3, 0.05, { at: [sx * 0.55, 1.0, 3.0], c: GOLD }); } g.sph(0.08, 8, 6, { at: [0, 1.12, 3.0], c: GOLD });
   // reins from the yoke back to the front rail (where Joseph's hands are)
-  for (const sx of [1, -1]) g.box(0.012, 0.012, 2.75, { at: [sx * 0.2, 1.0, 1.62], rx: -0.06, ry: -sx * 0.04, c: 0x5a3a20, j: 0 });
+  if (!G.Reins) for (const sx of [1, -1]) g.box(0.012, 0.012, 2.75, { at: [sx * 0.2, 1.0, 1.62], rx: -0.06, ry: -sx * 0.04, c: 0x5a3a20, j: 0 });
   return g; }
 
 /* ================================================================== v18.45 three vehicles: the chariot (Pharaoh's gift), the ox cart

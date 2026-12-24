@@ -824,8 +824,9 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
     rig.set(B.thighL, -1.22, 0.05, 0.52); rig.set(B.thighR, -1.22, -0.05, -0.52); rig.set(B.shinL, 1.05 + g * 0.08 * A2, 0, -0.1); rig.set(B.shinR, 1.05 - g * 0.08 * A2, 0, 0.1);
     if (st.passenger) { rig.set(B.uArmL, -0.95, 0, 0.32); rig.set(B.uArmR, -0.95, 0, -0.32); rig.set(B.fArmL, -0.75, 0.2, 0); rig.set(B.fArmR, -0.75, -0.2, 0); }
     else { rig.set(B.uArmL, -0.58 + g2 * 0.04 * A2, 0, 0.1); rig.set(B.uArmR, -0.58 - g2 * 0.04 * A2, 0, -0.1); rig.set(B.fArmL, -1.0, 0, 0); rig.set(B.fArmR, -1.0, 0, 0); }
-    rig.set(B.pelvis, g * 0.06 * A2, 0, g2 * 0.03 * A2); rig.set(B.chest, 0.06 + A2 * 0.16 - g * 0.07 * A2 + Math.sin(t * 1.7) * 0.012, 0, -g2 * 0.03 * A2);
-    rig.set(B.head, -0.05 - A2 * 0.1 + g * 0.05 * A2, (st.look || 0), 0); rig.off[1] = Math.abs(g) * 0.035 * A2;
+    const rn = !st.passenger && G.Reins ? G.Reins.pose(rig, B, st, t, A2) : null, rl = rn ? rn.lean : 0, rb = rn ? rn.back : 0; /* v45 the hands hold the reins */
+    rig.set(B.pelvis, g * 0.06 * A2, 0, g2 * 0.03 * A2 - rl * 0.5); rig.set(B.chest, 0.06 + A2 * 0.16 - g * 0.07 * A2 + Math.sin(t * 1.7) * 0.012 - rb, 0, -g2 * 0.03 * A2 - rl);
+    rig.set(B.head, -0.05 - A2 * 0.1 + g * 0.05 * A2 + rb * 0.5, (st.look || 0) + (rn ? rn.look : 0), rl * 0.6); rig.off[1] = Math.abs(g) * 0.035 * A2;
     if (st.talk) { const k = Math.sin(t * 5); rig.set(B.uArmR, -0.45 + k * 0.08, 0, -0.25); rig.set(B.fArmR, -1.1 + k * 0.15, 0, 0); }
     return true;
   }

@@ -69,16 +69,9 @@ if (G.Contact && G.Contact.flats) { const f0 = G.Contact.flats; G.Contact.flats 
 const jong = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c % 28 ? a : b); };
 St.read = function (q) { St.ref = q.a; St.from = q.i; St.wave = 0; St.eye = 13; St.seen = St.seen || {}; St.seen[q.a] = St.T; };
 const words = q => { const age = St.T - q.t, k = { hoof: '둘로 갈라진 굽', round: '둥근 굽', paw: '발가락이 또렷한 발', bird: '가는 새 발', hare: '길게 뻗은 뒷발' }[q.k] || '발'; return { a: `${k} 자국이에요. ${jong(q.n, '이', '가')} 지나갔어요.`, b: q.hurt ? '한쪽 발을 끌었어요. 멀리 가지 못했을 거예요.' : age < 25 ? '흙 모서리가 아직 서 있어요. 방금이에요.' : age < 70 ? '흙이 조금 말랐어요. 얼마 되지 않았어요.' : '바람이 모서리를 지웠어요. 한참 되었어요.' }; };
-function kneelRead(q) { const w = words(q), F = S().flags, W = Game.W(), full = (F.stRead || 0) < 2; F.stRead = (F.stRead || 0) + 1;
-  const fx = Math.sin(q.f), fz = Math.cos(q.f), sx = fz, sz = -fx, y = W.heightAt(q.x, q.z), px = q.x - fx * 0.62, pz = q.z - fz * 0.62; St.read(q); sfx('rustle', { vol: 0.4 });
-  const kneel = k => { P.emote = { k: 'gather', t: 0, dur: 1 }; return t => { if (P.emote) P.emote.t = Math.min(0.5, 0.05 + t * 0.55); }; }; let ea;
-  const put = () => { Game.teleport(px, pz, q.f); P.y = W.heightAt(px, pz); ea = kneel(); St.from = q.i; St.wave = 0; };
-  const end = () => { P.emote = null; };
-  if (!full) { P.face = q.f; P.act = 'gather'; P.actT = 0; P.actDur = 1.4; P.actFn = null; P.actProp = null; G.UI.toast(w.a + ' ' + w.b); return; }
-  G.Cine.play([
-    { fn: put, cam: [q.x + sx * 1.15 + fx * 0.75, y + 0.62, q.z + sz * 1.15 + fz * 0.75], cam2: [q.x + sx * 1 + fx * 0.6, y + 0.5, q.z + sz * 1 + fz * 0.6], look: [q.x - fx * 0.12, y + 0.24, q.z - fz * 0.12], dur: 3.1, fov: 0.78, t: w.a, bars: false, each: t => ea && ea(t) },
-    { fn: () => { St.wave = 0; }, cam: [px - fx * 2.5 + sx * 1.05, y + 1.7, pz - fz * 2.5 + sz * 1.05], cam2: [px - fx * 2.8 + sx * 1.15, y + 2.05, pz - fz * 2.8 + sz * 1.15], look: [q.x + fx * 0.8 - sx * 0.05, y + 0.5, q.z + fz * 0.8 - sz * 0.05], look2: [q.x + fx * 3.4 + sx * 0.1, y + 0.55, q.z + fz * 3.4 + sz * 0.1], dur: 3.6, fov: 0.86, t: w.b, bars: false, each: t => { if (P.emote) P.emote.t = 0.5 + Math.max(0, t - 1.4) * 0.25; if (P.emote && P.emote.t > 0.98) P.emote.t = 0.98; } }], end, { blendIn: 0.7 }); }
-const ctx0 = C.context; C.context = function () { const out = ctx0.apply(this, arguments); for (const o of out) if (/^carcass:/.test(o.key || '')) { const a = C.wild().find(b => 'carcass:' + b.id === o.key); if (a) { delete o.anim; delete o.fn; delete o.prop; o.use = () => dress(a); } }
+/* v45 he kneels where he is and the world goes on: the camera and the stick stay with the player, a step ends it */
+function kneelRead(q) { const w = words(q), F = S().flags, n = F.stRead = (F.stRead || 0) + 1; P.face = Math.atan2(q.x - P.x, q.z - P.z); P.vx = P.vz = 0; sfx('rustle', { vol: 0.4 }); St.read(q); P.emote = { k: 'gather', t: 0, dur: n < 3 ? 3 : 2 }; G.UI.toast(w.a + ' ' + w.b); }
+const ctx0 = C.context; C.context = function () { const out = ctx0.apply(this, arguments); for (const o of out) if (/^carcass:/.test(o.key || '')) { const a = C.wild().find(b => 'carcass:' + b.id === o.key); if (a) { delete o.anim; delete o.fn; delete o.prop; o.use = () => (St.choose ? St.choose(a) : dress(a)); } }
   if (stance() && !C.inCombat && !(G.Sling && G.Sling.on) && !(G.Lock && G.Lock.target)) { const q = near(1.7, o => !(St.seen && St.T - (St.seen[o.a] ?? -99) < 24) && St.T - o.t < 190); if (q) out.push({ d: hyp(q.x - P.x, q.z - P.z) + 0.6, label: '발자국 살피기', x: q.x, z: q.z, y: 0.5, use: () => kneelRead(q), key: 'print:' + q.a }); }
   return out; };
 if (G.Focus) { const f0 = G.Focus.press; G.Focus.press = function () { const b = G.Focus.sense, r = f0.apply(this, arguments); if (G.Focus.sense && G.Focus.sense !== b && !cine()) { const q = near(26); if (q) { St.ref = null; St.wave = undefined; St.eye = 11; if (P.crouch) G.Focus.trail = null; } } return r; }; }
@@ -99,34 +92,27 @@ const danger = () => C.wild().some(a => alive(a) && (a.angry && !St.prey(a) || /
 const today = k => { const F = S().flags, h = F.stDay = F.stDay || {}; if (h[k] === S().day) return false; h[k] = S().day; return true; };
 const busyStory = () => cine() || G.UI.busy() || Game.mode !== 'play' || C.busy || P.downed;
 const kill0 = C.kill;
-function fallScene(a) { const W = Game.W(), dx = a.x - P.x, dz = a.z - P.z, d = hyp(dx, dz) || 1, ux = dx / d, uz = dz / d, sx = uz, sz = -ux, b = big(a), y = a.y; St.calm = 9;
-  let c = null; for (const o of [1, -1, 0.35, -0.35]) { const x = a.x + ux * (1.5 + 1.5 * b) + sx * o * (0.25 + 0.65 * b), z = a.z + uz * (1.5 + 1.5 * b) + sz * o * (0.25 + 0.65 * b), h = Math.max(W.heightAt(x, z) + 0.7, y + 0.85); if (!G.Cine.clearAt || G.Cine.clearAt([x, h, z], [P.x, P.y + 1.3, P.z])) { c = [x, h, z]; break; } } if (!c) return;
-  /* the animal low in the picture, and far behind it the boy who threw: the eye rests on the line between them */ const da = Math.atan2(a.x - c[0], a.z - c[2]), dp = Math.atan2(P.x - c[0], P.z - c[2]); let q = dp - da; while (q > PI) q -= 2 * PI; while (q < -PI) q += 2 * PI; const see = (k, hh) => { const n = da + q * k; return [c[0] + Math.sin(n) * 3, hh, c[2] + Math.cos(n) * 3]; }, l = see(0.42, y + 0.34), l2 = see(0.6, y + 0.58); sfx('wind', { vol: 0.5 });
-  G.Cine.play([{ cam: c, cam2: [c[0] + sx * 0.18, c[1] + 0.06, c[2] + sz * 0.18], look: l, look2: l2, dur: 3.4, min: 0.4, fov: 0.74, bars: false }], null, { cut: true }); }
+function fallScene(a) { St.calm = 9; Game.critSlow = 0.55; sfx('wind', { vol: 0.5 }); } /* v45 a slow breath in his own eyes instead of a cut */
 St.fell = function (a) { if (!St.prey0(a)) return; St.calm = 7; St.ref = a.id; const sh = St.shot, by = sh && sh.a === a && St.T - sh.t < 2.5; if (by && !a.quiet && !a.special && !danger() && today('fall')) setTimeout(() => { if (a.st === 'dead' && !busyStory() && !danger()) fallScene(a); }, 260); };
 St.prey0 = a => !!(a && a.d && /flee|fly|defend/.test(a.d.beh));
 if (EP.onKill) { const k0 = EP.onKill; EP.onKill = function (a) { try { St.fell(a); } catch (e) { console.error('stalk', e); } return k0.apply(this, arguments); }; } else EP.onKill = a => St.fell(a);
 
 // =================================================================== 손질: 짐승 곁에 무릎을 꿇고
-function dress(a) { if (a.st !== 'dead' || busyStory()) return; const W = Game.W(), b = big(a), dx = P.x - a.x, dz = P.z - a.z, d = hyp(dx, dz) || 1; let ux = dx / d, uz = dz / d;
-  { const ax = Math.cos(a.face), az = -Math.sin(a.face), side = ux * ax + uz * az >= 0 ? 1 : -1; if (d < 3) { ux = ax * side; uz = az * side; } } /* at its flank, not at its hooves or its tail */
-  const r = 0.62 + 0.34 * b, hx = a.x + ux * r, hz = a.z + uz * r, face = Math.atan2(-ux, -uz), sx = uz, sz = -ux, gy = W.heightAt(hx, hz), y = a.y, food = a.d.loot && a.d.loot.meat, full = today('dress'), F = S().flags;
-  const mid = r, clear = (c, l) => !G.Cine.clearAt || G.Cine.clearAt(c, l), P3 = (s, h, f) => { const x = hx + sx * s - ux * f, z = hz + sz * s - uz * f; return [x, Math.max(gy + h, W.heightAt(x, z) + 0.35), z]; };
-  let sd = 1; for (const q of [1, -1]) if (clear(P3(q * 0.8, 1.05, mid + 2.1), [hx, gy + 0.8, hz])) { sd = q; break; } const C3 = (s, h, f) => P3(s * sd, h, f), at = (f, h) => [hx - ux * f, gy + h, hz - uz * f]; /* f: how far beyond him, over the animal */
-  const pose = (k, a0, v, lo, hi) => { P.emote = { k, t: a0, dur: 1 }; return t => { if (P.emote) P.emote.t = clamp(a0 + t * v, lo, hi); }; }; let ea = null;
-  const put = () => { P.crouch && G.Vitals && G.Vitals.crouch(false); if (G.Lock) G.Lock.target = null; Game.teleport(hx, hz, face); P.y = gy; };
-  const v = food ? VERSE[(F.stV || 0) % VERSE.length] : null; if (full && v) F.stV = (F.stV || 0) + 1;
-  const done = () => { P.emote = null; P.actProp = null; if (a.st === 'dead') C.butcher(a); St.calm = 14; St.eye = 0; }; const shots = [];
-  if (full) shots.push({ fn: () => { put(); ea = pose('pet', 0.02, 0.3, 0, 0.6); sfx('rustle', { vol: 0.35 }); sfx('wind', { vol: 0.35 }); }, cam: C3(0.95, 1.12, mid + 2.5), cam2: C3(0.7, 0.98, mid + 2.1), look: at(mid * 0.45, 0.62), dur: 3.6, fov: 0.76, bars: false, each: t => ea(t) });
-  shots.push({ fn: () => { if (!full) put(); ea = pose('gather', 0.27, 0.13, 0.27, 0.8); P.actProp = 'knife'; sfx('butcher', { vol: 0.45 }); }, cam: C3(-1.45, 1.3, mid + 0.85), cam2: C3(-1.25, 1.2, mid + 0.7), look: at(mid * 0.5, 0.36), dur: full ? 2.9 : 2.3, fov: 0.82, bars: false, each: t => { ea(t); if (t > 1.3 && !St.cutS) { St.cutS = 1; sfx('butcher', { vol: 0.3, pitch: 1.2 }); } } });
-  if (full && v) shots.push({ fn: () => { St.cutS = 0; P.actProp = null; P.emote = { k: 'kneelRest', t: 0, dur: 0 }; }, cam: C3(1.1, 0.95, mid + 3), cam2: C3(1.5, 1.7, mid + 5.2), look: at(0.2, 0.8), look2: at(0, 1.5), dur: 5.4, fov: 0.8, bars: false, t: v[0], ref: v[1], each: t => { if (P.emote) P.emote.t = t; } });
-  St.cutS = 0; G.Cine.play(shots, done, { blendIn: 0.7 }); }
+/* v45 done by hand: he goes to its flank, kneels and works while you look about; moving the stick leaves it for later */
+let job = null; St.job = () => job; const vEl = document.createElement('div'); vEl.id = 'stVerse'; document.body.appendChild(vEl); let vT = 0;
+St.say = (t, ref) => { vEl.innerHTML = ''; const a = document.createElement('span'); a.textContent = t; vEl.appendChild(a); if (ref) { const b = document.createElement('small'); b.textContent = ref; vEl.appendChild(b); } vEl.classList.add('on'); clearTimeout(vT); vT = setTimeout(() => vEl.classList.remove('on'), 6200); };
+function dress(a) { if (a.st !== 'dead' || busyStory() || job) return; const b = big(a), dx = P.x - a.x, dz = P.z - a.z, ax = Math.cos(a.face), az = -Math.sin(a.face), sd = dx * ax + dz * az >= 0 ? 1 : -1, r = 0.62 + 0.34 * b; P.crouch && G.Vitals && G.Vitals.crouch(false); if (G.Lock) G.Lock.target = null; P.emote = null;
+  job = { a, x: a.x + ax * sd * r, z: a.z + az * sd * r, t: 0, n: 0, need: 1.7 + 0.5 * b, go: 0 }; }
+function jobTick(dt) { const j = job; if (!j) return; const I = Game.INPUT || {}, mag = hyp(I.mx || 0, I.my || 0), a = j.a; if (a.st !== 'dead' || busyStory() || P.ride || P.swim || mag > 0.25) { if (P.emote && P.emote.job) P.emote = null; P.actProp = null; job = null; return; }
+  const dx = j.x - P.x, dz = j.z - P.z, d = hyp(dx, dz); if (d > 0.12 && j.go < 1.2 && !j.t) { j.go += dt; const v = Math.min(d, 2.3 * dt); Game.W().move(P, dx / d * v, dz / d * v, 0.25); P.face += Math.atan2(Math.sin(Math.atan2(dx, dz) - P.face), Math.cos(Math.atan2(dx, dz) - P.face)) * Math.min(1, dt * 9); return; }
+  P.face += Math.atan2(Math.sin(Math.atan2(a.x - P.x, a.z - P.z) - P.face), Math.cos(Math.atan2(a.x - P.x, a.z - P.z) - P.face)) * Math.min(1, dt * 9); if (!P.emote || !P.emote.job) P.emote = { k: 'gather', t: 0, dur: 1, job: 1 }; j.t += dt; P.emote.t = Math.min(0.62, 0.06 + j.t * 0.6) + 0.06 * Math.sin(j.t * 5); P.actProp = 'knife'; const n = Math.floor(j.t / 0.75); if (n > j.n) { j.n = n; sfx('butcher', { vol: 0.35, pitch: 0.95 + 0.1 * (n % 3) }); }
+  if (j.t >= j.need) { job = null; P.emote = null; P.actProp = null; C.butcher(a); St.calm = 10; St.eye = 0; if (a.d.loot && a.d.loot.meat && today('dress')) { const F = S().flags, v = VERSE[(F.stV || 0) % VERSE.length]; F.stV = (F.stV || 0) + 1; setTimeout(() => St.say(v[0], v[1]), 900); } } }
 St.dress = dress;
 
 // =================================================================== 숨 · 매 순간
 let hT = 0, mT = 0, duck = false, act = 0; St.T = 0;
 const mote = () => { const a = rnd(-1, 1) * 5, d = rnd(1, 7), w = blow(), x = P.x - WX * d + WZ * a, z = P.z - WZ * d - WX * a, y = Game.W().heightAt(x, z) + rnd(0.25, 1.5); if (G.FX.list.length < G.FX.max - 60) G.FX.list.push({ x, y, z, vx: WX * (0.9 + w * 1.1), vy: rnd(-0.05, 0.12), vz: WZ * (0.9 + w * 1.1), life: rnd(2, 3.4), t: 0, size: rnd(0.028, 0.05), c: [1, 0.95, 0.8], g: 0, a: 0.6, drag: 0 }); };
-St.tick = function (dt) { St.T += dt; const s = S(); if (!s || !s.hero) return; const L = St.prints, rain = G.Weather && G.Weather.cur.rain > 0.3 ? 3 : 0; if (rain) for (const q of L) q.t -= dt * rain; while (L.length && St.T - L[0].t > 212) L.shift();
+St.tick = function (dt) { St.T += dt; if (job) jobTick(dt); const s = S(); if (!s || !s.hero) return; const L = St.prints, rain = G.Weather && G.Weather.cur.rain > 0.3 ? 3 : 0; if (rain) for (const q of L) q.t -= dt * rain; while (L.length && St.T - L[0].t > 212) L.shift();
   if (Game.mode !== 'play') return; if (St.eye > 0) { St.eye -= dt; if (St.wave !== undefined) St.wave += dt * 11; }
   cov = St.cover(); let nd = 99, na = 0; for (const a of C.wild()) { if (!alive(a) || !a.near) continue; tread(a); hurtTick(a, dt); if (!St.prey(a)) continue; const d = hyp(a.x - P.x, a.z - P.z); if (d < nd) { nd = d; na = a.alert || 0; } }
   const on = stance() && !C.inCombat && nd < 40, close = on && nd < 26 && (P.crouch || (G.Lock && G.Lock.target)); St.on = on ? 1 : 0; St.close = close;
@@ -136,6 +122,6 @@ St.tick = function (dt) { St.T += dt; const s = S(); if (!s || !s.hero) return; 
   if (close && (hT -= dt) <= 0) { hT = 1.25 - 0.5 * clamp(na, 0, 1) - 0.15 * clamp(1 - nd / 20, 0, 1); sfx('heart', { vol: 0.16 + 0.24 * clamp(na, 0, 1) }); }
   if (on && P.crouch && smelt > 0.25 && nd < 26) G.UI.tipOnce && G.UI.tipOnce('stWind', '바람 · 풀이 눕는 쪽으로 냄새가 가요. 맞바람으로 돌아가면 가까이 갈 수 있어요'); smelt = 0; };
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; try { St.tick(typeof dt === 'number' && dt < 0.2 ? dt : 1 / 60); } catch (e) { console.error('stalk', e); } return r; };
-St.reset = () => { St.prints.length = 0; St.eye = 0; St.ref = null; };
-const css = document.createElement('style'); css.textContent = '#tgtBar.hq .hpb{display:none}#tgtBar.hq span{font-family:var(--serif);font-weight:500;letter-spacing:.08em;opacity:.85}'; document.head.appendChild(css);
+St.VERSE = VERSE; St.reset = () => { job = null; St.prints.length = 0; St.eye = 0; St.ref = null; };
+const css = document.createElement('style'); css.textContent = '#stVerse{position:fixed;left:8%;right:8%;top:19%;z-index:5;text-align:center;pointer-events:none;opacity:0;transition:opacity .9s;font-family:var(--serif);font-size:15px;line-height:1.65;color:#fff6e0;text-shadow:0 1px 5px rgba(30,18,8,.9),0 0 16px rgba(30,18,8,.6);word-break:keep-all}#stVerse small{display:block;margin-top:4px;font-size:12px;opacity:.8}#stVerse.on{opacity:1}body.cine #stVerse,body.busy #stVerse{opacity:0}#tgtBar.hq .hpb{display:none}#tgtBar.hq span{font-family:var(--serif);font-weight:500;letter-spacing:.08em;opacity:.85}'; document.head.appendChild(css);
 })(window.G);
