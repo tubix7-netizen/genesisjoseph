@@ -45,12 +45,14 @@ function placeTick(t) { if (pnEnd) { if (t > pnEnd) { pn.classList.remove('on');
 const vis = el => !!(el && !el.hidden && el.classList.contains('show'));
 const rectOf = id => { const e = $(id); if (!e || e.hidden || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.height ? r : null; };
 let laneY = 0;
+/* v41 a person's words come first: a notice that would lie on a speech bubble goes under it */
+const bubs = document.getElementsByClassName('bub'), under = (y, r) => { if (!r || !r.height) return y; for (const e of bubs) { if (e.hidden) continue; const q = e.getBoundingClientRect(); if (q.height && q.right > r.left - 4 && q.left < r.right + 4 && q.top < y + r.height + 4 && q.bottom + 12 > y) y = Math.max(y, q.bottom + 14); } return y; };
 function lane() { const st = document.documentElement.style, tall = innerHeight > innerWidth, k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1;
   let y = 12; if (tall) { for (const id of ['questBox', 'mapwrap', 'compass']) { const r = rectOf(id); if (r && r.top < innerHeight * 0.45) y = Math.max(y, r.bottom); } y += 12; } else { const r = rectOf('compass'); y = Math.max(52, r ? r.bottom + 10 : 0); }
-  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ y = Math.min(y, innerHeight * 0.46); if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
+  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ y = Math.min(y, innerHeight * 0.46); { const p0 = $('popBox'); if (p0 && p0.children.length) y = under(y, p0.getBoundingClientRect()); } if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
   /* the card first, a toast under it; a hint only shows while nothing else is up */
   const pb = $('popBox'), card = pb && pb.children.length ? pb.getBoundingClientRect() : null, fc = $('featCard'), f = vis(fc) ? fc.getBoundingClientRect() : null, ts = $('toast'), tOn = ts && ts.classList.contains('show');
-  const y1 = card ? card.bottom + 8 : y; st.setProperty('--laneB', y1 / k + 'px'); const y2 = f ? f.height + y1 + 8 : y1; st.setProperty('--lane', y2 / k + 'px');
+  const y1 = card ? card.bottom + 8 : y; st.setProperty('--laneB', y1 / k + 'px'); let y2 = f ? f.height + y1 + 8 : y1; if (tOn) y2 = under(y2, ts.getBoundingClientRect()); st.setProperty('--lane', y2 / k + 'px');
   B.classList.toggle('laneBusy', !!(card || f || tOn)); }
 
 // ------------------------------------------------------------------ the goal: clear when it is new, then a single line

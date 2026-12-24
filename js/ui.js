@@ -788,8 +788,8 @@ function drawBig() {
   // hero
   c.save(); c.translate(sx(P.x), sz(P.z)); c.rotate(Math.PI - P.face); c.fillStyle = '#fff'; c.strokeStyle = '#14213d'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 8); c.lineTo(0, 4); c.lineTo(-8, 8); c.closePath(); c.stroke(); c.fill(); c.restore();
   // compass rose & scale
-  c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); c.arc(w - 30, 30, 20, 0, 7); c.fill(); c.fillStyle = '#ffd98a'; c.font = '800 13px sans-serif'; c.fillText('북', w - 30, 18); c.fillStyle = '#f4e8cc'; c.font = '600 10px sans-serif'; c.fillText('남', w - 30, 43); c.fillText('동', w - 15, 30); c.fillText('서', w - 45, 30);
-  const L = k > 4 ? 20 : k > 1.6 ? 50 : 100; c.fillStyle = 'rgba(38,25,21,.78)'; c.fillRect(10, h - 26, L * k + 16, 18); c.fillStyle = '#f4e8cc'; c.fillRect(18, h - 18, L * k, 3); c.font = '600 10px sans-serif'; c.textAlign = 'left'; c.fillText(`${L}걸음`, 18 + L * k + 4 > w ? 18 : 18, h - 22);
+  c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); c.arc(w - 34, 34, 24, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffd98a'; c.font = '800 13px sans-serif'; c.fillText('북', w - 34, 19); c.fillStyle = '#f4e8cc'; c.font = '600 10px sans-serif'; c.fillText('남', w - 34, 50); c.fillText('동', w - 18, 35); c.fillText('서', w - 50, 35);
+  const L = k > 4 ? 20 : k > 1.6 ? 50 : 100; c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); if (c.roundRect) c.roundRect(10, h - 42, L * k + 24, 32, 10); else c.rect(10, h - 42, L * k + 24, 32); c.fill(); c.fillStyle = '#f4e8cc'; c.fillRect(22, h - 20, L * k, 3); c.font = '600 11px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(`${L}걸음`, 22, h - 30);
 }
 let tagEls = {}, hudT = 0, mapT = 0; UI.tagOf = id => tagEls[id]; let qbR = null, qbT = 0; const qbRect = () => qbR;
 UI.frame = function (dt) {
