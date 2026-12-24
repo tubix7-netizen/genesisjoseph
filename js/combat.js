@@ -166,7 +166,7 @@ C.update = function (dt, t) {
         if (!a.hitDone && Math.hypot(a.x - P.x, a.z - P.z) < (d.big ? 2.1 : 1.5)) { a.hitDone = true; C.hurtPlayer(d.dmg, a); }
         if (a.st === 'attack' && a.t <= 0) { a.st = 'recover'; a.t = d.big ? 0.9 : 0.7; a.hitDone = false; } }
       else if (a.st === 'recover') { if (a.t <= 0) a.st = aggro ? 'chase' : 'idle'; }
-      else if (a.st === 'stun') { speed = 0; if ((a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
+      else if (a.st === 'stun') { speed = 0; if (!(G.Stalk && G.Stalk.prey(a)) && (a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
       else if (a.st === 'hurt') { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
       else if (!aggro && a.st !== 'flee' && (al < 1 || (a.e && a.e.by)) && dist > 1.8 && C.mind && (MM = C.mind(a, dt, t, dist, night, list))) { speed = MM.sp; wantFace = MM.f; if (a.st === 'dead') continue; } /* v31 the food chain (eco.js) */
       else if (aggro && hostile) { a.st = 'chase'; wantFace = Math.atan2(P.x - a.x, P.z - a.z); speed = dist > 2.4 ? d.speed : 0;
@@ -176,7 +176,7 @@ C.update = function (dt, t) {
       else if (d.beh === 'defend' && (a.angry || dist < 3.2) && dist < 6) { wantFace = Math.atan2(P.x - a.x, P.z - a.z); if (dist < 2.6) { a.st = 'windup'; a.t = 0.55; } else speed = d.speed * 0.6; a.angry = a.angry && dist < 10; }
       else if ((d.beh === 'flee' || d.beh === 'fly' || d.beh === 'defend' || (hostile && a.st === 'flee')) && (al >= 1 || a.st === 'flee' || dist < 1.8)) { /* v18.34 wolves and lions really back off from fire */
         if (a.st !== 'flee') { a.st = 'flee'; a.t = 4 + Math.random() * 2; C.panic(a); if (d.beh === 'fly') { a.fly = 1; sfx('flap', { x: a.x, z: a.z }); } else sfx(d.snd || 'hoof', { x: a.x, z: a.z, vol: 0.5, pitch: 1.3 }); }
-        wantFace = Math.atan2(a.x - P.x, a.z - P.z) + Math.sin(t * 2 + a.home[0]) * 0.4; speed = d.speed; if (a.t <= 0 && dist > Math.max(fleeD * 2.2, 30)) { a.st = 'idle'; a.fly = 0; a.alert = 0.55; a.home = [a.x, a.z]; } }
+        wantFace = Math.atan2(a.x - P.x, a.z - P.z) + Math.sin(t * 2 + a.home[0]) * 0.4; speed = d.speed * (a.lame === undefined ? 1 : a.lame); /* v42 js/stalk.js */ if (a.t <= 0 && dist > Math.max(fleeD * 2.2, 30)) { a.st = 'idle'; a.fly = 0; a.alert = 0.55; a.home = [a.x, a.z]; } }
       else if (al > 0.35 && !hostile) { // heard or glimpsed something: freeze, head up, stare toward the sound; one more step and it bolts
         if (a.st !== 'alert') { a.st = 'alert'; a.t = 0; } wantFace = Math.atan2(P.x - a.x, P.z - a.z); speed = 0; }
       else { // graze / wander
@@ -354,15 +354,16 @@ function fireAttack(atk) {
   if (Game.EP().onSwing) Game.EP().onSwing(atk, hit);
 }
 // v16.9 sling head shot: the beast staggers and stands dazed for a moment (stars over its head), then comes back angry
-function stun(a, s) { a.st = 'stun'; a.t = s; a.kb[0] = a.kb[1] = 0; G.FX.burst(a.x, a.y + (a.d.big ? 1.9 : 1.1), a.z, 12, { c: [1, 0.92, 0.45], sp: 0.8, up: 1.2, g: 0.2, life: 1.2, size: 0.09 }); sfx('crit', { x: a.x, z: a.z, pitch: 1.4 }); }
+function stun(a, s) { a.st = 'stun'; a.t = s; a.kb[0] = a.kb[1] = 0; if (!(G.Stalk && G.Stalk.prey(a))) G.FX.burst(a.x, a.y + (a.d.big ? 1.9 : 1.1), a.z, 12, { c: [1, 0.92, 0.45], sp: 0.8, up: 1.2, g: 0.2, life: 1.2, size: 0.09 }); sfx('crit', { x: a.x, z: a.z, pitch: 1.4 }); }
 C.stun = stun;
 C.damage = (...a) => damage(...a); // (exported for tests and for other modules)
 function damage(a, dmg, crit, kx, kz) {
   a.alert = 1.6; C.panic(a);
   dmg = Math.round(dmg); a.hp -= dmg; a.flash = 1; a.angry = true; sfx(crit ? 'crit' : 'hit', { x: a.x, z: a.z, pitch: (a.d.big ? 0.75 : 1.1) * (C.sndK || 1) });
-  G.UI.dmg && G.UI.dmg(a.x, a.y + a.fy + (a.d.big ? 1.6 : 0.9), a.z, dmg, crit ? 'crit' : 'hit');
-  Game.CAM.shake = Math.max(Game.CAM.shake || 0, crit ? 0.6 : 0.35); C.hitStop = crit ? 0.07 : 0.045;
-  if (a.hp <= 0) { kill(a); return; }
+  const hush = G.Stalk && G.Stalk.prey(a); /* v42 hunted game: no numbers over it, no shaking picture; its body shows the blow */
+  if (!hush) G.UI.dmg && G.UI.dmg(a.x, a.y + a.fy + (a.d.big ? 1.6 : 0.9), a.z, dmg, crit ? 'crit' : 'hit');
+  Game.CAM.shake = Math.max(Game.CAM.shake || 0, hush ? 0.12 : crit ? 0.6 : 0.35); C.hitStop = crit ? 0.07 : 0.045;
+  if (a.hp <= 0) { kill(a); return; } if (hush) G.Stalk.wound(a);
   if (G.Motion && a.rig) G.Motion.react(a.rig, kx, kz, a.face, Math.min(1.4, 0.4 + dmg / (a.hpMax || 20) * 2.5 + (crit ? 0.3 : 0))); // v18.1 P8
   if (a.st !== 'attack' && !(a.d.big && a.st === 'windup')) { a.st = 'hurt'; /* v18.34 a bear or lion is not stun-locked out of its windup */ a.t = 0.28; a.kb[0] = kx * (a.d.big ? 2 : 6); a.kb[1] = kz * (a.d.big ? 2 : 6); }
   if (a.fly) a.fly = 0;
@@ -426,6 +427,7 @@ function updateProjectiles(dt) {
       if (p.crit || p.head) { C.hitStop = Math.max(C.hitStop || 0, 0.09); Game.critSlow = 0.32; Game.CAM.punch = 0.1; } /* v18.12 a great hit lands with a short slow beat and a small camera push */ if ((p.head || (p.stun && Math.random() < p.stun)) && a.st !== 'dead') stun(a, a.d.big ? 1.6 : 2.6); sfx('arrowHit', { x: p.x, z: p.z }); done = true; break; } }
     if (!done && G.Phys && G.Phys.hitAt(p.x, p.y, p.z, p.vx, p.vy, p.vz)) done = true; // knocks over jars, stones…
     if (done && !p.hitA && p.kind === 'stone' && G.Loot && G.Loot.spill) { /* v18.12j a sling stone that lands on the ground or knocks into something cracks: most leave a stone to pick up again */ const gy = W.heightAt(p.x, p.z); if (!(W.water && gy < W.water.level)) { if (Math.random() < 0.7) { G.Loot.spill(p.x, gy, p.z, { [p.sk || 'stone']: 1 }); } else G.FX.burst(p.x, gy + 0.1, p.z, 8, { c: [0.7, 0.66, 0.58], sp: 1.4, up: 1.2, size: 0.07, g: 9 }); } }
+    if (done && !p.hitA && G.Stalk) G.Stalk.thud(p); /* v42 */
     if (done) { proj.splice(i, 1); if (p.y < W.heightAt(p.x, p.z) + 0.3) G.FX.burst(p.x, W.heightAt(p.x, p.z) + 0.05, p.z, 5, { c: [0.75, 0.68, 0.55], sp: 0.8, up: 1 }); } }
 }
 
@@ -439,13 +441,14 @@ C.context = function () {
     for (const r of [2.2, 3.4]) { const wx = P.x + fx * r, wz = P.z + fz * r; if (W.heightAt(wx, wz) < W.water.level - 0.35 && W.heightAt(P.x, P.z) > W.water.level - 0.2) { out.push({ d: 1.4, label: '낚시하기', x: wx, z: wz, y: 0.8, use: () => C.startFish(wx, wz), key: 'fish' }); break; } } }
   return out;
 };
+C.butcher = a => butcher(a);
 function butcher(a) {
   if (a.st !== 'dead') return; const h = C.hero(), loot = {};
   for (const k in a.d.loot) { const v = a.d.loot[k]; const n = Array.isArray(v) ? v[0] + Math.floor(Math.random() * (v[1] - v[0] + 1)) : v; if (n > 0) loot[k] = n; }
   if (h.weapon && GEAR[h.weapon].butcher && loot.hide) loot.hide++;
   if (a.d.rare) { const p = a.d.rare[1] * (1 + h.sk.eye * 0.35) * (a.special ? 3 : 1); if (Math.random() < p || (a.special && a.d.big)) loot[a.d.rare[0]] = 1; }
   for (const k in loot) Game.give(k, loot[k]);
-  const rareK = Object.keys(loot).find(k => Game.ITEMS[k] && Game.ITEMS[k].rare); if (rareK) { G.UI.toast(`희귀한 전리품! ${Game.ITEMS[rareK].n} · 장비 탭에서 무기로 만들 수 있어요`); sfx('levelup'); }
+  const rareK = Object.keys(loot).find(k => Game.ITEMS[k] && Game.ITEMS[k].rare); if (rareK) { G.UI.toast(`${Game.ITEMS[rareK].n} · 좀처럼 보기 힘든 것이에요 · 장비 탭에서 쓸 수 있어요`); sfx('levelup'); }
   sfx('butcher', { x: a.x, z: a.z }); a.st = 'gone'; Game.stat('butchered'); G.FX.burst(a.x, a.y + 0.3, a.z, 12, { c: [0.6, 0.35, 0.3], sp: 1, up: 1 });
   const EP = Game.EP(); if (EP.onButcher) EP.onButcher(a, Game.S(), Game); Game.checkStep();
 }
@@ -511,7 +514,7 @@ C.render = function (scene) {
     sk.emis = a.special ? [0.12, 0.05, 0.0] : null; scene.skinned.push(sk); }
   for (const p of proj) { const k = p.kind === 'stone' && p.sk && p.sk !== 'stone' ? 'stone_' + p.sk : p.kind; if (!projMesh[k]) { const g = new GB(3); if (p.kind === 'stone') g.sph(p.sk === 'basalt' ? 0.08 : 0.07, 6, 4, { c: STONE_C[p.sk || 'stone'] }); else { g.cyl(0.012, 0.012, 0.75, 4, { rx: PI / 2, c: 0xc8a070 }); g.cyl(0, 0.025, 0.08, 4, { rx: PI / 2, at: [0, 0, 0.4], c: 0x8a8a90 }); g.box(0.005, 0.05, 0.1, { at: [0, 0, -0.33], c: 0xe8e0d0 }); } projMesh[k] = R.mesh(g); }
     const yaw = Math.atan2(p.vx, p.vz), pit = -Math.atan2(p.vy, Math.hypot(p.vx, p.vz)); scene.dyn.push({ mesh: projMesh[k], m: m4trs(p.m || (p.m = m4()), p.x, p.y, p.z, yaw, pit, 0), shadow: false }); }
-  if (tgt && tgt.st !== 'dead') { if (!ringMesh) { const g = new GB(2); for (let i = 0; i < 24; i++) { const a0 = i / 24 * PI * 2, a1 = (i + 1) / 24 * PI * 2; const q = (a, r) => [Math.cos(a) * r, 0, Math.sin(a) * r]; for (const v of [q(a0, 0.85), q(a1, 0.85), q(a1, 1.0), q(a0, 0.85), q(a1, 1.0), q(a0, 1.0)]) g.d.push(v[0], v[1], v[2], 0, 1, 0, 1, 0.35, 0.25, 0.8, 0); } ringMesh = R.mesh(g); }
+  if (tgt && tgt.st !== 'dead' && !G.Stalk) { if (!ringMesh) { const g = new GB(2); for (let i = 0; i < 24; i++) { const a0 = i / 24 * PI * 2, a1 = (i + 1) / 24 * PI * 2; const q = (a, r) => [Math.cos(a) * r, 0, Math.sin(a) * r]; for (const v of [q(a0, 0.85), q(a1, 0.85), q(a1, 1.0), q(a0, 0.85), q(a1, 1.0), q(a0, 1.0)]) g.d.push(v[0], v[1], v[2], 0, 1, 0, 1, 0.35, 0.25, 0.8, 0); } ringMesh = R.mesh(g); }
     const s = tgt.d.big ? 1.6 : tgt.sp === 'hare' || tgt.sp === 'partridge' ? 0.6 : 1.0; scene.flats.push({ mesh: ringMesh, m: m4trs(RM, tgt.x, tgt.y + 0.1, tgt.z, (C.tAll || 0) * 1.5, 0, 0, s, 1, s), color: [1, 0.55, 0.45, 0.85] }); }
   if (C.fish && C.fish.st !== 'cast') { if (!bobMesh) { const g = new GB(2); g.sph(0.07, 8, 6, { c: 0xf0f0f0 }); g.sph(0.07, 8, 3, { tl: PI / 2, c: 0xd03a2a, at: [0, 0.005, 0] }); g.cyl(0.006, 0.006, 0.14, 4, { at: [0, 0.1, 0], c: 0x3a2a20 }); bobMesh = R.mesh(g); }
     const W = Game.W(), f = C.fish, P = Game.P, dip = f.st === 'bite' ? -0.08 + Math.sin((C.tAll || 0) * 30) * 0.03 : f.st === 'nibble' ? -0.03 * Math.sin(f.t / 0.35 * PI) : f.st === 'reel' ? -0.05 - f.tension * 0.06 : Math.sin((C.tAll || 0) * 2.5) * 0.015;

@@ -1681,10 +1681,12 @@ R.render = function (S, W, H) {
         alpha = !!f.alpha;
         gl.blendFunc(gl.SRC_ALPHA, alpha ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
       }
+      if (f.pull) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, -f.pull); } /* v42 tracks show between the blades of grass */
       gl.uniformMatrix4fv(P.U.uModel, false, f.m);
       gl.uniform4fv(P.U.uColor, f.color);
       gl.bindVertexArray(f.mesh.vao);
       gl.drawArrays(gl.TRIANGLES, 0, f.mesh.count);
+      if (f.pull) gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }

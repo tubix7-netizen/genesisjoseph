@@ -4,7 +4,7 @@
      roads and goes round water, steep rock and walls), then fades. At the same time treasure nearby (32 m) glints for 8 s:
      chests (gold ◆), jars and boxes (amber ●), things lying on the ground — and chests you sense are marked on the big map.
    · 조준 중(물매): tap to arm 「집중 조준」. While you hold 「쏘기」 the world slows to a third (Joseph and the camera don't),
-     the sweet spot widens; it drains 정신력 5/s while the sling spins. Out of 정신력 → time comes back.
+     his breath settles sooner (v42); it drains 정신력 5/s while the sling spins. Out of 정신력 → time comes back.
    · Aiming goes over the shoulder (CAM.aimK → short boom behind the right shoulder, longer lens, pitch toward the target),
      a little closer in slow motion. v16.8: the button sits left of 「조준」 on the arc around the left stick.
    · 정신력 now comes back slowly by itself; food (a cooked dish +10, a feast +25, sweet things +4), prayer, the fireside,
@@ -17,7 +17,7 @@ const F = G.Focus = { aim: false, pref: false, trail: null, sense: null, slow: 1
 const V = () => G.Vitals;
 const mind = () => (V() && V().mind ? V().mind() : 0);
 const locked = () => { const t = G.Lock && G.Lock.target; return t && (t.K ? !t.gone : t.st !== 'dead' && t.st !== 'gone') ? t : null; };
-const slingOut = () => { const h = Game.S() && Game.S().hero; return h && h.mode === 'ranged' && h.ranged === 'sling'; };
+const slingOut = () => { const h = Game.S() && Game.S().hero; return h && h.mode === 'ranged' && !!h.ranged; }; /* v42 the bow too */
 const calm = () => Game.cineOn || (G.Cine && G.Cine.on) || G.UI.busy() || G.UI.modal();
 
 // ------------------------------------------------------------------ path finding on a coarse grid (A*)
@@ -61,7 +61,7 @@ const marks = document.createElement('div'); marks.id = 'senseMarks'; document.b
 
 F.press = function () { if (Game.mode !== 'play' || calm()) return; const S = Game.S();
   if (locked() && slingOut()) { F.aim = !F.aim; F.pref = F.aim; btn.classList.toggle('armed', F.aim); sfx('click');
-    const sl = G.Sling && G.Sling.on; if (sl) { sl.focus = F.aim && mind() >= 6; const bar = $('slingBar'); if (bar) bar.classList.toggle('focus', !!sl.focus); } // v18.12 pressed while already holding 「쏘기」: it works right away
+    const sl = G.Sling && G.Sling.on; if (sl) { sl.focus = F.aim && mind() >= 6; } // v18.12 pressed while already holding 「쏘기」: it works right away
     G.UI.toast(F.aim ? (mind() >= 6 ? '집중 조준 · 「쏘기」를 누르고 있으면 시간이 느려져요 (정신력 5/초)' : '정신력이 모자라요 · 음식을 먹고 쉬어요 · 기도하면 마음도 새로워져요') : '집중 조준을 껐어요'); return; }
   if (!(V() && V().mindUse && V().mindUse(15))) { G.UI.toast('정신력이 모자라요 (15) · 음식·기도·모닥불·잠으로 채워요'); sfx('click', { pitch: 0.7 }); return; }
   fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('quest', { pitch: 1.3, vol: 0.5 });
@@ -90,7 +90,7 @@ F.update = function (dt) { const S = Game.S(), P = Game.P, W = Game.W(), CAM = G
   if (btn.dataset.label !== label) { btn.dataset.label = label; btn.firstElementChild.textContent = label; }
   // slow motion while a focused sling spins
   const sl = G.Sling && G.Sling.on, slowNow = !!(sl && sl.focus) && !calm();
-  if (slowNow) { const H = S.hero; H.mind = Math.max(0, mind() - 5 * dt); H.mindT = 0; if (H.mind <= 0) { sl.focus = false; G.UI.toast('정신력이 다했어요 · 시간이 돌아와요'); $('slingBar') && $('slingBar').classList.remove('focus'); } }
+  if (slowNow) { const H = S.hero; H.mind = Math.max(0, mind() - 5 * dt); H.mindT = 0; if (H.mind <= 0) { sl.focus = false; sfx('click', { pitch: 0.7, vol: 0.4 }); } }
   F.slow += ((slowNow ? 0.3 : 1) - F.slow) * Math.min(1, dt * (slowNow ? 14 : 5)); Game.worldScale = F.slow; document.body.classList.toggle('slowmo', F.slow < 0.8); slowFx.style.opacity = Math.max(0, Math.min(1, (1 - F.slow) / 0.7)).toFixed(2);
   // aim zoom
   const aiming = (lk || (G.Lock && G.Lock.aim)) && !Game.cineOn && !Game.cineCam && !G.UI.busy(), want = aiming ? (F.slow < 0.8 ? 1.35 : 1) : 0; // v16.8 any aim → over the shoulder

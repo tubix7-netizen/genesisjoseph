@@ -17,6 +17,7 @@ function candidates() { const P = Game.P, CAM = Game.CAM, fx = -Math.sin(CAM.yaw
   if (G.Phys && G.Phys.held) for (const b of G.Phys.list) { if (b.gone || b === G.Phys.held) continue; const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz); if (d > 16 || d < 1.2) continue; const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.2) continue; out.push({ t: b, s: d * (1.7 - dot) + 3, ang: Math.atan2(dx, dz) }); }
   if (G.Loot) for (const t of G.Loot.targets()) { const dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz); if (d > 16 || d < 1.2) continue; const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.2) continue; out.push({ t, s: d * (1.7 - dot) + 2, ang: Math.atan2(dx, dz) }); }
   return out.sort((a, b) => a.s - b.s); }
+L.nearest = () => { const c = candidates().find(o => !o.t.K); return c ? c.t : null; }; /* v42 js/sling.js */
 /* v18.47 people can be aimed at too (L.pick): on the wagon it chooses whom to take up (태우기) */
 function people() { const P = Game.P, CAM = Game.CAM, fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), out = [];
   for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || !n.near || n.d.animal || n._inCart || n._board || n.sleep) continue; const dx = n.x - P.x, dz = n.z - P.z, d = Math.hypot(dx, dz); if (d > 11 || d < 0.3) continue; const dot = (dx * fx + dz * fz) / d; if (dot < 0.1 && d > 3) continue; out.push({ t: n, s: d * (1.7 - dot) }); }
@@ -50,7 +51,7 @@ L.update = function (dt) { const P = Game.P, CAM = Game.CAM, IN = Game.INPUT;
   // markers
   const ring = $('lockRing'), mark = $('aimMark'), R = G.R; if (!ring) return;
   if (L.pick && !L.target && !G.UI.busy() && !Game.cineOn) { const n = L.pick, q = R.project(n.x, (n.y || 0) + 1.25, n.z, G.UI.W, G.UI.H); if (q) { ring.hidden = false; ring.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1.1, 8 / q[2]))})`; } else ring.hidden = true; } else
-  if (L.target && !G.UI.busy() && !Game.cineOn) { const q = R.project(p.x, p.y + 0.3, p.z, G.UI.W, G.UI.H); if (q) { ring.hidden = false; ring.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1.1, 8 / q[2]))})`; } else ring.hidden = true; } else ring.hidden = true;
+  if (L.target && !G.UI.busy() && !Game.cineOn) { const q = R.project(p.x, p.y + 0.3, p.z, G.UI.W, G.UI.H); if (q) { ring.hidden = !!(G.Sling && G.Sling.on); ring.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1.1, 8 / q[2]))})`; } else ring.hidden = true; } else ring.hidden = true;
   if (L.aim && !G.UI.busy() && !Game.cineOn) { const q = R.project(p.x, p.y, p.z, G.UI.W, G.UI.H); if (q) { mark.hidden = false; mark.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.5, Math.min(1.6, 10 / q[2]))}) rotateX(62deg)`; } else mark.hidden = true; } else mark.hidden = true;
   const b = $('btnLock'); if (b) { const lab = L.target || L.aim ? '해제' : L.pick ? '다음' : '조준'; if (b.dataset.l !== lab) { b.dataset.l = lab; b.setAttribute('aria-label', lab); b.querySelector('span').textContent = lab; } b.classList.toggle('on', !!(L.target || L.aim || L.pick)); } };
 // the sling / bow / staff go for the locked target

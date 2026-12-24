@@ -127,7 +127,7 @@ const SMALL = {
   elder: ['젊은이, 서두르지 마오. 좋은 것은 천천히 자란다오.', '내가 어렸을 적엔 이 땅에 사람이 훨씬 적었지.', '말은 아끼고 귀는 열어 두시오.', '약속을 지키는 사람이 결국 존경을 받소.'],
   child: ['나도 크면 사냥꾼이 될 거예요!', '저기 도마뱀 봤어요? 엄청 빨라요!', '엄마가 해 지기 전에 들어오래요.', '나 돌멩이 멀리 던질 수 있어요. 보여 줄까요?', '어제 양이 새끼를 낳았어요! 하얀 새끼요!'],
   shepherd: ['양은 목자의 목소리를 알아들어요.', '물이 있는 곳에 풀이 있고, 풀이 있는 곳에 양이 있지요.', '밤에 늑대가 울면 잠을 설쳐요.', '어린양은 품에 안고 가야 해요.'],
-  hunter: ['바람을 등지고 다가가야 짐승이 냄새를 못 맡소.', '새벽에 가젤이 물 마시러 내려오지.', '활시위는 마른 힘줄로 매야 오래 가오.'],
+  hunter: ['바람을 안고 다가가야 짐승이 냄새를 못 맡소.', '새벽에 가젤이 물 마시러 내려오지.', '활시위는 마른 힘줄로 매야 오래 가오.'],
   oldwoman: ['아이고, 우리 손주 같구먼.', '따뜻한 죽 한 그릇이 보약이지.', '젊을 때 부지런히 일해 두면 늙어서 편하다오.'],
 };
 const LIKES = { farmer: ['bread', 'cheese', 'stew'], water: ['flower', 'oil', 'fig'], potter: ['bread', 'roast', 'clay'], weaver: ['wool', 'thread', 'flower'], merchant: ['cheese', 'oil', 'honey'], elder: ['herb', 'honey', 'stew'],
@@ -364,7 +364,7 @@ function strangerTalk(n) {
   } else if (type === 'hunter') {
     const z = nearestWild();
     top({ n: n.name, t: rnd(['조용히 하시오. 짐승은 귀가 밝소.', '오늘은 발자국이 많구려.']) }, { t: '거래해요', then: () => setTimeout(() => { regShops(); G.UI.shop('stg_hunt'); fin(); }, 30) },
-      [{ k: 'tip', t: '사냥 비결이 있나요?', run: next => line(z ? `여기서 ${z.dir}쪽 ${z.d}걸음쯤 가면 ${z.names}이(가) 다니는 곳이 있소. 바람을 등지고 살금살금 다가가시오.` : '바람을 등지고 다가가고, 물매는 짐승이 멈췄을 때 쏘는 거요.', next) },
+      [{ k: 'tip', t: '사냥 비결이 있나요?', run: next => line(z ? `여기서 ${z.dir}쪽 ${z.d}걸음쯤 가면 ${z.names}이(가) 다니는 곳이 있소. 바람을 안고 살금살금 다가가시오.` : '바람을 안고 다가가고, 물매는 짐승이 멈췄을 때 쏘는 거요.', next) },
        { k: 'help', t: '도울 일 있어요?', run: next => offerReq(n, () => next()) }]);
   } else if (type === 'shepherd') {
     const lost = s.lamb && Game.ENT.npcs[s.lamb];
