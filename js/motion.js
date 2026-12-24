@@ -387,9 +387,10 @@ const FID = {
 const FKEYS = Object.keys(FID);
 function fidgets(rig, st, t, dt, A) {
   const f = rig.fid || (rig.fid = { idle: 0, k: null, t: 0, dur: 0, next: 4 + Math.random() * 6, seed: Math.random() * 100 });
+  const film = !!(G.Game && G.Game.cineOn); if (film && f.k && f.k !== 'shiftWeight') f.k = null; /* v48 in a scene people stand and listen: no yawning stretch, no scratched head, no hand over the eyes while a brother is being sold */
   const calm = A < 0.05 && !st.act && !st.talk && !st.listen && !st.carry && !st.air && !st.hurt && !(st.shiver > 0.2) && st.idle;
   if (!calm) { f.idle = 0; if (f.k) { f.t += dt * 3; } } else f.idle += dt;
-  if (!f.k && calm && f.idle > f.next) { f.k = FKEYS[Math.floor(Math.random() * FKEYS.length)]; if (st.fidgetSet) f.k = st.fidgetSet[Math.floor(Math.random() * st.fidgetSet.length)]; f.t = 0; f.dur = 2 + Math.random() * 1.6; f.next = f.idle + 5 + Math.random() * 9; }
+  if (!f.k && calm && f.idle > f.next) { f.k = FKEYS[Math.floor(Math.random() * FKEYS.length)]; if (film) f.k = 'shiftWeight'; else if (st.fidgetSet) f.k = st.fidgetSet[Math.floor(Math.random() * st.fidgetSet.length)]; f.t = 0; f.dur = 2 + Math.random() * 1.6; f.next = f.idle + 5 + Math.random() * 9; }
   if (f.k) { f.t += dt; const q = f.t / f.dur; if (q >= 1) { f.k = null; return; } FID[f.k](rig, bell(q), q, t); }
 }
 // talking: a gesture vocabulary that changes every few seconds; listening: nods

@@ -12,7 +12,7 @@ function windowPray(S, G) {
   const h = hAt(PRAY[0], PRAY[1]);
   if (S.step === 'c3_cell') {
     cine([
-      { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 1.0, -8.6], dur: 6, n: '요셉', t: '하나님… 저는 아무 잘못도 하지 않았어요.', e: 'pray', music: 'j_prison' },
+      { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, keepFrame: true, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 0.75, -8.6], dur: 6, n: '요셉', t: '하나님… 저는 아무 잘못도 하지 않았어요.', e: 'pray', music: 'j_prison' },
       { cam: [-19.8, h + 0.9, -6.6], look: [-18.4, h + 1.1, -8.3], dur: 6.5, n: '요셉', t: '구덩이에서도, 종의 숙소에서도… 그리고 이제는 왕의 옥이에요.', e: 'weary' },
       { cam: [-17.4, h + 0.7, -7.0], look: [-18.4, h + 1.15, -8.3], dur: 8, n: '요셉', t: '아버지가 말씀하셨어요. 하나님은 벧엘에서도, 하란에서도, 얍복 강가에서도 함께 계셨다고.', e: 'pray' },
       { cam: [-18.0, h + 1.1, -7.1], look: [-18.4, h + 1.2, -8.3], dur: 6, fov: 0.58, n: '요셉', t: '여기서도… 함께 계신 거죠?', e: 'cry' },
@@ -21,7 +21,7 @@ function windowPray(S, G) {
     ], () => { cpose(null); RT.grace = 0; G.newDay('옥에서의 아침'); G.go('c3_keeper'); });
   } else {
     cine([
-      { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 1.0, -8.6], dur: 6.5, n: '요셉', t: '하나님, 술 맡은 관원장이 떠난 지 벌써 두 해가 다 되어 가요.', e: 'weary' },
+      { fn: () => { G.teleport(PRAY[0], PRAY[1] + 0.2, Math.PI); cpose('kneelPray', 0, true); RT.grace = 0; }, keepFrame: true, cam: [-16.9, h + 1.25, -6.2], look: [-18.4, h + 0.75, -8.6], dur: 6.5, n: '요셉', t: '하나님, 술 맡은 관원장이 떠난 지 벌써 두 해가 다 되어 가요.', e: 'weary' },
       { cam: [-19.8, h + 0.9, -6.6], look: [-18.4, h + 1.1, -8.3], dur: 7, n: '요셉', t: '날마다 문소리가 나면 혹시나 했어요. …이제는 그 문소리가 무서워요.', e: 'sad' },
       { cam: [-18.0, h + 1.1, -7.1], look: [-18.4, h + 1.2, -8.3], dur: 6.5, fov: 0.58, n: '요셉', t: '그래도… 하나님은 저를 잊지 않으셨죠? 사람은 잊어도요.', e: 'cry' },
       { cam: [-18.6, h + 0.5, -6.4], look: [-18.4, h + 2.6, -9.6], dur: 10, each: t => { RT.grace = Math.min(0.7, t / 8); },
@@ -53,7 +53,7 @@ function cinOfficers(S, G) {
     { fn: () => { S.q.potPrison = 1; place('potiphar', gx, gz + 3.4, Math.PI); place('cupbearer', gx - 1.3, gz + 2.2, Math.PI, { act: 'bound' }); place('baker', gx + 1.3, gz + 2.2, Math.PI, { act: 'bound' }); place('pg1', gx - 2.4, gz + 3.2, Math.PI); place('pg2', gx + 2.4, gz + 3.2, Math.PI);
         G.teleport(gx, gz - 4.4, 0); G.sfx('door'); },
       cam: [gx + 5, gh + 2.2, gz - 7], cam2: [gx + 3.6, gh + 1.8, gz - 5.6], look: [gx, gh + 1.3, gz + 2], dur: 7, music: 'j_dread', t: '그 후에 애굽왕의 술 맡은 자와 떡 굽는 자가 그 주 애굽왕에게 범죄한지라. 바로가 그 두 관원장 곧 술 맡은 관원장과 떡 굽는 관원장에게 노하여', ref: '창세기 40:1–2' },
-    { cam: [gx - 2.6, gh + 1.5, gz - 1.6], look: [gx, gh + 1.4, gz + 2.4], dur: 6, t: '그들을 시위대장의 집 안에 있는 옥에 가두니, 곧 요셉의 갇힌 곳이라.', ref: '창세기 40:3' },
+    { cam: [gx - 2.6, gh + 1.5, gz - 1.6], look: [gx, gh + 1.4, gz + 2.4], who: ['cupbearer', 'baker'], dur: 6, t: '그들을 시위대장의 집 안에 있는 옥에 가두니, 곧 요셉의 갇힌 곳이라.', ref: '창세기 40:3' },
     { fn: () => walkTo('potiphar', gx, gz - 1.6, 1.4, () => face('potiphar', gx, gz - 4.4)), cam: [gx + 2.4, gh + 1.6, gz - 6], look: [gx, gh + 1.5, gz - 1], dur: 6, },
     { cam: [gx - 1.4, gh + 1.6, gz - 0.6], look: [gx, gh + 1.5, gz - 4.4], dur: 4.5, fov: 0.6, },
     /* (v18.72 the long look between Potiphar and Joseph was not in Scripture) */
@@ -112,13 +112,13 @@ function cinBirthday(S, G, next) {
       t: '제 삼일은 바로의 탄일이라. 바로가 모든 신하를 위하여 잔치할 때에', ref: '창세기 40:20' },
     { fn: () => walkTo('cupbearer', -30, 15.5, 1.6, () => face('cupbearer', -30, 4.6)), cam: [-31.6, ch + 1.6, 3.4], look: [-30, ch + 1.5, 4.6], dur: 4.5, },
     { fn: () => emote('cupbearer', 'wave', 3), cam: [-28.6, ch + 1.6, 11.6], look: [-30, ch + 1.5, 15.5], dur: 5, },
-    { fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('cupbearerC', px + 1.6, -173.6, -2.6, { act: 'present' }); }, cam: [px + 5, ph + 1.4, -168], look: [px, ph + 0.8, pz + 1], keepFrame: true, dur: 7, music: 'j_court',
+    { fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('cupbearerC', px - 1.0, -175.45, 2.6, { act: 'present', dy: 1.1 + padH(px, -176) - hAt(px - 1.0, -175.45) }); }, cam: [px + 5, ph + 1.4, -168], look: [px, ph + 0.8, pz + 1], keepFrame: true, dur: 7, music: 'j_court',
       t: '술 맡은 관원장은 전직을 회복하매, 그가 잔을 바로의 손에 받들어 드렸고', ref: '창세기 40:21' },
     { fn: () => { const n = G.npc('baker'); if (n) n.forceVis = false; }, cam: [CELL[3][0] + 0.8, hAt(CELL[3][0], -4) + 1.5, -3], look: [CELL[3][0], hAt(CELL[3][0], -8) + 0.8, -8.2], dur: 6,
       t: '떡 굽는 관원장은 매여 달리니, 요셉이 그들에게 해석함과 같이 되었으나', ref: '창세기 40:22' },
     { fn: () => { const n = G.npc('cupbearerC'); if (n) { n.act = 'laugh'; } ['magician', 'sage'].forEach(id => emote(id, 'laugh', 6)); }, cam: [px + 4.5, ph + 2.4, -163.5], cam2: [px + 3.5, ph + 1.7, -167], look: [px + 1.6, ph + 0.4, -173.6], dur: 9, fadeOut: 2, music: '',
       t: '술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', ref: '창세기 40:23', e: 'solemn' },
-    { fn: () => { S.q.pharShow = 0; const c = G.npc('cupbearerC'); if (c) c.act = null; const b = G.npc('baker'); if (b) b.forceVis = undefined; G.teleport(PRAY[0], PRAY[1] + 0.6, Math.PI); }, fadeIn: 1.6, hour: 16.5, music: 'j_prison',
+    { fn: () => { S.q.pharShow = 0; const c = G.npc('cupbearerC'); if (c) place('cupbearerC', c.d.x, c.d.z, c.d.face || 0); const b = G.npc('baker'); if (b) b.forceVis = undefined; G.teleport(PRAY[0], PRAY[1] + 0.6, Math.PI); }, fadeIn: 1.6, hour: 16.5, music: 'j_prison',
       cam: [-18.4, hAt(-18.4, -6) + 1.5, -4.4], look: [-18.4, hAt(-18.4, -8) + 1.6, -9.4], dur: 7, t: '하루, 또 하루. 요셉은 옥 문이 열리기를 기다렸습니다.' },
   ], () => { GG.Game.musicOverride = null; next(); });
 }
@@ -173,8 +173,8 @@ function cinPharaohDream(S, G) {
       cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
     { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
     { cam: [-35, hAt(-36, -171) + 1.6, -168.6], look: [-36.5, hAt(-36, -171) + 1.5, -171], dur: 5, n: '애굽의 점술가', t: '…바로여, 그 꿈은 저희 지혜로는…', e: 'fear', fn: () => emote('magician', 'bow', 3) },
-    { fn: () => walkTo('cupbearerC', px + 1, -172.4, 1.4, () => { face('cupbearerC', px, pz); emote('cupbearerC', 'bow', 2); }), cam: [px + 3.2, ph, -168], look: [px + 1, hAt(px, -172) + 1.5, -172.4], dur: 6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
-    { cam: [px - 2.4, ph, -169.6], look: [px + 1, hAt(px, -172) + 1.5, -172.4], dur: 10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
+    { fn: () => { place('cupbearerC', px + 1.9, -169.7, 2.6); walkTo('cupbearerC', px + 1, -170.9, 1.4, () => { face('cupbearerC', px, pz); emote('cupbearerC', 'bow', 2); }); }, cam: [px + 3.2, ph, -168], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
+    { cam: [px - 2.4, ph, -168.1], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
     { cam: [px + 1.6, ph + 0.9, pz + 2.6], look: [px, ph + 1.3, pz], dur: 5, fov: 0.6, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
     { hour: 6.6, fn: () => { S.q.pharShow = 0; const [bx, bz] = SPOTS.basin; G.teleport(bx + 1.2, bz, -1.57); cpose('gather', 5); if (S.q.youngIn) place('youngP', bx + 2.4, bz + 1.3, -2.2); }, music: 'j_prison', /* v18.70 the same morning in the prison */
       cam: [SPOTS.basin[0] + 4.2, hAt(SPOTS.basin[0], SPOTS.basin[1]) + 1.6, SPOTS.basin[1] - 2.8], look: [SPOTS.basin[0] + 1.2, hAt(SPOTS.basin[0], SPOTS.basin[1]) + 1, SPOTS.basin[1]], dur: 6.5, t: '그 시각, 옥에서는 요셉이 여느 아침처럼 대야에서 물을 긷고 있었습니다. 아무것도 모른 채.' },

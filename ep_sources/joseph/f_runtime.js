@@ -49,6 +49,7 @@ function grade(env, S, G) {
   { const eg = (1 - canaan) * clarity * (1 - dusk); /* v29 Egypt: a clear turquoise day over golden sand, instead of a white haze that washed the houses out */
     for (let i = 0; i < 3; i++) { env.fogCol[i] = lerp(env.fogCol[i], [0.80, 0.84, 0.82][i], 0.4 * eg); env.skyTop[i] = lerp(env.skyTop[i], [0.10, 0.46, 0.84][i], 0.35 * eg); env.sunCol[i] *= lerp(1, [1.0, 0.955, 0.88][i], eg); }
     env.fogDen *= 1 - 0.22 * eg; }
+  if (GG.Cine && GG.Cine.on && G.cineCam && G.W() && G.cineCam.y - G.W().heightAt(G.cineCam.x, G.cineCam.z) > 9) env.fogDen *= 0.62; /* v48 a view over the whole land: the air is clearer (the first sight of Egypt was only haze) */
 }
 
 // ------------------------------------------------------------------ RUNTIME UPDATE

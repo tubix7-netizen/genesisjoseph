@@ -28,7 +28,7 @@ const box = document.createElement('div'); box.id = 'popBox'; document.body.appe
 const q = []; let busy = false;
 /* v48 big words take turns. A title that is still fading away counts as being there: a 「부탁 완료」 card used to come up on the last of a mission's title.
    UI.titleUp(skip): is a big title (mission, place, verse, day, arrival) to be seen now, apart from the one named? */
-const toastUp = () => { const e = document.getElementById('toast'); return !!e && e.classList.contains('show'); };
+const toastUp = () => { const e = document.getElementById('toast'); return !!e && (e.classList.contains('show') || +getComputedStyle(e).opacity > 0.03); };
 const BIG = ['misCard', 'placeName', 'stVerse', 'afterV', 'daycard', 'arrival'];
 UI.bigOf = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const c = getComputedStyle(e); return +c.opacity > 0.03 && c.visibility !== 'hidden' && c.display !== 'none' || e.classList.contains('on') && c.visibility !== 'hidden' ? e : null; };
 /* the day and a verse wait for whatever is up; what has waited too long is let go */

@@ -127,7 +127,7 @@ const CALLS = ['{b}~! 어디 있어?', '{b}! 나와서 놀자!', '{b}, 같이 �
 const free = n => n && n.vis && n.near && n.d.folk && !n.d.folk.stall && !n.talking && !n.walk && !n.schedHidden && !n.sleep && !n.pass && !n.follow && !n._chat && !n._inCart && !n.d.animal;
 function hold(n, o) { n._chat = true; n.walk = null; if (n.wander) { n._ws = n.wander; n.wander = null; } if (o) n._chatFace = Math.atan2(o.x - n.x, o.z - n.z); }
 function release(n, moved) { if (!n) return; n._chat = false; n._chatFace = undefined; n.emote = null; if (n._ws) { n.wander = n._ws; n._ws = null; } if (moved) { n.walk = null; n.act = null; n.schedSlot = -1; } }
-const gest = (n, k, d) => { if (k && n && !n.walk) n.emote = { k, t: 0, dur: d || 2.2, amb: true }; };
+const gest = (n, k, d) => { if (k && n && !n.walk) n.emote = { k, t: 0, dur: d || 2.2, amb: true, idle: true }; };
 const fill = (t, a, b, s) => t.replace(/\{a\}/g, short(a)).replace(/\{b\}/g, short(b)).replace(/\{j\}/g, hero(s));
 
 // ------------------------------------------------------------------ running scenes

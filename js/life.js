@@ -237,11 +237,11 @@ function walkSnap(prev) { if (!prev || prev.black || prev.fadeOut || !Game.cineC
   for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.d.animal || n.pass || n.follow || n.vis === false || !n.near) continue;
     if (Math.hypot(n.x - cc.x, n.z - cc.z) > 32) continue; m.set(id, { x: n.x, z: n.z, y: n.y, face: n.face }); } return m; }
 function walkInstead(snap, sh) {
-  if (sh.black || sh.fadeIn || sh.title) return; const S = Game.S();
+  if (sh.black || sh.fadeIn || sh.title || sh.cut) return; const S = Game.S();
   if (sh.cam !== undefined) { const c0 = typeof sh.cam === 'function' ? null : sh.cam, cc = Game.cineCam, lc = cc && [cc.x, cc.y, cc.z]; if (!c0 || !lc || Math.hypot(c0[0] - lc[0], c0[1] - lc[1], c0[2] - lc[2]) > 1.5) return; }
   for (const [id, o] of snap) { const n = Game.ENT.npcs[id]; if (!n || n.walk || n.vis === false) continue; const d = Math.hypot(n.x - o.x, n.z - o.z); if (d < 0.4 || d > 9) continue;
     const tx = n.x, tz = n.z, tf = n.face; n.x = o.x; n.z = o.z; n.y = o.y; n.face = o.face; n.col.x = o.x; n.col.z = o.z;
-    Game.npcWalk(id, tx, tz, () => { n.face = n.homeFace = tf; }, d > 5 ? 2.6 : 1.9); if (S.npcPos[id]) S.npcPos[id][2] = tf; }
+    const em = n.emote && !n.emote.idle ? n.emote : null, si = n.sit, ac = n.act; Game.npcWalk(id, tx, tz, () => { n.face = n.homeFace = tf; if (Cine.on) { if (em && !n.emote) { em.t = 0; n.emote = em; } if (si) n.sit = si; if (ac && !n.act) n.act = ac; } }, d > 5 ? 2.6 : 1.9); /* v48 what the shot asked of him he does when he arrives (it was lost: the wife walked up and never took hold) */ if (S.npcPos[id]) S.npcPos[id][2] = tf; }
 }
 function setFade(o) { const f = $('cineFade'); if (!f) return; const v = Math.max(0, Math.min(1, o)); if (Math.abs((+f.dataset.o || 0) - v) > 0.004) { f.dataset.o = v; f.style.opacity = v; } }
 function titleCard(sh) { const el = $('cineTitle'); if (!el) return; if (!sh) { el.classList.remove('show'); return; } $('ctT').textContent = sh.title; $('ctS').textContent = sh.sub || ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
@@ -271,7 +271,7 @@ function unblock(cc) { const W = Game.W(); if (!W || !W.ray) return; const dx = 
     if (W.ray(x, y, z, cc.lx, cc.ly, cc.lz) >= 0.97) { cc.x = x; cc.y = y; cc.z = z; return; } } }
 // v15: when a line is spoken by someone standing just outside the picture, turn the camera the least amount that brings them in
 // (POV shots from the speaker's own eyes, people behind the camera and far-away voices are left as directed).
-function speakerPos(nm) { if (!nm) return null; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.name === nm && n.vis) return [n.x, n.y + 1.45 * (n.scale || 1), n.z]; }
+function speakerPos(nm) { if (!nm) return null; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.name === nm && n.vis) return [n.x, n.y + (n.d && n.d.dy || 0) + (n.sit ? 1.05 : 1.45) * (n.scale || 1), n.z]; }
   const EP = Game.EP && Game.EP(); if (EP && nm === EP.hero) return [Game.P.x, Game.P.y + (Game.P.sleeping ? 0.4 : 1.45), Game.P.z]; return null; }
 function ndc(cc, p) { let fx = cc.lx - cc.x, fy = cc.ly - cc.y, fz = cc.lz - cc.z; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
   let rx = fz, rz = -fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; const ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;
@@ -310,7 +310,7 @@ function grammar(cc, sh, k, dur) { if (sh.black || sh.title || sh.still) return;
   cc.x += nz(T, 0.3) * a; cc.y += nz(T * 1.1, 2.1) * a * 0.7; cc.z += nz(T * 0.9, 4.2) * a; cc.lx += nz(T * 1.3, 5.7) * r * L * 0.12; cc.ly += nz(T * 1.2, 7.3) * r * L * 0.1; }
 const EASE = { lin: k => k, in: k => k * k, out: k => 1 - (1 - k) * (1 - k), smooth: k => k * k * (3 - 2 * k) };
 Cine.update = function stepFilm(dt, again) {
-  if (!Cine.on) return; if (G.Opening && G.Opening.on && Cine.cardHold) return; /* v18.78 a chapter card is up: the scene underneath waits */ const sh = Cine.shots[Cine.i]; if (!sh) return; Cine.t += dt; Cine.T += dt; const dur = sh.dur || 4, k = Math.min(1, Cine.t / dur), e = (EASE[sh.ease] || EASE.smooth)(k);
+  if (!Cine.on) return; if (G.Opening && G.Opening.on && Cine.cardHold) return; /* v18.78 a chapter card is up: the scene underneath waits */ const sh = Cine.shots[Cine.i]; if (!sh) return; { const N = Game.ENT.npcs; for (const id in N) { const e = N[id].emote; if (e && e.idle) { N[id].emote = null; if (N[id].rig) N[id].rig.cut = 1; } } } /* v48 the village's own little habits (a stretch on waking, a clap, a wave) have no place in a scene: Simeon was stretching while Joseph was sold */ Cine.t += dt; Cine.T += dt; const dur = sh.dur || 4, k = Math.min(1, Cine.t / dur), e = (EASE[sh.ease] || EASE.smooth)(k);
   const fnv = (v, d) => v === undefined ? d : typeof v === 'function' ? v(Cine.t) : v;
   const c0 = fnv(sh.cam, Cine.lastCam), l0 = fnv(sh.look, Cine.lastLook); if (!c0 || !l0) return; const c1 = fnv(sh.cam2, c0), l1 = fnv(sh.look2, l0); Cine.lastCam = c0; Cine.lastLook = l0;
   const cc = Game.cineCam || (Game.cineCam = {}); cc.x = c0[0] + (c1[0] - c0[0]) * e; cc.y = c0[1] + (c1[1] - c0[1]) * e; cc.z = c0[2] + (c1[2] - c0[2]) * e; cc.lx = l0[0] + (l1[0] - l0[0]) * e; cc.ly = l0[1] + (l1[1] - l0[1]) * e; cc.lz = l0[2] + (l1[2] - l0[2]) * e;

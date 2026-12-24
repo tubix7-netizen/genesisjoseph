@@ -13,6 +13,7 @@ const HEAD = G.Motion && G.Motion._ ? G.Motion._.B.head : -1;
 const ent = id => id === 'hero' ? Game.P : Game.ENT.npcs[id];
 /* where the head really is in this pose (kneeling, bowed, lying); the rig is asked, and the standing height is the fallback */
 function head(id) { const e = ent(id), w = Shot.who(id); if (!e || !w) return null; const r = [w.x, w.eye, w.z];
+  if ((e.sleeping || e.sleep) && HEAD >= 0 && e.rig && e.rig.world && e.rig.world[HEAD]) { const m = e.rig.world[HEAD]; if (hyp(m[12] - w.x, m[14] - w.z) < 2.5) return [m[12] + m[4] * 0.12, m[13] + m[5] * 0.12, m[14] + m[6] * 0.12]; } /* v48 lying down the whole figure is turned over */
   try { if (HEAD >= 0 && e.rig && e.rig.def && e.rig.rot && G.Human) { const p = G.Human.frameOf(e.rig, HEAD).p, k = e.scale || 1, s = Math.sin(w.face), c = Math.cos(w.face); if (p[1] > 0.1 && p[1] < 2.2) { r[0] = w.x + (p[0] * c + p[2] * s) * k; r[2] = w.z + (-p[0] * s + p[2] * c) * k; r[1] = w.y + (p[1] + 0.12) * k; } } } catch (er) { }
   return r; }
 const alive = id => { const n = ent(id); return !!n && (id === 'hero' || (n.vis !== false && !n.schedHidden && !(n.d && n.d.animal))); };
@@ -34,11 +35,15 @@ function subjects(cc, sh) {
 const inTent = (b, x, z) => { const s = Math.sin(b.ry || 0), c = Math.cos(b.ry || 0), dx = x - b.x, dz = z - b.z, lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) < 3.6 && lz > -2.6 && lz < 4.6; };
 Cine.blocked = (c, l) => { const S = Game.S(), L = S && S.bld || []; for (const b of L) { if (b.k !== 'tent' || hyp(b.x - c[0], b.z - c[2]) > 18 || inTent(b, l[0], l[2])) continue; for (let i = 0; i <= 10; i++) { const k = i / 10, y = c[1] + (l[1] - c[1]) * k; if (y - Game.W().heightAt(b.x, b.z) < 3 && inTent(b, c[0] + (l[0] - c[0]) * k, c[2] + (l[2] - c[2]) * k)) return true; } } return false; };
 // ------------------------------------------------------------------ is the shot good?
-function covered(c, h, skip, L) { const W = Game.W(); if (W.ray && W.ray(c[0], c[1], c[2], h[0], h[1], h[2]) < 0.95) return true;
+/* v48 everything solid counts, not only the walls the play camera minds: pillars, potted trees, lamp stands and awning posts stood in front of faces */
+const inC = (o, x, y, z, g) => { if (y < o.y0 || y > o.y1) return false; const dx = x - o.x, dz = z - o.z; if (o.t === 'c') return dx * dx + dz * dz < (o.r * 0.85 + g) * (o.r * 0.85 + g); return Math.abs(dx * o.ca - dz * o.sa) < o.hw + g && Math.abs(dx * o.sa + dz * o.ca) < o.hd + g; };
+function solidOn(c, h) { const W = Game.W(); if (!W.near) return false; const dx = h[0] - c[0], dy = h[1] - c[1], dz = h[2] - c[2], len = hyp(dx, dy, dz), n = Math.min(60, Math.ceil(len / 0.14)), who = D.cols || (D.cols = new Set()); who.clear(); for (const id in Game.ENT.npcs) if (Game.ENT.npcs[id].col) who.add(Game.ENT.npcs[id].col);
+  for (let i = 0; i < n; i++) { const k = i / n, x = c[0] + dx * k, y = c[1] + dy * k, z = c[2] + dz * k; for (const o of W.near(x, z)) { if (!o.on || o.npcOnly || who.has(o) || inC(o, h[0], h[1], h[2], 0.12)) continue; if (inC(o, x, y, z, i < 2 ? 0.14 : 0.03)) return true; } } return false; }
+function covered(c, h, skip, L) { const W = Game.W(); if (W.ray && W.ray(c[0], c[1], c[2], h[0], h[1], h[2]) < 0.95) return true; if (solidOn(c, h)) return true;
   const dx = h[0] - c[0], dy = h[1] - c[1], dz = h[2] - c[2], q = dx * dx + dz * dz; if (q < 0.01) return false;
   for (const id of L) { if (skip.includes(id)) continue; const w = Shot.who(id), k = ((w.x - c[0]) * dx + (w.z - c[2]) * dz) / q; if (k < 0.03 || k > 0.93) continue; if (hyp(c[0] + dx * k - w.x, c[2] + dz * k - w.z) < 0.34 && c[1] + dy * k < w.top + 0.1 && c[1] + dy * k > w.y) return true; } return false; }
 function faceAway(id, c) { const w = Shot.who(id); return Math.abs(wrap(Math.atan2(c[0] - w.x, c[2] - w.z) - w.face)); }
-function judge(cc, S, L) { const c = [cc.x, cc.y, cc.z]; for (const id of S.ids) { const h = head(id), q = h && Cine.ndc(cc, h); if (!q) return 'behind'; if (Math.abs(q[0]) > 0.86 || q[1] > 0.84 || q[1] < -0.5) return 'out'; if (covered(c, h, S.ids, L) || Cine.blocked(c, h)) return 'hidden'; if (S.talk && faceAway(id, c) > 1.95) return 'back'; } return ''; }
+function judge(cc, S, L) { const c = [cc.x, cc.y, cc.z]; for (const id of S.ids) { const h = head(id), q = h && Cine.ndc(cc, h); if (!q) return 'behind'; if (Math.abs(q[0]) > (S.talk && S.ids.length < 2 ? 0.66 : 0.86) || q[1] > 0.84 || q[1] < (S.ids.length < 2 && hyp(h[0] - cc.x, h[2] - cc.z) < 4.5 ? -0.24 : -0.5) || (q[1] < -0.06 && S.ids.length < 2 && innerHeight > innerWidth && hyp(h[0] - cc.x, h[2] - cc.z) < 3.4 && h[1] - Shot.who(id).y > 1.2)) return 'out'; /* v48 upright, the lower quarter is for the words: a close face belongs in the upper half */ if (covered(c, h, S.ids, L) || Cine.blocked(c, h)) return 'hidden'; if (S.talk && faceAway(id, c) > 1.95) return 'back'; } return ''; }
 // ------------------------------------------------------------------ a better place for the camera
 function place(cc, sh, S, L) { const H = S.ids.map(head).filter(Boolean); if (!H.length) return null; const two = H.length > 1, asp = innerWidth / Math.max(1, innerHeight), W = Game.W();
   const m = [0, 1, 2].map(i => (H[0][i] + H[H.length - 1][i]) / 2), len = two ? hyp(H[0][0] - H[1][0], H[0][2] - H[1][2]) : 0, fov = clamp(cc.fov || 0.75, 0.5, 0.85), th = Math.tan(fov / 2);
@@ -55,12 +60,12 @@ D.frame = function (cc, sh, dt) {
     if (q.S) { const L = people(); q.why = judge(cc, q.S, L); if (!q.why && sh.cam2 && Array.isArray(sh.cam2)) { const l2 = Array.isArray(sh.look2) ? sh.look2 : [cc.lx, cc.ly, cc.lz], e2 = { x: sh.cam2[0], y: sh.cam2[1], z: sh.cam2[2], lx: l2[0], ly: l2[1], lz: l2[2], fov: sh.fov2 || cc.fov }; if (sh.who || !sh.look2) q.why = judge(e2, q.S, L); } if (q.why) { q.fix = place(cc, sh, q.S, L); q.k = 1; } }
     D.log.push({ i: Cine.i, who: q.S && q.S.ids, why: q.why, fixed: !!q.fix, t: (sh.t || '').slice(0, 14) }); if (D.log.length > 400) D.log.shift(); }
   if (!q.S) return; const T = Cine.t;
-  if (!q.fix && T > q.next) { q.next = T + 0.3; const w = judge(cc, q.S, people()); q.bad = w ? q.bad + 1 : 0; if (q.bad >= 3) { q.fix = place(cc, sh, q.S, people()); q.k = 0; q.why = w; q.bad = q.fix ? 0 : -8; } }
+  if (!q.fix && T > q.next) { q.next = T + 0.22; const w = judge(cc, q.S, people()); q.bad = w ? q.bad + 1 : 0; if (q.bad >= 3) { q.fix = place(cc, sh, q.S, people()); q.k = 0; q.why = w; q.bad = q.fix ? 0 : -8; } }
   const f = q.fix; if (!f) return; const H = q.S.ids.map(head).filter(Boolean); if (!H.length) return; q.k = Math.min(1, q.k + dt / 0.9);
   for (let i = 0; i < 3; i++) { const v = (H[0][i] + H[H.length - 1][i]) / 2; f.m[i] += (v - f.m[i]) * (1 - Math.exp(-dt * (i === 1 ? 7 : 3.2))); } /* the camera walks with them, a little late */
   const u = q.k * q.k * (3 - 2 * q.k), p = 1 - 0.07 * clamp(T / Math.max(4, sh.dur || 5), 0, 1), b = Math.sin(T * 0.7) * 0.012, X = (a, v) => a + (v - a) * u;
   const cy = Math.max(f.m[1] + f.c[1] * p, Game.W().heightAt(f.m[0] + f.c[0] * p, f.m[2] + f.c[2] * p) + 0.4);
   cc.x = X(cc.x, f.m[0] + f.c[0] * p + b); cc.y = X(cc.y, cy + b * 0.6); cc.z = X(cc.z, f.m[2] + f.c[2] * p - b); cc.lx = X(cc.lx, f.m[0]); cc.ly = X(cc.ly, f.m[1] + f.l[1]); cc.lz = X(cc.lz, f.m[2]); cc.fov = X(cc.fov, f.fov); };
 D.audit = () => { const q = D.cur, c = Game.cineCam; return q && q.S && c ? [q.S.ids.join('+'), q.why, judge(c, q.S, people())] : null; };
-D.head = head;
+D.head = head; D.solidOn = solidOn;
 })(window.G);

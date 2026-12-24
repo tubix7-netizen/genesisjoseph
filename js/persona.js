@@ -241,7 +241,7 @@ function bumpTick(dt) { clk += dt; const Pl = P(), now = clk, ENT = Game.ENT; if
       if (n.d.animal) { G.Life && G.Life.bubble && G.Life.bubble(id, BUMP.animal[Math.floor(Math.random() * 3)], 1.8); continue; }
       const p = Pe.of(id); if (!p) continue; const R2 = p.age === 'kid' ? 'kid' : p.age === 'old' ? 'old' : p.fem ? 'woman' : 'man', pool = BUMP[R2][p.mbti[0]], l = fill(pool[Math.floor(Math.random() * pool.length)], { you: youOf(p) || '' });
       G.Life && G.Life.bubble && G.Life.bubble(id, l, 2.2); n.face = Math.atan2(Pl.x - n.x, Pl.z - n.z);
-      n.emote = { k: p.age === 'kid' ? (p.mbti[0] === 'E' ? 'laugh' : 'think') : p.mbti[0] === 'E' ? 'wave' : 'think', t: 0, dur: 1.4, amb: true };
+      n.emote = { k: p.age === 'kid' ? (p.mbti[0] === 'E' ? 'laugh' : 'think') : p.mbti[0] === 'E' ? 'wave' : 'think', t: 0, dur: 1.4, amb: true, idle: true };
       G.Audio && G.Audio.sfx('blip', { pitch: p.age === 'kid' ? 1.7 : p.fem ? 1.35 : 0.9, vol: 0.4, x: n.x, z: n.z }); }
     // walk back to their place once the hero has stepped away
     if (b.off && b.anc && !n.walk && d > 1.6 && now - b.t > 2.4) { const [ax, az, af] = b.anc, g = Math.hypot(n.x - ax, n.z - az);
@@ -283,7 +283,7 @@ const SLP = { kid: ['으응… {you}? 졸려요…', '음냐… 벌써 아침이
 let pclk = 0; const WAKE = {};
 Pe.asleep = n => !!(n && n.sleep && n._psleep);
 Pe.wake = function (n) { const p = Pe.of(n.id); if (!p) { n.sleep = false; n._psleep = false; return false; }
-  n.sleep = false; n._psleep = false; WAKE[n.id] = pclk + 150; n.act = null; n._ract = null; n.emote = { k: 'stretch', t: 0, dur: 1.8, amb: true };
+  n.sleep = false; n._psleep = false; WAKE[n.id] = pclk + 150; n.act = null; n._ract = null; n.emote = { k: 'stretch', t: 0, dur: 1.8, amb: true, idle: true };
   const g = p.age === 'kid' ? 'kid' : p.age === 'old' ? 'old' : p.fem ? 'woman' : 'man', L = SLP[g], l = fill(L[Math.floor(Math.random() * L.length)], { you: youOf(p) || '' });
   G.Audio && G.Audio.sfx('blip', { pitch: p.age === 'kid' ? 1.5 : p.fem ? 1.2 : 0.8, vol: 0.35, x: n.x, z: n.z });
   G.UI.say([{ n: n.name, t: l }], () => { n.talking = false; }); return true; };
@@ -306,14 +306,14 @@ function dayTick() { const ENT = Game.ENT; if (!ENT) return; const S2 = S(), h =
     const night = h < D.wake || h > D.bed, guard = p.role === 'guard';
     if (night && !n.d.sit && !n.d.kneel && !(WAKE[id] > pclk)) { if (guard && hash(id + S2.day) < 0.7) a = h > 1 && h < 4 && p.mbti[3] === 'P' ? 'sitg' : 'crossArms'; else sl = true; }
     else if (night) a = 'sitg';
-    else if (h < D.wake + 0.9) { if (!n._wk || n._wk !== S2.day) { n._wk = S2.day; n.emote = { k: hash(id + 'wk' + S2.day) < 0.6 ? 'stretch' : 'think', t: 0, dur: 2.4, amb: true }; } }
+    else if (h < D.wake + 0.9) { if (!n._wk || n._wk !== S2.day) { n._wk = S2.day; n.emote = { k: hash(id + 'wk' + S2.day) < 0.6 ? 'stretch' : 'think', t: 0, dur: 2.4, amb: true, idle: true }; } }
     else if (D.nap && h > D.napAt && h < D.napAt + 1.1 && !n.d.sit) a = p.age === 'old' || hash(id + 'nn') < 0.5 ? 'sitg' : 'sitHug';
     else if (h > D.bed - 2.8 && !n.d.sit) a = evenAct(id, p);
     else if (h > 6.5) a = blockAct(id, p, n, Math.floor((h + hash(id + 'off') * 1.5) / 1.5), S2.day);
     if (p.age === 'kid' && n.wander) n.wander.r = h > 7 && h < 18.5 ? Math.max(n.wander.r, 2 + hash(id + 'wr') * 4) : 0.6; // children run about by day, each as far as they dare
     if (!sl && n._bed) n._bed = null;
     if (sl) { if (!n.sleep) { if (G.Bed && !G.Bed.ready(n, id)) continue; /* v18.65 a bed is got ready first: fetch, shake, spread, smooth, sit, lie down */ n.sleep = true; n._psleep = true; n.act = null; n._ract = null; } if (Pl && Math.hypot(Pl.x - n.x, Pl.z - n.z) < 7 && hash(id + Math.floor(pclk / 7)) < 0.35) G.Life && G.Life.bubble && G.Life.bubble(id, 'Zzz…', 2.4); continue; }
-    if (n._psleep) { n.sleep = false; n._psleep = false; n.emote = { k: 'stretch', t: 0, dur: 2.2, amb: true }; }
+    if (n._psleep) { n.sleep = false; n._psleep = false; n.emote = { k: 'stretch', t: 0, dur: 2.2, amb: true, idle: true }; }
     if (a !== (n.act || null)) { n.act = a; n._ract = a; } } }
 // a straw mat under whoever sleeps out in the open (laid head to feet under the body)
 const MAT = {}; let matMesh = null; const dyn0 = EP.dyn;

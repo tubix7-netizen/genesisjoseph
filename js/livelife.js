@@ -117,7 +117,7 @@ Lv.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play') return;
   const on = travOn(s); if (!on) { for (const T of Lv.trav.slice()) { const n = Game.npc(T.id); if (!n || Math.hypot(n.x - p.x, n.z - p.z) > 40) dropTrav(T); } return; }
   if ((travT -= dt) <= 0) { travT = 35 + Math.random() * 40; if (Lv.trav.length < 3 && !(s.q && s.q.riding)) try { spawnTrav(s); } catch (e) { console.error('livelife trav', e); } }
   for (const T of Lv.trav.slice()) { const n = Game.npc(T.id); if (!n) { dropTrav(T); continue; } T.life -= dt; const d = Math.hypot(n.x - p.x, n.z - p.z);
-    if (!T.waved && d < 9 && !n.talking && !G.UI.busy()) { T.waved = true; n.emote = { k: 'wave', t: 0, dur: 1.6, amb: true }; G.Life && G.Life.bubble && G.Life.bubble(T.id, rnd(['평안하시오!', '안녕하시오, 길손!', '좋은 날이오!', '총리님 아니시오? 평안하소서!']), 2.6); }
+    if (!T.waved && d < 9 && !n.talking && !G.UI.busy()) { T.waved = true; n.emote = { k: 'wave', t: 0, dur: 1.6, amb: true, idle: true }; G.Life && G.Life.bubble && G.Life.bubble(T.id, rnd(['평안하시오!', '안녕하시오, 길손!', '좋은 날이오!', '총리님 아니시오? 평안하소서!']), 2.6); }
     if (T.st === 'rest') { T.restT -= dt; if (T.restT <= 0 && !n.talking) { T.st = 'back'; n.act = null; const pts = T.R.pts.slice(); if (Math.hypot(pts[0][0] - n.x, pts[0][1] - n.z) < 5) pts.reverse(); [T.from, T.to] = [T.to, T.from];
         Game.npcWalk(T.id, pts[pts.length - 1][0], pts[pts.length - 1][1], () => { T.st = 'gone'; }, T.K.sp || (T.K.mount ? 2.6 : 1.5), pts.slice(1, -1)); } }
     if ((T.st === 'gone' || T.life <= 0) && !n.talking && d > 30) { dropTrav(T); continue; } if (d > 160) dropTrav(T); } };
@@ -126,7 +126,7 @@ Lv.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play') return;
     n.face = Math.atan2(P().x - n.x, P().z - n.z);
     const fem = !!(n.d.look && n.d.look.fem);
     G.UI.say([{ n: nm, t: rnd(fem ? ['평안하세요!', '좋은 날이에요. 어디 가세요?', '아, 안녕하세요. 이 길로 가면 장터가 나오지요?'] : ['평안하시오, 길손!', '아, 마침 잘 만났소. 이 길이 맞소?', '좋은 날이오! 쉬어 가는 중이오?']), choices: [
-      { t: '인사하기', then: () => { P().emote = { k: 'bow', t: 0, dur: 1.4 }; n.emote = { k: 'bow', t: 0, dur: 1.4, amb: true }; setTimeout(() => G.UI.say([{ n: '요셉', t: '평안히 가시오. 가는 길에 하나님이 함께하시기를.' }, { n: nm, t: rnd(fem ? ['고마워요! 당신도 평안하세요.', '좋은 하루 되세요!'] : ['고맙소! 총리님 덕에 이 길이 편안하오.', '당신도 평안하시오. 좋은 하루 되시오!', '허허, 인사를 다 받는구려. 기분이 좋소!']) }], fin), 300); } },
+      { t: '인사하기', then: () => { P().emote = { k: 'bow', t: 0, dur: 1.4 }; n.emote = { k: 'bow', t: 0, dur: 1.4, amb: true, idle: true }; setTimeout(() => G.UI.say([{ n: '요셉', t: '평안히 가시오. 가는 길에 하나님이 함께하시기를.' }, { n: nm, t: rnd(fem ? ['고마워요! 당신도 평안하세요.', '좋은 하루 되세요!'] : ['고맙소! 총리님 덕에 이 길이 편안하오.', '당신도 평안하시오. 좋은 하루 되시오!', '허허, 인사를 다 받는구려. 기분이 좋소!']) }], fin), 300); } },
       { t: '어디로 가시오?', then: () => setTimeout(() => G.UI.say([{ n: nm, t: `${T.from}에서 오는 길이${fem ? '에요' : '오'}. ` + T.K.why(T, T.to) }], fin), 30) },
       { t: '떠나기', then: fin }] }], null); return true; }; }
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; try { Lv.tick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); } catch (e) { console.error('livelife', e); } return r; };

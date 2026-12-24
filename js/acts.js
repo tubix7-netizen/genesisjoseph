@@ -75,7 +75,7 @@ Ac.ambient = function (dt) {
     && (!n.wander || n.wander.wait > 0) && Math.hypot(n.x - P.x, n.z - P.z) < 40);
   if (!c.length) return; const n = rnd(c), kid = !!(n.d.look && n.d.look.kid) || !!(n.d.folk && n.d.folk.age === 'kid');
   const k = kid ? rnd(['dance', 'cheer', 'wave', 'laugh', 'dance2']) : rnd(['crossArms', 'think', 'laugh', 'stretch', 'point', 'clap', 'crossArms', 'stretch']);
-  const dur = 2.5 + Math.random() * 2.5; n.emote = { k, t: 0, dur, amb: true }; if (n.wander) n.wander.wait = Math.max(n.wander.wait, dur);
+  const dur = 2.5 + Math.random() * 2.5; n.emote = { k, t: 0, dur, amb: true, idle: true }; if (n.wander) n.wander.wait = Math.max(n.wander.wait, dur);
 };
 // ------------------------------------------------------------------ helpers
 function nearestAnimal(r) {

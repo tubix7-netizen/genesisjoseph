@@ -35,7 +35,7 @@ const CD = { ride: 3.5, aim: 6, swing: 7, wet: 60, hurt: 40, hurt2: 60, carry: 4
 const ready = (k, id) => clk - (last[k] || -99) > CD[k] && clk - (who[id] || -99) > 9;
 function voice(n, id, k, wait) { last[k] = clk; who[id] = clk; if (quiet(n) || mute > clk || !G.Life || !G.Life.bubble) return; const p = SAY[k][kidOf(n) ? 'k' : 'a'], l = rnd(p); mute = clk + 2.4; const go = () => { if (n.vis && !n.talking) { G.Life.bubble(id, l, 2.4); sfx('blip', { pitch: kidOf(n) ? 1.7 : (n.d.look && n.d.look.fem) ? 1.35 : 0.9, vol: 0.4, x: n.x, z: n.z }); } }; if (wait) setTimeout(go, wait); else go(); }
 const faceP = n => { if (!n.walk && !n.sit && !n.d.sit) n.face = Math.atan2(P().x - n.x, P().z - n.z); };
-const act = (n, k, dur) => { if (!n.sit && !n.d.sit && !n.walk) n.emote = { k, t: 0, dur: dur || 1.6, amb: true }; };
+const act = (n, k, dur) => { if (!n.sit && !n.d.sit && !n.walk) n.emote = { k, t: 0, dur: dur || 1.6, amb: true, idle: true }; };
 /* a quick step out of the way: the body gives, the feet follow */
 function hop(n, dx, dz, m) { if (n.sit || n.d.sit || n.d.fixed || n.d.kneel) return; const l = hyp(dx, dz) || 1; hops.push({ n, x: dx / l, z: dz / l, m: m || 1, t: 0.34 }); if (G.Motion && G.Motion.react && n.rig) G.Motion.react(n.rig, dx / l, dz / l, n.face, 0.5); }
 const people = R => { const L = [], p = P(); for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || !n.near || n.d.animal || n.talking || n.follow || n.pass || n.schedHidden || n.d.hostile || Math.abs(n.y - p.y) > 9) continue; const d = hyp(n.x - p.x, n.z - p.z); if (d < R) L.push([d, id, n]); } return L.sort((a, b) => a[0] - b[0]); };
