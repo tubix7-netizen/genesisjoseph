@@ -93,7 +93,8 @@ T.tick = function (dt) { const q = T.pend; if (!q) return; q.t += dt;
 
 // ------------------------------------------------------------------ recipe book milestones
 const MILE = [[10, { insight: 1 }, '요리하는 즐거움을 알게 됐어요'], [20, { max: 3 }, '음식으로 몸을 돌보는 법을 알게 됐어요'], [30, { silver: 30, insight: 1 }, '애굽 사람들도 요리 솜씨를 칭찬해요'],
-  [45, { max: 5 }, '들과 강의 맛을 두루 알게 됐어요'], [60, { max: 5, insight: 2 }, '요리의 달인 · 배고픈 이와 나누는 손']];
+  [45, { max: 5 }, '들과 강의 맛을 두루 알게 됐어요'], [60, { max: 5, insight: 2 }, '요리의 달인 · 배고픈 이와 나누는 손'],
+  [100, { silver: 60, insight: 1 }, '백 가지 맛을 아는 손'], [160, { max: 3, insight: 1 }, '어떤 재료도 버리지 않는 손'], [230, { silver: 120, insight: 2 }, '온 땅의 맛을 아는 이'], [320, { max: 5, insight: 3 }, '잔치를 맡길 만한 이']];
 const known = () => H.ALL.filter(k => H.known()[k]).length;
 T.next = () => { const S = Game.S(), got = (S && S.flags.cookMile) || 0; return MILE[got] || null; };
 T.mile = function () { const S = Game.S(); if (!S || !S.hero) return; const n = known(), m = T.next(); if (!m || n < m[0]) return;
