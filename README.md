@@ -8,11 +8,11 @@
 
 ## 구조
 - `index.html`, `js/` : 게임 엔진과 요셉 편 (`js/ep_joseph.js`는 아래 조각을 이어 붙인 결과물)
-- `music/` : 배경음악 17곡 (mp3)
+- `music/` : 배경음악 (0 A.D. · Wildfire Games · CC BY-SA 3.0, `music/CREDITS.md`)
 - `sfx/` : 녹음 효과음 (CC0, `sfx/CREDITS.md`) · `tools/make_sfx.py`로 다시 만들기
 - `ep_sources/joseph/` : 요셉 편 원본 조각. 수정 후 합치기:
   `sh build.sh` (또는 `cat ep_sources/joseph/{a_map,b_build,c_steps,d_world,e_cine,e_cine2,e_cine3,f_runtime}.js > js/ep_joseph.js`)
-- `tools/music/` : 음악 작곡·렌더 도구 (README 참고)
+- `tools/music/` : 예전(v52까지) 음악 작곡·렌더 도구. 지금 곡은 `tools/make_music.py`
 - `tests/` : 자동 플레이/스모크 테스트 (Playwright, 경로는 스크립트 안에서 수정)
 - `docs/요셉편_설계.md`, `인수인계_약속의길_v10.md`(최신), `인수인계_약속의길_v9.md` : 설계와 인수인계 문서
 

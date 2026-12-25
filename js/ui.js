@@ -455,7 +455,8 @@ function renderMenu(tab, body) {
       <div class="set"><span>글자·버튼 크기</span><div class="seg">${[['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '최대']].map(q => `<button data-ui="${q[0]}" class="${(SET.ui || 'm') === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>
       ${'' /* v18.23 the frame-rate setting is gone (the game picks it by itself) */}
       <div class="set"><span>그래픽 품질</span><div class="seg">${[['low', '낮음'], ['mid', '보통'], ['high', '높음']].map(q => `<button data-q="${q[0]}" class="${SET.quality === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>
-      <div class="set"><span>진행 상황</span><div class="seg"><button id="sSave">저장하기</button><button id="sTitle">타이틀로</button></div></div>`;
+      <div class="set"><span>진행 상황</span><div class="seg"><button id="sSave">저장하기</button><button id="sTitle">타이틀로</button></div></div>
+      <p style="margin:14px 2px 4px;font-size:11.5px;line-height:1.6;opacity:.62;word-break:keep-all">배경음악 · 0 A.D. 의 음악, <a href="https://www.wildfiregames.com/" target="_blank" rel="noopener" style="color:inherit">Wildfire Games</a> (<a href="http://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener" style="color:inherit">CC BY-SA 3.0</a>). 길이와 음량을 다듬어 썼어요.</p>`;
     $('sSens').oninput = e => { SET.sens = +e.target.value; Game.saveSettings(); };
     $('sDist').oninput = e => { SET.dist = +e.target.value; Game.saveSettings(); };
     $('sMus').oninput = e => { SET.music = +e.target.value; Game.saveSettings(); G.Audio && G.Audio.applyVolume(); };

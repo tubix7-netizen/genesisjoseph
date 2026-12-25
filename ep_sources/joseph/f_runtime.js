@@ -1,10 +1,29 @@
 
 // ------------------------------------------------------------------ ITEMS · MUSIC registered at load
 Object.assign(GG.Game.ITEMS, { skin: { n: '물가죽 부대', cat: 'key', p: 0, ic: 'drop', c: '#8a6440' } });
-const TRK = { j_theme: [127.0588, 'title'], j_canaan: [68.5714, 'camp'], j_dread: [64, 'night'], j_pit: [71.1111, 'night'], j_mourn: [82.7586, 'night'], j_caravan: [75.7895, 'desert'],
-  j_egypt: [65.4545, 'haran'], j_house: [60, 'haran'], j_night: [64, 'night'], j_prison: [77.4194, 'night'], j_hope: [66.6667, 'epilogue'], j_dream: [68.5714, 'dream'],
-  j_court: [68.5714, 'festival'], j_triumph: [57.6, 'festival'], j_plenty: [55.3846, 'festival'], j_famine: [71.1111, 'desert'], j_finale: [120, 'epilogue'] };
-if (GG.Audio && GG.Audio.addTracks) { const m = {}; for (const k in TRK) m[k] = { url: 'music/' + k + '.mp3', loop: TRK[k][0], gain: 0.9, fallback: TRK[k][1], fadeIn: 2.4, xfade: 2.6 }; GG.Audio.addTracks(m); }
+/* v53 real players in place of rendered ones: music of 0 A.D. by Wildfire Games (CC BY-SA 3.0, music/CREDITS.md), made ready by tools/make_music.py.
+   key: [score used when the file can't load, [file, seconds until the next song starts], …]. The plain mood names (night, camp, haran …) play these too. */
+const TRK = {
+  j_theme: ['title', ['j_theme', 143.3]],
+  j_canaan: ['camp', ['j_canaan', 134.1], ['j_canaan2', 106.0]],
+  j_dread: ['night', ['j_dread', 133.4]],
+  j_pit: ['night', ['j_pit', 99.7]],
+  j_mourn: ['night', ['j_mourn', 86.1]],
+  j_caravan: ['desert', ['j_caravan', 99.5]],
+  j_egypt: ['haran', ['j_egypt', 132.9], ['j_egypt2', 116.1]],
+  j_house: ['haran', ['j_house', 136.5], ['j_house2', 97.2]],
+  j_night: ['night', ['j_night', 125.2], ['j_night2', 80.0]],
+  j_prison: ['night', ['j_prison', 125.2]],
+  j_hope: ['epilogue', ['j_hope', 100.5]],
+  j_dream: ['dream', ['j_dream', 101.7]],
+  j_court: ['festival', ['j_court', 109.8]],
+  j_triumph: ['festival', ['j_triumph', 117.2]],
+  j_plenty: ['festival', ['j_plenty', 108.2]],
+  j_famine: ['desert', ['j_famine', 126.1]],
+  j_finale: ['epilogue', ['j_finale', 138.3]],
+};
+if (GG.Audio && GG.Audio.addTracks) { const m = {}; for (const k in TRK) m[k] = { list: TRK[k].slice(1).map(([f, loop]) => ({ url: 'music/' + f + '.mp3?v=53', loop })), gain: 0.95, fallback: TRK[k][0], fadeIn: 1.2, xfade: 2.8 };
+  for (const [a, b] of Object.entries({ title: 'j_theme', camp: 'j_canaan', haran: 'j_egypt', night: 'j_night', desert: 'j_caravan', dream: 'j_dream', festival: 'j_plenty', epilogue: 'j_hope' })) m[a] = { ...m[b], fallback: a }; GG.Audio.addTracks(m); }
 
 // ------------------------------------------------------------------ MUSIC & MOOD
 function music(S, G, hr) {

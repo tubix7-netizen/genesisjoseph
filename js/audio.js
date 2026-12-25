@@ -139,22 +139,25 @@ function getBuf(url) {
   while (BUF.size > 2) BUF.delete(BUF.keys().next().value);
   return p;
 }
-Au.prefetch = function (k) { if (ctx && TR[k]) getBuf(TR[k].url).catch(() => { }); };
+Au.prefetch = function (k) { if (ctx && TR[k]) getBuf((TR[k].list || [TR[k]])[0].url).catch(() => { }); };
 function fileStop(fade) {
   if (!fileCur) return; const old = fileCur; fileCur = null; old.dead = true; const now = ctx.currentTime, f = fade === undefined ? 2.4 : fade;
   old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now); old.g.gain.linearRampToValueAtTime(0, now + f);
   setTimeout(() => { old.srcs.forEach(x => { try { x.s.stop(); } catch (e) { } }); try { old.g.disconnect(); } catch (e) { } }, f * 1000 + 200);
 }
+/* v53 a track may be a list of songs ({ list: [{ url, loop }, …] }): they take turns, and the next one is fetched a little before the last ends.
+   Two moods that share their song don't start it over. */
 function filePlay(k) {
-  const tr = TR[k], my = ++fileGen; fileStop(tr.xfade || 2.4);
+  const tr = TR[k], my = ++fileGen, L = tr.list || [tr]; if (fileCur && !fileCur.dead && fileCur.L[0].url === L[0].url) { fileCur.key = k; return; } fileStop(tr.xfade || 2.4);
   const g = ctx.createGain(); g.gain.value = 0; g.connect(musicBus);
-  const cur = fileCur = { key: k, g, srcs: [], next: 0, loop: tr.loop, buf: null, gen: my, once: !!tr.once };
-  getBuf(tr.url).then(buf => { if (fileCur !== cur) return; cur.buf = buf; const t = ctx.currentTime + 0.06; cur.next = t; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(tr.gain || 1, t + (tr.fadeIn || 2.0)); fileTick(); })
+  const cur = fileCur = { key: k, g, srcs: [], next: 0, L, i: 0, loop: L[0].loop, buf: null, gen: my, once: !!tr.once };
+  getBuf(L[0].url).then(buf => { if (fileCur !== cur) return; cur.buf = buf; const t = ctx.currentTime + 0.06; cur.next = t; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(tr.gain || 1, t + (tr.fadeIn || 2.0)); fileTick(); })
     .catch(() => { if (fileCur !== cur) return; fileCur = null; try { g.disconnect(); } catch (e) { } const fb = tr.fallback || (MOODS[k] ? k : 'haran'); curMood = null; procMood(fb); curMood = k; });
 }
 function fileTick() {
-  const c = fileCur; if (!c || !c.buf || c.dead) return; const now = ctx.currentTime;
-  while (c.next < now + 1.2 && !(c.once && c.srcs.length)) { const s = ctx.createBufferSource(); s.buffer = c.buf; s.connect(c.g); s.start(Math.max(c.next, now + 0.01)); c.srcs.push({ s, end: c.next + c.buf.duration }); c.next += c.loop; }
+  const c = fileCur; if (!c || c.dead) return; const now = ctx.currentTime;
+  if (!c.buf) { if (c.want && !c.asked && c.next < now + 14) { c.asked = true; const e = c.L[c.i]; getBuf(e.url).then(b => { c.buf = b; c.want = c.asked = false; c.loop = e.loop; c.next = Math.max(c.next, ctx.currentTime + 0.1); }).catch(() => { c.asked = false; c.i = (c.i + 1) % c.L.length; c.next = Math.max(c.next, ctx.currentTime + 20); /* (tried again in a few seconds) */ }); } if (!c.buf) return; }
+  while (c.buf && c.next < now + 1.2 && !(c.once && c.srcs.length)) { const s = ctx.createBufferSource(); s.buffer = c.buf; s.connect(c.g); s.start(Math.max(c.next, now + 0.01)); c.srcs.push({ s, end: c.next + c.buf.duration }); c.next += c.loop; if (c.L.length > 1) { c.i = (c.i + 1) % c.L.length; c.buf = null; c.want = true; } }
   c.srcs = c.srcs.filter(x => x.end > now - 0.5);
 }
 Au.setMood = function (m) {
