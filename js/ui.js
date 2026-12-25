@@ -700,6 +700,7 @@ let hintK = null;
 function closeHint() { const el = $('hint'); if (el) el.classList.remove('show'); hintEnd = 0; }
 UI.hint = function (text, key, ic) { const el = $('hint'); if (!el) return; if (!text) { if (hintK !== null) { closeHint(); hintK = null; } return; }
   if (Game.SET.help === 'off') return; if (hintK === (key || text)) return; hintK = key || text; $('hintT').textContent = UI.short(UI.txt(text), 36); $('hintI').innerHTML = icon(ic || 'star', '#ffd98a'); el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); hintEnd = Date.now() + (brief() ? 4500 : 6000); hintStep = Game.S() && Game.S().step; G.Audio && G.Audio.sfx('click'); };
+UI.holdHint = () => { if (hintEnd) hintEnd = Date.now() + 1500; }; /* v54 stays until it is done (js/guide.js) */
 setInterval(() => { const now = Date.now(); if (fcEnd && now > fcEnd) closeFeat();
   if (hintEnd && (now > hintEnd || (Game.S() && hintStep !== null && Game.S().step !== hintStep) || Game.mode !== 'play')) closeHint(); }, 200);
 // episode buttons in the hotbar: EP.extra = [{ id, label, ic, on(S, G), click(S, G) }]

@@ -35,7 +35,7 @@ function rules(s, dt) { const P = Game.P, st = s.step, road = idx(st) >= idx('p_
   if (q && (q.rescue === 'learn' || /^(track|birds)$/.test(q.hunt || ''))) { gap = 0; show('btnAtk'); show('handBtn', true); show('btnLock', true); if (q.hunt) { show('btnCrouch'); show('btnFocus', true); } } /* v50 물매를 배울 때 */
   if (stepWalk > 150) { show('handBtn', true); show('btnAtk', true); show('btnGuard', true); show('btnLock', true); show('emoBtn', true); show('hotFoldBtn', true); show('starBtn', true); } }
 function tick(dt) { const s = S(); if (!s || Game.mode !== 'play') { if (live) end(); return; }
-  if (!s.flags.first && s.step === 'p_dream' && !s.flags.firstDone) s.flags.first = { on: {} };
+  if (!s.flags.first && s.step === 'p_dream' && !s.flags.firstDone && !Game.SET.prDone /* v54 only for someone who has never finished the prologue */) s.flags.first = { on: {} };
   const want = !!s.flags.first && !s.flags.firstDone; if (want && idx(s.step) >= idx('p_shechem')) { s.flags.firstDone = 1; delete s.flags.first; end(); return; }
   if (!want) { if (live) end(); return; } if (!live || rec !== s.flags.first) begin(s);
   const P = Game.P, d = hyp(P.x - px, P.z - pz); px = P.x; pz = P.z; if (stepWas !== s.step) { stepWas = s.step; stepWalk = rec.k === s.step ? rec.w || 0 : 0; stepSec = 0; rec.k = s.step; } if (d < 2) { walked += d; stepWalk += d; } rec.w = +stepWalk.toFixed(1); gap -= dt;

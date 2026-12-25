@@ -1,41 +1,66 @@
-/* 약속의 길 — v18.38 길 안내: 목표가 벽 건너편이면 화살표가 먼저 문을 가리켜요.
-   방·담장마다 문을 적어 두고, 요셉이 있는 곳과 목표가 있는 곳이 다르면 그 사이의 문으로 안내해요. */
+/* 약속의 길 — v54 길벗 (guide.js)
+   처음 온 사람이 헤매지 않게 곁에서 알려 줘요.
+   · 프롤로그를 처음 하는 동안에만: 할 일 · 지도 · 방향이 사라지지 않아요. 한 번에 하나씩, 해 보면 사라지는 안내가 나와요.
+     한 번이라도 프롤로그를 마친 기기에서는 새로 시작해도 안내가 꺼져 있어요.
+   · 길을 못 찾고 서성이면 빛바람이 갈 쪽으로 불어요(고스트처럼 바람이 길을 알려 줘요). 다 배운 뒤에는 화면 맨 위를 누르면 다시 불어요.
+   · 물매 · 활을 손에 들고 있으면 「쏘기」 단추는 언제나 또렷하게 떠 있어요. 짐승이 덤비면 빈손이어도 「공격」이 뜨고, 누르면 무기를 꺼내 들어요.
+   끄기: 설정 → 도움말 표시 → 끄기, 또는 ?guide=0 */
 'use strict';
 (function (G) {
-const Game = G.Game; if (!Game || !Game.target) return;
-/* x0, x1, z0, z1, doors (a point just outside each door); bigger compounds first */
-const R = [
-  [-50, -6, 26, 70, [[-28, 71.4], [-4.8, 52]]],
-  [-13.5, -7.5, 40.5, 49.5, [[-10.4, 50.8]]],
-  [-24.6, -15, 37.6, 46.6, [[-25.8, 42.3]]],
-  [-41, -36.6, 37.6, 46.6, [[-35.4, 42.5]]],
-  [-36.6, -24.6, 27, 32.5, [[-30.55, 33.8]]],
-  [-17, -8, 60.5, 68.5, [[-18, 64.5]]],
-  [-45, -15, -10, 14, [[-30, 15.6]]],
-  [-54, -6, -212, -142, [[-30, -140]]],
-  [-54, -6, -190, -182, [[-46, -180.6], [-14, -180.6]]],
-  [-54, -38, -212, -190, [[-46, -188.8]]],
-  [-38, -22, -212, -190, [[-30, -188.8]]],
-  [-22, -6, -212, -190, [[-14, -188.8]]],
-];
-/* v18.39 people walk ON tiles and rugs: the ground under them counts as that much higher (feet used to sink in) */
-const EPJ = G.EP && G.EP.joseph, TILE = [[-41, -15, 37.2, 46.6], [-36.9, -24.3, 27.2, 37.2], [-13.5, -7.5, 40.5, 49.5], [-17, -8, 60.5, 68.5], [-30.5, -27.5, 47, 70], [-44.5, -15.5, -5, 10], [-31.5, -28.5, 10, 14], [-54, -6, -212, -182]];
-const RUG = [[-34.1, -26.7, 35.7, 42.1], [-37, -34.6, 40.8, 44], [-33.1, -28.1, 30.1, 31.7], [-51.5, -40.5, -204.5, -199.5], [-33.5, -26.5, -205.5, -200.5], [-17, -11, -203.5, -196.5]];
-if (EPJ) { const fl0 = EPJ.floor; EPJ.floor = function (x, z, s) { const f = fl0 ? fl0.apply(this, arguments) : null; if (f !== null && f !== undefined) return f; for (const q of RUG) if (x > q[0] && x < q[1] && z > q[2] && z < q[3]) return Game.W().heightAt(x, z) + 0.09; for (const q of TILE) if (x > q[0] && x < q[1] && z > q[2] && z < q[3]) return Game.W().heightAt(x, z) + 0.06; return null; }; }
-const has = (r, x, z) => x > r[0] && x < r[1] && z > r[2] && z < r[3];
-const near = (r, x, z) => { let b = r[4][0], bd = 1e9; for (const d of r[4]) { const k = Math.hypot(d[0] - x, d[1] - z); if (k < bd) { bd = k; b = d; } } return b; };
-/* 받침에 맞는 조사: 「말이(가)」 → 「말이」, 「수레이(가)」 → 「수레가」 */
-const JS = { '이(가)': ['이', '가'], '을(를)': ['을', '를'], '은(는)': ['은', '는'], '과(와)': ['과', '와'], '와(과)': ['과', '와'], '으로(로)': ['으로', '로'] };
-const josa = t => typeof t !== 'string' ? t : t.replace(/([가-힣])(이\(가\)|을\(를\)|은\(는\)|과\(와\)|와\(과\)|으로\(로\))/g, (m, c, j) => { const b = (c.charCodeAt(0) - 0xac00) % 28; return c + JS[j][j === '으로(로)' ? (b === 0 || b === 8 ? 1 : 0) : (b ? 0 : 1)]; });
-const UI = G.UI; UI.josa = josa; { const to = UI.toast, po = UI.pop, sa = UI.say; UI.toast = function (t, ...a) { return to.call(this, josa(t), ...a); }; if (po) UI.pop = function (t, s, ...a) { return po.call(this, josa(t), josa(s), ...a); }; UI.say = function (L, ...a) { return sa.call(this, Array.isArray(L) ? L.map(l => l && l.t ? Object.assign({}, l, { t: josa(l.t) }) : l) : L, ...a); }; }
-{ const css = document.createElement('style'); css.textContent = '#clock{white-space:nowrap}'; document.head.appendChild(css); }
-const t0 = Game.target; Game.target = function () { const t = t0.apply(this, arguments), p = Game.P, s = Game.S(); if (!t || t.wp || p.ride || p.x > 1500 || (s.q && s.q.riding) || (G.Homes && G.Homes.inside()) || (G.Caves && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside())) return t;
-  { /* v46 in a corridor whose inner room holds the goal: straight to that room's door (the arrow used to send him back out) */ let me = null; for (let i = R.length - 1; i >= 0 && !me; i--) if (has(R[i], p.x, p.z)) me = R[i];
-    if (me && !has(me, t.x, t.z)) for (const r of R) if (r !== me && has(r, t.x, t.z) && !has(r, p.x, p.z)) { const d = r[4].find(q => has(me, q[0], q[1])); if (d) { if (Math.hypot(d[0] - p.x, d[1] - p.z) > 1.8) return Object.assign({}, t, { x: d[0], z: d[1], via: true }); return t; } } }
-  let way = null; for (let i = R.length - 1; i >= 0 && !way; i--) if (has(R[i], p.x, p.z) && !has(R[i], t.x, t.z)) way = near(R[i], t.x, t.z);
-  let inR = null; if (!way) for (const r of R) if (has(r, t.x, t.z) && !has(r, p.x, p.z)) { way = near(r, p.x, p.z); inR = r; break; }
-  if (!way) return t;
-  if (Math.hypot(way[0] - p.x, way[1] - p.z) < 1.8) { if (!inR) return t; /* v18.42 at the door but still outside: one step through it first (the arrow used to swing straight through the wall) */
-    const ix = Math.max(inR[0] + 1.2, Math.min(inR[1] - 1.2, way[0])), iz = Math.max(inR[2] + 1.2, Math.min(inR[3] - 1.2, way[1])); return Math.hypot(ix - p.x, iz - p.z) > 1.0 ? Object.assign({}, t, { x: ix, z: iz, via: true }) : t; }
-  return Object.assign({}, t, { x: way[0], z: way[1], via: true }); };
+const Game = G.Game, UI = G.UI; if (!Game || !UI || /[?&]guide=0\b/.test(location.search)) return;
+const $ = id => document.getElementById(id), B = document.body.classList, S = () => Game.S(), hyp = Math.hypot, Gd = G.Guide = {}, touch = () => matchMedia('(pointer: coarse)').matches;
+const css = document.createElement('style'); css.textContent = `
+body.gdAtk:not(.busy):not(.cine):not(.regard):not(.photo) #controls #btnAtk:not([hidden]){opacity:1!important;pointer-events:auto!important}
+body.gdEarly.st:not(.busy):not(.cine) #controls #btnA:not(.off),body.gdEarly.st:not(.busy):not(.cine) #controls #btnRun,body.gdEarly.st:not(.busy):not(.cine) #controls #btnJump{opacity:1!important;pointer-events:auto!important}`; document.head.appendChild(css);
+
+// ------------------------------------------------------------------ 「쏘기」
+const foeNear = r => { const P = Game.P; for (const a of G.Combat && G.Combat.wild ? G.Combat.wild() : []) if (a.st !== 'dead' && a.st !== 'gone' && (a.angry || a.st === 'windup' || a.st === 'attack') && hyp(a.x - P.x, a.z - P.z) < r) return true; return false; };
+const canDraw = () => !(Game.handLock && Game.handLock()) && !Game.hand() && !(G.Phys && G.Phys.held) && !Game.P.carry && !!(G.Combat.hasWeapon() || Game.tool('staff'));
+Gd.ranged = () => { const k = G.Combat && G.Combat.armedK && G.Combat.armedK(), g = k && G.Combat.GEAR[k]; return !!(g && g.kind === 'ranged'); };
+if (G.Combat) { const a0 = G.Combat.attack; G.Combat.attack = function () { if (!G.Combat.armedK() && Game.mode === 'play' && !UI.busy() && !Game.cineOn && canDraw()) { Game.hold(G.Combat.hasWeapon() ? 'weapon' : 'staff'); UI.hud(); return; } return a0.apply(this, arguments); }; }
+{ const h0 = UI.hud; UI.hud = function () { const r = h0.apply(this, arguments); try { const b = $('btnAtk'); if (b && b.hidden && S() && G.Combat && !G.Combat.armedK() && foeNear(16) && canDraw()) { b.hidden = false; $('btnAtkL').textContent = '공격'; } } catch (e) { } return r; }; }
+
+// ------------------------------------------------------------------ 빛바람
+let gust = null; Gd.gust = () => { const P = Game.P, t = Game.curTarget; if (gust || !t || t.x === undefined) return false; const d = hyp(t.x - P.x, t.z - P.z); if (d < 4) return false; gust = { t: 0, a: Math.atan2(t.x - P.x, t.z - P.z), x: P.x, z: P.z, L: Math.min(17, d - 1) }; G.Audio && G.Audio.sfx('whoosh', { vol: 0.22, pitch: 0.7 }); return true; };
+function gustTick(dt) { const g = gust; if (!g) return; g.t += dt; const W = Game.W(), s = g.t * 7.5; if (s > g.L || !W || !G.FX) { gust = null; return; }
+  for (let k = 0; k < 3; k++) { const u = s - k * 0.5; if (u < 0.6) continue; const w = Math.sin(u * 0.8 + k * 2.1) * 0.42, x = g.x + Math.sin(g.a) * u + Math.cos(g.a) * w, z = g.z + Math.cos(g.a) * u - Math.sin(g.a) * w; G.FX.burst(x, W.heightAt(x, z) + 0.75 + 0.3 * Math.sin(u * 1.1 + k), z, 1, { c: [1, 0.86, 0.46], sp: 0.16, up: 0.12, size: 0.085, a: 0.95, g: -0.05, life: 1.7, drag: 1 }); } }
+addEventListener('pointerdown', e => { if (e.clientY < innerHeight * 0.2 && Game.mode === 'play' && !UI.busy() && !Game.cineOn) setTimeout(Gd.gust, 60); }, true);
+
+// ------------------------------------------------------------------ 한 번에 하나씩
+const idx = k => Game.stepOrder().indexOf(k), fOn = id => { const e = $(id); return !!e && e.offsetParent !== null; }, lab = () => $('btnAL').textContent;
+const acted = () => Gd.pressed > 0; Gd.pressed = 0; $('btnA') && $('btnA').addEventListener('pointerdown', () => { Gd.pressed++; }, true); addEventListener('keydown', e => { if (e.code === 'KeyE') Gd.pressed++; }, true);
+let jumped = 0; for (const id of ['btnJump']) $(id) && $(id).addEventListener('pointerdown', () => { jumped++; }, true); addEventListener('keydown', e => { if (e.code === 'Space') jumped++; }, true);
+let walk = 0, turn = 0, yaw0 = null, cur = null;
+/* { 언제, 무슨 말, 해냈나 } */
+const TIPS = [
+  { k: 'walk', when: () => true, t: () => touch() ? '왼쪽 아래 동그라미를 밀면 걸어요' : 'W A S D 로 걸어요', ic: 'move', ok: () => walk > 2.2 },
+  { k: 'look', when: () => walk > 2.2, t: () => touch() ? '화면 오른쪽을 손가락으로 쓸면 둘러봐요' : '마우스로 끌면 둘러봐요', ic: 'move', ok: () => turn > 0.7 },
+  { k: 'act', when: () => fOn('btnA') && !$('btnA').classList.contains('off') && lab(), t: () => touch() ? `빛나는 「${lab().slice(0, 12)}」 단추를 눌러요` : `E 를 누르면 「${lab().slice(0, 12)}」`, ic: 'tap', ok: acted, live: 1 },
+  { k: 'goal', when: s => s.step === 'p_wake', t: () => '왼쪽 위 글이 지금 할 일이에요 · 빛바람을 따라가요', ic: 'star', ok: () => false, max: 7, gust: 1 },
+  { k: 'run', when: s => idx(s.step) >= idx('p_road') && idx(s.step) < idx('c1_pit') && fOn('btnRun'), t: () => touch() ? '「달리기」를 누르면 더 빨리 가요' : 'Shift 를 누르면 달려요', ic: 'move', ok: () => (Game.P.spd || 0) > 4.2 },
+  { k: 'jump', when: s => idx(s.step) >= idx('p_road') && idx(s.step) < idx('c1_pit') && fOn('btnJump') && Game.P.hit, t: () => touch() ? '막히면 「점프」로 넘거나 기어올라요' : '막히면 Space 로 넘거나 기어올라요', ic: 'jump', ok: () => jumped > 0 },
+  { k: 'map', when: s => idx(s.step) >= idx('p_road') && idx(s.step) < idx('c1_pit') && fOn('mapwrap'), t: () => '작은 지도를 누르면 큰 지도가 펼쳐져요', ic: 'star', ok: () => false, max: 7 } ];
+let gap = 1.5, best = 1e9, idle = 0, tg = '';
+function tips(s, dt) { const done = s.flags.gd = s.flags.gd || {}; if (Game.SET.help === 'off') return;
+  const h = $('hint'), up = h && h.classList.contains('show');
+  if (cur) { cur.t += dt; const T = cur.tip; if (T.ok(s) || cur.t > (T.max || 16) || !T.when(s)) { const did = T.ok(s) || cur.t > (T.max || 16); if (did) done[T.k] = 1; if (!up || $('hintT').textContent === cur.txt) UI.hint(null); cur = null; gap = did ? 1.1 : 0.4; return; }
+    const txt = T.t(s); if (txt !== cur.raw || !up) { cur.raw = txt; UI.hint(null); UI.hint(txt, 'gd' + T.k + txt, T.ic); cur.txt = $('hintT').textContent; } UI.holdHint && UI.holdHint(); return; }
+  if ((gap -= dt) > 0 || up || G.Combat && G.Combat.inCombat) return;
+  for (const T of TIPS) { if (done[T.k]) continue; if (T.ok(s)) { done[T.k] = 1; continue; } if (!T.when(s)) { if (T.k === 'walk' || T.k === 'look') return; continue; } cur = { tip: T, t: 0, raw: '' }; if (T.k === 'act') Gd.pressed = 0; if (T.gust) Gd.gust(); return; } }
+/* 다가가지 못하고 서성이면 */
+function lost(s, dt, early) { const t = Game.curTarget, P = Game.P; if (!t || t.x === undefined) { idle = 0; return; } const k = s.step + '|' + Math.round(t.x / 6) + ',' + Math.round(t.z / 6), d = hyp(t.x - P.x, t.z - P.z);
+  if (k !== tg) { tg = k; best = d; idle = early ? 6 : 0; return; } if (d < best - 2.5) { best = d; idle = Math.min(idle, 0) || 0; return; } if (d < 6 || P.ride || P.act || Game.hand() === 'weapon' && foeNear(20)) { idle = 0; return; }
+  idle += dt; if (idle > (early ? 9 : 45)) { idle = 0; best = d; if (Gd.gust() && early && !cur && Game.SET.help !== 'off') UI.hint(`빛바람이 부는 쪽으로 · ${Math.round(d * 1.4)}걸음`, 'gdW' + Math.round(d), 'star'); } }
+/* 프롤로그를 처음 하는 동안만. 이 기기에서 한 번이라도 보디발의 집에 닿은 적이 있으면 새로 시작해도 나오지 않아요 (설정에 적어 둬요) */
+const inPr = s => !!s && Game.stepOrder().includes('c2_arrive') && idx(s.step) < idx('c2_arrive');
+const know = () => { if (!Game.SET.prDone) { Game.SET.prDone = 1; Game.saveSettings(); } };
+try { const old = Object.keys(G.EP.joseph.steps), pr = old.indexOf('c2_arrive'); for (const n of ['', '#2', '#3', '#4']) { const v = JSON.parse(localStorage.getItem('genesisSave_joseph' + n) || 'null'); if (v && old.indexOf(v.step) >= pr) know(); } } catch (e) { }
+Gd.early = s => !Game.SET.prDone && inPr(s);
+{ const h0 = UI.hint; UI.hint = function (t, k) { if (t && Game.SET.prDone && Game.mode === 'play' && inPr(S()) && !/^slg/.test(k || '')) return; return h0.apply(this, arguments); }; const e0 = UI.help; if (e0) UI.help = function () { if (Game.SET.prDone && Game.mode === 'play' && inPr(S())) return false; return e0.apply(this, arguments); }; } /* 아는 분께는 말을 아껴요 (물매를 배우겠다고 고른 때만 빼고) */
+function tick(dt) { const s = S(), on = Game.mode === 'play' && !!s; if (on && s.ep === 'joseph' && !inPr(s) && idx(s.step) >= 0) know(); const e = on && Gd.early(s); B.toggle('gdEarly', !!e); B.toggle('gdAtk', on && (Gd.ranged() || foeNear(16))); if (!on) { cur = null; gust = null; return; } gustTick(dt);
+  if (e && G.Still) { G.Still.hud = Math.max(G.Still.hud, 1); G.Film && G.Film.wake && G.Film.wake(1); }
+  if (UI.busy() || Game.cineOn || G.Cine && G.Cine.on) return; const P = Game.P; if (!P.ride) walk += Math.min(0.3, (P.spd || 0) * dt); const y = Game.CAM.yaw; if (yaw0 !== null) { const d = Math.abs(G.angDiff ? G.angDiff(y, yaw0) : y - yaw0); if (d < 0.6 && Game.INPUT && (P.spd || 0) < 9) turn += d; } yaw0 = y;
+  if (e) tips(s, dt); if (e && Game.SET.help !== 'off') lost(s, dt, e); }
+let last = performance.now(); (function loop(t) { const dt = Math.min(0.1, Math.max(0, (t - last) / 1000 || 0)); last = t; try { tick(dt); } catch (e) { if (!Gd.err) { Gd.err = 1; console.error('guide', e); } } requestAnimationFrame(loop); })(performance.now());
+Gd.tick = tick; Gd.state = () => ({ cur: cur && cur.tip.k, walk, turn, gust: !!gust, idle });
 })(window.G);
