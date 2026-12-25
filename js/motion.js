@@ -618,7 +618,7 @@ function actFace(rig, st, t) { const face = rig.emF; if (!face || rig.n < 17) re
    posture (sit, kneel, bow, beg…) is smoothed by the inertializer below instead of the old timed crossfade. */
 const LOW = new Set(['sleep', 'lie', 'prostrate', 'fallen', 'sitHug', 'sitFeet', 'sitLean', 'sitg', 'bound', 'kneelRest']);
 const KNEELY = new Set(['kneel', 'kneelPray', 'beg', 'weep', 'pray', 'tearClothes', 'gather', 'pick', 'squat', 'plant', 'water']);
-const FAST = /^(swing|thrust|shoot|sling|cast|dodge|hit|charioteer|climb)/;
+const FAST = /^(knock|swing|thrust|shoot|sling|cast|dodge|hit|charioteer|climb)/;
 function postureKey(st) { if (st.sleep) return 'sleep'; if (st.ride) return 'ride'; if (st.kneel) return 'kneel'; if (st.sit) return 'sit';
   if (st.act && !FAST.test(st.act)) return st.act; return 'loco'; }
 const MIDR = new Float32Array(19 * 3), MIDO = [0, 0, 0], CURR = new Float32Array(19 * 3), CURO = [0, 0, 0], SCL = new Float32Array(19 * 3);

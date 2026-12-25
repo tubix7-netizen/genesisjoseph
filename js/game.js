@@ -969,7 +969,7 @@ function updatePlayer(dt) {
   if (P.magnet) { const sm = Math.hypot(INPUT.mx, INPUT.my); if (P.magnet.held) { if (sm < 0.3) P.magnet.held = false; } else if (sm > 0.5) P.magnet = null; } /* the player steers away: cancel (v18.34 only a new push: A pressed while walking no longer does nothing) */
   if (P.magnet && magnetUpdate(dt)) { const g1 = W.heightAt(P.x, P.z); if (P.grounded) P.y = Math.max(g1, EP.floor ? (EP.floor(P.x, P.z, S) ?? g1) : g1); return; }
   let mx = INPUT.mx + ((INPUT.keys.KeyD ? 1 : 0) - (INPUT.keys.KeyA ? 1 : 0)), my = INPUT.my + ((INPUT.keys.KeyS ? 1 : 0) - (INPUT.keys.KeyW ? 1 : 0));
-  let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.landT > 0.25) mag = 0;
+  let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.knock || P.landT > 0.25) mag = 0;
   if (G.Lock && G.Lock.aim && !busy && G.Lock.steer(mx, my, dt)) mag = 0; // aiming a throw: the stick moves the landing mark
   if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
@@ -1042,7 +1042,7 @@ function updatePlayer(dt) {
   { const gA = P.vy < 0 ? 34 : P.jumpCut ? 52 : 24; P.y += (P.vy - 0.5 * gA * dt) * dt; P.vy -= gA * dt; } // falls faster than it rises; releasing jump early cuts the rise (v18.42 exact per frame: the same height at 30 and 60 fps)
   if (P.y <= floor) { if (!P.grounded && P.vy < -4) haptic(P.vy < -10 ? 'thud' : 'land'); if (!P.grounded && P.vy < -3.2 && !P.swim) { puffRing(P.x, floor + 0.06, P.z, clamp(-P.vy / 9, 0.4, 1.4)); P.sqV = -clamp(-P.vy * 0.16, 0.4, 2.1); } P.y = floor; P.vy = 0; P.grounded = true; P.coyote = 0.12; }
   else { if (P.y > floor + 0.08) P.grounded = false; P.coyote -= dt; }
-  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (P.grounded) { puffRing(P.x, P.y + 0.05, P.z, 0.45); P.sqV = 1.25; } P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; }
+  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && !P.knock && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (P.grounded) { puffRing(P.x, P.y + 0.05, P.z, 0.45); P.sqV = 1.25; } P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; }
   // stamina
   if (P.ride) { P.stamT = (P.stamT || 0) + dt; const sm = (S.hero && S.hero.stamMax) || 100; P.stam = Math.min(sm, P.stam + 30 * dt); if (P.exhausted && P.stam > 45) P.exhausted = false; }
   else if (P.swim && P.sprint && P.spd > 2.6) { P.stam -= 11 * dt; P.stamT = 0; if (!P._swimTip) { P._swimTip = 1; G.UI.toast('힘껏 헤엄쳐요 · 더 빠르지만 기력이 빨리 줄어요'); } if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 멈춰서 물에 떠 숨을 골라요'); } } /* v18.40 sprinting in water costs breath even near a town */
@@ -1493,7 +1493,7 @@ function render(dt) {
   if (G.Actor && G.Actor.pose) { G.Actor.tick(); if (pst.talk || Game.cineOn) G.Actor.pose(EP.hero, pst, dt); else if (pst.hd) G.Actor.off(pst); }
   pst.torch = hand() === 'torch' && !!G.Chem && G.Chem.torchT > 0 && !P.carry && !(G.Phys && G.Phys.held) && !P.ride && !P.swim && !P.climb && !P.sleeping; /* v18.34 held up while it burns */
   if (EP.pose) EP.pose(pst, S, Game); if (G.Actor && G.Actor.face && Game.cineOn) G.Actor.face(EP.hero, pst);
-  if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; }
+  if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; } else if (P.knock && G.Maul) G.Maul.pose(pst);
   if (Game.cineOn && pst.staff && G.UI.film && (pst.talk || G.Cine.speaker === EP.hero || (P.cpose && P.cpose.k !== 'reach') || /^(cry|sad|weary|pray|tender)$/.test(pst.emo || ''))) pst.staff = false; /* v32 nothing in front of a speaking face */
   if (P.climb) { pst.act = 'climb'; pst.actT = ((P.climbPh || 0) / (PI * 2)) % 1; pst.speed = 0; pst.air = false; pst.gnd = null; pst.staff = false; }
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */

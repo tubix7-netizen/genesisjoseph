@@ -15,7 +15,7 @@ const RANGE = () => { const g = G.Combat.GEAR[kind() || 'sling'], h = Game.S().h
 const ring = document.createElement('div'); ring.id = 'aimRing'; ring.hidden = true; document.body.appendChild(ring);
 { const c = document.createElement('style'); c.textContent = `#aimRing{position:fixed;left:0;top:0;z-index:6;pointer-events:none;border-radius:50%;border:1.6px solid rgba(255,240,206,.9);box-shadow:0 0 10px rgba(255,226,160,.35),inset 0 0 14px rgba(255,226,160,.16)}#aimRing.cancel{border-color:rgba(255,150,130,.7);border-style:dashed}body.cine #aimRing,body.busy #aimRing{visibility:hidden}`; document.head.appendChild(c); }
 const stop = () => { SL.on = null; ring.hidden = true; ring.classList.remove('cancel'); Game.P.emote = null; if (G.Focus && G.Focus.off) G.Focus.off(); };
-SL.start = function () { if (SL.on || G.UI.busy() || Game.cineOn || Game.P.atk) return; const k = kind(), g = k && G.Combat.GEAR[k]; if (!g) return;
+SL.start = function () { if (SL.on || G.UI.busy() || Game.cineOn || Game.P.atk || Game.P.knock) return; const k = kind(), g = k && G.Combat.GEAR[k]; if (!g) return;
   if (!target() && G.Lock && !G.Lock.aim) { const n = G.Lock.nearest && G.Lock.nearest(); if (n) G.Lock.target = n; } /* v42 no need to press 「조준」 first: he picks out the animal in view */
   const t = target(); if (!t) { G.UI.toast('겨눌 짐승이 보이지 않아요'); return; }
   if (!(g.ammo === 'stone' && G.Stones ? G.Stones.has() : Game.have(g.ammo))) { G.UI.toast(g.ammo === 'stone' ? '물매에 쓸 돌이 없어요 (돌무더기에서 주워요)' : '화살이 없어요 (제작에서 만들어요)'); return; }

@@ -18,7 +18,7 @@ const tb = (n, t, b) => { TB[B[n]] = t; if (b) BR[B[n]] = b; };
 tb('pelvis', 0.44, 0.05); tb('chest', 0.4, 0.05); tb('head', 0.4, 0.06); tb('uArmL', 0.42); tb('uArmR', 0.42); tb('fArmL', 0.48); tb('fArmR', 0.48); tb('handL', 0.54, 0.12); tb('handR', 0.54, 0.12);
 tb('thighL', 0.38, 0.1); tb('thighR', 0.38, 0.1); tb('shinL', 0.4, 0.14); tb('shinR', 0.4, 0.14); tb('footL', 0.36, 0.3); tb('footR', 0.36, 0.3);
 const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|bound|kneelRest|kneelPray|beg|weep|pray|tearClothes|gather|pick|squat|plant|water|mourn|harvest|dig)/;
-const FAST = /^(swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap)$/;
+const FAST = /^(knock|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap)$/;
 const SLOWF = { sad: 1.3, weary: 1.4, tired: 1.4, tender: 1.2, pray: 1.25, solemn: 1.25, calm: 1.1, cry: 1.15, angry: 0.8, shout: 0.75, urgent: 0.75, startle: 0.42, surprise: 0.5, fear: 0.7, laugh: 0.8 };
 const LEG = new Uint8Array(NJ); for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) LEG[B[n]] = 1; // (a walking leg is already moved by the gait and held by legCap)
 const cutRun = st => !!st.air || st.landT > 0;
