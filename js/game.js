@@ -430,7 +430,9 @@ Game.npcShow = function (id, v) { const n = ENT.npcs[id]; if (!n) return; n.forc
 Game.npcTo = function (id, x, z, face, persist) { const n = ENT.npcs[id]; if (!n) return; if (n.rig && (Game.cineOn || Math.hypot(n.x - x, n.z - z) > 1.2)) { n.rig.cut = 1; n._f1 = undefined; n._fv = 0; } /* v37 placed anew: nothing to blend from */ if (W.avoids.length) { const q = W.avoid({ x, z }); x = q.x; z = q.z; } n.x = x; n.z = z; n.y = W.heightAt(x, z); if (face !== undefined) { n.face = n.homeFace = face; } n.col.x = x; n.col.z = z; n.walk = null; if (n.wander) { n.wander.cx = x; n.wander.cz = z; } if (persist !== false) S.npcPos[id] = [x, z, n.face]; };
 Game.npcWalk = function (id, x, z, cb, speed, path) { const n = ENT.npcs[id]; if (!n) return; n.walk = { x, z, cb, sp: speed || 2.2, path: path && path.length ? path.slice() : null, stuck: 0 }; S.npcPos[id] = [x, z]; };
 Game.npcFollow = function (id, on) { const n = ENT.npcs[id]; if (!n) return; n.follow = on; if (on && !P.follow.includes(n)) P.follow.push(n); if (!on) P.follow = P.follow.filter(f => f !== n); };
-function npcVisible(n) { if (n.schedHidden) return false; if (n.forceVis !== undefined) return n.forceVis; return n.d.show ? n.d.show(S, Game) : true; }
+/* v50 the caves are stages high above the map: nobody and nothing of the ground below may reach up into them */
+const inCave = Game.inCave = () => !!((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside()));
+function npcVisible(n) { if (!n.d.cave && inCave()) return false; if (n.schedHidden) return false; if (n.forceVis !== undefined) return n.forceVis; return n.d.show ? n.d.show(S, Game) : true; }
 
 // =================================================================== NODES (gathering)
 const NODE = {
@@ -876,6 +878,7 @@ function resolveContext() {
   if (G.Combat) for (const c of G.Combat.context()) cands.push(c);
   for (const pv of Game.CTX) { if (EP.dlc && !pv.dlcOk) continue; /* v18.64 a story's own map: Joseph's fires, doors and beds are not offered there */ const cs = pv(S, Game); if (cs) for (const c of cs) if (c) cands.push(c); }
   if (EP.context) for (const c of EP.context(S, Game) || []) cands.push(c);
+  if (inCave()) for (let i = cands.length - 1; i >= 0; i--) { const c = cands[i]; if (c.npc || /^(chem|lift|st:f(B_|Cv))/.test(c.key || '')) continue; if (c.yAbs === undefined || Math.abs(c.yAbs - P.y) > 8) cands.splice(i, 1); } /* v50 no trees, wells or fields of the land below */
   if (S.q && S.q.riding) for (let i = cands.length - 1; i >= 0; i--) if (!cands[i].npc && !cands[i].rideOk) cands.splice(i, 1); /* v18.21 from the chariot you can talk, but not pick things up */
   // between two things at about the same distance, take the one in front of the hero (up to 0.5 m of preference)
   for (const c of cands) if (c.x !== undefined && !c.tile) { const dd = Math.hypot(c.x - P.x, c.z - P.z); if (dd > 0.3) c.d += (1 - ((c.x - P.x) * fx + (c.z - P.z) * fz) / dd) * 0.25; }
@@ -971,7 +974,7 @@ function updatePlayer(dt) {
   if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
   const wO = EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
-  const g0 = wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75;
+  const g0 = wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */
   P.sIdle = mag > 0 ? 0 : (P.sIdle || 0) + dt; if (P.exhausted || P.sIdle > 0.7) P.sprint = false; /* v18.34 달리기 pressed before moving still runs (it switched off on the next frame) */ /* v18.34 달리기 in deep water = a fast crawl stroke */
   townTick(dt); if (P.chaseT > 0) P.chaseT -= dt; const XS = G.Extras, town = P.town && !P.ride && !(S.q && S.q.riding) && !(P.chaseT > 0) && S.step !== 'c2_flee' && !(S.q && S.q.flee) && !(XS && ((XS.hide && XS.hide.on) || (XS.herd && XS.herd.on))); /* v18.24 inside a village: 달리기 is only a brisk walk, and it costs no breath */
   let target = 0;
@@ -1027,7 +1030,7 @@ function updatePlayer(dt) {
   }
   for (const n of P.follow) { } // followers don't block
   if (G.Climb && P.hit) G.Climb.tryGrab(P, dt, mag, dx, dz); else P.grabT = 0;
-  const h = W.half - 6; if (!(EP.waterAt && EP.waterAt(P.x, P.z, S))) { P.x = clamp(P.x, -h, h); P.z = clamp(P.z, -h, h); } /* v18.34 a sea of its own (Byblos) reaches past the map's edge */
+  const h = W.half - 6; if (!(EP.waterAt && EP.waterAt(P.x, P.z, S)) && !((Math.abs(P.x) > h || Math.abs(P.z) > h) && EP.floor && typeof EP.floor(P.x, P.z, S) === 'number')) { /* v50 nor on a pier or floor of its own: he stopped dead half way along the quay of Byblos */ P.x = clamp(P.x, -h, h); P.z = clamp(P.z, -h, h); } /* v18.34 a sea of its own (Byblos) reaches past the map's edge */
   if (EP.bounds) EP.bounds(P, S);
   if (dt > 0 && P.grounded && !P.ride && !cartOn && !P.swim) {
     P.travelSpeed = Math.min(P.spd, Math.hypot(P.x - stepStartX, P.z - stepStartZ) / dt);
@@ -1420,7 +1423,7 @@ Game.frame = function (now) {
       const mood = (Game.musicOverride) || (EP.music && EP.music(S, Game, hr)) || (hr < 5.2 || hr > 20.6 ? 'night' : 'haran'); G.Audio.setMood(mood);
       let fire = 99; for (const st of EP.stations || []) if (st.type === 'fire' && (!st.on || st.on(S, Game))) fire = Math.min(fire, Math.hypot(st.x - P.x, st.z - P.z));
       let pens = 99; for (const p of EP.pens || []) if (!(p.hidden && p.hidden(S)) && S.herds[p.id] && S.herds[p.id].list.length) pens = Math.min(pens, Math.hypot(p.x - P.x, p.z - P.z));
-      G.Audio.ambient({ hour: hr, arid: EP.aridAt ? EP.aridAt(P.x, P.z) : 0.3, water: EP.waterDist ? EP.waterDist(P.x, P.z) : 99, fire, pens, high: clamp((P.y - 8) / 20, 0, 1), rain: G.Weather ? G.Weather.cur.rain : 0, wind: G.Weather ? G.Weather.cur.wind : 1, indoor: !!P.indoor }, 0.25); } }
+      G.Audio.ambient({ hour: hr, arid: EP.aridAt ? EP.aridAt(P.x, P.z) : 0.3, water: EP.waterDist ? EP.waterDist(P.x, P.z) : 99, fire, pens, high: clamp((P.y - 8) / 20, 0, 1), rain: G.Weather ? G.Weather.cur.rain : 0, wind: G.Weather ? G.Weather.cur.wind : 1, indoor: !!P.indoor, cave: inCave() }, 0.25); } }
     dayTickT += dt; if (dayTickT > 0.5) { dayTickT = 0; PM.b('checkStep'); checkStep(); PM.e('checkStep'); }
     if (G.Weather) G.Weather.update(dt, S);
     if (G.Surv) G.Surv.update(dt, S);

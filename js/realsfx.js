@@ -32,6 +32,6 @@ const ON = {}; function play(k, v, bus) { let q = ON[k]; if (v < 0.004 && !q) re
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 Au.realAmb = function (o, bus) { const night = o.hour < 5.3 || o.hour > 20.2, inn = o.indoor ? 0.3 : 1, rain = o.rain || 0, green = cl(1 - o.arid * 1.25, 0, 1);
   return { wind: play('wind', (0.12 + 0.5 * o.arid + (o.high || 0) * 0.35 + Math.max(0, (o.wind || 1) - 1) * 0.45) * inn, bus), water: play('water', cl(1 - o.water / 22, 0, 1) ** 1.5 * 0.75 * inn, bus), rain: play('rain', rain * 0.95 * (o.indoor ? 0.4 : 1), bus),
-    birds: play('birds', night || rain > 0.3 ? 0 : (0.1 + 0.6 * green) * inn, bus), night: play('night', night && rain < 0.3 ? (0.25 + 0.4 * green) * inn : 0, bus), fire: play('fire', cl(1 - o.fire / 13, 0, 1) ** 1.6 * 0.95, bus) }; };
+    birds: play('birds', o.cave || night || rain > 0.3 ? 0 : (0.1 + 0.6 * green) * inn, bus), night: play('night', !o.cave && night && rain < 0.3 ? (0.25 + 0.4 * green) * inn : 0, bus), fire: play('fire', cl(1 - o.fire / 13, 0, 1) ** 1.6 * 0.95, bus) }; };
 RS.on = () => Object.keys(ON);
 })(window.G);

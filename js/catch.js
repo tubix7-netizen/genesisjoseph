@@ -5,14 +5,14 @@
 (function (G) {
 const Game = G.Game, sfx = (n, o) => G.Audio && G.Audio.sfx(n, o); if (!Game) return;
 const LORE = { carp: '잉어를 닮은 나일 강 물고기 · 어디서나 잡히고 넉넉해요.', barbel: '수염이 난 강바닥의 물고기 · 살이 단단해요.', tilapia: '애굽 사람들이 즐겨 먹던 물고기 · 무덤 벽화에도 그려져 있어요.',
-  catfish: '밤에 움직이는 큰 메기 · 힘이 세서 줄을 끊기 일쑤예요!', gfish: '금빛으로 빛나는 귀한 잉어 · 어부들이 평생 한 번 볼까 말까 해요!', perch: '나일 농어 · 사람만큼 커지는 강의 왕이에요.', mullet: '바닷물과 강물을 오가는 숭어예요.' };
-const MAXW = { carp: 3.2, barbel: 2.6, tilapia: 1.8, catfish: 9, gfish: 3, perch: 18, mullet: 2.2 };
+  catfish: '밤에 움직이는 큰 메기 · 힘이 세서 줄을 끊기 일쑤예요!', gfish: '금빛으로 빛나는 귀한 잉어 · 어부들이 평생 한 번 볼까 말까 해요!', perch: '나일 농어 · 사람만큼 커지는 강의 왕이에요.', mullet: '바닷물과 강물을 오가는 숭어예요.', bream: '분홍빛이 도는 도미예요. 강에는 없는 바다 고기예요.' };
+const MAXW = { carp: 3.2, barbel: 2.6, tilapia: 1.8, catfish: 9, gfish: 3, perch: 18, mullet: 2.2, bream: 4.5 };
 const css = document.createElement('style'); css.textContent = `#catchC{position:fixed;inset:0;z-index:236;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px);pointer-events:auto}
 #catchC .cc{width:min(84vw,330px);padding:16px 18px 14px;border-radius:22px;text-align:center;color:#f6ecd8;background:linear-gradient(165deg,rgba(28,48,70,.96),rgba(12,22,36,.96));border:2px solid #e5b552;box-shadow:0 0 34px rgba(229,181,82,.45);animation:ccIn .45s cubic-bezier(.2,1.4,.4,1) both}
 #catchC .k{font-size:12px;letter-spacing:.2em;color:#e5b552;font-weight:800}#catchC b{display:block;font-size:24px;margin:4px 0 2px}#catchC .w{font-size:15px;font-weight:700}
 #catchC .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.12);margin:8px 0 6px;overflow:hidden}#catchC .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7ac0e0,#e5b552);transition:width 1s ease .3s}
 #catchC .tag{display:inline-block;margin:2px 3px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;background:#e5b552;color:#2a1a08}#catchC p{font-size:13px;line-height:1.45;margin:8px 0 2px;opacity:.88}#catchC small{display:block;margin-top:6px;font-size:11.5px;opacity:.6}
-body.catching #hud,body.catching .stick,body.catching .cbtn,body.catching .hot{opacity:0;transition:opacity .3s}
+body.catching :is(#popBox,#featCard,#toast,#helpC,#hint){opacity:0!important}body.catching #hud,body.catching .stick,body.catching .cbtn,body.catching .hot{opacity:0;transition:opacity .3s}
 @keyframes ccIn{from{transform:translateY(40px) scale(.85);opacity:0}to{transform:none;opacity:1}}`; document.head.appendChild(css);
 let el = null, tmr = 0, myCam = null, openT = 0;
 function close() { if (!el) return; el.remove(); el = null; clearTimeout(tmr); const P = Game.P; if (P.carry === 'fish') { P.carry = null; P.carryArms = false; } if (P.emote && P.emote.k === 'raiseHands') P.emote = null;

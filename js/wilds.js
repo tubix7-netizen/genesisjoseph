@@ -16,14 +16,14 @@ const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 Object.assign(Game.ITEMS, {
   egg: { n: '새알', cat: 'food', p: 3, ic: 'berry', c: '#efe6d2', hp: 6 }, caper: { n: '풀 열매', cat: 'food', p: 2, ic: 'berry', c: '#7a9a4a', hp: 4 },
   carob: { n: '쥐엄 열매', cat: 'food', p: 2, ic: 'stick', c: '#5a3a24', stam: 30 }, dates: { n: '대추야자', cat: 'food', p: 4, ic: 'berry', c: '#9a4a24', stam: 40, hp: 8 },
-  perch: { n: '나일 농어', cat: 'fish', p: 18, ic: 'fish', c: '#b8b0a0' }, mullet: { n: '숭어', cat: 'fish', p: 8, ic: 'fish', c: '#a8b0b8' },
+  perch: { n: '나일 농어', cat: 'fish', p: 18, ic: 'fish', c: '#b8b0a0' }, mullet: { n: '숭어', cat: 'fish', p: 8, ic: 'fish', c: '#a8b0b8' }, bream: { n: '도미', cat: 'fish', p: 14, ic: 'fish', c: '#d8907e' },
   // cooked at a fire (hearth.js)
   skewer: { n: '고기 꼬치', cat: 'food', p: 18, ic: 'meat', c: '#a8582a', hp: 50, stam: 60 }, grilledFish: { n: '숯불 생선', cat: 'food', p: 16, ic: 'fish', c: '#c88a40', hp: 40, stam: 55 },
   herbMix: { n: '들나물 무침', cat: 'food', p: 8, ic: 'herb', c: '#6aa04a', hp: 30, stam: 20 }, meatStew: { n: '고기 국', cat: 'food', p: 26, ic: 'oil', c: '#8a4a2a', hp: 70, stam: 90 },
   sweetCake: { n: '꿀 대추 과자', cat: 'food', p: 22, ic: 'bread', c: '#d89a3a', hp: 25, stam: 120 }, fieldPlate: { n: '들판 모둠 요리', cat: 'food', p: 20, ic: 'bread', c: '#c8a060', hp: 45, stam: 70 },
   roastEgg: { n: '구운 새알', cat: 'food', p: 6, ic: 'berry', c: '#e0c890', hp: 18, stam: 25 },
 });
-if (G.Surv) Object.assign(G.Surv.FOOD, { egg: 6, caper: 5, carob: 8, dates: 12, skewer: 44, grilledFish: 38, herbMix: 18, meatStew: 60, sweetCake: 30, fieldPlate: 50, roastEgg: 16, roast: 42, roastfish: 32, meat: 0, perch: 0, mullet: 0 });
+if (G.Surv) Object.assign(G.Surv.FOOD, { egg: 6, caper: 5, carob: 8, dates: 12, skewer: 44, grilledFish: 38, herbMix: 18, meatStew: 60, sweetCake: 30, fieldPlate: 50, roastEgg: 16, roast: 42, roastfish: 32, meat: 0, perch: 0, mullet: 0, bream: 0 });
 
 // ------------------------------------------------------------------ models
 const env = G.env;

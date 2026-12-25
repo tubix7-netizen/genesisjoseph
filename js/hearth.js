@@ -13,7 +13,7 @@ const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ------------------------------------------------------------------ what can go in, and what comes out
-const KIND = { meat: 'meat', carp: 'fish', barbel: 'fish', tilapia: 'fish', catfish: 'fish', gfish: 'fish', perch: 'fish', mullet: 'fish',
+const KIND = { meat: 'meat', carp: 'fish', barbel: 'fish', tilapia: 'fish', catfish: 'fish', gfish: 'fish', perch: 'fish', mullet: 'fish', bream: 'fish',
   herb: 'green', caper: 'green', onion: 'green', cucumber: 'green', lentil: 'green', honey: 'sweet', dates: 'sweet', fig: 'sweet', carob: 'sweet', olive: 'green', egg: 'egg',
   wheat: 'grain', barley: 'grain', milk: 'milk', cheese: 'milk' };
 H.KIND = KIND;

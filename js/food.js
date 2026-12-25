@@ -43,7 +43,7 @@ class B { constructor(seed) { this.d = []; this.ix = []; this.occ = []; this.R =
 F.B = B;
 
 // ------------------------------------------------------------------ 재료
-const FISH = { carp: [0xb08a4a, 0xd8c090], barbel: [0x9a9a78, 0xd8d4b8], tilapia: [0x8a98a0, 0xd8dcd8], catfish: [0x5a5248, 0xa89c88], gfish: [0xe0a030, 0xf4d880], perch: [0xa09a88, 0xe4dccc], mullet: [0x8a98a8, 0xe0e4e4] };
+const FISH = { carp: [0xb08a4a, 0xd8c090], barbel: [0x9a9a78, 0xd8d4b8], tilapia: [0x8a98a0, 0xd8dcd8], catfish: [0x5a5248, 0xa89c88], gfish: [0xe0a030, 0xf4d880], perch: [0xa09a88, 0xe4dccc], mullet: [0x8a98a8, 0xe0e4e4], bream: [0xcc7a6c, 0xf4dcd0] };
 const GREEN = { herb: [0x4f8434, 0.16, 0.05], coriander: [0x43862e, 0.12, 0.075], mint: [0x38803e, 0.17, 0.075], caper: [0x6a8a3a, 0.1, 0.05] };
 const BIRD = { fowl: 0.8, dove: 0.7, goose: 1.15 }, MEAT = { meat: [0xa8303a, 0x7a4026], goatMeat: [0x98282e, 0x6c3820] };
 const SEED = { lentil: [0xc8602c, [1, 0.42, 1], 0.035], wheat: [0xd8ac58, [0.6, 0.55, 1.35], 0.036], barley: [0xe0c078, [0.62, 0.55, 1.4], 0.038], chickpea: [0xe2c080, [1, 0.95, 1], 0.058], fava: [0x8aa850, [0.75, 0.45, 1.15], 0.085], mustard: [0xd8a028, [1, 1, 1], 0.02], cumin: [0x9a6c34, [0.4, 0.4, 1.8], 0.024], salt: [0xffffff, [1, 1, 1], 0.017], almond: [0xb0703c, [0.62, 0.42, 1.15], 0.085], pistachio: [0xa0b850, [0.7, 0.65, 1.05], 0.062], raisins: [0x4a2030, [0.85, 0.7, 1.15], 0.06], caper: [0x64803a, [1, 0.9, 1], 0.045] };

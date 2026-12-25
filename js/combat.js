@@ -438,7 +438,7 @@ C.context = function () {
     out.push({ d: d - 0.8, label: `${a.name} 손질하기`, x: a.x, z: a.z, yAbs: a.y + 1, anim: 'gather', dur: 1.1, prop: 'knife', fn: () => butcher(a), key: 'carcass:' + a.id }); }
   // fishing
   const W = Game.W(); if (W && W.water && Game.hand() === 'fishrod' && !C.fish) { /* v18.21 only with the rod in hand */ const fx = Math.sin(P.face), fz = Math.cos(P.face);
-    for (const r of [2.2, 3.4]) { const wx = P.x + fx * r, wz = P.z + fz * r; if (W.heightAt(wx, wz) < W.water.level - 0.35 && W.heightAt(P.x, P.z) > W.water.level - 0.2) { out.push({ d: 1.4, label: '낚시하기', x: wx, z: wz, y: 0.8, use: () => C.startFish(wx, wz), key: 'fish' }); break; } } }
+    for (const r of [2.2, 3.4]) { const wx = P.x + fx * r, wz = P.z + fz * r; const q = waterOf(wx, wz), me = waterOf(P.x, P.z); if (q.b < q.l - 0.35 && me.b > me.l - 0.2 && Math.abs(P.y - q.l) < 4) { out.push({ d: 1.4, label: '낚시하기', x: wx, z: wz, y: 0.8, use: () => C.startFish(wx, wz), key: 'fish' }); break; } } }
   return out;
 };
 C.butcher = a => butcher(a);
@@ -454,6 +454,8 @@ function butcher(a) {
 }
 
 // =================================================================== FISHING
+/* v50 the water he stands by: the map's river, or a sea of its own (Byblos) */
+const waterOf = (x, z) => { const W = Game.W(), E = Game.EP(), S = Game.S(), o = E && E.waterAt ? E.waterAt(x, z, S) : null; if (o) return { l: o.level, b: o.bed }; const f = E && E.floor ? E.floor(x, z, S) : null; return { l: W.water ? W.water.level : -99, b: f === null || f === undefined ? W.heightAt(x, z) : f }; };
 C.startFish = function (wx, wz) {
   const P = Game.P; if (C.fish) return; P.face = Math.atan2(wx - P.x, wz - P.z);
   C.fish = { x: wx, z: wz, st: 'cast', t: 0, wait: 2 + Math.random() * 4.5, tension: 0.3, prog: 0, pull: 0 }; P.act = 'cast'; P.actT = 0; P.actDur = 0.7; P.actProp = 'fishrod'; P.lock = true;
@@ -462,7 +464,7 @@ C.startFish = function (wx, wz) {
 /* fishing, RDR2-style: cast → the float sits → small nibbles (strike now and the fish is gone) → the real bite pulls the
    float under (strike within a second) → the fight. The fish runs left or right; push the stick the OTHER way to ease
    the line, hold A to reel. Too much tension snaps the line. Every catch is weighed; big ones are remembered. */
-const FISHW = { carp: [0.6, 3.2], barbel: [0.5, 2.6], tilapia: [0.3, 1.8], catfish: [1.5, 9], gfish: [1.2, 3], perch: [2, 18], mullet: [0.4, 2.2] };
+const FISHW = { carp: [0.6, 3.2], barbel: [0.5, 2.6], tilapia: [0.3, 1.8], catfish: [1.5, 9], gfish: [1.2, 3], perch: [2, 18], mullet: [0.4, 2.2], bream: [0.6, 4.5] };
 function fishUpdate(dt, t) {
   const f = C.fish, P = Game.P, IN = Game.INPUT; f.t += dt; P.actProp = 'fishrod'; if (!P.act || P.act === 'cast' && P.actT > 0.6) { P.act = 'fish'; P.actT = 0; P.actDur = 99; }
   if (f.st === 'cast' && f.t > 0.7) { f.st = 'wait'; f.t = 0; f.nibbles = Math.floor(Math.random() * 3); f.nextN = 0.8 + Math.random() * 1.6; sfx('splash', { vol: 0.35 }); }
@@ -494,7 +496,7 @@ C.fishPress = function () {
   if (f.st === 'bite') { const EP = Game.EP(); const table = (EP.fishAt && EP.fishAt(f.x, f.z)) || [['carp', 6], ['barbel', 3], ['catfish', 1]];
     let tot = 0; for (const e of table) tot += e[1]; let r = Math.random() * tot; f.fish = table[0][0]; for (const e of table) { r -= e[1]; if (r <= 0) { f.fish = e[0]; break; } }
     const wr = FISHW[f.fish] || [0.5, 3], q = Math.pow(Math.random(), 2.2); f.kg = wr[0] + (wr[1] - wr[0]) * q;
-    f.power = ({ carp: 0.5, barbel: 0.6, tilapia: 0.55, catfish: 0.9, gfish: 1.2, perch: 1.0, mullet: 0.6 }[f.fish] || 0.6) * (0.75 + q * 0.6);
+    f.power = ({ carp: 0.5, barbel: 0.6, tilapia: 0.55, catfish: 0.9, gfish: 1.2, perch: 1.0, mullet: 0.6, bream: 0.8 }[f.fish] || 0.6) * (0.75 + q * 0.6);
     f.st = 'reel'; f.t = 0; f.seed = Math.random() * 10; f.dir = 1; f.dirT = 0; f.rest = 0; sfx('splash', { vol: 0.6 }); Game.haptic && Game.haptic('thud'); return true; }
   if (f.st === 'nibble') { f.st = 'early'; return true; }
   if (f.st === 'wait' || f.st === 'cast') { f.st = 'miss'; return true; }
@@ -518,7 +520,7 @@ C.render = function (scene) {
     const s = tgt.d.big ? 1.6 : tgt.sp === 'hare' || tgt.sp === 'partridge' ? 0.6 : 1.0; scene.flats.push({ mesh: ringMesh, m: m4trs(RM, tgt.x, tgt.y + 0.1, tgt.z, (C.tAll || 0) * 1.5, 0, 0, s, 1, s), color: [1, 0.55, 0.45, 0.85] }); }
   if (C.fish && C.fish.st !== 'cast') { if (!bobMesh) { const g = new GB(2); g.sph(0.07, 8, 6, { c: 0xf0f0f0 }); g.sph(0.07, 8, 3, { tl: PI / 2, c: 0xd03a2a, at: [0, 0.005, 0] }); g.cyl(0.006, 0.006, 0.14, 4, { at: [0, 0.1, 0], c: 0x3a2a20 }); bobMesh = R.mesh(g); }
     const W = Game.W(), f = C.fish, P = Game.P, dip = f.st === 'bite' ? -0.08 + Math.sin((C.tAll || 0) * 30) * 0.03 : f.st === 'nibble' ? -0.03 * Math.sin(f.t / 0.35 * PI) : f.st === 'reel' ? -0.05 - f.tension * 0.06 : Math.sin((C.tAll || 0) * 2.5) * 0.015;
-    const sx = Math.cos(P.face), sz = -Math.sin(P.face), bx = f.x + sx * (f.bx || 0) - Math.sin(P.face) * (f.st === 'reel' ? f.prog * 1.4 : 0), bz = f.z + sz * (f.bx || 0) - Math.cos(P.face) * (f.st === 'reel' ? f.prog * 1.4 : 0), by = W.water.level + 0.02 + dip;
+    const sx = Math.cos(P.face), sz = -Math.sin(P.face), bx = f.x + sx * (f.bx || 0) - Math.sin(P.face) * (f.st === 'reel' ? f.prog * 1.4 : 0), bz = f.z + sz * (f.bx || 0) - Math.cos(P.face) * (f.st === 'reel' ? f.prog * 1.4 : 0), by = waterOf(f.x, f.z).l + 0.02 + dip;
     scene.dyn.push({ mesh: bobMesh, m: m4trs(TM, bx, by, bz, 0), shadow: false });
     // the line, from the rod tip to the float (sags when slack, straight under tension)
     if (!C.lineMesh) { const g = new GB(3); g.cyl(0.005, 0.005, 1, 3, { base: true, c: 0xf2efe6 }); C.lineMesh = R.mesh(g); }

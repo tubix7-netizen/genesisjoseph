@@ -40,7 +40,7 @@ Wx.update = function (dt, S) {
   if (!G.UI.modal()) w.left -= hrs;
   if ((w.k === 'rain' || w.k === 'storm') && w.left > 0.6 && EP.climate && EP.climate(S, Game.P.x, Game.P.z, S.time % 24)) w.left = 0.6; /* v18.42 rain brought along from Canaan (or a rare shower) does not last in Egypt */
   if (w.left <= 0) { const prev = w.k; w.k = Wx.pick(S); w.left = 1.5 + Math.random() * 5; S.weather = w.k === 'rain' || w.k === 'storm' ? 'rain' : 'clear';
-    if (w.k !== prev && SAY[w.k] && !calm && Game.mode === 'play') G.UI.toast(SAY[w.k]); }
+    if (w.k !== prev && SAY[w.k] && !calm && !(Game.inCave && Game.inCave()) && Game.mode === 'play') G.UI.toast(SAY[w.k]); }
   const tgt = calm ? K.clear : K[Wx.kind(S)], k = Math.min(1, dt * 0.22);
   for (const p of PARAMS) Wx.cur[p] += (tgt[p] - Wx.cur[p]) * k;
   // thunder & lightning

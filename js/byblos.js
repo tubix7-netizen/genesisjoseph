@@ -157,5 +157,7 @@ if (G.Weather && G.Weather.weights) { const w0 = G.Weather.weights; G.Weather.we
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode !== 'play') return r; try { const s = S(), p = P();
   if (s.flags.byblos && Math.hypot(p.x - BX, p.z - BZ) > 160) s.flags.byblos = 0; // carried away by the story: you are home again
   sync(); if (inBy()) chatter(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); } catch (e) { console.error('byblos', e); } return r; };
-G.Byblos = { sail, inBy, stage: () => ({ x: BX, z: BZ, y: BY }) };
+/* v50 what lives in this sea */
+const fa0 = EP.fishAt; EP.fishAt = function () { return inBy() ? [['bream', 5], ['mullet', 4]] : fa0 ? fa0.apply(this, arguments) : null; };
+G.Byblos = { quay: () => ({ x: Q.x, z: Q.z }), sail, inBy, stage: () => ({ x: BX, z: BZ, y: BY }) };
 })(window.G);

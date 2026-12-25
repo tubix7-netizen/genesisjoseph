@@ -71,6 +71,8 @@ const padAt = (x, z) => { for (const p of PADS) if (Math.hypot(x - p.x, z - p.z)
 /* v18.36 great houses stand on level ground (floors were 1.3 m out of true inside one house) */
 const LEVEL = [[-51, -5, 26, 70, 4, 7], [-45.5, -14.5, -10.5, 14.5, 4.8, 6], [-55, -5, -213.5, -142, 4.19, 10]];
 const inLevel = (x, z, m) => LEVEL.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m);
+/* v50 the mouth of every cave stands on level ground (sand had drifted right through the opening) : [x, z, side it opens to] */
+for (const [x, z, o] of [[-201.5, 0, 1], [96, -60, -1], [-206, 128, 1], [-118, 168, -1], [-200, -90, 1], [-14, 190, -1]]) LEVEL.push([o > 0 ? x - 4.4 : x - 3, o > 0 ? x + 3 : x + 4.4, z - 2.4, z + 2.4, height1(x + o * 1.5, z), 6]);
 function height(x, z) { let h = height1(x, z); for (const q of LEVEL) { const dx = Math.max(q[0] - x, 0, x - q[1]), dz = Math.max(q[2] - z, 0, z - q[3]), d = Math.hypot(dx, dz); if (d < q[5]) h = lerp(h, q[4], 1 - smooth(0, q[5], d)); } return h; }
 function height1(x, z) {
   let h = baseH(x, z);

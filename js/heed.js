@@ -60,7 +60,7 @@ function look(dt) { const s = S(), p = P(), h = s.time % 24, hero = s.hero || {}
   if (p.crouch && d < 6 && sees(n)) { sneakT += dt; if (sneakT > 2.6 && ready('sneak', id)) { sneakT = 0; voice(n, id, 'sneak'); faceP(n); act(n, kidOf(n) ? 'point' : 'crossArms', 2); } } else sneakT = 0;
   if (!p.crouch && p.spd < 0.15 && d < 2.6 && Math.abs(G.angDiff(p.face, Math.atan2(n.x - p.x, n.z - p.z))) < 0.4 && !Game.lookingAt) { if (stareId !== id) { stareId = id; stareT = 0; } stareT += dt; if (stareT > 9 && ready('stare', id)) { stareT = 0; voice(n, id, 'stare'); faceP(n); act(n, 'think', 2); } } else stareT = 0; }
 function tick(dt) { clk += dt; for (let i = hops.length - 1; i >= 0; i--) { const q = hops[i], k = Math.min(dt, q.t); q.t -= dt; const W = Game.W(), v = q.m / 0.34 * k; if (W.move) { q.n.col && (q.n.col.on = false); W.move(q.n, q.x * v, q.z * v, 0.3); q.n.col && (q.n.col.on = true); } if (q.t <= 0) hops.splice(i, 1); }
-  if ((T -= dt) > 0) return; const e = 0.3 - T; T = 0.3; const s = S(); if (!s || Game.cineOn || (G.Cine && G.Cine.on) || (G.UI && G.UI.busy()) || P().x > 1000 || (s.flags && s.flags.dream) || (G.DW && G.DW.on && G.DW.on())) return; look(Math.min(0.6, e)); }
+  if ((T -= dt) > 0) return; const e = 0.3 - T; T = 0.3; const s = S(); if (!s || Game.cineOn || (Game.inCave && Game.inCave()) || (G.Cine && G.Cine.on) || (G.UI && G.UI.busy()) || P().x > 1000 || (s.flags && s.flags.dream) || (G.DW && G.DW.on && G.DW.on())) return; look(Math.min(0.6, e)); }
 const u0 = EP.update; EP.update = function (dt) { const r = u0 ? u0.apply(this, arguments) : undefined; if (Game.mode === 'play') try { tick(typeof dt === 'number' && dt < 0.2 ? dt : 1 / 60); } catch (e) { console.error('heed', e); } return r; };
 H.SAY = SAY;
 })(window.G);
