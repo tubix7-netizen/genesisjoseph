@@ -30,9 +30,9 @@ function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) ret
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c3_/.test(S.step)) return null; const st = S.step, c = C3(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   const bed = (label, text, nap, after) => at(BED3[0], BED3[1], 1.6, { label, key: 'c3Bed', use: () => prisonSleep(text, nap, after) });
-  if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기 · 떡과 물그릇 견주어 보기', key: 'c3Fight', use: () => fight(S, G) });
-    if (S.q.fight && !c.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '케티 · 메루와 감방 짚 갈기', key: 'c3Straw', use: () => GG.UI.minigame('count', { title: '짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요. 케티와 메루가 함께해요.', need: 6, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, ok => { if (!ok) return;
-      say([N('prisA', '어이, 메루. 그쪽 짚 좀 넘겨.'), N('prisB', '여기 있다, 케티. …어제 일은 잊자.'), N('oldP', '짚이 마르면 병도 덜 난다. 잘했다, 얘들아.', '', 'tender')], () => { c.straw = 1; GG.UI.quest(); G.checkStep(); }); }) }); }
+  if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기', key: 'c3Fight', use: () => fight(S, G) });
+    if (S.q.fight && !c.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '짚 갈기', key: 'c3Straw', use: () => GG.UI.minigame('count', { title: '짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요. 두 죄수도 거들어요.', need: 6, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, ok => { if (!ok) return;
+      say([N('prisA', '어이, 그쪽 짚 좀 넘겨.'), N('prisB', '여기 있다. …어제 일은 잊자.'), N('oldP', '짚이 마르면 병도 덜 나지.', '', 'tender')], () => { c.straw = 1; GG.UI.quest(); G.checkStep(); }); }) }); }
   if (st === 'c3_days') { const D = DAYS3[c.d3 || 0], [bx, bz] = bars3(3);
     if (D && !c.d3done) at(bx, bz, 2.4, { label: D.t, key: 'c3Day', use: () => { act('pick', 0.7); say(D.lines, () => { c.d3done = 1; GG.UI.quest(); if ((c.d3 || 0) === 2) toTime(S, 23.5, () => say([T('한밤중이 되었어요. 등잔을 들고 감방을 둘러봐요.')])); }); } });
     if (c.d3done && (c.d3 || 0) === 2 && !c.patrol) at(bx, bz, 2.4, { label: '등잔 들고 밤 순찰 · 관원장들의 감방 살피기', key: 'c3Pat', use: () => say([T('한밤중, 요셉은 등잔을 들고 감방을 돌았습니다.'), T('두 관원장이 끙끙 앓는 소리를 내며 뒤척이고 있었습니다.'), T('옥에 갇힌 애굽 왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니, 각기 몽조가 다르더라.', '창세기 40:5')], () => { c.patrol = 1; GG.UI.quest(); }) });
@@ -196,7 +196,7 @@ function daysTick3(S, c) { if (!c.d3done || S.day <= (c.d3At || 0) || GG.UI.busy
 /* v18.75 the quarrel after the bread: Keti and Meru get up, come to the bars of their cells and face each other, shouting (bubbles);
    Joseph comes between them in the corridor (「다툼 말리기」). Afterwards they go back into their cells. */
 const FIGHT3 = { a: [-39.1, -5.95, 0.78], b: [-37.4, -5.95, -0.78], mid: [-38.25, -4.3] }; let FQ3 = 0, FQ3t = 0, FQ3i = 0;
-const FQ3L = [['prisA', '네 떡이 내 것보다 크잖아!'], ['prisB', '무슨 소리! 네 물그릇이 더 가득했어!'], ['prisA', '총무가 너만 챙겨 줬지?'], ['prisB', '눈이 어떻게 된 거 아냐, 케티?'], ['prisA', '내 떡 좀 봐라, 이게 떡이냐?'], ['prisB', '내 것도 똑같거든!']];
+const FQ3L = [['prisA', '네 떡이 내 것보다 크잖아!'], ['prisB', '무슨 소리! 네 물그릇이 더 가득했어!'], ['prisA', '총무가 너만 챙겨 줬지?'], ['prisB', '눈이 어떻게 된 거 아냐?'], ['prisA', '내 떡 좀 봐라, 이게 떡이냐?'], ['prisB', '내 것도 똑같거든!']];
 const fed3 = S => Object.keys(S.q.fed || {}).length >= 4;
 function fightPose3(on) { const G = Gm(), s = G.S(); for (const [id, p] of [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]]) { const n = G.npc(id); if (!n) continue;
     if (on) { if (Math.hypot(n.x - p[0], n.z - p[1]) > 0.7) G.npcTo(id, p[0], p[1], p[2], false); n.walk = null; n.face = n.homeFace = p[2]; n.act = 'point'; n.sit = false; }
@@ -205,7 +205,7 @@ function fightPose3(on) { const G = Gm(), s = G.S(); for (const [id, p] of [['pr
 function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) return;
   if (!FQ3) { FQ3 = 1; FQ3t = 2; for (const [id, p] of [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]]) { const n = G.npc(id); if (!n) continue; n.sit = false; n.act = null;
       G.npcWalk(id, p[0], p[1], () => { n.face = n.homeFace = p[2]; n.act = 'point'; }, 1.6); if (S.npcPos) delete S.npcPos[id]; }
-    GG.UI.toast('케티와 메루가 창살 앞에서 다투고 있어요'); GG.UI.quest(); return; }
+    GG.UI.toast('두 죄수가 창살 앞에서 다투고 있어요'); GG.UI.quest(); return; }
   if (GG.UI.busy() || GG.Cine.on || (FQ3t -= dt) > 0) return; FQ3t = 3.4; if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
   const [id, t] = FQ3L[FQ3i++ % FQ3L.length]; GG.Life.bubble(id, t, 2.8); }
 function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
@@ -232,9 +232,6 @@ function roll3(S, G) { const h = hAt(ROLL3[0], ROLL3[1]); G.teleport(CELL[0][0] 
     each: t => { const k = Math.floor(t / 1.8); for (let i = 0; i <= Math.min(3, k); i++) if (!(S.q.fed = S.q.fed || {})[i]) { S.q.fed[i] = 1; const P = G.P; G.teleport(CELL[i][0] + 0.4, -3.4, Math.PI); P.emote = { k: 'pick', t: 0, dur: 0.8 }; const id = CELL_IDS[i]; GG.Life.bubble(id, GIVE_T[id][1], 2.4); } },
     t: '요셉이 간수장에게 받은 명부를 펴고 이름을 하나씩 부르니, 죄수들이 창살 앞으로 나와 떡을 받았어요.' }],
     () => { S.q.fed = { 0: 1, 1: 1, 2: 1, 3: 1 }; G.P.carry = null; GG.UI.quest(); G.checkStep(); }); }
-GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c3_charge' || G.cineOn || GG.UI.busy() || !C3(S).keys || p.carry !== 'basket' || Object.keys(S.q.fed || {}).length >= 4) return null;
-  const d = Math.hypot(ROLL3[0] - p.x, ROLL3[1] - p.z); if (d > 3.6) return null; return [{ d: d - 1.2, x: ROLL3[0], z: ROLL3[1], y: 1, story: true, noMagnet: true, key: 'c3Roll', label: '명부를 펴고 이름 부르기 · 떡 나눠 주기', use: () => roll3(S, G) }]; });
-
 Object.assign(steps.c3_wait, {
   obj: '술 맡은 관원장이 요셉을 잊다', list: () => [], target: null, talk: {},
   enter(S, G) { stage(S, G); S.q.wReady = 0; },

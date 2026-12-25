@@ -130,7 +130,7 @@ const steps = {
     done(S, G, next) { next(); }, next: 'c2_tempt3' },
   c2_tempt3: { ch: 3, obj: '집 안에서 맡은 일 하기 (장부방)', target: { x: -22.5, z: 41.6 }, need: ['wife'],
     enter(S, G, re) { if (!re) narr([{ kick: '창세기 39:11', title: '그날', t: '그러할 때에 요셉이 시무하러 그 집에 들어갔더니, 그 집 사람은 하나도 거기 없었더라.', ref: '창세기 39:11', e: 'solemn' }], () => { S.q.empty = 1; S.time = GG.Game.clockTo(S, 15, 0); }); else S.q.empty = 1; } },
-  c2_flee: { ch: 3, obj: S => RT.chase && RT.chase.held > 0 ? '옷을 뿌리치세요!' : RT.chase && RT.chase.left > 0 ? `도망쳐요! 대문 밖으로 · ${RT.chase.left}초` : '도망쳐요! 대문 밖으로', target: { x: -28, z: 74 }, need: ['wife'], enter(S, G) { S.q.flee = 1; }, check: (S, G) => G.P.z > 71.5 && Math.abs(G.P.x + 28) < 9,
+  c2_flee: { ch: 3, obj: '', target: null, need: ['wife'], check: () => true, /* v50 the film has already taken him out of the house: her false charge follows at once */
     done(S, G, next) { G.UI.hint(null); S.q.flee = 0; cinAccuse(S, G, next); }, next: 'c3_cell' },
   // =============================================================== 3장 · 왕의 옥
   c3_cell: { ch: 4, obj: '창으로 드는 달빛 아래에서 기도하기', target: { x: -18.4, z: -8.2 }, enter(S, G, re) { S.q.cellLock = 1; if (!re) setTimeout(() => G.UI.hint('창으로 드는 달빛 아래로 가서 A 버튼으로 기도해요', 'chain', 'move'), 1200); } },

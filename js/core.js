@@ -556,7 +556,7 @@ out vec4 o;
 void main(){
   vec3 N=normalize(vN);float oa=1.0;
 #ifndef LEAF
-  float gnE=0.0;if(uGone>0.0){vec3 gq=mod(floor(vW*52.0),64.0);float gn=fract(sin(dot(gq,vec3(12.9898,78.233,37.719)))*4375.85);if(gn<uGone)discard;gnE=1.0-smoothstep(0.0,0.3,gn-uGone);} // (v50 a thing of a dream goes to light, grain by grain)
+  float gnE=0.0;if(uGone>0.0){vec3 gq=mod(floor(vW*90.0),64.0);float gn=fract(sin(dot(gq,vec3(12.9898,78.233,37.719)))*4375.85);if(gn<uGone)discard;gnE=1.0-smoothstep(0.0,0.3,gn-uGone);} // (v50 a thing of a dream goes to light, grain by grain)
 #endif
 #ifdef LEAF
   bool leaf=vLeaf.z>0.5;float lfS=0.5;

@@ -40,10 +40,10 @@ function fight(S, G) { /* v18.73 no made-up words of Joseph's: he settles it as 
      · v18.75 a quarrel that can happen between two locked cells: right after the bread is handed out, each thinks the other got more.
        They stand at the bars facing each other (e_ch3.js fightPose3); Joseph sets the two portions side by side */
   if (typeof fightPose3 === 'function') fightPose3(true);
-  say([N('prisA', '어이, 메루! 네 떡이 내 것보다 크잖아! 총무가 너만 챙겨 줬지?', '', 'angry'), N('prisB', '무슨 소리야, 케티! 네 물그릇이 더 가득했다고!', '', 'angry'),
+  say([N('prisA', '어이! 네 떡이 내 것보다 크잖아! 총무가 너만 챙겨 줬지?', '', 'angry'), N('prisB', '무슨 소리야! 네 물그릇이 더 가득했다고!', '', 'angry'),
     { n: '', t: '요셉이 두 감방의 떡과 물그릇을 창살 앞에 나란히 놓고 견주어 보았습니다. 떡도 물도 똑같았습니다.', fn: () => { G.P.emote = { k: 'pick', t: 0, dur: 1.4 }; } },
     T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22'),
-    N('prisA', '……똑같네. 배가 고프니 남의 떡이 커 보였나 보다. 미안하다, 메루.', '', 'sad'), N('prisB', '…나도 소리친 거 미안하다, 케티.', '', 'sad')], () => { tick(S, 'fight'); if (typeof fightPose3 === 'function') fightPose3(false); });
+    N('prisA', '……똑같네. 배가 고프니 남의 떡이 커 보였나 보다. 미안하다.', '', 'sad'), N('prisB', '…나도 소리친 거 미안하다.', '', 'sad')], () => { tick(S, 'fight'); if (typeof fightPose3 === 'function') fightPose3(false); });
 }
 
 

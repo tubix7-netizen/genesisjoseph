@@ -433,40 +433,45 @@ function cinBless(S, G, next) {
   ], next);
 }
 // c2_tempt3 → the garment (창 39:11–12)
-/* v18.35 she calls him into the bedroom, shuts the way out and takes hold of his robe. The player wrenches free (A, five times): then the robe stays in her hand, she falls back, and the chase begins */
-const GRAB = { x: -27.3, z: 29.9 }; /* (v18.72 set to where he stands when she catches him) */
-function cinGrab(S, G) { /* v18.72 where he works (the ledger room): 39:12 only */
-  const tx = GRAB.x, tz = GRAB.z, th = hAt(tx, tz), f = G.P.face, sx = Math.sin(f), sz = Math.cos(f), wx = tx - sx * 2.6 + sz * 0.6, wz = tz - sz * 2.6 - sx * 0.6;
+/* v50 one film from the desk to the gate, in the room where he works. The only thing to press is 「뿌리치기」. (It used to be five presses, a chase against
+   the clock through the house and three ways to start again: 창 39:12 needs one breath.) */
+addPose('atDesk', true, (rig, p, t) => { const w = Math.sin(t * 2.6) * 0.045; bset(rig, B.pelvis, 0.05); bset(rig, B.chest, 0.2 + Math.sin(t * 1.4) * 0.008); bset(rig, B.head, 0.34, w * 0.8); GG.Human.reach(rig, 'L', 'w', [0.17, 0.99, 0.36], 1); GG.Human.reach(rig, 'R', 'w', [-0.1 + w, 1.02 + Math.abs(Math.sin(t * 5.2)) * 0.012, 0.4], 1); }, true);
+addPose('holdCloak', true, (rig, p, t) => { const u = Math.sin(t * 3.1) * 0.02; bset(rig, B.pelvis, 0.04); bset(rig, B.chest, 0.12 + u); bset(rig, B.head, 0.02); GG.Human.reach(rig, 'L', 'w', [0.1, 1.24, 0.42 - u], 1); GG.Human.reach(rig, 'R', 'w', [-0.1, 1.16, 0.4 - u], 1); }, true);
+addPose('pullAway', true, (rig, p, t) => { const u = Math.sin(t * 2.7) * 0.03; bset(rig, B.pelvis, 0.16 + u * 0.6); bset(rig, B.chest, 0.1, 0.24 + u, 0); bset(rig, B.head, 0.12, -0.34, 0); bset(rig, B.thighL, -0.55, 0, 0.04); bset(rig, B.shinL, 0.5); bset(rig, B.thighR, 0.3, 0, -0.04); bset(rig, B.shinR, 0.18); GG.Human.reach(rig, 'R', 'w', [-0.16, 1.3, 0.24], 1); GG.Human.reach(rig, 'L', 'w', [0.3, 1.06, -0.16], 1); }, true);
+const LED = { x: -22, z: 41.32, dx: -24.6, dz: 42.3 }; /* where he works, and the way out */
+const runHero = (P, a, b, k, v) => { P.x = lerp(a[0], b[0], k); P.z = lerp(a[1], b[1], k); P.y = P.airTop = hAt(P.x, P.z); P.face = Math.atan2(b[0] - a[0], b[1] - a[1]); P.spd = k < 1 ? v : 0; };
+function cinGrab(S, G) {
+  const x = LED.x, z = LED.z, h = hAt(x, z), J = [-22.5, 42.3], W1 = [-21.62, 42.42], gx = SPOTS.pGate[0], gz = SPOTS.pGate[1], gh = hAt(gx, gz), yh = hAt(-28, 54); S.q.robe = 0; S.q.grab = 1;
+  const wife = () => G.npc('wife');
   cine([
-    { fn: () => { G.teleport(tx, tz, f); cpose('pick', 0, true); place('wife', wx, wz, Math.atan2(tx - wx, tz - wz)); }, cam: [tx + sz * 3.4, th + 1.7, tz - sx * 3.4], look: [tx, th + 1, tz], dur: 5, music: 'j_dread',
-      t: '그러할 때에 요셉이 시무하러 그 집에 들어갔더니, 그 집 사람은 하나도 거기 없었더라.', ref: '창세기 39:11' },
-    { fn: () => walkTo('wife', tx - sx * 1.05, tz - sz * 1.05, 1.1, () => face('wife', tx, tz)), keepFrame: true, fov: 1.12, cam: [tx + sz * 2.9 - sx * 0.5, th + 1.6, tz - sx * 2.9 - sz * 0.5], look: [tx - sx * 0.5, th + 0.95, tz - sz * 0.5], dur: 4.5 }, /* v48 the other side is the wall */
-    { fn: () => { cpose(null); G.P.face = Math.atan2(-sx, -sz); }, cam: [tx + sz * 1.8 - sx * 0.6, th + 1.45, tz - sx * 1.8 - sz * 0.6], look: [tx, th + 1.4, tz], dur: 4.5, fov: 0.62, n: '보디발의 아내', t: '나와 동침하자.', ref: '창세기 39:12', e: 'whisper' },
-    { fn: () => { const n = G.npc('wife'); if (n) n.walk = null; /* v48 still walking, she never took hold */ emote('wife', 'grabCloth', 30); if (n) { n.x = tx - sx * 0.64; n.z = tz - sz * 0.64; n.col.x = n.x; n.col.z = n.z; n.face = n.homeFace = Math.atan2(sx, sz); } }, cut: true, cam: [tx + sz * 1.9, th + 1.3, tz - sx * 1.9], look: [tx, th + 1.15, tz], dur: 3.4, t: '그 여인이 그 옷을 잡았습니다.', ref: '창세기 39:12', shake: 0.3, shakeDecay: 0.8 },
-  ], () => G.go('c2_flee'));
+    { fn: () => { G.teleport(x, z, Math.PI); cpose('atDesk', 0, true); place('wife', -30, 43.4, Math.PI / 2); }, keepFrame: true, cam: [-17.4, h + 1.75, 44.6], cam2: [-18.2, h + 1.65, 44.0], look: [x - 0.7, h + 1.15, z], fov: 0.86, dur: 7, fadeIn: 0.8, music: 'j_dread', t: '그러할 때에 요셉이 시무하러 그 집에 들어갔더니, 그 집 사람은 하나도 거기 없었더라.', ref: '창세기 39:11' },
+    { fn: () => { place('wife', -27.4, 42.3, Math.PI / 2); walkTo('wife', -24.9, 42.3, 0.75); G.sfx('step', { vol: 0.35 }); }, keepFrame: true, cam: [-19.6, h + 1.62, 41.5], cam2: [-19.9, h + 1.6, 41.6], look: [-24.2, h + 1.3, 42.3], fov: 0.74, dur: 5 },
+    { fn: () => { cpose(null); G.P.face = -2.2; place('wife', -24.7, 42.4, Math.PI / 2); }, keepFrame: true, cam: [x - 1.15, h + 1.55, z - 0.75], cam2: [x - 1.0, h + 1.55, z - 0.62], look: [x, h + 1.5, z], fov: 0.6, dur: 3.6, e: 'fear' },
+    { fn: () => { G.teleport(J[0], J[1], -Math.PI / 2); cpose('pullAway', 0, true); const n = place('wife', W1[0], W1[1], -Math.PI / 2 - 0.1, { act: 'holdCloak' }); if (n) n.col && (n.col.x = n.x, n.col.z = n.z); RT.pull = 1; G.sfx('rustle', { vol: 0.8 }); GG.haptic && GG.haptic('thud'); }, cut: true, keepFrame: true, cam: [-22.45, h + 1.5, 45.9], cam2: [-22.4, h + 1.47, 45.5], look: [-22.35, h + 1.22, 42.3], fov: 0.84, dur: 6, shake: 0.18, shakeDecay: 0.7, t: '그 여인이 그 옷을 잡고 가로되, 나와 동침하자', ref: '창세기 39:12', e: 'fear' },
+    { keepFrame: true, cam: [-24.3, h + 1.55, 43.7], cam2: [-24.15, h + 1.55, 43.6], look: [-22.35, h + 1.38, 42.35], fov: 0.68, dur: 4, e: 'fear', sfx: 'heart', ask: [{ t: '뿌리치기', fn: () => { G.sfx('rip'); GG.haptic && GG.haptic('thud'); } }] },
+    { fn: () => { RT.pull = 0; S.q.robe = 1; G.setOutfit('josephFled'); cpose(null); G.sfx('whoosh', { vol: 0.8 }); const n = wife(); if (n) n.act = 'holdCloak'; }, cut: true, keepFrame: true, cam: [-22.5, h + 1.45, 45.9], look: () => [Math.max(-23.6, G.P.x + 0.35), h + 1.15, 42.3], fov: 0.9, dur: 2.2, shake: 0.35, shakeDecay: 1.4, each: t => { if (t < 1.6) runHero(G.P, J, [-24.5, 42.3], Math.min(1, Math.pow(t / 1.5, 1.4)), 4.6); else { runHero(G.P, [-24.5, 42.3], [-30, 44.5], Math.min(1, (t - 1.6) / 1.1), 6); } } },
+    Object.assign(garmentBeat(1, [W1[0] - 0.4, h + 1.0, W1[1]], [W1[0] - 1.7, h + 1.3, W1[1] + 2.4], '요셉이 자기 옷을 그 손에 버리고'), { dur: 4.6, ref: '창세기 39:12', fn: () => { G.P.spd = 0; G.teleport(-28, 50, 0); GG.Audio && GG.Audio.sfx('insight', { pitch: 0.84, vol: 0.7 }); } }),
+    { keepFrame: true, cam: () => [-25.4, yh + 1.5, G.P.z + 4.4], look: () => [G.P.x, G.P.y + 1.1, G.P.z], fov: 0.84, dur: 4, t: '도망하여 나가매', ref: '창세기 39:12', each: t => { runHero(G.P, [-28, 50.5], [-28, 73.5], Math.min(1, t / 4), 6); if (Math.random() < 0.3) G.FX.burst(G.P.x, G.P.y + 0.08, G.P.z, 2, { c: [0.85, 0.76, 0.6], sp: 0.6, up: 0.5, size: 0.14, a: 0.5, g: 0.6 }); } },
+    { fn: () => { G.P.spd = 0; G.teleport(gx, gz + 4.2, 0); }, keepFrame: true, cam: [gx + 1.3, gh + 1.35, gz + 7.4], cam2: [gx + 1.0, gh + 1.45, gz + 6.6], look: [gx, gh + 1.35, gz + 4.2], fov: 0.66, dur: 4.6, e: 'sad', fadeOut: 0.8 },
+  ], () => { RT.pull = 0; G.P.spd = 0; cpose(null); S.q.robe = 1; if (S.outfit !== 'josephFled') G.setOutfit('josephFled'); G.go('c2_flee'); });
 }
-function breakFree(S, G) { const n = G.npc('wife'), c = RT.chase, tx = G.P.x, tz = G.P.z, th = hAt(tx, tz); G.sfx('rip'); G.setOutfit('josephFled'); S.q.robe = 1; c.stun = 3.2; c.t = 0; if (n) { n.walk = null; n.act = null; n.emote = { k: 'grabCloth', t: 0, dur: 6 }; } /* v18.42 she stands holding the cloak (she was drawn fallen, like her false story) */ GG.UI.hint(null);
-  cine([{ fn: () => { G.P.face = 2.6; }, cam: [tx - 3.2, th + 1.6, tz + 1.5], look: [tx - 0.9, th + 0.7, tz], dur: 4.4, shake: 0.4, shakeDecay: 1.2, t: '요셉이 자기 옷을 그 손에 버리고 도망하여 나가매', ref: '창세기 39:12' },
-    garmentBeat(1, [tx - 1.1, th + 0.5, tz + 0.2], [tx - 0.2, th + 0.8, tz + 1.3], '두 번째 옷 · 이번에는 요셉이 스스로 내려놓았습니다. 죄 대신 옷을 잃기로 했습니다.'),
-  ], () => { GG.UI.quest(); GG.UI.hint('달리기 버튼으로 뛰어요! 대문 밖까지!', 'flee', 'run'); }); }
 // c2_flee done → accused and imprisoned (창 39:13–20)
 function cinAccuse(S, G, next) {
   const hx = -28, hz = 41.6, hh = hAt(hx, hz), gx = SPOTS.pGate[0], gz = SPOTS.pGate[1], gh = hAt(gx, gz);
   cine([
-    { fn: () => { S.q.empty = 0; place('wife', -27, 43, 0); emote('wife', 'cheer', 6); [['cook', -31, 46], ['gardener', -25.8, 47.4], ['maid', -29.4, 47.6], ['neb', -26.2, 48], ['ameni', -32.4, 47]].forEach(([id, x, z]) => place(id, x, z, Math.atan2(-27 - x, 43 - z))); G.teleport(gx + 0.6, gz + 2.6, 0); },
-      cam: [hx + 5, hh + 2.2, hz + 9], cam2: [hx + 3.6, hh + 1.8, hz + 7], look: [-27, hh + 1.3, 44], dur: 6, sfx: 'crowd', t: '요셉이 그 옷을 자기 손에 버려두고 도망하여 나감을 보고, 집 사람들을 불러서', ref: '창세기 39:13–14' },
-    { cam: [-25.2, hh + 1.5, 46], look: [-27, hh + 1.5, 43], dur: 9, fov: 0.65, n: '보디발의 아내', t: '보라! 주인이 히브리 사람을 우리에게 데려다가 우리를 희롱하게 하도다. 그가 나를 겁간코자 내게로 들어오기로 내가 크게 소리질렀더니, 그가 나의 소리질러 부름을 듣고 그 옷을 내게 버려두고 도망하여 나갔느니라!', ref: '창세기 39:14–15', e: 'shout' },
+    { fn: () => { S.q.empty = 0; place('wife', -27, 43, 0, { act: 'holdCloak' }); { const p = G.npc('potiphar'), c = G.npc('scribe'); if (p) p.forceVis = false; if (c) c.forceVis = false; } /* (the master is not home yet: 39:16) */ [['cook', -31, 46], ['gardener', -25.8, 47.4], ['maid', -29.4, 47.6], ['neb', -26.2, 48], ['ameni', -32.4, 47]].forEach(([id, x, z]) => place(id, x, z, Math.atan2(-27 - x, 43 - z))); G.teleport(gx + 7, gz + 9, 0); },
+      keepFrame: true, fov: 0.8, cam: [-29.9, hh + 2.1, 52.2], cam2: [-29.2, hh + 1.9, 51.0], look: [-27.4, hh + 1.15, 44], dur: 7, sfx: 'crowd', t: '요셉이 그 옷을 자기 손에 버려두고 도망하여 나감을 보고, 집 사람들을 불러서', ref: '창세기 39:13–14' },
+    { fn: () => { const n = G.npc('wife'); if (n) n.act = 'holdCloak'; }, each: () => { const n = G.npc('wife'); if (n) n.act = 'holdCloak'; }, cam: [-25.4, hh + 1.45, 46.2], look: [-27, hh + 1.3, 43], keepFrame: true, dur: 9, fov: 0.7, n: '보디발의 아내', t: '보라! 주인이 히브리 사람을 우리에게 데려다가 우리를 희롱하게 하도다. 그가 나를 겁간코자 내게로 들어오기로 내가 크게 소리질렀더니, 그가 나의 소리질러 부름을 듣고 그 옷을 내게 버려두고 도망하여 나갔느니라!', ref: '창세기 39:14–15', e: 'shout' },
     { cam: [-33.6, hh + 1.5, 48.6], look: [-32.4, hh + 1.5, 47], dur: 5, fov: 0.6, n: '늙은 종 아메니', t: '(…요셉이 그럴 리가 없어. 그 아이는…)', e: 'whisper' },
-    { hour: 18.8, fn: () => { place('potiphar', gx, gz + 4, Math.PI); walkTo('potiphar', -27.3, 44.9, 1.6, () => face('potiphar', -27, 43)); place('pg1', gx - 1.4, gz + 3.6, Math.PI); place('pg2', gx + 1.4, gz + 3.6, Math.PI); G.npcShow('pg1', true); G.npcShow('pg2', true); },
+    { hour: 18.8, fn: () => { place('potiphar', gx, gz + 4, Math.PI, { vis: true }); walkTo('potiphar', -27.3, 44.9, 1.6, () => face('potiphar', -27, 43)); place('pg1', gx - 1.4, gz + 3.6, Math.PI); place('pg2', gx + 1.4, gz + 3.6, Math.PI); G.npcShow('pg1', true); G.npcShow('pg2', true); },
       cam: [gx + 3, gh + 2, gz - 6], look: [gx, gh + 1.3, gz + 1], dur: 6, t: '옷을 곁에 두고 자기 주인이 집으로 돌아 오기를 기다려', ref: '창세기 39:16' },
-    { cam: [-25.6, hh + 1.6, 44.8], look: [-29, hh + 1.5, 42], dur: 8, n: '보디발의 아내', t: '당신이 우리에게 데려온 히브리 종이 나를 희롱코자 내게로 들어 왔기로, 내가 소리질러 불렀더니 그가 그 옷을 내게 버려두고 도망하여 나갔나이다.', ref: '창세기 39:17–18', e: 'cry' },
+    { each: () => { const n = G.npc('wife'); if (n) n.act = 'holdCloak'; }, cam: [-25.7, hh + 1.5, 45.3], look: [-27, hh + 1.35, 43], keepFrame: true, fov: 0.68, dur: 8, n: '보디발의 아내', t: '당신이 우리에게 데려온 히브리 종이 나를 희롱코자 내게로 들어 왔기로, 내가 소리질러 불렀더니 그가 그 옷을 내게 버려두고 도망하여 나갔나이다.', ref: '창세기 39:17–18', e: 'cry' },
     { cut: true, fn: () => place('potiphar', -27.3, 44.9, Math.PI), look: [-27.3, hh + 1.6, 44.9], dur: 7, fov: 0.6, t: '주인이 그 아내가 자기에게 고하기를 「당신의 종이 내게 이같이 행하였다」 하는 말을 듣고 심히 노한지라.', ref: '창세기 39:19', who: 'potiphar', e: 'angry', cam: [-28.4, hh + 1.5, 43.1] },
-    { fn: () => { G.teleport(-27.6, 49.4, Math.PI); cpose(null); }, cam: [-28.7, hh + 1.55, 47.5], look: [-27.6, hh + 1.45, 49.4], who: 'hero', dur: 6, e: 'sad', t: '요셉은 아무 말도 하지 않았습니다. 무슨 말을 한들, 종의 말을 누가 믿어 줄까요.' },
-    { fn: () => face('potiphar', -27.6, 49.4), cam: [-28.6, hh + 1.6, 47.0], look: [-27.3, hh + 1.6, 44.9], dur: 6, n: '보디발', t: '……이자를 묶어라. 왕의 옥에 넣어라.', e: 'cold' },
+    { fn: () => { G.teleport(-27.6, 49.4, Math.PI); cpose(null); }, cam: [-28.7, hh + 1.55, 47.5], look: [-27.6, hh + 1.45, 49.4], who: 'hero', dur: 6, e: 'sad', t: '요셉은 아무 말도 하지 않았습니다.' },
     { fn: () => { G.setOutfit('josephPrisoner'); cpose(null); /* v18.14 no shackles */ walkTo('pg1', -28.8, 49.8, 2); walkTo('pg2', -26.4, 49.8, 2); }, cam: [-24.6, hh + 1.8, 46.4], look: [-27.6, hh + 1.2, 49.6], dur: 8,
       t: '요셉의 주인이 그를 잡아 옥에 넣으니, 그 옥은 왕의 죄수를 가두는 곳이었더라. 요셉이 옥에 갇혔으나', ref: '창세기 39:20', fadeOut: 1.6 },
     { black: true, title: '2장 · 왕의 옥', sub: '창세기 39:20–41:14', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4, fn: () => { stage(S, G); } },
     { hour: 21.4, fn: () => { G.teleport(-18.4, -6.2, Math.PI); cpose(null); G.sfx('door'); }, fadeIn: 1.6, music: 'j_prison',
       cam: [-18.4, hAt(-18.4, -6) + 1.6, -1.6], look: [-18.4, hAt(-18.4, -6) + 1.0, -6.4], dur: 8, t: '「그의 발은 차꼬를 차고, 그의 몸은 쇠사슬에 매였으니」', ref: '시편 105:18' },
-  ], () => { GG.Game.musicOverride = null; next(); });
+  ], () => { ['potiphar', 'scribe'].forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); GG.Game.musicOverride = null; next(); });
 }

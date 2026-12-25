@@ -27,7 +27,9 @@ const nearG = (x, z, r) => Math.hypot(Gm().P.x - x, Gm().P.z - z) < r;
 const prPop = (t, s, ic) => (GG.UI.pop || GG.UI.toast)(t, s, ic || 'star');
 const mg = (k, o, cb) => GG.UI.minigame(k, o, cb);
 const MICAH_ROADSIDE = [157.5, 118.3];
-const LOST_LAMB = [148.2, 111.8];
+const LOST_LAMB = [121.5, 117.5]; /* v50 up the slope to the west, some 36 m off (it used to stand right behind the boy) */
+const LAMB_SIGN = [[146.4, 118.6], [134, 117]]; /* small hoofprints, then a tuft of black wool on a thorn */
+const lambGoal = q => (q.sign || 0) < 2 ? LAMB_SIGN[q.sign || 0] : LOST_LAMB;
 const SHECHEM_TRACK = [[149.5, 18.5], [154, 16.5], [160, 14], [165.2, 11.2], [169.4, 6.1], [172.5, 1.3], [175.3, -2.5], [178, -6]];
 
 function roadsideLamb(S, G) {
@@ -55,7 +57,7 @@ function leadRoadsideLamb(S, G) {
   PR(S).rescue = 'escort';
   roadsideLamb(S, G);
   G.sfx('bleat', { x: LOST_LAMB[0], z: LOST_LAMB[1], vol: 0.55 });
-  G.UI.toast('새끼양이 따라와요. 길가의 미가에게 데려가세요.');
+  G.UI.toast('까망이가 바짝 붙어 따라와요. 길가의 미가에게 데려가요.');
   G.UI.quest();
   G.save(true);
 }
@@ -63,10 +65,14 @@ function leadRoadsideLamb(S, G) {
 function roadsideTick(S, G) {
   if (S.step !== 'p_road' || !S.q.pr) return;
   const q = S.q.pr;
-  if (!q.rescue && !q.micahCalled && G.dist(...MICAH_ROADSIDE) < 15 && !G.UI.busy()) {
+  if (!q.rescue && !q.micahCalled && G.dist(...MICAH_ROADSIDE) < 20 && !G.UI.busy()) {
     q.micahCalled = 1;
-    GG.Life.bubble('shepBoy', '저기요! 새끼양 못 보셨어요?', 4);
+    GG.Life.bubble('shepBoy', '까망아! 까망아, 어디 있니!', 4);
   }
+  if (q.rescue === 'search' && !G.UI.busy()) { /* the bleating leads him: faint at first, plainer the nearer he comes */
+    const d = G.dist(...LOST_LAMB), now = performance.now(); if (!(now < q._bl)) { q._bl = now + 3600 + d * 60; G.sfx('bleat', { x: LOST_LAMB[0], z: LOST_LAMB[1], vol: clamp(0.75 - d * 0.013, 0.16, 0.7), pitch: 1.18 }); }
+  }
+  if (q.rescue === 'escort' && !q.met && G.dist(...MICAH_ROADSIDE) < 17 && !G.UI.busy()) { q.met = 1; const b = G.npc('shepBoy'); if (b) { GG.Life.bubble('shepBoy', '까망아!', 3); const k = 5 / Math.max(6, G.dist(b.x, b.z)); G.npcWalk('shepBoy', lerp(b.x, G.P.x, k), lerp(b.z, G.P.z, k), null, 2.6); } }
   if (q.rescue !== 'fight') return;
   const a = GG.Combat.wild().find(w => w.special === 'roadJackal');
   if (G.dist(...LOST_LAMB) > 24) {
@@ -93,29 +99,29 @@ function roadsideTalk(S, G) {
   if (q.rescue === 'done') { say([N('shepBoy', '이 녀석, 이제 눈 떼면 안 되겠어요.')]); return; }
   if (q.rescue === 'escort') {
     const lamb = roadsideLamb(S, G);
-    if (Math.hypot(lamb.x - MICAH_ROADSIDE[0], lamb.z - MICAH_ROADSIDE[1]) > 7) {
+    if (Math.hypot(lamb.x - (micah ? micah.x : MICAH_ROADSIDE[0]), lamb.z - (micah ? micah.z : MICAH_ROADSIDE[1])) > 8) {
       if (micah) micah.talking = false;
       G.UI.toast('새끼양이 따라올 때까지 잠시 기다려 주세요.');
       return;
     }
     q.rescue = 'done';
     G.npcFollow(lamb.id, false);
-    G.npcWalk(lamb.id, MICAH_ROADSIDE[0] + 3.5, MICAH_ROADSIDE[1] - 1.2, null, 1.5);
+    G.npcWalk(lamb.id, (micah ? micah.x : MICAH_ROADSIDE[0]) + 1.2, (micah ? micah.z : MICAH_ROADSIDE[1]) - 0.8, null, 1.5);
     G.give('fig', 2);
     GG.Deeds?.char?.('care', 'micah');
     G.UI.quest();
     G.save(true);
-    say([N('shepBoy', '까망아! …형, 이거 받아요. 아침에 딴 무화과예요.', '', 'happy')]);
+    say([N('shepBoy', '까망아! 다친 데는 없지? …형, 고마워요. 이거 받아요. 아침에 딴 무화과예요.', '', 'happy')]);
     return;
   }
   if (q.rescue) {
     if (micah) micah.talking = false;
-    GG.Life.bubble('shepBoy', '덤불 너머에 있어요!', 3);
+    GG.Life.bubble('shepBoy', (q.sign || 0) < 1 ? '저쪽 비탈에 발굽 자국이 있을 거예요!' : '저 언덕 위예요! 우는 소리가 나요!', 3);
     return;
   }
-  say([Object.assign(N('shepBoy', '새끼양이 아래 덤불에 숨었어요. 자칼이 가까이 있어서 저 혼자 못 가겠어요.'), { choices: [
-    { t: '찾아볼게', then: () => {
-      q.rescue = 'search';
+  say([N('shepBoy', '형, 오는 길에 까만 새끼양 못 보셨어요? 우리 까망이요. 떼에서 제일 어린 녀석이에요.', '', 'sad'), J('못 보았는데. 언제부터 안 보였니?', '', 'tender'), N('shepBoy', '물 먹이고 세어 보니 한 마리가 비어요. 발굽 자국이 저 서쪽 비탈로 나 있는데… 아까 거기서 자칼이 울었어요.', '', 'fear'), Object.assign(N('shepBoy', '남은 양들을 두고 갈 수가 없어요. 형, 까망이 좀 찾아봐 주실 수 있어요?', '', 'sad'), { choices: [
+    { t: '너는 양 떼를 지켜. 내가 찾아볼게', then: () => {
+      q.rescue = 'search'; q.sign = 0;
       roadsideLamb(S, G);
       G.UI.quest();
       G.save(true);
@@ -146,6 +152,7 @@ function proBuild(W, P) {
   for (const [dx, dz, s] of [[-1.5, 0.8, 1.08], [1.1, -1, 0.9], [-0.9, -1.7, 0.72]]) {
     P('caperBush', LOST_LAMB[0] + dx, LOST_LAMB[1] + dz, { s, detail: 1 });
   }
+  P('caperBush', LAMB_SIGN[1][0] - 0.5, LAMB_SIGN[1][1] + 0.4, { s: 1, detail: 1 });
   const wildflowers = rng(9081);
   for (const [x, z] of [[151, 123], [143.5, 118], [140.8, 93], [143.8, 78], [142.2, 58], [143.2, 22], [152, 20], [162, 18], [167, 9]]) {
     for (let i = 0; i < 5; i++) P('flowers', x + (wildflowers() - 0.5) * 3.3, z + (wildflowers() - 0.5) * 2.1,
@@ -164,11 +171,12 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.a
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); }; /* (the scene's own thing wins over chatting with whoever stands by the well) */
   if (st === 'p_road' || st === 'p_micah') {
     if (st === 'p_road' && q.rescue === 'search') {
+      const k = q.sign || 0; if (k < 2) at(LAMB_SIGN[k][0], LAMB_SIGN[k][1], 2.8, { label: k ? '까만 양털 살피기' : '발굽 자국 살피기', key: 'lambSign' + k, use: () => { p.emote = { k: 'reach', t: 0, dur: 1.4 }; G.sfx('rustle', { vol: 0.5 }); q.sign = k + 1; G.UI.quest(); G.UI.toast(k ? '가시에 걸린 까만 양털이에요. 아직 따뜻해요. 언덕 위에서 울음소리가 나요.' : '아주 작은 발굽 자국이에요. 비틀비틀 서쪽 비탈로 올라갔어요.'); } });
       const [x, z] = LOST_LAMB;
       at(x, z, 3.5, { label: p.crouch ? '몸을 낮춰 새끼양 달래기' : '새끼양에게 다가가기', key: 'roadLamb',
         use: () => {
           if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
-          say([{ n: '요셉', t: '새끼양은 덤불 뒤에 있다. 자칼을 쫓으려면 지팡이가 필요하다.', choices: [
+          say([{ n: '요셉', t: '덤불 속에서 까만 새끼양이 떨고 있다. 가까이에서 자칼이 으르렁거린다.', choices: [
             { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
               if (!G.tool('staff')) { G.UI.toast('지팡이가 필요해요. 몸을 낮추면 조용히 접근할 수 있어요.'); return; }
               G.hold('staff');
@@ -252,9 +260,8 @@ const PRO_STEPS = {
     enter(S) { S.q.tut = 'items'; },
     check: S => !!PR(S).packed,
     done(S, G, next) { S.q.tut = 'run'; next(); }, next: 'p_road' },
-  p_road: { ch: 1, obj: '고갯길을 따라 세겜으로 가기',
-    list: S => { const rescue = PR(S).rescue; const task = { search: '덤불 아래에서 새끼양 찾기', fight: '자칼 쫓기', escort: '새끼양을 미가에게 돌려주기' }[rescue]; return task ? [{ t: task, ok: false }] : []; },
-    target: { x: SPOTS.shechemView[0], z: SPOTS.shechemView[1] },
+  p_road: { ch: 1, obj: S => ({ search: '까망이의 흔적 따라가기', fight: '자칼 쫓아내기', escort: '까망이를 미가에게 데려가기' })[PR(S).rescue] || '고갯길을 따라 세겜으로 가기',
+    target: S => { const q = PR(S), g = q.rescue === 'search' ? lambGoal(q) : q.rescue === 'fight' ? LOST_LAMB : q.rescue === 'escort' ? MICAH_ROADSIDE : SPOTS.shechemView; return { x: g[0], z: g[1] }; },
     enter(S, G) {
       const q = PR(S);
       const n = G.npc('shepBoy');
