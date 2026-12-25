@@ -62,12 +62,15 @@ function cards(dt) { const t = performance.now(), busy = UI.busy() || cineOn() |
 
 // ------------------------------------------------------------------ the mark of the next story, in the world and on the small map
 const mk = document.createElement('div'); mk.id = 'misMark'; mk.hidden = true; mk.innerHTML = '<i>★</i><span></span>'; { const h = $('tags'); (h ? h.parentNode : document.body).insertBefore(mk, h || null); }
-const spot = () => { const s = S(), st = s && EP.steps[s.step]; return st && st.free && !OFF ? st.target : null; };
-function mark() { const sp = mine() && Game.mode === 'play' && !UI.busy() && !cineOn() && !end ? spot() : null, P = Game.P; if (!sp || Game.dlgW > 0.3 || (G.DW && G.DW.on()) || P.x > 1000) { mk.hidden = true; return; }
+const spot = () => { const s = S(), st = s && EP.steps[s.step]; if (!st || !st.free || OFF) return null; const t = typeof st.target === 'string' ? Game.resolveT(st.target) : st.target; return t && t.x !== undefined ? t : null; };
+M.spot = spot; M.titleUp = () => !!end || Q.length > 0; M.marks = () => { look(); return marks; }; M.OFF = OFF;
+/* v49 the one who has news calls to him as he passes */
+let hT = 0; const hail = dt => { const s = S(), st = EP.steps[s.step]; if ((hT -= dt) > 0 || !st || !st.lead || !st.hail) return; hT = 1; const n = Game.npc(st.lead); if (!n || !n.vis || UI.busy() || cineOn() || end) return; const d = Math.hypot(n.x - Game.P.x, n.z - Game.P.z); if (d < 3 || d > 13) return; G.Life && G.Life.bubble(st.lead, st.hail, 3.6); n.face = Math.atan2(Game.P.x - n.x, Game.P.z - n.z); hT = 26; };
+function mark() { const sp = mine() && !Game.goalSide() && !S().wp && Game.mode === 'play' && !UI.busy() && !cineOn() && !end ? spot() : null, P = Game.P; if (!sp || Game.dlgW > 0.3 || (G.DW && G.DW.on()) || P.x > 1000) { mk.hidden = true; return; }
   const d = Math.hypot(sp.x - P.x, sp.z - P.z); if (d < 3.4 || d > 130) { mk.hidden = true; return; } const p = G.R.project(sp.x, Game.W().heightAt(sp.x, sp.z) + 2.3 + Math.min(3, d * 0.03) + 0.12 * Math.sin(performance.now() / 420), sp.z, UI.W, UI.H); if (!p || p[0] < 24 || p[0] > UI.W - 24 || p[1] < 60 || p[1] > UI.H * 0.72) { mk.hidden = true; return; }
   const q = $('questBox'), r = q && q.offsetParent ? q.getBoundingClientRect() : null; if (r && p[0] < r.right + 18 && p[1] < r.bottom + 20) { mk.hidden = true; return; }
   mk.hidden = false; mk.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; mk.style.opacity = d > 100 ? ((130 - d) / 30).toFixed(2) : ''; const t = Math.round(d) + 'm', e = mk.lastChild; if (e.textContent !== t) e.textContent = t; }
-UI.miniExtra = function (c, P, k, R) { if (!mine() || OFF) return; look(); const at = (x, z, f) => { let dx = (x - P.x) * k, dz = (z - P.z) * k; const d = Math.hypot(dx, dz), lim = R - 13; if (d > lim) { if (!f) return null; dx *= lim / d; dz *= lim / d; } return [R + dx, R + dz]; };
+UI.miniExtra = function (c, P, k, R) { if (!mine() || OFF) return; look(); const one = Game.goalSide() || !!S().wp; /* v49 one thing at a time: the chosen errand alone */ if (one) return; const at = (x, z, f) => { let dx = (x - P.x) * k, dz = (z - P.z) * k; const d = Math.hypot(dx, dz), lim = R - 13; if (d > lim) { if (!f) return null; dx *= lim / d; dz *= lim / d; } return [R + dx, R + dz]; };
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; for (const m of marks) { if (!m.n.vis) continue; const p = at(m.n.x, m.n.z); if (!p) continue; c.fillStyle = '#7cc8ff'; c.strokeStyle = '#10283a'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#10283a'; c.font = '900 14px sans-serif'; c.fillText('!', p[0], p[1] + 1); }
   const sp = spot(); if (sp) { const p = at(sp.x, sp.z, 1); c.fillStyle = '#e2ab3c'; c.strokeStyle = '#fff3cf'; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], 10.5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#2a1a08'; c.font = '900 14px sans-serif'; c.fillText('★', p[0], p[1] + 1); } c.restore(); };
 
@@ -83,12 +86,12 @@ function news(dt) { if ((nT -= dt) > 0) return; nT = 1.5; const s = S(), pool = 
 const time = t => t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`;
 function render(body) { const s = S(), f = rec(), i = ORD.indexOf(s.step), now = missionOf(s.step), nx = nextOf(s.step), past = m => m.at < i && m !== now, n = L.filter(past).length; let h = `<div class="sec">임무 · ${n}/${L.length}</div>`, ch = 0;
   for (const m of L) { const c = EP.steps[m.a].ch, ok = past(m), on = m === now, up = !now && m === nx; if (!ok && !on && !up) continue; if (c !== ch) { const same = (EP.chapters[c - 1] || {}).same && ch === c - 1; ch = c; if (!same) h += `<div class="trG">${esc((EP.chapters[c - 1] || {}).t || '')}</div>`; } const d = f.done[m.id];
-    h += `<div class="miRow ${ok ? 'ok' : on || up ? 'now' : ''}"><i>${ok ? '✓' : on ? '▶' : '★'}</i><div><b>${esc(m.t)}</b>${ok ? `<span>${esc(m.v)}</span>` : `<span>${on ? '지금 하고 있는 임무예요' : '다음 이야기 · 지도의 ★ 에서 시작해요'}</span>`}<em>${esc(ok ? m.vr : m.ref)}${d && d.t > 5 ? ' · ' + time(d.t) : ''}</em></div></div>`; }
+    h += `<div class="miRow ${ok ? 'ok' : on || up ? 'now' : ''}"><i>${ok ? '✓' : on ? '▶' : '★'}</i><div><b>${esc(m.t)}</b>${ok ? `<span>${esc(m.v)}</span>` : `<span>${on ? '지금 하고 있는 임무예요' : '다음 이야기 · 지도의 ★ 를 찾아가요'}</span>`}<em>${esc(ok ? m.vr : m.ref)}${d && d.t > 5 ? ' · ' + time(d.t) : ''}</em></div></div>`; }
   if (n < L.length) h += `<div class="miRow"><i>…</i><div><b>아직 오지 않은 이야기</b><span>임무 ${L.length - n - (now || nx ? 1 : 0)}개가 남아 있어요</span></div></div>`; body.innerHTML = h; }
 if (!OFF) (UI.extraTabs = UI.extraTabs || []).unshift({ k: 'mission', n: '임무', render, on: mine });
 
 // ------------------------------------------------------------------ every frame
 let last = performance.now();
-M.tick = function (dt) { if (OFF || !mine()) { mk.hidden = true; return; } if (Game.mode === 'play') { rec().t += dt; news(dt); } cards(dt); mark(); };
+M.tick = function (dt) { if (OFF || !mine()) { mk.hidden = true; return; } if (Game.mode === 'play') { rec().t += dt; news(dt); hail(dt); } cards(dt); mark(); };
 const u0 = UI.frame; UI.frame = function () { const r = u0.apply(this, arguments), t = performance.now(), dt = Math.min(0.2, (t - last) / 1000); last = t; try { M.tick(dt); } catch (e) { console.error('mission', e); } return r; };
 })(window.G);

@@ -815,11 +815,13 @@ Game.goalSide = () => !!(S.side && S.side.goal === 'side' && G.Life && G.Life.tr
 Game.target = function () {
   const st = EP.steps[S.step];
   let t = st && st.target ? (typeof st.target === 'function' ? st.target(S, Game) : st.target) : null;
-  if (S.wp) { if (Math.hypot(S.wp.x - P.x, S.wp.z - P.z) < 6) { G.UI.toast(`${S.wp.n || '표시한 곳'}에 도착했어요`); S.wp = null; } else return { x: S.wp.x, z: S.wp.z, wp: true }; }
+  if (S.wp && S.wp.npc) { const n = ENT.npcs[S.wp.npc]; if (n) { S.wp.x = n.x; S.wp.z = n.z; } if (S.wp.q && S.side && (S.side.act[S.wp.q])) S.wp = null; }
+  if (S.wp) { if (Math.hypot(S.wp.x - P.x, S.wp.z - P.z) < 6) { if (!S.wp.npc) G.UI.toast(`${S.wp.n || '표시한 곳'}에 도착했어요`); S.wp = null; } else return { x: S.wp.x, z: S.wp.z, wp: true, side: !!S.wp.q, npc: S.wp.npc }; }
   if (Game.goalSide()) { const r = resolveT(sideT()); if (r) return Object.assign({}, r, { side: true }); } // the chosen side quest first (blue); the story if it has nowhere to point
   const r = resolveT(t); if (r) return r;
   const r2 = resolveT(sideT()); return r2 ? Object.assign({}, r2, { side: true }) : null;
 };
+Game.resolveT = t => resolveT(t); Game.sideTarget = () => resolveT(sideT());
 function resolveT(t) {
   if (!t) return null;
   if (typeof t === 'string') {

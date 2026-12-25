@@ -18,6 +18,7 @@ L.bubble = function (who, text, dur) { if (/^Z+/i.test(text) && G.DW && G.DW.on 
   bubbles.push({ who, el, t: dur });
 };
 function drawBubbles(dt) {
+  const mr = ['mapwrap', 'compass'].map(k => { const e = bubbles.length && $(k); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }).filter(Boolean); /* v49 nor under the map */
   const R = G.R, UI = G.UI, placed = [], qe = bubbles.length ? $('questBox') : null, qb = qe && !qe.hidden && qe.offsetParent ? qe.getBoundingClientRect() : null;
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; const n = typeof b.who === 'string' ? Game.ENT.npcs[b.who] : b.who;
     if (b.t <= 0 || !n || (n.vis === false) || UI.busy()) { b.el.remove(); bubbles.splice(i, 1); continue; }
@@ -25,6 +26,7 @@ function drawBubbles(dt) {
     b.el.hidden = false; if (!b.w) { const r = b.el.getBoundingClientRect(); if (r.width) { b.w = r.width; b.h = r.height; } }
     /* v18.29 kept on screen, off the quest list, and stacked instead of piled on top of each other */
     let x = s[0], y = s[1]; const w = b.w || 120, h = b.h || 30; { const tg = typeof b.who === 'string' && UI.tagOf && UI.tagOf(b.who); if (tg && !tg.hidden && tg.style.display !== 'none' && tg.style.opacity !== '0') y -= 30; } /* v18.34 above the name tag, not on it */ x = Math.max(w / 2 + 6, Math.min(UI.W - w / 2 - 6, x)); y = Math.max(h + 52, y); /* (and below the notch) */ { const rb = G.Rail && G.Rail.box; if (rb && x + w / 2 > rb.left - 4 && y - h < rb.bottom && y > rb.top - 4) x = Math.max(w / 2 + 6, rb.left - w / 2 - 6); } /* v18.42 not over the right column (distance, auto, chips) */
+    for (const r of mr) if (x + w / 2 > r.left - 6 && x - w / 2 < r.right + 6 && y > r.top - 4 && y - h < r.bottom + 6) { if (r.left - 6 - w > 6 && y < r.bottom) x = r.left - 6 - w / 2; else y = r.bottom + 6 + h; }
     for (let k = 0; k < 3; k++) { const hit = placed.find(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < (q[3] + h) / 2 + 2); if (!hit) break; y = hit[1] - hit[3] - 4; }
     { const tx = Math.max(20 - w / 2, Math.min(w / 2 - 20, s[0] - x)) | 0; if (b.tx !== tx) { b.tx = tx; b.el.style.setProperty('--tx', tx + 'px'); } } /* v41 the tail points at the one who speaks */
     placed.push([x, y, w, h]); let op = Math.min(1, b.t * 2); if (qb && x + w / 2 > qb.left && x - w / 2 < qb.right && y > qb.top && y - h < qb.bottom) op *= 0.12;
@@ -113,8 +115,10 @@ L.active = S => Object.keys(side(S).act).filter(id => QS()[id]);
 L.qOk = (S, id) => { const q = QS()[id]; const st = side(S).act[id]; return q.obj.every(o => o.ok(S, Game, st)); };
 L.avail = (S, id) => { const q = QS()[id], sd = side(S); if (sd.act[id]) return false; if (!q.main && Game.mainBusy && Game.mainBusy()) return false; /* v18.35 while the story itself is moving, side errands wait (they tangled with it) */ const dn = sd.done[id]; if (dn !== undefined && !(q.repeat && S.day - dn >= q.repeat)) return false; return !q.when || q.when(S, Game); };
 L.mark = function (id) { const S = Game.S(); if (!S || !Game.EP().quests) return null; for (const qid of L.active(S)) if (QS()[qid].giver === id && L.qOk(S, qid)) return '?'; for (const qid in QS()) if (QS()[qid].giver === id && L.avail(S, qid)) return '!'; return null; };
+/* v49 an errand somebody has, whether or not the story leaves room for it just now (for the map) */
+L.waiting = (S, id) => { const q = QS()[id], sd = side(S); if (sd.act[id] || q.main) return false; const dn = sd.done[id]; if (dn !== undefined && !(q.repeat && S.day - dn >= q.repeat)) return false; try { return !q.when || !!q.when(S, Game); } catch (e) { return false; } };
 L.accept = function (id) { const S = Game.S(), q = QS()[id], st = { day: S.day, kills: Object.assign({}, S.hero.kills), fish: Object.assign({}, S.hero.fish), got: Object.assign({}, S.stats.got), stats: { fish: S.stats.fish || 0, butchered: S.stats.butchered || 0 } };
-  side(S).act[id] = st; side(S).track = id; side(S).goal = 'side'; Game.sendHome && Game.sendHome(); if (q.start) q.start(S, Game, st); sfx('quest'); if (G.UI.pop) G.UI.pop('부탁을 맡았어요', q.title, 'star'); else G.UI.toast(`부탁을 맡았다 · ${q.title}`); G.UI.quest();
+  side(S).act[id] = st; side(S).track = id; side(S).goal = 'side'; S.wp = null; /* v49 what he has taken on is the one goal */ Game.sendHome && Game.sendHome(); if (q.start) q.start(S, Game, st); sfx('quest'); if (G.UI.pop) G.UI.pop('부탁을 맡았어요', q.title, 'star'); else G.UI.toast(`부탁을 맡았다 · ${q.title}`); G.UI.quest();
   setTimeout(() => G.UI.tipOnce && G.UI.tipOnce('goalSide', '맡은 부탁이 목표가 됐어요 · 집중하면 푸른 빛이 안내해요 · 왼쪽 위 부탁 줄을 누르면 이야기로 돌아가요', true), 2800); }; // v18.13b a new request becomes the goal (blue)
 L.complete = function (id) {
   const S = Game.S(), q = QS()[id], rw = q.reward || {}, sd = side(S);
@@ -269,6 +273,11 @@ function unblock(cc) { const W = Game.W(); if (!W || !W.ray) return; const dx = 
   const f = W.ray(cc.x, cc.y, cc.z, cc.lx, cc.ly, cc.lz); if (f >= 0.97 || L * (1 - f) < 6) return;
   for (let d = Math.max(0.4, f * L + 0.4); d < L * 0.75; d += 0.4) { const x = cc.x + dx / L * d, y = cc.y + dy / L * d, z = cc.z + dz / L * d; if (y < W.heightAt(x, z) + 0.3) continue;
     if (W.ray(x, y, z, cc.lx, cc.ly, cc.lz) >= 0.97) { cc.x = x; cc.y = y; cc.z = z; return; } } }
+/* v49 a slope, a bank or a hump between the camera and what it looks at: the camera rises just enough to see over it (scenes set below the ground, in the pit or a cave, are left as directed) */
+function overLand(cc, sh, dt) { const W = Game.W(), EP = Game.EP && Game.EP(), S = Game.S(); if (!W || !W.heightAt || sh.inside || sh.pit) return; const h = (x, z) => { const f = EP && EP.floor ? EP.floor(x, z, S) : null; return f != null ? f : W.heightAt(x, z); };
+  if (cc.ly < h(cc.lx, cc.lz) - 0.02 || cc.y < h(cc.x, cc.z) - 0.4) { Cine.ovK = 0; return; } const dx = cc.lx - cc.x, dz = cc.lz - cc.z, L = Math.hypot(dx, dz); let need = 0; const n = L < 6 ? 8 : 14, end = Math.max(0, 1 - 0.5 / Math.max(0.6, L));
+  for (let i = 0; i < n; i++) { const t = i / n * end * 0.96, y = cc.y + (cc.ly - cc.y) * t, g = h(cc.x + dx * t, cc.z + dz * t) + 0.3 * (1 - t) + 0.04; if (y < g) need = Math.max(need, (g - y) / Math.max(0.12, 1 - t)); }
+  if (need > 2.2) need = 0; /* that far under is a composition of its own */ if (sh !== Cine.ovS) { Cine.ovS = sh; Cine.ovK = need; } else Cine.ovK += (need - Cine.ovK) * (1 - Math.exp(-(dt || 0) * 4)); if (Cine.ovK > 0.004) { cc.y += Cine.ovK; Cine.ovMax = Math.max(Cine.ovMax || 0, Cine.ovK); } }
 // v15: when a line is spoken by someone standing just outside the picture, turn the camera the least amount that brings them in
 // (POV shots from the speaker's own eyes, people behind the camera and far-away voices are left as directed).
 function speakerPos(nm) { if (!nm) return null; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.name === nm && n.vis) return [n.x, n.y + (n.d && n.d.dy || 0) + (n.sit ? 1.05 : 1.45) * (n.scale || 1), n.z]; }
@@ -316,7 +325,7 @@ Cine.update = function stepFilm(dt, again) {
   const cc = Game.cineCam || (Game.cineCam = {}); cc.x = c0[0] + (c1[0] - c0[0]) * e; cc.y = c0[1] + (c1[1] - c0[1]) * e; cc.z = c0[2] + (c1[2] - c0[2]) * e; cc.lx = l0[0] + (l1[0] - l0[0]) * e; cc.ly = l0[1] + (l1[1] - l0[1]) * e; cc.lz = l0[2] + (l1[2] - l0[2]) * e;
   cc.fov = sh.fov2 ? (sh.fov || 0.9) + (sh.fov2 - (sh.fov || 0.9)) * e : (sh.fov || 0.9);
   grammar(cc, sh, k, dur);
-  keepOutOfTrees(cc); if (!sh.inside) keepOutOfWalls(cc); unblock(cc); frameSpeaker(cc, sh); if (G.Dop) G.Dop.frame(cc, sh, dt); /* v35 js/dop.js */
+  keepOutOfTrees(cc); if (!sh.inside) keepOutOfWalls(cc); unblock(cc); frameSpeaker(cc, sh); if (G.Dop) G.Dop.frame(cc, sh, dt); /* v35 js/dop.js */ overLand(cc, sh, dt);
   if (Cine.enter) { const en = Cine.enter; if (Cine.T < 0.05 && Math.hypot(en.x - cc.x, en.y - cc.y, en.z - cc.z) > 40) Cine.enter = null; else if (Cine.T >= en.dur) Cine.enter = null; else { const u = Cine.T / en.dur, w = 1 - u * u * (3 - 2 * u); // (smoothstep weight of the play camera, fading out)
     cc.x += (en.x - cc.x) * w; cc.y += (en.y - cc.y) * w; cc.z += (en.z - cc.z) * w; cc.lx += (en.lx - cc.lx) * w; cc.ly += (en.ly - cc.ly) * w; cc.lz += (en.lz - cc.lz) * w; cc.fov += (en.fov - cc.fov) * w; } }
   if (sh.shake) { const a = (typeof sh.shake === 'number' ? sh.shake : 0.3) * (sh.shakeDecay ? Math.max(0, 1 - Cine.t / sh.shakeDecay) : 1); cc.x += (Math.random() - 0.5) * a * 0.3; cc.y += (Math.random() - 0.5) * a * 0.3; cc.lx += (Math.random() - 0.5) * a * 0.2; cc.ly += (Math.random() - 0.5) * a * 0.2; }
