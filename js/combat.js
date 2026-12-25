@@ -204,7 +204,7 @@ C.update = function (dt, t) {
   C.tAll = t;
   updateAttack(dt);
   updateProjectiles(dt);
-  if (C.fish) fishUpdate(dt, t);
+  if (C.fish) fishUpdate(dt, t); if (G.Angler) G.Angler.after(dt);
 };
 C.pickTarget = function () {
   const P = Game.P, CAM = Game.CAM, h = C.hero(); const g = GEAR[h.mode === 'ranged' && h.ranged ? h.ranged : h.weapon || 'staff'];
@@ -270,7 +270,7 @@ function canQueue(atk) {
   return atk.g.kind === 'melee' && atk.combo < 2 && atk.t >= atk.dur * (atk.k === 'staff' ? 0.32 : 0.4);
 }
 function playSwing(atk) {
-  const { g, fin, combo } = atk;
+  const { g, fin, combo } = atk; if (g.ammo === 'stone' && G.Marksman) return; /* v51 js/marksman.js times it to the arm */
   sfx(g.kind === 'ranged' ? (g.ammo === 'stone' ? 'sling' : 'bow') : 'swing', { pitch: (0.9 + Math.random() * 0.2) * (fin ? 0.8 : 1 + combo * 0.08) });
 }
 function updateAttack(dt) {
@@ -404,7 +404,7 @@ C.dodge = function () {
   P.stam -= cost; P.stamT = 0; P.dodgeT = P.dodgeDur = 0.42 + h.sk.agi * 0.03; P.dodgeDir = null; sfx('dodge'); return true;
 };
 C.toggleMode = function () { const h = C.hero(); if (!h.ranged) { G.UI.toast('물매나 활이 있어야 바꿀 수 있어요'); return; } h.mode = h.mode === 'ranged' ? 'melee' : 'ranged'; G.UI.toast(h.mode === 'ranged' ? `원거리 · ${GEAR[h.ranged].n}` : `근접 · ${GEAR[h.weapon || 'staff'].n}`); sfx('click'); G.UI.hud(); };
-C.heldProp = function () { const P = Game.P, h = C.hero(); if (!h) return null; if (P.atk) return P.atk.g.prop; if (P.staffGuard) return 'staff'; if (C.inCombat || (C.calmT || 0) < 4) { const k = C.armedK(); return k ? GEAR[k].prop : null; } return null; };
+C.heldProp = function () { const P = Game.P, h = C.hero(); if (!h) return null; if (P.atk) return P.atk.g.prop; if (G.Sling && G.Sling.on && GEAR[G.Sling.on.k]) return GEAR[G.Sling.on.k].prop; /* v51 after a calm while the sling he was whirling was not drawn */ if (P.staffGuard) return 'staff'; if (C.inCombat || (C.calmT || 0) < 4) { const k = C.armedK(); return k ? GEAR[k].prop : null; } return null; };
 /* v18.14 what is in the hand decides the attack: the staff (a tool) or 'weapon' (the gear-menu weapon; the sling/bow in ranged mode) */
 C.hasWeapon = function () { const h = C.hero(); return !!(h && ((h.weapon && h.weapon !== 'staff') || h.ranged)); };
 C.curK = function () { const h = C.hero(); if (!h) return null; return h.mode === 'ranged' && h.ranged ? h.ranged : h.weapon || (Game.tool('staff') ? 'staff' : null); };
@@ -422,9 +422,9 @@ function updateProjectiles(dt) {
       if (Math.hypot(a.x - p.x, a.z - p.z, (cy - p.y) * 0.7) < r) { const v = Math.hypot(p.vx, p.vz) || 1; const ar = a.d.big && p.kind === 'stone' ? (ARMOR[p.sk] || 1) : 1; /* v18.12 thick hides: plain stones barely hurt bears and lions */
       if (ar < 1) G.UI.tipOnce('armor', '두꺼운 가죽이라 보통 돌은 잘 안 먹혀요 · 부싯돌이나 검은 돌을 써 보세요');
       p.hitA = 1; C.sndK = p.sk === 'basalt' ? 0.72 : p.sk === 'flint' ? 1.3 : p.sk === 'smooth' ? 1.08 : 1; /* v18.12g each stone sounds different */
-      damage(a, p.dmg * ar * (p.crit ? 1.8 : 1), p.crit, p.vx / v, p.vz / v); C.sndK = 1;
+      damage(a, p.dmg * ar * (p.crit ? 1.8 : 1), p.crit, p.vx / v, p.vz / v); C.sndK = 1; if (p.kind === 'stone' && G.Marksman) G.Marksman.struck(p, a);
       if (p.sk === 'flint') G.FX.burst(p.x, p.y, p.z, 9, { c: [1, 0.86, 0.4], sp: 2.6, up: 1.3, size: 0.06, g: 6, life: 0.5 }); else if (p.sk === 'basalt') G.FX.burst(p.x, p.y, p.z, 9, { c: [0.3, 0.28, 0.3], sp: 1.6, up: 1, size: 0.16 });
-      if (p.crit || p.head) { C.hitStop = Math.max(C.hitStop || 0, 0.09); Game.critSlow = 0.32; Game.CAM.punch = 0.1; } /* v18.12 a great hit lands with a short slow beat and a small camera push */ if ((p.head || (p.stun && Math.random() < p.stun)) && a.st !== 'dead') stun(a, a.d.big ? 1.6 : 2.6); sfx('arrowHit', { x: p.x, z: p.z }); done = true; break; } }
+      if (p.crit || p.head) { C.hitStop = Math.max(C.hitStop || 0, 0.09); Game.critSlow = 0.32; Game.CAM.punch = 0.1; } /* v18.12 a great hit lands with a short slow beat and a small camera push */ if ((p.head || (p.stun && Math.random() < p.stun)) && a.st !== 'dead') stun(a, a.d.big ? 1.6 : 2.6); sfx('arrowHit', { x: p.x, z: p.z }); done = true; break; } } if (!done && p.kind === 'stone' && G.Marksman) G.Marksman.flying(p, dt);
     if (!done && G.Phys && G.Phys.hitAt(p.x, p.y, p.z, p.vx, p.vy, p.vz)) done = true; // knocks over jars, stones…
     if (done && !p.hitA && p.kind === 'stone' && G.Loot && G.Loot.spill) { /* v18.12j a sling stone that lands on the ground or knocks into something cracks: most leave a stone to pick up again */ const gy = W.heightAt(p.x, p.z); if (!(W.water && gy < W.water.level)) { if (Math.random() < 0.7) { G.Loot.spill(p.x, gy, p.z, { [p.sk || 'stone']: 1 }); } else G.FX.burst(p.x, gy + 0.1, p.z, 8, { c: [0.7, 0.66, 0.58], sp: 1.4, up: 1.2, size: 0.07, g: 9 }); } }
     if (done && !p.hitA && G.Stalk) G.Stalk.thud(p); /* v42 */
@@ -456,21 +456,27 @@ function butcher(a) {
 // =================================================================== FISHING
 /* v50 the water he stands by: the map's river, or a sea of its own (Byblos) */
 const waterOf = (x, z) => { const W = Game.W(), E = Game.EP(), S = Game.S(), o = E && E.waterAt ? E.waterAt(x, z, S) : null; if (o) return { l: o.level, b: o.bed }; const f = E && E.floor ? E.floor(x, z, S) : null; return { l: W.water ? W.water.level : -99, b: f === null || f === undefined ? W.heightAt(x, z) : f }; };
+C.waterAt = waterOf;
 C.startFish = function (wx, wz) {
-  const P = Game.P; if (C.fish) return; P.face = Math.atan2(wx - P.x, wz - P.z);
-  C.fish = { x: wx, z: wz, st: 'cast', t: 0, wait: 2 + Math.random() * 4.5, tension: 0.3, prog: 0, pull: 0 }; P.act = 'cast'; P.actT = 0; P.actDur = 0.7; P.actProp = 'fishrod'; P.lock = true;
-  G.UI.fishUI && G.UI.fishUI(true); sfx('swing');
+  const P = Game.P, A = G.Angler; if (C.fish) return; P.face = Math.atan2(wx - P.x, wz - P.z); if (A) [wx, wz] = A.aim(wx, wz);
+  C.fish = { x: wx, z: wz, st: 'cast', t: 0, castDur: 1.35, liftDur: 1.15, stopDur: 0.7, wait: 2 + Math.random() * 4.5, tension: 0.3, prog: 0, pull: 0, dir: 1, power: 0.6, px: P.x, pz: P.z, hp: C.hero() && C.hero().hp }; P.act = 'fish'; P.actT = 0; P.actDur = 99; P.actProp = 'fishrod'; P.lock = true; P.vx = P.vz = 0; P.emote = null; if (P.crouch) P.crouch = false;
+  document.body.classList.add('fishing'); if (A) A.start(C.fish); G.UI.fishUI && G.UI.fishUI(true);
 };
+/* v51 the rod is put away, whatever happened */
+function fishEnd(keepCam) { const P = Game.P; C.fish = null; document.body.classList.remove('fishing'); if (P.act === 'fish' || P.act === 'cast') { P.act = null; P.actProp = null; } P.lock = false; G.UI.fishUI && G.UI.fishUI(false); if (G.Angler) G.Angler.letCam(keepCam); Game.checkStep(); }
 /* fishing, RDR2-style: cast → the float sits → small nibbles (strike now and the fish is gone) → the real bite pulls the
    float under (strike within a second) → the fight. The fish runs left or right; push the stick the OTHER way to ease
    the line, hold A to reel. Too much tension snaps the line. Every catch is weighed; big ones are remembered. */
 const FISHW = { carp: [0.6, 3.2], barbel: [0.5, 2.6], tilapia: [0.3, 1.8], catfish: [1.5, 9], gfish: [1.2, 3], perch: [2, 18], mullet: [0.4, 2.2], bream: [0.6, 4.5] };
 function fishUpdate(dt, t) {
-  const f = C.fish, P = Game.P, IN = Game.INPUT; f.t += dt; P.actProp = 'fishrod'; if (!P.act || P.act === 'cast' && P.actT > 0.6) { P.act = 'fish'; P.actT = 0; P.actDur = 99; }
-  if (f.st === 'cast' && f.t > 0.7) { f.st = 'wait'; f.t = 0; f.nibbles = Math.floor(Math.random() * 3); f.nextN = 0.8 + Math.random() * 1.6; sfx('splash', { vol: 0.35 }); }
+  const f = C.fish, P = Game.P, IN = Game.INPUT; f.t += dt; const h0 = C.hero();
+  /* v51 a scene, a blow, a horse, a journey: he simply lets the rod go (the body and the camera used to stay locked) */
+  if (Game.mode !== 'play' || Game.cineOn || P.ride || P.downed || P.swim || Math.hypot(P.x - f.px, P.z - f.pz) > 1.5 || (h0 && f.hp !== undefined && h0.hp < f.hp - 1.5)) { fishEnd(Game.cineOn); return; } if (h0) f.hp = h0.hp;
+  P.actProp = 'fishrod'; if (P.act !== 'fish') { P.act = 'fish'; P.actT = 0; } P.actDur = 99; if (P.actT > 60) P.actT = 1; f.held = f.st === 'reel' && !!IN.actHeld;
+  if (f.st === 'cast' && f.t > f.castDur) { f.st = 'wait'; f.t = 0; f.nibbles = Math.floor(Math.random() * 3); f.nextN = 0.8 + Math.random() * 1.6; sfx('splash', { vol: 0.35 }); if (G.FX) G.FX.burst(f.x, waterOf(f.x, f.z).l + 0.05, f.z, 8, { c: [0.86, 0.94, 1], sp: 0.6, up: 1.4, g: 7, life: 0.5, size: 0.05 }); }
   else if (f.st === 'wait') { if (f.nibbles > 0 && f.t > f.nextN) { f.st = 'nibble'; f.t = 0; f.nibbles--; sfx('bite', { vol: 0.35, pitch: 1.4 }); } else if (f.nibbles <= 0 && f.t > f.wait) { f.st = 'bite'; f.t = 0; sfx('bite'); Game.haptic && Game.haptic('hit'); } }
   else if (f.st === 'nibble' && f.t > 0.35) { f.st = 'wait'; f.t = 0; f.nextN = 0.7 + Math.random() * 1.8; f.wait = 1 + Math.random() * 2.5; }
-  else if (f.st === 'bite' && f.t > 1.0) { f.st = 'miss'; }
+  else if (f.st === 'bite' && f.t > 1.35) { again(f, '미끼만 물고 갔어요 · 새 미끼를 달고 조금 더 기다려요'); }
   else if (f.st === 'reel') { const hold = IN.actHeld;
     f.dirT -= dt; if (f.dirT <= 0) { f.dir = Math.random() < 0.5 ? -1 : 1; f.dirT = 1.2 + Math.random() * 2.2 / (0.6 + f.power); f.rest = Math.random() < 0.25 ? 0.9 : 0; }
     if (f.rest > 0) f.rest -= dt; const run = f.rest > 0 ? 0.2 : 1;
@@ -479,18 +485,17 @@ function fishUpdate(dt, t) {
     f.tension = clamp(f.tension + ((hold ? 0.5 : -0.75) + f.pull * 0.6 * f.power - Math.max(0, counter) * 0.75 + Math.max(0, -counter) * 0.35) * dt, 0, 1.05);
     if (hold) { f.prog += dt * (0.3 - f.power * 0.09) * (f.tension < 0.85 ? 1 : 0.3) * (f.rest > 0 ? 1.6 : 1); sfx('reel', { vol: 0.35, gap: 0.12 }); } else f.prog -= dt * 0.05 * run;
     f.prog = Math.max(0, f.prog); f.bx = (f.bx || 0) + (f.dir * run * 0.9 - (f.bx || 0) * 0.6) * dt; // the float swims off to the side
-    if (f.tension >= 1.0) { f.st = 'snap'; } if (f.prog >= 1) f.st = 'land'; }
-  G.UI.fishUI && G.UI.fishUI(true, f);
-  if (f.st === 'miss' || f.st === 'snap' || f.st === 'land' || f.st === 'early') {
-    const S = Game.S(); let msg;
-    if (f.st === 'land') { const k = f.fish, h = C.hero(); Game.give(k, 1); h.fish[k] = (h.fish[k] || 0) + 1; Game.stat('fish'); Game.addXP(k === 'gfish' ? 20 : Math.round(3 + f.kg)); h.fishRec = h.fishRec || {};
-      const rec = f.kg > (h.fishRec[k] || 0); if (rec) h.fishRec[k] = f.kg;
-      msg = `${Game.ITEMS[k].n}을(를) 낚았다! · ${f.kg.toFixed(1)}kg${rec && h.fish[k] > 1 ? ' · 새 기록!' : ''}`; sfx(k === 'gfish' || rec && h.fish[k] > 1 ? 'levelup' : 'splash'); Game.haptic && Game.haptic('quest');
-      if (G.Fx2) G.Fx2.splash(f.x, f.z, 1.2); if (Game.EP().onFish) Game.EP().onFish(k, S, Game); if (G.Catch) { G.Catch.show(k, f.kg, rec && h.fish[k] > 1, h.fish[k] === 1, h.fishRec[k]); msg = null; } }
-    else msg = f.st === 'snap' ? '줄이 너무 팽팽해서 물고기가 달아났다… (물고기가 도는 반대쪽으로 스틱을 밀어요)' : f.st === 'early' ? '너무 일찍 챘어요 · 톡톡 건드릴 땐 기다렸다가, 찌가 쑥 들어갈 때!' : '물고기가 미끼만 먹고 달아났다';
-    if (msg) G.UI.toast(msg); C.fish = null; P.act = null; P.actProp = null; P.lock = false; G.UI.fishUI && G.UI.fishUI(false); Game.checkStep();
-  }
+    if (f.tension >= 1.0) { f.st = 'snap'; f.t = 0; sfx('rope', { vol: 0.6, pitch: 1.5 }); Game.haptic && Game.haptic('thud'); } else if (f.prog >= 1) { f.st = 'lift'; f.t = 0; sfx('splash', { vol: 0.7 }); Game.haptic && Game.haptic('quest'); } }
+  if (G.Angler) G.Angler.tick(dt, f, clamp(IN.mx + ((IN.keys.KeyD ? 1 : 0) - (IN.keys.KeyA ? 1 : 0)), -1, 1), f.held);
+  G.UI.fishUI && G.UI.fishUI(f.st !== 'lift' && f.st !== 'snap' && f.st !== 'stop', f);
+  if (f.st === 'lift' && f.t > f.liftDur) { const S = Game.S(), k = f.fish, h = C.hero(); Game.give(k, 1); h.fish[k] = (h.fish[k] || 0) + 1; Game.stat('fish'); Game.addXP(k === 'gfish' ? 20 : Math.round(3 + f.kg)); h.fishRec = h.fishRec || {};
+    const rec = f.kg > (h.fishRec[k] || 0); if (rec) h.fishRec[k] = f.kg; fishEnd(!!G.Catch);
+    if (Game.EP().onFish) Game.EP().onFish(k, S, Game); if (G.Catch) G.Catch.show(k, f.kg, rec && h.fish[k] > 1, h.fish[k] === 1, h.fishRec[k]); else G.UI.toast(`${Game.ITEMS[k].n}을(를) 낚았다!`); }
+  else if (f.st === 'snap' && f.t > 0.9) { fishEnd(); G.UI.toast('줄이 툭 끊어졌어요 · 줄이 빨개지면 잠깐 손을 놓아 주세요'); }
+  else if (f.st === 'stop' && f.t > f.stopDur) fishEnd();
 }
+/* v51 a bite missed is not the end: the line stays in the water */
+function again(f, msg) { f.st = 'wait'; f.t = 0; f.nibbles = Math.floor(Math.random() * 3); f.nextN = 1.2 + Math.random() * 1.6; f.wait = 2 + Math.random() * 3; if (msg) G.UI.toast(msg); }
 C.fishPress = function () {
   const f = C.fish; if (!f) return false;
   if (f.st === 'bite') { const EP = Game.EP(); const table = (EP.fishAt && EP.fishAt(f.x, f.z)) || [['carp', 6], ['barbel', 3], ['catfish', 1]];
@@ -498,15 +503,15 @@ C.fishPress = function () {
     const wr = FISHW[f.fish] || [0.5, 3], q = Math.pow(Math.random(), 2.2); f.kg = wr[0] + (wr[1] - wr[0]) * q;
     f.power = ({ carp: 0.5, barbel: 0.6, tilapia: 0.55, catfish: 0.9, gfish: 1.2, perch: 1.0, mullet: 0.6, bream: 0.8 }[f.fish] || 0.6) * (0.75 + q * 0.6);
     f.st = 'reel'; f.t = 0; f.seed = Math.random() * 10; f.dir = 1; f.dirT = 0; f.rest = 0; sfx('splash', { vol: 0.6 }); Game.haptic && Game.haptic('thud'); return true; }
-  if (f.st === 'nibble') { f.st = 'early'; return true; }
-  if (f.st === 'wait' || f.st === 'cast') { f.st = 'miss'; return true; }
-  return f.st === 'reel';
+  if (f.st === 'nibble') { again(f, '톡톡 건드릴 땐 가만히 · 찌가 쑥 들어갈 때 당겨요'); return true; }
+  if (f.st === 'wait') { f.st = 'stop'; f.t = 0; return true; } /* he winds the line in */
+  return true;
 };
-C.cancelFish = function () { if (!C.fish) return; C.fish.st = 'miss'; };
+C.cancelFish = function () { if (C.fish) fishEnd(); };
 
 // =================================================================== RENDER
 const ARMOR = { stone: 0.55, smooth: 0.8, flint: 1, basalt: 1 }, STONE_C = { stone: 0xa8a090, smooth: 0x8fb4c4, flint: 0x58586a, basalt: 0x2c2c36 };
-let projMesh = { stone: null, arrow: null }, ringMesh = null, bobMesh = null;
+let projMesh = { stone: null, arrow: null }, ringMesh = null;
 const TM = m4(), RM = m4();
 C.render = function (scene) {
   const CAM = Game.CAM;
@@ -518,18 +523,10 @@ C.render = function (scene) {
     const yaw = Math.atan2(p.vx, p.vz), pit = -Math.atan2(p.vy, Math.hypot(p.vx, p.vz)); scene.dyn.push({ mesh: projMesh[k], m: m4trs(p.m || (p.m = m4()), p.x, p.y, p.z, yaw, pit, 0), shadow: false }); }
   if (tgt && tgt.st !== 'dead' && !G.Stalk) { if (!ringMesh) { const g = new GB(2); for (let i = 0; i < 24; i++) { const a0 = i / 24 * PI * 2, a1 = (i + 1) / 24 * PI * 2; const q = (a, r) => [Math.cos(a) * r, 0, Math.sin(a) * r]; for (const v of [q(a0, 0.85), q(a1, 0.85), q(a1, 1.0), q(a0, 0.85), q(a1, 1.0), q(a0, 1.0)]) g.d.push(v[0], v[1], v[2], 0, 1, 0, 1, 0.35, 0.25, 0.8, 0); } ringMesh = R.mesh(g); }
     const s = tgt.d.big ? 1.6 : tgt.sp === 'hare' || tgt.sp === 'partridge' ? 0.6 : 1.0; scene.flats.push({ mesh: ringMesh, m: m4trs(RM, tgt.x, tgt.y + 0.1, tgt.z, (C.tAll || 0) * 1.5, 0, 0, s, 1, s), color: [1, 0.55, 0.45, 0.85] }); }
-  if (C.fish && C.fish.st !== 'cast') { if (!bobMesh) { const g = new GB(2); g.sph(0.07, 8, 6, { c: 0xf0f0f0 }); g.sph(0.07, 8, 3, { tl: PI / 2, c: 0xd03a2a, at: [0, 0.005, 0] }); g.cyl(0.006, 0.006, 0.14, 4, { at: [0, 0.1, 0], c: 0x3a2a20 }); bobMesh = R.mesh(g); }
-    const W = Game.W(), f = C.fish, P = Game.P, dip = f.st === 'bite' ? -0.08 + Math.sin((C.tAll || 0) * 30) * 0.03 : f.st === 'nibble' ? -0.03 * Math.sin(f.t / 0.35 * PI) : f.st === 'reel' ? -0.05 - f.tension * 0.06 : Math.sin((C.tAll || 0) * 2.5) * 0.015;
-    const sx = Math.cos(P.face), sz = -Math.sin(P.face), bx = f.x + sx * (f.bx || 0) - Math.sin(P.face) * (f.st === 'reel' ? f.prog * 1.4 : 0), bz = f.z + sz * (f.bx || 0) - Math.cos(P.face) * (f.st === 'reel' ? f.prog * 1.4 : 0), by = waterOf(f.x, f.z).l + 0.02 + dip;
-    scene.dyn.push({ mesh: bobMesh, m: m4trs(TM, bx, by, bz, 0), shadow: false });
-    // the line, from the rod tip to the float (sags when slack, straight under tension)
-    if (!C.lineMesh) { const g = new GB(3); g.cyl(0.005, 0.005, 1, 3, { base: true, c: 0xf2efe6 }); C.lineMesh = R.mesh(g); }
-    const hm = P.rig.world[G.HBI.handR], tx = hm[12] + Math.sin(P.face) * 2.0, ty = hm[13] + 0.9, tz = hm[14] + Math.cos(P.face) * 2.0;
-    const dx = bx - tx, dy = by - ty, dz = bz - tz, L = Math.hypot(dx, dy, dz) || 1e-3;
-    scene.dyn.push({ mesh: C.lineMesh, m: m4trs(RM, tx, ty, tz, Math.atan2(dx, dz), Math.acos(clamp(dy / L, -1, 1)), 0, 1, L, 1), shadow: false }); }
+  if (G.Angler) { G.Angler.draw(scene); G.Angler.drawHeld(scene); } /* v51 rod, line, float, fish: js/angler.js */
 };
 
 C.onDay = function () { for (const a of C.wild()) if (a.st === 'dead' && !a.special) a.st = 'gone'; };
-C.reset = function (S) { if (!S.hero) S.hero = C.newHero(); ENT().wild = []; proj.length = 0; tgt = null; C.fish = null; C.inCombat = false;
+C.reset = function (S) { if (!S.hero) S.hero = C.newHero(); ENT().wild = []; proj.length = 0; tgt = null; if (C.fish) { document.body.classList.remove('fishing'); if (G.Angler) G.Angler.letCam(true); } C.fish = null; C.inCombat = false;
   const P = Game.P; P.atk = P.lastAtk = null; P.atkQ = false; P.dodgeQ = P.lungeT = 0; C.endGuard(); };
 })(window.G);

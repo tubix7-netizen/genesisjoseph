@@ -43,6 +43,7 @@ function bowOf(g, d) { const L = 0.62 - 0.05 * d, zb = t => -(0.135 + 0.1 * d) *
   wrapR(g, -0.05, 10, 0.0195, HIDE); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.cyl(0.0125, 0.0125, 0.007, 8, { at: [0, s * (L * 0.62 + i * 0.01), zb(0.62 + i * 0.015)], rx: s * 0.4, c: 0x8a3a2a, ol: 0 });
   const yt = L - 0.022, zt = zb(yt / L), zp = zt - 0.44 * d; for (const s of [-1, 1]) { const ln = Math.hypot(yt, zp - zt), a = Math.atan2(zt - zp, yt) * s; g.cyl(0.0028, 0.0028, ln, 4, { at: [0, s * yt / 2, (zt + zp) / 2], rx: a, c: 0xf0e8d4, ol: 0 }); }
   if (d) { const l = 0.74; g.cyl(0.0052, 0.0052, l, 6, { at: [0.017, 0.028, zp + l / 2], rx: PI / 2, c: 0xc49a62 }); g.cone && g.cone(0.012, 0.045, 6, { at: [0.017, 0.028, zp + l + 0.02], rx: PI / 2, c: BRZ }); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; g.sph(1, 6, 5, { at: [0.017 + 0.012 * sin(a), 0.028 + 0.012 * cos(a), zp + 0.07], s: [0.004 + 0.009 * Math.abs(sin(a)), 0.004 + 0.009 * Math.abs(cos(a)), 0.04], c: 0xe9e2d2, ol: 0 }); } } }
+GR.bowOf = bowOf;
 function pot(g, y0, cord) { g.lathe([[0.001, 0], [0.055, 0.004], [0.115, 0.05], [0.158, 0.13], [0.165, 0.2], [0.135, 0.275], [0.078, 0.325], [0.058, 0.35], [0.06, 0.378], [0.082, 0.402], [0.074, 0.408], [0.05, 0.38], [0.04, 0.34], [0.001, 0.32]], 24, { at: [0, y0, 0], c: (x, y) => y > 0.222 && y < 0.236 || y > 0.246 && y < 0.252 ? 0x7a3a22 : y < 0.05 ? 0xa8623a : 0xbd7446, j: 0.03 });
   for (const s of [-1, 1]) g.surf((u, v) => { const a = lerp(-0.75, 2.75, v), b = u * TAU, r = 0.0125, R = 0.05 + r * cos(b); return [s * (0.098 + R * sin(a)), y0 + 0.322 + R * cos(a) * 1.1, r * 1.25 * sin(b)]; }, 9, 14, { c: 0xb06a3e, j: 0.03, flip: s > 0 });
   if (cord) for (const s of [-1, 1]) g.cyl(0.0065, 0.0065, 0.15, 6, { at: [s * 0.05, y0 + 0.385 + 0.0, 0], rz: s * 0.8, c: CORD, ol: 0 }); }
@@ -67,7 +68,7 @@ function second(rig, s, k, pole) { const L = line(rig), Q = [L.p[0] + L.d[0] * s
 GR.second = second;
 
 // =================================================================== 3. 드는 자세
-const up = (a, x) => nrm([x || 0, sin(a), cos(a)]), swing = st => sin(st.phase || 0) * Math.min(1, (st.speed || 0) / 2.2), R = (rig, p, k, pole) => H.reach(rig, 'R', 'c', p, k, pole || [0.7, -1, -0.35]);
+const SGN = -1, up = (a, x) => nrm([x || 0, sin(a), cos(a)]), swing = st => sin(st.phase || 0) * Math.min(1, (st.speed || 0) / 2.2), R = (rig, p, k, pole) => H.reach(rig, 'R', 'c', p, k, pole || [0.7, -1, -0.35]);
 const hang = (a, x) => (rig, st, t, k) => { const f = B.fArmR * 3; rig.rot[f] = lerp(rig.rot[f], Math.min(rig.rot[f], -0.34), k); aim(rig, false, up(a, x), k); }; // (the arm keeps swinging, the wrist carries)
 const strike = p => p < 0.45 ? sst(0, 0.45, p) : 1 - sst(0.45, 0.64, p);
 const IDLE = {
@@ -84,14 +85,14 @@ const IDLE = {
   jarHead: (rig, st, t, k) => { add(rig, B.chest, -0.03, 0, 0, k); H.reach(rig, 'R', 'h', [-0.185, 1.8, 0.03], k, [1, -0.15, 0.25]); } };
 const two = (hi, lo, s, HR, LR) => (rig, st, t, k) => { const u = strike(st.actT || 0); R(rig, [lerp(LR[0], HR[0], u), lerp(LR[1], HR[1], u), lerp(LR[2], HR[2], u)], k, [1, -0.5, -0.2]); aim(rig, false, up(lerp(lo, hi, u), 0.06), k, 1.15); second(rig, s, k); };
 const ACT = {
-  shoot: (rig, st, t, k) => { if (rig.tgK !== 'bow') return; const p = st.actT || 0, d = p < 0.12 ? 0 : p < 0.55 ? sst(0.12, 0.38, p) : 0, rel = sst(0.55, 0.66, p); H.reach(rig, 'L', 'c', [0.07, 1.4, 0.56], k, [0.9, -0.6, 0]); aim(rig, true, [0.05, 1, 0.02], k, 1.3); // the bow arm holds, the other hand draws the string to the cheek
-    const Fr = H.frameOf(rig, B.handL), c = app(Fr.R, [-F0[0], F0[1], F0[2]]), z = Fr.p[2] + c[2]; R(rig, rel > 0 ? [-0.2 - 0.06 * rel, 1.42, lerp(0.02, -0.04, rel)] : [lerp(-0.02, -0.075, d), Fr.p[1] + c[1] + 0.03, z - 0.14 - 0.47 * d], k, [1, 0.25, -0.5]); },
+  shoot: (rig, st, t, k) => { if (rig.tgK !== 'bow') return; const p = st.actT || 0, d = p < 0.12 ? 0 : p < 0.55 ? sst(0.12, 0.38, p) : 0, rel = sst(0.55, 0.66, p); const dn = GR.lowY ? GR.lowY(rig) : 0; add(rig, B.chest, 0, SGN * -0.38 * k, 0, 1); add(rig, B.head, 0, SGN * 0.36 * k, 0.04, 1); /* v51 side on */ H.reach(rig, 'L', 'c', [0.07, 1.4 - dn, 0.56], k, [0.9, -0.6, 0]); aim(rig, true, [0.05, 1, 0.02], k, 1.3); // the bow arm holds, the other hand draws the string to the cheek
+    const Fr = H.frameOf(rig, B.handL), c = app(Fr.R, [-F0[0], F0[1], F0[2]]), z = Fr.p[2] + c[2]; R(rig, rel > 0 ? [-0.2 - 0.06 * rel, 1.42 - dn, lerp(0.02, -0.04, rel)] : [lerp(-0.02, -0.075, d), Fr.p[1] + c[1] + 0.03, z - 0.14 - 0.47 * d], k, [1, 0.25, -0.5]); },
   chop: two(2.35, -0.2, -0.19, [-0.13, 1.6, 0.14], [-0.05, 1.12, 0.47]), mine: two(2.35, -0.3, -0.17, [-0.13, 1.58, 0.14], [-0.05, 1.08, 0.47]),
   hoe: (rig, st, t, k) => (rig.tgK === 'hoe' ? HOE : ACT.mine)(rig, st, t, k),
   harvest: (rig, st, t, k) => { if (rig.tgK !== 'sickle') return; aim(rig, false, [0.75, -0.1, 0.65], k, 1); },
   gather: (rig, st, t, k) => aim(rig, false, [0.15, -0.6, 0.78], k, 1), pick: (rig, st, t, k) => { },
   water: (rig, st, t, k) => { R(rig, [-0.16, 1.17, 0.36], k); H.reach(rig, 'L', 'c', [0.15, 1.05, 0.38], k); },
-  fish: (rig, st, t, k) => { R(rig, [-0.12, 1.08, 0.3], k); aim(rig, false, up(0.62, 0), k, 1.1); second(rig, -0.2, k); },
+  fish: (rig, st, t, k) => { if (G.Angler && G.Angler.pose(rig, k)) return; R(rig, [-0.12, 1.08, 0.3], k); aim(rig, false, up(0.62, 0), k, 1.1); second(rig, -0.2, k); },
   cast: (rig, st, t, k) => { const p = st.actT || 0, u = p < 0.4 ? sst(0, 0.4, p) : 1 - sst(0.4, 0.62, p); R(rig, [-0.16, lerp(1.12, 1.4, u), lerp(0.36, 0.2, u)], k); aim(rig, false, up(lerp(0.5, 2.1, u), -0.12), k, 1.2); second(rig, -0.22, k); },
   thrust: (rig, st, t, k) => { aim(rig, false, [0.02, 0.02, 1], k, 1.35); if (rig.tgK === 'spear') second(rig, 0.34, k); } };
 const HOE = two(2.0, -0.78, -0.3, [-0.13, 1.5, 0.2], [-0.06, 1.1, 0.45]); ACT.thrust2 = ACT.thrust3 = ACT.thrust;
@@ -105,8 +106,9 @@ const loc = G.m4(), mm = G.m4(), HBI = G.HBI;
 const upright = (out, p, yaw, sc, pitch, roll) => G.m4trs(out, p[0], p[1], p[2], yaw, pitch || 0, roll || 0, sc, sc, sc);
 /* o: { rig, face, y (ground), scale, kind, act, phase, speed } → fills out, returns the mesh's name (or null: the old way) */
 GR.place = function (out, o) { const k = o.kind, w = o.rig.world, sc = o.scale || 1, hr = w[HBI.handR]; if (!K[k]) return null;
-  if (k === 'staff') return 'staff';
+  if (k === 'staff') return 'staff'; if (k === 'fishrod' && o.act === 'fish' && G.Angler) { const q = G.Angler.rod(out, o.rig); if (q) return q; }
   if (k === 'spear' && !o.act) { const p = fistW(hr); upright(out, [p[0], Math.max(p[1], o.y + 0.965 * sc), p[2]], o.face, sc, 0.03 + 0.06 * sin(o.phase || 0) * Math.min(1, (o.speed || 0) / 2)); return k; } // stands on the ground
+  if (k === 'bow' && GR.bow) return GR.bow(out, o); if (k === 'sling' && GR.sling) return GR.sling(out, o, fistW(hr)); /* v51 js/marksman.js */
   if (k === 'bow') { GR.mat(out, w[HBI.handL], true); const p = o.p || 0; return o.act === 'shoot' && p > 0.12 && p < 0.55 ? p < 0.24 ? 'bow1' : p < 0.36 ? 'bow2' : 'bow3' : k; }
   if (k === 'sling') { const p = fistW(hr); upright(out, p, o.face, sc, o.act === 'sling' && (o.p || 0) < 0.6 ? performance.now() * 0.022 % TAU : 0.12 * sin(o.phase || 0) * Math.min(1, (o.speed || 0) / 2)); return k; }
   if (k === 'jarHang') { const p = fistW(hr); if (o.act === 'water') { const l = fistW(w[HBI.handL], true); upright(out, [(p[0] + l[0]) / 2 + sin(o.face) * 0.2 * sc, (p[1] + l[1]) / 2 + 0.09 * sc, (p[2] + l[2]) / 2 + cos(o.face) * 0.2 * sc], o.face, sc, 1.15); return k; } upright(out, p, o.face + PI / 2, sc, 0, 0.1 * sin(o.phase || 0) * Math.min(1, (o.speed || 0) / 2)); return k; }

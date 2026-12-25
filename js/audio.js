@@ -260,6 +260,10 @@ const SFX = {
   crit: (d, t, p) => { osc(d, t, 'sine', 220 * p, 50, 0.22, 0.7); nz(d, t, 'highpass', 1800, 0.6, 0.2, 0.35); osc(d, t + 0.02, 'triangle', 1400, 900, 0.18, 0.12); },
   hurt: (d, t) => { osc(d, t, 'sine', 160, 70, 0.25, 0.6); nz(d, t, 'lowpass', 900, 0.8, 0.25, 0.35); },
   dodge: (d, t) => { nz(d, t, 'bandpass', 900, 1.2, 0.25, 0.25, 300, 0.04); nz(d, t + 0.1, 'lowpass', 600, 0.6, 0.15, 0.2); },
+  slingSet: (d, t) => { osc(d, t, 'sine', 95, 48, 0.12, 0.4); nz(d, t, 'lowpass', 900, 0.7, 0.1, 0.3); }, /* v51 the lead foot goes down */
+  slingWhirl: (d, t, p) => { nz(d, t, 'bandpass', 420 * p, 2.2, 0.2, 0.55, 1150 * p, 0.09); nz(d, t + 0.02, 'lowpass', 260 * p, 0.8, 0.16, 0.22, 420 * p, 0.07); },
+  slingLoose: (d, t) => { nz(d, t, 'bandpass', 900, 1.4, 0.13, 0.7, 3600, 0.07); nz(d, t + 0.1, 'highpass', 3200, 0.7, 0.045, 0.85, 0, 0.001); osc(d, t + 0.1, 'square', 1500, 240, 0.03, 0.18, 0.001); nz(d, t + 0.13, 'bandpass', 3000, 3, 0.3, 0.22, 900, 0.02); },
+  slingHit: (d, t, p) => { osc(d, t, 'sine', 165 * p, 42, 0.24, 1, 0.002); osc(d, t, 'triangle', 420 * p, 90, 0.07, 0.5, 0.001); nz(d, t, 'highpass', 2400, 0.6, 0.035, 0.7, 0, 0.001); nz(d, t + 0.004, 'lowpass', 1500 * p, 0.8, 0.15, 0.75, 300, 0.002); },
   sling: (d, t) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.08, 'bandpass', 700 + i * 300, 4, 0.08, 0.12); nz(d, t + 0.26, 'highpass', 2000, 0.6, 0.08, 0.3); },
   bow: (d, t) => { pluck(d, t, 45, 1.1, 2); nz(d, t, 'bandpass', 2400, 3, 0.15, 0.2, 1200); },
   arrowHit: (d, t) => { osc(d, t, 'square', 240, 120, 0.06, 0.18); nz(d, t, 'bandpass', 1600, 2, 0.08, 0.25); },
