@@ -65,6 +65,8 @@ Game.CTX.push(function (S, G2) { const P = Game.P, W = Game.W(); if (!W || P.cli
 Cl.update = function (dt) {
   const P = Game.P, k = P.climb, c = k.c, IN = Game.INPUT, W = Game.W(), V = G.Vitals; k.t += dt; P.jumpBuf = Math.max(0, (P.jumpBuf || 0) - dt); /* v18.34 a jump pressed on the ladder does not fire later */
   if (Game.cineOn || P.downed) { Cl.release(P, 0); return; }
+  if (k.rope) { /* v51 hand under hand down a hanging rope */ const my = IN.my + (IN.keys.KeyS ? 1 : 0) - (IN.keys.KeyW ? 1 : 0), v = (my > 0.3 ? 2.9 : 2) * Math.min(1, k.t / 0.5) * Math.min(1, 0.35 + (P.y - k.y0) / 1.2); P.x = k.rx + k.nx * 0.36; P.z = k.rz + k.nz * 0.36; P.y -= v * dt; P.airTop = P.y; k.ph -= v * dt * 3.6; P.face = Math.atan2(-k.nx, -k.nz); P.spd = 0; P.vx = P.vz = 0; P.climbPh = k.ph; P.climbMove = true;
+    if ((k.sT = (k.sT || 0) - dt) <= 0) { k.sT = 0.42; sfx('cloth', { vol: 0.35, pitch: 0.8 }); } if (P.y <= k.y0 + 0.02) { P.y = k.y0; Cl.release(P, 0, true); sfx('step', { surf: 'stone' }); } return; }
   if (k.mantle > 0) { // hauling over the top
     k.mantle += dt / 0.5; const e = clamp(k.mantle, 0, 1), ee = e * e * (3 - 2 * e); P.y = lerp(k.m0[1], k.m1[1], Math.min(1, ee * 1.6)); P.x = lerp(k.m0[0], k.m1[0], ee); P.z = lerp(k.m0[2], k.m1[2], ee);
     if (k.mantle >= 1) { P.climb = null; P.grounded = true; P.vy = 0; P.climbCool = 0.4; P.onTop = true; P.jumpBuf = 0; } return; }
@@ -93,6 +95,7 @@ Cl.update = function (dt) {
   }
   P.spd = 0; P.vx = P.vz = 0; P.climbPh = k.ph; P.climbMove = !!moving;
 };
+Cl.rope = (x, z, nx, nz, y1, y0) => { const P = Game.P; if (P.climb || P.ride) return; if (P.crouch && G.Vitals) G.Vitals.crouch(false); P.climb = { rope: true, ladder: true, c: { y1 }, rx: x, rz: z, nx, nz, y0, t: 0, ph: 0, mantle: 0 }; P.y = y1 - 0.9; P.grounded = false; P.vy = 0; sfx('cloth', { vol: 0.5 }); };
 Cl.release = function (P, push, landed) { const k = P.climb; if (!k) return; P.climb = null; P.climbCool = 0.6; P.grounded = !!landed; P.vy = landed ? 0 : -0.5;
   P.x += k.nx * (0.25 + (push || 0) * 0.2); P.z += k.nz * (0.25 + (push || 0) * 0.2); if (push) { P.vx = k.nx * push; P.vz = k.nz * push; } };
 Cl.frame = function (dt) { const P = Game.P; if (P.climbCool > 0) P.climbCool -= dt; };

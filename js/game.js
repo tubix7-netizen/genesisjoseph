@@ -1489,7 +1489,7 @@ function render(dt) {
   pst.crouch = !!P.crouch && !P.ride && !P.swim; if (G.Phys && G.Phys.held && !pst.carry) pst.carry = 'head'; /* a lifted jar is held up on the head with both hands */ pst.landT = P.landT > 0 ? P.landT : 0;
   { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(EP.hero) : null; // v16.8 acting: the line's feeling, or out of breath / cold in play
     const mo = !em && G.Mood ? G.Mood.hero(dt) : null; // v17.7 P4: fear / weary from the game itself (js/mood.js)
-    pst.emo = em ? em[0] : mo ? mo[0] : !Game.cineOn && (P.exhausted || (P.stam !== undefined && P.stam < 12)) && P.spd < 0.5 && !P.act && !P.swim && !P.climb && !P.ride ? 'tired' : !Game.cineOn && pst.shiver > 0.35 && P.spd < 0.5 && !P.act ? 'cold' : null; pst.emoK = em ? em[1] : mo ? mo[1] : 1; }
+    pst.emo = em ? em[0] : mo ? mo[0] : !Game.cineOn && (P.exhausted || (P.stam !== undefined && P.stam < 12)) && P.spd < 0.5 && !P.act && !P.swim && !P.climb && !P.ride ? 'tired' : !Game.cineOn && pst.shiver > 0.35 && P.spd < 0.5 && !P.act ? 'cold' : null; pst.emoK = em ? em[1] : mo ? mo[1] : 1; if (!em && P.fright > 0) { pst.emo = 'startle'; pst.emoK = Math.min(1, P.fright * 1.6); } }
   if (G.Actor && G.Actor.pose) { G.Actor.tick(); if (pst.talk || Game.cineOn) G.Actor.pose(EP.hero, pst, dt); else if (pst.hd) G.Actor.off(pst); }
   pst.torch = hand() === 'torch' && !!G.Chem && G.Chem.torchT > 0 && !P.carry && !(G.Phys && G.Phys.held) && !P.ride && !P.swim && !P.climb && !P.sleeping; /* v18.34 held up while it burns */
   if (EP.pose) EP.pose(pst, S, Game); if (G.Actor && G.Actor.face && Game.cineOn) G.Actor.face(EP.hero, pst);

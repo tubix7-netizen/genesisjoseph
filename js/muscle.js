@@ -17,8 +17,8 @@ const TB = new Float32Array(NJ).fill(0.4), BR = new Float32Array(NJ).fill(0.075)
 const tb = (n, t, b) => { TB[B[n]] = t; if (b) BR[B[n]] = b; };
 tb('pelvis', 0.44, 0.05); tb('chest', 0.4, 0.05); tb('head', 0.4, 0.06); tb('uArmL', 0.42); tb('uArmR', 0.42); tb('fArmL', 0.48); tb('fArmR', 0.48); tb('handL', 0.54, 0.12); tb('handR', 0.54, 0.12);
 tb('thighL', 0.38, 0.1); tb('thighR', 0.38, 0.1); tb('shinL', 0.4, 0.14); tb('shinR', 0.4, 0.14); tb('footL', 0.36, 0.3); tb('footR', 0.36, 0.3);
-const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|bound|kneelRest|kneelPray|beg|weep|pray|tearClothes|gather|pick|squat|plant|water|mourn|harvest|dig)/;
-const FAST = /^(knock|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap)$/;
+const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|bound|kneelRest|kneelPray|beg|weep|pray|tearClothes|gather|pick|squat|plant|water|mourn|harvest|dig|skin)/;
+const FAST = /^(knock|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap|skin)$/;
 const SLOWF = { sad: 1.3, weary: 1.4, tired: 1.4, tender: 1.2, pray: 1.25, solemn: 1.25, calm: 1.1, cry: 1.15, angry: 0.8, shout: 0.75, urgent: 0.75, startle: 0.42, surprise: 0.5, fear: 0.7, laugh: 0.8 };
 const LEG = new Uint8Array(NJ); for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) LEG[B[n]] = 1; // (a walking leg is already moved by the gait and held by legCap)
 const cutRun = st => !!st.air || st.landT > 0;
@@ -30,6 +30,7 @@ function rv(p, q, o, out) { if (p[o] === q[o] && p[o + 1] === q[o + 1] && p[o + 
   const A = H.eul(QA, p[o], p[o + 1], p[o + 2]), C = H.eul(QC, q[o], q[o + 1], q[o + 2]), m = QM; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m[i * 3 + j] = A[i * 3] * C[j * 3] + A[i * 3 + 1] * C[j * 3 + 1] + A[i * 3 + 2] * C[j * 3 + 2];
   const x = m[7] - m[5], y = m[2] - m[6], z = m[3] - m[1], s = Math.hypot(x, y, z) / 2, c = clamp((m[0] + m[4] + m[8] - 1) / 2, -1, 1), th = Math.atan2(s, c); if (s < 1e-6) { out[0] = out[1] = out[2] = 0; if (c < 0) out[0] = PI; return c < 0 ? PI : 0; }
   const k = th / (2 * s); out[0] = x * k; out[1] = y * k; out[2] = z * k; return th; }
+const LA = new Float64Array(3), LB = new Float64Array(3); const legRv = (r, o, z, q, out) => { for (let i = 0; i < 3; i++) { LA[i] = r[o + i]; LB[i] = z[q + i]; } return rv(LA, LB, 0, out); };
 function turn(r, ref, o, x, y, z) { const th = Math.hypot(x, y, z); if (th < 1e-5) return; const c = Math.cos(th), s = Math.sin(th), k = 1 - c; x /= th; y /= th; z /= th;
   QA[0] = c + x * x * k; QA[1] = x * y * k - z * s; QA[2] = x * z * k + y * s; QA[3] = y * x * k + z * s; QA[4] = c + y * y * k; QA[5] = y * z * k - x * s; QA[6] = z * x * k - y * s; QA[7] = z * y * k + x * s; QA[8] = c + z * z * k;
   const a = H.angles(H.mul(QA, H.eul(QC, r[o], r[o + 1], r[o + 2]), QM), ref[o], ref[o + 1], ref[o + 2]); r[o] = a[0]; r[o + 1] = a[1]; r[o + 2] = a[2]; }
@@ -81,8 +82,9 @@ function brace(rig, st, dt, z, cut) { if (rig.n < 17) return; const b = z.b || (
   const c = B.chest * 3, h = B.head * 3; r[c + 1] += b[0]; r[c + 2] += b[1]; r[c] += b[2]; r[h + 1] -= b[0] * 0.8; r[h + 2] -= b[1] * 0.8; r[h] -= b[2] * 0.6; }
 
 /* 다리: no knee swings faster than a man's can (thigh 13, shin 17 rad/s) */
-M.legCap = function (rig, st, dt) { const z = rig.lc || (rig.lc = new Float32Array(5)), r = rig.rot, J = [B.thighL, B.thighR, B.shinL, B.shinR], free = !z[4] || rig.mz && rig.mz.fresh || st.landT > 0 || st.ride || st.swim || FAST.test(st.act || ''); z[4] = 1;
-  for (let i = 0; i < 4; i++) { const o = J[i] * 3, m = (i < 2 ? 13 : 17) * dt; z[i] = r[o] = free ? r[o] : z[i] + clamp(r[o] - z[i], -m, m); } };
+M.legCap = function (rig, st, dt) { const z = rig.lc && rig.lc.length === 13 ? rig.lc : (rig.lc = new Float32Array(13)), r = rig.rot, J = [B.thighL, B.thighR, B.shinL, B.shinR], free = !z[12] || rig.mz && rig.mz.fresh || st.landT > 0 || st.ride || st.swim || FAST.test(st.act || ''); z[12] = 1;
+  /* v51 the whole turn is measured, not its first angle alone: past a right angle the same thigh can be written two ways, and he kicked the air as he rose from his knees */
+  for (let i = 0; i < 4; i++) { const o = J[i] * 3, q = i * 3, m = (i < 2 ? 13 : 17) * dt; if (!free) { const d = legRv(r, o, z, q, V); if (d > m) { const k = m / d, x = V[0] * k, y = V[1] * k, w = V[2] * k; r[o] = z[q]; r[o + 1] = z[q + 1]; r[o + 2] = z[q + 2]; turn(r, r, o, x, y, w); } } z[q] = r[o]; z[q + 1] = r[o + 1]; z[q + 2] = r[o + 2]; } };
 
 /* 몸 돌리기: the feet have to carry a turn, so it gathers speed and lets go of it */
 X.face = function (q, f0, dt, top, acc) { const g = G.Game; if (!(dt > 0)) return; const d = Math.atan2(Math.sin(q.face - f0), Math.cos(q.face - f0)); let v = q._fv || 0; const w = d / dt, up = Math.abs(w) > Math.abs(v) && w * v >= 0; v += clamp(w - v, -(up ? acc : acc * 2.6) * dt, (up ? acc : acc * 2.6) * dt); v = clamp(v, -top, top); if (Math.abs(d) < 1e-4 && Math.abs(v) < 0.05) v = 0; q._fv = v; q.face = f0 + v * dt; };
