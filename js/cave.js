@@ -148,7 +148,7 @@ const fl0 = EP.floor; EP.floor = function (x, z, s) { if (inCave()) { const lx =
 let modeOn = null; function sync(force) { const on = inCave(); if (on) ensure(); if (on === modeOn && !force) return; modeOn = on; for (const c of COLS) c.on = on; if (CROOF) CROOF.on = on; { const mm = document.getElementById('mapwrap'); if (mm) mm.style.visibility = on || (G.Caves && G.Caves.inside && G.Caves.inside()) ? 'hidden' : ''; } /* v18.34 */ EP.noGrass = on || !!(G.Byblos && G.Byblos.inBy && G.Byblos.inBy()); if (on && G.Weather && G.Weather.set) G.Weather.set('clear', 1); }
 const EMPTY = [];
 /* light: the torch, the braziers, the sky window (by day), the mirror (once it is made) */
-function lightAt(s) { const p = P(), lx = p.x - CX, lz = p.z - CZ, h = s.time % 24, day = h > 6 && h < 18.5; let L = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? 1 : 0;
+function lightAt(s) { const p = P(), lx = p.x - CX, lz = p.z - CZ, h = s.time % 24, day = h > 6 && h < 18.5; let L = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? 1 : 0.42; /* v50 eyes used to the dark */
   for (const [x, z] of BRAZ) L = Math.max(L, 1.1 - Math.hypot(lx - x, lz - z) / 9); if (day) L = Math.max(L, 1.2 - Math.hypot(lx - SKY[0], lz - SKY[1]) / 7);
   if (s.flags.kMirror) L = Math.max(L, 1.15 - Math.hypot(lx - CH.F[0], lz - CH.F[1]) / 11); if (Math.hypot(lx - EXIT[0], lz - EXIT[1]) < 6) L = Math.max(L, 0.8 - Math.hypot(lx - EXIT[0], lz - EXIT[1]) / 8); return Math.max(0, Math.min(1.1, L)); }
 let LGT = 0;
@@ -190,7 +190,7 @@ const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(thi
     const p = P(); if (Math.hypot(p.x - CX, p.z - CZ) > 80) { s.flags.cave = 0; if (s.flags.cvWait) { s.flags.cvWait.forEach(id => Game.npcFollow(id, true)); s.flags.cvWait = null; } return r; } /* carried away by something: you are outside again */
     if (p.y < CY - 3) { p.y = CY; p.vy = 0; }
     LGT += (lightAt(s) - LGT) * Math.min(1, d * 3);
-    if (G.Chem && G.Chem.torchT > 0) G.Chem.torchT += d * 0.6; /* (it burns slower in the still air) */
+    if (G.Chem && G.Chem.torchT > 0) G.Chem.torchT += d; /* v50 it never burns out in here: the dark was only a nuisance */
     if (Game.CAM) Game.CAM.zoom = (Game.CAM.zoom || 1) + (0.72 - (Game.CAM.zoom || 1)) * Math.min(1, d * 3);
     const a = s.side && s.side.act && s.side.act.k_star, h = s.time % 24; if (a && !s.q.kStar && (h >= 20 || h < 4.5) && Math.hypot(p.x - CX - SKY[0], p.z - CZ - SKY[1]) < 1.8) { s.q.kStar = 1; sfx('insight'); pop('별을 보았어요', '천장 구멍 너머로 밝은 별 하나가 반짝여요 · 네브세니에게 알려요', 'star'); G.UI.quest && G.UI.quest(); }
     if (G.Scare && !G.UI.busy()) { const lx = p.x - CX, lz = p.z - CZ; SCARES.forEach((sc, i) => { if (seenS[i] || Math.hypot(lx - sc.at[0], lz - sc.at[1]) > sc.r) return; seenS[i] = 1; G.Scare.trigger(sc.k, sc.look ? [CX + sc.look[0], CZ + sc.look[1]] : null); }); }
@@ -198,7 +198,7 @@ const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(thi
     if ((batT -= d) <= 0) { batT = 6 + Math.random() * 10; if (G.FX) G.FX.burst(p.x + (Math.random() - 0.5) * 6, CY + 4.5, p.z + 3 + Math.random() * 3, 3, { c: [0.08, 0.06, 0.06], sp: 2.5, up: 0.2, size: 0.18, a: 0.9, g: 0, life: 1.2 }); sfx('whoosh', { vol: 0.15, pitch: 1.8 }); }
     if ((dripT -= d) <= 0) { dripT = 1.5 + Math.random() * 3; sfx('splash', { vol: 0.06, pitch: 2.2 + Math.random() }); }
     if (G.Weather && G.Weather.kind && G.Weather.kind(s) !== 'clear' && G.Weather.set) G.Weather.set('clear', 1); } catch (e) { console.error('cave', e); } return r; };
-const ol0 = EP.onLoad; EP.onLoad = function () { const r = ol0 ? ol0.apply(this, arguments) : undefined; try { sync(true); const s = S(); if (s && s.flags.cave) { const p = P(); p.y = CY; Game.snapCam && Game.snapCam(); if (Game.hand() === 'torch' && G.Chem) G.Chem.torchT = Math.max(G.Chem.torchT, 90); } } catch (e) { } return r; };
+const ol0 = EP.onLoad; EP.onLoad = function () { const r = ol0 ? ol0.apply(this, arguments) : undefined; try { sync(true); const s = S(); if (s && s.flags.cave) { const p = P(); p.y = CY; Game.snapCam && Game.snapCam(); s.tools.torch = true; if (Game.hand() !== 'torch') Game.hold('torch'); if (G.Chem) G.Chem.torchT = Math.max(G.Chem.torchT, 90); } } catch (e) { } return r; };
 /* torches: Joseph gets one from the boy; the camera light-weights itself in narrow tunnels */
 Cv.go = go; Cv.stage = () => ({ x: CX, z: CZ, y: CY }); Cv.mouth = MOUTH;
 })(window.G);

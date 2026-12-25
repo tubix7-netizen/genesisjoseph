@@ -211,7 +211,7 @@ let modeOn = null; function sync(force) { const c = cur(), id = c ? c.id : null;
   const mm = document.getElementById('mapwrap'); if (mm) mm.style.visibility = id || (G.Cave && G.Cave.inside && G.Cave.inside()) ? 'hidden' : ''; /* v18.34 the minimap showed the ground far below */ }
 // ------------------------------------------------------------------ light and drawing
 let LGT = 0;
-function lightAt(c) { const s = S(), p = P(), lx = p.x - c.st.x, lz = p.z - c.st.z; let L = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? 1 : 0;
+function lightAt(c) { const s = S(), p = P(), lx = p.x - c.st.x, lz = p.z - c.st.z; let L = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? 1 : 0.42;
   for (const [x, z] of c.braz || []) L = Math.max(L, 1.1 - Math.hypot(lx - x, lz - z) / (c.jump ? 16 : 8)); if (Math.hypot(lx, lz + 1.2) < 6) L = Math.max(L, 0.8 - Math.hypot(lx, lz + 1.2) / 8); if (c.jump) L = Math.max(L, 1);
   return Math.max(0, Math.min(1.1, L)) * Sc.darkK(); }
 const md0 = EP.mood; EP.mood = function (s) { const c = cur(); if (c) { const k = LGT; return { mod(e) { const w = (c.jump ? [0.46, 0.4, 0.33] : [0.36, 0.27, 0.19]).map((v, i) => v * k + [0.045, 0.048, 0.06][i]); /* v50 rock reads as rock, not as red clay */ e.skyTop = [0.01, 0.01, 0.012]; e.skyHor = [0.02, 0.015, 0.012]; e.fogCol = [0.02, 0.016, 0.012];
@@ -246,7 +246,7 @@ const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(thi
     if (Math.hypot(lx, lz) > 90) { s.flags.caveIn = 0; rejoin(); return r; } /* (v18.34 woke up outside: the companions come again) */
     if (p.y < c.st.y - 3) { p.y = c.st.y; p.vy = 0; }
     LGT += (lightAt(c) - LGT) * Math.min(1, d * 3);
-    if (G.Chem && G.Chem.torchT > 0) G.Chem.torchT += d * 0.6;
+    if (G.Chem && G.Chem.torchT > 0) G.Chem.torchT += d;
     if (Game.CAM) Game.CAM.zoom = (Game.CAM.zoom || 1) + ((c.jump ? 1.05 : 0.74) - (Game.CAM.zoom || 1)) * Math.min(1, d * 3);
     if (c.jump) { if (!p.grounded) p.airTop = Math.min(p.airTop === undefined ? p.y : p.airTop, p.y + 1.5); /* no hurt from a fall here: you just start again */
       const T = PILL[PILL.length - 1]; if (p.grounded && p.y > c.st.y + T[3] - 0.3 && !s.flags.cvJumpTop) { s.flags.cvJumpTop = 1; sfx('levelup'); pop('꼭대기다!', '끈기로 끝까지 올라왔어요 · 항아리를 열어 봐요', 'star'); }
@@ -254,7 +254,7 @@ const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(thi
     if (!G.UI.busy()) for (const [i, sc] of (c.scares || []).entries()) { const key = c.id + i; if (seen[key]) continue; if (Math.hypot(lx - sc.at[0], lz - sc.at[1]) < sc.r && p.y < c.st.y + 2.5) { seen[key] = 1; Sc.trigger(sc.k, sc.look ? [c.st.x + sc.look[0], c.st.z + sc.look[1]] : null); } }
     if ((c._drip = (c._drip || 2) - d) <= 0) { c._drip = 1.4 + Math.random() * 3; sfx('splash', { vol: 0.05, pitch: 2.1 + Math.random() }); }
     if (G.Weather && G.Weather.kind && G.Weather.kind(s) !== 'clear' && G.Weather.set) G.Weather.set('clear', 1); } catch (e) { console.error('caves', e); } return r; };
-const ol0 = EP.onLoad; EP.onLoad = function () { const r = ol0 ? ol0.apply(this, arguments) : undefined; try { sync(true); const c = cur(); if (c) { P().y = c.st.y; Game.snapCam && Game.snapCam(); if (Game.hand() === 'torch' && G.Chem) G.Chem.torchT = Math.max(G.Chem.torchT, 90); /* v18.34 a torch you saved with is still burning */ } } catch (e) { } return r; };
+const ol0 = EP.onLoad; EP.onLoad = function () { const r = ol0 ? ol0.apply(this, arguments) : undefined; try { sync(true); const c = cur(); if (c) { P().y = c.st.y; Game.snapCam && Game.snapCam(); if (!c.jump) { S().tools.torch = true; if (Game.hand() !== 'torch') Game.hold('torch'); } if (Game.hand() === 'torch' && G.Chem) G.Chem.torchT = Math.max(G.Chem.torchT, 90); /* v18.34 a torch you saved with is still burning */ } } catch (e) { } return r; };
 Cs.go = (id, inside) => go(DEF(id), inside !== false);
 Cs.pieces = () => pieces(S());
 if (G.UI) (G.UI.extraTabs = G.UI.extraTabs || []).push({ k: 'cavemap', n: '동굴 지도', on: () => pieces(S()) > 0, render(body) { const s = S(), m = s.flags.mapP || {}, n = pieces(s);
