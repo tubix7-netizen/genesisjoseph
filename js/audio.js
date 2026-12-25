@@ -227,12 +227,13 @@ const lastSfx = {};
 Au.sting = function (k) { try { if (!ctx) return; const c = ctx, t = c.currentTime, dst = c.destination, g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * k, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); g.connect(dst); for (const [f0, f1, ty] of [[46, 34, 'sine'], [620, 1180, 'sawtooth'], [655, 1240, 'sawtooth']]) { const o = c.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.5); const v = c.createGain(); v.gain.value = ty === 'sine' ? 1 : 0.1; o.connect(v); v.connect(g); o.start(t); o.stop(t + 0.95); } } catch (e) { } };
 Au.sfx = function (name, o) {
   if (!ctx || ctx.state !== 'running') return; o = o || {};
-  const ex = Au.ext && Au.ext[name], fn = SFX[name];
-  if (!ex && !fn) return;
+  const has = G.RealSfx && G.RealSfx.has(name), ex = Au.ext && Au.ext[name], fn = SFX[name];
+  if (!ex && !fn && !has) return;
   const now = ctx.currentTime; if (lastSfx[name] && now - lastSfx[name] < (o.gap || 0.03)) return; lastSfx[name] = now;
   let vol = o.vol === undefined ? 1 : o.vol, pan = 0;
   let sp = null; if (o.x !== undefined && G.Game && G.Game.P) { const d = SP.dist(o.x, o.y, o.z); if (d > (o.range || 34) * 1.4) return; if (ex && !SP.claim('beast', d, o.dur || 3, null)) return; sp = SP.chain(sfxBus, o.x, o.y, o.z, { ttl: ex ? 9 : 4 }); }
   const g = ctx.createGain(); g.gain.value = vol; if (sp) { g.connect(sp.inp); const a = SP.act[SP.act.length - 1]; if (a && !a.out && a.kind === 'beast') a.out = g; } else out(g, sfxBus, pan); const t = now + 0.005, p = o.pitch || 1;
+  if (has && Au.real(name, g, t, p, o)) return; /* v50 a recorded sound (js/realsfx.js); the computed one is the fallback */
   if (ex) { try { ex(g, t, p, o, SFX); } catch (e) { } return; } // Animal calls are supplied by voice.js.
   fn(g, t, p, o);
 };
@@ -323,13 +324,13 @@ function ambInit() {
 /* o: {hour, arid (0..1), water (distance), fire (distance), pens (distance), night} */
 Au.ambient = function (o, dt) {
   if (!amb || !ctx || ctx.state !== 'running') return; const now = ctx.currentTime;
-  const night = o.hour < 5.3 || o.hour > 20.4;
-  amb.wind.g.gain.setTargetAtTime((0.05 + 0.13 * o.arid + (o.high || 0) * 0.08 + Math.max(0, (o.wind || 1) - 1) * 0.12) * (o.indoor ? 0.3 : 1), now, 0.8);
-  amb.rain.g.gain.setTargetAtTime((o.rain || 0) * 0.32 * (o.indoor ? 0.5 : 1), now, 0.8); amb.rainLo.g.gain.setTargetAtTime((o.rain || 0) * 0.22, now, 0.8);
-  amb.water.g.gain.setTargetAtTime(clamp(1 - o.water / 22, 0, 1) * 0.22, now, 0.5);
-  if (!night && now > amb.nextBird && o.arid < 0.75 && !(o.rain > 0.3)) { amb.nextBird = now + 9 + Math.random() * 14 * (0.5 + o.arid); const P = G.Game && G.Game.P; if (P && Math.random() < 0.7) { const a = Math.random() * 6.283, r = 8 + Math.random() * 18; Au.sfx('chirp', { x: P.x + Math.sin(a) * r, z: P.z + Math.cos(a) * r, y: (P.y || 0) + 3 + Math.random() * 4, vol: 0.7, pitch: 0.8 + Math.random() * 0.5 }); } } /* v18.52d fewer birds, each from a tree somewhere round Joseph */
-  if (night && now > amb.nextCrick) { amb.nextCrick = now + 0.4 + Math.random() * 0.5; const t = now + 0.01, g = ctx.createGain(); g.gain.value = 0.05; g.connect(ambBus); for (let i = 0; i < 3; i++) { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = 4400 + Math.random() * 300; g2.gain.setValueAtTime(0, t + i * 0.05); g2.gain.linearRampToValueAtTime(1, t + i * 0.05 + 0.01); g2.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.035); o2.connect(g2); g2.connect(g); o2.start(t + i * 0.05); o2.stop(t + i * 0.05 + 0.05); } }
-  if (o.fire < 14 && now > amb.nextFire) { amb.nextFire = now + 0.15 + Math.random() * 0.35; Au.sfx('fire', { vol: clamp(1 - o.fire / 14, 0, 1) * 0.8, gap: 0.05 }); }
+  const night = o.hour < 5.3 || o.hour > 20.4, R = Au.realAmb ? Au.realAmb(o, ambBus) : {}; /* v50 recorded wind, water, rain, birds, crickets and fire take over once they are loaded */
+  amb.wind.g.gain.setTargetAtTime(R.wind ? 0 : (0.05 + 0.13 * o.arid + (o.high || 0) * 0.08 + Math.max(0, (o.wind || 1) - 1) * 0.12) * (o.indoor ? 0.3 : 1), now, 0.8);
+  amb.rain.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.32 * (o.indoor ? 0.5 : 1), now, 0.8); amb.rainLo.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.22, now, 0.8);
+  amb.water.g.gain.setTargetAtTime(R.water ? 0 : clamp(1 - o.water / 22, 0, 1) * 0.22, now, 0.5);
+  if (!R.birds && !night && now > amb.nextBird && o.arid < 0.75 && !(o.rain > 0.3)) { amb.nextBird = now + 9 + Math.random() * 14 * (0.5 + o.arid); const P = G.Game && G.Game.P; if (P && Math.random() < 0.7) { const a = Math.random() * 6.283, r = 8 + Math.random() * 18; Au.sfx('chirp', { x: P.x + Math.sin(a) * r, z: P.z + Math.cos(a) * r, y: (P.y || 0) + 3 + Math.random() * 4, vol: 0.7, pitch: 0.8 + Math.random() * 0.5 }); } } /* v18.52d fewer birds, each from a tree somewhere round Joseph */
+  if (!R.night && night && now > amb.nextCrick) { amb.nextCrick = now + 0.4 + Math.random() * 0.5; const t = now + 0.01, g = ctx.createGain(); g.gain.value = 0.05; g.connect(ambBus); for (let i = 0; i < 3; i++) { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = 4400 + Math.random() * 300; g2.gain.setValueAtTime(0, t + i * 0.05); g2.gain.linearRampToValueAtTime(1, t + i * 0.05 + 0.01); g2.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.035); o2.connect(g2); g2.connect(g); o2.start(t + i * 0.05); o2.stop(t + i * 0.05 + 0.05); } }
+  if (!R.fire && o.fire < 14 && now > amb.nextFire) { amb.nextFire = now + 0.15 + Math.random() * 0.35; Au.sfx('fire', { vol: clamp(1 - o.fire / 14, 0, 1) * 0.8, gap: 0.05 }); }
   /* v18.52 pen animals now call by their own kind, from where they stand (js/voice.js) */
 };
 // unlock on first gesture

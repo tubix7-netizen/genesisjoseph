@@ -1630,14 +1630,31 @@ env.granary = function (g, M, r, built, p, opt) {
   if (wallH > 1) { for (const x of [-4.8, -1.6, 1.6, 4.8]) g.cyl(0.05, 0.06, wallH + 1.6, 7, { m: M, at: [x, 0.8 + wallH / 2 + 0.6, 1.9], c: 0x8a6a48 }); for (const y of [0.5, 0.92]) g.cyl(0.045, 0.045, 10, 6, { m: M, at: [0, 0.8 + wallH * y, 1.9], rz: PI / 2, c: 0x8a6a48 }); g.box(9.4, 0.05, 0.5, { m: M, at: [0, 0.84 + wallH * 0.5, 2.1], c: 0x9a7448, j: 0.06 }); for (const s of [0.2, -0.2]) g.cyl(0.035, 0.035, wallH + 1.2, 6, { m: M, at: [4.3 + s, 0.9 + wallH / 2, 2.55], rx: -0.16, c: 0x7a5a3a }); for (let i = 0; i < wallH * 3; i++) g.cyl(0.025, 0.025, 0.42, 5, { m: M, at: [4.3, 1.1 + i * 0.32, 2.72 - i * 0.05], rz: PI / 2, c: 0x7a5a3a }); }
   for (let k = 0; k < 3; k++) for (let i = 0; i < 6 - k; i++) for (let j = 0; j < 2; j++) g.box(0.34, 0.14, 0.2, { m: M, at: [-3.9 + (i + k * 0.5) * 0.38, 0.07 + k * 0.15, 3.7 + j * 0.24], ry: r() * 0.06, c: BR[(i + k + j) % 3], j: 0.05 });
 };
-/* v50 a newborn wrapped in linen: a rounded bundle with crossed bands, the hood round a small sleeping face (origin at the middle of the back, head to +x) */
-env.baby = function (g, M, skin) { const L = 0xf0e6d2, S = skin || 0xd8a070;
-  g.lathe([[0.001, -0.18], [0.07, -0.18], [0.094, -0.13], [0.104, -0.04], [0.098, 0.08], [0.078, 0.19], [0.05, 0.245], [0.001, 0.25]], 22, { m: M, rz: PI / 2, c: L, ds: true, j: 0.01 });
-  for (let i = 0; i < 6; i++) { const x = -0.17 + i * 0.056, R = 0.088 + 0.022 * Math.sin((i + 0.6) / 6 * PI); g.cyl(R, R, 0.02, 22, { m: M, at: [x, 0, 0], rz: PI / 2 + (i % 2 ? 0.34 : -0.34), c: i % 2 ? 0xd9c49c : 0xe6d6b4, j: 0 }); }
-  g.sph(0.088, 20, 14, { m: M, at: [0.226, -0.008, 0], s: [1.02, 0.86, 1], c: shade(L, -0.03) }); g.lathe([[0.076, -0.012], [0.09, 0], [0.076, 0.014]], 22, { m: M, at: [0.228, 0.042, 0], c: 0xe0cfa8, ds: true }); g.sph(0.078, 20, 14, { m: M, at: [0.23, 0.036, 0], s: [1, 0.98, 0.96], c: S });
-  for (const s of [1, -1]) { g.box(0.006, 0.004, 0.026, { m: M, at: [0.244, 0.104, s * 0.028], ry: s * 0.25, c: 0x4a2c1c, j: 0 }); g.sph(0.015, 8, 6, { m: M, at: [0.212, 0.099, s * 0.037], s: [1, 0.4, 1], c: 0xe8906e }); }
-  g.sph(0.011, 8, 6, { m: M, at: [0.222, 0.11, 0], c: shade(S, 0.05) }); g.box(0.006, 0.004, 0.024, { m: M, at: [0.198, 0.103, 0], c: 0xb0503c, j: 0 });
-  g.sph(0.03, 10, 7, { m: M, at: [0.283, 0.074, 0], s: [0.5, 0.4, 0.95], c: 0x6a4426 }); };
+/* v50 a newborn wrapped in linen: a short plump bundle, a big round face in a soft hood, one tiny fist (origin at the middle of the back, head to +x, face up). cry: the mouth wide open */
+env.baby = function (g, M, skin, cry) { const L = 0xf6eedd, S = skin || 0xecb48c, PK = 0xf09a88, X0 = 0.215, Y0 = 0.05;
+  const br = x => 0.116 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs((x + 0.01) / 0.185), 2.6)), 0.5); /* the bundle's own roundness, along its length */
+  g.surf((u, v) => { const x = -0.194 + v * 0.368, r = Math.max(0.0005, br(x)), a = -u * PI * 2; return [x, Math.sin(a) * r, Math.cos(a) * r]; }, 34, 26, { m: M, ds: true, c: L, j: 0 });
+  /* the linen folded over him, one side over the other */
+  for (const s of [1, -1]) g.surf((u, v) => { const x = 0.12 - v * 0.2 + (u - 0.5) * 0.02, w = 0.34 * Math.sin(Math.min(1, v * 1.3 + 0.25) * PI * 0.5) * (1 - v * v * 0.75), a = PI / 2 + s * (1.15 - v * 1.35) + (u - 0.5) * w, r = br(x) + (s > 0 ? 0.0045 : 0.002) * Math.sin(Math.PI * (0.12 + u * 0.76)); return [x, Math.sin(a) * r, Math.cos(a) * r]; }, 8, 20, { m: M, ds: true, c: s > 0 ? 0xe6d6b4 : 0xecdfc4, j: 0 });
+  for (const x of [-0.085, -0.125]) g.surf((u, v) => { const X = x + (v - 0.5) * 0.013, r = br(X) + 0.0035 * Math.sin(PI * v), a = -u * PI * 2; return [X, Math.sin(a) * r, Math.cos(a) * r]; }, 34, 4, { m: M, ds: true, c: 0xa8c8dc, j: 0 });
+  /* the hood, and its soft rolled edge round the face */
+  g.sph(0.132, 28, 20, { m: M, at: [X0 + 0.012, 0.012, 0], s: [1.02, 0.86, 1.04], c: L });
+  g.surf((u, v) => { const a = u * PI * 2, b = v * PI * 2, R = 0.109 + Math.cos(b) * 0.019; return [X0 + 0.003 + Math.cos(a) * R, Y0 + 0.02 + Math.sin(b) * 0.021 + Math.cos(a) * 0.006, Math.sin(a) * (R + 0.004)]; }, 40, 12, { m: M, ds: true, c: 0xefe0c0, j: 0 });
+  g.sph(0.108, 30, 22, { m: M, at: [X0, Y0, 0], s: [0.98, 0.86, 1.04], c: S });
+  const up = (x, z, k) => { const q = 1 - (x / 0.106) ** 2 - (z / 0.112) ** 2; return Y0 + 0.093 * Math.sqrt(Math.max(0.05, q)) + (k || 0); }, dot = (x, z, r, c, o) => g.sph(r, r > 0.012 ? 18 : 9, r > 0.012 ? 12 : 7, Object.assign({ m: M, at: [X0 + x, up(x, z, (o && o.k) || 0), z], s: [1, 0.45, 1], c }, o && o.s ? { s: o.s } : {}));
+  const line = (P, r, c) => { for (let i = 0; i < P.length; i++) dot(P[i][0], P[i][1], r * (P[i][2] || 1), c, { s: [1, 0.6, 1] }); };
+  for (const s of [1, -1]) { g.sph(0.036, 14, 10, { m: M, at: [X0 - 0.034, Y0 + 0.058, s * 0.058], s: [0.95, 0.7, 1], c: mixHex(S, PK, 0.35) }); dot(-0.03, s * 0.064, 0.02, PK, { k: 0.012, s: [0.8, 0.3, 1] });
+    const E = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; E.push([(cry ? 0.012 - 0.013 * u * u : -0.006 + 0.014 * u * u) + (cry ? -s * u * 0.004 : 0), s * 0.041 + u * 0.021, 1 - 0.35 * u * u]); } line(E, 0.0052, 0x3a2218);
+    if (!cry) for (const u of [0.55, 0.95]) line([[-0.006 + 0.014 * u * u - 0.004, s * (0.041 + u * 0.021)], [-0.006 + 0.014 * u * u - 0.009, s * (0.041 + u * 0.024)]], 0.0034, 0x3a2218);
+    const W = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; W.push([0.038 - 0.006 * u * u + (cry ? -s * u * 0.007 : 0), s * 0.04 + u * 0.014]); } line(W, 0.0036, 0xb07a58);
+    if (cry) dot(-0.018, s * 0.05, 0.007, 0xd8f0ff, { k: 0.01, s: [1.5, 0.7, 0.8] }); }
+  g.sph(0.0125, 12, 9, { m: M, at: [X0 - 0.02, up(-0.02, 0, 0.002), 0], s: [0.85, 0.8, 1.15], c: mixHex(S, PK, 0.3) });
+  if (cry) { dot(-0.056, 0, 0.019, 0xe08a74, { k: 0.0005, s: [0.95, 0.4, 1.15] }); dot(-0.056, 0, 0.0165, 0x6a201c, { k: 0.004, s: [0.9, 0.4, 1.1] }); dot(-0.064, 0, 0.01, 0xf08a80, { k: 0.006, s: [0.7, 0.4, 1.1] }); }
+  else { const K = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; K.push([-0.058 + 0.007 * u * u, u * 0.015, 1 - 0.3 * u * u]); } line(K, 0.0046, 0xc8604e); }
+  /* a curl of new hair */
+  for (const [x, z, r] of [[0.078, 0, 0.016], [0.076, 0.02, 0.012], [0.076, -0.02, 0.012], [0.064, 0.005, 0.009], [0.055, 0.01, 0.006]]) dot(x, z, r, 0x4a2a1a, { k: 0.002, s: [1, 0.5, 1] });
+  /* one small fist out of the linen, under the chin */
+  g.sph(0.027, 14, 10, { m: M, at: [0.088, 0.108, 0.036], s: [1.05, 0.85, 1], c: S }); for (let i = 0; i < 4; i++) g.sph(0.0095, 9, 7, { m: M, at: [0.108, 0.114 - Math.abs(i - 1.5) * 0.002, 0.02 + i * 0.0115], c: mixHex(S, PK, 0.12) }); g.sph(0.01, 9, 7, { m: M, at: [0.098, 0.128, 0.03], s: [1.3, 0.9, 0.9], c: S }); };
 env.column = function (g, M, r, h) { h = h || 7.5; g.cyl(0.75, 0.8, h, 12, { m: M, at: [0, h / 2, 0], c: 0xe4d2a9, j: 0.02 }); g.cyl(1.15, 0.75, 1.0, 12, { m: M, at: [0, h + 0.4, 0], c: 0x2f8a77 }); g.cyl(0.78, 0.78, 0.35, 12, { m: M, at: [0, h * 0.72, 0], c: 0xb3472e }); g.cyl(0.78, 0.78, 0.25, 12, { m: M, at: [0, h * 0.62, 0], c: 0x2f8a77 }); };
 env.obelisk = function (g, M) { g.cyl(0.45, 0.7, 8, 4, { m: M, at: [0, 4, 0], ry: PI / 4, c: 0xe0c48e }); g.cyl(0, 0.5, 1, 4, { m: M, at: [0, 8.5, 0], ry: PI / 4, c: 0xd9a73a }); };
 env.pyramid = function (g, M, r, s) { g.cyl(0, s, s * 1.25, 4, { m: M, at: [0, s * 0.625 - 1, 0], ry: PI / 4, c: 0xe3c891, flat: true, j: 0.02 }); };

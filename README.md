@@ -9,6 +9,7 @@
 ## 구조
 - `index.html`, `js/` : 게임 엔진과 요셉 편 (`js/ep_joseph.js`는 아래 조각을 이어 붙인 결과물)
 - `music/` : 배경음악 17곡 (mp3)
+- `sfx/` : 녹음 효과음 (CC0, `sfx/CREDITS.md`) · `tools/make_sfx.py`로 다시 만들기
 - `ep_sources/joseph/` : 요셉 편 원본 조각. 수정 후 합치기:
   `sh build.sh` (또는 `cat ep_sources/joseph/{a_map,b_build,c_steps,d_world,e_cine,e_cine2,e_cine3,f_runtime}.js > js/ep_joseph.js`)
 - `tools/music/` : 음악 작곡·렌더 도구 (README 참고)
