@@ -65,9 +65,9 @@ const SCENE_ONLY = { c1_market: 1, c4_answer: 1, c5_years: 1 };
 function quarrelStage(S, G, dt) { const c = G.npc('cook'), g = G.npc('gardener'); if (!c || !g) return; const near = G.dist(-13, 54) < 16; if (!RT.qsOn) { RT.qsOn = 1; if (near) { G.npcWalk('cook', -13.4, 53.6, null, 1.6, GG.NpcAI && GG.NpcAI.pathTo ? GG.NpcAI.pathTo(c.x, c.z, -13.4, 53.6) : null); G.npcWalk('gardener', -15.2, 54.6, null, 1.6); } else { place('cook', -13.4, 53.6, -2.2); place('gardener', -15.2, 54.6, 0.9); } c.act = null; g.act = null; } if (c.walk || g.walk) return; c.face = c.homeFace = Math.atan2(g.x - c.x, g.z - c.z); g.face = g.homeFace = Math.atan2(c.x - g.x, c.z - g.z); c.act = g.act = 'point'; if (near && RT.t - (RT.qsB || 0) > 5) { RT.qsB = RT.t; const k = Math.floor(RT.t / 5) % 2; bubble(k ? 'gardener' : 'cook', k ? '연못 물은 안 되오!' : '물이 모자라단 말이오!', 3); } }
 function update(dt, S, G, t) {
   if (S.step === 'j_end' && !S.flags.clearMark) { S.flags.clearMark = 1; clearMark(S); } /* v18.73 (the vizier title) */
-  dreamTick(dt, S); if (typeof prTick === 'function') prTick(dt, S); if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
+  dreamTick(dt, S); if (typeof prTick === 'function') prTick(dt, S); if (typeof plTick === 'function') plTick(dt, S); if (typeof proTick === 'function') proTick(dt, S); if (typeof ch2Tick === 'function') ch2Tick(dt, S); if (typeof ch3Tick === 'function') ch3Tick(dt, S); if (typeof ch4Tick === 'function') ch4Tick(dt, S); if (typeof ch5Tick === 'function') ch5Tick(dt, S); if (typeof ch6Tick === 'function') ch6Tick(dt, S); if (typeof ch8Tick === 'function') ch8Tick(dt, S); /* v18.67 prologue (e_prologue.js) */
   const P = G.P, st = S.step; RT.t += dt;
-  roadsideTick(S, G); dothanAnyWay(S, G);
+  roadsideTick(S, G); slTick(dt, S); dothanAnyWay(S, G);
   if (P.cpose) { P.cpose.t += dt; if (P.cpose.dur && !P.cpose.hold && P.cpose.t > P.cpose.dur) P.cpose = null; }
   if (P.cpose && P.spd > 0.6 && !GG.Cine.on && ['reach', 'scratchWall', 'shave', 'think', 'bow', 'gather'].includes(P.cpose.k)) P.cpose = null;
   if (P.cpose && P.cpose.hold && !GG.Cine.on && P.spd > 0.6 && !['bound'].includes(P.cpose.k)) P.cpose = null;
@@ -220,7 +220,7 @@ function dyn(list, S, G, t) {
   // grain piled before the granaries
   const sacks = RT.sacks || (between(S, 'c5_years') ? 3 : 0);
   if (sacks) for (const s of sites) if (S.built[s.id] || S.step === 'c5_years') list.push({ mesh: mk('sacks' + sacks, (g, M, r) => { for (let i = 0; i < sacks * 7; i++) g.sph(0.32, 7, 5, { at: [(i % 7) * 0.62 - 1.9 + (r() - 0.5) * 0.1, 0.25 + Math.floor(i / 7) * 0.42, (Math.floor(i / 7) % 2) * 0.3], s: [1, 0.85, 0.8], c: [0xd8c49a, 0xc8b080, 0xe2cfa0][i % 3] }); }), m: mat('sk' + s.id, s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, 0), outline: true });
-  dreamDyn(list, S, G, t); if (typeof prDyn === 'function') prDyn(list, S, G, t); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
+  dreamDyn(list, S, G, t); if (typeof prDyn === 'function') prDyn(list, S, G, t); if (typeof plDyn === 'function') plDyn(list, S); slDyn(list, S); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
 }
 function band2(g) { for (let i = 0; i < 6; i++) g.box(0.2, 0.08, 0.02, { at: [-0.5 + i * 0.2, 0.92, 0.52], c: [0x2c5aa0, 0xb3472e, 0x2f8a77][i % 3] }); }
 const HR = { rigs: [new Rig(AB.horse), new Rig(AB.horse)], ph: 0 };
@@ -288,8 +288,7 @@ const SHORTER_STEPS = {
   c2_tour: 'c2_work',
   c2_quiz: 'c2_days', c2_story: 'c2_days', c2_night1: 'c2_days', c2_flax2: 'c2_store', /* v46 the days of work are back: trust is earned */
   c2_banquet: 'c2_manage', c2_seasons: 'c2_tempt1',
-  c5_year1: 'c5_build', c5_farm: 'c5_build',
-  c5_year2: 'c5_ephraim', c5_haul: 'c5_ephraim', c5_count: 'c5_years',
+  c5_year1: 'c5_farm', c5_year2: 'c5_haul', /* v50 the plenty years are back (e_plenty.js) */
   c6_west: 'c6_sell', c6_south: 'c6_sell'
 };
 function resumeShorterStory(S, G) {

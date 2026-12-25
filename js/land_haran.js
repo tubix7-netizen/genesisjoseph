@@ -48,7 +48,7 @@ Ls.make({ key: 'haran', name: '하란', BX: 120, BZ: 40, BY: 64, hours: 6, seed:
     for (const [x, z] of [[-30, 20], [-28, -30], [40, -30], [56, 20], [-54, 10], [-58, -24]]) { put('palm', x, z, { s: 1 }); colR(x, z, 0.4); }
     // mud-brick houses with round domes (the town), a low town wall with a gate
     const house = (x, z, w, d, h, dome) => { box(w, h, d, x, BY + h / 2, z, MUD); box(w + 0.3, 0.22, d + 0.3, x, BY + h + 0.08, z, MUD2); if (dome) sph(Math.min(w, d) * 0.42, x, BY + h + 0.1, z, MUD, { s: [1, 0.85, 1] });
-      box(1.0, 1.8, 0.08, x, BY + 0.9, z - d / 2 - 0.03, 0x3a2818, { j: 0 }); box(0.5, 0.4, 0.08, x + w / 4, BY + h * 0.65, z - d / 2 - 0.03, 0x2a2018, { j: 0 }); col(x, z, w, d, BY - 1, BY + h + 0.3, true); };
+      box(1.0, 1.8, 0.08, x, BY + 0.9, z - d / 2 - 0.03, 0x3a2818, { j: 0 }); G.env.window(g, null, X + x + w / 4, BY + h * 0.65, Z + z - d / 2 - 0.02, 0.48, 0.4, { sg: -1 }); col(x, z, w, d, BY - 1, BY + h + 0.3, true); };
     for (const h of [[12, 20, 6, 6, 3.2, 1], [20, 22, 5, 5, 3.0, 1], [28, 18, 6, 5, 3.4, 1], [6, 26, 5, 6, 3.0, 1], [16, 32, 6, 6, 3.4, 1], [30, 32, 5, 5, 3.0, 1], [36, 22, 5, 6, 3.2, 1], [40, 10, 6, 5, 3.0, 0], [24, 2, 5, 5, 2.8, 1], [10, 6, 5, 4, 2.6, 0]]) house(...h);
     for (const [x0, z0, x1, z1] of [[0, 40, 44, 40], [44, 40, 44, 28], [44, 16, 44, -2], [0, 40, 0, 30]]) { const w = Math.abs(x1 - x0) || 0.8, d = Math.abs(z1 - z0) || 0.8; box(w, 1.8, d, (x0 + x1) / 2, BY + 0.9, (z0 + z1) / 2, MUD2); col((x0 + x1) / 2, (z0 + z1) / 2, w, d, BY - 1, BY + 2); }
     // the well in the field: stone ring, the heavy cover stone, troughs (창 29:2–3)

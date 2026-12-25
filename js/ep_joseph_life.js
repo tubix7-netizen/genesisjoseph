@@ -98,38 +98,7 @@ EP.build = function (W, G2) {
 EP.noClimb = (x, z, S) => !(between(S, 'p_wake', 'p_approach') || between(S, 'c5_patrol'));
 })(window.G);
 
-// ------------------------------------------------------------------ granaries: designed, then raised by hand (창 41:48)
-(function (G) {
-  const EP = G.EP && G.EP.joseph; if (!EP) return; const PI = Math.PI;
-  const FIN = { white: 0xefe5cf, mud: 0xb48a5c, ochre: 0xd8a868 }, BAND = { none: 0, blue: 0x2f6a9a, red: 0xb3472e, green: 0x2f8a77 };
-  function granary(g, M, r, o, k) { // k: 0 … 1 how far the work has gone
-    const wc = FIN[o.finish] || FIN.white, bc = BAND[o.band] || 0, h = k >= 0.75 ? 1 : k <= 0 ? 0.08 : 0.15 + k * 1.05, done = k >= 1;
-    g.box(10, 0.8, 6, { m: M, at: [0, 0.4, 0], c: o.finish === 'mud' ? 0x9a7650 : 0xb48a5c, j: 0.04 });
-    if (o.shape === 'hall') {
-      const H = 3.4 * h; if (H > 0.1) g.box(9.4, H, 5.4, { m: M, at: [0, 0.8 + H / 2, 0], c: wc, j: 0.025 });
-      if (done) { g.box(9.9, 0.3, 5.9, { m: M, at: [0, 4.35, 0], c: G.shade ? G.shade(wc, -0.12) : wc }); g.box(1.4, 2, 0.12, { m: M, at: [0, 1.8, 2.72], c: 0x3a2618 });
-        for (let i = -3; i <= 3; i += 2) g.box(0.5, 0.4, 0.1, { m: M, at: [i * 1.2, 3.6, 2.72], c: 0x3a2618 }); if (bc) g.box(9.45, 0.28, 5.45, { m: M, at: [0, 3.1, 0], c: bc }); }
-    } else {
-      const xs = o.shape === 'dome4' ? [-3.6, -1.2, 1.2, 3.6] : [-3.2, 0, 3.2], R0 = o.shape === 'dome4' ? 1.12 : 1.45, H = 3.6 * h;
-      for (const ox of xs) { if (H > 0.1) g.cyl(R0, R0 + 0.15, H, 14, { m: M, at: [ox, 0.8 + H / 2, -0.4], c: wc, j: 0.02 });
-        if (done) { g.sph(R0, 14, 7, { m: M, at: [ox, 4.4, -0.4], tl: PI / 2, s: [1, 0.9, 1], c: G.shade ? G.shade(wc, -0.05) : wc }); g.box(0.55, 0.55, 0.1, { m: M, at: [ox, 4.5, R0 - 0.45], c: 0x3a2618 });
-          if (bc) g.cyl(R0 + 0.03, R0 + 0.03, 0.26, 14, { m: M, at: [ox, 3.2, -0.4], c: bc }); } }
-      if (done) g.box(1.3, 1.7, 0.12, { m: M, at: [0, 1.65, 1.0], c: 0x3a2618 });
-    }
-    if (!done) { // scaffold, a ramp of bricks and a basket while the work goes on
-      for (const [x, z] of [[-4.8, -2.8], [4.8, -2.8], [-4.8, 2.8], [4.8, 2.8]]) g.cyl(0.07, 0.08, 4.2, 5, { m: M, at: [x, 2.1, z], c: 0x8a6a48 });
-      g.box(9.6, 0.05, 0.25, { m: M, at: [0, 0.8 + Math.max(0.6, 3.6 * h - 0.2), 2.9], c: 0xc8a878 });
-      for (let i = 0; i < 6; i++) g.box(0.36, 0.14, 0.2, { m: M, at: [5.4 + (i % 2) * 0.2, 0.08 + Math.floor(i / 2) * 0.15, 2.4 + (i % 3) * 0.25], c: 0xb07a4a });
-      g.lathe([[0.2, 0], [0.3, 0.12], [0.32, 0.3]], 8, { m: M, at: [-5.5, 0, 2.6], c: 0xc8a060 }); }
-  }
-  for (const s of EP.sites || []) { if (!/^gran/.test(s.id)) continue;
-    s.work = 4; s.stages = ['터 다지기', '벽돌 쌓기', '곡식 칸 세우기', '지붕 덮기'];
-    s.optNames = { shape: '모양', finish: '벽 마감', band: '장식 띠' };
-    s.opts = { shape: [['dome', '둥근 곡식 창고 셋'], ['dome4', '작은 곡식 창고 넷', 0, { brick: 4 }], ['hall', '긴 평지붕 곳간', 0, { wood: 2 }]],
-      finish: [['white', '석회 회칠', FIN.white], ['mud', '흙벽돌 그대로', FIN.mud], ['ochre', '황토 칠', FIN.ochre]],
-      band: [['none', '없음'], ['blue', '청색 띠', BAND.blue, { clay: 1 }], ['red', '붉은 띠', BAND.red, { clay: 1 }], ['green', '청록 띠', BAND.green, { clay: 1 }]] };
-    s.modelOpt = granary; }
-})(window.G);
+/* v50 the granaries' stages are drawn by env.granary (js/models.js) and raised by the story (ep_sources/joseph/e_plenty.js) */
 
 // ------------------------------------------------------------------ v12 loose things for the physics engine (jars, baskets, melons, stones)
 (function (G) {

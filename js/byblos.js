@@ -96,7 +96,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
   // houses of stone and cedar beams (flat roofs)
   const house = (x, z, w, d, h, rot) => { const W2 = rot ? d : w, D2 = rot ? w : d; box(W2, h, D2, x, BY + h / 2, z, LIME); box(W2 + 0.4, 0.28, D2 + 0.4, x, BY + h + 0.1, z, LIME2);
     const n = Math.floor(W2 / 0.9); for (let i = 0; i < n; i++) box(0.18, 0.18, 0.4, x - W2 / 2 + 0.45 + i * 0.9, BY + h - 0.35, z - D2 / 2 - 0.08, CEDAR, { j: 0 });
-    box(1.0, 1.9, 0.08, x, BY + 0.95, z - D2 / 2 - 0.03, 0x3a2818, { j: 0 }); box(0.6, 0.45, 0.08, x - W2 / 4, BY + h * 0.66, z - D2 / 2 - 0.03, 0x2a2018, { j: 0 }); box(0.6, 0.45, 0.08, x + W2 / 4, BY + h * 0.66, z - D2 / 2 - 0.03, 0x2a2018, { j: 0 });
+    box(1.0, 1.9, 0.08, x, BY + 0.95, z - D2 / 2 - 0.03, 0x3a2818, { j: 0 }); for (const k of [-1, 1]) G.env.window(g, null, X + x + k * W2 / 4, BY + h * 0.66, Z + z - D2 / 2 - 0.02, 0.56, 0.48, { sg: -1, sh: k > 0 });
     C({ x: X + x, z: Z + z, w: W2, d: D2, y0: BY - 1, y1: BY + h + 0.3, cam: true }); };
   for (const h of [[-30, -12, 7, 6, 4.2], [-21, -14, 6, 5, 3.6], [-35, 1, 6, 6, 4, 1], [-26, 10, 7, 5, 4.4], [-37, 13, 5, 5, 3.4], [-10, -12, 5, 5, 3.6], [24, -13, 7, 5, 4], [33, -11, 6, 6, 3.8], [35, 2, 6, 5, 4.2, 1], [26, 12, 7, 6, 4], [-14, 12, 5, 5, 3.8]]) house(...h);
   // the king's hall: cedar columns, a deep porch, steps

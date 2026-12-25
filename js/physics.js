@@ -100,7 +100,8 @@ function brk(b, sp) { if (!b.K.brk || sp < b.K.brk || b.gone || b.wet || b.wetT 
 function holdUpdate(dt) { const b = Ph.held, P = Game.P; if (b.gone) { Ph.held = null; return; } b.heroT = performance.now() / 1000; // v18.0 P6: remembered as something the hero carried / threw
   /* v18.22 carried in the hands: heavy things (Ph.heavy) in both arms in front of the chest, light ones hanging from the right hand */
   const W = P.rig.world, hl = W[G.HBI.handL], hr = W[G.HBI.handR], fx = Math.sin(P.face), fz = Math.cos(P.face);
-  if (Ph.heavy(b)) { b.x = (hl[12] + hr[12]) / 2 + fx * (b.K.r * 0.55); b.z = (hl[14] + hr[14]) / 2 + fz * (b.K.r * 0.55); b.y = (hl[13] + hr[13]) / 2 + b.K.r * 0.25; }
+  if (b.wind === 'light') { /* v50 in the palm while the arm goes back (throw.js) */ b.x = hr[12]; b.z = hr[14]; b.y = hr[13] + b.K.r * 0.45; }
+  else if (Ph.heavy(b)) { b.x = (hl[12] + hr[12]) / 2 + fx * (b.K.r * 0.55); b.z = (hl[14] + hr[14]) / 2 + fz * (b.K.r * 0.55); b.y = (hl[13] + hr[13]) / 2 + b.K.r * 0.25; }
   else { b.x = hr[12] + fx * 0.05; b.z = hr[14] + fz * 0.05; b.y = hr[13] - b.K.r * 0.75; }
   b.vx = b.vy = b.vz = 0; b.sleep = 0;
   G.m4trs(b.m, b.x, b.y, b.z, P.face, 0, 0); if (P.ride || P.swim || P.climb || P.downed || Game.cineOn) Ph.drop(); }

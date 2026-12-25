@@ -172,7 +172,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W
   for (const [x, z] of [[-9.75, 8.6], [-7.6, 29.4]]) pithos(x, z, 0.85); /* against the walls: the corridor stays open */ // a few in the corridor and the court
   // ---------------------------------------------------------- the town: flat-roofed houses of two storeys, red window frames
   const house = (x, z, w, d, h, rot) => { const W2 = rot ? d : w, D2 = rot ? w : d; box(W2, h, D2, x, BY + h / 2, z, OCHRE); box(W2 + 0.4, 0.28, D2 + 0.4, x, BY + h + 0.1, z, GYP2);
-    box(1.0, 1.9, 0.08, x, BY + 0.95, z - D2 / 2 - 0.03, 0x3a2818, { j: 0 }); for (const k of [-1, 1]) for (const yy of [0.42, 0.75]) { box(0.7, 0.55, 0.08, x + k * W2 / 4, BY + h * yy, z - D2 / 2 - 0.03, 0x2a2018, { j: 0 }); box(0.86, 0.1, 0.1, x + k * W2 / 4, BY + h * yy + 0.32, z - D2 / 2 - 0.04, RED, { j: 0 }); }
+    box(1.0, 1.9, 0.08, x, BY + 0.95, z - D2 / 2 - 0.03, 0x3a2818, { j: 0 }); for (const k of [-1, 1]) for (const yy of [0.42, 0.75]) { G.env.window(g, null, X + x + k * W2 / 4, BY + h * yy, Z + z - D2 / 2 - 0.02, 0.66, 0.52, { sg: -1, wood: 0xa83c2a }); }
     horns(x - W2 / 2 + 0.6, BY + h + 0.25, z - D2 / 2 + 0.3, 0.5); C({ x: X + x, z: Z + z, w: W2, d: D2, y0: BY - 1, y1: BY + h + 0.3, cam: true }); };
   for (const h of [[-42, -14, 7, 6, 4.8], [-30, -16, 6, 5, 4.0], [-46, 2, 6, 7, 5.2, 1], [-34, 8, 7, 6, 4.4], [-25, -5, 6, 5, 3.8], [30, -16, 7, 6, 4.6], [42, -12, 6, 6, 5.0], [24, -4, 6, 5, 4.0], [44, 2, 7, 6, 4.2, 1], [-14, -12, 6, 5, 3.8], [16, -12, 6, 5, 4.0]]) house(...h);
   // things from the shared kit: well, stalls, jars, boats, olive trees

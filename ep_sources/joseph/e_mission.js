@@ -50,8 +50,8 @@ const FREE = [
   ['f_servant', 'c2_store', [-24.6, 47.4], '보디발의 집에서 지내는 날들'],
   ['f_steward', 'c2_tempt1', [-38.5, 54.5], '가정 총무의 날들'],
   ['f_years', 'c4_shave', [-34, 6], '잊힌 두 해', S => { S.q.youngIn = 1; }, (S, G) => cinPharaohDream(S, G)], /* 40:23 → 41:1 「만 이 년 후에」: the two years are his own to live through now */
-  ['f_year1', 'c5_manasseh', [-6.5, -118.5], '풍년의 날들'],
-  ['f_year2', 'c5_ephraim', [-6.5, -118.5], '풍년의 날들'],
+  ['f_year1', 'c5_manasseh', [21.6, -54.6], '풍년의 날들'],
+  ['f_year2', 'c5_ephraim', [21.6, -54.6], '풍년의 날들'],
   ['f_full', 'c5_years', [16, -56.4], '풍년의 날들'],
   ['f_nations', 'c6_sell', [16, -51], '흉년의 날들'],
   ['f_simeon', 'g3_return', [16, -53], '시므온이 옥에 있는 동안'],

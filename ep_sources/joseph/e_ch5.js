@@ -197,26 +197,12 @@ function plentyMontage(S, G) { /* v18.77 (redeclared) */ const gs = sites.map(s 
 // ------------------------------------------------------------------ the actions (A)
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c5_/.test(S.step || '')) return null; const st = S.step, c = C5(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.6)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
-  if (st === 'c5_farm') { const F = field5();
-    if ((c.plow || 0) < 2) { const j = ROWS5[c.plow || 0], [x, z] = rowPos5(j); at(x, z, F.cols * F.ts / 2 + 2, { label: `소와 쟁기로 이랑 갈기 (${(c.plow || 0) + 1}/2)`, key: 'c5Plow', use: () => plow5(S, G, j) }); }
-    else if ((c.sow || 0) < 2) { const j = ROWS5[c.sow || 0], [x, z] = rowPos5(j); at(x, z, F.cols * F.ts / 2 + 2, { label: `밀 씨 뿌리기 (${(c.sow || 0) + 1}/2)`, key: 'c5Sow', use: () => sow5(S, G, j) }); }
-    else if (!c.harvest) { /* the real harvest: the plots themselves (sickle) */ }
-    else if (!c.bind) { const [x, z] = rowPos5(0.5); at(x, z, 9, { label: '거둔 밀 단 묶기', key: 'c5Bind', use: () => bind5(S, G) }); }
-    else { const [x, z] = THRESH5; if (!c.thresh) at(x, z, 4, { label: '타작마당 · 소가 밟아 이삭 떨기', key: 'c5Thr', use: () => thresh5(S, G) }); else if (!c.winnow) at(x, z, 4, { label: hr5(S) >= 13 && hr5(S) < 18.5 ? '키질하기 · 바람이 불어요' : '키질하기 · 바람 기다리기 (오후)', key: 'c5Win', use: () => winnow5(S, G) }); else if (!c.bag) at(x, z, 4, { label: '자루에 담기', key: 'c5Bag', use: () => bag5(S, G) }); } }
-  if (st === 'c5_build' && !c.firstGrain) {
-    const site = GR5('granA');
-    at(site.x, site.z + 3.6, 4.4, { label: '일꾼들과 곳간 짓기', key: 'c5Build', use: () => startGranary5(S, G) });
-  }
-  if (st === 'c5_haul') { if (!c.load) { const s = GR5('granA'); at(s.x, s.z + 4, 6, { label: '곡식 자루를 수레에 싣기', key: 'c5Load', use: () => haul5(S, G, 'load') }); }
-    else for (const [k, id] of [['hB', 'granB'], ['hC', 'granC']]) { if (c[k] || (k === 'hC' && !c.hB)) continue; const s = GR5(id); at(s.x, s.z + 4, 7, { label: '곳간에 곡식 붓기', key: 'c5' + k, use: () => haul5(S, G, k) }); } }
   if (st === 'c5_count' && !c.counted) { const s = GR5('granA'); at(s.x, s.z + 4, 5, { label: '서기관과 곳간 곡식 세기', key: 'c5Cnt', use: () => count5(S, G) }); }
   return out.length ? out : null; });
 
 // ------------------------------------------------------------------ every frame
 function ch5Tick(dt, S) { if (!S || !/^c5_/.test(S.step || '')) return; try { const G = Gm(), c = C5(S);
     if (S.step === 'c5_farm') { const k = G.npc('kaiClerk'); if (k && Math.hypot(k.x - (THRESH5[0] - 1.6), k.z - (THRESH5[1] + 4.4)) > 1.5 && !k.walk && !k.talking) G.npcTo('kaiClerk', THRESH5[0] - 1.6, THRESH5[1] + 4.4, 2.6, false); }
-    if (S.step === 'c5_farm' && !c.harvest && (c.sow || 0) >= 2 && !c.crew && growing5(S) > 0 && growing5(S) <= plots5().length - 4) { c.crew = 1; for (const k of plots5()) { const q = S.plots[k]; if (q && q.s === 2 && q.c === 'wheat') delete S.plots[k]; } G.ENT.plotsDirty = true; GG.UI.toast('곁의 일꾼들이 남은 밀을 함께 다 베었어요'); } /* v18.80 Joseph reaps four plots, the workers the rest */
-    if (S.step === 'c5_farm' && !c.harvest && (c.sow || 0) >= 2 && growing5(S) === 0) { c.harvest = 1; GG.UI.toast('밀을 다 거두었어요 · 단을 묶어요'); GG.UI.quest(); }
     if (S.step === 'c5_build' && !G.npc('gw5_0')) workers5(true);
   } catch (e) { console.error('ch5', e); } }
 function ch5Build(W, P) { try { const [tx, tz] = THRESH5, [sx, sz] = STONE5, [bx, bz] = BRICK5;

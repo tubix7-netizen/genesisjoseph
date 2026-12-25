@@ -96,6 +96,9 @@ function roadsideTick(S, G) {
 function roadsideTalk(S, G) {
   const q = PR(S);
   const micah = G.npc('shepBoy');
+  if (q.rescue === 'learn') { if (micah) micah.talking = false; GG.Life.bubble('shepBoy', '저 바위 위예요! 꾹 눌러서 빙빙 돌려요!', 3); return; }
+  if (q.rescue === 'done' && q.hunt === 'back') { quailMeal(S, G); return; }
+  if (q.rescue === 'done' && /^(track|birds)$/.test(q.hunt || '')) { if (micah) micah.talking = false; GG.Life.bubble('shepBoy', '저 아래 풀밭이에요. 살금살금!', 3); return; }
   if (q.rescue === 'done') { say([N('shepBoy', '이 녀석, 이제 눈 떼면 안 되겠어요.')]); return; }
   if (q.rescue === 'escort') {
     const lamb = roadsideLamb(S, G);
@@ -111,7 +114,7 @@ function roadsideTalk(S, G) {
     GG.Deeds?.char?.('care', 'micah');
     G.UI.quest();
     G.save(true);
-    say([N('shepBoy', '까망아! 다친 데는 없지? …형, 고마워요. 이거 받아요. 아침에 딴 무화과예요.', '', 'happy')]);
+    huntAsk(S, G);
     return;
   }
   if (q.rescue) {
@@ -121,10 +124,7 @@ function roadsideTalk(S, G) {
   }
   say([N('shepBoy', '형, 오는 길에 까만 새끼양 못 보셨어요? 우리 까망이요. 떼에서 제일 어린 녀석이에요.', '', 'sad'), J('못 보았는데. 언제부터 안 보였니?', '', 'tender'), N('shepBoy', '물 먹이고 세어 보니 한 마리가 비어요. 발굽 자국이 저 서쪽 비탈로 나 있는데… 아까 거기서 자칼이 울었어요.', '', 'fear'), Object.assign(N('shepBoy', '남은 양들을 두고 갈 수가 없어요. 형, 까망이 좀 찾아봐 주실 수 있어요?', '', 'sad'), { choices: [
     { t: '너는 양 떼를 지켜. 내가 찾아볼게', then: () => {
-      q.rescue = 'search'; q.sign = 0;
-      roadsideLamb(S, G);
-      G.UI.quest();
-      G.save(true);
+      slingTeach(S, G); /* v50 e_sling.js: 물매를 빌려 손을 풀고 떠나요 */
     } },
     { t: '지금은 길을 가야 해' }
   ] })]);
@@ -139,7 +139,7 @@ const BRANCH_C = [[137.5, 99.5], [145.5, 99], [139, 92.5]]; /* round the first n
 /* the places on the road: a shade oak, the waystone, Micah's flock pen and things, the hamlet and its well, the Dothan well, boulders in the gorge */
 const CAMP1 = [141, 96.5]; /* v18.72 the first night: his own fire beside the road */
 stations.push({ id: 'fCamp1', type: 'fire', x: CAMP1[0], z: CAMP1[1], r: 3, on: S => !!(S.q && S.q.camp1Lit) || !before(S, 'p_road2') });
-function proBuild(W, P) {
+function proBuild(W, P) { slingBuild(W, P);
   P((g, M) => { g.cyl(0.42, 0.48, 0.42, 14, { m: M, at: [0, 0.21, 0], c: 0x9a8e7e, j: 0.06 }); g.lathe([[0.42, 0.42], [0.56, 0.6], [0.62, 0.68]], 20, { m: M, c: 0xb5673a, j: 0.03 }); g.lathe([[0.62, 0.68], [0.52, 0.68]], 20, { m: M, c: 0xc47a48, j: 0.02 }); g.lathe([[0.52, 0.68], [0.4, 0.47]], 20, { m: M, c: 0x8a4a2a, j: 0.02 }); g.lathe([[0.4, 0.47], [0.001, 0.47]], 20, { m: M, c: 0x5a3a24, j: 0 }); /* (an open bowl: the outer wall, the rim, the inner wall going down, the bottom — the lid-like top is gone) */ }, 172.4, 149.9, { col: { r: 0.62, h: 0.75 } }); P('jars', 173.5, 151.1, { args: [1], col: null }); P('stool', 170.8, 150.6); /* v18.78 the basin before Jacob's tent: a wide clay basin on a stone stand (it was a small jug and bowl) — empty until water is poured (f_runtime dyn) */
   P('baskets', 179.3, 152.7, { args: [2] }); P('loaves', 178.6, 152.5, { dy: 0.02 }); P('pots', 182.7, 155.8, { ry: 0.6 }); /* the food and the waterskins he packs */
   for (const [dx, dz, s, dy] of [[0, 0, 0.9, 0], [0.15, 0.1, 0.6, 0.55], [-0.05, 0, 0.38, 0.95]]) P('rock', SPOTS.waystone[0] + dx, SPOTS.waystone[1] + dz, { s, dy, keep: 1 }); /* a cairn, not a field of stones */
@@ -177,6 +177,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.a
         use: () => {
           if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
           say([{ n: '요셉', t: '덤불 속에서 까만 새끼양이 떨고 있다. 가까이에서 자칼이 으르렁거린다.', choices: [
+            ...(GG.Combat.owns('sling') ? [{ t: '물매를 돌려 멀리서 쫓는다', then: () => { slingGive(S, G); q.rescue = 'fight'; roadsideJackal(G); G.UI.quest(); G.save(true); G.UI.toast('「쏘기」를 꾹 눌러 물매를 돌리다가, 고리가 작아질 때 손을 떼요'); } }] : []),
             { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
               if (!G.tool('staff')) { G.UI.toast('지팡이가 필요해요. 몸을 낮추면 조용히 접근할 수 있어요.'); return; }
               G.hold('staff');

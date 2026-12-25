@@ -1538,6 +1538,14 @@ function doorway(g, M, x, z0, col) { const WD = col || 0x7a5232, WD2 = shade(WD,
   g.box(1.62, 0.2, 0.26, { m: M, at: [x, 2.1, z0 + 0.06], c: ST, j: 0.03 }); for (const sx of [1, -1]) g.box(0.16, 2.0, 0.2, { m: M, at: [x + sx * 0.7, 1.0, z0 + 0.04], c: shade(ST, -0.06), j: 0.03 });
   g.box(1.5, 0.1, 0.36, { m: M, at: [x, 0.05, z0 + 0.16], c: shade(ST, -0.1), j: 0.04 }); }
 env.doorway = doorway;
+/* v50 a window: a deep reveal, a wooden lintel and sill, reed bars, and a soft dark behind them (every window used to be one black box stuck on the wall).
+   sg -1 faces -z. o.c wall colour, o.sh shutters */
+env.window = function (g, M, x, y, z, w, h, o) { o = o || {}; const sg = o.sg || 1, wc = o.c || 0xd8c8a8, WD = o.wood || 0x7a5232, at = (dx, dy, dz) => [x + dx, y + dy, z + dz * sg], B = (a, b, d, dx, dy, dz, c, j) => g.box(a, b, d, { m: M, at: at(dx, dy, dz), c, j: j || 0 });
+  B(w, h, 0.04, 0, 0, 0.0, (px, py) => mixHex(0x4a3222, 0x20160f, clamp(0.5 + py / h, 0, 1)));
+  for (const s of [1, -1]) B(0.1, h + 0.12, 0.16, s * (w / 2 + 0.04), 0, 0.05, shade(wc, -0.05), 0.03);
+  B(w + 0.44, 0.13, 0.24, 0, h / 2 + 0.08, 0.07, WD, 0.04); B(w + 0.36, 0.1, 0.3, 0, -h / 2 - 0.06, 0.1, shade(wc, 0.05), 0.03);
+  const n = Math.max(2, Math.round(w / 0.17)); for (let i = 1; i < n; i++) g.cyl(0.02, 0.022, h, 6, { m: M, at: at(-w / 2 + w * i / n, 0, 0.05), c: i % 2 ? shade(WD, 0.06) : shade(WD, -0.06) }); B(w, 0.045, 0.045, 0, 0.02, 0.065, shade(WD, -0.12));
+  if (o.sh) for (const s of [1, -1]) { B(w * 0.52, h * 1.02, 0.045, s * (w * 0.78 + 0.08), 0, 0.09, WD, 0.03); for (const k of [-0.3, 0.3]) B(w * 0.46, 0.05, 0.03, s * (w * 0.78 + 0.08), k * h, 0.125, shade(WD, -0.2)); } };
 env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   o = o || {}; const w = o.w || 6, d = o.d || 5, h = o.h || 3, c = o.c || 0xcfb48c;
   g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
@@ -1546,14 +1554,14 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
   for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.6, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.25], rx: PI / 2, c: 0x7a5a3a });
   doorway(g, M, o.doorX || 0, d / 2, o.doorC);
-  g.box(0.6, 0.45, 0.08, { m: M, at: [-w / 3.2, 2.0, d / 2 + 0.02], c: 0x2a2018, j: 0 });
-  if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) g.box(0.55, 0.4, 0.08, { m: M, at: [x, h - 1.05, d / 2 + 0.02], c: 0x2a2018, j: 0 }); g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
+  env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
+  if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
     for (let i = 0; i < 3; i++) g.box(0.12, 0.12, 0.5, { m: M, at: [-w / 2 + 0.6 + i * 0.4, 0.8 + i * 0.05, d / 2 + 0.3], c: 0x7a5a3a }); }
   if (o.awning) { g.surf((u,v) => [(o.doorX || 0)+(u-0.5)*2.2,
       2.43 - 0.22*v - 0.13*Math.sin(PI*u)*v + 0.035*Math.cos(PI*6*u)*v,
       d/2 + 1.42*v], 8, 2, { m:M, ds:true,
       cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) }); for (const s of [1, -1]) g.cyl(0.04, 0.04, 2.2, 5, { m: M, at: [(o.doorX || 0) + 1.0 * s, 1.1, d / 2 + 1.3], c: 0x7a5a3a }); }
-  if (o.stair) g.box(0.9, h, 2.4, { m: M, at: [w / 2 + 0.45, h / 2 - 0.2, -d / 2 + 1.3], rx: -0.75, c: mixHex(c, 0x000000, 0.08) });
+  if (o.stair) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
   for (let i = 0; i < 3; i++) g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [w / 2 - 0.4 - i * 0.45, 0, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] });
 };
 env.well = function (g, M, r, o) { // v12: a well you believe in — stone courses, a worn lip, a wooden frame with a pulley, rope and bucket
@@ -1600,12 +1608,36 @@ env.sacks = function (g, M, r) { for (let i = 0; i < 4; i++) g.lathe([[0.2, 0], 
 env.pots = function (g, M, r) { for (let i = 0; i < 3; i++) g.lathe([[0.08, 0], [0.25, 0.15], [0.28, 0.45], [0.14, 0.75], [0.15, 0.85]], 10, { m: M, at: [i * 0.55, 0, (i % 2) * 0.3], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); };
 // ---- Egypt
 env.egHouse = function (g, M, r, o) { env.house(g, M, r, Object.assign({ c: r() < 0.5 ? 0xeee4cc : 0xdcc7a0, stair: true }, o)); };
-env.granary = function (g, M, r, built) {
-  g.box(10, 0.8, 6, { m: M, at: [0, 0.4, 0], c: 0xb48a5c, j: 0.04 });
-  if (!built) { for (const [x, z] of [[-4.5, -2.5], [4.5, -2.5], [-4.5, 2.5], [4.5, 2.5]]) g.cyl(0.08, 0.08, 2, 5, { m: M, at: [x, 1.8, z], c: 0x8a6a48 }); g.box(9.2, 0.04, 0.04, { m: M, at: [0, 2.6, 2.5], c: 0xd8c8a0 }); return; }
-  for (const ox of [-3.2, 0, 3.2]) { g.cyl(1.45, 1.6, 3.6, 14, { m: M, at: [ox, 2.6, -0.4], c: 0xefe5cf, j: 0.02 }); g.sph(1.45, 14, 7, { m: M, at: [ox, 4.4, -0.4], tl: PI / 2, s: [1, 0.9, 1], c: 0xe8dcc0 }); g.box(0.6, 0.6, 0.1, { m: M, at: [ox, 4.5, 1.0], c: 0x3a2618 }); }
-  g.box(1.3, 1.7, 0.12, { m: M, at: [0, 1.65, 1.0], c: 0x3a2618 });
+/* v50 the granary rises with the work: p 0 stakes and cords · 0.2 the trodden platform · 0.45 the first courses · 0.7 full walls and scaffold · 0.9 brick domes · 1 plastered white, with doors, a painted band and a stair to the filling holes */
+env.granary = function (g, M, r, built, p, opt) {
+  if (p === undefined) p = built ? 1 : 0; opt = opt || {}; const MUD = 0xb48a5c, BR = [0xb07a4c, 0xa8724a, 0xbc8656], WD = 0x7a5232, W0 = opt.finish === 'ochre' ? 0xe6c48c : 0xefe5cf, BAND = { blue: 0x2c5aa0, red: 0xb3472e, green: 0x2f8a77 }[opt.band] || 0x2c5aa0, OX = [-3.2, 0, 3.2];
+  if (p < 0.2) { for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) g.cyl(0.05, 0.07, 1.1, 6, { m: M, at: [x, 0.5, z], c: 0x8a6a48 }); for (const z of [-3, 3]) g.box(10, 0.025, 0.025, { m: M, at: [0, 0.85, z], c: 0xe8d8b0 }); for (const x of [-5, 5]) g.box(0.025, 0.025, 6, { m: M, at: [x, 0.85, 0], c: 0xe8d8b0 }); for (const x of OX) for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; g.box(0.3, 0.02, 0.07, { m: M, at: [x + Math.cos(a) * 1.55, 0.03, -0.4 + Math.sin(a) * 1.55], ry: -a + PI / 2, c: 0xf0e6d0 }); } return; }
+  g.box(10, 3.2, 6, { m: M, at: [0, -0.8, 0], c: (x, y) => mixHex(MUD, 0x8a6440, clamp(0.4 - y * 0.3, 0, 1)), j: 0.04 }); g.box(10.2, 0.14, 6.2, { m: M, at: [0, 0.76, 0], c: 0xc49a6a, j: 0.03 });
+  for (let i = 0; i < 3; i++) g.box(1.9, 0.28, 0.42, { m: M, at: [0, 0.66 - i * 0.27, 3.2 + i * 0.38], c: i % 2 ? 0xb88e60 : 0xc49a6a, j: 0.04 });
+  const wallH = p < 0.45 ? 0 : p < 0.7 ? 1.35 : 3.6, dome = p >= 0.85, fin = p >= 1, Rr = y => lerp(1.6, 1.45, y / 3.6);
+  if (!wallH) { for (const ox of OX) for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; g.box(0.52, 0.16, 0.26, { m: M, at: [ox + Math.cos(a) * 1.52, 0.9, -0.4 + Math.sin(a) * 1.52], ry: -a + PI / 2, c: BR[i % 3], j: 0.05 }); } }
+  for (const ox of OX) { if (!wallH) break;
+    if (!fin) { const n = Math.round(wallH / 0.225); for (let k = 0; k < n; k++) { const y = 0.83 + (k + 0.5) * wallH / n, R0 = Rr(y - 0.83); g.cyl(R0 - 0.015 * (k % 2), R0 - 0.015 * (k % 2), wallH / n * 0.94, 22, { m: M, at: [ox, y, -0.4], c: (x, yy, z) => BR[(Math.floor((Math.atan2(z, x) + 4 + (k % 2) * 0.14) * 3.5) + k) % 3], j: 0.03 }); }
+      if (!dome) g.cyl(Rr(wallH) - 0.24, Rr(wallH) - 0.24, 0.03, 20, { m: M, at: [ox, 0.84 + wallH, -0.4], c: 0x5a4030, j: 0 });
+      else g.sph(1.45, 22, 9, { m: M, at: [ox, 4.4, -0.4], tl: PI / 2, s: [1, 0.95, 1], c: (x, y, z) => BR[(Math.floor(y * 5) + Math.floor((Math.atan2(z, x) + 4) * 3)) % 3], j: 0.03 }); }
+    else { g.cyl(1.45, 1.6, 3.6, 28, { m: M, at: [ox, 2.6, -0.4], c: (x, y) => y < -1.45 ? mixHex(W0, 0xa8865e, 0.55) : y < -1.1 ? mixHex(W0, 0xb89870, 0.25) : W0, j: 0.02 }); g.sph(1.45, 26, 9, { m: M, at: [ox, 4.4, -0.4], tl: PI / 2, s: [1, 0.95, 1], c: mixHex(W0, 0xffffff, 0.15) });
+      g.cyl(1.5, 1.505, 0.2, 28, { m: M, at: [ox, 3.95, -0.4], c: BAND, j: 0 }); g.cyl(1.515, 1.52, 0.06, 28, { m: M, at: [ox, 3.78, -0.4], c: 0xc89a3a, j: 0 }); g.cyl(1.49, 1.495, 0.06, 28, { m: M, at: [ox, 4.12, -0.4], c: 0xc89a3a, j: 0 }); }
+    if (dome) { g.cyl(0.36, 0.4, 0.16, 14, { m: M, at: [ox, 5.78, -0.4], c: fin ? shade(W0, -0.08) : BR[0] }); g.cyl(0.31, 0.31, 0.06, 14, { m: M, at: [ox, 5.88, -0.4], c: WD, j: 0.03 }); g.box(0.09, 0.09, 0.3, { m: M, at: [ox, 5.94, -0.4], c: shade(WD, -0.2) }); }
+    if (wallH > 1) { const z = 1.2, h = Math.min(1.15, wallH - 0.15), y = 0.88 + h / 2; g.box(0.82, h, 0.3, { m: M, at: [ox, y, z - 0.09], c: 0x3a281a, j: 0 }); for (const s of [1, -1]) g.box(0.16, h + 0.06, 0.4, { m: M, at: [ox + s * 0.46, y, z - 0.08], c: fin ? shade(W0, -0.07) : BR[1], j: 0.03 }); g.box(1.24, 0.17, 0.44, { m: M, at: [ox, 0.9 + h + 0.06, z - 0.07], c: WD, j: 0.04 });
+      if (fin) { for (let i = 0; i < 3; i++) g.box(0.245, h - 0.06, 0.06, { m: M, at: [ox - 0.25 + i * 0.25, y, z + 0.09], c: i % 2 ? shade(WD, 0.04) : shade(WD, -0.06), j: 0.03 }); for (const k of [-0.33, 0.33]) g.box(0.74, 0.08, 0.05, { m: M, at: [ox, y + k * h, z + 0.13], c: shade(WD, -0.2) }); g.cyl(0.04, 0.04, 0.42, 7, { m: M, at: [ox, y, z + 0.16], rz: PI / 2, c: 0xb08040 }); g.sph(0.055, 7, 5, { m: M, at: [ox, y, z + 0.19], c: 0xc8502e }); }
+      if (dome) env.window(g, M, ox, 3.2, 1.12, 0.36, 0.3, { c: fin ? W0 : BR[2] }); } }
+  if (fin) { for (let i = 0; i < 12; i++) { const H = 0.3 + i * 0.32; g.box(0.8, H, 0.36, { m: M, at: [-5.35, 0.76 + H / 2, 1.9 - i * 0.34], c: shade(W0, i % 2 ? -0.1 : -0.05), j: 0.02 }); } g.box(0.8, 0.16, 1.0, { m: M, at: [-5.35, 4.5, -2.3], c: WD, j: 0.04 }); g.box(10.4, 0.12, 0.7, { m: M, at: [-0.5, 4.52, -2.0], c: WD, j: 0.05 }); for (const x of [-1.6, 1.6, 4.4]) g.cyl(0.07, 0.09, 4, 7, { m: M, at: [x, 2.8, -2.6], c: shade(WD, -0.1) }); return; }
+  if (wallH > 1) { for (const x of [-4.8, -1.6, 1.6, 4.8]) g.cyl(0.05, 0.06, wallH + 1.6, 7, { m: M, at: [x, 0.8 + wallH / 2 + 0.6, 1.9], c: 0x8a6a48 }); for (const y of [0.5, 0.92]) g.cyl(0.045, 0.045, 10, 6, { m: M, at: [0, 0.8 + wallH * y, 1.9], rz: PI / 2, c: 0x8a6a48 }); g.box(9.4, 0.05, 0.5, { m: M, at: [0, 0.84 + wallH * 0.5, 2.1], c: 0x9a7448, j: 0.06 }); for (const s of [0.2, -0.2]) g.cyl(0.035, 0.035, wallH + 1.2, 6, { m: M, at: [4.3 + s, 0.9 + wallH / 2, 2.55], rx: -0.16, c: 0x7a5a3a }); for (let i = 0; i < wallH * 3; i++) g.cyl(0.025, 0.025, 0.42, 5, { m: M, at: [4.3, 1.1 + i * 0.32, 2.72 - i * 0.05], rz: PI / 2, c: 0x7a5a3a }); }
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 6 - k; i++) for (let j = 0; j < 2; j++) g.box(0.34, 0.14, 0.2, { m: M, at: [-3.9 + (i + k * 0.5) * 0.38, 0.07 + k * 0.15, 3.7 + j * 0.24], ry: r() * 0.06, c: BR[(i + k + j) % 3], j: 0.05 });
 };
+/* v50 a newborn wrapped in linen: a rounded bundle with crossed bands, the hood round a small sleeping face (origin at the middle of the back, head to +x) */
+env.baby = function (g, M, skin) { const L = 0xf0e6d2, S = skin || 0xd8a070;
+  g.lathe([[0.001, -0.18], [0.07, -0.18], [0.094, -0.13], [0.104, -0.04], [0.098, 0.08], [0.078, 0.19], [0.05, 0.245], [0.001, 0.25]], 22, { m: M, rz: PI / 2, c: L, ds: true, j: 0.01 });
+  for (let i = 0; i < 6; i++) { const x = -0.17 + i * 0.056, R = 0.088 + 0.022 * Math.sin((i + 0.6) / 6 * PI); g.cyl(R, R, 0.02, 22, { m: M, at: [x, 0, 0], rz: PI / 2 + (i % 2 ? 0.34 : -0.34), c: i % 2 ? 0xd9c49c : 0xe6d6b4, j: 0 }); }
+  g.sph(0.088, 20, 14, { m: M, at: [0.226, -0.008, 0], s: [1.02, 0.86, 1], c: shade(L, -0.03) }); g.lathe([[0.076, -0.012], [0.09, 0], [0.076, 0.014]], 22, { m: M, at: [0.228, 0.042, 0], c: 0xe0cfa8, ds: true }); g.sph(0.078, 20, 14, { m: M, at: [0.23, 0.036, 0], s: [1, 0.98, 0.96], c: S });
+  for (const s of [1, -1]) { g.box(0.006, 0.004, 0.026, { m: M, at: [0.244, 0.104, s * 0.028], ry: s * 0.25, c: 0x4a2c1c, j: 0 }); g.sph(0.015, 8, 6, { m: M, at: [0.212, 0.099, s * 0.037], s: [1, 0.4, 1], c: 0xe8906e }); }
+  g.sph(0.011, 8, 6, { m: M, at: [0.222, 0.11, 0], c: shade(S, 0.05) }); g.box(0.006, 0.004, 0.024, { m: M, at: [0.198, 0.103, 0], c: 0xb0503c, j: 0 });
+  g.sph(0.04, 10, 7, { m: M, at: [0.272, 0.083, 0], s: [0.62, 0.42, 0.9], c: 0x3a2416 }); };
 env.column = function (g, M, r, h) { h = h || 7.5; g.cyl(0.75, 0.8, h, 12, { m: M, at: [0, h / 2, 0], c: 0xe4d2a9, j: 0.02 }); g.cyl(1.15, 0.75, 1.0, 12, { m: M, at: [0, h + 0.4, 0], c: 0x2f8a77 }); g.cyl(0.78, 0.78, 0.35, 12, { m: M, at: [0, h * 0.72, 0], c: 0xb3472e }); g.cyl(0.78, 0.78, 0.25, 12, { m: M, at: [0, h * 0.62, 0], c: 0x2f8a77 }); };
 env.obelisk = function (g, M) { g.cyl(0.45, 0.7, 8, 4, { m: M, at: [0, 4, 0], ry: PI / 4, c: 0xe0c48e }); g.cyl(0, 0.5, 1, 4, { m: M, at: [0, 8.5, 0], ry: PI / 4, c: 0xd9a73a }); };
 env.pyramid = function (g, M, r, s) { g.cyl(0, s, s * 1.25, 4, { m: M, at: [0, s * 0.625 - 1, 0], ry: PI / 4, c: 0xe3c891, flat: true, j: 0.02 }); };
