@@ -67,7 +67,7 @@ html body.st #toast,html body.st #hint,html body.st #popBox>*,html body.st #feat
 #strikePrompt,#staffCharge{border-radius:14px;border:1px solid var(--gline);background:rgba(38,25,21,.8);padding:8px 14px;color:var(--gold-hi)}
 
 /* nothing is written over a black screen, and the name of a place steps back while someone is speaking */
-body:has(#fader.on,#seamDip.on) :is(#toast,#popBox,#featCard,#hint,#helpC,#gains,#prompt,#placeName){opacity:0!important;transition:none!important}#placeName{transition:opacity .6s}body:has(.bub:not([hidden])) #placeName{opacity:0!important}
+body:has(#fader.on,#seamDip.on) :is(#toast,#popBox,#featCard,#hint,#helpC,#gains,#prompt,#placeName){opacity:0!important;transition:none!important}#placeName{transition:opacity .6s}body:has(.bub:not([hidden])) #placeName{opacity:0!important}body:has(#toast.show) #placeName{opacity:0!important;transition:none!important}
 
 /* ---- the film's words and the answers ---- */
 body.fTalk.fPick #flm{background-size:100% calc(7vh + env(safe-area-inset-top)),100% max(calc(26vh + env(safe-area-inset-bottom)),calc(var(--dlgH,0px) + 2.2vh + 26px + env(safe-area-inset-bottom)))!important}
