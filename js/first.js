@@ -27,6 +27,8 @@ const foe = r => { for (const a of G.Combat ? G.Combat.wild() : []) if (a.st !==
 function rules(s, dt) { const P = Game.P, st = s.step, road = idx(st) >= idx('p_road'), one = id => { if (!rec.on[id] && gap <= 0) show(id); };
   const a = $('btnA'); if (a && !a.classList.contains('off')) one('btnA');
   if (foe(15)) { gap = 0; show('btnAtk'); show('btnGuard'); show('btnLock'); show('handBtn', true); }
+  if (P.ride) { gap = 0; show('btnAtk'); show('btnRun'); } /* v55 how to get down is always there */
+  { const t = G.Lock && G.Lock.target, k = G.Combat && G.Combat.armedK && G.Combat.armedK(), g = k && G.Combat.GEAR[k]; if (t && !t.K && t.st && t.st !== 'dead' && t.st !== 'gone' && g && g.kind === 'ranged') { gap = 0; show('btnAtk'); show('btnLock'); show('handBtn', true); } } /* v55 a beast in his sights: 「쏘기」 is there to press */
   if (st !== 'p_dream' && (st !== 'p_wake' || stepSec > 14)) { show('compass', true); if (st !== 'p_wake') show('mapwrap', true); }
   if (!road) return;
   show('clock', true); show('silverPill', true); one('bagBtn');

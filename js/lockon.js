@@ -49,7 +49,7 @@ L.update = function (dt) { const P = Game.P, CAM = Game.CAM, IN = Game.INPUT;
   if (p && L.target && !Game.cineOn && !G.UI.busy()) { const dx = p.x - P.x, dz = p.z - P.z; // keep it in shot: ease the camera behind Joseph toward it (unless the right stick is turning it)
     const so = (CAM.cOff || 0), sx = dx - Math.cos(CAM.yaw) * so, sz = dz + Math.sin(CAM.yaw) * so; // v16.8 over the shoulder: line up from the shoulder pivot, not the body
     if (Math.hypot(IN.cx || 0, IN.cy || 0) < 0.2 && Math.hypot(dx, dz) > 1.5) { const want = Math.atan2(-sx, -sz); let df = want - CAM.yaw; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; CAM.yaw += df * Math.min(1, dt * 3); }
-    if ((P.spd || 0) < 0.5 && !P.act && L.target) { let df = Math.atan2(dx, dz) - P.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; P.face += df * Math.min(1, dt * 8); } }
+    if ((P.spd || 0) < 0.5 && !P.act && !P.ride && L.target) { let df = Math.atan2(dx, dz) - P.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; P.face += df * Math.min(1, dt * 8); } }
   // markers
   const ring = $('lockRing'), mark = $('aimMark'), R = G.R; if (!ring) return;
   if (L.pick && !L.target && !G.UI.busy() && !Game.cineOn) { const n = L.pick, q = R.project(n.x, (n.y || 0) + 1.25, n.z, G.UI.W, G.UI.H); if (q) { ring.hidden = false; ring.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1.1, 8 / q[2]))})`; } else ring.hidden = true; } else

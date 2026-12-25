@@ -336,10 +336,10 @@ C.comboPip = function (n) { if (!pip) { pip = document.createElement('div'); pip
 function critRoll(g) { const h = C.hero(); return Math.random() < 0.06 + (g.crit || 0) + h.sk.eye * 0.04; }
 function fireAttack(atk) {
   const P = Game.P, h = C.hero(), g = atk.g;
-  if (g.kind === 'ranged') { const sk = g.ammo === 'stone' && G.Stones ? G.Stones.use() : (Game.take(g.ammo, 1), null), ST = sk && G.Stones.T[sk]; const tg = atk.tg && atk.tg.st !== 'dead' && !atk.miss ? atk.tg : null; const sy = P.y + 1.5; // v16.6 sling timing: atk.mul / atk.miss / atk.crit / atk.short
-    let vx = Math.sin(P.face + (atk.miss ? (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.12) : 0)), vz = Math.cos(P.face + (atk.miss ? 0.1 : 0)), vy = atk.short ? -0.05 : 0.08; const spd = g.ammo === 'arrow' ? 34 : 26;
-    if (tg) { const tx = tg.x + Math.sin(tg.face) * (tg.speed || 0) * 0.25, tz = tg.z + Math.cos(tg.face) * (tg.speed || 0) * 0.25, ty = tg.y + tg.fy + (tg.d.big ? 0.9 : 0.5); const dx = tx - P.x, dz = tz - P.z, dd = Math.hypot(dx, dz); vx = dx / dd; vz = dz / dd; const tt = dd / spd; vy = (ty - sy) / dd + 0.5 * 9.8 * tt / spd; }
-    proj.push({ x: P.x + vx * 0.6, y: sy, z: P.z + vz * 0.6, vx: vx * spd, vy: vy * spd, vz: vz * spd, t: 0, dmg: C.wdmg(atk.k) * (1 + h.sk.aim * 0.12) * (atk.mul === undefined ? 1 : atk.mul) * (ST ? ST.mul : 1), crit: (atk.crit === undefined ? critRoll(g) : atk.crit) || !!(ST && ST.crit && Math.random() < ST.crit), stun: ST && ST.stun || 0, sk: sk || 'stone', head: !!atk.head, kind: g.ammo, range: (g.range + h.sk.aim * 2) * (atk.short ? 0.6 : 1) }); return; }
+  if (g.kind === 'ranged') { const sk = g.ammo === 'stone' && G.Stones ? G.Stones.use() : (Game.take(g.ammo, 1), null), ST = sk && G.Stones.T[sk]; const tg = atk.tg && atk.tg.st !== 'dead' && !atk.miss ? atk.tg : null; const sy = (P.ride && G.Saddle ? G.Saddle.y() : P.y) + 1.5; // v16.6 sling timing: atk.mul / atk.miss / atk.crit / atk.short
+    const pf = P.ride && G.Saddle ? G.Saddle.face() : P.face; let vx = Math.sin(pf + (atk.miss ? (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.12) : 0)), vz = Math.cos(pf + (atk.miss ? 0.1 : 0)), vy = atk.short ? -0.05 : 0.08; const spd = g.ammo === 'arrow' ? 34 : 26;
+    if (tg) { const ld = Math.hypot(tg.x - P.x, tg.z - P.z) / spd * (1 + (tg.speed || 0) / spd * 0.5) /* v55 he leads it by the time the stone is in the air (a good throw used to pass behind a runner) */, tx = tg.x + Math.sin(tg.face) * (tg.speed || 0) * ld, tz = tg.z + Math.cos(tg.face) * (tg.speed || 0) * ld, ty = tg.y + tg.fy + (tg.d.big ? 0.9 : 0.5); const dx = tx - P.x, dz = tz - P.z, dd = Math.hypot(dx, dz); vx = dx / dd; vz = dz / dd; const tt = dd / spd; vy = (ty - sy) / dd + 0.5 * 9.8 * tt / spd; }
+    proj.push({ x: P.x + vx * 0.6, y: sy, z: P.z + vz * 0.6, vx: vx * spd, vy: vy * spd, vz: vz * spd, t: 0, dmg: C.wdmg(atk.k) * (1 + h.sk.aim * 0.12) * (atk.mul === undefined ? 1 : atk.mul) * (ST ? ST.mul : 1), crit: (atk.crit === undefined ? critRoll(g) : atk.crit) || !!(ST && ST.crit && Math.random() < ST.crit), stun: ST && ST.stun || 0, sk: sk || 'stone', head: !!atk.head, kind: g.ammo, tg, range: (g.range + h.sk.aim * 2) * (atk.short ? 0.6 : 1) }); return; }
   const power = atk.power || 0, reach = g.reach + 0.3 + power * 0.65, fx = Math.sin(P.face), fz = Math.cos(P.face); let hit = false;
   for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone') continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz) - (a.d.big ? 0.6 : 0.2); if (d > reach) continue;
     const ang = Math.acos(clamp((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), -1, 1)); if (ang > g.arc * 0.5 + (atk.fin ? 0.4 : 0) + power * 0.15 + (d < 1 ? 0.6 : 0)) continue;
@@ -408,9 +408,12 @@ C.wProp = function () { const k = C.curK(); return k ? GEAR[k].prop : null; };
 
 // =================================================================== PROJECTILES
 const proj = [];
+/* v55 a throw that was aimed true lands: while it flies it bends a little with the beast that swerves (a perfect throw at a running deer used to miss 13 times out of 14) */
+function lead(p, dt) { const a = p.tg; if (a.st === 'dead' || a.st === 'gone') { p.tg = null; return; } const v = Math.hypot(p.vx, p.vz) || 1, dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d < 0.6 || dx * p.vx + dz * p.vz < 0) return; const t = d / v, tx = dx + Math.sin(a.face) * (a.speed || 0) * t, tz = dz + Math.cos(a.face) * (a.speed || 0) * t;
+  let e = Math.atan2(tx, tz) - Math.atan2(p.vx, p.vz); e = Math.atan2(Math.sin(e), Math.cos(e)); const k = clamp(e, -2.4 * dt, 2.4 * dt), c = Math.cos(k), s = Math.sin(k), x = p.vx; p.vx = x * c + p.vz * s; p.vz = p.vz * c - x * s; const ty = a.y + a.fy + (a.d.big ? 0.9 : 0.5), tt = Math.max(0.05, Math.hypot(tx, tz) / v), wy = (ty - p.y) / tt + 4.9 * tt; p.vy += clamp(wy - p.vy, -22 * dt, 22 * dt); }
 function updateProjectiles(dt) {
   const W = Game.W();
-  for (let i = proj.length - 1; i >= 0; i--) { const p = proj[i]; p.t += dt; p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+  for (let i = proj.length - 1; i >= 0; i--) { const p = proj[i]; p.t += dt; p.vy -= 9.8 * dt; if (p.tg && !p.hitA) lead(p, dt); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     let done = p.t > 2.5 || p.y < W.heightAt(p.x, p.z);
     for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone') continue; const r = a.d.big ? 1.1 : a.sp === 'hare' || a.sp === 'partridge' ? 0.55 : 0.75; const cy = a.y + a.fy + (a.d.big ? 0.9 : 0.5);
       if (Math.hypot(a.x - p.x, a.z - p.z, (cy - p.y) * 0.7) < r) { const v = Math.hypot(p.vx, p.vz) || 1; const ar = a.d.big && p.kind === 'stone' ? (ARMOR[p.sk] || 1) : 1; /* v18.12 thick hides: plain stones barely hurt bears and lions */

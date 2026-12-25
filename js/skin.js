@@ -20,7 +20,7 @@ const css = document.createElement('style'); css.id = 'skin41'; css.textContent 
 :root{--ink:#2b1b15;--night:#241713;--panel:rgba(45,31,26,.94);--panel2:rgba(255,238,208,.075);--line:rgba(244,214,164,.24);--gold:#e9b65a;--gold-hi:#ffe2a6;--sand:#fbf0da;--muted:rgba(251,240,218,.68);
   --paper:#fff7e6;--bark:#3a2720;--pline:rgba(74,46,34,.88);--glass:rgba(38,25,21,.5);--gline:rgba(255,238,208,.26);--sab:env(safe-area-inset-bottom,0px);
 }
-body.st #controls .cbtn,.cbtn{border:1.5px solid var(--gline);background:var(--glass);color:var(--sand);box-shadow:0 2px 0 rgba(30,18,14,.22);font-size:13px;font-weight:700;line-height:1.15;letter-spacing:-.01em;text-shadow:none;padding:4px;transition:transform .12s,opacity .6s,background .2s}
+body.st #controls .cbtn,.cbtn{border:1.5px solid var(--gline);background:var(--glass);color:var(--sand);box-shadow:0 2px 0 rgba(30,18,14,.22);font-size:13px;font-weight:700;line-height:1.15;letter-spacing:0;text-shadow:none;padding:4px;transition:transform .12s,opacity .6s,background .2s}
 .cbtn:active{transform:scale(.93)}
 /* quiet on the picture: dark clear glass everywhere, and only a brighter rim on the one thing he can do now */
 body.st #controls #btnA:not(.off),#btnA:not(.off){background:rgba(46,30,24,.74);color:#fff4de;border:2px solid rgba(255,230,184,.86);font-size:15px;font-weight:700;box-shadow:0 2px 0 rgba(30,18,14,.3)}
@@ -85,7 +85,7 @@ body.film .d-choices button:active,.d-choices button:active{background:var(--pap
 .p-head{padding:14px 14px 12px 20px;gap:12px;border-bottom:1px solid rgba(255,238,208,.1)}.p-head h3{font-size:20px;line-height:1.3;color:var(--sand)}
 .p-x{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:rgba(255,238,208,.12);font-size:13.5px}
 .tabs{gap:6px;padding:12px 16px 0}.tabs button{min-height:36px;padding:0 12px;border-radius:12px;font-size:13px;line-height:1.2;background:rgba(255,238,208,.05);color:var(--muted)}.tabs button.on{background:var(--paper);color:var(--bark)}
-@media (max-width:560px){.tabs:has(button:nth-child(8)){display:grid;grid-template-columns:repeat(5,1fr)}.tabs:has(button:nth-child(8)) button{padding:0 2px;letter-spacing:-.02em}}
+@media (max-width:560px){.tabs:has(button:nth-child(8)){display:grid;grid-template-columns:repeat(5,1fr)}.tabs:has(button:nth-child(8)) button{padding:0 2px;letter-spacing:0}}
 .p-body{padding:16px 16px 20px;gap:12px}.sec{font-size:13px;letter-spacing:0;color:var(--gold);line-height:1.4;margin-top:4px}
 .grid{gap:8px;grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}.stats{gap:8px}
 .card,.row,.stats div,.set,.chap,.emo,.wcard,.brow,.cb,.cook-bookT{border-radius:14px;border:1px solid rgba(255,238,208,.1);background:var(--panel2)}

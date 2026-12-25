@@ -750,12 +750,13 @@ function faceAnim(rig, st, t) {
 }
 /* secondary motion for the cape bone: a damped spring that keeps the cloth hanging under gravity,
    flares it back with speed and acceleration, and swings it sideways when turning */
-const LOWC = { stoolWarm: 0.3, warmHands: 0.3, kneelRest: 0.4, kneel: 0.38, kneelPray: 0.4, pray: 0.38, beg: 0.38, weep: 0.38, tearClothes: 0.34, squat: 0.34, sitg: 0.3, sitFeet: 0.3, sitLean: 0.3, sitHug: 0.3, smoothMat: 0.4, gather: 0.4, pick: 0.4, plant: 0.4, water: 0.4, harvest: 0.4, bow: 0.3, prostrate: 0.15, lie: 0.05 };
+const LOWC = { stoolWarm: 0.3, stoolEat: 0.3, stoolTake: 0.3, shareTake: 0.3, sit_eat: 0.3, sit_drink: 0.3, warmHands: 0.3, kneelRest: 0.4, kneel: 0.38, kneelPray: 0.4, pray: 0.38, beg: 0.38, weep: 0.38, tearClothes: 0.34, squat: 0.34, sitg: 0.3, sitFeet: 0.3, sitLean: 0.3, sitHug: 0.3, smoothMat: 0.4, gather: 0.4, pick: 0.4, plant: 0.4, water: 0.4, harvest: 0.4, bow: 0.3, prostrate: 0.15, lie: 0.05 };
 /* v18.58 seated or kneeling, the coat used to fan straight out behind (a metre of cloth on the ground). Now it hangs: a small swing back, and the hem gathers up (the cape bone shortens) so it folds at the ground instead of trailing */
 /* v18.66 sitting or kneeling, the coat no longer shrinks to half (it looked cut short over a bare seat): it keeps most of its length so the hem reaches the ground
    behind the hips and spreads a little there (wider at the hem, LOWW), the way a heavy cloak pools when you sit in it */
-const LOWS = { stoolWarm: 0.74, warmHands: 0.74, kneelRest: 0.8, kneel: 0.8, kneelPray: 0.8, pray: 0.8, beg: 0.8, weep: 0.8, tearClothes: 0.8, squat: 0.72, sitg: 0.74, sitFeet: 0.74, sitLean: 0.74, sitHug: 0.74, gather: 0.78, pick: 0.8, plant: 0.78, water: 0.82, harvest: 0.86, smoothMat: 0.78 };
-const LOWW = { stoolWarm: 1.2, warmHands: 1.1, kneelRest: 1.14, kneel: 1.12, kneelPray: 1.14, pray: 1.14, beg: 1.12, weep: 1.12, tearClothes: 1.1, squat: 1.1, sitg: 1.2, sitFeet: 1.2, sitLean: 1.2, sitHug: 1.18, smoothMat: 1.12 };
+const LOWS = { stoolWarm: 0.74, stoolEat: 0.74, stoolTake: 0.74, shareTake: 0.74, sit_eat: 0.74, sit_drink: 0.74, warmHands: 0.74, kneelRest: 0.8, kneel: 0.8, kneelPray: 0.8, pray: 0.8, beg: 0.8, weep: 0.8, tearClothes: 0.8, squat: 0.72, sitg: 0.74, sitFeet: 0.74, sitLean: 0.74, sitHug: 0.74, gather: 0.78, pick: 0.8, plant: 0.78, water: 0.82, harvest: 0.86, smoothMat: 0.78 };
+const LOWW = { stoolWarm: 1.2, stoolEat: 1.2, stoolTake: 1.2, shareTake: 1.2, sit_eat: 1.2, sit_drink: 1.2, warmHands: 1.1, kneelRest: 1.14, kneel: 1.12, kneelPray: 1.14, pray: 1.14, beg: 1.12, weep: 1.12, tearClothes: 1.1, squat: 1.1, sitg: 1.2, sitFeet: 1.2, sitLean: 1.2, sitHug: 1.18, smoothMat: 1.12 };
+G.LOW = { c: LOWC, s: LOWS, w: LOWW };
 /* v18.66 cloth by what it is made of: heavy wool hangs and swings slowly, linen is light and lifts in the wind, a dyed wool coat sits between */
 const CLOTHM = { wool: { k: 55, d: 7.5, sw: 0.08, acc: 0.01, wind: 0.02 }, coat: { k: 42, d: 6, sw: 0.1, acc: 0.013, wind: 0.035 }, linen: { k: 28, d: 4.2, sw: 0.13, acc: 0.017, wind: 0.07 } };
 G.clothMat = look => !look ? 'wool' : look.cloth || (look.mantleWeave || look.mantleStripes ? 'coat' : look.collar || look.collar2 ? 'linen' : 'wool');

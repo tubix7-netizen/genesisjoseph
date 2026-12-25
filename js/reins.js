@@ -39,7 +39,7 @@ const hooks = (r, sp, q) => { const M = r.rig.bones, b = bind(sp), y = Rd.spec(r
 let last = 0; const near = (x, z) => hyp(x - Game.CAM.x, z - Game.CAM.z);
 const sk0 = Rd.skinned; Rd.skinned = function (list) { const n0 = performance.now() / 1000, dt = Math.min(0.25, n0 - last); last = n0; sk0.apply(this, arguments); try { draw(list, dt); } catch (e) { if (!Rn.err) { Rn.err = 1; console.error('reins', e); } } };
 function draw(list, dt) { const p = P();
-  for (const r of Rd.list) { if (!r.vis || !r.mesh || r.mesh.wait) continue; const d = near(r.x, r.z); if (d > 34 || d < 0.6) continue; const q = r.rein || (r.rein = make()), on = r === p.ride && Game.mode === 'play'; let k = 0;
+  for (const r of Rd.list) { if (!r.vis || !r.mesh || r.mesh.wait) continue; const d = near(r.x, r.z); if (d > 34 || d < 0.6) continue; const q = r.rein || (r.rein = make()), on = r === p.ride && Game.mode === 'play' && !(G.Saddle && G.Saddle.k > 0.4); let k = 0;
     if (on) { fist(p.rig, true, q.E[0]); fist(p.rig, false, q.E[1]); k = clamp(0.62 - Rn.pull * 0.6 - Math.abs(Rn.turn) * 0.22, 0, 1); } else { hooks(r, r.m.sp, q); k = 0.55; }
     if (lay(q, r.rig.bones, r.m.sp, q.E, r.face, k, on ? 1 : 0.35, dt)) push(list, q, r.x, r.y, r.z, d); }
   for (const [id, m] of Rd.npcM) { const n = Game.ENT.npcs[id]; if (!n || !n.vis || !n.near || !m.sit || m.mesh.wait) continue; const d = near(n.x, n.z); if (d > 26) continue; const q = m.rein || (m.rein = make()); fist(n.rig, true, q.E[0]); fist(n.rig, false, q.E[1]); if (lay(q, m.rig.bones, m.sp, q.E, n.face, 0.6, 1, dt)) push(list, q, n.x, n.y - n.seatY, n.z, d); }

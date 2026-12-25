@@ -65,7 +65,7 @@ const TREEISH = /oak|palm|acacia|tamarisk|sycamore|retama|bush|tree|olive|fig|wi
 /* v18.78 a tree, bush or reeds between the camera and the fire hides Joseph: count them along the line (G.PROPLOG holds every placed prop) */
 const treeOnLine = (x0, z0, x1, z1) => { const L = G.PROPLOG || []; let n = 0; const dx = x1 - x0, dz = z1 - z0, ll = dx * dx + dz * dz || 1; for (const [k, x, z] of L) { if (!TREEISH.test(k)) continue; const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / ll)), px = x0 + dx * t, pz = z0 + dz * t; if (Math.hypot(x - px, z - pz) < 1.5) n++; } return n; };
 const inCrown = (W, x, y, z) => { for (const c of W.canopies || []) { if (Math.abs(c.x - x) > c.r || Math.abs(c.z - z) > c.r) continue; if (y > c.y0 - 4.2 && y < c.y1 && Math.hypot(c.x - x, c.z - z) < c.r * 0.9) return c; } return null; }; /* (big trees hang their leaves well below the crown's recorded bottom: keep the camera out from under them) */
-const near = (x, z, r) => Object.keys(Game.ENT.npcs).filter(id => { const n = npc(id); return n && n.vis && !n.d.animal && !n.talking && !n.walk && Math.hypot(n.x - x, n.z - z) < r; });
+const near = (x, z, r) => Object.keys(Game.ENT.npcs).filter(id => { const n = npc(id); return n && n.vis && !n.d.animal && !n.d.mount /* v55 nobody sits down with a donkey under them */ && !n.talking && !n.walk && Math.hypot(n.x - x, n.z - z) < r; });
 const Cs = () => G.Cast;
 const quiet = id => !!(G.Quiet && G.Quiet.is(id)); /* v18.73 a person of the Bible: comes and sits, says nothing */
 const silent = id => { const n = npc(id), nt = n && n.d.noTalk; return typeof nt === 'function' ? !!nt(Game.S(), Game) : !!nt; };
@@ -89,11 +89,11 @@ function invite(r, S) { const cand = companions(r.f, S);
     r.come.push({ id, t: fol ? 0.6 + Math.random() * 2 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
 function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] + (i >= r.seats.length ? 0.4 : 0) : r.a0 + [0.95, -0.95, 1.85, -1.85][i % 4]; return { a, x: r.f.x + Math.sin(a) * 1.75, z: r.f.z + Math.cos(a) * 1.75 }; }
 function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c.gone = 1; return; } c.walking = true; c.seat = r.nSeat++;
-  const s = seatOf(r, c.seat); if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
-  Game.npcWalk(c.id, s.x, s.z, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
+  const s = (G.Seats && G.Seats.pick(r, c.seat)) || seatOf(r, c.seat); c.spot = s; const st = s.stool ? 0.5 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
+  Game.npcWalk(c.id, s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
 function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
   if (Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
-  n.face = s.a + Math.PI; n.homeFace = n.face; n.act = 'sitg'; n.sit = false; r.ids.push(c.id); c.sat = 1;
+  n.face = s.a + Math.PI; n.homeFace = n.face; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s); n.sit = false; r.ids.push(c.id); c.sat = 1;
   const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : rnd(['불 좀 같이 쬐어도 되겠소?', '아, 당신도 불 쬐러 오셨구려. 앉으시오.', '이 불은 우리 마을 사람 누구나 쬐는 불이라오.']);
   r.news.push({ n: '', t: `${nameGa(nm)} 불가로 와서 곁에 앉았어요.` }); if (line) r.news.push({ n: nm, t: line });
   /* v18.56 「아버지와 저녁 이야기」 (a request of Jacob's) ends here at the fire */
@@ -117,7 +117,7 @@ F.sit = function (f, back) { const S = Game.S(), P = Game.P, C = G.Climate; if (
     if (kp) a0 = ring.a0; else if (!seat) // pick the side with room for Joseph behind him and for the camera across the fire
     for (let k = 0; k < 12; k++) { const a = a0 + k / 12 * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a); const me = W.ray(f.x + sx, y, f.z + sz, f.x + sx * 3, y, f.z + sz * 3), cam = W.ray(f.x - sx, y, f.z - sz, f.x - sx * 5, y + 1, f.z - sz * 5);
       const cx = f.x - sx * 4.2, cz = f.z - sz * 4.2, roofed = (W.inRoof && W.inRoof(cx, cz, y + 1.2, null) ? 1 : 0) + (inCrown(W, cx, y + 1.3, cz) ? 1.5 : 0) + Math.min(2, treeOnLine(cx, cz, f.x + sx * 1.7, f.z + sz * 1.7)) * 0.8; /* v18.76 nor inside a tree crown (the Shechem oak) */ const wet = W.heightAt(f.x + sx * 1.7, f.z + sz * 1.7) < (W.water ? W.water.level : -99) + 0.25 ? 3 : 0; const sc = Math.min(1, me) + Math.min(1, cam) * 1.4 - roofed * 2 - wet - k * 0.002; if (sc > best) { best = sc; ring.a0 = a; } }
-    a0 = ring.a0; P.x = f.x + Math.sin(a0) * 1.7; P.z = f.z + Math.cos(a0) * 1.7; P.face = a0 + Math.PI; P.vx = P.vz = 0; if (seat) { P.x = seat.x; P.z = seat.z; } P.emote = { k: sitK(), t: 0, dur: 1e4 };
+    a0 = ring.a0; P.x = f.x + Math.sin(a0) * 1.7; P.z = f.z + Math.cos(a0) * 1.7; P.face = a0 + Math.PI; P.vx = P.vz = 0; if (seat) { P.x = seat.x; P.z = seat.z; } else if (!kp && G.Seats) ring.seat = G.Seats.set(ring, true); P.emote = { k: sitK(), t: 0, dur: 1e4 };
     const wl = W.water ? W.water.level : -99, dry = a => { const x = f.x + Math.sin(a) * 1.75, z = f.z + Math.cos(a) * 1.75; return W.heightAt(x, z) > wl + 0.25 && !(W.waterAt && W.waterAt(x, z)) && W.ray(f.x + Math.sin(a), y, f.z + Math.cos(a), x + Math.sin(a) * 0.4, y, z + Math.cos(a) * 0.4) >= 1; };
     if (C) { C.wet = 0; C.warm(300); } if (first) { S.flags.fsNight = key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(15); }
     /* v49 seen from the side, he and the fire next to each other: across the fire the pot and its poles stood right in front of him */
@@ -127,7 +127,7 @@ F.sit = function (f, back) { const S = Game.S(), P = Game.P, C = G.Climate; if (
       if (W.inRoof && W.inRoof(x, z, cy, null)) sc -= 1; if (inCrown(W, x, cy, z)) sc -= 5; sc -= Math.min(3, treeOnLine(x, z, P.x, P.z)) * 1.6; for (const [k, px, pz] of G.PROPLOG || []) { const dx = P.x - x, dz = P.z - z, t = ((px - x) * dx + (pz - z) * dz) / (dx * dx + dz * dz); if (t > -0.15 && t < 0.8 && !/logSeat|stool|seatEg|bench|rug|mat/.test(k) && Math.hypot(x + dx * t - px, z + dz * t - pz) < 0.5) { sc -= 1.2; } }
       if (sc > bs) { bs = sc; bc = { x, y: cy, z, sd }; } }
     ring.cs = bc.sd; ring.camY = bc.y; if (!kp) { const cd2 = Math.atan2(bc.x - f.x, bc.z - f.z), side = Math.sin(cd2 - a0) > 0 ? 1 : -1; ring.seats = [-0.95, -1.85, -2.6, 2.3].map(d => a0 + d * side).filter(dry); } /* whoever comes sits on the far side, not in front of him */
-    Game.cineCam = { x: bc.x, y: bc.y, z: bc.z, lx: mx, ly: gy + 0.72, lz: mz, fov: 1.0 };
+    ring.cam = { x: bc.x, z: bc.z }; if (!kp && G.Seats) G.Seats.set(ring); Game.cineCam = { x: bc.x, y: bc.y, z: bc.z, lx: mx, ly: gy + 0.72, lz: mz, fov: 1.0 };
     Game.CAM.yaw = P.face; Game.noDlgCam = true; if (!kp) invite(ring, S); }, () => {
     if (back) { menu(); return; } /* back from cooking: straight to the menu */
     const wetNow = C && (C.wet > 0.2 || C.cold), w = G.Weather && G.Weather.rainy() ? '빗소리 사이로 불이 타닥타닥 탑니다.' : !isNight(S) && !wetNow ? rnd(['모닥불 곁에 앉았어요. 장작이 타닥타닥 탑니다.', '불가에 앉으니 마음이 느긋해져요.']) : isNight(S) ? rnd(['밤하늘에 별이 쏟아질 듯합니다. 불꽃이 타닥타닥 튀어 오릅니다.', egypt(S) ? '나일 쪽에서 서늘한 바람이 불어오고, 모닥불이 따뜻하게 일렁입니다.' : '서늘한 밤바람이 불어오고, 모닥불이 따뜻하게 일렁입니다.']) /* v18.76 (no Nile in Canaan) */ : '젖은 옷에서 김이 피어오릅니다. 불기운이 몸을 녹입니다.';

@@ -296,7 +296,7 @@ function build(g, L) {
   if (L.long || fem) {
     const col = robeCol(L), trim = L.trim2 || L.trim || mixHex(col, 0x000000, 0.4), hem = 0.055, y0 = 0.86;
     g.surf((u, v) => { const az = u * TAU, y = y0 - (y0 - hem) * v, f = sst(0, 1, v), rx = 0.17 + 0.07 * f, rz = 0.13 + 0.07 * f; return [Math.sin(az) * rx, y, 0.006 + Math.cos(az) * rz]; }, 26, 7,
-      { c: (x, y) => y < hem + 0.06 && y > hem + 0.025 ? trim : col, bf: (x, y) => { const L0 = x >= 0, w = clamp(1 - Math.abs(x - (L0 ? 0.085 : -0.085)) / 0.2, 0, 1) * (0.35 + 0.35 * sst(0.86, 0.3, y)); return BW(0, L0 ? 7 : 9, w); }, ds: true, j: 0 });
+      { c: (x, y) => y < hem + 0.06 && y > hem + 0.025 ? trim : col, bf: (x, y, z) => { const L0 = x >= 0, fr = sst(-0.02, 0.12, z) * sst(0.86, 0.76, y), k = 0.35 + 0.35 * sst(0.86, 0.3, y), w = clamp(1 - Math.abs(x - (L0 ? 0.085 : -0.085)) / (0.2 + 0.03 * fr), 0, 1) * (k + (0.97 - k) * fr); return y < 0.49 ? BW(0, L0 ? 8 : 10, w) : BW(0, L0 ? 7 : 9, w); /* the front of the robe lies on the lap when seated */ /* v55 below the knee it follows the shin: sitting down, the hem fell to the feet instead of sticking out like a board */ }, ds: true, j: 0 });
   }
   // ---- shawl / mantle over the shoulders
   if (L.mantle && !egy) {

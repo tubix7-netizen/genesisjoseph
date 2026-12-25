@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // =================================================================== SPEECH BUBBLES
-const bubbles = [];
+const bubbles = []; L.hush = () => { for (const b of bubbles) b.t = 0; }; /* v55 at a cut: the words stay with the picture they were said in */
 /* v18.34 time to read a line: about 7 Korean letters a second plus a moment to find the bubble (lines vanished before they could be read) */
 L.readT = text => Math.min(9, 2.0 + String(text || '').length * 0.14);
 L.bubble = function (who, text, dur) { if (/^Z+/i.test(text) && G.DW && G.DW.on && G.DW.on()) return; /* v32 no snoring inside his own dream */ dur = Math.max(dur || 0, L.readT(text));

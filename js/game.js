@@ -1011,7 +1011,7 @@ function updatePlayer(dt) {
   if (P.tintT > 0) { P.tintT -= dt; if (P.tintT <= 0) P.tint = null; }
   P.spd = Math.hypot(P.vx, P.vz);
   const guardTarget = P.staffGuard && G.Combat.target();
-  const aim = P.atk?.tg || (guardTarget && Math.hypot(guardTarget.x - P.x, guardTarget.z - P.z) < 6 ? guardTarget : null);
+  const aim = P.ride ? null : P.atk?.tg || (guardTarget && Math.hypot(guardTarget.x - P.x, guardTarget.z - P.z) < 6 ? guardTarget : null);
   if (aim && aim.st !== 'dead' && aim.st !== 'gone') P.face += angDiff(P.face, Math.atan2(aim.x - P.x, aim.z - P.z)) * Math.min(1, dt * 14);
   else if (mag > 0 && P.atk?.k !== 'staff' && !cartOn && !(P.dodgeT > 0) && (P.spd > 0.25 || P.grounded)) { // face the stick (not the lagging velocity); pivot faster from a standstill
     const want = Math.atan2(dx, dz), piv = 1 + 1.2 * (1 - Math.min(1, P.spd / 3)), da = angDiff(P.face, want) * (1 - Math.exp(-dt * (P.grounded ? FL.turn * piv : 5))), mx1 = (P.spd > 2 ? 9.5 : 12.5) * dt; P.face += clamp(da, -mx1, mx1); /* v32 a body takes a third of a second to come about */ } /* v18.42 the same turn at 30 and 60 fps (it snapped round in one frame at 30) */
@@ -1235,7 +1235,7 @@ function updateCamera(dt, snap) {
   const arrivalTime = CAM.arrival = snap ? 0 : Math.max(0, (CAM.arrival || 0) - dt);
   const vista = smooth(0, 1.1, arrivalTime) * (1 - smooth(3.2, 4.2, arrivalTime)) * (1 - aw) * (1 - CAM.inK);
   let dist = ((sh ? C.dist + run * C.run : CAM.dist) + CAM.rideK * 1.3) * SET.dist * (CAM.zoom || 1) * (1 - 0.18 * CAM.inK) * (1 + 0.34 * (CAM.afK || 0) * (1 - CAM.inK)) + 0.9 * vista; /* v37 afK: js/after.js, the slow step back after a great scene */
-  dist = lerp(dist, AC.dist * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
+  dist = lerp(dist, (AC.dist + CAM.rideK * 1.9) * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
   // shoulder offset along camera right
   const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw); let off = lerp(sh ? C.off * side : 0, AC.off * side, aw2);
   const cp = Math.cos(CAM.pitch); { const pk = snap || aw > 0.05 || Game.cineOn || CAM.regK || CAM.tripK ? 0 : peekAt(dt, dist, cp); CAM.peek = snap ? 0 : lerp(CAM.peek || 0, pk, 1 - Math.exp(-dt * (pk ? 4 : 2.2))); if (Math.abs(CAM.peek) < 0.002) CAM.peek = 0; } const yw = CAM.yaw + CAM.peek;
@@ -1486,6 +1486,7 @@ function render(dt) {
   pst.gnd = P.grounded && !P.swim && !(EP.floor && EP.floor(P.x, P.z, S) !== null) ? G.Motion.groundFn(P) : null; pst.listen = !pst.talk && !!spk; pst.swim = P.swim; { const wO = EP.waterAt ? EP.waterAt(P.x, P.z, S) : null, wl0 = wO ? wO.level : W.water ? W.water.level : -99; pst.swimLift = P.swim ? Math.max(0, P.y - (wl0 - 1.25)) : 0; } /* v18.34 the same float height in shallower deep water */
   if (!pst.act && P.emote) { pst.act = P.emote.k; pst.actT = P.emote.dur ? Math.min(1, P.emote.t / P.emote.dur) : (P.emote.t % 2) / 2; }
   if (P.atkPose) { pst.act = P.atkPose; pst.actT = 0.5; } else if (P.atk) { pst.act = P.atk.anim; pst.actT = G.Swift ? G.Swift.p(P.atk) : P.atk.t / P.atk.dur; /* v54 js/swift.js */ } else if (P.dodgeT > 0) { pst.act = 'dodge'; pst.actT = 1 - P.dodgeT / (P.dodgeDur || 0.45); } else if (P.staffGuard) { pst.act = 'swingStaffGuard'; pst.actT = P.staffGuard.recoil; }
+  if (P.ride && G.Saddle && G.Sling && G.Sling.on) { const o = G.Sling.on; pst.act = o.bow ? 'shoot' : 'sling'; pst.actT = o.bow ? Math.min(0.49, o.t * 0.7) : 0; } /* v55 js/saddle.js */
   pst.hurt = P.tintT > 0; pst.ready = !!(G.Combat && G.Combat.ready && G.Combat.ready());
   { const run = !P.atk && !P.staffGuard && P.grounded ? clamp((P.spd - 4.4) / 1.4, 0, 1) : 0; P.stfRun = lerp(P.stfRun || 0, run, 1 - Math.exp(-dt * 7)); pst.trail = P.stfRun; } /* v32 at a run the staff is carried level at his side */
   if (pst.staff && pst.act && !pst.act.startsWith('swingStaff') && !(G.Acts && G.Acts.walkable(pst.act))) pst.staff = false; // kneeling, praying, bowing… the staff is set aside
@@ -1503,7 +1504,7 @@ function render(dt) {
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
   const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
-  const busyP = P.actProp || P.holdProp || (G.Combat && !((P.ride && G.Reins) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
+  const busyP = P.actProp || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = Game.mode !== 'play' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
@@ -1538,7 +1539,7 @@ function render(dt) {
     placeStaff(P.propD.m, P.rig.world[HBI.handR], attack);
     if (G.Slash) G.Slash.staff(attack, P.propD.m);
   }
-  else if (hp && G.Grasp && gk && (hq = G.Grasp.place(P.propD.m, HOLDER(P.rig, P.face, P.y, 1, gk, pst)))) { P.propD.mesh = G.Grasp.mesh(hq); if (G.Clear && !P.atk && !(pst.act && /^(shoot|sling|fish|cast)/.test(pst.act))) G.Clear.push(P.rig, 1, hq, P.propD.m, 'R'); }
+  else if (hp && G.Grasp && gk && (hq = G.Grasp.place(P.propD.m, HOLDER(P.rig, P.ride && G.Saddle ? G.Saddle.face() : P.face, P.y, 1, gk, pst)))) { P.propD.mesh = G.Grasp.mesh(hq); if (G.Clear && !P.atk && !(pst.act && /^(shoot|sling|fish|cast)/.test(pst.act))) G.Clear.push(P.rig, 1, hq, P.propD.m, 'R'); }
   else if (hp && !busyP) { // carried, not in use: each tool sits in the fist the way it is really carried
     const hm = P.rig.world[HBI.handR], gy = W.heightAt(hm[12], hm[14]), A = Math.min(1, (P.spd || 0) / 2.2), sw = Math.sin(P.phase * 0.5) * A;
     const bx = -Math.sin(P.face) * 0.02, bz = -Math.cos(P.face) * 0.02; // into the fist, not in front of it
