@@ -548,7 +548,7 @@ uniform mediump sampler2DArray uMask;uniform float uRe;uniform vec3 uRcSkin,uRcH
 /* v24 얼굴: the painted brows are wiped and drawn again per person (uFx0: height, thickness, tilt (+ = inner ends up: worried;
    - = down: stern), arch), with eye colour, lashes, age lines, the corners of the mouth and freckles (uFx1: smile, age, lashes,
    freckles). Emotions in a scene move the brows and the mouth (js/folk.js). Coordinates: the Joseph mesh's bind pose, metres. */
-in vec3 vBP;uniform float uPlain,uClean;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;
+in vec3 vBP;uniform float uPlain,uClean;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h);}
 float line(vec2 p,vec2 a,vec2 b,float w,float px){return 1.0-smoothstep(w*0.5-px,w*0.5+px,sdSeg(p,a,b));}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -635,25 +635,58 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec3 mm=uRe>0.5?mask0:texture(uMask,vec3(vUV,0.0)).rgb;vec3 sk=(uRe>0.5?uRcSkin:vec3(0.965,0.735,0.62));
     float eb=(1.0-smoothstep(0.7,1.0,length(vec2((f.x-0.044)/0.043,(f.y-1.6675)/0.011))))*(1.0-mm.g); // wipe the painted brow (hair strands over it stay)
     col=mix(col,sk,eb);
+    float up=clamp(max(smoothstep(0.05,0.5,uShut),smoothstep(0.0018,0.004,uFx0.x)),0.0,1.0);if(up>0.0)col=mix(col,sk,up*(1.0-smoothstep(0.75,1.0,length(vec2((f.x-0.046)/0.040,(f.y-1.6585)/0.0125))))*(1.0-mm.g)*step(1.6335+0.0165*sqrt(max(0.0,1.0-pow((f.x-0.0475)/0.0265,2.0)))*(1.0-uShut)+0.0012,f.y)); // v54 a raised brow leaves no smudge of the old one below it
     float u=(f.x-0.011)/0.068,yc=1.6635+uFx0.x+uFx0.w*0.026*u*(1.0-u)+uFx0.z*(0.5-u)*0.013,th=uFx0.y*(1.0-0.5*u)*smoothstep(-0.03,0.07,u);
     float bw=(1.0-smoothstep(th*0.5-px,th*0.5+px,abs(f.y-yc)))*step(0.0,u)*(1.0-smoothstep(0.88,1.02,u))*max(mm.r,eb);
     col=mix(col,uBrowC,bw*0.95);
-    float Lt=dot(painted,vec3(0.3,0.59,0.11)),ir=length(vec2((f.x-0.0472)/0.0125,(f.y-1.6325)/0.0135));
-    col=mix(col,uEyeC*clamp(Lt/0.36,0.4,1.5),(1.0-smoothstep(0.8,1.0,ir))*smoothstep(0.07,0.15,Lt)*(1.0-smoothstep(0.48,0.6,Lt))*(1.0-mm.r)*0.85*step(0.001,uEyeC.r+uEyeC.g+uEyeC.b));
     vec3 dk=col*0.45;float sm=uFx1.x,ag=uFx1.y,la=uFx1.z;
-    if(la>0.0){float eyeX=(f.x-0.047)/0.0245;float lid=1.6325+0.0148*sqrt(max(0.0,1.0-eyeX*eyeX));
-      float w=(1.0-smoothstep(0.0018*la-px,0.0018*la+px,f.y-lid))*step(lid-0.0005,f.y)*step(0.024,f.x)*step(f.x,0.072)+line(f,vec2(0.066,1.6435),vec2(0.0765,1.6505),0.0017,px)+line(f,vec2(0.069,1.6395),vec2(0.079,1.6435),0.0014,px);
-      col=mix(col,vec3(0.08,0.05,0.05),clamp(w,0.0,1.0)*la*mm.r);}
+    { // v54 eyes drawn the way an animation draws them: a heavy upper lash line, a tall iris that touches both lids (no white ring round it: that was the stare), two lights in it. uShut lowers the lid
+      float ex=(f.x-0.0470)/0.0236,ar=abs(ex),ax=min(1.0,ar),e2=1.0-ax*ax,rd=sqrt(max(0.0,e2)),hp=smoothstep(0.35,0.8,sm),sh=smoothstep(0.0,1.0,uShut),wd=max(la,0.0);
+      float yu=1.6325+(0.0133+0.0020*wd)*pow(max(0.0,1.0-pow(ax,2.6)),0.55)+0.0022*ex,yd=1.6325-(0.0106+0.0008*wd)*pow(max(0.0,1.0-pow(ax,2.2)),0.62)+0.0022*ex;
+      float cl=mix(1.6262-0.0036*e2,1.6268+0.0080*e2,hp)+0.0012*ex,ly=mix(yu,cl,sh),lo=mix(yd+0.0022*hp*e2,cl,smoothstep(0.55,1.0,uShut));
+      float reg=(1.0-smoothstep(1.02,1.16,length(vec2((f.x-0.0475)/0.0300,(f.y-1.6340)/0.0205))))*(1.0-mm.g);
+      col=mix(col,sk,reg);
+      float in_=(1.0-smoothstep(ly-px,ly+px,f.y))*smoothstep(lo-px,lo+px,f.y)*step(ar,0.999)*(1.0-mm.g);
+      vec3 wh=vec3(0.955,0.945,0.93)*mix(0.70,1.0,smoothstep(0.0,0.0075,ly-f.y));
+      vec3 ic=uEyeC.r+uEyeC.g+uEyeC.b>0.001?uEyeC*1.25:vec3(0.40,0.23,0.13);
+      vec2 iq=vec2((f.x-0.0463)/0.0140,(f.y-1.6335)/0.0163);float ir=length(iq),pw=fwidth(ir);
+      vec3 ey=ic*mix(1.55,0.42,smoothstep(-0.75,0.75,iq.y));ey+=ic*0.75*(1.0-smoothstep(0.0,0.55,length(iq-vec2(0.0,-0.62))));
+      ey=mix(ey,ic*0.22,smoothstep(0.74,0.90,ir));ey=mix(ey,vec3(0.05,0.03,0.035),1.0-smoothstep(0.40,0.50,length(iq*vec2(1.0,0.86))));
+      ey*=mix(0.62,1.0,smoothstep(0.0,0.0065,ly-f.y));
+      vec3 ev=mix(wh,ey,1.0-smoothstep(1.0-pw,1.0+pw,ir));
+      float sx=vBP.x<0.0?-1.0:1.0;vec2 h1=vec2(iq.x*sx+0.34,iq.y-0.40),h2=vec2(iq.x*sx-0.36,iq.y+0.44); // the light falls on both eyes from the same side
+      ev=mix(ev,vec3(1.0),(1.0-smoothstep(0.24-pw,0.24+pw,length(h1*vec2(1.0,0.80))))*0.97);ev=mix(ev,vec3(1.0),(1.0-smoothstep(0.12-pw,0.12+pw,length(h2)))*0.75);
+      col=mix(col,ev,in_);
+      vec3 ink=mix(vec3(0.115,0.065,0.06),uBrowC*0.55,0.25);
+      float lw=mix(0.0026+0.0008*wd+0.0010*smoothstep(-0.4,0.9,ex),0.0017,sh)*(1.0-0.55*smoothstep(0.55,1.0,-ex)); // thicker towards the outer corner
+      float ll=(1.0-smoothstep(lw-px,lw+px,abs(f.y-ly-lw*0.55*(1.0-sh))))*(1.0-smoothstep(0.98,1.05,ar));
+      float tl=line(f,vec2(0.0695,1.6362-0.0088*sh+0.001*hp),vec2(0.0742+0.0022*wd,1.6345+0.0052*wd-0.0072*sh),0.0014+0.0005*wd,px);
+      col=mix(col,ink,clamp(ll+tl,0.0,1.0)*(1.0-mm.g));
+      float lw2=0.00085,ld=(1.0-smoothstep(lw2-px,lw2+px,abs(f.y-lo+0.0004)))*smoothstep(-0.15,0.6,ex)*(1.0-smoothstep(0.88,0.98,ar))*(1.0-sh);
+      col=mix(col,sk*vec3(0.50,0.36,0.34),ld*0.75*(1.0-mm.g));
+      float cr=ly+0.0066+0.0008*ex,cd=(1.0-smoothstep(0.0007-px,0.0007+px,abs(f.y-cr)))*(1.0-smoothstep(0.55,0.86,ax))*(1.0-sh);
+      col=mix(col,sk*vec3(0.70,0.55,0.52),cd*0.6*(1.0-mm.g));
+      // the nose: only its shade, and a small light on the tip
+      float ns=(1.0-smoothstep(0.35,1.0,length(vec2(vBP.x/0.0085,(f.y-1.5925)/0.0034))));col=mix(col,sk*vec3(0.80,0.64,0.60),ns*0.75*mm.r);
+      col=mix(col,sk*vec3(1.09,1.05,1.02),0.55*(1.0-smoothstep(0.3,1.0,length(vec2(vBP.x/0.0038,(f.y-1.6035)/0.0050))))*mm.r);
+      // the mouth: uMou 0.16 = closed, 1 = wide open; the corners go with the feeling (sm)
+      float o=clamp((uMou-0.19)/0.85,0.0,1.15),gr=smoothstep(0.05,0.35,-uMou),S=clamp(sm-gr*1.6,-1.2,1.35),hw=mix(0.0172,0.0235,smoothstep(0.2,1.1,S))*(1.0-0.16*o*(1.0-smoothstep(0.3,1.0,S))),q=f.x/hw,q2=min(1.0,q*q);
+      float cv=0.0050*S,b=pow(max(0.0,1.0-pow(min(1.0,q),2.5)),0.65),yt=1.5662-cv*0.45+cv*q2+0.0022*o*(1.0-q2)-0.0007*(1.0-smoothstep(0.0,0.004,f.x))*(1.0-o),yb=yt-o*0.0190*b,mg=1.0-mm.g;
+      col=mix(col,sk,(1.0-smoothstep(0.82,1.0,length(vec2(f.x/0.044,(f.y-1.566)/0.0170))))*mg);
+      col=mix(col,sk*vec3(1.0,0.82,0.78),0.7*(1.0-smoothstep(0.45,1.0,length(vec2(f.x/(hw*0.72),(f.y-yb+0.0034)/0.0036))))*mg); // the lower lip, only a breath of colour
+      col*=1.0-0.10*mg*(1.0-smoothstep(0.2,1.0,length(vec2(f.x/0.0115,(f.y-(yb-0.0092))/0.0026))));
+      float in2=smoothstep(yb-px,yb+px,f.y)*(1.0-smoothstep(yt-px,yt+px,f.y))*step(q,1.0)*smoothstep(0.02,0.10,o);
+      vec3 mi=mix(vec3(0.36,0.12,0.12),vec3(0.82,0.42,0.40),1.0-smoothstep(0.7,1.0,length(vec2(f.x/(hw*0.62),(f.y-yb-0.0005)/(0.0075*o+0.0001)))));
+      mi=mix(mi,vec3(0.96,0.94,0.91),(1.0-smoothstep(0.0036-px,0.0036+px,yt-f.y))*smoothstep(0.22,0.4,o)*(1.0-smoothstep(0.80,0.90,q)));
+      col=mix(col,mi,in2*mg);
+      float mw=0.00135*(1.0-0.5*q2),ln=(1.0-smoothstep(mw-px,mw+px,abs(f.y-yt)))*(1.0-smoothstep(0.95,1.06,q)),l2=(1.0-smoothstep(0.0008-px,0.0008+px,abs(f.y-yb)))*(1.0-smoothstep(0.95,1.03,q))*smoothstep(0.06,0.2,o);
+      col=mix(col,sk*vec3(0.36,0.20,0.19),max(ln,l2*0.8)*mg);
+      col*=1.0-smoothstep(0.5,1.1,S)*0.13*(1.0-smoothstep(0.1,1.0,length(vec2((f.x-hw-0.0025)/0.0032,(f.y-1.5662-cv*0.7)/0.0050))));
+    }
     if(ag>0.0){float w=line(f,vec2(0.073,1.638),vec2(0.084,1.641),0.0012,px)+line(f,vec2(0.073,1.631),vec2(0.082,1.628),0.0011,px)
         +line(f,vec2(0.033,1.6165),vec2(0.047,1.614),0.0011,px)+line(f,vec2(0.047,1.614),vec2(0.061,1.617),0.0011,px)
         +line(f,vec2(0.006,1.690),vec2(0.034,1.687),0.0011,px);
       col=mix(col,col*0.76,clamp(w,0.0,1.0)*ag*mm.r);}
-    if(abs(sm)>0.05){
-      float u=clamp((f.x-0.025)/0.011,0.0,1.0);
-      float lipY=1.567+0.006*sm*u*u;
-      float taper=smoothstep(0.025,0.027,f.x)*(1.0-smoothstep(0.033,0.036,f.x));
-      float ink=1.0-smoothstep(0.0011-px,0.0011+px,abs(f.y-lipY));
-      col=mix(col,dk,taper*ink*min(1.0,abs(sm))*0.8*mm.r);}
     if(uFx>1.02){float tr=uFx-1.0,rt=smoothstep(0.0,0.25,tr),x0=0.0515+sin(f.y*190.0)*0.0011+(1.62-f.y)*0.05,run=smoothstep(0.18,1.0,tr)*0.058,end=1.6185-run; // eyes brim over, a tear runs down the cheek
       vec2 dc=vec2(f.x-(0.0515+(1.62-end)*0.05),f.y-end-0.003);float wd=0.0030+0.0009*sin(f.y*150.0),ax=abs(f.x-x0),on=step(end,f.y)*step(f.y,1.619),live=step(0.004,run);
       float w=(1.0-smoothstep(wd-px,wd+px,ax))*on,dl=length(dc/vec2(0.0058,0.0078)),dr=(1.0-smoothstep(1.0-px*150.0,1.0+px*150.0,dl))*live,body=max(w,dr);
@@ -1643,7 +1676,7 @@ R.render = function (S, W, H) {
       if (k.cull || !k.tex) continue; skinBones(P, k); gl.bindTexture(gl.TEXTURE_2D, k.tex); if (P.clean !== (k.mesh.folkUV || 0)) gl.uniform1f(P.U.uClean, P.clean = k.mesh.folkUV || 0);
       const rc = k.rc && R.folkMask ? k.rc : null; if (rc || re !== 0) { gl.uniform1f(P.U.uRe, rc ? 1 : 0); re = rc ? 1 : 0; }
       const fx = k.fx && R.folkMask ? k.fx : null; gl.uniform1f(P.U.uFx, fx ? 1 + (fx.tear || 0) : 0);
-      if (fx) { gl.uniform4fv(P.U.uFx0, fx.f0); gl.uniform4fv(P.U.uFx1, fx.f1); gl.uniform3fv(P.U.uBrowC, fx.brow); gl.uniform3fv(P.U.uEyeC, fx.eye); }
+      if (fx) { gl.uniform4fv(P.U.uFx0, fx.f0); gl.uniform4fv(P.U.uFx1, fx.f1); gl.uniform1f(P.U.uShut, fx.shut || 0); gl.uniform1f(P.U.uMou, fx.mou === undefined ? 0.16 : fx.mou); gl.uniform3fv(P.U.uBrowC, fx.brow); gl.uniform3fv(P.U.uEyeC, fx.eye); }
       if (rc) { gl.uniform3fv(P.U.uRcSkin, rc.skin); gl.uniform3fv(P.U.uRcHair, rc.hair); gl.uniform3fv(P.U.uRcCoatA, rc.coatA); gl.uniform3fv(P.U.uRcCoatB, rc.coatB);
         gl.uniform3fv(P.U.uRcCloth, rc.cloth); gl.uniform3fv(P.U.uRcLeath, rc.leath); gl.uniform3fv(P.U.uRcRosy, rc.rosy); gl.uniform4fv(P.U.uRcK, rc.k); }
       if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);

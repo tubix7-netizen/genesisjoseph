@@ -122,8 +122,8 @@ function faceOf(n) {
   const vary = (k, spread) => (rnd(h, k) - 0.5) * spread;
   const hair = L.hair !== undefined ? L.hair : old ? 0xc8c0b4 : 0x2a1a12, hl = ((hair >> 16 & 255) + (hair >> 8 & 255) + (hair & 255)) / 765;
   const brow = hl > 0.6 ? mixHex(hair, 0x8a8078, 0.35) : mixHex(hair, 0x000000, 0.35);
-  const thick = (fem || kid ? 0.0055 + rnd(h, 1) * 0.002 : 0.0067 + rnd(h, 1) * 0.004) * (shape.brow ?? 1);
-  const tilt = (L.browAng !== undefined ? -L.browAng * 1.1 : 0) + (rnd(h, 2) - 0.5) * 0.7;
+  const thick = (fem || kid ? 0.0048 + rnd(h, 1) * 0.0016 : 0.006 + rnd(h, 1) * 0.0034) * (shape.brow ?? 1);
+  const tilt = 0.22 + (L.browAng !== undefined ? -L.browAng * 1.1 : 0) + (rnd(h, 2) - 0.5) * 0.6;
   const arch = fem ? 1.2 + rnd(h, 3) * 0.5 : 0.25 + rnd(h, 3) * 0.8;
   const eye = L.eye !== undefined ? L.eye : EYES[Math.floor(rnd(h, 4) * EYES.length)];
   const smile = L.smile !== undefined ? L.smile * 0.9 : (rnd(h, 5) - 0.4) * 0.6;
@@ -138,7 +138,7 @@ function faceOf(n) {
   const crown = hairOf(L)[0] > 0.55 || L.headwear ? 0 : { wild: 0.1, curly: 0.06 }[L.hairStyle] ?? vary(20, 0.12); // (hair laid on a pressed head must stay where the head is)
   const eyes = [lid - 1, shape.eyeTilt ?? vary(19, 0.011), crown, 1];
   const warp = { head, features, eyes }, gearWarp = { head, features, eyes: [eyes[0], eyes[1], 0, 1] };
-  const f = { look: L, identity, warp, gearWarp, dy: (rnd(h, 9) - 0.45) * 0.005, thick, tilt, arch, smile, age, lash: fem && !old ? (kid ? 0.4 : 0.72) : 0, freck, brow: hex3(brow), eye: hex3(eye),
+  const f = { look: L, identity, warp, gearWarp, dy: 0.0028 + (rnd(h, 9) - 0.45) * 0.004, thick, tilt, arch, smile, age, lash: fem && !old ? (kid ? 0.4 : 0.72) : 0, freck, brow: hex3(brow), eye: hex3(eye),
     out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0], brow: null, eye: null } };
   n.folkFace = f;
   return f;
@@ -146,10 +146,10 @@ function faceOf(n) {
 function act(f, rig) { // the face of this moment: the person's own face, bent by the feeling of the scene
   const o = f.out, k = rig && rig.emF ? EXPR[rig.emF] : null, w = k ? Math.min(1, rig.emW || 0) : 0;
   o.f0[0] = f.dy + (k ? k[2] * 0.0035 * w : 0); o.f0[1] = f.thick; o.f0[2] = f.tilt * (1 - 0.6 * w) + (k ? k[0] * w : 0); o.f0[3] = f.arch + (k ? Math.max(0, k[2]) * 0.6 * w : 0);
-  if (rig) { const t = performance.now(), dt = Math.min(0.1, (t - (rig.trT || t)) / 1000); rig.trT = t; const c = k && rig.emF === 'cry' && w > 0.55; rig.tear = Math.max(0, Math.min(1, (rig.tear || 0) + (c ? dt / 3.2 : -dt / 7))); o.tear = rig.tear; } else o.tear = 0; /* v32 tears well up and run down while someone weeps, and dry slowly */
+  if (rig) { const t = performance.now(), dt = Math.min(0.1, (t - (rig.trT || t)) / 1000); rig.trT = t; const c = k && rig.emF === 'cry' && w > 0.55; rig.tear = Math.max(0, Math.min(1, (rig.tear || 0) + (c ? dt / 3.2 : -dt / 7))); o.tear = rig.tear; rig.lidP = true; o.shut = rig.shut || 0; o.mou = rig.mouO === undefined ? 0.16 : rig.mouO; } else { o.tear = o.shut = 0; o.mou = 0.16; } /* v32 tears well up and run down while someone weeps, and dry slowly */
   o.f1[0] = f.smile * (1 - w) + (k ? k[1] * w : 0); o.f1[1] = f.age; o.f1[2] = f.lash; o.f1[3] = f.freck; o.brow = f.brow; o.eye = f.eye; return o;
 }
-const HERO_F = { dy: 0.0005, thick: 0.0112, tilt: 0.05, arch: 1, smile: 0, age: 0, lash: 0, freck: 0, brow: hex3(0x120a08), eye: [0, 0, 0] /* his own painted eyes */, out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0] } };
+const HERO_F = { dy: 0.0052, thick: 0.0080, tilt: 0.2, arch: 0.85, /* v54 lighter, higher, the inner ends up: he looks open, not cross */ smile: 0, age: 0, lash: 0, freck: 0, brow: hex3(0x120a08), eye: [0, 0, 0] /* his own painted eyes */, out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0] } };
 F.heroFace = rig => (F.ready ? act(HERO_F, rig) : null);
 
 // ------------------------------------------------------------------ gear

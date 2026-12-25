@@ -196,7 +196,7 @@ C.update = function (dt, t) {
   // player regen out of combat
   if (!threat && !(G.Climate && (G.Climate.cold || (G.Climate.heat || 0) > 70)) /* v18.58 no mending while heat-struck */ && h.hp < h.hpMax && (C.lastHurt || 0) + 6 < t) { h.hp = Math.min(h.hpMax, h.hp + dt * 1.2); C.hpDirty = 1; }
   C.tAll = t;
-  updateAttack(dt);
+  updateAttack(dt); if (G.Swift) G.Swift.tick(dt);
   updateProjectiles(dt);
   if (C.fish) fishUpdate(dt, t); if (G.Angler) G.Angler.after(dt);
 };
@@ -276,7 +276,7 @@ function updateAttack(dt) {
     atk.charge = Math.min(1, atk.charge + dt / STAFF_CHARGE_TIME);
     return;
   }
-  atk.t += dt;
+  atk.t += dt; if (G.Swift) { if (atk.hush && atk.t >= atk.hit - 0.075) { atk.hush = false; playSwing(atk); } }
   if (!atk.fired && atk.t >= atk.hit) { atk.fired = true; fireAttack(atk); }
   /* v32 blows run into one another: a queued one starts out of the follow-through; a pushed stick ends the recovery */
   const over = P.atkQ && atk.t >= atk.dur * 0.64 || atk.fired && atk.t >= atk.dur * 0.76 && Math.hypot(Game.INPUT.mx, Game.INPUT.my) > 0.4;
@@ -325,9 +325,9 @@ C.attack = function (held = false) {
   if (G.Acts) G.Acts.stop();
   const charging = k === 'staff' && fin && held && canWindStaff(P);
   P.atk = { k, g, t: 0, dur: rate, hit: g.kind === 'ranged' ? rate * 0.55 : rate * (fin ? 0.46 : 0.42), fired: false, tg, anim, combo, fin, charging, charge: 0, power: 0 };
-  if (g.kind === 'melee' && !(P.lungeT > 0)) { const d = tg ? Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 1.7 : 1.15) : fin ? 0.62 : 0.42; P.atk.step = { d: clamp(d, tg ? -0.1 : 0, fin ? 1.5 : 1.15), a: rate * 0.12, b: rate * (fin ? 0.5 : 0.46), f: tg ? Math.atan2(tg.x - P.x, tg.z - P.z) : P.face }; }
+  if (g.kind === 'melee' && !(P.lungeT > 0)) { const d = tg ? Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 1.7 : 1.15) : fin ? 1.05 : combo ? 0.62 : 0.5; P.atk.step = { d: clamp(d, tg ? -0.1 : 0, fin ? 2.3 : 1.9) /* v54 he is drawn in to them */, a: rate * 0.12, b: rate * (fin ? 0.5 : 0.46), f: tg ? Math.atan2(tg.x - P.x, tg.z - P.z) : P.face }; }
   C.lastBlow = C.tAll || 0;
-  if (!charging) playSwing(P.atk);
+  if (!charging && !(G.Swift && !G.Swift.off && g.kind === 'melee')) playSwing(P.atk); else if (!charging) P.atk.hush = true; /* v54 the whoosh comes with the snap */
 };
 /* v32 on his guard: a weapon in hand and an angry beast near, or a blow just struck */
 C.ready = function () { const P = Game.P; if (P.ride || P.swim || P.act || P.crouch || Game.cineOn || !C.armedK()) return false; if ((C.tAll || 0) - (C.lastBlow ?? -9) < 1.6) return true; for (const a of C.wild()) if (a.st !== 'dead' && a.st !== 'gone' && (a.angry || a.st === 'windup' || a.st === 'attack') && Math.hypot(a.x - P.x, a.z - P.z) < 9) return true; return false; };

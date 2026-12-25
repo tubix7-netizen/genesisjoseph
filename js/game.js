@@ -365,7 +365,7 @@ function placeStaff(m, wrist, attack) {
     pitch = Math.atan2(Math.hypot(dx, dz), dy);
     roll = 0;
   } else if (attack) {
-    const p = attack.t / attack.dur, hit = attack.hit / attack.dur;
+    const p = G.Swift ? G.Swift.p(attack) : attack.t / attack.dur, hit = attack.hit / attack.dur;
     const wind = staffEase(p / (attack.fin ? 0.29 : 0.19));
     const recover = 1 - staffEase((p - 0.67) / 0.33);
     if (attack.fin) {
@@ -385,7 +385,7 @@ function placeStaff(m, wrist, attack) {
   m4trs(m, x, y, z, yaw, pitch, roll);
   // The shaft in the prop mesh sits 3 cm forward of its local origin.
   for (let i = 0; i < 3; i++) m[12 + i] -= m[8 + i] * 0.03;
-  if (G.Impact) G.Impact.tip(m, attack); /* v52 the smear of the swing */
+  if (G.Swift && !G.Swift.off) G.Swift.blade(m, attack); else if (G.Impact) G.Impact.tip(m, attack); /* v52 the smear of the swing */
 }
 
 function heroAsset() {
@@ -1006,7 +1006,7 @@ function updatePlayer(dt) {
     if (!P.dodgeDir) { let ddx = mag > 0 ? dx : -Math.sin(P.face), ddz = mag > 0 ? dz : -Math.cos(P.face); P.dodgeDir = [ddx, ddz]; P.face = mag > 0 ? Math.atan2(ddx, ddz) : P.face; }
     P.dodgeT -= dt; const sp = 9.5 * (P.limp ? 0.75 : 1) * Math.min(1, P.dodgeT * 4 + 0.3); P.vx = P.dodgeDir[0] * sp; P.vz = P.dodgeDir[1] * sp; }
   if (P.lungeT > 0) { P.lungeT -= dt; P.vx = P.lungeDir[0] * P.lungeV; P.vz = P.lungeDir[1] * P.lungeV; }
-  { const s = P.atk && P.atk.step; if (s && !P.atk.charging) { /* v32 a blow is a step: the body goes in with the wind-up and is there when it lands */ const u = (P.atk.t - s.a) / (s.b - s.a), v = u > 0 && u < 1 ? 6 * u * (1 - u) * s.d / (s.b - s.a) : 0; P.vx = Math.sin(s.f) * v; P.vz = Math.cos(s.f) * v; } }
+  { const s = P.atk && P.atk.step; if (s && !P.atk.charging) { /* v32 a blow is a step: the body goes in with the wind-up and is there when it lands */ const u = (P.atk.t - s.a) / (s.b - s.a), v = G.Swift && !G.Swift.off ? G.Swift.step(P.atk, s) : u > 0 && u < 1 ? 6 * u * (1 - u) * s.d / (s.b - s.a) : 0; P.vx = Math.sin(s.f) * v; P.vz = Math.cos(s.f) * v; } }
   if (P.tintT > 0) { P.tintT -= dt; if (P.tintT <= 0) P.tint = null; }
   P.spd = Math.hypot(P.vx, P.vz);
   const guardTarget = P.staffGuard && G.Combat.target();
@@ -1484,7 +1484,7 @@ function render(dt) {
     P.lookS = lerp(P.lookS || 0, lk, 1 - Math.exp(-dt * 6.3)); /* v26 the same ease at any frame rate (was 0.1 per frame) */ if (Math.abs(P.lookS) > 0.02) pst.look = P.lookS; else delete pst.look; }
   pst.gnd = P.grounded && !P.swim && !(EP.floor && EP.floor(P.x, P.z, S) !== null) ? G.Motion.groundFn(P) : null; pst.listen = !pst.talk && !!spk; pst.swim = P.swim; { const wO = EP.waterAt ? EP.waterAt(P.x, P.z, S) : null, wl0 = wO ? wO.level : W.water ? W.water.level : -99; pst.swimLift = P.swim ? Math.max(0, P.y - (wl0 - 1.25)) : 0; } /* v18.34 the same float height in shallower deep water */
   if (!pst.act && P.emote) { pst.act = P.emote.k; pst.actT = P.emote.dur ? Math.min(1, P.emote.t / P.emote.dur) : (P.emote.t % 2) / 2; }
-  if (P.atkPose) { pst.act = P.atkPose; pst.actT = 0.5; } else if (P.atk) { pst.act = P.atk.anim; pst.actT = P.atk.t / P.atk.dur; } else if (P.dodgeT > 0) { pst.act = 'dodge'; pst.actT = 1 - P.dodgeT / (P.dodgeDur || 0.45); } else if (P.staffGuard) { pst.act = 'swingStaffGuard'; pst.actT = P.staffGuard.recoil; }
+  if (P.atkPose) { pst.act = P.atkPose; pst.actT = 0.5; } else if (P.atk) { pst.act = P.atk.anim; pst.actT = G.Swift ? G.Swift.p(P.atk) : P.atk.t / P.atk.dur; /* v54 js/swift.js */ } else if (P.dodgeT > 0) { pst.act = 'dodge'; pst.actT = 1 - P.dodgeT / (P.dodgeDur || 0.45); } else if (P.staffGuard) { pst.act = 'swingStaffGuard'; pst.actT = P.staffGuard.recoil; }
   pst.hurt = P.tintT > 0; pst.ready = !!(G.Combat && G.Combat.ready && G.Combat.ready());
   { const run = !P.atk && !P.staffGuard && P.grounded ? clamp((P.spd - 4.4) / 1.4, 0, 1) : 0; P.stfRun = lerp(P.stfRun || 0, run, 1 - Math.exp(-dt * 7)); pst.trail = P.stfRun; } /* v32 at a run the staff is carried level at his side */
   if (pst.staff && pst.act && !pst.act.startsWith('swingStaff') && !(G.Acts && G.Acts.walkable(pst.act))) pst.staff = false; // kneeling, praying, bowing… the staff is set aside

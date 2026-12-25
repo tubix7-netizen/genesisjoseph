@@ -746,6 +746,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
   clothSim(rig, st, t); faceAnim(rig, st, t); footRoll(rig, st, A, dt, hold);
   if (rig.n >= 17) { if (rig.faceM !== undefined && !st.talk) rig.scl[16 * 3 + 1] = rig.faceM; if (rig.faceE !== undefined && !st.sleep) rig.scl[15 * 3 + 1] = Math.min(rig.scl[15 * 3 + 1], Math.max(0.08, rig.faceE)); }
   actFace(rig, st, t);
+  if (rig.lidP && rig.n >= 17) { const e = rig.scl[15 * 3 + 1]; rig.shut = Math.max(0, Math.min(1, (1 - e) / 0.88)); if (e < 1) rig.scl[15 * 3 + 1] = 1; rig.mouO = rig.scl[16 * 3 + 1]; rig.scl[16 * 3 + 1] = 1; } /* v54 the lids are drawn coming down (js/core.js uShut); squeezing the eyes flat looked eerie */
 }
 const UP_BASE = new Set(['sling', 'shoot', 'cast', 'water', 'fish', 'cheer']);
 /* ankles (v11): the foot keeps its sole level with the ground whatever the knee and hip do, rolls through the step —
