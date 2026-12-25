@@ -143,12 +143,12 @@ function menu() { const S = Game.S(), r = ring; if (!r) return; r.atMenu = false
   const ch = [];
   if (r.ids.length) ch.push({ t: '이야기 나누기', then: () => { r.atMenu = false; setTimeout(talkMenu, 30); } });
   else ch.push({ t: '활동하기', then: () => { r.atMenu = false; setTimeout(soloMenu, 30); } });
-  ch.push({ t: r.ids.length ? '함께 기도하기' : '기도하기', then: () => { r.atMenu = false; setTimeout(pray, 30); } }); ch.push({ t: '일어나기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(stand, 30); } });
+  if (r.ids.length && G.Hearth) ch.push({ t: '요리하기', then: () => { r.atMenu = false; setTimeout(cook, 30); } }); else ch.push({ t: '기도하기', then: () => { r.atMenu = false; setTimeout(pray, 30); } }); /* v54 with people beside him he can cook for them; the prayer together sits inside the talk */ ch.push({ t: '일어나기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(stand, 30); } });
   G.UI.say(news(r).concat([{ n: '', t: r.ids.length ? '무엇을 할까요?' : '홀로 불가에 앉아 있습니다.', choices: ch }]), null); r.atMenu = true; }
 /* stories by the fire: two choices at a time, the next one opens after each — always a way back */
 let tk = 0;
 function talkMenu() { const r = ring; if (!r) return; inTalk = 1; r.atMenu = false; const opts = [{ t: teller() ? '아버지께 옛이야기 청하기' : '옛이야기 들려주기', f: tellPick }].concat(r.ids.filter(id => !quiet(id)).map(id => ({ t: `${Cs() ? Cs().me(id) : npc(id).name}의 이야기 듣기`, f: () => listen(id) })));
-  if (G.Hearth) opts.push({ t: '함께 먹을 것 요리하기', f: cook });
+  opts.splice(1, 0, { t: '함께 기도하기', f: pray });
   const two = []; for (let k = 0; k < Math.min(2, opts.length); k++) two.push(opts[(tk + k) % opts.length]); tk = (tk + 1) % Math.max(1, opts.length);
   G.UI.say(news(r).concat([{ n: '', t: '무슨 이야기를 할까요?', choices: two.map(o => ({ t: o.t, then: () => { r.atMenu = false; setTimeout(o.f, 30); } })).concat([{ t: '그만 이야기하기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(menu, 30); } }]) }]), null); r.atMenu = true; }
 function soloMenu() { const ch = []; if (G.Hearth) ch.push({ t: '요리하기', then: () => setTimeout(cook, 30) }); if (G.Recall && G.Recall.list().length) ch.push({ t: '지나온 길 떠올리기', then: () => setTimeout(() => G.Recall.play(menu), 30) }); /* v35 js/recall.js */ else ch.push({ t: '불을 바라보기', then: () => setTimeout(() => G.UI.say([{ n: '', t: rnd(ALONE) }], menu), 30) }); if (G.Sleep) { const h = Game.S().time % 24, nt = h >= 18.5 || h < 4.5 || !!(G.storyNight && G.storyNight(Game.S())); ch.push({ t: nt ? '불가에서 자기' : '불가에서 눈 붙이기', then: () => setTimeout(() => { stand(true); /* v18.72 get up from the ring first (else the ring stayed taken and no fire could be sat at again) */ const s = Game.S(); if (G.prFireSleep && G.prFireSleep(s)) return; G.Sleep.go('fire'); }, 30) }); } /* v18.67 sleeping by the fire (fair weather only) */ ch.push({ t: '돌아가기', then: () => setTimeout(menu, 30) }); G.UI.say([{ n: '', t: '무엇을 할까요?', choices: ch }], null); }
@@ -197,13 +197,13 @@ function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.em
   if (others.length && !others.some(id => castFire(id) && castFire(id).amen)) ls.push({ n: npc(others[0]).name, t: G.Cast && G.Cast.gentile && G.Cast.gentile(npc(others[0])) ? rnd(['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는구려. 처음 보오.', '당신의 신은 이름도 형상도 없다지요. 그런데도 듣는다니, 신기한 일이오.']) : rnd(['…아멘.', '(조용히 눈을 감고 함께 기도한다)']) });
   G.UI.say(ls, () => { P.emote = null; P.emote = { k: sitK(), t: 0, dur: 1e4 }; if (S.flags.fsPray !== r.key) { S.flags.fsPray = r.key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); G.UI.toast('마음이 고요해졌어요 · 정신력 +20'); } menu(); }); }
 /* 요리하기: get up quietly, open the cooking sheet; when the dish is done (or the sheet is closed) sit back down by the same fire (the others stay seated) */
-function cook() { const r = ring; if (!r) return; const f = r.f; stand(true, true); G.Hearth.open(f); let n = 0;
-  const iv = setInterval(() => { const el = $('cookUI'); if (++n > 600) { clearInterval(iv); release(); return; } if ((el && !el.hidden) || calm()) return; clearInterval(iv); if (Math.hypot(Game.P.x - f.x, Game.P.z - f.z) < 4) F.sit(f, true); else release(); }, 300); }
+function cook() { const r = ring; if (!r) return; const f = r.f; stand(true, true); G.Hearth.open(f); let n = 0, free = 0;
+  const iv = setInterval(() => { const el = $('cookUI'); if (++n > 600) { clearInterval(iv); release(); return; } if ((el && !el.hidden) || calm() || G.Share && G.Share.on) { free = 0; return; } if (++free < 3) return; /* (the eating scene opens a moment after the cooking one) */ clearInterval(iv); if (Math.hypot(Game.P.x - f.x, Game.P.z - f.z) < 4) F.sit(f, true); else release(); }, 300); }
 function release() { const k = kept; kept = null; if (!k) return; for (const c of k.r.come) if (c.sat || c.walking) letGo(c); }
 function stand(quiet0, keep) { const P = Game.P, r = ring; ring = null; P.emote = null; Game.noDlgCam = false; if (Game.cineCam && !(G.Cine && G.Cine.on)) Game.cineCam = null; if (!r) return; r.atMenu = false;
   if (keep) kept = { f: r.f, r }; else for (const c of r.come) if (c.sat || c.walking) letGo(c); /* everyone gets up and goes back to what they were doing */
   if (!quiet0) G.UI.toast((G.Surv && G.Surv.cold > 0) || isNight(Game.S()) || (G.Climate && G.Climate.wet > 0.2) ? '불기운이 5분 동안 추위를 막아 줘요' : '불가에서 잠시 쉬었어요'); }
-F.ring = () => ring; /* (tests) */
+F.ring = () => ring; F.company = () => { const r = ring || kept && kept.r; return r ? r.ids.slice() : []; }; F.quiet = quiet; F.fireOf = () => { const r = ring || kept && kept.r; return r ? r.f : null; };
 
 // the action by the fire
 Game.CTX.push(function (S) { const P = Game.P, C = G.Climate; if (S.step === 'p_wake') return null; /* v18.38 the first goal is Jacob: nothing else on A yet */ if (ring || P.ride || P.swim || P.act || Game.cineOn) return null; const E = Game.EP(); if (!E || E !== EPJ()) return null;

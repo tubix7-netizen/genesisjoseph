@@ -376,6 +376,11 @@ void sculptFace(inout vec3 p,inout vec3 n){
   float width=mix(uFaceContour.x,uFaceContour.y,jaw);
   float crown=smoothstep(1.671,1.795,y);
   p.x*=1.0+head*(width+uFaceEyes.z*crown*0.75);
+  { // v54 the line of the face: from the cheekbone it runs in to a small chin, instead of a round bowl
+    float fr=smoothstep(-0.045,0.05,z)*smoothstep(1.475,1.515,y),lo=1.0-smoothstep(1.528,1.625,y),ck=exp(-pow((y-1.600)/0.024,2.0));
+    p.x*=1.0-fr*(0.095*lo*lo+0.012*ck);
+    float ch=(1.0-smoothstep(1.52,1.556,y))*smoothstep(0.03,0.075,z)*smoothstep(1.485,1.515,y);
+    p.y-=0.0022*ch*(1.0-smoothstep(0.0,0.05,x));p.z+=0.0015*ch*(1.0-smoothstep(0.0,0.03,x)); }
   p.x+=uFaceEyes.z*crown*smoothstep(-0.075,0.08,z)*0.08;
   p.y+=(y-1.642)*head*(uFaceContour.z+uFaceEyes.z*crown);
   n.x/=1.0+head*width;
@@ -621,7 +626,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float art=fr*max(1.0-smoothstep(0.92,1.25,length((f-vec2(0.047,1.634))/vec2(0.0275,0.0175))),1.0-smoothstep(0.6,1.1,length((f-vec2(0.0,1.566))/vec2(0.028,0.0085))));
     float ear=smoothstep(0.098,0.106,f.x)*step(1.57,f.y)*(1.0-step(1.7,f.y)),low=1.0-smoothstep(1.43,1.455,f.y),lim=low*step(f.x,0.15)*step(1.1,f.y); // (the ear keeps its folds; the open collar keeps its hem)
     vec3 s0=ref*(1.0+mix(0.3,1.0,max(ear,lim*0.3))*(clamp(L/0.76,mix(0.86,0.55,max(ear,lim)),1.08)-1.0));
-    float bl=fr*(1.0-smoothstep(0.35,1.0,length((f-vec2(0.066,1.594))/vec2(0.03,0.017))));s0=mix(s0,s0*vec3(1.02,0.85,0.83),bl*0.5*(1.0-faceAge)); // a little colour in the cheeks
+    float bl=fr*(1.0-smoothstep(0.35,1.0,length((f-vec2(0.066,1.594))/vec2(0.03,0.017))));s0=mix(s0,s0*vec3(1.02,0.85,0.83),bl*(0.14+0.4*max(uFx1.z,0.0))*(1.0-faceAge)); // a little colour in the cheeks
     s0=mix(s0,s0*vec3(1.0,0.9,0.88),(1.0-smoothstep(0.006,0.014,length(f-vec2(0.0,1.603))))*fr*0.5);
     col=mix(col,s0,sk*(1.0-art)*(1.0-0.12*lim));
     float az=atan(vBP.x,vBP.z+0.016),el=(vBP.y-1.668)/max(0.05,length(vBP-vec3(0.0,1.668,-0.016)));
@@ -641,39 +646,41 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col=mix(col,uBrowC,bw*0.95);
     vec3 dk=col*0.45;float sm=uFx1.x,ag=uFx1.y,la=uFx1.z;
     { // v54 eyes drawn the way an animation draws them: a heavy upper lash line, a tall iris that touches both lids (no white ring round it: that was the stare), two lights in it. uShut lowers the lid
-      float ex=(f.x-0.0470)/0.0236,ar=abs(ex),ax=min(1.0,ar),e2=1.0-ax*ax,rd=sqrt(max(0.0,e2)),hp=smoothstep(0.35,0.8,sm),sh=smoothstep(0.0,1.0,uShut),wd=max(la,0.0);
-      float yu=1.6325+(0.0133+0.0020*wd)*pow(max(0.0,1.0-pow(ax,2.6)),0.55)+0.0022*ex,yd=1.6325-(0.0106+0.0008*wd)*pow(max(0.0,1.0-pow(ax,2.2)),0.62)+0.0022*ex;
+      float ex=(f.x-0.0472)/0.0240,ar=abs(ex),ax=min(1.0,ar),e2=1.0-ax*ax,rd=sqrt(max(0.0,e2)),hp=smoothstep(0.35,0.8,sm),sh=smoothstep(0.0,1.0,uShut),wd=max(la,0.0);
+      float yu=1.6325+(0.0098+0.0048*wd)*pow(max(0.0,1.0-pow(ax,2.5)),0.60)+(0.0016+0.0014*wd)*ex,yd=1.6325-(0.0084+0.0026*wd)*pow(max(0.0,1.0-pow(ax,2.2)),0.66)+0.0018*ex;
       float cl=mix(1.6262-0.0036*e2,1.6268+0.0080*e2,hp)+0.0012*ex,ly=mix(yu,cl,sh),lo=mix(yd+0.0022*hp*e2,cl,smoothstep(0.55,1.0,uShut));
       float reg=(1.0-smoothstep(1.02,1.16,length(vec2((f.x-0.0475)/0.0300,(f.y-1.6340)/0.0205))))*(1.0-mm.g);
       col=mix(col,sk,reg);
       float in_=(1.0-smoothstep(ly-px,ly+px,f.y))*smoothstep(lo-px,lo+px,f.y)*step(ar,0.999)*(1.0-mm.g);
       vec3 wh=vec3(0.955,0.945,0.93)*mix(0.70,1.0,smoothstep(0.0,0.0075,ly-f.y));
-      vec3 ic=uEyeC.r+uEyeC.g+uEyeC.b>0.001?uEyeC*1.25:vec3(0.40,0.23,0.13);
-      vec2 iq=vec2((f.x-0.0463)/0.0140,(f.y-1.6335)/0.0163);float ir=length(iq),pw=fwidth(ir);
-      vec3 ey=ic*mix(1.55,0.42,smoothstep(-0.75,0.75,iq.y));ey+=ic*0.75*(1.0-smoothstep(0.0,0.55,length(iq-vec2(0.0,-0.62))));
+      vec3 ic=uEyeC.r+uEyeC.g+uEyeC.b>0.001?uEyeC*1.25:vec3(0.30,0.18,0.11);
+      vec2 iq=vec2((f.x-0.0466)/(0.0113+0.0024*wd),(f.y-1.6332)/(0.0131+0.0030*wd));float ir=length(iq),pw=fwidth(ir);
+      vec3 ey=ic*mix(1.25,0.45,smoothstep(-0.75,0.75,iq.y));ey+=ic*0.35*(1.0-smoothstep(0.0,0.55,length(iq-vec2(0.0,-0.62))));
       ey=mix(ey,ic*0.22,smoothstep(0.74,0.90,ir));ey=mix(ey,vec3(0.05,0.03,0.035),1.0-smoothstep(0.40,0.50,length(iq*vec2(1.0,0.86))));
       ey*=mix(0.62,1.0,smoothstep(0.0,0.0065,ly-f.y));
       vec3 ev=mix(wh,ey,1.0-smoothstep(1.0-pw,1.0+pw,ir));
       float sx=vBP.x<0.0?-1.0:1.0;vec2 h1=vec2(iq.x*sx+0.34,iq.y-0.40),h2=vec2(iq.x*sx-0.36,iq.y+0.44); // the light falls on both eyes from the same side
-      ev=mix(ev,vec3(1.0),(1.0-smoothstep(0.24-pw,0.24+pw,length(h1*vec2(1.0,0.80))))*0.97);ev=mix(ev,vec3(1.0),(1.0-smoothstep(0.12-pw,0.12+pw,length(h2)))*0.75);
+      ev=mix(ev,vec3(1.0),(1.0-smoothstep(0.17+0.06*wd-pw,0.17+0.06*wd+pw,length(h1*vec2(1.0,0.80))))*0.9*mix(0.8,1.0,wd));ev=mix(ev,vec3(1.0),(1.0-smoothstep(0.12-pw,0.12+pw,length(h2)))*0.6*wd);
       col=mix(col,ev,in_);
       vec3 ink=mix(vec3(0.115,0.065,0.06),uBrowC*0.55,0.25);
-      float lw=mix(0.0026+0.0008*wd+0.0010*smoothstep(-0.4,0.9,ex),0.0017,sh)*(1.0-0.55*smoothstep(0.55,1.0,-ex)); // thicker towards the outer corner
+      float lw=mix(0.0021+0.0011*wd+0.0009*smoothstep(-0.4,0.9,ex),0.0017,sh)*(1.0-0.55*smoothstep(0.55,1.0,-ex)); // thicker towards the outer corner
       float ll=(1.0-smoothstep(lw-px,lw+px,abs(f.y-ly-lw*0.55*(1.0-sh))))*(1.0-smoothstep(0.98,1.05,ar));
-      float tl=line(f,vec2(0.0695,1.6362-0.0088*sh+0.001*hp),vec2(0.0742+0.0022*wd,1.6345+0.0052*wd-0.0072*sh),0.0014+0.0005*wd,px);
+      float tl=smoothstep(0.1,0.4,wd)*line(f,vec2(0.0695,1.6362-0.0088*sh+0.001*hp),vec2(0.0742+0.0022*wd,1.6345+0.0052*wd-0.0072*sh),0.0014+0.0005*wd,px);
       col=mix(col,ink,clamp(ll+tl,0.0,1.0)*(1.0-mm.g));
       float lw2=0.00085,ld=(1.0-smoothstep(lw2-px,lw2+px,abs(f.y-lo+0.0004)))*smoothstep(-0.15,0.6,ex)*(1.0-smoothstep(0.88,0.98,ar))*(1.0-sh);
       col=mix(col,sk*vec3(0.50,0.36,0.34),ld*0.75*(1.0-mm.g));
       float cr=ly+0.0066+0.0008*ex,cd=(1.0-smoothstep(0.0007-px,0.0007+px,abs(f.y-cr)))*(1.0-smoothstep(0.55,0.86,ax))*(1.0-sh);
       col=mix(col,sk*vec3(0.70,0.55,0.52),cd*0.6*(1.0-mm.g));
       // the nose: only its shade, and a small light on the tip
-      float ns=(1.0-smoothstep(0.35,1.0,length(vec2(vBP.x/0.0085,(f.y-1.5925)/0.0034))));col=mix(col,sk*vec3(0.80,0.64,0.60),ns*0.75*mm.r);
-      col=mix(col,sk*vec3(1.09,1.05,1.02),0.55*(1.0-smoothstep(0.3,1.0,length(vec2(vBP.x/0.0038,(f.y-1.6035)/0.0050))))*mm.r);
+      float ns=(1.0-smoothstep(0.35,1.0,length(vec2(vBP.x/0.0085,(f.y-1.5925)/0.0034))));col=mix(col,sk*vec3(0.80,0.64,0.60),ns*0.55*mm.r);
+      col=mix(col,sk*vec3(1.09,1.05,1.02),0.25*(1.0-smoothstep(0.3,1.0,length(vec2(vBP.x/0.0038,(f.y-1.6035)/0.0050))))*mm.r);
+      // a soft shade down one side of the bridge, so the nose stands up from the front too (stronger on men)
+      col=mix(col,sk*vec3(0.88,0.74,0.69),(0.42-0.2*wd)*mm.r*(1.0-smoothstep(0.15,1.0,abs(vBP.x-0.0062)/0.0042))*smoothstep(1.598,1.607,f.y)*(1.0-smoothstep(1.618,1.644,f.y)));
       // the mouth: uMou 0.16 = closed, 1 = wide open; the corners go with the feeling (sm)
-      float o=clamp((uMou-0.19)/0.85,0.0,1.15),gr=smoothstep(0.05,0.35,-uMou),S=clamp(sm-gr*1.6,-1.2,1.35),hw=mix(0.0172,0.0235,smoothstep(0.2,1.1,S))*(1.0-0.16*o*(1.0-smoothstep(0.3,1.0,S))),q=f.x/hw,q2=min(1.0,q*q);
-      float cv=0.0050*S,b=pow(max(0.0,1.0-pow(min(1.0,q),2.5)),0.65),yt=1.5662-cv*0.45+cv*q2+0.0022*o*(1.0-q2)-0.0007*(1.0-smoothstep(0.0,0.004,f.x))*(1.0-o),yb=yt-o*0.0190*b,mg=1.0-mm.g;
+      float o=clamp((uMou-0.19)/0.85,0.0,1.15),gr=smoothstep(0.05,0.35,-uMou),S=clamp(sm-gr*1.6,-1.2,1.35),hw=mix(0.0195,0.0250,smoothstep(0.2,1.1,S))*(1.0-0.16*o*(1.0-smoothstep(0.3,1.0,S))),q=f.x/hw,q2=min(1.0,q*q);
+      float wd2=max(la,0.0),cv=0.0044*S,b=pow(max(0.0,1.0-pow(min(1.0,q),2.5)),0.65),yt=1.5662-cv*0.45+cv*q2+0.0022*o*(1.0-q2)-0.0007*(1.0-smoothstep(0.0,0.004,f.x))*(1.0-o),yb=yt-o*0.0190*b,mg=1.0-mm.g;
       col=mix(col,sk,(1.0-smoothstep(0.82,1.0,length(vec2(f.x/0.044,(f.y-1.566)/0.0170))))*mg);
-      col=mix(col,sk*vec3(1.0,0.82,0.78),0.7*(1.0-smoothstep(0.45,1.0,length(vec2(f.x/(hw*0.72),(f.y-yb+0.0034)/0.0036))))*mg); // the lower lip, only a breath of colour
+      col=mix(col,sk*vec3(1.0,0.82,0.78),(0.22+0.5*wd2)*(1.0-smoothstep(0.45,1.0,length(vec2(f.x/(hw*0.72),(f.y-yb+0.0034)/0.0036))))*mg); // the lower lip, only a breath of colour
       col*=1.0-0.10*mg*(1.0-smoothstep(0.2,1.0,length(vec2(f.x/0.0115,(f.y-(yb-0.0092))/0.0026))));
       float in2=smoothstep(yb-px,yb+px,f.y)*(1.0-smoothstep(yt-px,yt+px,f.y))*step(q,1.0)*smoothstep(0.02,0.10,o);
       vec3 mi=mix(vec3(0.36,0.12,0.12),vec3(0.82,0.42,0.40),1.0-smoothstep(0.7,1.0,length(vec2(f.x/(hw*0.62),(f.y-yb-0.0005)/(0.0075*o+0.0001)))));

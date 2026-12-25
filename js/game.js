@@ -346,6 +346,7 @@ Game.refreshLook = function () { if (!S) return; const base = (EP.outfits && EP.
 };
 Game.setOutfit = setOutfit;
 const HO = {}, HOLDER = (rig, face, y, scale, kind, st) => { HO.rig = rig; HO.face = face; HO.y = y; HO.scale = scale; HO.kind = kind; HO.act = st.act; HO.p = st.actT; HO.phase = st.phase; HO.speed = st.speed; return HO; };
+const HFW = { head: [-0.012, -0.01, 0, 0], features: [0, 0, 0, 0], eyes: [0, 0, 0, 1] };
 const staffEase = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 function placeStaff(m, wrist, attack) {
   const textured = !!P.ha?.playerMesh;
@@ -1524,7 +1525,7 @@ function render(dt) {
     const sk = P.sk || (P.sk = { bones: P.rig.bones, outline: true, bs: [0, 0, 0, 1.8] });
     sk.mesh = a ? a.playerMesh || a.mesh : P.mesh;
     sk.tex = a?.name === 'joseph' && P.assetClothes ? (P.assetTex || (P.assetTex = G.HeroAsset.josephClothes(a, P.assetClothes))) : a?.tex || null;
-    sk.fx = a && G.Folk && G.Folk.heroFace ? G.Folk.heroFace(P.rig) : null;
+    sk.fx = a && G.Folk && G.Folk.heroFace ? G.Folk.heroFace(P.rig) : null; sk.faceWarp = sk.fx ? HFW : null; /* v54 */
     sk.meshS = a && G.Folk && G.Folk.ready && a === G.Folk.hi ? G.Folk.lo2.mesh : null;
     if (a && a === G.HeroAsset.get('joseph')) { sk.curl = P.curl = G.HeroAsset.curl(P.curl, P.emote ? P.emote.k : P.act, P.spd, (!!hp && !(gk && /^(jar|sheaf|basket)$/.test(gk))) || !!P.carry && !(gk && /^(jar|sheaf|basket)$/.test(gk)) || !!pst.staff, pst.talk, dt); sk.handK = a.playerMesh ? 0.82 : 1; } else sk.curl = 0;
     sk.sway = P.sway = a && G.HeroAsset ? G.HeroAsset.sway(P.sway, P.x, P.y, P.z, P.face, dt) : null;

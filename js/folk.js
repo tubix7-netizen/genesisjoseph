@@ -122,8 +122,8 @@ function faceOf(n) {
   const vary = (k, spread) => (rnd(h, k) - 0.5) * spread;
   const hair = L.hair !== undefined ? L.hair : old ? 0xc8c0b4 : 0x2a1a12, hl = ((hair >> 16 & 255) + (hair >> 8 & 255) + (hair & 255)) / 765;
   const brow = hl > 0.6 ? mixHex(hair, 0x8a8078, 0.35) : mixHex(hair, 0x000000, 0.35);
-  const thick = (fem || kid ? 0.0048 + rnd(h, 1) * 0.0016 : 0.006 + rnd(h, 1) * 0.0034) * (shape.brow ?? 1);
-  const tilt = 0.22 + (L.browAng !== undefined ? -L.browAng * 1.1 : 0) + (rnd(h, 2) - 0.5) * 0.6;
+  const thick = (fem || kid ? 0.0048 + rnd(h, 1) * 0.0016 : 0.0086 + rnd(h, 1) * 0.0036) * (shape.brow ?? 1);
+  const tilt = (fem ? -0.12 : -0.05) + (L.browAng !== undefined ? -L.browAng * 1.1 : 0) + (rnd(h, 2) - 0.5) * 0.6;
   const arch = fem ? 1.2 + rnd(h, 3) * 0.5 : 0.25 + rnd(h, 3) * 0.8;
   const eye = L.eye !== undefined ? L.eye : EYES[Math.floor(rnd(h, 4) * EYES.length)];
   const smile = L.smile !== undefined ? L.smile * 0.9 : (rnd(h, 5) - 0.4) * 0.6;
@@ -131,14 +131,14 @@ function faceOf(n) {
   const freck = !old && !F.isEgy(L) && rnd(h, 7) < (kid ? 0.28 : 0.12) ? 0.36 + rnd(h, 8) * 0.28 : 0;
   const faceWidth = shape.width ?? 1 + vary(10, 0.26) - (fem ? 0.04 : 0);
   const jaw = shape.jaw ?? 1 + vary(11, 0.33) + (L.jaw || 0) * 0.12 - (fem ? 0.08 : 0);
-  const lid = (shape.eyeOpen ?? 1 + vary(17, 0.32)) * (old ? 0.66 : L.narrow ? 0.83 : 1);
+  const lid = (shape.eyeOpen ?? 1 + vary(17, 0.2)) * (old ? (fem ? 0.86 : 0.74) : L.narrow ? 0.83 : 1);
   const head = [faceWidth - 1, jaw - 1, (shape.length ?? 1 + vary(12, 0.24)) - 1, (shape.mouth ?? 1 + vary(13, 0.36)) - 1];
   const features = [((shape.nose ?? 1 + vary(14, 1.3)) - 1) * 0.022, (shape.noseWidth ?? 1 + vary(15, 0.45)) - 1,
     (shape.eyeWidth ?? 1 + vary(16, 0.34)) - 1, ((shape.eyeSpacing ?? 1 + vary(18, 0.26)) - 1) * 0.05];
   const crown = hairOf(L)[0] > 0.55 || L.headwear ? 0 : { wild: 0.1, curly: 0.06 }[L.hairStyle] ?? vary(20, 0.12); // (hair laid on a pressed head must stay where the head is)
   const eyes = [lid - 1, shape.eyeTilt ?? vary(19, 0.011), crown, 1];
   const warp = { head, features, eyes }, gearWarp = { head, features, eyes: [eyes[0], eyes[1], 0, 1] };
-  const f = { look: L, identity, warp, gearWarp, dy: 0.0028 + (rnd(h, 9) - 0.45) * 0.004, thick, tilt, arch, smile, age, lash: fem && !old ? (kid ? 0.4 : 0.72) : 0, freck, brow: hex3(brow), eye: hex3(eye),
+  const f = { look: L, identity, warp, gearWarp, dy: 0.0014 + (rnd(h, 9) - 0.45) * 0.004, thick, tilt, arch, smile, age, lash: fem ? (old ? 0.42 : kid ? 0.55 : 0.85) : kid ? 0.45 : 0, freck, brow: hex3(brow), eye: hex3(eye),
     out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0], brow: null, eye: null } };
   n.folkFace = f;
   return f;
@@ -149,7 +149,7 @@ function act(f, rig) { // the face of this moment: the person's own face, bent b
   if (rig) { const t = performance.now(), dt = Math.min(0.1, (t - (rig.trT || t)) / 1000); rig.trT = t; const c = k && rig.emF === 'cry' && w > 0.55; rig.tear = Math.max(0, Math.min(1, (rig.tear || 0) + (c ? dt / 3.2 : -dt / 7))); o.tear = rig.tear; rig.lidP = true; o.shut = rig.shut || 0; o.mou = rig.mouO === undefined ? 0.16 : rig.mouO; } else { o.tear = o.shut = 0; o.mou = 0.16; } /* v32 tears well up and run down while someone weeps, and dry slowly */
   o.f1[0] = f.smile * (1 - w) + (k ? k[1] * w : 0); o.f1[1] = f.age; o.f1[2] = f.lash; o.f1[3] = f.freck; o.brow = f.brow; o.eye = f.eye; return o;
 }
-const HERO_F = { dy: 0.0052, thick: 0.0080, tilt: 0.2, arch: 0.85, /* v54 lighter, higher, the inner ends up: he looks open, not cross */ smile: 0, age: 0, lash: 0, freck: 0, brow: hex3(0x120a08), eye: [0, 0, 0] /* his own painted eyes */, out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0] } };
+const HERO_F = { dy: 0.0030, thick: 0.0100, tilt: -0.22, arch: 0.62, /* v54 lighter, higher, the inner ends up: he looks open, not cross */ smile: 0, age: 0, lash: 0, freck: 0, brow: hex3(0x120a08), eye: [0, 0, 0] /* his own painted eyes */, out: { f0: [0, 0, 0, 0], f1: [0, 0, 0, 0] } };
 F.heroFace = rig => (F.ready ? act(HERO_F, rig) : null);
 
 // ------------------------------------------------------------------ gear
