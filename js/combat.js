@@ -356,7 +356,7 @@ function damage(a, dmg, crit, kx, kz) {
   dmg = Math.round(dmg); a.hp -= dmg; a.flash = 1; a.angry = true; sfx(crit ? 'crit' : 'hit', { x: a.x, z: a.z, pitch: (a.d.big ? 0.75 : 1.1) * (C.sndK || 1) });
   const hush = G.Stalk && G.Stalk.prey(a); /* v42 hunted game: no numbers over it, no shaking picture; its body shows the blow */
   if (!hush) G.UI.dmg && G.UI.dmg(a.x, a.y + a.fy + (a.d.big ? 1.6 : 0.9), a.z, dmg, crit ? 'crit' : 'hit');
-  Game.CAM.shake = Math.max(Game.CAM.shake || 0, crit ? 0.7 : hush ? 0.38 : 0.45); C.hitStop = Math.max(C.hitStop || 0, crit ? 0.12 : 0.075); a.hitK = 1; a.hitS = kx * Math.cos(a.face) - kz * Math.sin(a.face) >= 0 ? 1 : -1; G.haptic && G.haptic('thud'); /* v51 a blow is felt: a held breath, a jolt, the body gives */
+  Game.CAM.shake = Math.max(Game.CAM.shake || 0, crit ? 0.7 : hush ? 0.38 : 0.45); C.hitStop = Math.max(C.hitStop || 0, crit ? 0.12 : 0.075); a.hitK = 1; if (G.Impact) G.Impact.hit({ x: a.x, y: a.y + (a.d.big ? 1 : 0.6), z: a.z, dx: kx, dz: kz, k: crit ? 1 : 0.62 }); a.hitS = kx * Math.cos(a.face) - kz * Math.sin(a.face) >= 0 ? 1 : -1; G.haptic && G.haptic('thud'); /* v51 a blow is felt: a held breath, a jolt, the body gives */
   if (a.hp <= 0) { kill(a); return; } if (hush) G.Stalk.wound(a);
   if (G.Motion && a.rig) G.Motion.react(a.rig, kx, kz, a.face, Math.min(1.4, 0.4 + dmg / (a.hpMax || 20) * 2.5 + (crit ? 0.3 : 0))); // v18.1 P8
   if (a.st !== 'attack' && !(a.d.big && a.st === 'windup')) { a.st = 'hurt'; /* v18.34 a bear or lion is not stun-locked out of its windup */ a.t = 0.28; a.kb[0] = kx * (a.d.big ? 2 : 6); a.kb[1] = kz * (a.d.big ? 2 : 6); }
@@ -371,7 +371,7 @@ C.kill = kill;
 C.hurtPlayer = function (dmg, src) {
   const P = Game.P, h = C.hero(); if (P.dodgeT > 0.05 || Game.mode !== 'play' || G.UI.busy() || Game.cineOn || P.downed || P.knock) { if (P.dodgeT > 0) { G.UI.dmg && G.UI.dmg(P.x, P.y + 2, P.z, 0, 'dodge'); } return; }
   const red = Math.min(0.65, C.def() * 0.035 + h.sk.guard * 0.06); dmg = Math.max(1, Math.round(dmg * (1 - red)));
-  const defended = guardHit(P, src);
+  const defended = guardHit(P, src); if (defended && src && G.Impact) G.Impact.hit({ x: P.x, y: P.y + 1.1, z: P.z, dx: P.x - src.x, dz: P.z - src.z, k: defended === 2 ? 0.8 : 0.55 }); /* v52 the staff takes it, and he feels it in the arms */
   if (defended === 2) return;
   if (defended === 1) {
     h.hp = Math.max(0, h.hp - Math.max(1, Math.floor(dmg * 0.25)));
@@ -380,9 +380,9 @@ C.hurtPlayer = function (dmg, src) {
     G.UI.hud();
     return;
   }
-  h.hp -= dmg; C.lastHurt = C.tAll || 0; P.tint = [1.6, 0.6, 0.55]; P.tintT = 0.25; sfx('hurt'); Game.haptic && Game.haptic('hurt'); Game.CAM.shake = 0.8;
+  h.hp -= dmg; C.lastHurt = C.tAll || 0; P.tint = [1.2, 0.95, 0.92]; P.tintT = 0.1; /* v52 a flicker, not a red man */ sfx('hurt'); Game.haptic && Game.haptic('hurt'); Game.CAM.shake = 0.8;
   G.UI.dmg && G.UI.dmg(P.x, P.y + 2.1, P.z, dmg, 'me');
-  if (src) { const dx = P.x - src.x, dz = P.z - src.z, d = Math.hypot(dx, dz) || 1; const sh = G.Maul && G.Maul.soft ? 0 : 5; P.vx += dx / d * sh; P.vz += dz / d * sh; G.Motion && G.Motion.react(P.rig, dx, dz, P.face, Math.min(1.4, 0.4 + dmg / (h.hpMax || 100) * 3)); } // v18.1 P8: a spring reaction away from the blow
+  if (src) { const dx = P.x - src.x, dz = P.z - src.z, d = Math.hypot(dx, dz) || 1; const sh = G.Maul && G.Maul.soft ? 0 : 5; P.vx += dx / d * sh; P.vz += dz / d * sh; G.Motion && G.Motion.react(P.rig, dx, dz, P.face, Math.min(1.4, 0.4 + dmg / (h.hpMax || 100) * 3)); if (G.Impact) { const k = 0.55 + Math.min(0.6, dmg / (h.hpMax || 100) * 3); G.Impact.hit({ x: P.x, y: P.y + 1.1, z: P.z, dx, dz, k: sh ? k : Math.max(1.1, k), me: 1 }); if (sh && h.hp > 0) G.Impact.stagger(dx, dz, k); } } // v18.1 P8: a spring reaction away from the blow
   if (h.hp <= 0) { h.hp = 0; C.faint(); } G.UI.hud();
 };
 C.faint = function () {

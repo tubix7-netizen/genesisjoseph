@@ -25,6 +25,10 @@ void main(){float c=iz(v);if(c<1e-5){o=vec4(0.0);return;}float z=uPj.x/c;float s
     float p=iz(v+d),q=iz(v-d);float zp=uPj.x/max(p,1e-6),zq=uPj.x/max(q,1e-6);
     float k=((p+q)*0.5/c-1.0)*z/r,f=1.0-smoothstep(1.2,2.6,max(abs(zp-z),abs(zq-z))/r);s+=clamp(k*1.5-0.06,0.0,1.0)*f;}
   o=vec4(vec3(clamp(s*0.36,0.0,1.0)*(1.0-smoothstep(35.0,70.0,z))),1.0);}`;
+/* v52 the moment of a blow (js/impact.js): the picture is smeared outward from the place and along the push, at half size, then laid over with a mask */
+const FS_SMEAR = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec4 uC,uV;void main(){vec2 d=(v-uC.xy)*uC.z+uV.xy;float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 s=vec3(0.0);float t=0.0;for(int i=0;i<11;i++){float u=(float(i)+j)/11.0-0.35,w=1.0-abs(u-0.1)*0.9;s+=vec3(texture(uA,v-d*(u+0.05)).r,texture(uA,v-d*u).g,texture(uA,v-d*(u-0.05)).b)*w;t+=w;}o=vec4(s/t,1.0);}`;
+const FS_LAY = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec4 uC,uV;void main(){vec2 q=(v-uC.xy)*vec2(uC.w,1.0);float r=length(q),m=max(smoothstep(0.09,0.40,r)*min(uC.z*4.5,1.0),smoothstep(0.05,0.30,r)*uV.w);
+  vec2 e=v-0.5;float ed=smoothstep(0.16,0.62,dot(e,e)*1.5+dot(e,-uV.xy)*3.2*step(0.0001,dot(uV.xy,uV.xy))*0.5)*uV.z;vec3 c=texture(uA,v).rgb;float l=dot(c,vec3(0.3,0.59,0.11));c=mix(c,vec3(l*0.95+0.10,l*0.22,l*0.18),ed*0.8);o=vec4(c,clamp(max(m,ed),0.0,0.96));}`;
 const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;uniform vec4 uWarp;
 float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 /* v50 between waking and dreaming the picture itself ripples like water and slowly turns (uWarp.x), and in a dream its edges stay soft (uWarp.y) */
@@ -115,11 +119,12 @@ function build(W, H, ms) {
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) T.msf = null; }
   const w4 = T.w4 = Math.max(8, W >> 2), h4 = T.h4 = Math.max(8, H >> 2), w8 = T.w8 = Math.max(4, W >> 3), h8 = T.h8 = Math.max(4, H >> 3);
   T.q = tx(w4, h4); T.fq = fb(T.q); T.q2 = tx(w4, h4); T.fq2 = fb(T.q2); T.b1 = tx(w8, h8); T.f1 = fb(T.b1); T.b2 = tx(w8, h8); T.f2 = fb(T.b2); T.s = tx(w8, h8); T.fs = fb(T.s); if (G.PAINT) { T.ao = tx(w4, h4); T.fa = fb(T.ao); T.ao2 = tx(w4, h4); T.fa2 = fb(T.ao2); }
+  T.h = tx(W >> 1, H >> 1); T.fh = fb(T.h);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
   if (!ok) { drop(); return false; } Post.t = T; return true;
 }
 function setup() {
-  gl = R.gl; const C = f => R.handOver(VS, f); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT), ao: C(FS_AO) }; for (const k in Pg) R.ready(Pg[k]); q = {};
+  gl = R.gl; const C = f => R.handOver(VS, f); Pg = { down: C(FS_DOWN), bright: C(FS_BRIGHT), blur: C(FS_BLUR), shaft: C(FS_SHAFT), ao: C(FS_AO), smear: C(FS_SMEAR), lay: C(FS_LAY) }; for (const k in Pg) R.ready(Pg[k]); q = {};
   Post.max = gl.getInternalformatParameter ? Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) || [0])) : 0;
 }
 const finK = (aa, dof, sh, ink) => (aa ? 1 : 0) + (dof ? 2 : 0) + (sh ? 4 : 0) + (ink ? 8 : 0) + (ink && Post.level >= 2 ? 16 : 0);
@@ -145,6 +150,8 @@ Post.end = function (W, H, S) {
     if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
   gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.fs.vao);
   const pass = (P, f, w, h, src, px, py, more) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(P.U.uA, 0); if (P.U.uPx) gl.uniform2f(P.U.uPx, px, py); if (more) more(P.U); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const Im = G.Impact; if (Im && Im.on) { const kx = Im.vx * Im.dir * 0.17, ky = Im.vy * Im.dir * 0.17, up = u => { gl.uniform4f(u.uC, Im.cx, Im.cy, Im.rad * 0.42, W / H); gl.uniform4f(u.uV, kx, ky, Im.red, Math.min(1, Im.dir * 1.6)); };
+    pass(Pg.smear, T.fh, W >> 1, H >> 1, T.col, 0, 0, up); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); pass(Pg.lay, T.main, W, H, T.h, 0, 0, up); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
   pass(Pg.down, T.fq, T.w4, T.h4, T.col, 1 / W, 1 / H);
   pass(Pg.bright, T.f1, T.w8, T.h8, T.q, 1 / T.w8, 1 / T.h8, u => gl.uniform1f(u.uTh, 0.80 - 0.26 * env.night)); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 1 / T.h8); pass(Pg.blur, T.f1, T.w8, T.h8, T.b2, 2.2 / T.w8, 0); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 2.2 / T.h8);
   // the sun on the screen (for the shafts)
@@ -155,7 +162,7 @@ Post.end = function (W, H, S) {
   if (ink && full) { pass(Pg.ao, T.fa, T.w4, T.h4, T.dep, 1 / T.w4, 1 / T.h4, u => gl.uniform4fv(u.uPj, pj)); pass(Pg.blur, T.fa2, T.w4, T.h4, T.ao, 0.9 / T.w4, 0); pass(Pg.blur, T.fa, T.w4, T.h4, T.ao2, 0, 0.9 / T.h4); }
   const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
-  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, Post.ink === undefined ? 1 : Post.ink); } gl.activeTexture(gl.TEXTURE0);
+  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, (Post.ink === undefined ? 1 : Post.ink) * (Im && Im.on ? 1 - 0.85 * Math.min(1, (Im.rad + Im.dir) * 2.2) : 1)); } gl.activeTexture(gl.TEXTURE0);
   if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);

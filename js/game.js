@@ -385,6 +385,7 @@ function placeStaff(m, wrist, attack) {
   m4trs(m, x, y, z, yaw, pitch, roll);
   // The shaft in the prop mesh sits 3 cm forward of its local origin.
   for (let i = 0; i < 3; i++) m[12 + i] -= m[8 + i] * 0.03;
+  if (G.Impact) G.Impact.tip(m, attack); /* v52 the smear of the swing */
 }
 
 function heroAsset() {
@@ -969,7 +970,7 @@ function updatePlayer(dt) {
   if (P.magnet) { const sm = Math.hypot(INPUT.mx, INPUT.my); if (P.magnet.held) { if (sm < 0.3) P.magnet.held = false; } else if (sm > 0.5) P.magnet = null; } /* the player steers away: cancel (v18.34 only a new push: A pressed while walking no longer does nothing) */
   if (P.magnet && magnetUpdate(dt)) { const g1 = W.heightAt(P.x, P.z); if (P.grounded) P.y = Math.max(g1, EP.floor ? (EP.floor(P.x, P.z, S) ?? g1) : g1); return; }
   let mx = INPUT.mx + ((INPUT.keys.KeyD ? 1 : 0) - (INPUT.keys.KeyA ? 1 : 0)), my = INPUT.my + ((INPUT.keys.KeyS ? 1 : 0) - (INPUT.keys.KeyW ? 1 : 0));
-  let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.knock || P.landT > 0.25) mag = 0;
+  let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.knock || P.landT > 0.25 || (P.stag && P.stag.t < 0.3)) mag = 0;
   if (G.Lock && G.Lock.aim && !busy && G.Lock.steer(mx, my, dt)) mag = 0; // aiming a throw: the stick moves the landing mark
   if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
@@ -1266,6 +1267,7 @@ function updateCamera(dt, snap) {
     CAM.lx += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rx; CAM.lz += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rz; CAM.ly += (Math.sin(T * 0.83 + 2) + 0.5 * Math.sin(T * 1.71)) * 0.04 + st * 0.05; CAM.y += st * 0.012; }
   const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) + run * 0.08 + vista * 0.07, wantFov = lerp(baseFov, AC.fov * (CAM.aimZ || 1) * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
   CAM.punch = (CAM.punch || 0) * Math.exp(-dt * 4.5); CAM.fov = lerp(CAM.fov, wantFov * (1 - (CAM.punch || 0)), snap ? 1 : 1 - Math.exp(-dt * 6));
+  if (G.Impact) G.Impact.cam(dt); /* v52 js/impact.js */
   if (G.Deed && G.Deed.k) G.Deed.cam(dt); /* v35 js/deed.js */ if (CAM.regK && G.Regard) G.Regard.cam(dt); /* v31 초점: its own two-shot */ if (CAM.tripK && G.Journey) G.Journey.cam(dt); /* v31 여행길 */
   // v16.8 cutscene → gameplay: blend position, look and lens from the last cutscene frame instead of cutting (≈0.8 s)
   const bl = Game.camBlend; if (bl) { bl.t += dt; const u = clamp(bl.t / bl.dur, 0, 1), e = u * u * (3 - 2 * u), a = 1 - e;
@@ -1493,7 +1495,7 @@ function render(dt) {
   if (G.Actor && G.Actor.pose) { G.Actor.tick(); if (pst.talk || Game.cineOn) G.Actor.pose(EP.hero, pst, dt); else if (pst.hd) G.Actor.off(pst); }
   pst.torch = hand() === 'torch' && !!G.Chem && G.Chem.torchT > 0 && !P.carry && !(G.Phys && G.Phys.held) && !P.ride && !P.swim && !P.climb && !P.sleeping; /* v18.34 held up while it burns */
   if (EP.pose) EP.pose(pst, S, Game); if (G.Actor && G.Actor.face && Game.cineOn) G.Actor.face(EP.hero, pst);
-  if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; } else if (P.knock && G.Maul) G.Maul.pose(pst);
+  if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; } else if (P.knock && G.Maul) G.Maul.pose(pst); else if ((P.stag || P.roll) && G.Impact) G.Impact.pose(pst); /* v52 */
   if (Game.cineOn && pst.staff && G.UI.film && (pst.talk || G.Cine.speaker === EP.hero || (P.cpose && P.cpose.k !== 'reach') || /^(cry|sad|weary|pray|tender)$/.test(pst.emo || ''))) pst.staff = false; /* v32 nothing in front of a speaking face */
   if (P.climb) { pst.act = 'climb'; pst.actT = ((P.climbPh || 0) / (PI * 2)) % 1; pst.speed = 0; pst.air = false; pst.gnd = null; pst.staff = false; }
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
@@ -1584,6 +1586,7 @@ function render(dt) {
   if (R.post) { // v29 the far background softens while someone is talking or a scene plays (js/post.js)
     const cine = Game.cineOn, want = SET.quality === 'low' ? 0 : cine ? 0.72 : (Game.dlgW || 0) * 0.6, fd = Math.hypot(scene.target[0] - CAM.x, scene.target[1] - CAM.y, scene.target[2] - CAM.z), pk = R.post, e = 1 - Math.exp(-dt * 5);
     pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
+  if (G.Impact) { G.Impact.fade(dt); scene.roll = Game.cineOn || Game.cineCam ? 0 : G.Impact.roll; }
   R.render(scene, Wd, Hd);
   Game.env = env;
 }

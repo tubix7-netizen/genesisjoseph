@@ -29,6 +29,8 @@ function m4ortho(o, l, r, b, t, n, f) {
   const lr = 1 / (l - r), bt = 1 / (b - t), nf = 1 / (n - f); o.fill(0);
   o[0] = -2 * lr; o[5] = -2 * bt; o[10] = 2 * nf; o[12] = (l + r) * lr; o[13] = (t + b) * bt; o[14] = (f + n) * nf; o[15] = 1; return o;
 }
+/* v52 the picture may lean a little when something hits (S.roll, radians) */
+let UPZ = 0; const upX = S => { const dx = S.target[0] - S.cam[0], dz = S.target[2] - S.cam[2], l = Math.hypot(dx, dz) || 1, k = Math.tan(S.roll); UPZ = dx / l * k; return -dz / l * k; };
 function m4look(o, ex, ey, ez, cx, cy, cz, ux, uy, uz) {
   let z0 = ex - cx, z1 = ey - cy, z2 = ez - cz; let l = Math.hypot(z0, z1, z2) || 1; z0 /= l; z1 /= l; z2 /= l;
   let x0 = uy * z2 - uz * z1, x1 = uz * z0 - ux * z2, x2 = ux * z1 - uy * z0; l = Math.hypot(x0, x1, x2) || 1; x0 /= l; x1 /= l; x2 /= l;
@@ -1528,7 +1530,7 @@ R.render = function (S, W, H) {
   if (R.noiseTex) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, R.noiseTex); gl.activeTexture(gl.TEXTURE0); } // v26 (kept on unit 7)
   // ---- camera matrices
   m4persp(PR, S.fov, W / H, S.near || 0.15, S.far || 900); // (the sky is drawn separately; geometry beyond R_FAR is culled above)
-  m4look(V, S.cam[0], S.cam[1], S.cam[2], S.target[0], S.target[1], S.target[2], 0, 1, 0);
+  m4look(V, S.cam[0], S.cam[1], S.cam[2], S.target[0], S.target[1], S.target[2], S.roll ? upX(S) : 0, 1, S.roll ? UPZ : 0);
   m4mul(VP, PR, V); m4inv(IVP, VP);
   // ---- shadow pass
   /* v17.3 P13 shadow update rate: R.shadowRate = 2 redraws the shadow map every second frame and reuses the last map (and its matrix) in between.

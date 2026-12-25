@@ -18,7 +18,7 @@ const tb = (n, t, b) => { TB[B[n]] = t; if (b) BR[B[n]] = b; };
 tb('pelvis', 0.44, 0.05); tb('chest', 0.4, 0.05); tb('head', 0.4, 0.06); tb('uArmL', 0.42); tb('uArmR', 0.42); tb('fArmL', 0.48); tb('fArmR', 0.48); tb('handL', 0.54, 0.12); tb('handR', 0.54, 0.12);
 tb('thighL', 0.38, 0.1); tb('thighR', 0.38, 0.1); tb('shinL', 0.4, 0.14); tb('shinR', 0.4, 0.14); tb('footL', 0.36, 0.3); tb('footR', 0.36, 0.3);
 const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|bound|kneelRest|kneelPray|beg|weep|pray|tearClothes|gather|pick|squat|plant|water|mourn|harvest|dig|skin)/;
-const FAST = /^(knock|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap|skin)$/;
+const FAST = /^(knock|stagger|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap|skin)$/;
 const SLOWF = { sad: 1.3, weary: 1.4, tired: 1.4, tender: 1.2, pray: 1.25, solemn: 1.25, calm: 1.1, cry: 1.15, angry: 0.8, shout: 0.75, urgent: 0.75, startle: 0.42, surprise: 0.5, fear: 0.7, laugh: 0.8 };
 const LEG = new Uint8Array(NJ); for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) LEG[B[n]] = 1; // (a walking leg is already moved by the gait and held by legCap)
 const cutRun = st => !!st.air || st.landT > 0;
@@ -57,13 +57,14 @@ M.inertialize = function (rig, st, t, choreo) {
     else if (!!st.air !== z.air) all = st.air ? 0.4 : 0.5;
     else if (mode !== z.mode && mode && z.mode) legs = mode === 'stop' ? 0.7 : mode === 'turn' ? 0.6 : mode === 'move' && z.mode === 'rest' ? 0.62 : 0;
     const bd = rig.body || {}, who = cb ? 1 : (bd.old ? 1.22 : bd.kid ? 0.86 : 1) * (st.emo && SLOWF[st.emo] || 1), inFight = FAST.test(key);
+    const own = key === z.key && /^(dodge|stagger|knock)$/.test(st.act || ''); /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
     for (let j = 0; j < nj; j++) { if (SKIP(j)) continue; const o = j * 3, a = rv(r, z.raw, o, V), br = BR[j] * far, ex = Math.hypot(V[0] - z.rvel[o] * dt, V[1] - z.rvel[o + 1] * dt, V[2] - z.rvel[o + 2] * dt);
-      const jump = !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
+      const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
       if (jump) { V[0] = V[1] = V[2] = 0; } else { z.rvel[o] = V[0] / dt; z.rvel[o + 1] = V[1] / dt; z.rvel[o + 2] = V[2] / dt; } if (all) z.rvel[o] = z.rvel[o + 1] = z.rvel[o + 2] = 0;
       if (k) { const d = rv(z.prev, r, o, V); if (d > 0.012) { z.x[o] = V[0]; z.x[o + 1] = V[1]; z.x[o + 2] = V[2]; const vm = cb ? 14 : 8; let vx = rise ? 0 : z.vel[o], vy = rise ? 0 : z.vel[o + 1], vz = rise ? 0 : z.vel[o + 2]; const l = Math.hypot(vx, vy, vz); if (l > vm) { vx *= vm / l; vy *= vm / l; vz *= vm / l; }
         let T = TB[j] * k * who * (0.5 + 0.56 * Math.min(2, d / 0.9)); T = Math.max(cb ? 0.1 : 0.16, T); const cl = -(vx * V[0] + vy * V[1] + vz * V[2]) / d; if (cl > 0) T = Math.max(0.09, Math.min(T, 5 * d / cl)); // (already on its way: no overshoot)
         z.v[o] = vx; z.v[o + 1] = vy; z.v[o + 2] = vz; z.T[j] = T; z.u[j] = 0; } else z.u[j] = 9; } }
-    { let d = 0; for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(rig.off[c] - z.ro[c])); if (all || legs || d > 0.03 * far) { let m = 0; for (let c = 0; c < 3; c++) { z.ox[c] = z.po[c] - rig.off[c]; z.ov[c] = rise ? 0 : clamp(z.pv[c], -4, 4); m = Math.max(m, Math.abs(z.ox[c])); } if (m > 0.002) { z.T[NJ] = Math.max(cb ? 0.1 : 0.16, 0.42 * (all || legs || 1) * who * (0.55 + Math.min(1.2, m * 1.7))); z.u[NJ] = 0; } } }
+    { let d = 0; for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(rig.off[c] - z.ro[c])); if (all || legs || d > 0.03 * far && !own) { let m = 0; for (let c = 0; c < 3; c++) { z.ox[c] = z.po[c] - rig.off[c]; z.ov[c] = rise ? 0 : clamp(z.pv[c], -4, 4); m = Math.max(m, Math.abs(z.ox[c])); } if (m > 0.002) { z.T[NJ] = Math.max(cb ? 0.1 : 0.16, 0.42 * (all || legs || 1) * who * (0.55 + Math.min(1.2, m * 1.7))); z.u[NJ] = 0; } } }
     z.raw.set(r.subarray(0, n)); for (let c = 0; c < 3; c++) z.ro[c] = rig.off[c];
     // --- the pose on screen: the new pose and what is left of the way to it
     for (let j = 0; j < nj; j++) { if (z.u[j] >= z.T[j] || z.u[j] > 8) continue; const o = j * 3, u = z.u[j] += dt, T = z.T[j]; if (u >= T) { z.u[j] = 9; continue; } const w0 = r[o]; turn(r, z.prev, o, quint(z.x[o], z.v[o], T, u), quint(z.x[o + 1], z.v[o + 1], T, u), quint(z.x[o + 2], z.v[o + 2], T, u));

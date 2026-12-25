@@ -13,7 +13,8 @@ Au.init = function () {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => { }); return; }
   try { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch (e) { ctx = null; return; }
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
-  master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ctx.destination);
+  master = ctx.createGain(); master.gain.value = 0.9; const dl = ctx.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 20000; dl.Q.value = 0.3; master.connect(dl); dl.connect(comp); comp.connect(ctx.destination);
+  /* v52 a hard knock: the world goes dull for a breath */ Au.dull = (k, s) => { const t = ctx.currentTime, f = dl.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000 - 19300 * Math.min(1, k), t); f.setValueAtTime(20000 - 19300 * Math.min(1, k), t + s * 0.35); f.exponentialRampToValueAtTime(20000, t + s); };
   musicBus = ctx.createGain(); sfxBus = ctx.createGain(); ambBus = ctx.createGain();
   musicBus.connect(master); sfxBus.connect(master); ambBus.connect(master);
   // reverb (generated impulse)
