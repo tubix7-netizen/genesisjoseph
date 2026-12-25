@@ -45,7 +45,7 @@ function roadsideJackal(G) {
   const C = GG.Combat;
   if (C.wild().some(a => a.special === 'roadJackal' && a.st !== 'gone')) return;
   const a = C.spawn('jackal', LOST_LAMB[0] - 5, LOST_LAMB[1] + 1, { special: 'roadJackal', scale: 0.9 });
-  a.d = { ...a.d, hp: 18, dmg: 6, beh: 'hunt', aggro: 15 };
+  a.d = { ...a.d, hp: 16, dmg: 3, speed: 4.6, beh: 'hunt', aggro: 15 };
   a.hp = a.hpMax = a.d.hp;
   a.face = Math.atan2(G.P.x - a.x, G.P.z - a.z);
   a.angry = true;
@@ -204,7 +204,7 @@ function buildTent() { const S = Gm().S(), q = PR(S), G = Gm();
         say([N('shepBoy', '와, 진짜 장막이다! 형, 고마워요!', '', 'happy'), T('「짓기」로 세운 텐트예요. 궂은 날에는 이런 텐트 안에서만 잘 수 있어요. 요셉도 나중에 짓기 메뉴로 자기 텐트를 칠 수 있어요.'), T('해가 기울었습니다. 저 멀리 덤불 쪽에서 무언가 움직여요…', '', 'fear')], jackals); }); }));
 }
 function jackals() { const S = Gm().S(), q = PR(S), C = GG.Combat; if (!C || !C.spawn) { q.mi = 6; return; }
-  if (!C.WILD.jackalP) C.WILD.jackalP = Object.assign({}, C.WILD.jackal, { n: '굶주린 자칼', hp: 16, beh: 'hunt', aggro: 32, sight: 32, dmg: 4, speed: 6.4, flee: 0 });
+  if (!C.WILD.jackalP) C.WILD.jackalP = Object.assign({}, C.WILD.jackal, { n: '굶주린 자칼', hp: 16, beh: 'hunt', aggro: 32, sight: 32, dmg: 3, speed: 5, flee: 0 });
   for (let k = 0; k < 2; k++) { const a = C.spawn('jackalP', SPOTS.micah[0] + 16 + k * 2, SPOTS.micah[1] - 10 + k * 3, { special: 'prJackal', scale: 0.9 }); a.st = 'chase'; }
   const b = Gm().npc('shepBoy'); if (b) { Gm().npcWalk('shepBoy', SPOTS.micahTent[0], SPOTS.micahTent[1] + 0.6, () => { b.act = 'sitHug'; }, 2.6); GG.Life.bubble('shepBoy', '형! 자칼이에요!', 3); }
   q.mi = 5.5; GG.UI.quest(); if (GG.Game.P && !S.hand && S.tools.staff) { S.hand = 'staff'; GG.UI.hud && GG.UI.hud(); }

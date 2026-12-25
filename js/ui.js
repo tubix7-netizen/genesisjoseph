@@ -626,17 +626,28 @@ UI.minigame = function (kind, opt, done) {
   }
   if (opt.quit !== false && ['rhythm', 'memory', 'balance', 'catch'].includes(kind)) { const q = document.createElement('button'); q.className = 'btn'; q.textContent = '그만두기'; q.style.alignSelf = 'center'; q.onclick = () => finish(false); box.appendChild(q); }
 };
+/* v50 matching what was seen with what it means. One picture at a time stands on the papyrus and its possible meanings lie under it; nothing is drawn again after a
+   choice (the whole list used to be rebuilt with the title screen's slow fade-in, so the words went away for two seconds at every touch). */
 UI.puzzle = function (def, done) {
-  let sel = null; const solved = new Set();
+  let sel = def.syms[0].id; const solved = new Set(), n = def.syms.length;
   openPanel(def.title, null, null, function render(_, body) {
-    body.innerHTML = `<div class="row"><div class="t"><span>${esc(def.hint)}</span></div></div><div class="eps" style="grid-template-columns:1.1fr 1fr;gap:10px"><div class="pz-col" style="display:flex;flex-direction:column;gap:6px">${def.syms.map(s => `<button class="row" data-s="${s.id}" style="${sel === s.id ? 'background:var(--gold);color:var(--ink)' : solved.has(s.id) ? 'outline:1px solid var(--nile)' : ''};text-align:left"><div class="t"><b>${esc(s.t)}</b>${solved.has(s.id) ? `<span style="color:var(--nile)">→ ${esc(def.means.find(m => m.id === s.m).t)}</span>` : ''}</div></button>`).join('')}</div><div style="display:flex;flex-direction:column;gap:6px">${def.means.map(m => `<button class="row" data-m="${m.id}" style="text-align:left"><div class="t"><b>${esc(m.t)}</b></div></button>`).join('')}</div></div><div class="row"><div class="t"><span id="pzMsg" style="color:var(--gold-hi)">${solved.size === def.syms.length ? esc(def.doneMsg || '모든 뜻을 찾았어요!') : ''}</span></div>${solved.size === def.syms.length ? `<button class="sbtn pri" id="pzOk">${esc(def.okText || '해석을 전하기')}</button>` : ''}</div>`;
-    body.onclick = e => { const s = e.target.closest('[data-s]'), m = e.target.closest('[data-m]');
-      if (s && !solved.has(s.dataset.s)) { sel = s.dataset.s; render(null, body); }
-      if (m) { if (!sel) { $('pzMsg').textContent = '먼저 왼쪽에서 장면을 고르세요'; return; } const sy = def.syms.find(x => x.id === sel); if (sy.m === m.dataset.m) { solved.add(sel); sel = null; render(null, body); } else { $('pzMsg').textContent = sy.h; } }
-      if (e.target.id === 'pzOk') { panelClose = null; UI.closePanel(); done && done(); } };
+    body.innerHTML = `<div class="pzB"><div class="pzDots">${def.syms.map(s => `<button data-s="${s.id}" aria-label="${esc(s.t)}"></button>`).join('')}</div><div class="pzCard"><div class="pzArt"></div><b id="pzT"></b><span id="pzTo"></span></div><p id="pzMsg"></p><div class="pzM">${def.means.map(m => `<button data-m="${m.id}">${esc(m.t)}</button>`).join('')}</div><button class="sbtn pri" id="pzOk" hidden>${esc(def.okText || '해석을 전하기')}</button></div>`;
+    const q = k => body.querySelector(k), show = id => { sel = id; const s = def.syms.find(x => x.id === id), ok = solved.has(id); q('.pzArt').innerHTML = s.art || ''; q('.pzArt').hidden = !s.art; q('#pzT').textContent = s.t; q('#pzTo').textContent = ok ? def.means.find(m => m.id === s.m).t : ''; q('.pzCard').classList.toggle('ok', ok);
+      body.querySelectorAll('[data-s]').forEach(d => { d.classList.toggle('on', d.dataset.s === id); d.classList.toggle('ok', solved.has(d.dataset.s)); }); body.querySelectorAll('[data-m]').forEach(m => { m.classList.remove('dim', 'hit'); if (ok) m.classList.add(m.dataset.m === s.m ? 'hit' : 'dim'); }); };
+    show(sel); q('#pzMsg').textContent = def.hint1 || def.hint; let busy = 0;
+    body.onclick = e => { const s = e.target.closest('[data-s]'), m = e.target.closest('[data-m]'); if (s) { clearTimeout(busy); busy = 0; show(s.dataset.s); return; }
+      if (e.target.id === 'pzOk') { panelClose = null; UI.closePanel(); done && done(); return; }
+      if (!m) return; if (busy || solved.has(sel)) { clearTimeout(busy); busy = 0; const nx = def.syms.find(x => !solved.has(x.id)); if (!nx) return; show(nx.id); }
+      const sy = def.syms.find(x => x.id === sel); if (sy.m !== m.dataset.m) { q('#pzMsg').textContent = sy.h; return; }
+      solved.add(sel); G.Audio && G.Audio.sfx('insight', { pitch: 0.9 + solved.size * 0.07, vol: 0.5 }); show(sel); q('#pzMsg').textContent = ''; const nx = def.syms.find(x => !solved.has(x.id));
+      if (nx) busy = setTimeout(() => { busy = 0; show(nx.id); }, 1500); else { q('#pzMsg').textContent = def.doneMsg || '모든 뜻을 찾았어요!'; q('#pzOk').hidden = false; } };
   }, null);
   $('pX').hidden = true; panelLock = true;
 };
+{ const c = document.createElement('style'); c.textContent = `.pzB{display:flex;flex-direction:column;gap:12px;align-items:stretch;max-width:420px;margin:0 auto;width:100%}.pzDots{display:flex;gap:10px;justify-content:center}.pzDots button{width:13px;height:13px;border-radius:50%;padding:0;border:1.5px solid #c9a566;background:none;position:relative}.pzDots button::after{content:"";position:absolute;inset:-14px -6px}.pzDots .on{box-shadow:0 0 0 3px #c9a56655}.pzDots .ok{background:#e0b65c}
+.pzCard{background:linear-gradient(160deg,#f3e4bd,#dcc18a);color:#3d2712;border-radius:10px;padding:14px 14px 12px;text-align:center;box-shadow:inset 0 0 26px #a8783a55,0 3px 12px #0006;border:1px solid #a67c42}.pzArt svg{width:100%;height:auto;display:block;max-height:26vh}.pzCard b{display:block;font:700 18px/1.35 var(--serif,serif);margin-top:6px}.pzCard span{display:block;font:600 15px/1.4 var(--serif,serif);color:#8a3a1c;min-height:21px;transition:opacity .5s;opacity:0}.pzCard.ok span{opacity:1}
+#pzMsg{margin:0;min-height:38px;text-align:center;font-size:14px;line-height:1.4;color:#ecd9ac}.pzM{display:flex;flex-direction:column;gap:8px}.pzM button{padding:13px 14px;border-radius:10px;border:1px solid #c9a56688;background:#5b412c;color:#fff2d6;font:600 15.5px/1.35 var(--serif,serif);text-align:center;transition:opacity .4s,background .3s}.pzM .dim{opacity:.4}.pzM .hit{background:#a8742c;border-color:#ffe0a0}#pzOk{align-self:center}
+@media (max-height:480px){.pzB{max-width:none;display:grid;grid-template-columns:1fr 1fr}.pzArt svg{max-height:40vh}}`; document.head.appendChild(c); }
 
 // ------------------------------------------------------------------ HUD
 const fmtTime = h => { h = h % 24; const hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10; const am = hh < 12; const h12 = hh % 12 === 0 ? 12 : hh % 12; return `${am ? '오전' : '오후'} ${h12}:${String(mm).padStart(2, '0')}`; };
@@ -794,6 +805,9 @@ function drawBig() {
   c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); c.arc(w - 34, 34, 24, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffd98a'; c.font = '800 13px sans-serif'; c.fillText('북', w - 34, 19); c.fillStyle = '#f4e8cc'; c.font = '600 10px sans-serif'; c.fillText('남', w - 34, 50); c.fillText('동', w - 18, 35); c.fillText('서', w - 50, 35);
   const L = k > 4 ? 20 : k > 1.6 ? 50 : 100; c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); if (c.roundRect) c.roundRect(10, h - 42, L * k + 24, 32, 10); else c.rect(10, h - 42, L * k + 24, 32); c.fill(); c.fillStyle = '#f4e8cc'; c.fillRect(22, h - 20, L * k, 3); c.font = '600 11px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(`${L}걸음`, 22, h - 30);
 }
+/* v50 what the round button says: the short verb of the whole line (「벽에 기대어 해 지는 것 보기」 → 「보기」), with the word before it when both fit */
+const VWEAK = /^(것|더|다시|함께|같이|한|두|세|하나씩|잠시|천천히|조용히|모두|다|좀|잘|곳|수|채|번|위에|안에|곁에|앞에|여기|벌씩)$/, VPART = /(에서|에게|에|으로|로|까지|부터|처럼|하고|이랑|랑|와|과|의|며|고|서|해|여|어|아)$/, VOK = /^(말|물|불|짐|옷|밥|떡|빵|문|길|일|양|풀|배|손|발|밧줄|수레|곡식|그물|장작|이삭|씨앗|항아리|바구니)$/, VC = {};
+UI.verb = function (lab) { if (VC[lab] !== undefined) return VC[lab]; const l = lab.split(' · ')[0].replace(/\s*\([^()]*\)/g, '').replace(/[「」]/g, '').trim(); let o = l; if (l.length > 6) { const w = l.split(/\s+/), v = w[w.length - 1], q = w[w.length - 2] || ''; o = v; if (q && !VWEAK.test(q) && (VOK.test(q) || !VPART.test(q)) && (q + ' ' + v).length <= 6) o = q + ' ' + v; if (o.length > 8) o = o.slice(0, 7) + '…'; } return VC[lab] = o; };
 let tagEls = {}, hudT = 0, mapT = 0; UI.tagOf = id => tagEls[id]; let qbR = null, qbT = 0; const qbRect = () => qbR;
 UI.frame = function (dt) {
   const R = G.R, P = Game.P, S = Game.S();
@@ -802,7 +816,7 @@ UI.frame = function (dt) {
   hudT -= dt; if (hudT <= 0) { hudT = 0.5; UI.hud(); }
   // action button
   const c = Game.ctx(); const lab = busyFlags.dialog || busyFlags.narr ? '다음' : c ? c.label : '행동';
-  const Cf = G.Combat && G.Combat.fish; let labS = lab.split(' · ')[0].replace(/\s*\([^()]*\)/g, ''); /* v18.34 the round A button gets the verb; the whole line stays on the floating prompt */
+  const Cf = G.Combat && G.Combat.fish; let labS = c && c.btn && lab === c.label ? c.btn : UI.verb(lab); /* v18.34 the round A button gets the verb; the whole line stays on the floating prompt */
   if (Cf) labS = Cf.st === 'bite' ? '챔질!' : Cf.st === 'reel' ? '당기기' : '거두기'; else if (G.Cine && G.Cine.on) labS = '다음'; /* (decided once: it was written twice a frame) */
   if ($('btnAL').textContent !== labS) { $('btnAL').textContent = labS; btnA.classList.toggle('long', labS.length > 6); }
   btnA.classList.toggle('off', !c && !busyFlags.dialog); btnA.classList.toggle('on', !!c && !c.disabled && !UI.busy());

@@ -72,9 +72,9 @@ function chatter(dt) { tT -= dt; if (tT > 0) return; tT = 6 + Math.random() * 6;
     const L = TALK[Math.floor(Math.random() * TALK.length)]; G.Life.bubble(a.id, L[0], 2.6); setTimeout(() => G.Life.bubble(b.id, L[1], 2.8), 1500); return; } }
 
 // ------------------------------------------------------------------ building the stage (once, at world build)
-let STAGE = null; const COLS = [];
+let STAGE = null, LATE = null; const COLS = [];
 const LIME = 0xc4b490, LIME2 = 0xae9e7e, CEDAR = 0x5a3a24, LEAF = 0x2f5a3a, LEAF2 = 0x3a6a44;
-const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.sea && G.R.free) G.R.free(STAGE.sea.mesh); } COLS.length = 0; modeOn = null; /* v18.34 a rebuilt world (back from the title) starts clean */ buildQuay(W); STAGE = buildStage(W); } catch (e) { console.error('byblos', e); } };
+const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.sea && G.R.free) G.R.free(STAGE.sea.mesh); } COLS.length = 0; modeOn = null; /* v18.34 a rebuilt world (back from the title) starts clean */ buildQuay(W); STAGE = null; LATE = () => { LATE = null; try { STAGE = buildStage(W); } catch (e) { console.error('byblos', e); } }; } catch (e) { console.error('byblos', e); } };
 const olB = EP.onLoad; EP.onLoad = function () { const r = olB ? olB.apply(this, arguments) : undefined; try { sync(true); } catch (e) { } return r; };
 function buildQuay(W) { const E = EP.envx || {}, x0 = Q.x + 0.6, x1 = -107.5, y = Q.deckY, z = Q.z, mid = (x0 + x1) / 2, len = x0 - x1;
   W.place((g, M) => { g.box(len, 0.16, 2.6, { m: M, at: [0, -0.08, 0], c: 0x8a6a48 }); for (let i = 0; i < Math.floor(len / 0.5); i++) g.box(0.06, 0.02, 2.62, { m: M, at: [-len / 2 + 0.25 + i * 0.5, 0.005, 0], c: 0x5a4230, j: 0 });
@@ -149,7 +149,7 @@ const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, argum
   for (let i = list.length - 1; i >= 0; i--) { const m = list[i] && list[i].m; if (!m || Math.hypot(m[12] - BX, m[14] - BZ) > 150) list.splice(i, 1); } };
 const q0 = EP.quiet; EP.quiet = function (s) { return inBy() || (q0 ? q0.apply(this, arguments) : false); };
 let modeOn = null;
-function sync(force) { const on = inBy(); if (on === modeOn && !force) return; modeOn = on; for (const c of COLS) c.on = on; EP.noGrass = on;
+function sync(force) { const on = inBy(); if (on === modeOn && !force) return; modeOn = on; if (on && LATE) LATE(); for (const c of COLS) c.on = on; EP.noGrass = on;
   const mm = document.getElementById('minimap'); if (mm) mm.style.visibility = on ? 'hidden' : '';
   if (on && G.Weather && G.Weather.set && ['dust', 'storm', 'fog'].includes(G.Weather.kind(S()))) G.Weather.set(Math.random() < 0.7 ? 'clear' : 'cloudy', 4); }
 /* the sea air of Byblos: no sandstorms, a little rain from the sea */

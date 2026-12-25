@@ -161,17 +161,17 @@ C.update = function (dt, t) {
       if (hostile && a.hp < a.hpMax * 0.22 && d.beh === 'hunt' && !d.big) { a.st = 'flee'; aggro = false; }
       if (C.busy || Game.cineOn || Game.mode !== 'play' || G.UI.busy() || Game.P.downed) aggro = false;
       if (aggro && G.Chem && G.Chem.scared && G.Chem.scared(a)) { aggro = false; a.angry = false; if (a.st !== 'flee') { a.st = 'flee'; a.t = 3 + Math.random() * 2; } } // v17.9 P5: beasts keep away from fire and from a lit torch
-      if (a.st === 'windup') { wantFace = Math.atan2(P.x - a.x, P.z - a.z); if (a.t <= 0) { a.st = 'attack'; a.t = 0.32; a.hitDone = false; a.lx = Math.sin(a.face); a.lz = Math.cos(a.face); sfx(d.snd || 'grunt', { x: a.x, z: a.z, pitch: d.big ? 0.8 : 1.1 }); } }
-      else if (a.st === 'attack') { speed = d.speed * 1.9; a.x += a.lx * speed * dt; a.z += a.lz * speed * dt; speed = 0;
+      if (a.st === 'windup') { wantFace = Math.atan2(P.x - a.x, P.z - a.z); if (a.t <= 0) { a.st = 'attack'; a.t = 0.42; a.hitDone = false; a.lx = Math.sin(a.face); a.lz = Math.cos(a.face); sfx(d.snd || 'grunt', { x: a.x, z: a.z, pitch: d.big ? 0.8 : 1.1 }); } }
+      else if (a.st === 'attack') { /* v50 a leap one can see: the paws leave the ground, the pace swells and dies away (it was 15 m/s from the first instant — it looked like a jump through space) */ const lu = clamp(1 - a.t / 0.42, 0, 1); speed = Math.min(d.speed * 1.5, d.big ? 13 : 8.5) * Math.sin(Math.PI * (0.12 + 0.88 * lu)); W.move(a, a.lx * speed * dt, a.lz * speed * dt, d.big ? 0.8 : 0.4); a.hop = Math.sin(Math.PI * lu) * (d.big ? 0.25 : 0.32);
         if (!a.hitDone && Math.hypot(a.x - P.x, a.z - P.z) < (d.big ? 2.1 : 1.5)) { a.hitDone = true; C.hurtPlayer(d.dmg, a); }
         if (a.st === 'attack' && a.t <= 0) { a.st = 'recover'; a.t = d.big ? 0.9 : 0.7; a.hitDone = false; } }
-      else if (a.st === 'recover') { if (a.t <= 0) a.st = aggro ? 'chase' : 'idle'; }
+      else if (a.st === 'recover') { if (a.t <= 0) { a.st = aggro ? 'chase' : 'idle'; a.wary = d.beh === 'hunt' ? 1.6 + Math.random() * 1.2 : 0; } }
       else if (a.st === 'stun') { speed = 0; if (!(G.Stalk && G.Stalk.prey(a)) && (a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
       else if (a.st === 'hurt') { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
       else if (!aggro && a.st !== 'flee' && (al < 1 || (a.e && a.e.by)) && dist > 1.8 && C.mind && (MM = C.mind(a, dt, t, dist, night, list))) { speed = MM.sp; wantFace = MM.f; if (a.st === 'dead') continue; } /* v31 the food chain (eco.js) */
-      else if (aggro && hostile) { a.st = 'chase'; wantFace = Math.atan2(P.x - a.x, P.z - a.z); speed = dist > 2.4 ? d.speed : 0;
+      else if (aggro && hostile) { a.st = 'chase'; wantFace = Math.atan2(P.x - a.x, P.z - a.z); speed = dist > 2.4 ? d.speed : 0; if (a.wary > 0) { /* v50 after a try it goes round him at a few steps' distance, looking for an opening, instead of leaping again at once */ a.wary -= dt; const wsd = a.id.charCodeAt(1) % 2 ? 1 : -1; if (dist < 6.5) { wantFace += wsd * (dist < 3.6 ? 2.3 : 1.5); speed = d.speed * (dist < 3.6 ? 0.55 : 0.36); } }
         if (d.beh === 'hunt' && dist > 5 && dist < 9) { const side = (a.id.charCodeAt(1) % 2 ? 1 : -1); wantFace += side * 0.6; }
-        if (dist < (d.big ? 2.8 : 2.3)) { a.st = 'windup'; a.t = d.big ? 0.65 : 0.5; speed = 0; }
+        if (!(a.wary > 0) && dist < (d.big ? 2.8 : 2.6)) { a.st = 'windup'; a.t = d.big ? 0.65 : 0.5; speed = 0; }
         if (!a.roared && d.snd) { a.roared = 1; sfx(d.snd, { x: a.x, z: a.z }); } }
       else if (d.beh === 'defend' && (a.angry || dist < 3.2) && dist < 6) { wantFace = Math.atan2(P.x - a.x, P.z - a.z); if (dist < 2.6) { a.st = 'windup'; a.t = 0.55; } else speed = d.speed * 0.6; a.angry = a.angry && dist < 10; }
       else if ((d.beh === 'flee' || d.beh === 'fly' || d.beh === 'defend' || (hostile && a.st === 'flee')) && (al >= 1 || a.st === 'flee' || dist < 1.8)) { /* v18.34 wolves and lions really back off from fire */
@@ -189,7 +189,7 @@ C.update = function (dt, t) {
       const hlim = W.half - 8; a.x = clamp(a.x, -hlim, hlim); a.z = clamp(a.z, -hlim, hlim);
     }
     a.y = W.heightAt(a.x, a.z); if (d.water && W.water && a.y < W.water.level - d.water) a.y = W.water.level - d.water; /* v18.34 crocodiles and hippos swim with their backs at the surface */ a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
-    a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
+    if (a.hop) { a.y += a.hop; if (a.st !== 'attack') a.hop = 0; } a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
     animAnimal(a.rig, { speed, phase: a.phase, gallop: speed > 3, graze: a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', atk: a.st === 'windup' ? 1 : a.st === 'attack' ? 2 : 0, fly: a.fly, seed: a.home[0] }, t);
     a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
   }

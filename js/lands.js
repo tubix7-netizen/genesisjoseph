@@ -50,8 +50,8 @@ Ls.make = function (spec) {
     const f = spec.talk && spec.talk[id]; if (f) { const r = f(s, done, K); if (r !== false) return true; }
     return lt0.apply(this, arguments); };
   // ---------------------------------------------------------- the stage
-  let STAGE = null; const COLS = [];
-  const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.water && G.R.free) G.R.free(STAGE.water.mesh); } COLS.length = 0; modeOn = null; STAGE = build(W); } catch (e) { console.error('land ' + key, e); } };
+  let STAGE = null, LATE = null; const COLS = []; /* v50 made on the first visit: seven far lands held 20 MB of the phone's graphics memory from the first minute */
+  const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.water && G.R.free) G.R.free(STAGE.water.mesh); } COLS.length = 0; modeOn = null; STAGE = null; LATE = () => { LATE = null; try { STAGE = build(W); } catch (e) { console.error('land ' + key, e); } }; } catch (e) { console.error('land ' + key, e); } };
   function build(W) { const R = G.R, g = new G.GB(spec.seed || 13), X = BX, Z = BZ;
     const C = o => { const c = W.addCol(Object.assign({ on: false }, o)); COLS.push(c); return c; };
     const E = Object.assign({}, G.env || {}, EP.envx || {});
@@ -82,7 +82,7 @@ Ls.make = function (spec) {
   if (spec.ctx) Game.CTX.push(function (s) { if (!on() || Game.cineOn || G.UI.busy()) return null; const p = P(); try { const r = spec.ctx(s, p.x - BX, p.z - BZ, K); return r && r.length ? r : null; } catch (e) { return null; } });
   const q0 = EP.quiet; EP.quiet = function (s) { return on() || (q0 ? q0.apply(this, arguments) : false); };
   let modeOn = null;
-  function sync(force) { const o = on(); if (o === modeOn && !force) return; modeOn = o; for (const c of COLS) c.on = o; if (o) EP.noGrass = true; else if (!G.Byblos.inBy()) EP.noGrass = false;
+  function sync(force) { const o = on(); if (o === modeOn && !force) return; modeOn = o; if (o && LATE) LATE(); for (const c of COLS) c.on = o; if (o) EP.noGrass = true; else if (!G.Byblos.inBy()) EP.noGrass = false;
     const mm = document.getElementById('minimap'); if (mm) { if (o) mm.style.visibility = 'hidden'; else if (!G.Byblos.inBy()) mm.style.visibility = ''; }
     if (o && G.Weather && G.Weather.set && spec.weatherNow) G.Weather.set(spec.weatherNow, 4); }
   const olK = EP.onLoad; EP.onLoad = function () { const r = olK ? olK.apply(this, arguments) : undefined; try { sync(true); } catch (e) { } return r; };

@@ -176,8 +176,8 @@ function cinPharaohDream(S, G) {
     { fn: () => { place('cupbearerC', px + 1.9, -169.7, 2.6); walkTo('cupbearerC', px + 1, -170.9, 1.4, () => { face('cupbearerC', px, pz); emote('cupbearerC', 'bow', 2); }); }, cam: [px + 3.2, ph, -168], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
     { cam: [px - 2.4, ph, -168.1], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
     { cam: [px + 1.6, ph + 0.9, pz + 2.6], look: [px, ph + 1.3, pz], dur: 5, fov: 0.6, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
-    { hour: 6.6, fn: () => { S.q.pharShow = 0; const [bx, bz] = SPOTS.basin; G.teleport(bx + 1.2, bz, -1.57); cpose('gather', 5); if (S.q.youngIn) place('youngP', bx + 2.4, bz + 1.3, -2.2); }, music: 'j_prison', /* v18.70 the same morning in the prison */
-      cam: [SPOTS.basin[0] + 4.2, hAt(SPOTS.basin[0], SPOTS.basin[1]) + 1.6, SPOTS.basin[1] - 2.8], look: [SPOTS.basin[0] + 1.2, hAt(SPOTS.basin[0], SPOTS.basin[1]) + 1, SPOTS.basin[1]], dur: 6.5, t: '그 시각, 옥에서는 요셉이 여느 아침처럼 대야에서 물을 긷고 있었습니다. 아무것도 모른 채.' },
+    { hour: 6.6, fn: () => { S.q.pharShow = 0; const [bx, bz] = SPOTS.basin; G.teleport(bx + 1.72, bz, -1.57); cpose('reach', 5); if (S.q.youngIn) place('youngP', bx + 2.4, bz + 1.3, -2.2); }, music: 'j_prison', /* v18.70 the same morning in the prison */
+      cam: [SPOTS.basin[0] + 4.2, hAt(SPOTS.basin[0], SPOTS.basin[1]) + 1.6, SPOTS.basin[1] - 2.8], look: [SPOTS.basin[0] + 1.6, hAt(SPOTS.basin[0], SPOTS.basin[1]) + 1, SPOTS.basin[1]], dur: 6.5, t: '그 시각, 옥에서는 요셉이 여느 아침처럼 대야에서 물을 긷고 있었습니다. 아무것도 모른 채.' },
     { cam: [-30, hAt(-30, 14) + 2.4, 20], cam2: [-30, hAt(-30, 14) + 1.8, 17], look: [-30, hAt(-30, 14) + 1.4, 12], dur: 6, hour: 7.2, sfx: 'door', fn: () => { G.teleport(-30, 6, 0); place('messenger', -29, 11, Math.PI); },
       t: '바로가 보내어 요셉을 부르매, 그들이 급히 그를 옥에서 낸지라.', ref: '창세기 41:14' },
     { black: true, title: '3장 · 바로의 꿈', sub: '창세기 41:14–45', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
@@ -188,9 +188,9 @@ function cinPharaohDream(S, G) {
 function shaveScene(S, G) {
   const [bx, bz] = SPOTS.basin, h = hAt(bx, bz);
   cine([
-    { fn: () => { G.teleport(bx + 1.2, bz, -1.57); cpose('gather', 3); }, cam: [bx + 3.2, h + 1.4, bz + 2], look: [bx, h + 0.8, bz], dur: 5, sfx: 'water', t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' },
-    { fn: () => cpose('shave', 0, true), cam: [bx + 2.2, h + 1.6, bz - 0.6], look: [bx + 1.2, h + 1.5, bz], dur: 5, fov: 0.6 },
-    { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); G.FX.burst(bx + 1.2, h + 1, bz, 20, { c: [1, 0.95, 0.8], sp: 1.4, up: 1.4 }); }, cam: [bx + 3.4, h + 1.5, bz + 1.4], look: [bx + 1.2, h + 1.1, bz], dur: 5, t: '옷을 갈아 입고 바로에게 들어오니', ref: '창세기 41:14' },
+    { fn: () => { G.teleport(bx + 1.72, bz, -1.57); cpose('gather', 3); }, cam: [bx + 3.2, h + 1.4, bz + 2], look: [bx, h + 0.8, bz], dur: 5, sfx: 'water', t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' },
+    { fn: () => cpose('shave', 0, true), cam: [bx + 2.7, h + 1.6, bz - 0.6], look: [bx + 1.72, h + 1.5, bz], dur: 5, fov: 0.6 },
+    { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); G.FX.burst(bx + 1.72, h + 1, bz, 20, { c: [1, 0.95, 0.8], sp: 1.4, up: 1.4 }); }, cam: [bx + 3.4, h + 1.5, bz + 1.4], look: [bx + 1.72, h + 1.1, bz], dur: 5, t: '옷을 갈아 입고 바로에게 들어오니', ref: '창세기 41:14' },
     { fn: () => { place('youngP', bx + 4, bz + 2.4, -2, { vis: true }); place('keeper', bx + 3.4, bz - 1.6, -1.2); }, cam: [bx + 4.6, h + 1.5, bz + 4.4], look: [bx + 2.4, h + 1.2, bz + 1], dur: 5, n: '어린 죄수', t: '형… 가는 거야? 진짜 가는 거야?', e: 'cry' },
     { cam: [bx + 0.6, h + 1.5, bz + 2.2], look: [bx + 2.4, h + 1.2, bz + 1.6], dur: 6, n: '요셉', t: '응. 하나님이 문을 여셨어. 타후, 너도 꼭 기도해. 그분은 너도 잊지 않으셔.', e: 'tender' },
     { cam: [bx + 5.6, h + 1.6, bz - 2], look: [bx + 3.4, h + 1.5, bz - 1.6], dur: 5, n: '간수장', t: '…가거라, 요셉. 너는 원래부터 여기 있을 사람이 아니었다.', e: 'tender' },
@@ -307,8 +307,8 @@ function cinInvest(S, G) {
 function crowdLine(G, road, on) {
   const LK = [LOOK.farmer, LOOK.woman, LOOK.elder, LOOK.maid, LOOK.official, LOOK.farmerThin, LOOK.priest, EGV.kidA, EGV.kidB, EGV.waterB];
   for (let i = 0; i < 18; i++) { const id = 'abrek' + i; if (!on) { if (G.npc(id)) G.removeNPC(id); continue; }
-    const k = (i % 9) / 9 + 0.04, n = road.length - 1, f = k * n, j = Math.floor(f), u = f - j; const x = lerp(road[j][0], road[j + 1][0], u), z = lerp(road[j][1], road[j + 1][1], u), s = i < 9 ? 1 : -1;
-    if (!G.npc(id)) G.spawnNPC({ id, name: '애굽 백성', look: LK[i % LK.length], scale: LK[i % LK.length].kid ? 0.7 : 1, x: x + s * 3.4, z: z + (i % 3) * 0.7, face: s > 0 ? -1.57 : 1.57, noTalk: true, noTag: true, act: i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'prostrate' : 'wave' }); }
+    const k = (i % 9) / 9 * 0.68 + 0.1, n = road.length - 1, f = k * n, j = Math.floor(f), u = f - j; const x = lerp(road[j][0], road[j + 1][0], u), z = lerp(road[j][1], road[j + 1][1], u), s = i < 9 ? 1 : -1;
+    if (!G.npc(id)) G.spawnNPC({ id, name: '애굽 백성', look: LK[i % LK.length], scale: LK[i % LK.length].kid ? 0.7 : 1, x: x + s * 3.1, z: z + (i % 3) * 0.7, face: s > 0 ? -1.57 : 1.57, noTalk: true, noTag: true, act: i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'prostrate' : 'wave' }); }
 }
 
 // ------------------------------------------------------------------ 5장 · the seven years of plenty

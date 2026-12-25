@@ -54,7 +54,8 @@ function tapGo() { const s = S(), gap = now() - D.last; if (gap < 1 && D.gear >=
   if (D.gear >= 3 && !s.flags.cartFast) { s.flags.cartFast = 1; help('cartFast', '힘차게 달려요', '세 번째 탭부터는 말이 지쳐요 · 두 번 탭한 보통 걸음은 지치지 않아요 · 요셉 옆 금색 고리가 말의 기력이에요'); } G.UI.hud(); }
 function brakeDown() { { const s = S(); if (s.q.cartTut && s.q.tG2 && !s.q.tStop) { s.q.tStop = 1; G.UI.quest(); pop('잘했어요!', '이제 서기 카이를 태워요', 'donkey'); } } if (AUTO.on) { if (D.gear > 1) { D.gear--; D.thr = GEARV[D.gear]; G.UI.toast('자동 이동 · ' + GEARN[D.gear]); return; } autoOff('자동 이동을 껐어요'); } D.gear = 0; D.brake = Math.abs(D.v) < 0.3 ? 'rev' : 'stop'; D.holdT = 0; D.pend = null; if (D.brake === 'stop') { D.thr = 0; sfx('step', { surf: 'stone', vol: 0.4, pitch: 0.6 }); } G.UI.hud(); }
 function brakeUp() { D.brake = null; G.UI.hud(); }
-function driveTick2(dt) { const s = S(), riding = s.q.riding && s.q.chariotOk; if (!riding && AUTO.on) AUTO.on = false; autoTick(dt); syncAuto();
+Ct.film = null; /* v50 a number while a scene drives the wagon: the wheels turn and the horses step at that pace */
+function driveTick2(dt) { const s = S(), riding = s.q.riding && s.q.chariotOk; if (Ct.film !== null) { if (Game.cineOn || (G.Cine && G.Cine.on)) { D.v = D.hv = Ct.film; D.sx = 0; D.thr = 0; WH.a += Ct.film * dt; return; } Ct.film = null; D.v = D.hv = 0; } if (!riding && AUTO.on) AUTO.on = false; autoTick(dt); syncAuto();
   let st = s.q.horseSt === undefined ? 100 : s.q.horseSt; if (s.q.horseBuffT > 0) s.q.horseBuffT = Math.max(0, s.q.horseBuffT - dt);
   if (!riding) { D.v = D.hv = D.sx = D.ca = 0; D.thr = 0; D.pend = null; D.lock = false; D.brake = null; s.q.horseSt = Math.min(100, st + dt * 8); if (s.q.horseSt > 35) D.tired = false; return; }
   if (D.whipT > 0) { D.whipT += dt / 0.6; if (D.pend !== null && D.whipT >= 0.42) { D.thr = D.pend; D.pend = null; D.idle = 0; if (D.thr > D.hv + 0.4) D.hv += 0.35; sfx('hit', { pitch: 1.9, vol: 0.35 }); } if (D.whipT >= 1) D.whipT = 0; }
@@ -152,16 +153,21 @@ function driveLabels() { const on = driving(), hz = G.Ride && G.Ride.isHorse && 
   else if (lblOn) { lblOn = false; set('btnRun', '달리기'); set('btnCrouch', '앉기'); const c = document.getElementById('btnCrouch'); if (c) c.classList.remove('on'); } }
 
 // ------------------------------------------------------------------ getting on and off
-function mount() { const s = S(), c = s.q.cartAt; if (!c || drive) return; if (s.q.needCart) { pop('수레지기가 기다려요', '호리에게 먼저 말을 걸어요', 'donkey'); return; } if (G.Stable && G.Stable.mode() === 'horse') { pop('지금은 말로 다녀요', '마구간지기 케티에게 「수레로 다니기」를 말해요', 'donkey'); return; } const t = null; void Ct.town(c.x, c.z); if (t) { pop('여기선 못 타요', `${t} 안이에요 · 넓은 곳에서 타요`, 'donkey'); return; }
+function mount() { const s = S(), c = s.q.cartAt; if (!c || drive || P().board) return; if (s.q.needCart) { pop('수레지기가 기다려요', '호리에게 먼저 말을 걸어요', 'donkey'); return; } if (G.Stable && G.Stable.mode() === 'horse') { pop('지금은 말로 다녀요', '마구간지기 케티에게 「수레로 다니기」를 말해요', 'donkey'); return; } const t = null; void Ct.town(c.x, c.z); if (t) { pop('여기선 못 타요', `${t} 안이에요 · 넓은 곳에서 타요`, 'donkey'); return; }
   { const hk = Game.hand(); if (hk && hk !== 'jar' && hk !== 'bigjar') { s.q.handBack = hk; Game.hold(null); } } /* v18.43 both hands on the reins: the staff goes in the bag (it stuck out like a lance), and comes back when he steps down */
+  if (!climbed && G.Board && G.Board.ok && !Game.cineOn && Math.hypot(c.x - P().x, c.z - P().z) < 6) { G.Board.up(boardWay(c), () => { climbed = true; const C = Game.CAM, y = C.yaw; try { mount(); C.yaw = y; } finally { climbed = false; } }); return; }
   Game.teleport(c.x, c.z, c.f); s.q.riding = 1; s.q.rode = 1; sfx('whoosh'); Game.checkStep(); Game.snapCam && Game.snapCam();
   D.v = D.hv = D.sx = 0; D.thr = 0; D.pend = null; D.brake = null; D.whipT = 0; if (s.q.horseSt === undefined) s.q.horseSt = 100;
   if (!help('cartDrive', '수레 몰기', '왼쪽 스틱 좌우 = 핸들 · 전진 한 번 = 걷기 · 두 번 = 보통 걸음(말이 안 지쳐요) · 세 번부터 달려요 · 「정지」 = 서기, 멈춘 뒤엔 「후진」 · B키 내리기 · 달리기 버튼 먹이 주기 · 점프 버튼 짐칸')) pop('수레에 탔어요', 'A키를 연달아 누르면 점점 빨라져요', 'donkey'); G.UI.hud(); }
 function dismount(quiet) { const s = S(), p = P(); if (!s.q.riding) return; Ct._offT = performance.now(); if (s.q.handBack) { const hb = s.q.handBack; s.q.handBack = null; setTimeout(() => { if (!S().q.riding && !Game.hand()) Game.hold(hb); }, 350); } D.v = 0; D.thr = 0; D.brake = null; D.feedT = 0; s.q.cartAt = { x: p.x, z: p.z, f: p.face }; s.q.riding = 0;
-  const [rx, rz] = rearOf(s.q.cartAt), [fx, fz] = fwd(p.face); const tg = Game.curTarget, tn = tg && tg.npc ? Game.npc(tg.npc) : null;
+  const c0 = s.q.cartAt, yaw0 = Game.CAM.yaw, [rx, rz] = rearOf(s.q.cartAt), [fx, fz] = fwd(p.face); const tg = Game.curTarget, tn = tg && tg.npc ? Game.npc(tg.npc) : null;
   if (tn && Math.hypot(tn.x - p.x, tn.z - p.z) < 30) { /* v18.41 step down on the side facing the person you came to see, not behind the wagon */ const sx = fz, sz = -fx, side = ((tn.x - p.x) * sx + (tn.z - p.z) * sz) >= 0 ? 1 : -1, cx = p.x - fx * TAIL * 0.15 + sx * side * 1.9, cz = p.z - fz * TAIL * 0.15 + sz * side * 1.9; /* v18.42 beside the driver's seat, not back by the wheels (he ended up farther from the person) */ if (!Game.solidAt(cx, cz, 0.4)) Game.teleport(cx, cz, Math.atan2(tn.x - cx, tn.z - cz)); else Game.teleport(rx - fx * 0.5, rz - fz * 0.5, p.face); }
-  else Game.teleport(rx - fx * 0.5, rz - fz * 0.5, p.face); sfx('step'); Game.snapCam && Game.snapCam(); if (!quiet) pop('수레에서 내렸어요', '수레는 여기 서 있어요', 'donkey'); G.UI.hud(); }
+  else Game.teleport(rx - fx * 0.5, rz - fz * 0.5, p.face); sfx('step'); Game.snapCam && Game.snapCam(); if (!quiet && G.Board && G.Board.ok && !Game.cineOn && !(G.Cine && G.Cine.on)) { Game.CAM.yaw = yaw0; const st = VH().stand, a = [p.x, p.z]; G.Board.down({ a, b: [c0.x, c0.z], h: BENCH_Y, f0: st ? c0.f : Math.atan2(c0.x - a[0], c0.z - a[1]), f1: c0.f, kind: st ? 'step' : 'seat' }); } if (!quiet) pop('수레에서 내렸어요', '수레는 여기 서 있어요', 'donkey'); G.UI.hud(); }
 Ct.mount = mount; Ct.dismount = dismount;
+/* v50 he climbs on (js/getup.js): on to the chariot's floor from behind, up to the bench of a cart or coach from the side he stands on */
+const boardWay = c => { const v = VH(), [fx, fz] = fwd(c.f); if (v.stand) { const [rx, rz] = rearOf(c); return { a: [rx + fx * 0.05, rz + fz * 0.05], b: [c.x, c.z], h: BENCH_Y, f0: c.f, f1: c.f, kind: 'step' }; }
+  const p = P(), sg = ((p.x - c.x) * Math.cos(c.f) - (p.z - c.z) * Math.sin(c.f)) >= 0 ? 1 : -1, L = v.hw + 0.55, sx = Math.cos(c.f) * sg, sz = -Math.sin(c.f) * sg; return { a: [c.x + sx * L, c.z + sz * L], b: [c.x, c.z], h: BENCH_Y, f0: Math.atan2(-sx, -sz), f1: c.f, kind: 'seat' }; };
+Ct.boardWay = boardWay; let climbed = false;
 // the left button: 「수레 부르기」 (no 「타기/내리기」 there any more — that is A at the cart)
 const e = (EP.extra || []).find(x => x.id === 'chariot');
 if (e) { const on0 = e.on; e.on = (s, g) => (on0 ? on0(s, g) : true) && !s.q.riding && !(G.Caves && G.Caves.inside()) && !(G.Cave && G.Cave.inside()) && !(G.Byblos && G.Byblos.inBy && G.Byblos.inBy()) && !(G.Homes && G.Homes.inside && G.Homes.inside()) && !(G.DW && G.DW.on && G.DW.on()) && !s.q.needCart; /* (not underground, overseas or indoors · v18.34 houses · v18.41 not in a dream, nor before 호리 has handed the wagon over) */ e.label = () => '수레 부르기'; e.click = () => Ct.call(); }
@@ -198,7 +204,7 @@ const pose0 = EP.pose; EP.pose = function (pst, s, g) { const r = pose0 ? pose0.
 /* v18.24 the wagon is solid: riding, its whole length (tailgate, bed, pole, horses) is kept out of walls and houses — the push on any
    part moves the whole team; parked, Joseph walks round it instead of through it */
 let PROBE = [[-0.45, 1.0], [0.2, 0.75], [1.5, 0.35], [2.6, 0.7], [3.5, 0.55]]; /* v18.43 the short chariot (its wheels stick out 1 m each side) */
-function cartSolid() { const s = S(), p = P(), W = Game.W(); if (!W || Game.cineOn || (G.Cine && G.Cine.on)) return;
+function cartSolid() { const s = S(), p = P(), W = Game.W(); if (!W || p.board || Game.cineOn || (G.Cine && G.Cine.on)) return;
   if (s.q.riding && s.q.chariotOk) { for (let it = 0; it < 2; it++) { let mx = 0, mz = 0, hit = false; const [fx, fz] = fwd(p.face);
       for (const [lz, r] of PROBE) { const q = { x: p.x + fx * lz, z: p.z + fz * lz }, x0 = q.x, z0 = q.z; W.collide(q, r, p.y + 0.2); const ddx = q.x - x0, ddz = q.z - z0; if (Math.abs(ddx) + Math.abs(ddz) > 1e-4) { hit = true; if (Math.abs(ddx) > Math.abs(mx)) mx = ddx; if (Math.abs(ddz) > Math.abs(mz)) mz = ddz; } }
       if (!hit) break; p.x += mx; p.z += mz; const vn = p.vx * fx + p.vz * fz; if (vn * (mx * fx + mz * fz) < 0) { p.vx *= 0.3; p.vz *= 0.3; D.v *= 0.3; D.hv *= 0.3; D.sx = 0; D.thr = Math.min(D.thr, WALKP); } } return; }

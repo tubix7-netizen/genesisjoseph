@@ -107,14 +107,14 @@ function chatter(dt) { tT -= dt; if (tT > 0) return; tT = 6 + Math.random() * 6;
     const L = TALK[Math.floor(Math.random() * TALK.length)]; G.Life.bubble(a.id, L[0], 2.6); setTimeout(() => G.Life.bubble(b.id, L[1], 2.8), 1500); return; } }
 
 // ------------------------------------------------------------------ the stage (built once with the world)
-let STAGE = null; const COLS = [];
+let STAGE = null, LATE = null; const COLS = [];
 const GYP = 0xe2d8c2, GYP2 = 0xcabda2, OCHRE = 0xd6b98a, RED = 0xa8322a, BLK = 0x1e1a18, LEAF = 0x5f7a3e, CYP = 0x2e4a30;
 /* the storerooms (west wing): a corridor, nine long rooms off it, big jars along one side. Rooms 3 and 6 have no door of their own:
    you reach them through a gap at the far end of the room beside them. */
 const MAG = { x0: -18.6, x1: -12.6, z0: 6.6, z1: 33.4, n: 9 }, MW = (MAG.z1 - MAG.z0) / MAG.n, mz = k => MAG.z0 + (k + 0.5) * MW;
 const NODOOR = { 3: 1, 6: 1 }, GAPS = { 3: 1, 7: 1 }; // GAPS[k]: an opening at the west end of the wall between room k-1 and room k
 SEALS[0] = [-17.7, mz(3)]; SEALS[1] = [-17.7, mz(6)]; SEALS[2] = [-17.7, mz(8)];
-const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.sea && G.R.free) G.R.free(STAGE.sea.mesh); } COLS.length = 0; modeOn = null; STAGE = buildStage(W); buildQuaySide(W); } catch (e) { console.error('caphtor', e); } };
+const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.sea && G.R.free) G.R.free(STAGE.sea.mesh); } COLS.length = 0; modeOn = null; STAGE = null; LATE = () => { LATE = null; try { STAGE = buildStage(W); } catch (e) { console.error('caphtor', e); } }; buildQuaySide(W); } catch (e) { console.error('caphtor', e); } };
 const olK = EP.onLoad; EP.onLoad = function () { const r = olK ? olK.apply(this, arguments) : undefined; try { sync(true); } catch (e) { } return r; };
 function buildQuaySide(W) { const E = Object.assign({}, G.env || {}, EP.envx || {}); for (const [fn, x, z, ry] of [['pots', -92.6, -74.6, 0.3]]) if (E[fn]) W.place(E[fn], x, z, { ry }); }
 function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W.addCol(Object.assign({ on: false }, o)); COLS.push(c); return c; }, X = BX, Z = BZ;
@@ -242,7 +242,7 @@ Game.CTX.push(function (s) { if (!inKf() || Game.cineOn || G.UI.busy()) return n
   return out.length ? out : null; });
 const q0 = EP.quiet; EP.quiet = function (s) { return inKf() || (q0 ? q0.apply(this, arguments) : false); };
 let modeOn = null;
-function sync(force) { const on = inKf(); if (on === modeOn && !force) return; modeOn = on; for (const c of COLS) c.on = on; if (on) EP.noGrass = true; else if (!(G.Byblos && G.Byblos.inBy())) EP.noGrass = false;
+function sync(force) { const on = inKf(); if (on === modeOn && !force) return; modeOn = on; if (on && LATE) LATE(); for (const c of COLS) c.on = on; if (on) EP.noGrass = true; else if (!(G.Byblos && G.Byblos.inBy())) EP.noGrass = false;
   const mm = document.getElementById('minimap'); if (mm && (on || !G.Byblos.inBy())) mm.style.visibility = on ? 'hidden' : '';
   if (on && G.Weather && G.Weather.set && ['dust', 'storm', 'fog'].includes(G.Weather.kind(S()))) G.Weather.set('clear', 4); }
 if (G.Weather && G.Weather.weights) { const w0 = G.Weather.weights; G.Weather.weights = function () { if (inKf()) return { clear: 0.66, cloudy: 0.2, rain: 0.04, wind: 0.1, fog: 0, dust: 0, storm: 0 }; return w0.apply(this, arguments); }; }

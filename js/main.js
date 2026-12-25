@@ -87,7 +87,7 @@ const go = async d => {
   } finally { $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
 };
 const later = f => requestAnimationFrame(() => setTimeout(f, 30));
-if (hot && hot.ready) hot.ready(d => later(() => go(d))); else later(() => go((hot && hot.data) || {}));
+if (hot && hot.ready) hot.ready(d => later(() => go(d))); else later(() => go((hot && hot.data) || (G.Steady && G.Steady.resume && Game.hasSave(G.Steady.resume) ? { playing: G.Steady.resume } : {})).then(() => { if (playing && G.Steady && G.Steady.resume) G.Steady.back(); })); /* v50 the page was closed by the phone in the middle of the story: straight back to it */
 addEventListener('pagehide', () => { if (playing) Game.save(true); });
 setInterval(() => { if (playing && Game.mode === 'play' && !UI.busy() && !Game.cineOn && !(G.Cine && G.Cine.on)) Game.save(true); }, 40000); /* v18.34 not in the middle of a cutscene */ // v18.23 auto-save to the slot being played
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) Game.save(true); });

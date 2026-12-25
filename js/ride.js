@@ -74,8 +74,12 @@ Rd.steer = function (dt) { const P = Game.P, IN = Game.INPUT; let wx = (IN.mx ||
   if (wx) { const rate = Math.max(0.9, 2.5 - av * 0.15) * (0.35 + 0.65 * Math.min(1, av / 1.2)); P.face -= wx * rate * dt; }
   if (G.UI.busy()) { H.gear = 0; H.rev = false; H.sX = undefined; } if (!H.auto) H.idle += dt; const held = IN.actHeld || H.kHeld; if (held) H.idle = 0; if (H.gear >= 3 && !held && H.idle > 3) { H.gear--; H.idle = 0; } if (H.gear > topG()) H.gear = topG(); if (H.gear) H.rev = false; const W_ = Game.W(), dp_ = W_.water ? W_.water.level - W_.heightAt(P.x, P.z) : 0, wd_ = dp_ > 0.12 ? Math.max(0.42, 1 - dp_ * 0.75) : 1; /* v31 wading is slow going */ if (H.auto) { H.sT = (H.sT || 0) + dt; if (H.sT > 3.5) { if (H.sX !== undefined && H.gear && Math.hypot(P.x - H.sX, P.z - H.sZ) < 1.2) { H.auto = false; H.gear = 0; G.UI.toast('길이 막혀 섰어요 · 돌아서 가 봐요'); } H.sX = P.x; H.sZ = P.z; H.sT = 0; } } else { H.sT = 0; H.sX = undefined; H.wp = null; H.df = 0; } const want = H.rev ? -1.7 : HG[H.gear] * wd_ * (H.auto && H.df > 0.5 ? Math.max(0.3, 1.3 - H.df * 0.6) : 1); H.v += Math.max(-7 * dt, Math.min(2.6 * dt, want - H.v)); return [Math.sin(P.face) * H.v, Math.cos(P.face) * H.v]; };
 Game.CTX.push(function () { const P = Game.P; if (!isHorse() || Game.cineOn || G.UI.busy()) return null; return [{ d: -9, label: H.gear ? `전진 · ${HN[H.gear]}` : '전진', x: P.x, z: P.z, y: 1.8, noMagnet: true, noTag: true, rideOk: true, key: 'horseGo', use: Rd.tap }]; });
+let climbed = false;
 Rd.mount = function (r) {
-  const P = Game.P; if (P.ride || P.act || G.UI.busy()) return;
+  const P = Game.P; if (P.ride || (P.act && !climbed) || P.board || G.UI.busy()) return;
+  if (!climbed && G.Board && G.Board.ok && !Game.cineOn && Math.hypot(r.x - P.x, r.z - P.z) < 5) { /* v50 js/getup.js: a hand on the back, a push, the leg over */
+    const sg = ((P.x - r.x) * Math.cos(r.face) - (P.z - r.z) * Math.sin(r.face)) >= 0 ? 1 : -1, sp = Rd.spec(r.m), bx = r.x + Math.sin(r.face) * sp.seatZ, bz = r.z + Math.cos(r.face) * sp.seatZ; r.wait = 6; r.tx = null; r.col.on = false;
+    G.Board.up({ a: [bx + Math.cos(r.face) * sg * 0.78, bz - Math.sin(r.face) * sg * 0.78], b: [bx, bz], h: sp.seatY - HIP, f0: Math.atan2(-Math.cos(r.face) * sg, Math.sin(r.face) * sg) * 1, f1: r.face, kind: 'ride', side: sg }, () => { climbed = true; const y = Game.CAM.yaw; try { Rd.mount(r); Game.CAM.yaw = y; } finally { climbed = false; } }); return; }
   P.ride = r; r.col.on = false; H.gear = 0; H.v = 0; H.auto = false; P.x = r.x; P.z = r.z; P.face = r.face; P.vx = P.vz = 0; P.sprint = false; r.wait = 0; r.called = false;
   sfx('hoof', { pitch: 0.9 }); G.UI.hud();
   const S = S0(); if (r.m.sp === 'horse') { if (G.UI.help) G.UI.help('horseRide', '말 타기', '스틱 좌우 = 방향 · 전진 한 번 = 걷기 · 두 번 = 보통 (안 지쳐요) · 세 번부터 달려요 · 탭 뒤에 꾹 누르면 그 속도 유지 · 「정지」로 서고, 선 뒤엔 「후진」 · 달리기 = 먹이 주기 · 점프 = 짐칸'); } else if (!S.flags.rodeOnce) { S.flags.rodeOnce = 1; G.UI.toast('달리기 버튼으로 빨리 달리고, 왼쪽 아래 「내리기」로 내려요'); }
@@ -83,6 +87,7 @@ Rd.mount = function (r) {
 Rd.dismount = function (quiet, why) {
   const P = Game.P, r = P.ride; if (!r) return; const W = Game.W();
   P.ride = null; P.sprint = false; /* v18.34 */ const a = P.face + PI / 2; let x = r.x + Math.sin(a) * 1.15, z = r.z + Math.cos(a) * 1.15; const q = { x, z }; W.collide(q, 0.38); P.x = q.x; P.z = q.z; P.y = W.heightAt(P.x, P.z);
+  if (!quiet && G.Board && G.Board.ok && !Game.cineOn && !why) { const sp = Rd.spec(r.m), bx = r.x + Math.sin(r.face) * sp.seatZ, bz = r.z + Math.cos(r.face) * sp.seatZ, a = [P.x, P.z]; G.Board.down({ a, b: [bx, bz], h: sp.seatY - HIP, f0: Math.atan2(bx - a[0], bz - a[1]), f1: r.face, kind: 'ride', side: 1 }); }
   H.gear = 0; H.v = 0; H.auto = false; r.col.x = r.x; r.col.z = r.z; r.col.on = true; r.m.x = r.x; r.m.z = r.z; r.m.face = r.face; r.tx = null; r.wait = 3;
   for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.pass === r) dropPass(n, r); }
   if (why) G.UI.toast(why); else if (!quiet) sfx('hoof', { pitch: 1.1, vol: 0.5 }); G.UI.hud();

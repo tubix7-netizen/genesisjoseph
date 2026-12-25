@@ -160,7 +160,7 @@ Game.deleteSave = (id, n) => { try { localStorage.removeItem(KEY(id, n)); } catc
 // =================================================================== WORLD SETUP
 const ENT = { npcs: {}, animals: [], nodes: [], nodeSets: {}, plotsDirty: true, soilMesh: null, cropSets: {}, sites: [], specials: [], dyn: [], props: {} };
 Game.ENT = ENT;
-const meshCache = {};
+const meshCache = Game.meshCache = {}; /* v50 js/steady.js lets go of the people's detailed meshes that have not been drawn for a while */
 function lookMesh(look, lod) { const k = JSON.stringify(look) + '|L' + (lod || 0); if (!meshCache[k]) meshCache[k] = (R.meshIdx || R.mesh)(humanoid(look, lod || 0)); return meshCache[k]; }
 /* NPC meshes are built lazily by distance (detailed < 11 m, medium < 32 m, far beyond) and at most one detailed build per
    frame, so a crowded camp never stalls the first frames; until a finer mesh exists the coarser one is drawn */
@@ -189,7 +189,7 @@ function mwAsk(key, look, lod, d, hot) {
       if (m.ready) { MW.ok = true; mwPump(); return; }
       const r = MW.pend.get(m.key); MW.pend.delete(m.key); MW.busy = Math.max(0, MW.busy - 1);
       if (m.err || !r) { if (m.err && ++MW.fail > 3) { MW.ok = false; console.warn('mesh worker off:', m.err); } }
-      else { meshCache[m.key] = R.meshWelded(m, m.bs); MW.done++; MW.ms += performance.now() - r.t0; }
+      else { const pm = meshCache[m.key] = R.meshWelded(m, m.bs); pm.person = true; pm.use = MW.frame; pm.bytes = m.verts.byteLength + m.ind.byteLength; MW.done++; MW.ms += performance.now() - r.t0; }
       mwPump(); };
     w.onerror = e => { MW.ok = false; console.warn('mesh worker failed', e && e.message); };
     w.postMessage({ init: 1, core, models });
@@ -224,11 +224,12 @@ function npcMesh(n, d) {
     const pre = d < 24 ? 0 : d < 50 ? 1 : 2;
     if (pre < want && !(n.pfLook === look && n.pfLv <= pre)) { n.pfLook = look; n.pfLv = pre; const kp = key + '|L' + pre; if (!meshCache[kp]) mwAsk(kp, look, pre, d, false); }
   }
+  for (let l = 0; l < 2; l++) if (M[l] && M[l].freed) { M[l] = null; n.pfLook = null; }
   if (!M[want]) { const k = key + '|L' + want;
     if (meshCache[k]) M[want] = meshCache[k];
     else if (want === 2 || (!MW.ok && meshBudget > 0)) { if (want < 2) meshBudget--; M[want] = lookMesh(look, want); }
     else if (MW.ok) mwAsk(k, look, want, d, true); }
-  for (let l = want; l <= 2; l++) if (M[l]) return M[l]; for (let l = want - 1; l >= 0; l--) if (M[l]) return M[l];
+  for (let l = want; l <= 2; l++) if (M[l]) { M[l].use = MW.frame; return M[l]; } for (let l = want - 1; l >= 0; l--) if (M[l]) { M[l].use = MW.frame; return M[l]; }
   return (M[2] = lookMesh(look, 2));
 }
 Game.npcMesh = npcMesh;
@@ -735,7 +736,7 @@ function buildSiteMeshes() {
         const w = s.w || 4, d = s.d2 || s.w || 4; for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) g.cyl(0.06, 0.07, 1.2, 5, { m: M, at: [x, 0.6, z], c: 0x8a6a48 });
         g.box(w, 0.04, 0.04, { m: M, at: [0, 1.0, -d / 2], c: 0xe8d8b0 }); g.box(w, 0.04, 0.04, { m: M, at: [0, 1.0, d / 2], c: 0xe8d8b0 }); g.box(0.04, 0.04, d, { m: M, at: [-w / 2, 1.0, 0], c: 0xe8d8b0 }); g.box(0.04, 0.04, d, { m: M, at: [w / 2, 1.0, 0], c: 0xe8d8b0 });
         g.box(0.6, 0.5, 0.06, { m: M, at: [w / 2 + 0.4, 0.9, d / 2], ry: -0.3, c: 0xd8c8a0 }); }
-      meshCache[key] = R.mesh(g); }
+      meshCache[key] = R.mesh(g); const op = 'site:' + s.id + ':'; for (const k in meshCache) if (k !== key && k.startsWith(op)) { R.free(meshCache[k]); delete meshCache[k]; } /* v50 the earlier stages of the same building are not kept */ }
     ENT.dyn.push({ site: s.id, mesh: meshCache[key], m: m4trs(m4(), s.x, W.heightAt(s.x, s.z) + (s.dy || 0), s.z, s.ry || 0) });
     if (built && s.col && !s._col) s._col = W.addCol(Object.assign({ x: s.x, z: s.z, a: s.ry || 0, cam: s.col.h > 2.5 }, s.col));
   }
@@ -959,6 +960,7 @@ function townAt(x, z) { if (!S) return false; const f = S.flags || {}; if (f.inH
 Game.townAt = townAt;
 function updatePlayer(dt) {
   P.travelSpeed = undefined;
+  if (P.board && G.Board) { G.Board.update(dt); return; } /* v50 js/getup.js getting on or off a wagon or a mount */
   if (G.Climb) { G.Climb.frame(dt); if (P.climb) { G.Climb.update(dt); if (G.Acts) G.Acts.update(dt); return; } }
   const busy = G.UI.busy(); if (P.magnet && (busy || (G.Cine && G.Cine.on))) P.magnet = null;
   if (P.magnet) { const sm = Math.hypot(INPUT.mx, INPUT.my); if (P.magnet.held) { if (sm < 0.3) P.magnet.held = false; } else if (sm > 0.5) P.magnet = null; } /* the player steers away: cancel (v18.34 only a new push: A pressed while walking no longer does nothing) */
@@ -1494,7 +1496,7 @@ function render(dt) {
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
-  const freeHand = !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
+  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
   const busyP = P.actProp || P.holdProp || (G.Combat && !((P.ride && G.Reins) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = Game.mode !== 'play' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }

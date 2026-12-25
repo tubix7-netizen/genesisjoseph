@@ -882,7 +882,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
     rig.set(u, ctr * A + ampA * k * s, side * lerp(0.08, 0.05 * s, R), side * (lerp(0.045, 0.15, R) + 0.04 * R * s)); /* v33 closer to the body */
     rig.set(f, lerp(-0.16 - (0.1 + 0.42 * fwd) * k, -1.32 - 0.5 * fwd, R), -side * lerp(0.28, 0.02 + 0.16 * fwd, R), 0); rig.set(f === B.fArmL ? B.handL : B.handR, lerp(-0.1 * dg * k, -0.12, R), 0, 0); };
   armS(B.uArmL, B.fArmL, swL, dgL, 1, lm.asym); armS(B.uArmR, B.fArmR, swR, -dgL, -1, 2 - lm.asym);
-  const lean = clamp(-lm.turn * sp * 0.04, -0.34, 0.34), accLean = clamp(lm.acc * 0.022, -0.14, 0.2);
+  /* v50 a runner in a bend: a small, slow lean of the whole body (it was thrown over by 20° at once and swung back, as if falling) */ lm.lean = (lm.lean || 0) + (clamp(-lm.turn * sp * 0.012, -0.11, 0.11) * (1 - turnK) - (lm.lean || 0)) * Math.min(1, ldt * 5); const lean = lm.lean, accLean = clamp(lm.acc * 0.022, -0.14, 0.2);
   const breath = Math.sin(t * 1.7 + lm.seed) * 0.018 * (1 - A), shift = Math.sin(t * 0.33 + lm.seed) * (1 - A);
   const twP = -(0.1 * W1 + (0.15 + 0.04 * spr) * R) * Ag * Math.cos(cyc) + clamp(lm.turn, -3, 3) * 0.06 * turnK, twC = (0.13 * W1 + (0.24 + 0.05 * spr) * R) * Ag * Math.cos(cyc - 0.18) * (1 - turnK * 0.7);
   const drop = (0.05 * W1 + 0.035 * R) * Ag * Math.sin(cyc);

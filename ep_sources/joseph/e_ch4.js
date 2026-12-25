@@ -17,11 +17,11 @@ const WED_GUESTS = [['wg0', '궁의 신하', LOOK.official, 'sit'], ['wg1', '궁
   sp.on = S => S.step === 'c4_shave' && !C4(S).dressed;
   sp.use = (S, G) => {
     const [x, z] = SPOTS.basin, h = hAt(x, z);
-    G.teleport(x + 1.2, z, -1.57);
+    G.teleport(x + 1.72, z, -1.57); /* v50 he stood inside the well's stone ring */
     cine([
-      { fn: () => cpose('shave', 0, true), cam: [x + 2.2, h + 1.6, z - 0.6], look: [x + 1.2, h + 1.5, z], dur: 4.5, fov: 0.6,
+      { fn: () => cpose('shave', 0, true), cam: [x + 0.55, h + 1.5, z - 1.15], cam2: [x + 0.7, h + 1.5, z - 0.95], look: [x + 1.72, h + 1.47, z], dur: 4.5, fov: 0.6,
         t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' },
-      { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); }, cam: [x + 3.4, h + 1.5, z + 1.4], look: [x + 1.2, h + 1.1, z],
+      { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); }, cam: [x - 0.7, h + 1.5, z + 2.0], look: [x + 1.72, h + 1.1, z],
         dur: 4, t: '그 옷을 갈아입고', ref: '창세기 41:14' }
     ], () => { C4(S).dressed = 1; G.checkStep(); });
   };
@@ -54,13 +54,22 @@ function cityMap(then) { const X = x => 24 + (x + 178) / 216 * 252, Y = z => 22 
 
 // ------------------------------------------------------------------ ②–⑥ the court: the old answer scene, kept to the words of Scripture
 VIS_T.nile[1] = { t: '바로의 말을 따라 꿈속 나일 강가를 걸어요. 빛나는 곳마다 바로가 본 것이 나타나요.' }; /* (the line of Joseph's own prayer is not in Scripture) */
+/* v50 the dream as a wall painter would draw it */
+const PZART = (() => { const wrap = b => `<svg viewBox="0 0 320 130">${b}</svg>`, ink = '#4a2c16', water = '<path d="M0 112q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0V130H0z" fill="#4f93a8"/><path d="M0 120q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" fill="none" stroke="#dcefe8" stroke-width="1.6"/>';
+  const fat = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"><path d="M10 40v17h5V44M18 44v13h5V43M44 43v14h5V44M52 40v17h5V38" fill="${c}"/><path d="M6 22Q8 12 24 14T50 13Q61 14 62 27T54 42Q32 51 14 43 5 36 6 22z" fill="${c}"/><path d="M54 18q6-10 15-9 9 2 10 9-1 7-10 8-9 4-13-2z" fill="${c}"/><path d="M66 9q-3-10 5-12M73 10q6-7 4-13" fill="none" stroke-width="2.4"/><path d="M7 20Q0 27 3 42" fill="none" stroke-width="2"/><circle cx="71" cy="14" r="1.6" fill="${ink}"/><path d="M22 18q8 9 3 17M38 17q-6 8 3 14" fill="none" stroke="#fff6de" stroke-width="3" opacity=".6"/></g>`;
+  const thin = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"><path d="M10 30l-1 28h3l2-26M18 31v27h3V30M46 30l1 28h3l-1-29M54 27l3 31h3l-2-33" fill="#8d8072"/><path d="M6 20l8-5 8 3 12-2 16-3 10 7-3 9-18 3-19 1-12-4z" fill="#9b8d7d"/><path d="M57 18l8-10 10 2 5 8-8 4-9-1-5 4z" fill="#9b8d7d"/><path d="M66 8q-4-9 2-13M73 9q6-6 3-12" fill="none" stroke-width="2"/><path d="M6 20Q1 27 4 46" fill="none"/><path d="M20 19q3 5 1 10M26 18q3 6 1 11M32 18q3 6 1 11M38 17q3 6 1 10" fill="none" stroke="#5d5148"/><circle cx="72" cy="13" r="1.4" fill="${ink}"/></g>`;
+  const row = f => wrap(water + [[2, 6, 0.86], [80, 2, 0.86], [158, 6, 0.86], [236, 2, 0.86], [38, 54, 0.92], [122, 58, 0.92], [206, 54, 0.92]].map(a => f(...a)).join(''));
+  const ear = (x, good, i) => { const top = good ? 30 : 44, L = good ? 0 : 10; let o = `<path d="M160 128Q${160 + (x - 160) * 0.35} 88 ${x} ${top + 34}" fill="none" stroke="${good ? '#7c8f35' : '#8f7d54'}" stroke-width="3"/>`; for (let k = 0; k < 6; k++) for (const s of [-1, 1]) o += `<ellipse cx="${x + s * (good ? 5 : 3) + L * (1 - k / 6)}" cy="${top + 32 - k * (good ? 6.5 : 5)}" rx="${good ? 4.6 : 2.1}" ry="${good ? 6.6 : 5}" transform="rotate(${s * 24} ${x + s * 4} ${top + 32 - k * 6})" fill="${good ? (k % 2 ? '#f0c04a' : '#dfa52f') : '#8d7750'}" stroke="${ink}" stroke-width=".9"/>`; return o + `<path d="M${x} ${top - 2}l${L - 3} -14M${x} ${top - 2}l${L + 3} -13M${x} ${top - 2}l${L} -16" stroke="${good ? '#c99328' : '#7d6a45'}" stroke-width="1"/>`; };
+  const ears = good => wrap([40, 80, 120, 160, 200, 240, 280].map((x, i) => ear(x, good, i)).join('') + (good ? '' : '<path d="M4 24q40-14 80 0t70-4M20 62q30-10 60 0M210 20q40-12 90 2" fill="none" stroke="#b98a4a" stroke-width="2" opacity=".7"/>'));
+  const moon = x => `<circle cx="${x}" cy="46" r="24" fill="#f2d68a"/><circle cx="${x + 11}" cy="40" r="21" fill="#2d3b66"/>`;
+  return { fat: row((x, y, s) => fat(x, y, s, (x + y) % 3 ? '#c98a4e' : '#e6cfa4')), thin: row(thin), good: ears(true), blight: ears(false), twice: wrap(`<rect x="8" y="6" width="146" height="116" rx="8" fill="#2d3b66"/><rect x="166" y="6" width="146" height="116" rx="8" fill="#2d3b66"/>${moon(58)}${moon(216)}<g fill="#fff2c4"><circle cx="110" cy="26" r="2"/><circle cx="128" cy="52" r="1.6"/><circle cx="268" cy="26" r="2"/><circle cx="286" cy="52" r="1.6"/><circle cx="24" cy="90" r="1.6"/><circle cx="182" cy="90" r="1.6"/></g>${fat(70, 72, 0.7, '#c98a4e')}<g transform="translate(214 62) scale(.5)">${ear(60, true, 0).replace('M160 128', 'M60 128')}</g>`) }; })();
 function answerScene(S, G) {
   stage(S, G); G.P.face = Math.PI;
   say([N('pharaoh', '내가 그 꿈을 술객에게 말하였으나 그것을 내게 보이는 자가 없느니라.', '창세기 41:24'), J('바로의 꿈은 하나이라. 하나님이 그 하실 일을 바로에게 보이심이니이다.', '창세기 41:25', 'solemn')], () =>
-  GG.UI.puzzle({ title: '바로의 꿈 해석', hint: '꿈속 장면(왼쪽)을 고르고, 하나님이 보이신 뜻(오른쪽)을 찾아 짝지으세요',
-    syms: [{ id: 'fat', t: '일곱 살진 암소', m: 'y7', h: '살지고 좋은 것은 좋은 해를 뜻해요. 일곱은…?' }, { id: 'good', t: '충실한 일곱 이삭', m: 'y7', h: '무성한 이삭은 풍성한 해예요.' },
-      { id: 'thin', t: '파리하고 흉한 일곱 암소', m: 'f7', h: '살진 소를 먹고도 여전히 흉한 소… 무엇이 풍년을 삼킬까요?' }, { id: 'blight', t: '동풍에 마른 일곱 이삭', m: 'f7', h: '마른 이삭은 굶주림의 해예요.' },
-      { id: 'twice', t: '꿈을 두 번 겹쳐 꾸심', m: 'sure', h: '같은 뜻을 두 번 보이신 것은…' }],
+  GG.UI.puzzle({ title: '바로의 꿈 해석', hint1: '이 그림은 무엇을 보이신 것일까요?', hint: '꿈속 장면(왼쪽)을 고르고, 하나님이 보이신 뜻(오른쪽)을 찾아 짝지으세요',
+    syms: [{ id: 'fat', art: PZART.fat, t: '일곱 살진 암소', m: 'y7', h: '살지고 좋은 것은 좋은 해를 뜻해요. 일곱은…?' }, { id: 'good', art: PZART.good, t: '충실한 일곱 이삭', m: 'y7', h: '무성한 이삭은 풍성한 해예요.' },
+      { id: 'thin', art: PZART.thin, t: '파리하고 흉한 일곱 암소', m: 'f7', h: '살진 소를 먹고도 여전히 흉한 소… 무엇이 풍년을 삼킬까요?' }, { id: 'blight', art: PZART.blight, t: '동풍에 마른 일곱 이삭', m: 'f7', h: '마른 이삭은 굶주림의 해예요.' },
+      { id: 'twice', art: PZART.twice, t: '꿈을 두 번 겹쳐 꾸심', m: 'sure', h: '같은 뜻을 두 번 보이신 것은…' }],
     means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨고 속히 행하시리라' }] }, () => say([
     J('일곱 좋은 암소는 일곱해요, 일곱 좋은 이삭도 일곱해니, 그 꿈은 하나이라.', '창세기 41:26'),
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
@@ -87,15 +96,22 @@ function cinParade4(S, G, next) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1, cx = SPOTS.court[0], cz = SPOTS.court[1], chh = hAt(cx, cz);
   const road = [[-29, -138], [-28, -124], [-24, -100], [-22, -80], [-22, -66]];
   const along = k => { const n = road.length - 1, f = clamp(k, 0, 0.999) * n, i = Math.floor(f), u = f - i; return [lerp(road[i][0], road[i + 1][0], u), lerp(road[i][1], road[i + 1][1], u), Math.atan2(road[i + 1][0] - road[i][0], road[i + 1][1] - road[i][1])]; };
+  /* v50 the wagon itself was missing (scenes put it out of sight) and he glided through the air. Now it stands before the palace, he climbs on, takes the reins, and it goes at a walk between the people */
+  const CT = GG.Cart, K0 = 0.06, ksp = 0.031, [wx, wz, wf] = along(K0), wh = hAt(wx, wz), fx = Math.sin(wf), fz = Math.cos(wf), rx = -fz, rz = fx; let way = null;
+  const at = (f, r, y) => [wx + fx * f + rx * r, wh + y, wz + fz * f + rz * r], show = () => { if (CT) CT.cineHide = false; };
+  const drive = (t0, t) => { const [x, z, f] = along(K0 + (t0 + t) * ksp), P = G.P; show(); if (CT) CT.film = 2.4; P.x = x; P.z = z; P.y = hAt(x, z); P.face += Math.atan2(Math.sin(f - P.face), Math.cos(f - P.face)) * 0.08; P.spd = 0; };
+  const cAt = (t0, f, r, y) => t => { const [x, z, a] = along(K0 + (t0 + t) * ksp), s = Math.sin(a), c = Math.cos(a); return [x + s * f - c * r, hAt(x, z) + y, z + c * f + s * r]; };
   cine([
-    { fn: () => { S.q.parade = 1; S.q.riding = 1; S.q.chariotOk = 1; const [x, z, f] = along(0); G.teleport(x, z, f); crowdLine(G, road, true); }, music: 'j_triumph',
-      cam: t => { const [x, z] = along(t / 16); return [x + 6, hAt(x, z) + 3, z + 4]; }, look: t => { const [x, z] = along(t / 16); return [x, hAt(x, z) + 1.4, z]; }, dur: 9, sfx: 'cheerC',
-      each: t => { const [x, z, f] = along(t / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; },
-      t: '자기에게 있는 버금 수레에 그를 태우매, 무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
-    { cam: t => { const [x, z] = along((t + 9) / 16); return [x - 5, hAt(x, z) + 1.8, z + 7]; }, look: t => { const [x, z] = along((t + 9) / 16); return [x, hAt(x, z) + 1.6, z]; }, dur: 7, sfx: 'cheerC',
-      each: t => { const [x, z, f] = along((t + 9) / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; }, t: '아브렉! 아브렉!', n: '애굽 백성', e: 'shout', ref: '창세기 41:43' },
-    { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -66], dur: 7, t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
-    { fn: () => { S.q.parade = 0; S.q.riding = 0; crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
+    { fn: () => { S.q.parade = 1; S.q.riding = 0; S.q.chariotOk = 1; if (S.flags.veh) S.flags.veh = 'chariot'; S.q.cartAt = { x: wx, z: wz, f: wf }; show(); G.teleport(wx - fx * 3.4, wz - fz * 3.4, wf); crowdLine(G, road, true); way = CT && CT.boardWay && CT.boardWay(S.q.cartAt); if (way) way.key = 'parade'; }, music: 'j_triumph', fadeIn: 1,
+      cam: at(0.9, 5.2, 1.9), cam2: at(0.5, 4.7, 1.7), look: t => at(lerp(-1.5, 0.1, clamp((t - 1.2) / 3, 0, 1)), 0, 1.25), dur: 5.4, fov: 0.72,
+      each: t => { show(); const P = G.P; if (!way) return; if (t < 2.1) { const u = t / 2.1, e = u * u * (3 - 2 * u); P.x = lerp(wx - fx * 3.4, way.a[0], e); P.z = lerp(wz - fz * 3.4, way.a[1], e); P.y = hAt(P.x, P.z); P.face = wf; P.spd = 1.6 * Math.sin(Math.PI * u); P.phase = u * 9; } else { P.spd = 0; GG.Board.film(way, (t - 2.1) / 2.3); } },
+      t: '자기에게 있는 버금 수레에 그를 태우매', ref: '창세기 41:43' },
+    { fn: () => { GG.Board && GG.Board.filmEnd(); G.teleport(wx, wz, wf); S.q.riding = 1; show(); }, cam: cAt(0, 5.2, 3.0, 1.7), cam2: cAt(0, 4.2, 3.4, 1.6), look: cAt(0, 0.2, 0, 1.55), dur: 7.5, fov: 0.74, sfx: 'cheerC', each: t => drive(0, t),
+      t: '무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
+    { cam: cAt(7.5, -5.4, -1.2, 2.5), look: cAt(7.5, 5, 0.6, 1.0), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
+    { cam: cAt(13.5, 1.5, 7.5, 1.3), look: cAt(13.5, 1.0, 0, 1.3), dur: 5, fov: 0.7, each: t => drive(13.5, t) },
+    { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -80], dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
+    { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
       cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
     { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, t: '그가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
   ], () => { GG.Game.musicOverride = null; next(); });
