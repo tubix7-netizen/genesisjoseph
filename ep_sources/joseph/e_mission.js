@@ -36,8 +36,8 @@ const Q9 = (n, t, e) => ({ n, t, e }), LEAD = {
   f_servant: { npc: 'scribe', who: '서기관 이피', call: S => [{ n: NM.boy, t: '형! 이피 영감님이 형을 찾아. 곳간 장부가 자꾸 안 맞는대!' }], hail: '요셉아, 여기 좀 보거라.',
     ask: [Q9(NM.scribe, '마침 왔구나. 이 장부 말이다, 세 번을 세었는데 세 번 다 다르구나.'), Q9(NM.scribe, '네가 셈이 밝다고 다들 그러더라. 곳간으로 같이 가서 봐 주겠느냐?', 'tender')], yes: '예, 가서 보겠습니다' },
   f_steward: { look: 'maid', who: '여종', call: null, hail: '총무님, 잠시만요.', ask: [Q9('여종', '총무님… 안주인께서 연못가에서 찾으십니다.'), Q9('여종', '무슨 일이신지는 말씀을 안 하셨어요. 요즘 심기가 편치 않으세요.', 'sad')], yes: '알겠소. 가 보겠소' },
-  f_year1: { look: 'maid', who: '관저의 여종', hail: '총리님! 총리님!', ask: [Q9('관저의 여종', '총리님, 어서 들어가 보십시오! 마님께서 찾으십니다!', 'urgent')], yes: '바로 가겠소' },
-  f_year2: { look: 'maid', who: '관저의 여종', hail: '총리님, 집에 기쁜 일이에요!', ask: [Q9('관저의 여종', '총리님, 마님께서 어서 오시랍니다. 이번에도 기쁜 소식이에요!', 'happy')], yes: '바로 가겠소' },
+  f_year1: { look: 'maid', who: '관저의 여종', hail: '총리님! 총리님!', ask: [Q9('관저의 여종', '총리님, 어서 집으로 가 보십시오! 마님께서 찾으십니다!', 'urgent')], yes: '바로 가겠소' },
+  f_year2: { look: 'maid', who: '관저의 여종', hail: '총리님, 집에 기쁜 일이에요!', ask: [Q9('관저의 여종', '총리님, 마님께서 집으로 어서 오시랍니다. 이번에도 기쁜 소식이에요!', 'happy')], yes: '바로 가겠소' },
   f_full: { look: 'official', who: '곳간 서기', hail: '총리님, 장부를 좀 보십시오.', ask: [Q9('곳간 서기', '총리님, 이제 더는 못 세겠습니다. 적을 자리가 없습니다.'), Q9('곳간 서기', '바다의 모래를 세는 것 같습니다.', 'awe')], yes: '함께 가서 봅시다' },
   f_nations: { look: 'official', who: '곳간 서기', hail: '총리님, 곳간 앞이 사람으로 가득합니다!', ask: [Q9('곳간 서기', '총리님, 먼 나라에서도 양식을 사러 왔습니다. 줄이 성문 밖까지 이어졌습니다.', 'urgent')], yes: '곳간 문을 여시오' },
   f_simeon: { look: 'official', who: '곳간 서기', hail: '총리님, 그 가나안 사람들입니다.', ask: [Q9('곳간 서기', '총리님, 가나안 사람들이 다시 왔습니다. 이번에는 막내도 함께입니다.')], yes: '…막내가 왔다고?' },
@@ -45,12 +45,13 @@ const Q9 = (n, t, e) => ({ n, t, e }), LEAD = {
   f_goshen: { look: 'servantH', who: '형들의 종', hail: '총리님, 형님들이 채비를 마치셨어요.', ask: [Q9('형들의 종', '총리님, 바로께 뵈러 갈 채비를 모두 마치셨습니다. 형님들이 기다리십니다.')], yes: '함께 갑시다' },
 };
 /* free time: [id, the step the next mission starts with, where its mark stands, what the time is called, what has to stand in the world] */
+/* who brings a word from somebody stands well away from that somebody (the maid used to say "by the pond" at the pond) */
 const FREE = [
   ['f_servant', 'c2_store', [-24.6, 47.4], '보디발의 집에서 지내는 날들'],
-  ['f_steward', 'c2_tempt1', [-20.6, 58.4], '가정 총무의 날들'],
+  ['f_steward', 'c2_tempt1', [-38.5, 54.5], '가정 총무의 날들'],
   ['f_years', 'c4_shave', [-34, 6], '잊힌 두 해', S => { S.q.youngIn = 1; }, (S, G) => cinPharaohDream(S, G)], /* 40:23 → 41:1 「만 이 년 후에」: the two years are his own to live through now */
-  ['f_year1', 'c5_manasseh', [5.4, -134.4], '풍년의 날들'],
-  ['f_year2', 'c5_ephraim', [5.4, -134.4], '풍년의 날들'],
+  ['f_year1', 'c5_manasseh', [-6.5, -118.5], '풍년의 날들'],
+  ['f_year2', 'c5_ephraim', [-6.5, -118.5], '풍년의 날들'],
   ['f_full', 'c5_years', [16, -56.4], '풍년의 날들'],
   ['f_nations', 'c6_sell', [16, -51], '흉년의 날들'],
   ['f_simeon', 'g3_return', [16, -53], '시므온이 옥에 있는 동안'],
