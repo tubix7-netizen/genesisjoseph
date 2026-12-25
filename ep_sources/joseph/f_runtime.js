@@ -143,7 +143,6 @@ function update(dt, S, G, t) {
     if (P.exhausted && !RT.horseTired) { RT.horseTired = 1; GG.UI.pop && GG.UI.pop('말이 지쳤어요', '숨을 돌리면 다시 달려요', 'donkey'); } else if (!P.exhausted) RT.horseTired = 0;
     RT.hoof = (RT.hoof || 0) + P.spd * dt; if (RT.hoof > 1.3 && P.spd > 1) { RT.hoof = 0; G.sfx('step', { surf: 'stone', vol: 0.4 + P.spd / 30, pitch: 0.7 + Math.random() * 0.2 }); }
     if (ride && P.spd > 7) { RT.dustT = (RT.dustT || 0) - dt; if (RT.dustT < 0) { RT.dustT = 0.08; G.FX.burst(P.x - Math.sin(P.face) * 1.2, P.y + 0.1, P.z - Math.cos(P.face) * 1.2, 3, { c: [0.85, 0.76, 0.6], sp: 0.8, up: 0.6, size: 0.3, a: 0.6, g: 0.4 }); } } }
-  if (RT.dust) { RT.dustT2 = (RT.dustT2 || 0) - dt; if (RT.dustT2 < 0) { RT.dustT2 = 0.05; const v = VISION[4]; G.FX.burst(v.x + 6 + Math.random() * 4, hAt(v.x, v.z) + 0.4 + Math.random() * 1.5, v.z + (Math.random() - 0.5) * 6, 3, { c: [0.8, 0.65, 0.45], sp: 3, up: 0.3, size: 0.25, a: 0.5, g: -0.1 }); } }
   // prefetch the next score
   if (RT.preStep !== st) { RT.preStep = st; const nx = NEXT_TRACK[st]; if (nx && GG.Audio && GG.Audio.prefetch) setTimeout(() => GG.Audio.prefetch(nx), 4000); }
   // buyers line up and the visited one steps aside
@@ -200,34 +199,6 @@ const Mx = {}; const mat = (k, x, y, z, ry, rx, rz, sx, sy, sz) => m4trs(Mx[k] |
 function ropeSeg(list, k, a, b, col) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1e-3; const ry = Math.atan2(dx, dz), rx = Math.acos(clamp(dy / L, -1, 1));
   list.push({ mesh: mk('rope', g => g.cyl(0.022, 0.022, 1, 5, { base: true, c: col || 0x8a6a40 })), m: mat(k, a[0], a[1], a[2], ry, rx, 0, 1, L, 1) }); }
 const wpos = M => [M[12], M[13], M[14]];
-function vineMesh(stage) { return mk('vine' + stage, (g, M, r) => {
-  g.cyl(0.07, 0.11, 1.4, 7, { at: [0, 0.7, 0], c: 0x6a4a30 });
-  for (let b = 0; b < 3; b++) { const a = (b - 1) * 0.7; const ex = Math.sin(a) * 0.9, ey = 1.4 + 0.6, ez = Math.cos(a) * 0.15; g.cyl(0.035, 0.05, 1.0, 5, { at: [ex / 2, 1.4 + 0.3, ez / 2], rz: -a, c: 0x6a4a30 });
-    if (stage >= 1) for (let l = 0; l < 4; l++) g.sph(0.16, 6, 4, { at: [ex * (0.4 + l * 0.2) + (r() - 0.5) * 0.2, 1.5 + l * 0.14, ez + (r() - 0.5) * 0.3], s: [1.3, 0.35, 1], ry: r() * 6, c: [0x5a9a3a, 0x6aaa48][l % 2], flat: true });
-    if (stage === 2) for (let f = 0; f < 3; f++) g.sph(0.05, 5, 4, { at: [ex * 0.9 + (r() - 0.5) * 0.2, ey - 0.1 + (r() - 0.5) * 0.15, ez + 0.12], c: 0xf4f0d8 });
-    if (stage >= 3) for (let q = 0; q < 9; q++) g.sph(0.065, 6, 4, { at: [ex * 0.95 + (q % 3 - 1) * 0.07, ey - 0.15 - Math.floor(q / 3) * 0.1, ez + 0.14 + (q % 2) * 0.04], c: [0x5a2a5a, 0x6a3a6a][q % 2] }); }
-  if (stage >= 3) { g.lathe([[0.02, 0], [0.12, 0.02], [0.05, 0.06], [0.03, 0.2], [0.14, 0.28], [0.17, 0.42]], 10, { at: [0.55, 0.9, 0.5], c: 0xd9a73a }); } }); }
-function dreamDyn(list, S, G, t) {
-  const fx = RT.dreamFx; if (!fx) return; const x = DREAM.x, z = DREAM.z, h = hAt(x, z), k = RT.dreamK || 0;
-  if (fx === 'vine') { const stg = k < 0.3 ? 0 : k < 0.55 ? 1 : k < 0.8 ? 2 : 3; list.push({ mesh: vineMesh(stg), m: mat('vine', x, h, z, 0.4, 0, 0, 0.6 + k * 0.6), emis: [0.25, 0.22, 0.12] }); }
-  if (fx === 'baskets') { list.push({ mesh: mk('baskets', g => { for (let i = 0; i < 3; i++) { g.cyl(0.42 - i * 0.03, 0.36 - i * 0.03, 0.32, 12, { at: [0, 1.2 + i * 0.34, 0], c: 0xf4ecd8 }); g.cyl(0.36 - i * 0.03, 0.36 - i * 0.03, 0.04, 12, { at: [0, 1.37 + i * 0.34, 0], c: 0xd8b070 }); }
-      for (let q = 0; q < 6; q++) g.sph(0.08, 6, 4, { at: [Math.cos(q) * 0.2, 2.25, Math.sin(q) * 0.2], s: [1.4, 0.6, 1], c: 0xc88848 }); }), m: mat('bsk', x, h, z, 0), emis: [0.3, 0.28, 0.2] });
-    for (let i = 0; i < 5; i++) { const a = t * (0.9 + i * 0.13) + i * 1.3, r = 1.1 + Math.sin(t * 0.7 + i) * 0.3 - k * 0.6, y = h + 2.6 + Math.sin(t * 2 + i) * 0.25 - k * 0.3;
-      list.push({ mesh: mk('bird', g => { g.sph(0.09, 6, 4, { s: [0.7, 0.6, 1.4], c: 0x2a2420 }); g.tri([0, 0.02, 0.02], [-0.32, 0.06, -0.05], [0, 0.02, -0.08], { c: 0x2a2420 }); g.tri([0, 0.02, 0.02], [0, 0.02, -0.08], [0.32, 0.06, -0.05], { c: 0x2a2420 }); }),
-        m: mat('bird' + i, x + Math.cos(a) * r, y, z + Math.sin(a) * r, -a, 0, Math.sin(t * 14 + i) * 0.5) }); } }
-  if (fx === 'sheaves') { for (let i = 0; i < 12; i++) { const center = i === 11, a = i / 11 * Math.PI * 2, R0 = center ? 0 : 2.2, sx = x + Math.cos(a) * R0, sz = z + Math.sin(a) * R0;
-      const bow = center ? 0 : k * 0.55, ry = Math.atan2(x - sx, z - sz);
-      list.push({ mesh: mk('sheaf', g => { g.cyl(0.18, 0.26, 1.0, 8, { base: true, c: 0xe2b844, j: 0.06 }); g.cyl(0.27, 0.27, 0.07, 8, { at: [0, 0.55, 0], c: 0xb88a2a }); for (let q = 0; q < 8; q++) g.cyl(0.02, 0.03, 0.4, 3, { at: [Math.cos(q) * 0.12, 1.12, Math.sin(q) * 0.12], rx: Math.sin(q) * 0.3, rz: Math.cos(q) * 0.3, c: 0xf0d060 }); }),
-        m: mat('shf' + i, sx, hAt(sx, sz), sz, ry, bow, 0, center ? 1.25 : 1), emis: center ? [0.4, 0.32, 0.1] : [0.18, 0.14, 0.05] }); } }
-}
-function earsDyn(list, S, G, t) {
-  if (!RT.ears) return; const v = VISION[3], w = VISION[4], k = RT.earK || 0, sw = RT.swallow || 0;
-  const stalk = (key, good) => mk(key, g => { g.cyl(0.02, 0.035, 1.3, 4, { base: true, c: good ? 0x8aa040 : 0x9a8a5a });
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, y = 1.0 + (i % 3) * 0.12; g.cyl(0.01, 0.012, 0.3, 3, { at: [Math.cos(a) * 0.1, y, Math.sin(a) * 0.1], rz: Math.cos(a) * 0.6, rx: -Math.sin(a) * 0.6, c: good ? 0x8aa040 : 0x8a7a50 });
-      g.sph(good ? 0.07 : 0.035, 6, 4, { at: [Math.cos(a) * 0.24, y + 0.16, Math.sin(a) * 0.24], s: [0.8, good ? 2.2 : 2.6, 0.8], c: good ? 0xe8c040 : 0x9a8058 }); } });
-  const gs = RT.ears === 'good' ? k : 1; if (sw < 0.98) list.push({ mesh: stalk('earG', true), m: mat('earG', v.x, hAt(v.x, v.z), v.z, t * 0.05, Math.sin(t * 0.8) * 0.04, 0, gs * 1.3 * (1 - sw)), emis: [0.3, 0.25, 0.08] });
-  if (RT.ears === 'both') list.push({ mesh: stalk('earT', false), m: mat('earT', w.x, hAt(w.x, w.z), w.z, 0, Math.sin(t * 3) * 0.12, Math.sin(t * 2.3) * 0.1, k * 1.3) });
-}
 function dyn(list, S, G, t) {
   const P = G.P, W = G.W();
   /* v18.78 the water in Jacob's basin: empty until Joseph pours, then it rises */
@@ -287,12 +258,12 @@ function dyn(list, S, G, t) {
   // grain piled before the granaries
   const sacks = RT.sacks || (between(S, 'c5_years') ? 3 : 0);
   if (sacks) for (const s of sites) if (S.built[s.id] || S.step === 'c5_years') list.push({ mesh: mk('sacks' + sacks, (g, M, r) => { for (let i = 0; i < sacks * 7; i++) g.sph(0.32, 7, 5, { at: [(i % 7) * 0.62 - 1.9 + (r() - 0.5) * 0.1, 0.25 + Math.floor(i / 7) * 0.42, (Math.floor(i / 7) % 2) * 0.3], s: [1, 0.85, 0.8], c: [0xd8c49a, 0xc8b080, 0xe2cfa0][i % 3] }); }), m: mat('sk' + s.id, s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, 0), outline: true });
-  dreamDyn(list, S, G, t); earsDyn(list, S, G, t); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
+  dreamDyn(list, S, G, t); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
 }
 function band2(g) { for (let i = 0; i < 6; i++) g.box(0.2, 0.08, 0.02, { at: [-0.5 + i * 0.2, 0.92, 0.52], c: [0x2c5aa0, 0xb3472e, 0x2f8a77][i % 3] }); }
 const HR = { rigs: [new Rig(AB.horse), new Rig(AB.horse)], ph: 0 };
 function skinned(list, S, G, t) {
-  for (const c of RT.cows) if (c.st !== 'hidden' && c.eaten < 0.99) list.push({ mesh: c.mesh, bones: c.rig.bones, outline: true, tint: c.thin ? [0.72, 0.66, 0.62] : null });
+  dreamSkinned(list);
   if (S.q.riding && S.q.chariotOk) { const P = G.P, f = P.face, CT = GG.Cart, hv = CT && CT.hv ? Math.abs(CT.hv()) : P.spd, ex = CT && CT.sx ? CT.sx() : 0; HR.ph += hv * 0.016 * 1.6; /* v18.25b the horses run at their own pace, a little ahead of the wagon when the traces are taut */
     const bk = CT && CT.beast ? CT.beast() : 'horse', RG = bk === 'horse' ? HR.rigs : (HR['r' + bk] || (HR['r' + bk] = [new Rig(AB[bk]), new Rig(AB[bk])])); /* v18.45 oxen pull the cart */
     RG.forEach((rig, i) => { const s = i ? 1 : -1, hx = P.x + Math.sin(f) * (2.6 + ex) + Math.cos(f) * s * 0.55, hz = P.z + Math.cos(f) * (2.6 + ex) - Math.sin(f) * s * 0.55;
@@ -344,7 +315,7 @@ function flats(list, S, G, t) {
       shaftMesh = R.mesh(g); }
     const k = RT.grace > 0 ? 0.25 + RT.grace * 0.75 : 0.22; list.push({ mesh: shaftMesh, m: mat('shaft', -18.4, hAt(-18.4, -9) + 2.75, -9.55, 0), color: [1, RT.grace > 0 ? 0.95 : 1, RT.grace > 0 ? 0.75 : 1, k] });
   }
-  if (S.q.vision && !GG.Cine.on) { const v = VISION.find(q => !(S.q.seen || {})[q.id]); if (v) { if (!RT.glow) { const g = new GG.GB(3); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r = 1.1;
+  if (S.q.vision && !GG.Cine.on) { const v = VISION.find(q => !visSeen(S, q.id)); if (v) { if (!RT.glow) { const g = new GG.GB(3); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r = 1.1;
         const q = (ang, y, rr) => [Math.cos(ang) * rr, y, Math.sin(ang) * rr]; for (const [p, al] of [[q(a, 0, r), 0.5], [q(b, 0, r), 0.5], [q(b, 6, r * 0.6), 0], [q(a, 0, r), 0.5], [q(b, 6, r * 0.6), 0], [q(a, 6, r * 0.6), 0]]) g.d.push(p[0], p[1], p[2], 0, 1, 0, 1, 0.9, 0.6, al, 0); }
         RT.glow = R.mesh(g); } list.push({ mesh: RT.glow, m: mat('glow', v.x, hAt(v.x, v.z), v.z, t * 0.3), color: [1, 0.92, 0.7, 0.5 + Math.sin(t * 2.4) * 0.15] }); } }
 }
@@ -499,7 +470,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

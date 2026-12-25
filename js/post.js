@@ -25,9 +25,13 @@ void main(){float c=iz(v);if(c<1e-5){o=vec4(0.0);return;}float z=uPj.x/c;float s
     float p=iz(v+d),q=iz(v-d);float zp=uPj.x/max(p,1e-6),zq=uPj.x/max(q,1e-6);
     float k=((p+q)*0.5/c-1.0)*z/r,f=1.0-smoothstep(1.2,2.6,max(abs(zp-z),abs(zq-z))/r);s+=clamp(k*1.5-0.06,0.0,1.0)*f;}
   o=vec4(vec3(clamp(s*0.36,0.0,1.0)*(1.0-smoothstep(35.0,70.0,z))),1.0);}`;
-const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;
+const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;uniform vec4 uWarp;
 float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+/* v50 between waking and dreaming the picture itself ripples like water and slowly turns (uWarp.x), and in a dream its edges stay soft (uWarp.y) */
+vec2 warpV(vec2 p){if(uWarp.x<0.002)return p;vec2 a=vec2(uPx.y/uPx.x,1.0),q=(p-vec2(0.5,0.54))*a;float r=length(q),k=uWarp.x;q+=q/max(r,0.001)*sin(r*34.0-uWarp.z*5.5)*0.022*k*smoothstep(0.0,0.12,r);float t=k*k*1.15*exp(-r*2.0),c=cos(t),s=sin(t);q=mat2(c,s,-s,c)*q*(1.0-0.3*k*k);return clamp(q/a+vec2(0.5,0.54),0.001,0.999);}
 void main(){
+  vec2 wp=warpV(v);
+#define v wp
   vec3 c;{ // v37 the picture is enlarged here, not by the browser: a cubic filter keeps lines clean when it was drawn smaller than the screen
     vec2 sp=v/uPx,tc=floor(sp-0.5)+0.5,f=sp-tc,w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f),w12=w1+w2,t0=(tc-1.0)*uPx,t3=(tc+2.0)*uPx,t12=(tc+w2/w12)*uPx;
     vec4 s=vec4(texture(uA,t12).rgb,1.0)*w12.x*w12.y+vec4(texture(uA,vec2(t12.x,t0.y)).rgb,1.0)*w12.x*w0.y+vec4(texture(uA,vec2(t0.x,t12.y)).rgb,1.0)*w0.x*w12.y+vec4(texture(uA,vec2(t3.x,t12.y)).rgb,1.0)*w3.x*w12.y+vec4(texture(uA,vec2(t12.x,t3.y)).rgb,1.0)*w12.x*w3.y;c=clamp(s.rgb/s.a,0.0,1.0);}
@@ -61,6 +65,7 @@ void main(){
     c=mix(c,c*vec3(0.40,0.30,0.30)+vec3(0.020,0.008,0.012),k*0.80);
   }
 #endif
+  if(uWarp.x+uWarp.y>0.002){vec2 q=v-0.5;float k=clamp(uWarp.x*0.85+uWarp.y*smoothstep(0.10,0.42,dot(q,q)*1.6),0.0,1.0);c=mix(c,texture(uD,v).rgb,k);c+=vec3(0.30,0.22,0.36)*uWarp.x*uWarp.x*0.6;}
   vec3 bl=texture(uB,v).rgb*uK.x;c=1.0-(1.0-c)*(1.0-clamp(bl,0.0,1.0));
 #ifdef SHAFT
   c+=uSunCol*texture(uS,v).r*uK.y*(1.0-c*0.55);
@@ -151,7 +156,7 @@ Post.end = function (W, H, S) {
   const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
   bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, Post.ink === undefined ? 1 : Post.ink); } gl.activeTexture(gl.TEXTURE0);
-  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
+  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);

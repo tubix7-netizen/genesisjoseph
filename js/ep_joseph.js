@@ -619,7 +619,9 @@ Object.assign(ENVX, {
     g.sph(0.25, 8, 4, { m: M, at: [x, 0.3, (i % 2) * 0.2], s: [1, 0.3, 1], c: [0xe2cfa0, 0xd8b060, 0x6a4a6a][i % 3] }); } },
   woodStack(g, M, r) { for (let i = 0; i < 9; i++) g.cyl(0.06, 0.07, 0.9, 5, { m: M, at: [(i % 4) * 0.13 - 0.2 + Math.floor(i / 4) * 0.06, 0.06 + Math.floor(i / 4) * 0.11, 0], rx: PI / 2, ry: (r() - 0.5) * 0.2, c: [0x6a4a30, 0x7a5a3a][i % 2], j: 0.05 }); },
   jugBowl(g, M) { g.lathe([[0.05, 0], [0.13, 0.08], [0.14, 0.25], [0.07, 0.38], [0.06, 0.44], [0.08, 0.46]], 9, { m: M, c: 0xa86a42, j: 0.04 }); g.lathe([[0.02, 0], [0.12, 0.03], [0.14, 0.08]], 9, { m: M, at: [0.32, 0, 0.1], c: 0x8a5a3a }); g.sph(0.06, 5, 3, { m: M, at: [0.32, 0.05, 0.1], s: [1.4, 0.4, 1.4], c: 0xc89a5a }); },
-  fan(g, M) { g.cyl(0.025, 0.03, 2.2, 5, { m: M, at: [0, 1.1, 0], c: GOLD }); for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.17; g.box(0.07, 0.6, 0.015, { m: M, at: [Math.sin(a) * 0.32, 2.3 + Math.cos(a) * 0.25, 0], rz: -a, c: i % 2 ? 0xf4efe2 : 0xe8dcc0 }); } g.sph(0.06, 6, 4, { m: M, at: [0, 2.2, 0], c: LAPIS }); },
+  fan(g, M) { /* v50 an ostrich-feather fan: thin separate sticks read as an open white hand */ g.cyl(0.025, 0.03, 2.2, 6, { m: M, at: [0, 1.1, 0], c: GOLD });
+    for (let i = 0; i < 13; i++) { const a = (i - 6) * 0.225, s = Math.sin(a), c = Math.cos(a); g.sph(1, 8, 6, { m: M, at: [s * 0.4, 2.2 + c * 0.4, i % 2 ? 0.012 : -0.012], rz: -a, s: [0.075, 0.27, 0.014], c: 0xf6f0e2, j: 0.01 }); g.sph(1, 8, 6, { m: M, at: [s * 0.63, 2.2 + c * 0.63, i % 2 ? 0.014 : -0.014], rz: -a, s: [0.066, 0.075, 0.018], c: i % 2 ? 0x2c5aa0 : 0xb3472e, j: 0.01 }); }
+    g.cyl(0.21, 0.21, 0.05, 20, { m: M, at: [0, 2.2, 0], rx: Math.PI / 2, c: GOLD }); g.cyl(0.16, 0.16, 0.065, 20, { m: M, at: [0, 2.2, 0], rx: Math.PI / 2, c: LAPIS }); g.sph(0.06, 8, 6, { m: M, at: [0, 2.2, 0.03], c: GOLD }); },
   offering(g, M) { ENVX.tableEg(g, M); for (let i = 0; i < 3; i++) g.sph(0.1, 7, 4, { m: M, at: [-0.55 + i * 0.22, 0.88, -0.1], s: [1.1, 0.5, 1.1], c: 0xc8904a }); g.lathe([[0.02, 0.84], [0.18, 0.88], [0.22, 0.96]], 10, { m: M, at: [0.2, 0, 0], c: 0x2f8a77 });
     for (let i = 0; i < 5; i++) g.sph(0.06, 6, 4, { m: M, at: [0.16 + (i % 3) * 0.06, 0.98, -0.05 + Math.floor(i / 3) * 0.08], c: [0xd8a040, 0x8a2a2a, 0x7aa04a][i % 3] });
     for (let i = 0; i < 3; i++) { g.cyl(0.008, 0.008, 0.4, 3, { m: M, at: [0.65, 1.0, -0.2 + i * 0.12], c: 0x5f8a3a }); g.sph(0.06, 6, 3, { m: M, at: [0.65, 1.22, -0.2 + i * 0.12], s: [1, 0.7, 1], c: [0xf0f0f8, 0x8aa0e0, 0xf0e0f0][i] }); }
@@ -811,7 +813,7 @@ const steps = {
           { t: '"저는 죄가 없으나, 하나님께서 보고 계심을 믿습니다."', then: () => { GG.Deeds && GG.Deeds.char('trust'); setTimeout(() => say([N('cupbearer', '…원망이 없구먼, 이상한 청년이야. 그런데 그 말이 이 어두운 옥에서는 이상하게 위로가 되는군.', '', 'tender')], () => tick(S, 'cupW')), 30); } }] }]); },
       baker(S, G) { if (S.q.bakeW) return false; say([J('나리, 떡을 드십시오.'), N('baker', '흥, 이걸 떡이라고… 왕궁에서는 이런 건 상에 올리지도 않는다.', '', 'cold'), N('baker', '…그래도 배는 고프구나. 고맙네.', '', 'weary')], () => tick(S, 'bakeW')); } },
     done(S, G, next) { narr([{ kick: '창세기 40:4', title: '여러 날', t: '그들이 갇힌 지 수 일이라. 그리고 어느 날 밤, 두 사람이 한꺼번에 꿈을 꾸었습니다.', ref: '창세기 40:4–5' }], () => { G.newDay(''); next(); }); }, next: 'c3_dreams' },
-  c3_dreams: { ch: 4, obj: S => S.q.dreamGo ? (GG.DW && GG.DW.on() ? '꿈속의 빛나는 곳으로 걸어가기' : '「꿈의 세계」 단추를 눌러 꿈속으로 들어가기') : !qd(S, 'cupDone') ? '근심하는 술 맡은 관원장에게 말 걸기' : '떡 굽는 관원장의 꿈 듣기', target: S => S.q.dreamGo ? (GG.DW && GG.DW.on() ? { x: DREAM.x, z: DREAM.z } : null) : !qd(S, 'cupDone') ? 'npc:cupbearer' : 'npc:baker', need: ['cupbearer', 'baker'], check: S => qd(S, 'bakeDone'),
+  c3_dreams: { ch: 4, obj: S => S.q.dreamGo ? (GG.DW && GG.DW.on() ? '꿈속의 빛나는 곳으로 걸어가기' : '눈을 감고 꿈 이야기에 귀 기울이기 · 「꿈의 세계」') : !qd(S, 'cupDone') ? '근심하는 술 맡은 관원장에게 말 걸기' : '떡 굽는 관원장의 꿈 듣기', target: S => S.q.dreamGo ? (GG.DW && GG.DW.on() ? { x: DREAM.x, z: DREAM.z } : null) : !qd(S, 'cupDone') ? 'npc:cupbearer' : 'npc:baker', need: ['cupbearer', 'baker'], check: S => qd(S, 'bakeDone'),
     talk: { cupbearer(S, G) { if (S.q.cupDone || S.q.dreamGo) return false; if (S.q.cupSeen) { cupTell(S, G); return; } cupDream(S, G); }, baker(S, G) { if (!S.q.cupDone || S.q.bakeDone || S.q.dreamGo) return false; if (S.q.bakeSeen) { bakerTell(S, G); return; } bakerDream(S, G); } }, /* v18.57 a dream already seen is not dreamt again (if the game stopped on the way out of the dream) */
     done(S, G, next) { cinBirthday(S, G, next); }, next: 'c3_wait' },
   c3_wait: { ch: 4, obj: S => WAIT[S.q.wait || 0] ? WAIT[S.q.wait || 0].obj : '', list: S => [{ t: `잊힌 시간 (${Math.min(4, S.q.wait || 0)}/4)`, ok: false }].concat(WAIT[S.q.wait || 0] && WAIT[S.q.wait || 0].list ? WAIT[S.q.wait || 0].list(S) : []),
@@ -822,8 +824,8 @@ const steps = {
       T('바로 앞에 나아가려면 깨끗이 씻고 단장해야 해요. 옥 마당의 대야로 가세요.')]); } },
   c4_court: { ch: 5, obj: '궁 안으로 들어가 바로 앞에 서기', target: 'spot:court', check: (S, G) => G.dist(SPOTS.court[0], SPOTS.court[1]) < 3.4,
     done(S, G, next) { courtIntro(S, G, next); }, next: 'c4_vision' },
-  c4_vision: { ch: 5, obj: S => `바로의 꿈속 장면 살피기 (${Object.keys(S.q.seen || {}).length}/5)`, enter(S, G, re) { visionEnter(S, G, re); },
-    target: S => { const k = VISION.find(v => !(S.q.seen || {})[v.id]); return k ? { x: k.x, z: k.z } : null; } },
+  c4_vision: { ch: 5, obj: S => visSeen(S, 'cows') ? '빛나는 이삭 곁으로 가기' : '하숫가로 걸어가기', enter(S, G, re) { visionEnter(S, G, re); },
+    target: S => { const k = VISION.find(v => !visSeen(S, v.id)); return k ? { x: k.x, z: k.z } : null; } },
   c4_answer: { ch: 5, obj: '바로께 꿈을 해석해 드리기', target: 'npc:pharaoh', enter(S, G, re) { answerScene(S, G); } },
   // =============================================================== 5장 · 일곱 해 풍년
   c5_patrol: { ch: 6, obj: '애굽 온 땅을 순찰하기', list: S => [{ t: '수레지기 호리에게 버금 수레 받기', ok: !S.q.needCart }, { t: '버금 수레 타기', ok: qd(S, 'rode') }].concat(S.q.cartTut ? [{ t: '전진을 두 번 눌러 보통 걸음으로 가기', ok: qd(S, 'tG2') }, { t: '가다가 「정지」로 수레 세우기', ok: qd(S, 'tStop') }, { t: '서기 카이를 옆자리에 태우기', ok: qd(S, 'tPax') }] : []).concat([{ t: '성읍 감독관 만나기', ok: qd(S, 'metC') }, { t: '서쪽 마을 촌장 만나기 · 곡식 표본 전하기 (북쪽 나루 건너)', ok: qd(S, 'metW') }].concat(S.q.sampleAsk && !qd(S, 'metW') ? [{ t: S.q.sampleAsk === 2 ? '맡겨 둔 곡식 표본 가방에 넣기' : '짐칸에서 곡식 표본 꺼내기', ok: GG.Game.inv('qSample') > 0 }] : []).concat([{ t: '남쪽 마을 촌장 만나기 (남쪽 나루 건너)', ok: qd(S, 'metS') }])),
@@ -946,9 +948,9 @@ const npcs = [
   { id: 'pg1', name: '옥 문지기', look: LOOK.soldierEg, x: -32.6, z: 16, face: 0, prop: 'spear', noTalk: true, show: show('c3_cell', 'c4_shave') }, { id: 'pg2', name: '옥 문지기', look: LOOK.soldierEg, x: -27.4, z: 16, face: 0, prop: 'spear', noTalk: true, show: show('c3_cell', 'c4_shave') },
   // ---- Pharaoh's court
   { id: 'pharaoh', name: '바로', look: LOOK.pharaoh, x: -30, z: -177.2, face: 0, dy: 1.1 + padH(-30, -176) - padH(-30, -177.2), sit: true, fixedFace: true, talkR: 7.5, show: S => between(S, 'c4_court') || !!S.q.pharShow },
-  { id: 'magician', name: NM.magician, look: LOOK.magician, x: -36.5, z: -171, face: 0.7, show: S => between(S, 'c4_court', 'c4_answer') || !!S.q.pharShow, chat: ['…나일의 신께서도 침묵하시는데, 히브리 노예가 무엇을 안다고.'] },
-  { id: 'sage', name: NM.sage, look: Object.assign({}, LOOK.magician, { skin: 0xa86a40, sash: GOLD }), x: -23.5, z: -171, face: -0.7, show: S => between(S, 'c4_court', 'c4_answer') || !!S.q.pharShow, chat: ['일곱이라… 하늘의 수로다.'] },
-  { id: 'cupbearerC', faceId: 'cupbearer', name: NM.cupbearer, look: LOOK.cupbearer, x: -26, z: -169, face: -0.4, show: S => between(S, 'c4_court') || !!S.q.pharShow, chat: S => between(S, 'c5_patrol') ? ['요셉… 아니, 총리님. 이 년이나 잊고 있었던 나를 용서하시오.', '바로의 잔을 들 때마다 그날 옥에서의 일을 생각하오.'] : ['…자네가 그 히브리 청년이군. 이 년이나 잊고 있었네. 미안하네.', '바로 앞에서는 떨지 말게. 자네 하나님이 함께하실 걸세.'] }, /* v18.34 not 총리 before he is made one */
+  { id: 'magician', court: true, name: NM.magician, look: LOOK.magician, x: -36.5, z: -171, face: 0.7, show: S => between(S, 'c4_court', 'c4_answer') || !!S.q.pharShow, chat: ['…나일의 신께서도 침묵하시는데, 히브리 노예가 무엇을 안다고.'] },
+  { id: 'sage', court: true, name: NM.sage, look: Object.assign({}, LOOK.magician, { skin: 0xa86a40, sash: GOLD }), x: -23.5, z: -171, face: -0.7, show: S => between(S, 'c4_court', 'c4_answer') || !!S.q.pharShow, chat: ['일곱이라… 하늘의 수로다.'] },
+  { id: 'cupbearerC', court: true, faceId: 'cupbearer', name: NM.cupbearer, look: LOOK.cupbearer, x: -26, z: -169, face: -0.4, show: S => between(S, 'c4_court') || !!S.q.pharShow, chat: S => between(S, 'c5_patrol') ? ['요셉… 아니, 총리님. 이 년이나 잊고 있었던 나를 용서하시오.', '바로의 잔을 들 때마다 그날 옥에서의 일을 생각하오.'] : ['…자네가 그 히브리 청년이군. 이 년이나 잊고 있었네. 미안하네.', '바로 앞에서는 떨지 말게. 자네 하나님이 함께하실 걸세.'] }, /* v18.34 not 총리 before he is made one */
   ...[[-35, -139.6], [-25, -139.6], [-37.5, -160.6], [-22.5, -160.6]].map(([x, z], i) => ({ id: 'royalG' + i, name: '궁의 호위병', look: LOOK.soldierEg, x, z, face: i < 2 ? 0 : (i === 2 ? 1.57 : -1.57), prop: 'spear', noTalk: true, show: S => between(S, 'c4_court') || !!S.q.pharShow })),
   // ---- the vizier's household (ch5–6)
   { id: 'asenath', name: '아스낫', look: LOOK.asenath, x: 7.6, z: -137.4, face: 0.4, show: S => between(S, 'c5_patrol') && !S.q.finale, chat: S => [S.q.born2 ? '므낫세가 에브라임에게 걸음마를 가르쳐요. 둘 다 넘어지지만요, 후후.' : S.q.born1 ? '므낫세가 오늘 당신을 보고 웃었어요.' : '여보, 오늘도 먼 길 다녀오셨군요.', '아버지께서 온의 신전에서 당신의 지혜를 칭찬하셨어요.'] },
@@ -1636,26 +1638,12 @@ function cinOfficers(S, G) {
   ], () => { S.q.potPrison = 0; GG.Game.musicOverride = null; stage(S, G); });
 }
 // the officers' dreams (창 40:5–19)
-const DREAM = { x: DWX, z: DWZ - 72 };
-function dreamShots(kind, lines) { const h = hAt(DREAM.x, DREAM.z);
-  return lines.map((l, i) => Object.assign({ cam: [DREAM.x + 4.4 - i * 1.2, h + 1.6 + i * 0.2, DREAM.z + 4.2 - i * 0.6], cam2: [DREAM.x + 3.6 - i * 1.2, h + 1.8 + i * 0.25, DREAM.z + 3.4 - i * 0.6], look: [DREAM.x, h + 1.2, DREAM.z], dur: 6.5,
-    each: t => { RT.dreamK = Math.min(1, (i + t / 6.5) / lines.length * 1.1); } }, l, i === 0 ? { fn: () => { RT.dreamFx = kind; RT.dreamK = 0; }, fadeIn: 1.2, music: 'j_dream' } : {})); }
 function cupDream(S, G) {
   say([J('오늘 어찌하여 근심 빛이 있나이까?', '창세기 40:7', 'tender'), N('cupbearer', '우리가 꿈을 꾸었으나 이를 해석할 자가 없도다.', '창세기 40:8', 'sad'),
     { n: '요셉', t: '요셉은 무엇이라 대답했을까?', choices: [{ t: '해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', ok: true, ref: '창세기 40:8' },
       { t: '"제가 꿈을 잘 풉니다. 말씀해 보세요."', ok: false, fb: '요셉은 알고 있었습니다. 꿈을 푸는 지혜는 자기 것이 아니라 하나님께 있다는 것을.' }] },
     J('해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', '창세기 40:8'),
-    T('관원장이 꿈을 이야기하는 동안, 요셉은 귀 기울여 들었습니다. 해석은 하나님께 있습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.', '창세기 40:8–9')], () => { S.q.dreamGo = 'vine'; G.UI.quest(); }); }
-/* v18.35 the dream is first seen, in the dream land: it grows before your eyes, and then God shows what it means; only after that does Joseph tell it */
-function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z); G.P.face = Math.atan2(x - G.P.x, z - G.P.z); const dawn = (t, a, b) => { GG.DW.dawn = t > a && t < b ? Math.sin((t - a) / (b - a) * Math.PI) : 0; };
-  cine([
-    { fn: () => { RT.dreamFx = 'vine'; RT.dreamK = 0; RT.godRay = 0; }, cam: [x + 7, h + 2.6, z + 8], cam2: [x + 4.6, h + 2, z + 5.6], look: [x, h + 1.3, z], dur: 7, fadeIn: 1, music: 'j_dream', n: '술 맡은 관원장', t: '꿈에 보니 내 앞에 포도나무가 있는데, 그 나무에 세 가지가 있고', ref: '창세기 40:9–10', each: t => { RT.dreamK = Math.min(0.3, t / 7 * 0.3); } },
-    { cam: [x + 2.6, h + 1.5, z + 3.4], cam2: [x + 2, h + 1.7, z + 2.8], look: [x + 0.2, h + 1.7, z], dur: 7, n: '술 맡은 관원장', t: '싹이 나서 꽃이 피고, 포도송이가 익었고', ref: '창세기 40:10', sfx: 'insight', each: t => { RT.dreamK = 0.3 + t / 7 * 0.6; if (Math.random() < 0.3) G.FX.burst(x + (Math.random() - 0.5) * 2.4, h + 1 + Math.random() * 1.6, z + (Math.random() - 0.5) * 2.4, 2, { c: [1, 0.9, 0.7], sp: 0.3, up: 0.6, g: -0.1, life: 1.6, size: 0.1 }); } },
-    { cam: [x - 2.8, h + 1.6, z + 2.6], look: [x + 0.55, h + 1.3, z + 0.5], dur: 8, n: '술 맡은 관원장', t: '내 손에 바로의 잔이 있기로, 내가 포도를 따서 그 즙을 바로의 잔에 짜서, 그 잔을 바로의 손에 드렸노라.', ref: '창세기 40:11', each: t => { RT.dreamK = 1; } },
-    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.6 }); }, cam: [x + 8, h + 1.1, z + 9], cam2: [x + 9, h + 3, z + 10], look: [x, h + 4, z], dur: 6.5, t: '해석은 하나님께 있지 아니하니이까 (창세기 40:8)', e: 'solemn', each: t => { RT.godRay = Math.min(1, t / 3); } },
-    { cam: [x + 6, h + 2, z + 7], look: [x, h + 2, z], dur: 9, t: '세 가지는 사흘이라 (창세기 40:12)', e: 'solemn', each: t => { dawn(t, 0.4, 2.8); dawn2(t); } },
-    { cam: [x + 2.4, h + 1.6, z + 3], look: [x, h + 1.6, z], dur: 7.5, fadeOut: 1.4, t: '사흘 안에 술 맡은 관원장이 다시 바로의 잔을 받들게 되리라는 것을, 요셉은 깨달았습니다.', e: 'solemn', each: t => { GG.DW.dawn = 0; RT.godRay = 1 - t / 7.5 * 0.6; } },
-  ], () => { RT.dreamFx = null; RT.godRay = 0; GG.DW.dawn = 0; S.q.dreamGo = null; S.q.cupSeen = 1; GG.DW.exit(() => cupTell(S, G)); }); function dawn2(t) { if (t > 3 && t < 5.5) dawn(t, 3, 5.5); else if (t > 6 && t < 8.6) dawn(t, 6, 8.6); } }
+    T('관원장이 꿈을 이야기하는 동안, 요셉은 눈을 감고 귀를 기울였습니다. 그 꿈이 눈앞에 펼쳐지는 듯했습니다.')], () => intoDream(S, G, 'vine')); }
 function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say([
     { n: '요셉', t: '세 가지는 무엇을 뜻할까?', choices: [{ t: '사흘', ok: true }, { t: '세 해', ok: false, fb: '기도할 때 마음에 또렷해진 뜻을 떠올려 보세요. 해석은 하나님께 있습니다 (창세기 40:8).' }, { t: '세 사람', ok: false, fb: '가지가 자라 열매 맺기까지의 「때」를 생각해 보세요.' }] },
     J('그 해석이 이러하니, 세 가지는 사흘이라. 지금부터 사흘 안에 바로가 당신의 머리를 들고 당신의 전직을 회복하리니, 당신이 이왕에 술 맡은 자가 되었을 때에 하던것 같이 바로의 잔을 그 손에 받들게 되리이다.', '창세기 40:12–13'),
@@ -1663,15 +1651,7 @@ function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say(
     J('나는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 행치 아니하였나이다.', '창세기 40:15', 'sad')], () => tick(S, 'cupDone')); });
 }
 function bakerDream(S, G) {
-  say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('떡 굽는 관원장이 꿈을 이야기하는 동안, 요셉은 귀 기울여 들었습니다. 해석은 하나님께 있습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.')], () => { S.q.dreamGo = 'baskets'; G.UI.quest(); }); }
-function basketVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z); G.P.face = Math.atan2(x - G.P.x, z - G.P.z);
-  cine([
-    { fn: () => { RT.dreamFx = 'baskets'; RT.dreamK = 0; }, cam: [x + 5, h + 2, z + 6], cam2: [x + 3.4, h + 2.3, z + 4.4], look: [x, h + 1.9, z], dur: 7, fadeIn: 1, music: 'j_dread', n: '떡 굽는 관원장', t: '흰 떡 세 광주리가 내 머리에 있고', ref: '창세기 40:16' },
-    { cam: [x + 2, h + 2.6, z + 2.6], look: [x, h + 2.2, z], dur: 7, n: '떡 굽는 관원장', t: '윗광주리에 바로를 위하여 만든 각종 구운 식물이 있는데', ref: '창세기 40:17' },
-    { cam: [x - 3, h + 1.2, z + 3.4], look: [x, h + 2.8, z], dur: 8, shake: 0.1, sfx: 'flap', n: '떡 굽는 관원장', t: '새들이 내 머리의 광주리에서 그것을 먹더라.', ref: '창세기 40:17', each: t => { RT.dreamK = Math.min(1, t / 6); if (Math.random() < 0.3) G.FX.burst(x + (Math.random() - 0.5) * 1, h + 2.2, z + (Math.random() - 0.5) * 1, 2, { c: [0.1, 0.09, 0.1], sp: 0.8, up: 0.6, size: 0.1, g: 3, life: 0.9 }); } },
-    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.45 }); }, cam: [x + 8, h + 1.1, z + 9], look: [x, h + 3.4, z], dur: 6.5, t: '세 광주리는 사흘이라 (창세기 40:18)', e: 'solemn', each: t => { RT.godRay = Math.min(0.6, t / 4); } },
-    { cam: [x + 2.4, h + 1.7, z + 3], look: [x, h + 2, z], dur: 8, fadeOut: 1.4, t: '세 광주리도 사흘이었습니다. 그러나 그 끝은… 요셉은 한동안 입을 열 수 없었습니다.', e: 'solemn' },
-  ], () => { RT.dreamFx = null; RT.godRay = 0; S.q.dreamGo = null; S.q.bakeSeen = 1; GG.DW.exit(() => bakerTell(S, G)); }); }
+  say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('이번에는 떡 굽는 관원장의 꿈이었습니다. 요셉은 다시 눈을 감고 귀를 기울였습니다.')], () => intoDream(S, G, 'baskets')); }
 function bakerTell(S, G) { say([T('요셉은 한참을 말없이 앉아 있었습니다.')], () => { say([
     T('요셉의 얼굴이 굳어졌습니다. 좋은 소식이 아니었습니다.'),
     { n: '요셉', t: '어떻게 할까?', choices: [{ t: '꿈의 해석을 그대로 말한다', ok: true }, { t: '좋은 꿈이라고 둘러댄다', ok: false, fb: '듣기 좋은 거짓말은 그 사람을 준비하지 못하게 해요. 하나님이 보이신 것을 요셉은 바꿀 수 없었습니다.' }] },
@@ -1780,56 +1760,6 @@ function courtIntro(S, G, next) {
     { t: '"그렇습니다. 저는 어떤 꿈이든 풀 수 있습니다."', ok: false, fb: '이 년 전 옥에서처럼, 요셉은 공을 자기에게 돌리지 않았습니다.' }] },
     J('이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다.', '창세기 41:16', 'solemn'),
     N('pharaoh', '내가 꿈에 하숫가에 서서…', '창세기 41:17', 'awe')], next));
-}
-// c4_vision · walk inside Pharaoh's dream by the Nile (창 41:17–24)
-/* v18.35 in the dream land by the dream Nile (it was a sloping bank of the real map: grass hung in the air, the camera dived into the ground) */
-const VX = x => DWX - 70 + (x + 78), VZ = z => DWZ + 10 + (z + 204);
-const VISION = [{ id: 'nile', x: VX(-84), z: VZ(-192) }, { id: 'fat', x: VX(-86), z: VZ(-204) }, { id: 'thin', x: VX(-86), z: VZ(-215) }, { id: 'good', x: VX(-73), z: VZ(-211) }, { id: 'blight', x: VX(-69), z: VZ(-197) }];
-function visionEnter(S, G, re) {
-  const go = () => { S.q.vision = 1; S.time = GG.Game.clockTo(S, 6.9, 1); GG.DW.ensure(); G.teleport(VX(-80), VZ(-189), -2.4); G.P.y = G.P.airTop = hAt(VX(-80), VZ(-189)); document.body.classList.add('dreamOn'); spawnCows(G); G.UI.hint('꿈속의 빛나는 곳으로 걸어가세요', 'vision', 'eye'); };
-  if (re) { go(); return; } fade(go, () => { GG.Game.musicOverride = 'j_dream'; });
-}
-function spawnCows(G) {
-  RT.cows.length = 0;
-  for (let i = 0; i < 14; i++) { const thin = i >= 7, k = i % 7; const sp = thin ? 'cow' : 'cow';
-    RT.cows.push({ thin, rig: new Rig(AB.cow), mesh: G.animalMesh(sp, thin ? 'black' : (k % 3 === 0 ? 'brown' : 'plain')), x: VX(-97), z: VZ((thin ? -217 : -205) + (k - 3) * 1.8), tx: VX((thin ? -88.5 : -89) + (k % 2) * 1.6), tz: VZ((thin ? -217 : -205) + (k - 3) * 1.8 + (k % 3) * 0.5),
-      y: GG.DWORLD.Y - 1.5, k: 0, st: 'hidden', ph: Math.random() * 6, face: 1.4, eaten: 0 }); }
-}
-function visionUpdate(dt, S, G, t) {
-  if (!S.q.vision) return;
-  for (const c of RT.cows) {
-    if (c.st === 'emerge') { c.k = Math.min(1, c.k + dt / 5); c.x = lerp(VX(-97), c.tx, c.k); c.z = lerp(c.z, c.tz, dt); if (c.k >= 1) c.st = 'graze'; }
-    if (c.st === 'eaten') c.eaten = Math.min(1, c.eaten + dt / 2.5);
-    const g = hAt(c.x, c.z); c.y = c.st === 'hidden' ? g - 3 : Math.max(g, lerp(g - 1.6, g, Math.min(1, c.k * 1.6)));
-    const sp = c.st === 'emerge' ? 1.6 : 0; c.ph += sp * dt * 3; c.face = c.st === 'emerge' ? 1.57 : c.face + Math.sin(t * 0.3 + c.ph) * dt * 0.1;
-    animAnimal(c.rig, { speed: sp, phase: c.ph, graze: c.st === 'graze' && Math.sin(t * 0.7 + c.ph) > -0.2 }, t);
-    const s = (1 - c.eaten) * (c.thin ? 1 : 1.12); const sx = c.thin ? 0.62 * s : 1.18 * s;
-    c.rig.update(m4trs(c.M || (c.M = m4()), c.x, c.y, c.z, c.face, 0, 0, sx, s * (c.thin ? 1.02 : 1), s));
-  }
-  if (GG.Cine.on || GG.UI.busy()) return;
-  const v = VISION.find(q => !(S.q.seen || {})[q.id]); if (!v) return;
-  if (Math.hypot(G.P.x - v.x, G.P.z - v.z) < 4.2) playVision(S, G, v);
-}
-const VIS_T = {
-  nile: [{ n: '바로', t: '내가 꿈에 하숫가에 서서', ref: '창세기 41:17', e: 'awe' }, { n: '요셉', t: '(하나님, 이 꿈을 보여 주소서. 바로가 본 것을 저도 보게 하소서.)', e: 'pray' }],
-  fat: [{ n: '바로', t: '살지고 아름다운 일곱 암소가 하숫가에 올라와 갈밭에서 뜯어 먹고', ref: '창세기 41:18', e: 'awe' }],
-  thin: [{ n: '바로', t: '그 뒤에 또 약하고 심히 흉악하고 파리한 일곱 암소가 올라오니, 그같이 흉악한 것들은 애굽 땅에서 내가 아직 보지 못한 것이라.', ref: '창세기 41:19', e: 'fear' },
-    { n: '바로', t: '그 파리하고 흉악한 소가 처음의 일곱 살찐 소를 먹었으며, 먹었으나 먹은듯하지 아니하여 여전히 흉악하더라.', ref: '창세기 41:20–21', e: 'fear' }],
-  good: [{ n: '바로', t: '꿈에 보니, 한 줄기에 무성하고 충실한 일곱 이삭이 나오고', ref: '창세기 41:22', e: 'awe' }],
-  blight: [{ n: '바로', t: '그 후에 또 세약하고 동풍에 마른 일곱 이삭이 나더니', ref: '창세기 41:23', e: 'fear' }, { n: '바로', t: '이삭이 좋은 일곱 이삭을 삼키더라.', ref: '창세기 41:24', e: 'fear' }] };
-function playVision(S, G, v) {
-  const h = hAt(v.x, v.z); GG.UI.hint(null);
-  const L = VIS_T[v.id]; let shots;
-  if (v.id === 'nile') shots = [{ cam: [v.x + 3, h + 1.8, v.z + 3], cam2: [v.x + 4, h + 3.4, v.z + 1], look: [v.x - 6, h + 0.6, v.z - 4], look2: [VX(-102), h, v.z - 6], dur: 7, ...L[0] }, { cam: [v.x - 1.6, h + 1.5, v.z + 1.8], look: [v.x, h + 1.4, v.z], dur: 6, ...L[1] }];
-  else if (v.id === 'fat') shots = [{ fn: () => RT.cows.forEach(c => { if (!c.thin) { c.st = 'emerge'; c.k = 0; } }), cam: [v.x + 6, h + 2.4, v.z + 8], cam2: [v.x + 4.4, h + 1.9, v.z + 6.4], look: [VX(-94), h + 0.3, v.z], look2: [VX(-89), h + 0.8, v.z], dur: 9, ...L[0] }];
-  else if (v.id === 'thin') shots = [{ fn: () => RT.cows.forEach(c => { if (c.thin) { c.st = 'emerge'; c.k = 0; } }), cam: [v.x + 6, h + 2.2, v.z - 7], look: [VX(-94), h + 0.3, v.z], look2: [VX(-89), h + 0.8, v.z], dur: 9, ...L[0] },
-    { fn: () => RT.cows.forEach(c => { if (!c.thin) c.st = 'eaten'; }), cam: [v.x + 8, h + 3.2, v.z + 4], look: [VX(-89), h + 0.8, VZ(-210)], dur: 9, shake: 0.15, sfx: 'moo', ...L[1] }];
-  else if (v.id === 'good') shots = [{ fn: () => { RT.ears = 'good'; RT.earK = 0; }, cam: [v.x + 2.2, h + 1.3, v.z + 2.2], look: [v.x, h + 1.0, v.z], dur: 8, each: t => { RT.earK = Math.min(1, t / 6); }, ...L[0] }];
-  else shots = [{ fn: () => { RT.ears = 'both'; RT.earK = 0; }, cam: [v.x + 2.4, h + 1.3, v.z - 2], look: [v.x, h + 0.9, v.z], dur: 8, sfx: 'wind', each: t => { RT.earK = Math.min(1, t / 6); RT.dust = 1; }, ...L[0] },
-    { cam: [v.x - 2.2, h + 1.2, v.z + 2.2], look: [v.x, h + 0.9, v.z], dur: 8, sfx: 'wind', each: t => { RT.swallow = Math.min(1, t / 6); }, ...L[1] }];
-  cine(shots, () => { RT.dust = 0; (S.q.seen = S.q.seen || {})[v.id] = 1; G.UI.quest();
-    if (Object.keys(S.q.seen).length >= VISION.length) fade(() => { S.q.vision = 0; document.body.classList.remove('dreamOn'); RT.cows.length = 0; RT.ears = null; RT.swallow = 0; G.teleport(SPOTS.court[0], SPOTS.court[1], Math.PI); G.P.airTop = G.P.y; S.time = GG.Game.clockTo(S, 10.5, 1); GG.Game.musicOverride = null; G.UI.hint(null); }, () => G.go('c4_answer'));
-    else G.UI.hint('다음 빛나는 곳으로', 'vision' + v.id, 'eye'); });
 }
 function answerScene(S, G) {
   stage(S, G); G.P.face = Math.PI;
@@ -3214,23 +3144,46 @@ Object.assign(steps.c4_shave, {
 function oneFifth(S, G, then) { say([J('바로께서는 또 이같이 행하사 국중에 여러 관리를 두어, 그 일곱 해 풍년에 애굽 땅의 오분의 일을 거두되,', '창세기 41:34'),
     { n: '오분의 일', t: '밭에서 곡식 쉰 자루를 거두면, 다섯에 하나는 몇 자루일까? (애굽 숫자로)', choices: [{ t: '뒤꿈치뼈 하나 · 열 자루', ok: true }, { t: '막대 다섯 · 다섯 자루', ok: false, fb: '쉰을 다섯 몫으로 나누면 한 몫은…?' }, { t: '뒤꿈치뼈 다섯 · 쉰 자루', ok: false, fb: '그건 전부예요. 다섯에 하나만 거둬요.' }] },
     { n: '오분의 일', t: '곡식 백 자루라면?', choices: [{ t: '뒤꿈치뼈 둘 · 스무 자루', ok: true }, { t: '감긴 밧줄 하나 · 백 자루', ok: false, fb: '감긴 밧줄은 백, 전부예요.' }, { t: '뒤꿈치뼈 하나 · 열 자루', ok: false, fb: '백의 다섯에 하나는 열이 아니라…' }] }], then); }
-{ const css = document.createElement('style'); css.textContent = `#c4map{position:fixed;inset:0;z-index:235;display:flex;align-items:center;justify-content:center;background:rgba(10,8,4,.55);touch-action:none}
-#c4map .box{background:#efe0bc;border:2px solid #8a6a3a;border-radius:14px;padding:12px 14px 10px;width:min(340px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.5);color:#3a2a14;text-align:center}
-#c4map h4{margin:0 0 2px;font:700 17px/1.3 var(--serif,serif)}#c4map p{margin:0 0 6px;font-size:12px;opacity:.85}#c4map svg{width:100%;height:auto;display:block}
-#c4map .mk{cursor:pointer}#c4map .st{font:700 15px/1.2 var(--serif,serif);margin-top:4px}`; document.head.appendChild(css); }
-function cityMap(then) { const X = x => 24 + (x + 178) / 216 * 252, Y = z => 22 + (z + 212) / 378 * 370; GG.UI.setBusy('c4map', true);
-  let nile = ''; for (let z = -212; z <= 166; z += 14) nile += (z === -212 ? 'M' : 'L') + X(nileX(z)).toFixed(1) + ' ' + Y(z).toFixed(1) + ' ';
+/* v50 the land as a scribe would draw it on papyrus: the black soil along the river, the red desert on both sides, the towns and their fields. Touching a town raises its granary and the grain of its fields goes in (41:35, 41:48) */
+{ const css = document.createElement('style'); css.textContent = `#c4map{position:fixed;inset:0;z-index:235;display:flex;align-items:center;justify-content:center;background:radial-gradient(rgba(20,12,4,.35),rgba(8,5,2,.82));touch-action:none;opacity:0;transition:opacity .7s}#c4map.in{opacity:1}
+#c4map .box{position:relative;width:min(400px,94vw,58vh);transform:translateY(14px) scale(.97);transition:transform .9s cubic-bezier(.2,.8,.3,1);filter:drop-shadow(0 14px 26px rgba(0,0,0,.6));color:#3a2412;text-align:center}#c4map.in .box{transform:none}
+#c4map svg{width:100%;height:auto;display:block}#c4map .mk{cursor:pointer}#c4map .gr{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .9s cubic-bezier(.25,1.3,.5,1)}#c4map .on .gr{transform:none}
+#c4map .ring{transform-box:fill-box;transform-origin:center;animation:c4r 1.7s ease-in-out infinite}#c4map .on .ring{display:none}@keyframes c4r{0%{transform:scale(.7);opacity:.95}100%{transform:scale(1.25);opacity:0}}
+#c4map .gn{opacity:0}#c4map .on .gn{animation:c4g 1.1s ease-in forwards}@keyframes c4g{0%{opacity:1;transform:translate(var(--dx),var(--dy))}85%{opacity:1}100%{opacity:0;transform:none}}
+#c4map .fl{opacity:.35;transition:opacity 1.2s}#c4map .on .fl{opacity:1}#c4map .cap{font:700 14.5px/1.45 var(--serif,serif);fill:#3a2412}`; document.head.appendChild(css); }
+function cityMap(then) { const X = x => 52 + (x + 178) / 216 * 214, Y = z => 76 + (z + 212) / 378 * 290; GG.UI.setBusy('c4map', true);
+  let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ink = '#4a2c16', line = (o, w) => { let d = '', e = ''; for (let z = -232; z <= 232; z += 12) { const y = Y(z).toFixed(1), x = X(nileX(z)); d += (d ? 'L' : 'M') + (x - w - (o ? 5 * Math.sin(z * 0.05) + rn() * 3 : 0)).toFixed(1) + ' ' + y; e = 'L' + (x + w + (o ? 5 * Math.cos(z * 0.043) + rn() * 3 : 0)).toFixed(1) + ' ' + y + e; } return d + e + 'Z'; };
+  const river = line(0, 8), soil = line(1, 30); let waves = '', dots = '', palms = ''; for (let z = -222; z < 224; z += 13) waves += `<path d="M${(X(nileX(z)) - 5).toFixed(1)} ${Y(z).toFixed(1)}q2.5-3 5 0t5 0"/>`;
+  for (let i = 0; i < 150; i++) { const x = 30 + rn() * 260, y = 66 + rn() * 340, z = (y - 76) / 290 * 378 - 212; if (Math.abs(x - X(nileX(z))) < 42) continue; dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + rn() * 0.8).toFixed(1)}"/>`; }
+  const palm = (x, y, k) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k})" stroke="${ink}" stroke-width="1.1" fill="none"><path d="M0 0Q1.5-7 .4-13" stroke-width="2" stroke="#7d5530"/><path d="M.4-13q-8-3-10 4M.4-13q8-3 10 4M.4-13q-5-7-10-4M.4-13q5-7 10-4M.4-13q0-7 0-8" stroke="#4d7a3a" stroke-width="1.8"/></g>`;
+  for (let i = 0; i < 19; i++) { const z = -206 + i * 23 + rn() * 8, sg = i % 2 ? 1 : -1; palms += palm(X(nileX(z)) + sg * (15 + rn() * 9), Y(z), 0.62 + rn() * 0.2); }
+  const hills = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0q8-17 17-9 6-14 17-5 9-9 18 14" fill="#cf9a62" stroke="${ink}" stroke-width="1.1"/>`;
+  const pyr = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${ink}" stroke-width="1.1" stroke-linejoin="round"><path d="M0 0L15-24 30 0z" fill="#efd295"/><path d="M15-24L20 0H30z" fill="#c99a58"/></g>`;
+  const house = (x, y, w, h, c) => `<path d="M${x} ${y}v${-h}h${w}v${h}z" fill="${c || '#e8cc9a'}" stroke="${ink}" stroke-width="1.1"/><path d="M${x + w * 0.38} ${y}v${-h * 0.55}h${w * 0.24}v${h * 0.55}z" fill="${ink}"/>`;
+  const pal = (() => { const x = X(-30), y = Y(-170); return `<g stroke="${ink}" stroke-width="1.2"><path d="M${x - 24} ${y + 12}v-23h48v23z" fill="#f0dcae"/><path d="M${x - 29} ${y + 12}l4-31h10l3 31zM${x + 17} ${y + 12}l3-31h10l4 31z" fill="#e2be7e"/><path d="M${x - 5} ${y + 12}v-15h10v15z" fill="#2c4f86"/><path d="M${x - 22} ${y - 19}v-13l7 3-7 3M${x + 24} ${y - 19}v-13l7 3-7 3" fill="#a8402c"/><path d="M${x - 12} ${y - 6}h24" stroke="#a8402c" stroke-width="2.4"/></g><text x="${x}" y="${y + 27}" class="cap" text-anchor="middle" font-size="12.5">바로의 궁</text>`; })();
+  const city = (c, i) => { const x = X(c.x), y = Y(c.z), L = x < 160 ? 1 : 1, fx = [[-30, 15], [-27, 26], [20, 26], [31, 15]]; return `<g class="mk" data-id="${c.id}"><circle cx="${x}" cy="${y}" r="36" fill="transparent"/><circle class="ring" cx="${x}" cy="${y - 2}" r="27" fill="none" stroke="#b8501f" stroke-width="3"/>
+    <g class="fl">${fx.map(([a, b2]) => `<g transform="translate(${x + a - 7} ${y + b2 - 6})"><rect width="16" height="9" rx="1" fill="#e0b544" stroke="${ink}" stroke-width=".9"/><path d="M3 8V2M6 8V2M9 8V2M12 8V2" stroke="#8a6420" stroke-width="1"/></g>`).join('')}</g>
+    ${house(x - 27, y + 8, 14, 11)}${house(x - 15, y + 10, 11, 15, '#dcb981')}${house(x + 14, y + 9, 13, 12)}
+    <g class="gr"><path d="M${x - 11} ${y + 12}v-15q0-15 11-19q11 4 11 19v15z" fill="#fbf0d2" stroke="${ink}" stroke-width="1.4"/><path d="M${x - 11} ${y + 2}h22" stroke="#2c5aa0" stroke-width="3"/><path d="M${x - 3} ${y - 9}h6v5h-6z" fill="${ink}"/><path d="M${x + 13} ${y + 12}l-1-14" stroke="#7d5530" stroke-width="2"/></g>
+    ${fx.map(([a, b2], k) => `<g class="gn" style="--dx:${a}px;--dy:${b2 + 16}px;animation-delay:${0.75 + k * 0.22}s"><ellipse cx="${x}" cy="${y - 12}" rx="4.6" ry="5.4" fill="#e6bd55" stroke="${ink}" stroke-width="1"/></g>`).join('')}
+    <text x="${x}" y="${y + 47}" class="cap" text-anchor="middle" font-size="13">${c.n}</text></g>`; };
+  const lotus = Array.from({ length: 11 }, (_, i) => `<g transform="translate(${34 + i * 25.2} 0)"><path d="M0 0q-7-5-7-12 5 1 7 5 2-4 7-5 0 7-7 12zM0 0q-2-8 0-13 2 5 0 13" fill="${i % 2 ? '#2c5aa0' : '#a8402c'}" stroke="${ink}" stroke-width=".8"/></g>`).join('');
+  const edge = 'M10 14L40 9 90 13 150 8 210 12 270 8 311 13 314 60 309 120 315 190 310 260 314 330 309 400 313 462 280 467 220 462 160 468 100 463 50 468 8 463 11 400 6 330 11 260 6 180 10 110 6 60Z';
   const el = document.createElement('div'); el.id = 'c4map';
-  el.innerHTML = `<div class="box"><h4>각 성에 적치하게 하소서</h4><p>창세기 41:35 · 지도에 표시된 성읍 세 곳을 짚어요</p><svg viewBox="0 0 300 420"><rect x="6" y="6" width="288" height="408" rx="10" fill="#e6d2a4" stroke="#b8945a"/>
-    <path d="${nile}" fill="none" stroke="#4a86b8" stroke-width="7" stroke-linecap="round" opacity=".8"/><circle cx="${X(-30)}" cy="${Y(-170)}" r="7" fill="#8a3a2a"/><text x="${X(-30) + 10}" y="${Y(-170) + 4}" font-size="12" fill="#5a2a1a">바로의 궁</text>
-    ${CITIES4.map(c => `<g class="mk" data-id="${c.id}"><circle cx="${X(c.x)}" cy="${Y(c.z)}" r="15" fill="#f8e6a8" stroke="#c89a2a" stroke-width="3"><animate attributeName="r" values="13;17;13" dur="1.4s" repeatCount="indefinite"/></circle><text x="${X(c.x)}" y="${Y(c.z) + 30}" font-size="12" text-anchor="middle" fill="#3a2a14">${c.n}</text></g>`).join('')}</svg><div class="st">0 / 3</div></div>`;
-  document.body.appendChild(el); const got = {};
-  el.querySelectorAll('.mk').forEach(g => { const hit = e => { e && e.preventDefault && e.preventDefault(); const id = g.dataset.id; if (got[id]) return; got[id] = 1; const c = g.querySelector('circle'); c.setAttribute('fill', '#e8b830'); const an = c.querySelector('animate'); an && an.remove(); GG.Audio && GG.Audio.sfx('blip', { pitch: 1.2 });
-      const n = Object.keys(got).length; el.querySelector('.st').textContent = `${n} / 3`; if (n >= 3) setTimeout(() => { el.remove(); GG.UI.setBusy('c4map', false); then && then(); }, 700); };
+  el.innerHTML = `<div class="box"><svg viewBox="0 0 320 476"><defs><linearGradient id="c4p" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f1dcae"/><stop offset=".5" stop-color="#e6ca92"/><stop offset="1" stop-color="#cfa968"/></linearGradient><pattern id="c4f" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M0 1h7M0 4h7" stroke="#a57c42" stroke-width=".5" opacity=".35"/><path d="M2 0v6" stroke="#a57c42" stroke-width=".5" opacity=".2"/></pattern><radialGradient id="c4v" r=".75"><stop offset=".6" stop-color="#6b3f14" stop-opacity="0"/><stop offset="1" stop-color="#5a3210" stop-opacity=".5"/></radialGradient><clipPath id="c4c"><path d="M22 62H298V412H22Z"/></clipPath></defs>
+    <path d="${edge}" fill="url(#c4p)"/><path d="${edge}" fill="url(#c4f)"/>
+    <text x="160" y="35" text-anchor="middle" class="cap" style="font-size:18px">각 성에 적치하게 하소서</text><text x="160" y="52" text-anchor="middle" font-size="11.5" fill="#6b4a28">창세기 41:35</text>
+    <g clip-path="url(#c4c)"><rect x="22" y="62" width="276" height="350" fill="#e3b577" opacity=".55"/><g fill="#9a6434" opacity=".6">${dots}</g><path d="${soil}" fill="#7f8f48" opacity=".85"/><path d="${soil}" fill="none" stroke="#4d5a26" stroke-width="1" stroke-dasharray="5 3"/><path d="${river}" fill="#4f8fae" stroke="#2f5f7d" stroke-width="1.4"/><g fill="none" stroke="#dcefe8" stroke-width="1.2" opacity=".85">${waves}</g>
+    ${hills(240, 120, 1)}${hills(28, 128, 0.9)}${hills(250, 330, 0.95)}${hills(236, 398, 1.1)}${hills(30, 398, 0.8)}${pyr(30, 100, 0.95)}${pyr(52, 106, 0.7)}${palms}
+    <g transform="translate(${X(nileX(60))} ${Y(60)}) rotate(-8)" stroke="${ink}" stroke-width="1"><path d="M-9 0q9 6 18 0l-2 4h-14z" fill="#b97b3e"/><path d="M0 0v-13l7 9z" fill="#fbf0d2"/></g></g>
+    <rect x="22" y="62" width="276" height="350" fill="none" stroke="${ink}" stroke-width="1.6"/><rect x="25" y="65" width="270" height="344" fill="none" stroke="#2c5aa0" stroke-width="1.2"/>${pal}${CITIES4.map(city).join('')}
+    <g transform="translate(0 434)">${lotus}</g><text x="160" y="455" text-anchor="middle" class="cap st">성읍을 짚어 곳간을 세워요</text><path d="${edge}" fill="url(#c4v)" pointer-events="none"/></svg></div>`;
+  document.body.appendChild(el); void el.offsetWidth; el.classList.add('in'); GG.Audio && GG.Audio.sfx('page', { vol: 0.6 }); const got = {};
+  el.querySelectorAll('.mk').forEach(g => { const hit = e => { e && e.preventDefault && e.preventDefault(); const id = g.dataset.id; if (got[id]) return; got[id] = 1; g.classList.add('on'); const sf = (k, o, ms) => setTimeout(() => GG.Audio && GG.Audio.sfx(k, o), ms); sf('hammer', { vol: 0.5 }, 60); sf('hammer', { vol: 0.4, pitch: 1.1 }, 420); sf('pour', { vol: 0.5 }, 900);
+      const n = Object.keys(got).length; el.querySelector('.st').textContent = n >= 3 ? '그 곡물을 각 성에 적치하게 하소서' : ['', '한 성읍에 곳간이 섰어요', '두 성읍에 곳간이 섰어요'][n]; if (n >= 3) setTimeout(() => { el.classList.remove('in'); setTimeout(() => { el.remove(); GG.UI.setBusy('c4map', false); then && then(); }, 650); }, 2100); };
     g.addEventListener('pointerdown', hit); g._hit = hit; }); }
 
 // ------------------------------------------------------------------ ②–⑥ the court: the old answer scene, kept to the words of Scripture
-VIS_T.nile[1] = { t: '바로의 말을 따라 꿈속 나일 강가를 걸어요. 빛나는 곳마다 바로가 본 것이 나타나요.' }; /* (the line of Joseph's own prayer is not in Scripture) */
 /* v50 the dream as a wall painter would draw it */
 const PZART = (() => { const wrap = b => `<svg viewBox="0 0 320 130">${b}</svg>`, ink = '#4a2c16', water = '<path d="M0 112q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0V130H0z" fill="#4f93a8"/><path d="M0 120q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" fill="none" stroke="#dcefe8" stroke-width="1.6"/>';
   const fat = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"><path d="M10 40v17h5V44M18 44v13h5V43M44 43v14h5V44M52 40v17h5V38" fill="${c}"/><path d="M6 22Q8 12 24 14T50 13Q61 14 62 27T54 42Q32 51 14 43 5 36 6 22z" fill="${c}"/><path d="M54 18q6-10 15-9 9 2 10 9-1 7-10 8-9 4-13-2z" fill="${c}"/><path d="M66 9q-3-10 5-12M73 10q6-7 4-13" fill="none" stroke-width="2.4"/><path d="M7 20Q0 27 3 42" fill="none" stroke-width="2"/><circle cx="71" cy="14" r="1.6" fill="${ink}"/><path d="M22 18q8 9 3 17M38 17q-6 8 3 14" fill="none" stroke="#fff6de" stroke-width="3" opacity=".6"/></g>`;
@@ -4323,6 +4276,170 @@ function dreamTick(dt, S) { if (S.step !== 'p_dream') return; const G = Gm(); DR
 /* use as shot.fn / the scene's last callback; the camera itself goes to DF (far from the land), so nothing of the world is touched */
 function recall(kind) { Object.assign(DR, kind === 'hill' ? { ph: 4, cel: 1, celBow: 0, t: 100, at: Array.from({ length: 11 }, () => 0) } : { ph: 2, got: [1, 1, 1], rise: 1, pull: 1, bow: 0 }); GG.DW.stage = kind === 'hill' ? hillStage : fieldStage; }
 function recallEnd() { if (GG.DW.stage && !GG.DW.on()) GG.DW.stage = null; }
+// ------------------------------------------------------------------ v50 THE OFFICERS' DREAMS (창 40:9–19) AND PHARAOH'S (창 41:1–7, 17–24)
+/* The dreams used to be told over toys: sticks with green discs, a cup standing in the air, three white drums, cows that shrank to nothing. Now each man
+   stands in his own dream and does what he says he did: the vine grows by his side, he presses the grapes, the birds come down to the basket on his head.
+   Nothing is said that is not in Genesis 40–41. DN holds how far each thing has come (0–1); the films move it and dreamDyn draws it. */
+const DREAM = { x: DWX, z: DWZ - 72 };
+const DN = { fat: 0, grow: 0, bloom: 0, ripe: 0, pick: 0, juice: 0, give: 0, birds: 0, eat: 0, ears: 0, lean: 0, take: 0, wind: 0, swallow: 0 };
+const DH = {}; // where the hands of the men of the dream are, read back from their rigs
+const dcine = (L, end) => cine(L.map(q => Object.assign({ keepFrame: true }, q)), end); // these pictures are composed by hand
+const dk = (t, a, b) => softK((t - a) / (b - a));
+// ---- poses (js/human.js inverse kinematics: metres of the body as it stands)
+{ const PO = GG.Motion._.P, HU = GG.Human, rch = (rig, sd, p, k, pole) => HU.reach(rig, sd, 'w', p, k, pole), mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+  /* the grapes are taken from the branch, pressed in the closed hand over the cup, and the cup is held out */
+  PO.dreamCup = (rig, st, t) => { const u = DN.pick, br = Math.sin(t * 1.7) * 0.008, sq = DN.juice > 0 && DN.juice < 1 ? 0.5 + 0.5 * Math.sin(t * 5) : 0, g = DN.give, up = Math.sin(clamp(u / 0.5, 0, 1) * Math.PI), over = dk(u, 0.45, 0.8), cup = mix3([0.13, 1.06 + br, 0.34], [0.1, 1.2 + br, 0.58], g), r = mix3(mix3([-0.22, 0.98, 0.2], [-0.3, 1.74, 0.42], up), [0.06, 1.34 + br - sq * 0.015, 0.36], over);
+    rig.set(B.pelvis, 0, 0, 0); rig.set(B.chest, 0.05 + 0.12 * g, -0.12 * up, 0); rig.set(B.head, 0.16 * over - 0.28 * up - 0.14 * g, -0.2 * up, 0); rch(rig, 'L', cup, 1); rch(rig, 'R', mix3(r, [-0.02, 1.16 + br, 0.56], g), 1); };
+  /* three baskets on the head: the back straight, one hand up to steady them */
+  PO.dreamLoad = (rig, st, t) => { const sw = Math.sin(t * 1.1) * 0.02, e = DN.birds; rig.set(B.pelvis, 0, 0, sw * 0.5); rig.set(B.chest, -0.02, 0, sw); rig.set(B.head, 0.02, 0, -sw); rch(rig, 'R', [-0.2, 1.9, 0.06], 1, [1, -0.2, -0.3]); rch(rig, 'L', mix3([0.24, 0.92, 0.16], [0.42 + Math.sin(t * 9) * 0.1, 1.86 + Math.sin(t * 7) * 0.08, 0.2], dk(e, 0.45, 0.8)), 1); };
+  if (GG.Motion.HOLD_IK_OFF) { GG.Motion.HOLD_IK_OFF.add('dreamCup'); GG.Motion.HOLD_IK_OFF.add('dreamLoad'); } }
+// ---- the vine
+const VBR = [[-1, 0.12, -0.34], [0.08, 0.3, 0.2], [1, -0.06, 0.42]]; // three branches: which way, how high, how far forward
+const vineAt = (b, u) => { const [dx, dy, dz] = VBR[b], s = Math.sin(u * 2.6 + b) * 0.07; return [dx * u * 1.45 + s, 1.32 + (0.62 + dy) * Math.sin(u * 1.9) + u * 0.16, dz * u + Math.cos(u * 3 + b) * 0.08]; };
+function tube(g, f, n, r0, r1, c, seg) { const S = seg || 8; g.surf((u, v) => { const k = v * n / (n), p = f(k), q = f(Math.min(1, k + 0.02)), o = f(Math.max(0, k - 0.02)); let d = [q[0] - o[0], q[1] - o[1], q[2] - o[2]]; const l = Math.hypot(...d) || 1; d = d.map(v2 => v2 / l); const a0 = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let x = [a0[1] * d[2] - a0[2] * d[1], a0[2] * d[0] - a0[0] * d[2], a0[0] * d[1] - a0[1] * d[0]]; const xl = Math.hypot(...x); x = x.map(v2 => v2 / xl); const y = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]], a = u * Math.PI * 2, R0 = lerp(r0, r1, k) * (1 + 0.14 * Math.sin(a * 3 + k * 16)); return [0, 1, 2].map(i => p[i] + (x[i] * Math.cos(a) + y[i] * Math.sin(a)) * R0); }, S, n, { c, ds: true, j: 0.04 }); }
+const vineWood = () => mk('dVineT', g => { for (let i = 0; i < 2; i++) tube(g, k => { const a = k * 5 + i * Math.PI; return [Math.sin(a) * 0.075 * (1 - k * 0.4), k * 1.42 - 0.08, Math.cos(a) * 0.075 * (1 - k * 0.4)]; }, 16, 0.105, 0.062, (x, y, z) => mixHex(0x7a5a4a, 0xb08e74, clamp(y * 0.6 + 0.25 * Math.sin(y * 22 + x * 30), 0, 1)), 9); g.sph(0.085, 9, 7, { at: [0, 1.34, 0], c: 0xa08068, s: [1, 0.9, 1] }); for (let i = 0; i < 6; i++) { const a = i * 1.05; tube(g, k => [Math.sin(a) * (0.08 + k * 0.42), 0.1 - k * 0.16 + 0.04 * Math.sin(k * 5), Math.cos(a) * (0.08 + k * 0.42)], 5, 0.06, 0.012, 0x5a4038, 6); } });
+const vineArm = b => mk('dVineA' + b, g => { tube(g, k => { const p = vineAt(b, k), o = vineAt(b, 0); return [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; }, 16, 0.058, 0.016, (x, y) => mixHex(0x8a6850, 0xa39c5a, clamp(Math.hypot(x, y) * 0.6, 0, 1)), 8); });
+/* a vine leaf: five lobes, a fold along the middle, paler veins */
+function vleaf(g, at, s, ry, rx, c) { const L = [[0, 1], [0.34, 0.55], [0.86, 0.5], [0.6, 0.08], [0.72, -0.42], [0.2, -0.3], [0, -0.12], [-0.2, -0.3], [-0.72, -0.42], [-0.6, 0.08], [-0.86, 0.5], [-0.34, 0.55]], M = m4trs(m4(), at[0], at[1], at[2], ry, rx, 0, s, s, s), P = [], N = [], C = []; for (let i = 0; i < 12; i++) { const a = L[i], b = L[(i + 1) % 12], h = p => -0.22 * Math.abs(p[0]) - 0.1 * p[1] * p[1]; for (const [p, k] of [[[0, 0.1], 0], [a, 1], [b, 1]]) { P.push(p[0], h(p), p[1]); N.push(-p[0] * 0.3, 1, 0.12); C.push(k ? mixHex(c, 0x2f5a34, i % 2 ? 0.3 : 0.02) : mixHex(c, 0xe8f0a0, 0.45)); } } P.cols = C; g._emit(P, N, { m: M, j: 0.03, sw: 0.25 }); }
+const vineLeaves = b => mk('dVineL' + b, (g, M, r) => { const o = vineAt(b, 0); for (let i = 0; i < 30; i++) { const u = 0.08 + i / 30 * 0.95, p = vineAt(b, Math.min(1, u)), a = i * 2.4, q = 0.1 + r() * 0.12; vleaf(g, [p[0] - o[0] + Math.cos(a) * q, p[1] - o[1] + 0.05 + r() * 0.12, p[2] - o[2] + Math.sin(a) * q], 0.1 + r() * 0.075, Math.atan2(Math.cos(a), Math.sin(a) + 0.5) + (r() - 0.5) * 0.7, 0.95 + r() * 0.55, [0x5a8f3e, 0x6c9e48, 0x4a7f3c, 0x86ab52][i % 4]); }
+  for (let i = 0; i < 3; i++) { const p = vineAt(b, 0.35 + i * 0.28); tube(g, k => [p[0] - o[0] + Math.cos(k * 16) * 0.035 * (1 - k * 0.5), p[1] - o[1] - k * 0.26, p[2] - o[2] + 0.06 + Math.sin(k * 16) * 0.035 * (1 - k * 0.5)], 18, 0.006, 0.003, 0xa9c860, 4); } });
+const CL = [[0, 0.62], [0, 0.96], [1, 0.6], [1, 0.98], [2, 0.58], [2, 0.96]]; // the clusters: branch, how far along it
+const clusterAt = i => { const p = vineAt(...CL[i]); return [p[0] + (i % 2 ? 0.02 : -0.03), p[1] - 0.05, p[2] + 0.07]; };
+const vineBloom = () => mk('dVineB', (g, M, r) => { for (let i = 0; i < 34; i++) { const y = i / 34, a = i * 2.4, q = 0.055 * Math.sqrt(1 - y); g.sph(0.017, 5, 4, { at: [Math.cos(a) * q, -y * 0.24, Math.sin(a) * q], c: i % 4 ? 0xfffbe0 : 0xf2f0a8, j: 0 }); } });
+const grapeC = k => mk('dGrape' + k, (g, M, r) => { for (let i = 0; i < 46; i++) { const y = (i + 0.4) / 46, a = i * 2.39996, q = 0.105 * Math.pow(Math.sin(Math.min(1, y * 1.15 + 0.22) * Math.PI), 0.7), c = k ? [0x5a2a72, 0x6e3488, 0x4a225e, 0x8a4498][i % 4] : [0x9cc45c, 0xb0d070][i % 2]; g.sph(0.031 + r() * 0.005, 9, 7, { at: [Math.cos(a) * q, -0.03 - y * 0.3, Math.sin(a) * q], c: (x, yy, z) => mixHex(c, 0xffffff, clamp(yy * 14 - 0.05, 0, 0.42)), j: 0.03 }); } tube(g, t => [0, 0.09 - t * 0.12, 0], 3, 0.009, 0.007, 0x7a8a3c, 5); });
+const gobletM = () => mk('dCup', g => { const c = (x, y) => mixHex(0xb07a1e, 0xffe08a, 0.5 + 0.5 * Math.sin(Math.atan2(x, 0.03) * 3 + y * 30)); g.lathe([[0.001, 0], [0.052, 0.002], [0.056, 0.01], [0.03, 0.022], [0.012, 0.035], [0.011, 0.062], [0.019, 0.07], [0.012, 0.078], [0.03, 0.092], [0.058, 0.118], [0.068, 0.155], [0.071, 0.196], [0.066, 0.197], [0.062, 0.156], [0.05, 0.122], [0.001, 0.1]], 28, { c, j: 0 }); for (let i = 0; i < 10; i++) { const a = i * 0.628; g.sph(0.007, 6, 4, { at: [Math.cos(a) * 0.0695, 0.17, Math.sin(a) * 0.0695], c: i % 2 ? 0x2c5aa0 : 0xc84a3a, j: 0 }); } });
+const wineM = () => mk('dWine', g => { g.cyl(0.0605, 0.0605, 0.003, 22, { c: 0x7a1c48, j: 0 }); });
+// ---- the baskets
+const basketM = () => mk('dBasket', g => { /* white wicker: rows of weave going round, a rolled rim */ const n = 9; for (let k = 0; k < n; k++) { const y = 0.016 + k * 0.03, r0 = 0.27 + 0.075 * Math.sin(k / n * 1.4); g.surf((u, v) => { const a = u * 6.2832, b = v * 6.2832, w = r0 + 0.009 * Math.sin(a * 13 + (k % 2) * Math.PI) + Math.cos(b) * 0.015; return [Math.cos(a) * w, y + Math.sin(b) * 0.017, Math.sin(a) * w]; }, 52, 6, { c: k % 2 ? 0xf7f0de : 0xe9dec4, j: 0.03, ds: true }); }
+  g.surf((u, v) => { const a = u * 6.2832, b = v * 6.2832, w = 0.352 + Math.cos(b) * 0.021; return [Math.cos(a) * w, 0.28 + Math.sin(b) * 0.021 + 0.006 * Math.sin(a * 24), Math.sin(a) * w]; }, 60, 7, { c: 0xfffaf0, j: 0.02, ds: true }); g.cyl(0.27, 0.27, 0.02, 24, { at: [0, 0.01, 0], c: 0xe0d2b4 }); });
+const LOAF = Array.from({ length: 15 }, (_, i) => { const l = i < 8 ? 0 : i < 13 ? 1 : 2, n = [8, 5, 2][l], a = i * 2.39996 + l, q = [0.23, 0.13, 0.05][l]; return { x: Math.cos((i % n) / n * 6.283 + l) * q, y: 0.27 + l * 0.075, z: Math.sin((i % n) / n * 6.283 + l) * q, ry: a, k: i % 4 }; });
+const loafM = k => mk('dLoaf' + k, (g, M, r) => { const crust = (x, y, z) => mixHex(0xe9b45c, 0x9a5420, clamp(0.4 + y * 9 + 0.2 * Math.sin(x * 60), 0, 1));
+  if (k === 0) { g.sph(0.1, 14, 9, { s: [1, 0.56, 1], c: crust, j: 0.02 }); for (let i = 0; i < 22; i++) { const a = i * 2.4, q = Math.sqrt(i / 22) * 0.065; g.sph(0.006, 5, 4, { at: [Math.cos(a) * q, 0.054 - q * q * 4, Math.sin(a) * q], c: 0xfff0cc, j: 0 }); } }
+  else if (k === 1) { for (let i = 0; i < 6; i++) g.sph(0.042, 10, 7, { at: [(i - 2.5) * 0.036, 0.006, (i % 2 ? 1 : -1) * 0.02], s: [1.05, 0.95, 1.25], ry: i % 2 ? 0.7 : -0.7, c: crust, j: 0.02 }); }
+  else if (k === 2) { g.surf((u, v) => { const a = u * 6.2832, b = v * 6.2832; return [Math.cos(a) * (0.066 + 0.032 * Math.cos(b)), 0.03 * Math.sin(b), Math.sin(a) * (0.066 + 0.032 * Math.cos(b))]; }, 26, 9, { c: crust, j: 0.02, ds: true }); }
+  else { g.lathe([[0.001, -0.02], [0.095, -0.016], [0.105, 0.012], [0.08, 0.026], [0.001, 0.03]], 20, { c: crust, j: 0.02 }); for (let i = 0; i < 7; i++) g.sph(0.017, 6, 5, { at: [Math.cos(i * 0.9) * 0.05, 0.034, Math.sin(i * 0.9) * 0.05], c: 0x8a3a22, j: 0 }); } });
+const FLOCK = []; let flockT = 0;
+function birdsTick(t, hx, hy, hz) { if (!FLOCK.length) for (let i = 0; i < 9; i++) FLOCK.push({ rig: new Rig(AB.dove), M: m4(), st: { seed: i * 1.7 }, a: i * 0.7, r: 6 + (i % 4) * 1.6, x: 0, y: 0, z: 0, i }); const dt = clamp(t - flockT, 0, 0.1), jump = Math.abs(t - flockT) > 0.5; flockT = t;
+  for (const b of FLOCK) { const land = b.i < 5, k = land ? dk(DN.birds, 0.12 + b.i * 0.09, 0.42 + b.i * 0.09) : 0, a = b.a + t * (0.75 + b.i * 0.05), R0 = lerp(9, b.r * 0.55, dk(DN.birds, 0, 0.5)), fl = [hx + Math.cos(a) * R0, hy + 1.3 + (b.i % 3) * 0.7 + Math.sin(t * 1.3 + b.i) * 0.3, hz + Math.sin(a) * R0], pa = b.i * 1.2566 + 0.5, pr = b.i % 2 ? 0.33 : 0.12, pe = [hx + Math.cos(pa) * pr, hy + (b.i % 2 ? 0.0 : 0.13), hz + Math.sin(pa) * pr], tx = fl.map((v, j) => lerp(v, pe[j], k)), ox = b.x, oz = b.z; b.x = tx[0]; b.y = tx[1]; b.z = tx[2];
+    const f = k > 0.985 ? pa + Math.PI * 0.5 + 0.9 : Math.atan2(b.x - ox, b.z - oz), cur = b.f === undefined || jump ? -a : b.f, want = Math.hypot(b.x - ox, b.z - oz) > 0.001 || k > 0.98 ? f : cur; let d = want - cur; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; b.f = cur + d * Math.min(1, dt * 9); b.st.fly = k < 0.97; b.st.graze = k >= 0.97; b.st.speed = 0; if (jump) b.rig.cut = 1; animAnimal(b.rig, b.st, t); b.rig.update(m4trs(b.M, b.x, b.y, b.z, b.f, 0, 0, 1.35, 1.35, 1.35)); } }
+// ---- all of it, drawn
+const handW = (n, s) => { const w = n && n.rig && n.rig.world && n.rig.world[s === 'L' ? B.handL : B.handR]; return w && isFinite(w[13]) ? [w[12], w[13], w[14]] : null; };
+function dreamDyn(list, S, G, t) {
+  const fx = RT.dreamFx; if (!fx) return; const x = DREAM.x, z = DREAM.z, h = hAt(x, z) - 0.03;
+  if (fx === 'ears') earsDraw(list, t);
+  if (fx === 'vine') { const g = DN.grow, tk = 0.12 + 0.88 * dk(g, 0, 0.42), wd = 0.45 + 0.55 * dk(g, 0, 0.5), sway = Math.sin(t * 0.9) * 0.012; list.push({ mesh: vineWood(), m: mat('dvT', x, h, z, 0, 0, sway, wd, tk, wd) });
+    const top = h + 1.32 * tk; for (let b = 0; b < 3; b++) { const k = dk(g, 0.3 + b * 0.1, 0.72 + b * 0.1), o = vineAt(b, 0), Mx2 = [x + o[0] * wd, top - 0.0, z + o[2] * wd]; if (k <= 0.01) continue; list.push({ mesh: vineArm(b), m: mat('dvA' + b, Mx2[0], Mx2[1], Mx2[2], 0, 0, sway, k, k, k) }); const lk = dk(g, 0.45 + b * 0.1, 1) ; if (lk > 0.01) list.push({ mesh: vineLeaves(b), m: mat('dvL' + b, Mx2[0], Mx2[1], Mx2[2], 0, 0, sway * 1.6, k, k * (0.6 + 0.4 * lk), k) }); }
+    for (let i = 0; i < 6; i++) { const p = clusterAt(i), q = i * 0.05, bl = dk(DN.bloom, q, 0.55 + q) * (1 - dk(DN.ripe, q, 0.25 + q)), gr = dk(DN.ripe, 0.1 + q, 0.6 + q), rp = DN.ripe > 0.52 + q, at = [x + p[0], h + p[1], z + p[2]], sw = Math.sin(t * 1.1 + i) * 0.05; if (bl > 0.01) list.push({ mesh: vineBloom(), m: mat('dvB' + i, at[0], at[1], at[2], 0, sw, 0, bl), emis: [0.3, 0.28, 0.16] });
+      const gone = i === DN.took ? DN.take : 0; if (gr > 0.01 && gone < 0.98) list.push({ mesh: grapeC(rp ? 1 : 0), m: mat('dvG' + i, at[0], at[1], at[2], i, sw, 0, gr * (0.75 + 0.35 * dk(DN.ripe, 0.4 + q, 0.8 + q)) * (1 - gone)), emis: rp ? [0.05, 0.015, 0.07] : [0.03, 0.05, 0.01] }); }
+    const n = G.npc('cupbearer'), L = n && n.act === 'dreamCup' && handW(n, 'L'), R1 = L && handW(n, 'R'); if (L) { const f = n.face, fx2 = Math.sin(f), fz2 = Math.cos(f), cx = L[0] + fx2 * 0.075 - fz2 * 0.03, cz = L[2] + fz2 * 0.075 + fx2 * 0.03, cy = L[1] - 0.115; DH.cup = [cx, cy + 0.2, cz]; list.push({ mesh: gobletM(), m: mat('dcup', cx, cy, cz, f, 0, 0, 1.25), emis: [0.16, 0.11, 0.03] }); const w = DN.juice; if (w > 0.02) list.push({ mesh: wineM(), m: mat('dwine', cx, cy + (0.13 + 0.055 * w) * 1.25, cz, 0, 0, 0, (0.72 + 0.28 * w) * 1.22) });
+      if (DN.take > 0.9 && w < 1 && R1) { const s = 0.8 - 0.3 * w; list.push({ mesh: grapeC(1), m: mat('dheld', R1[0] + fx2 * 0.05, R1[1] + 0.02, R1[2] + fz2 * 0.05, t * 0.3, 0.25, 0, s) }); DH.hand = [R1[0] + fx2 * 0.05, R1[1] - 0.12, R1[2] + fz2 * 0.05]; } } }
+  if (fx === 'sheaves') { for (let i = 0; i < 12; i++) { const center = i === 11, a = i / 11 * Math.PI * 2, R0 = center ? 0 : 2.2, sx = x + Math.cos(a) * R0, sz = z + Math.sin(a) * R0;
+      const bow = center ? 0 : (RT.dreamK || 0) * 0.55, ry = Math.atan2(x - sx, z - sz);
+      list.push({ mesh: mk('sheaf', g => { g.cyl(0.18, 0.26, 1.0, 8, { base: true, c: 0xe2b844, j: 0.06 }); g.cyl(0.27, 0.27, 0.07, 8, { at: [0, 0.55, 0], c: 0xb88a2a }); for (let q = 0; q < 8; q++) g.cyl(0.02, 0.03, 0.4, 3, { at: [Math.cos(q) * 0.12, 1.12, Math.sin(q) * 0.12], rx: Math.sin(q) * 0.3, rz: Math.cos(q) * 0.3, c: 0xf0d060 }); }),
+        m: mat('shf' + i, sx, hAt(sx, sz), sz, ry, bow, 0, center ? 1.25 : 1), emis: center ? [0.4, 0.32, 0.1] : [0.18, 0.14, 0.05] }); } }
+  if (fx === 'baskets') { const n = G.npc('baker'), w = n && n.rig && n.rig.world && n.rig.world[B.head]; if (!w || n.act !== 'dreamLoad') return; const hy = w[13] + 0.27, tl = Math.sin(t * 1.1) * 0.012; for (let i = 0; i < 3; i++) list.push({ mesh: basketM(), m: mat('dbk' + i, w[12] + Math.sin(t * 1.1 + i * 0.4) * 0.008 * (i + 1), hy + i * 0.295, w[14], i * 0.4, tl, tl, 1 - i * 0.035), emis: [0.17, 0.15, 0.1] }); const ty = hy + 0.59; DH.top = [w[12], ty + 0.31, w[14]];
+    LOAF.forEach((o, i) => { const gone = dk(DN.eat, i / 15 * 0.86, i / 15 * 0.86 + 0.14); if (gone < 0.98) list.push({ mesh: loafM(o.k), m: mat('dlf' + i, w[12] + o.x * 0.92, ty + o.y - gone * 0.03, w[14] + o.z * 0.92, o.ry, 0, 0, 1 - gone * 0.85) }); }); if (DN.birds > 0) birdsTick(t, DH.top[0], DH.top[1], DH.top[2]); }
+}
+function dreamSkinned(list) { for (const c of RT.cows) if (!c.off && c.gone < 0.98) list.push({ mesh: c.mesh, bones: c.rig.bones, outline: c.gone < 0.05, tint: c.tint, gone: c.gone, emis: c.gone > 0 ? [0.5 * c.gone, 0.34 * c.gone, 0.12 * c.gone] : undefined });
+  if (RT.dreamFx === 'baskets' && DN.birds > 0 && FLOCK.length) { const m = Gm().animalMesh('dove', 'plain'); for (const b of FLOCK) list.push({ mesh: m, bones: b.rig.bones, outline: true, tint: [0.34, 0.3, 0.36] }); } }
+/* on his throne he sits; by the river of his dream he stands (창 41:17) */
+const kingUp = on => { const p = Gm().npc('pharaoh'); if (p) p.d.sit = !on; };
+const dreamReset = o => Object.assign(DN, { grow: 0, bloom: 0, ripe: 0, pick: 0, take: 0, took: 3, juice: 0, give: 0, birds: 0, eat: 0, ears: 0, lean: 0, wind: 0, swallow: 0 }, o || {});
+const motes = (x, y, z, n, c, r, o) => { for (let i = 0; i < n; i++) Gm().FX.burst(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r * 0.7, z + (Math.random() - 0.5) * r, 1, Object.assign({ c, sp: 0.12, up: 0.3, g: -0.06, life: 2, size: 0.05, a: 0.9 }, o || {})); };
+/* the men of the dream go back to the cell when it is over */
+const cellAgain = () => { place('cupbearer', CELL[3][0] - 1.1, CELL[3][1] - 0.2, 0); place('baker', CELL[3][0] + 1.1, CELL[3][1] - 0.4, 0); if (Gm().S().step === 'c3_dreams') return; const p = Gm().npc('pharaoh'); if (p) p.forceVis = undefined; };
+function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), P = G.P, CU = [x + 1.5, z + 1.5], face0 = Math.atan2(-1.5, -1.2); P.face = Math.atan2(x - P.x, z - P.z); dreamReset({ grow: 0.02 }); G.teleport(x - 4.6, z + 4.6, 2.35); const cb = '술 맡은 관원장';
+  const ph = [x + 3.6, z + 2.9]; GG.DW.look('night'); GG.DW.look('vine', 26);
+  dcine([
+    { fn: () => { RT.dreamFx = 'vine'; place('cupbearer', x + 2.3, z + 3.0, Math.atan2(-2.3, -3.0)); }, cam: [x + 3.9, h + 1.75, z + 7.6], cam2: [x + 2.9, h + 1.6, z + 6.2], look: [x + 0.9, h + 1.15, z], fov: 0.8, dur: 7.5, fadeIn: 1.4, music: 'j_dream', t: '「내가 꿈에 보니 내 앞에 포도나무가 있는데」', ref: '창세기 40:9', each: t => { DN.grow = 0.12 + 0.32 * dk(t, 0.6, 7.5); if (Math.random() < 0.4) motes(x, h + 0.5, z, 1, [1, 0.92, 0.72], 1.6); } },
+    { cam: [x - 2.9, h + 0.75, z + 4.2], cam2: [x - 2.2, h + 1.35, z + 3.7], look: [x, h + 1.2, z], look2: [x + 0.1, h + 1.75, z], fov: 0.8, dur: 7.5, t: '「그 나무에 세 가지가 있고」', ref: '창세기 40:10', each: t => { DN.grow = 0.44 + 0.56 * dk(t, 0, 6.6); } },
+    { cam: [x + 0.4, h + 2.0, z + 2.0], cam2: [x + 1.0, h + 1.95, z + 1.75], look: () => { const p = clusterAt(3); return [x + p[0] + 0.05, h + p[1] - 0.05, z + p[2]]; }, fov: 0.62, dur: 9, t: '「싹이 나서 꽃이 피고 포도송이가 익었고」', ref: '창세기 40:10', sfx: 'insight', each: t => { DN.grow = 1; DN.bloom = dk(t, 0, 3.4); DN.ripe = dk(t, 3.6, 9); if (t < 4.4 && Math.random() < 0.5) motes(x + 0.3, h + 2, z + 0.4, 1, [1, 0.96, 0.86], 1.6, { up: 0.12, size: 0.035 }); } },
+    { fn: () => { DN.bloom = 1; DN.ripe = 1; DN.took = 3; const p = clusterAt(3); place('cupbearer', x + p[0] + 0.28, z + p[2] + 0.46, Math.atan2(-0.02, -0.46), { act: 'dreamCup' }); DN.pick = 0.02; }, cam: [x + 3.0, h + 1.7, z + 0.1], cam2: [x + 2.7, h + 1.62, z + 0.0], look: () => [x + 0.5, h + 1.5, z + 0.5], fov: 0.84, dur: 8.5, t: '「내 손에 바로의 잔이 있기로 내가 포도를 따서」', ref: '창세기 40:11', each: t => { DN.pick = 0.02 + 0.98 * dk(t, 0.6, 5.2); DN.take = t > 2.5 ? 1 : 0; if (t > 2.5 && !DN._rs) { DN._rs = 1; G.sfx('rustle', { vol: 0.6 }); } if (t < 1) DN._rs = 0; DN.juice = 0.02 * (t > 5.4 ? 1 : 0); } },
+    { cam: () => { const c = DH.cup || [x, h + 1.3, z]; return [c[0] + 0.72, c[1] + 0.34, c[2] + 0.42]; }, look: () => { const c = DH.cup || [x, h + 1.3, z]; return [c[0] - 0.02, c[1] + 0.03, c[2]]; }, fov: 0.58, dur: 7.5, t: '「그 즙을 바로의 잔에 짜서」', ref: '창세기 40:11', sfx: 'pour', each: t => { DN.pick = 1; DN.take = 1; DN.juice = 0.02 + 0.96 * dk(t, 0.4, 7); const a = DH.hand, c = DH.cup; if (a && c && t > 0.3 && t < 7 && Math.random() < 0.75) G.FX.burst(lerp(a[0], c[0], 0.85), a[1], lerp(a[2], c[2], 0.85), 1, { c: [0.5, 0.1, 0.3], sp: 0.015, up: 0.01, g: 5, life: 0.26, size: 0.03, spread: 0.02 }); } },
+    { fn: () => { DN.juice = 1; place('cupbearer', ph[0] - 0.95, ph[1], Math.PI / 2, { act: 'dreamCup' }); kingUp(1); place('pharaoh', ph[0] + 0.12, ph[1], -Math.PI / 2, { act: 'present', vis: true, dy: 0.001 }); }, cam: [ph[0] - 0.3, h + 1.55, ph[1] + 3.1], cam2: [ph[0] - 0.2, h + 1.5, ph[1] + 2.5], look: [ph[0] - 0.4, h + 1.3, ph[1]], fov: 0.72, dur: 7.5, t: '「그 잔을 바로의 손에 드렸노라」', ref: '창세기 40:11', each: t => { DN.pick = 1; DN.give = dk(t, 0.4, 2.8); if (Math.random() < 0.3) motes(ph[0] - 0.4, h + 1.4, ph[1], 1, [1, 0.88, 0.6], 1.4); } },
+    { fn: () => { RT.godRay = 0.01; const p = G.npc('pharaoh'); if (p) p.forceVis = false; place('cupbearer', x + 60, z, 0); G.teleport(x - 0.9, z + 2.6, Math.PI - 0.3); cpose('pray', 0, true); G.sfx('insight', { pitch: 0.6 }); }, cam: [x - 3.4, h + 1.0, z + 6.6], cam2: [x - 3.0, h + 1.5, z + 6.0], look: [x - 0.2, h + 1.6, z], look2: [x, h + 2.5, z], fov: 0.86, dur: 7, t: '「해석은 하나님께 있지 아니하니이까」', ref: '창세기 40:8', e: 'solemn', each: t => { RT.godRay = Math.min(1, t / 4); } },
+    { cam: [x + 0.2, h + 1.6, z + 5.4], cam2: [x + 0.2, h + 1.75, z + 4.2], look: [x, h + 1.8, z], fov: 0.86, dur: 8.5, t: '「세 가지는 사흘이라」', ref: '창세기 40:12', e: 'solemn', each: t => { GG.DW.dawn = Math.pow(Math.max(0, Math.sin(clamp((t - 0.3) / 7.8, 0, 0.999) * 3 % 1 * Math.PI)), 0.8) * 0.9; const b = Math.min(2, Math.floor(clamp((t - 0.3) / 7.8, 0, 0.999) * 3)); const p = vineAt(b, 0.5 + Math.random() * 0.5); if (Math.random() < 0.7) motes(x + p[0], h + p[1], z + p[2], 1, [1, 0.9, 0.55], 0.3, { size: 0.07 }); } },
+  ], () => { RT.dreamFx = null; RT.godRay = 0; GG.DW.dawn = 0; cpose(null); dreamReset(); S.q.dreamGo = null; S.q.cupSeen = 1; GG.DW.exit(() => cupTell(S, G)); cellAgain(); const p = G.npc('pharaoh'); if (p) { (kingUp(0), place('pharaoh', p.d.x, p.d.z, 0, { sit: true })); p.forceVis = undefined; } });
+}
+function basketVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), bx = x, bz = z + 0.6; dreamReset(); G.teleport(x - 5, z + 5, 2.4); GG.DW.look('night'); GG.DW.look('dread', 18); const hd = () => DH.top || [bx, h + 2.9, bz];
+  dcine([
+    { fn: () => { RT.dreamFx = 'baskets'; place('baker', bx, bz, 0.25, { act: 'dreamLoad' }); }, cam: [x + 2.4, h + 1.35, z + 6.4], cam2: [x + 1.6, h + 1.4, z + 4.9], look: [bx, h + 1.65, bz], fov: 0.8, dur: 7.5, fadeIn: 1.4, music: 'j_dread', t: '「나도 꿈에 보니 흰 떡 세 광주리가 내 머리에 있고」', ref: '창세기 40:16' },
+    { cam: () => { const c = hd(); return [c[0] + 1.35, c[1] + 0.75, c[2] + 1.45]; }, cam2: () => { const c = hd(); return [c[0] + 1.0, c[1] + 0.62, c[2] + 1.2]; }, look: () => { const c = hd(); return [c[0], c[1] - 0.16, c[2]]; }, fov: 0.62, dur: 7.5, t: '「그 윗광주리에 바로를 위하여 만든 각종 구운 식물이 있는데」', ref: '창세기 40:17', each: t => { DN.birds = 0.1 * dk(t, 4, 7.5); } },
+    { cam: [x - 2.5, h + 1.0, z + 4.3], cam2: [x - 1.9, h + 1.2, z + 3.5], look: () => { const c = hd(); return [c[0], c[1] - 0.25, c[2]]; }, fov: 0.84, dur: 7, sfx: 'flap', t: '「새들이 내 머리의 광주리에서」', ref: '창세기 40:17', each: t => { DN.birds = 0.1 + 0.7 * dk(t, 0, 6.5); if (Math.random() < 0.05) G.sfx('flap', { vol: 0.4, pitch: 0.8 + Math.random() * 0.4 }); } },
+    { cam: () => { const c = hd(); return [c[0] - 1.15, c[1] + 0.5, c[2] + 1.05]; }, look: () => { const c = hd(); return [c[0], c[1] + 0.02, c[2]]; }, fov: 0.62, dur: 8, t: '「그것을 먹더라」', ref: '창세기 40:17', each: t => { DN.birds = 0.8 + 0.2 * dk(t, 0, 2); DN.eat = dk(t, 0.6, 8); const c = hd(); if (Math.random() < 0.5) G.FX.burst(c[0] + (Math.random() - 0.5) * 0.4, c[1] + 0.05, c[2] + (Math.random() - 0.5) * 0.4, 2, { c: [0.9, 0.7, 0.4], sp: 0.7, up: 0.7, g: 5, life: 0.6, size: 0.025 }); } },
+    { fn: () => { DN.birds = 1; DN.eat = 1; G.teleport(x - 1.9, z + 3.3, 2.6); cpose('pray', 0, true); G.sfx('insight', { pitch: 0.45 }); }, cam: [x - 4.4, h + 1.4, z + 6.8], cam2: [x - 3.8, h + 1.5, z + 6.0], look: [x - 0.7, h + 1.5, z + 1.4], fov: 0.82, dur: 8.5, t: '「세 광주리는 사흘이라」', ref: '창세기 40:18', e: 'solemn', each: t => { RT.godRay = Math.min(0.35, t / 9); } },
+  ], () => { RT.dreamFx = null; RT.godRay = 0; cpose(null); dreamReset(); GG.DW.look('night'); S.q.dreamGo = null; S.q.bakeSeen = 1; GG.DW.exit(() => bakerTell(S, G)); cellAgain(); });
+}
+
+/* the story goes straight from the telling into the dream (the 「꿈의 세계」 button stays for a game that was closed in between) */
+function intoDream(S, G, k) { S.q.dreamGo = k; G.UI.quest(); if (GG.DW.enter) GG.DW.enter('vine', { story: 1 }); }
+// ------------------------------------------------------------------ PHARAOH'S DREAM: two dreams, one after the other (창 41:4–5, 21–22)
+const VX = x => DWX - 70 + (x + 78), VZ = z => DWZ + 10 + (z + 204);
+const VISION = [{ id: 'cows', x: DWX - 73, z: DWZ + 15 }, { id: 'ears', x: DWX - 62.6, z: DWZ + 3.4 }];
+const visSeen = (S, id) => { const q = S.q.seen || {}; return !!(q[id] || (id === 'cows' && q.thin) || (id === 'ears' && q.blight)); };
+const EAR = [DWX - 60, DWZ + 0.6], PHB = [DWX - 79.2, DWZ + 20.2];
+function visionEnter(S, G, re) {
+  const go = () => { S.q.vision = 1; S.time = GG.Game.clockTo(S, 6.9, 1); GG.DW.ensure(); const x = DWX - 70.5, z = DWZ + 26; G.teleport(x, z, -2.7); G.P.y = G.P.airTop = hAt(x, z); if (GG.Game.CAM) GG.Game.CAM.yaw = 0.35; G.snapCam && G.snapCam(); document.body.classList.add('dreamOn'); dreamReset(); const c = visSeen(S, 'cows'); GG.DW.look(c ? 'gold' : 'river'); if (!c) { spawnCows(G); pharAt(); } G.UI.hint(c ? '빛나는 이삭 곁으로 가 보세요' : '하숫가에 바로가 서 있어요', 'vision', 'eye'); GG.Game.musicOverride = 'j_dream'; };
+  if (re || !GG.DW.bloom) { go(); return; } GG.DW.bloom(go, null);
+}
+const pharAt = () => (kingUp(1), place('pharaoh', PHB[0], PHB[1], -1.75, { dy: 0.001, vis: true }));
+function spawnCows(G) { RT.cows.length = 0;
+  for (let i = 0; i < 14; i++) { const thin = i >= 7, k = i % 7, fx = DWX - 80.6 + (k % 2) * 1.5 + (k % 3) * 0.4, fz = DWZ + 9.4 + (k - 3) * 2.25;
+    RT.cows.push({ thin, i: k, rig: new Rig(AB.cow), mesh: G.animalMesh('cow', 'brown', thin ? { shape: 'lean', hide: [0x8a8078, 0x7a7068, 0x968c80][k % 3] } : { shape: 'fat', hide: [0xb4683a, 0xc98250, 0xa85c34, 0xd6a070][k % 4] }), M: m4(), x: 0, y: 0, z: 0, tx: thin ? fx - 2.35 : fx, tz: thin ? fz + 1.0 : fz, sx: DWX - 96 - (k % 3) * 1.4, sz: DWZ + 9.4 + (k - 3) * 1.5, gone: 0, off: true, tint: thin ? [1.12, 1.1, 1.06] : [1.06, 1.02, 0.98], face: 1.57, st: { seed: k * 2.3 + (thin ? 9 : 0) } }); } }
+const cowMouth = c => { const w = c.rig.world && c.rig.world[11]; return w && isFinite(w[13]) ? [w[12] + Math.sin(c.face) * 0.22, w[13] - 0.2, w[14] + Math.cos(c.face) * 0.22] : [c.x + 1.4, c.y + 1.1, c.z]; };
+/* light drawn out of a body and into a mouth */
+function stream(a, b, n, r, c) { const F = Gm().FX; for (let i = 0; i < n; i++) { const p = [a[0] + (Math.random() - 0.5) * r[0], a[1] + (Math.random() - 0.5) * r[1], a[2] + (Math.random() - 0.5) * r[2]], L = 0.8 + Math.random() * 0.5; F.list.push({ x: p[0], y: p[1], z: p[2], vx: (b[0] - p[0]) / L, vy: (b[1] - p[1]) / L, vz: (b[2] - p[2]) / L, life: L, t: 0, size: 0.04 + Math.random() * 0.05, c: c || [1, 0.84, 0.42], g: 0, a: 1, drag: 0 }); } }
+function visionUpdate(dt, S, G, t) {
+  if (!S.q.vision) return;
+  for (const c of RT.cows) { const p = c.thin ? DN.lean : DN.fat || 0, k = clamp(p * 1.45 - c.i * 0.065 - (c.i % 2) * 0.03, 0, 1); c.off = k <= 0.001; if (c.off) { c.px = undefined; continue; }
+    const e = k < 1 ? k : 1, x = lerp(c.sx, c.tx, e), z = lerp(c.sz, c.tz, softK(e)), g = hAt(x, z), y = Math.max(lerp(GG.DWORLD.Y - 1.75, GG.DWORLD.Y - 0.1, softK(e / 0.42)), e > 0.4 ? lerp(-9, g, softK((e - 0.36) / 0.2)) : -9);
+    const jump = c.px === undefined || Math.hypot(x - c.px, z - c.pz) > 1.2, sp = jump || dt <= 0 ? 0 : Math.min(2.2, Math.hypot(x - c.px, z - c.pz) / dt); c.v = lerp(c.v || 0, sp, jump ? 1 : Math.min(1, dt * 6)); c.px = x; c.pz = z; c.x = x; c.z = z; c.y = Math.min(y, Math.max(g, GG.DWORLD.Y - 0.1));
+    const want = e < 1 ? Math.atan2(c.tx - c.sx, (c.tz - c.sz) * 0.7) : c.thin ? 1.95 : 1.45 + Math.sin(c.i * 2.1) * 0.35; c.face = jump ? want : c.face + (want - c.face) * Math.min(1, dt * 1.6);
+    c.gone = c.thin ? 0 : dk(DN.swallow, c.i * 0.07, c.i * 0.07 + 0.5); c.st.speed = c.v; c.st.graze = !c.thin && c.v < 0.2 && c.gone < 0.02 && Math.sin(t * 0.5 + c.i * 1.9) > -0.55; c.st.alert = c.thin && DN.swallow > 0 && DN.swallow < 1 ? 1 : 0; if (jump) c.rig.cut = 1;
+    animAnimal(c.rig, c.st, t); const s = c.thin ? 1.02 : 1.08; c.rig.update(m4trs(c.M, c.x, c.y, c.z, c.face, 0, 0, s, s, s));
+    if (e < 0.5 && Math.random() < dt * 14) G.FX.burst(c.x + (Math.random() - 0.5) * 1.6, GG.DWORLD.Y + 0.05, c.z + (Math.random() - 0.5) * 0.8, 2, { c: [0.86, 0.9, 1], sp: 0.7, up: 1.3, g: 6, life: 0.7, size: 0.05 });
+    if (!c.thin && c.gone > 0.01 && c.gone < 0.97) { const o = RT.cows[c.i + 7]; if (o && !o.off && Math.random() < 0.9) stream([c.x, c.y + 0.95, c.z], cowMouth(o), 2, [1.5, 0.7, 0.9]); } }
+  if (GG.Cine.on || GG.UI.busy()) return;
+  const v = VISION.find(q => !visSeen(S, q.id)); if (!v) return;
+  if (Math.hypot(G.P.x - v.x, G.P.z - v.z) < 4.2) (v.id === 'cows' ? cowVision : earVision)(S, G, v);
+}
+const phT = (t, ref, e) => ({ t: '「' + t + '」', ref: '창세기 41:' + ref, e });
+function cowVision(S, G) { const O = (x, y, z) => [DWX + x, GG.DWORLD.Y + y, DWZ + z], near = i => { const c = RT.cows[i]; return c && !c.off ? c : null; }; GG.UI.hint(null); if (RT.cows.length !== 14) spawnCows(G); dreamReset({ fat: 0 }); GG.DW.look('river'); pharAt();
+  dcine([
+    { fn: () => G.teleport(DWX - 75.6, DWZ + 23.4, -2.0), cam: O(-74.4, 2.5, 23.6), cam2: O(-75.6, 2.45, 22.6), look: O(-88, 1.35, 15), fov: 0.86, dur: 7, fadeIn: 0.6, music: 'j_dream', ...phT('내가 꿈에 하숫가에 서서', 17, 'awe') },
+    { cam: O(-77.6, 1.55, 19.4), cam2: O(-76.8, 1.7, 18.2), look: O(-92, 0.5, 9), look2: O(-83, 1.1, 9), fov: 0.86, dur: 10, sfx: 'splash', each: t => { DN.fat = 0.02 + 0.86 * t / 10; }, ...phT('보니 살지고 아름다운 일곱 암소가 하수에서 올라와', 18, 'awe') },
+    { cam: O(-73.6, 1.9, 3.4), cam2: O(-74.4, 1.8, 5.6), look: O(-80.6, 1.3, 10.4), fov: 0.84, dur: 7.5, sfx: 'moo', each: t => { DN.fat = 0.88 + 0.12 * Math.min(1, t / 2); if (Math.random() < 0.25) motes(DWX - 79, GG.DWORLD.Y + 1.6, DWZ + 9, 1, [1, 0.9, 0.62], 9); }, ...phT('갈밭에서 뜯어먹고', 18, 'awe') },
+    { fn: () => { DN.fat = 1; GG.DW.look('lean', 7); G.sfx('wind', { vol: 0.7 }); }, cam: O(-84.6, 1.35, -2.6), cam2: O(-84.0, 1.4, -1.8), look: O(-94.5, 0.7, 6.4), look2: O(-82.4, 1.0, 7.0), fov: 0.86, dur: 10, music: 'j_dread', each: t => { DN.lean = 0.02 + 0.84 * t / 10; }, ...phT('그 뒤에 또 약하고 심히 흉악하고 파리한 일곱 암소가 올라오니', 19, 'fear') },
+    { fn: () => { DN.lean = 1; const c = near(7); if (c) c.px = undefined; }, cam: () => { const c = near(7); return c ? [c.x + 0.3, c.y + 1.45, c.z - 5.2] : O(-83, 1.6, 0); }, cam2: () => { const c = near(7); return c ? [c.x + 2.2, c.y + 1.35, c.z - 4.3] : O(-83, 1.6, 0); }, look: () => { const c = near(7); return c ? [c.x + 0.25, c.y + 0.95, c.z] : O(-83, 1.2, 4); }, fov: 0.92, dur: 7.5, ...phT('그같이 흉악한 것들은 애굽 땅에서 내가 아직 보지 못한 것이라', 19, 'fear') },
+    { cam: O(-73.4, 2.5, 17.6), cam2: O(-74.6, 2.1, 16.4), look: O(-81.6, 1.35, 9.4), fov: 0.88, dur: 11, sfx: 'wind', each: t => { DN.lean = 1; DN.swallow = clamp((t - 0.8) / 9.2, 0, 1); }, ...phT('그 파리하고 흉악한 소가 처음의 일곱 살진 소를 먹었으며', 20, 'fear') },
+    { fn: () => { DN.swallow = 1; }, cam: O(-76.2, 1.5, 12.6), cam2: O(-77.0, 1.45, 11.8), look: O(-83.0, 1.3, 9.0), fov: 0.84, dur: 8.5, ...phT('먹었으나 먹은 듯하지 아니하여 여전히 흉악하더라', 21, 'fear') },
+    { black: true, cam: O(-72, 2, 20), look: O(-80, 1, 10), dur: 3.8, music: '', ...phT('내가 곧 깨었다가', 21) },
+  ], () => { RT.cows.length = 0; dreamReset(); const p = G.npc('pharaoh'); kingUp(1); if (p) place('pharaoh', EAR[0] + 3.4, EAR[1] + 4.6, -2.5, { dy: 0.001, vis: true }); (S.q.seen = S.q.seen || {}).cows = 1; GG.DW.look('gold'); GG.Game.musicOverride = 'j_dream'; G.teleport(DWX - 69.5, DWZ + 11.5, 2.4); if (GG.Game.CAM) GG.Game.CAM.yaw = 2.4 + Math.PI; G.snapCam && G.snapCam(); G.UI.quest(); G.UI.hint('다시 꿈이 이어져요 · 빛나는 이삭 곁으로', 'visionears', 'eye'); });
+}
+// ---- the ears of corn (창 41:22–24)
+const earM = good => mk(good ? 'dEarG' : 'dEarT', (g, M, r) => { const R0 = good ? 9 : 7, H = good ? 0.3 : 0.24; tube(g, k => [good ? 0 : Math.sin(k * 5) * 0.012, k * H, 0], 5, 0.012, 0.005, good ? 0xc79a3c : 0x7a6a50, 5);
+  for (let i = 0; i < R0; i++) for (let s = 0; s < 6; s++) { if (!good && r() < 0.22) continue; const a = s * 1.0472 + (i % 2) * 0.52, y = 0.02 + i / R0 * H, q = (good ? 0.029 : 0.013) * Math.sin(Math.min(1, (i + 1.6) / (R0 * 0.62)) * 1.57) * (i > R0 * 0.7 ? 1 - (i / R0 - 0.7) * 1.7 : 1), c = good ? [0xf2c04a, 0xe6aa36, 0xffd670][(i + s) % 3] : [0x8a7a5c, 0x6e6048, 0x9a8a68][(i + s) % 3]; g.sph(good ? 0.0185 : 0.009, 7, 5, { at: [Math.cos(a) * q, y, Math.sin(a) * q], s: [0.85, good ? 1.75 : 2.3, 0.85], rz: -Math.cos(a) * 0.32, rx: Math.sin(a) * 0.32, c: good ? (x, yy) => mixHex(c, 0xfff2c0, clamp(yy * 22 + 0.1, 0, 0.5)) : c, j: 0.04 });
+    if (i > 1 && s % 2 === i % 2) { const L = (good ? 0.17 : 0.09) * (0.8 + r() * 0.4), o = good ? 0.34 : 0.6; tube(g, k => [Math.cos(a) * (q + k * L * o), y + k * L, Math.sin(a) * (q + k * L * o)], 2, 0.0022, 0.0009, good ? 0xffe39a : 0x8a7c60, 3); } } });
+const EN = Array.from({ length: 7 }, (_, i) => i === 6 ? { a: 0, q: 0, y: 1.42, tl: 0.02 } : { a: i * 1.0472 + 0.3, q: 0.17 + (i % 2) * 0.05, y: 1.2 + (i % 2) * 0.12, tl: 0.42 + (i % 3) * 0.08 });
+const stalkM = good => mk(good ? 'dStkG' : 'dStkT', (g, M, r) => { const c = good ? (x, y) => mixHex(0x7fa04a, 0xd8b452, clamp(y * 0.72, 0, 1)) : 0x867658, w = good ? 1 : 0.6, wb = k => good ? 0 : Math.sin(k * 7) * 0.03; tube(g, k => [wb(k), k * 1.42, 0], 12, 0.024 * w, 0.013 * w, c, 7); for (const y of [0.36, 0.78]) g.sph(0.027 * w, 8, 5, { at: [wb(y / 1.42), y, 0], s: [1, 0.55, 1], c });
+  for (let i = 0; i < 6; i++) { const e = EN[i]; tube(g, k => [Math.cos(e.a) * e.q * k * k + wb((e.y - 0.3 + k * 0.3) / 1.42) * (1 - k), e.y - 0.34 + k * 0.34, Math.sin(e.a) * e.q * k * k], 6, 0.011 * w, 0.008 * w, c, 5); }
+  for (let i = 0; i < (good ? 5 : 3); i++) { const a = i * 2.2, y0 = 0.2 + i * 0.17, L = good ? 0.62 : 0.34, W = good ? 0.026 : 0.014; g.surf((u, v) => { const k = v, w2 = W * Math.sin(Math.min(1, k * 3 + 0.25) * 1.57) * (1 - k * k), x = k * L * 0.62, y = y0 + Math.sin(k * 2.3) * L * 0.5 - (good ? 0 : k * k * 0.3), s = (u - 0.5) * 2 * w2; return [Math.cos(a) * x - Math.sin(a) * s, y - Math.abs(u - 0.5) * w2 * 0.8, Math.sin(a) * x + Math.cos(a) * s]; }, 2, 10, { c: good ? 0x9ab455 : 0x8a7a58, ds: true, j: 0.05, sw: 0.2 }); } });
+const EB = [m4(), m4()], EPOS = [[], []];
+/* an ear stands where its stem ends, whatever the wind does to the stalk */
+function earSet(list, key, x, z, good, gr, full, t) { const h = hAt(x, z) - 0.04, w = good ? 1 : 1.8, bx = Math.sin(t * (0.8 * w)) * 0.028 * w, bz = (good ? 0 : 0.12) + Math.sin(t * 1.1 * w + 1) * 0.026 * w, S0 = 1.25, k = 0.04 + 0.96 * gr, B0 = m4trs(EB[good ? 0 : 1], x, h, z, 0, bx, bz, S0 * (0.5 + 0.5 * k), S0 * k, S0 * (0.5 + 0.5 * k)); list.push({ mesh: stalkM(good), m: B0, emis: good ? [0.08, 0.07, 0.02] : null });
+  EN.forEach((e, i) => { const q = dk(full, i * 0.06, 0.55 + i * 0.06); if (q <= 0.01) return; const lx = Math.cos(e.a) * e.q, lz = Math.sin(e.a) * e.q, px = B0[0] * lx + B0[4] * e.y + B0[8] * lz + B0[12], py = B0[1] * lx + B0[5] * e.y + B0[9] * lz + B0[13], pz = B0[2] * lx + B0[6] * e.y + B0[10] * lz + B0[14], gone = good ? dk(DN.swallow, i * 0.08, i * 0.08 + 0.42) : 0; EPOS[good ? 0 : 1][i] = [px, py + 0.15, pz]; if (gone > 0.98) return;
+    const lean = good ? e.tl : e.tl * 0.8 - 0.55 * Math.sin(clamp(DN.swallow, 0, 1) * Math.PI) * 0.6; list.push({ mesh: earM(good), m: mat(key + i, px, py, pz, Math.atan2(Math.cos(e.a), Math.sin(e.a)), lean + bx, bz * 0.5, S0 * q, S0 * q, S0 * q), gone, emis: good ? [0.12 + 0.4 * gone, 0.09 + 0.26 * gone, 0.02 + 0.08 * gone] : null }); if (gone > 0.01 && EPOS[1][i] && Math.random() < 0.6) stream([px, py + 0.14, pz], EPOS[1][i], 1, [0.08, 0.3, 0.08]); }); }
+function earsDraw(list, t) { earSet(list, 'eg', EAR[0], EAR[1], true, DN.grow, DN.ripe, t); if (DN.lean > 0) earSet(list, 'et', EAR[0] + 0.78, EAR[1] + 0.12, false, DN.lean, dk(DN.lean, 0.45, 1), t); }
+const eastWind = n => { const F = Gm().FX; for (let i = 0; i < n; i++) F.list.push({ x: EAR[0] + 3 + Math.random() * 4, y: hAt(EAR[0], EAR[1]) + 0.1 + Math.random() * 2.4, z: EAR[1] + (Math.random() - 0.5) * 7, vx: -5 - Math.random() * 4, vy: (Math.random() - 0.4) * 0.5, vz: (Math.random() - 0.5) * 0.8, life: 1.4, t: 0, size: 0.05 + Math.random() * 0.22, c: [0.86, 0.68, 0.46], g: 0, a: 0.4, drag: 0 }); };
+function earVision(S, G) { const x = EAR[0], z = EAR[1], h = hAt(x, z); GG.UI.hint(null); dreamReset(); GG.DW.look('gold');
+  dcine([
+    { fn: () => { RT.dreamFx = 'ears'; DN.grow = 0; G.teleport(x - 3.0, z + 3.4, 2.4); kingUp(1); place('pharaoh', x + 3.4, z + 4.6, -2.5, { dy: 0.001, vis: true }); }, cam: [x - 2.4, h + 0.9, z + 3.3], cam2: [x - 1.9, h + 1.4, z + 2.8], look: [x, h + 0.7, z], look2: [x, h + 1.35, z], fov: 0.78, dur: 8, fadeIn: 0.8, music: 'j_dream', each: t => { DN.grow = dk(t, 0.4, 6.4); DN.ripe = 0.16 * dk(t, 5, 8); }, ...phT('다시 꿈에 보니 한 줄기에', 22, 'awe') },
+    { cam: [x + 0.95, h + 1.95, z + 1.45], cam2: [x + 0.6, h + 1.9, z + 1.35], look: [x, h + 1.72, z], fov: 0.72, dur: 8.5, sfx: 'insight', each: t => { DN.grow = 1; DN.ripe = 0.16 + 0.84 * dk(t, 0, 7); if (Math.random() < 0.4) motes(x, h + 1.8, z, 1, [1, 0.88, 0.5], 0.9, { size: 0.035 }); }, ...phT('무성하고 충실한 일곱 이삭이 나오고', 22, 'awe') },
+    { fn: () => { DN.ripe = 1; GG.DW.look('east', 5); }, cam: [x - 1.5, h + 1.35, z + 2.5], cam2: [x - 1.2, h + 1.55, z + 2.2], look: [x + 0.4, h + 1.35, z], fov: 0.76, dur: 8.5, sfx: 'wind', music: 'j_dread', each: t => { DN.lean = 0.02 + 0.98 * dk(t, 0.5, 7.5); eastWind(2); }, ...phT('그 후에 또 세약하고 동풍에 마른 일곱 이삭이 나더니', 23, 'fear') },
+    { fn: () => { DN.lean = 1; }, cam: [x + 0.35, h + 1.95, z + 1.9], cam2: [x + 0.45, h + 1.9, z + 1.55], look: [x + 0.42, h + 1.68, z], fov: 0.74, dur: 9.5, sfx: 'wind', each: t => { DN.swallow = clamp((t - 0.7) / 7.8, 0, 1); eastWind(1); }, ...phT('그 세약한 이삭이 좋은 일곱 이삭을 삼키더라', 24, 'fear') },
+    { fn: () => { DN.swallow = 1; }, cam: [x - 1.4, h + 1.0, z + 3.4], cam2: [x - 1.7, h + 1.2, z + 4.0], look: [x + 0.4, h + 1.3, z], fov: 0.82, dur: 6, sfx: 'wind', fadeOut: 1.2, each: () => eastWind(2) },
+  ], () => { (S.q.seen = S.q.seen || {}).ears = 1; const out = () => { S.q.vision = 0; RT.dreamFx = null; RT.cows.length = 0; dreamReset(); document.body.classList.remove('dreamOn'); GG.DW.look('night'); const p = G.npc('pharaoh'); if (p) { (kingUp(0), place('pharaoh', p.d.x, p.d.z, 0, { sit: true })); p.forceVis = undefined; } G.teleport(SPOTS.court[0], SPOTS.court[1], Math.PI); G.P.airTop = G.P.y; S.time = GG.Game.clockTo(S, 10.5, 1); GG.Game.musicOverride = null; G.UI.hint(null); }; if (GG.DW.bloom) GG.DW.bloom(out, () => G.go('c4_answer'), { wake: true }); else fade(out, () => G.go('c4_answer')); });
+}
 // ------------------------------------------------------------------ v30 임무와 자유 시간 (js/mission.js 가 보여 줘요)
 /* The story used to run on without a stop: one step handed over to the next, and the 56 side stories stayed locked nearly all the way (they only open while the
    story rests). Now the steps are gathered into 24 missions with a name, and between them stands free time: Joseph goes where he likes, the people of that place
@@ -4550,7 +4667,6 @@ function update(dt, S, G, t) {
     if (P.exhausted && !RT.horseTired) { RT.horseTired = 1; GG.UI.pop && GG.UI.pop('말이 지쳤어요', '숨을 돌리면 다시 달려요', 'donkey'); } else if (!P.exhausted) RT.horseTired = 0;
     RT.hoof = (RT.hoof || 0) + P.spd * dt; if (RT.hoof > 1.3 && P.spd > 1) { RT.hoof = 0; G.sfx('step', { surf: 'stone', vol: 0.4 + P.spd / 30, pitch: 0.7 + Math.random() * 0.2 }); }
     if (ride && P.spd > 7) { RT.dustT = (RT.dustT || 0) - dt; if (RT.dustT < 0) { RT.dustT = 0.08; G.FX.burst(P.x - Math.sin(P.face) * 1.2, P.y + 0.1, P.z - Math.cos(P.face) * 1.2, 3, { c: [0.85, 0.76, 0.6], sp: 0.8, up: 0.6, size: 0.3, a: 0.6, g: 0.4 }); } } }
-  if (RT.dust) { RT.dustT2 = (RT.dustT2 || 0) - dt; if (RT.dustT2 < 0) { RT.dustT2 = 0.05; const v = VISION[4]; G.FX.burst(v.x + 6 + Math.random() * 4, hAt(v.x, v.z) + 0.4 + Math.random() * 1.5, v.z + (Math.random() - 0.5) * 6, 3, { c: [0.8, 0.65, 0.45], sp: 3, up: 0.3, size: 0.25, a: 0.5, g: -0.1 }); } }
   // prefetch the next score
   if (RT.preStep !== st) { RT.preStep = st; const nx = NEXT_TRACK[st]; if (nx && GG.Audio && GG.Audio.prefetch) setTimeout(() => GG.Audio.prefetch(nx), 4000); }
   // buyers line up and the visited one steps aside
@@ -4607,34 +4723,6 @@ const Mx = {}; const mat = (k, x, y, z, ry, rx, rz, sx, sy, sz) => m4trs(Mx[k] |
 function ropeSeg(list, k, a, b, col) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1e-3; const ry = Math.atan2(dx, dz), rx = Math.acos(clamp(dy / L, -1, 1));
   list.push({ mesh: mk('rope', g => g.cyl(0.022, 0.022, 1, 5, { base: true, c: col || 0x8a6a40 })), m: mat(k, a[0], a[1], a[2], ry, rx, 0, 1, L, 1) }); }
 const wpos = M => [M[12], M[13], M[14]];
-function vineMesh(stage) { return mk('vine' + stage, (g, M, r) => {
-  g.cyl(0.07, 0.11, 1.4, 7, { at: [0, 0.7, 0], c: 0x6a4a30 });
-  for (let b = 0; b < 3; b++) { const a = (b - 1) * 0.7; const ex = Math.sin(a) * 0.9, ey = 1.4 + 0.6, ez = Math.cos(a) * 0.15; g.cyl(0.035, 0.05, 1.0, 5, { at: [ex / 2, 1.4 + 0.3, ez / 2], rz: -a, c: 0x6a4a30 });
-    if (stage >= 1) for (let l = 0; l < 4; l++) g.sph(0.16, 6, 4, { at: [ex * (0.4 + l * 0.2) + (r() - 0.5) * 0.2, 1.5 + l * 0.14, ez + (r() - 0.5) * 0.3], s: [1.3, 0.35, 1], ry: r() * 6, c: [0x5a9a3a, 0x6aaa48][l % 2], flat: true });
-    if (stage === 2) for (let f = 0; f < 3; f++) g.sph(0.05, 5, 4, { at: [ex * 0.9 + (r() - 0.5) * 0.2, ey - 0.1 + (r() - 0.5) * 0.15, ez + 0.12], c: 0xf4f0d8 });
-    if (stage >= 3) for (let q = 0; q < 9; q++) g.sph(0.065, 6, 4, { at: [ex * 0.95 + (q % 3 - 1) * 0.07, ey - 0.15 - Math.floor(q / 3) * 0.1, ez + 0.14 + (q % 2) * 0.04], c: [0x5a2a5a, 0x6a3a6a][q % 2] }); }
-  if (stage >= 3) { g.lathe([[0.02, 0], [0.12, 0.02], [0.05, 0.06], [0.03, 0.2], [0.14, 0.28], [0.17, 0.42]], 10, { at: [0.55, 0.9, 0.5], c: 0xd9a73a }); } }); }
-function dreamDyn(list, S, G, t) {
-  const fx = RT.dreamFx; if (!fx) return; const x = DREAM.x, z = DREAM.z, h = hAt(x, z), k = RT.dreamK || 0;
-  if (fx === 'vine') { const stg = k < 0.3 ? 0 : k < 0.55 ? 1 : k < 0.8 ? 2 : 3; list.push({ mesh: vineMesh(stg), m: mat('vine', x, h, z, 0.4, 0, 0, 0.6 + k * 0.6), emis: [0.25, 0.22, 0.12] }); }
-  if (fx === 'baskets') { list.push({ mesh: mk('baskets', g => { for (let i = 0; i < 3; i++) { g.cyl(0.42 - i * 0.03, 0.36 - i * 0.03, 0.32, 12, { at: [0, 1.2 + i * 0.34, 0], c: 0xf4ecd8 }); g.cyl(0.36 - i * 0.03, 0.36 - i * 0.03, 0.04, 12, { at: [0, 1.37 + i * 0.34, 0], c: 0xd8b070 }); }
-      for (let q = 0; q < 6; q++) g.sph(0.08, 6, 4, { at: [Math.cos(q) * 0.2, 2.25, Math.sin(q) * 0.2], s: [1.4, 0.6, 1], c: 0xc88848 }); }), m: mat('bsk', x, h, z, 0), emis: [0.3, 0.28, 0.2] });
-    for (let i = 0; i < 5; i++) { const a = t * (0.9 + i * 0.13) + i * 1.3, r = 1.1 + Math.sin(t * 0.7 + i) * 0.3 - k * 0.6, y = h + 2.6 + Math.sin(t * 2 + i) * 0.25 - k * 0.3;
-      list.push({ mesh: mk('bird', g => { g.sph(0.09, 6, 4, { s: [0.7, 0.6, 1.4], c: 0x2a2420 }); g.tri([0, 0.02, 0.02], [-0.32, 0.06, -0.05], [0, 0.02, -0.08], { c: 0x2a2420 }); g.tri([0, 0.02, 0.02], [0, 0.02, -0.08], [0.32, 0.06, -0.05], { c: 0x2a2420 }); }),
-        m: mat('bird' + i, x + Math.cos(a) * r, y, z + Math.sin(a) * r, -a, 0, Math.sin(t * 14 + i) * 0.5) }); } }
-  if (fx === 'sheaves') { for (let i = 0; i < 12; i++) { const center = i === 11, a = i / 11 * Math.PI * 2, R0 = center ? 0 : 2.2, sx = x + Math.cos(a) * R0, sz = z + Math.sin(a) * R0;
-      const bow = center ? 0 : k * 0.55, ry = Math.atan2(x - sx, z - sz);
-      list.push({ mesh: mk('sheaf', g => { g.cyl(0.18, 0.26, 1.0, 8, { base: true, c: 0xe2b844, j: 0.06 }); g.cyl(0.27, 0.27, 0.07, 8, { at: [0, 0.55, 0], c: 0xb88a2a }); for (let q = 0; q < 8; q++) g.cyl(0.02, 0.03, 0.4, 3, { at: [Math.cos(q) * 0.12, 1.12, Math.sin(q) * 0.12], rx: Math.sin(q) * 0.3, rz: Math.cos(q) * 0.3, c: 0xf0d060 }); }),
-        m: mat('shf' + i, sx, hAt(sx, sz), sz, ry, bow, 0, center ? 1.25 : 1), emis: center ? [0.4, 0.32, 0.1] : [0.18, 0.14, 0.05] }); } }
-}
-function earsDyn(list, S, G, t) {
-  if (!RT.ears) return; const v = VISION[3], w = VISION[4], k = RT.earK || 0, sw = RT.swallow || 0;
-  const stalk = (key, good) => mk(key, g => { g.cyl(0.02, 0.035, 1.3, 4, { base: true, c: good ? 0x8aa040 : 0x9a8a5a });
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, y = 1.0 + (i % 3) * 0.12; g.cyl(0.01, 0.012, 0.3, 3, { at: [Math.cos(a) * 0.1, y, Math.sin(a) * 0.1], rz: Math.cos(a) * 0.6, rx: -Math.sin(a) * 0.6, c: good ? 0x8aa040 : 0x8a7a50 });
-      g.sph(good ? 0.07 : 0.035, 6, 4, { at: [Math.cos(a) * 0.24, y + 0.16, Math.sin(a) * 0.24], s: [0.8, good ? 2.2 : 2.6, 0.8], c: good ? 0xe8c040 : 0x9a8058 }); } });
-  const gs = RT.ears === 'good' ? k : 1; if (sw < 0.98) list.push({ mesh: stalk('earG', true), m: mat('earG', v.x, hAt(v.x, v.z), v.z, t * 0.05, Math.sin(t * 0.8) * 0.04, 0, gs * 1.3 * (1 - sw)), emis: [0.3, 0.25, 0.08] });
-  if (RT.ears === 'both') list.push({ mesh: stalk('earT', false), m: mat('earT', w.x, hAt(w.x, w.z), w.z, 0, Math.sin(t * 3) * 0.12, Math.sin(t * 2.3) * 0.1, k * 1.3) });
-}
 function dyn(list, S, G, t) {
   const P = G.P, W = G.W();
   /* v18.78 the water in Jacob's basin: empty until Joseph pours, then it rises */
@@ -4694,12 +4782,12 @@ function dyn(list, S, G, t) {
   // grain piled before the granaries
   const sacks = RT.sacks || (between(S, 'c5_years') ? 3 : 0);
   if (sacks) for (const s of sites) if (S.built[s.id] || S.step === 'c5_years') list.push({ mesh: mk('sacks' + sacks, (g, M, r) => { for (let i = 0; i < sacks * 7; i++) g.sph(0.32, 7, 5, { at: [(i % 7) * 0.62 - 1.9 + (r() - 0.5) * 0.1, 0.25 + Math.floor(i / 7) * 0.42, (Math.floor(i / 7) % 2) * 0.3], s: [1, 0.85, 0.8], c: [0xd8c49a, 0xc8b080, 0xe2cfa0][i % 3] }); }), m: mat('sk' + s.id, s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, 0), outline: true });
-  dreamDyn(list, S, G, t); earsDyn(list, S, G, t); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
+  dreamDyn(list, S, G, t); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
 }
 function band2(g) { for (let i = 0; i < 6; i++) g.box(0.2, 0.08, 0.02, { at: [-0.5 + i * 0.2, 0.92, 0.52], c: [0x2c5aa0, 0xb3472e, 0x2f8a77][i % 3] }); }
 const HR = { rigs: [new Rig(AB.horse), new Rig(AB.horse)], ph: 0 };
 function skinned(list, S, G, t) {
-  for (const c of RT.cows) if (c.st !== 'hidden' && c.eaten < 0.99) list.push({ mesh: c.mesh, bones: c.rig.bones, outline: true, tint: c.thin ? [0.72, 0.66, 0.62] : null });
+  dreamSkinned(list);
   if (S.q.riding && S.q.chariotOk) { const P = G.P, f = P.face, CT = GG.Cart, hv = CT && CT.hv ? Math.abs(CT.hv()) : P.spd, ex = CT && CT.sx ? CT.sx() : 0; HR.ph += hv * 0.016 * 1.6; /* v18.25b the horses run at their own pace, a little ahead of the wagon when the traces are taut */
     const bk = CT && CT.beast ? CT.beast() : 'horse', RG = bk === 'horse' ? HR.rigs : (HR['r' + bk] || (HR['r' + bk] = [new Rig(AB[bk]), new Rig(AB[bk])])); /* v18.45 oxen pull the cart */
     RG.forEach((rig, i) => { const s = i ? 1 : -1, hx = P.x + Math.sin(f) * (2.6 + ex) + Math.cos(f) * s * 0.55, hz = P.z + Math.cos(f) * (2.6 + ex) - Math.sin(f) * s * 0.55;
@@ -4751,7 +4839,7 @@ function flats(list, S, G, t) {
       shaftMesh = R.mesh(g); }
     const k = RT.grace > 0 ? 0.25 + RT.grace * 0.75 : 0.22; list.push({ mesh: shaftMesh, m: mat('shaft', -18.4, hAt(-18.4, -9) + 2.75, -9.55, 0), color: [1, RT.grace > 0 ? 0.95 : 1, RT.grace > 0 ? 0.75 : 1, k] });
   }
-  if (S.q.vision && !GG.Cine.on) { const v = VISION.find(q => !(S.q.seen || {})[q.id]); if (v) { if (!RT.glow) { const g = new GG.GB(3); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r = 1.1;
+  if (S.q.vision && !GG.Cine.on) { const v = VISION.find(q => !visSeen(S, q.id)); if (v) { if (!RT.glow) { const g = new GG.GB(3); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r = 1.1;
         const q = (ang, y, rr) => [Math.cos(ang) * rr, y, Math.sin(ang) * rr]; for (const [p, al] of [[q(a, 0, r), 0.5], [q(b, 0, r), 0.5], [q(b, 6, r * 0.6), 0], [q(a, 0, r), 0.5], [q(b, 6, r * 0.6), 0], [q(a, 6, r * 0.6), 0]]) g.d.push(p[0], p[1], p[2], 0, 1, 0, 1, 0.9, 0.6, al, 0); }
         RT.glow = R.mesh(g); } list.push({ mesh: RT.glow, m: mat('glow', v.x, hAt(v.x, v.z), v.z, t * 0.3), color: [1, 0.92, 0.7, 0.5 + Math.sin(t * 2.4) * 0.15] }); } }
 }
@@ -4906,7 +4994,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

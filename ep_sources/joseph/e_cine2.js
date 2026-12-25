@@ -63,26 +63,12 @@ function cinOfficers(S, G) {
   ], () => { S.q.potPrison = 0; GG.Game.musicOverride = null; stage(S, G); });
 }
 // the officers' dreams (창 40:5–19)
-const DREAM = { x: DWX, z: DWZ - 72 };
-function dreamShots(kind, lines) { const h = hAt(DREAM.x, DREAM.z);
-  return lines.map((l, i) => Object.assign({ cam: [DREAM.x + 4.4 - i * 1.2, h + 1.6 + i * 0.2, DREAM.z + 4.2 - i * 0.6], cam2: [DREAM.x + 3.6 - i * 1.2, h + 1.8 + i * 0.25, DREAM.z + 3.4 - i * 0.6], look: [DREAM.x, h + 1.2, DREAM.z], dur: 6.5,
-    each: t => { RT.dreamK = Math.min(1, (i + t / 6.5) / lines.length * 1.1); } }, l, i === 0 ? { fn: () => { RT.dreamFx = kind; RT.dreamK = 0; }, fadeIn: 1.2, music: 'j_dream' } : {})); }
 function cupDream(S, G) {
   say([J('오늘 어찌하여 근심 빛이 있나이까?', '창세기 40:7', 'tender'), N('cupbearer', '우리가 꿈을 꾸었으나 이를 해석할 자가 없도다.', '창세기 40:8', 'sad'),
     { n: '요셉', t: '요셉은 무엇이라 대답했을까?', choices: [{ t: '해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', ok: true, ref: '창세기 40:8' },
       { t: '"제가 꿈을 잘 풉니다. 말씀해 보세요."', ok: false, fb: '요셉은 알고 있었습니다. 꿈을 푸는 지혜는 자기 것이 아니라 하나님께 있다는 것을.' }] },
     J('해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', '창세기 40:8'),
-    T('관원장이 꿈을 이야기하는 동안, 요셉은 귀 기울여 들었습니다. 해석은 하나님께 있습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.', '창세기 40:8–9')], () => { S.q.dreamGo = 'vine'; G.UI.quest(); }); }
-/* v18.35 the dream is first seen, in the dream land: it grows before your eyes, and then God shows what it means; only after that does Joseph tell it */
-function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z); G.P.face = Math.atan2(x - G.P.x, z - G.P.z); const dawn = (t, a, b) => { GG.DW.dawn = t > a && t < b ? Math.sin((t - a) / (b - a) * Math.PI) : 0; };
-  cine([
-    { fn: () => { RT.dreamFx = 'vine'; RT.dreamK = 0; RT.godRay = 0; }, cam: [x + 7, h + 2.6, z + 8], cam2: [x + 4.6, h + 2, z + 5.6], look: [x, h + 1.3, z], dur: 7, fadeIn: 1, music: 'j_dream', n: '술 맡은 관원장', t: '꿈에 보니 내 앞에 포도나무가 있는데, 그 나무에 세 가지가 있고', ref: '창세기 40:9–10', each: t => { RT.dreamK = Math.min(0.3, t / 7 * 0.3); } },
-    { cam: [x + 2.6, h + 1.5, z + 3.4], cam2: [x + 2, h + 1.7, z + 2.8], look: [x + 0.2, h + 1.7, z], dur: 7, n: '술 맡은 관원장', t: '싹이 나서 꽃이 피고, 포도송이가 익었고', ref: '창세기 40:10', sfx: 'insight', each: t => { RT.dreamK = 0.3 + t / 7 * 0.6; if (Math.random() < 0.3) G.FX.burst(x + (Math.random() - 0.5) * 2.4, h + 1 + Math.random() * 1.6, z + (Math.random() - 0.5) * 2.4, 2, { c: [1, 0.9, 0.7], sp: 0.3, up: 0.6, g: -0.1, life: 1.6, size: 0.1 }); } },
-    { cam: [x - 2.8, h + 1.6, z + 2.6], look: [x + 0.55, h + 1.3, z + 0.5], dur: 8, n: '술 맡은 관원장', t: '내 손에 바로의 잔이 있기로, 내가 포도를 따서 그 즙을 바로의 잔에 짜서, 그 잔을 바로의 손에 드렸노라.', ref: '창세기 40:11', each: t => { RT.dreamK = 1; } },
-    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.6 }); }, cam: [x + 8, h + 1.1, z + 9], cam2: [x + 9, h + 3, z + 10], look: [x, h + 4, z], dur: 6.5, t: '해석은 하나님께 있지 아니하니이까 (창세기 40:8)', e: 'solemn', each: t => { RT.godRay = Math.min(1, t / 3); } },
-    { cam: [x + 6, h + 2, z + 7], look: [x, h + 2, z], dur: 9, t: '세 가지는 사흘이라 (창세기 40:12)', e: 'solemn', each: t => { dawn(t, 0.4, 2.8); dawn2(t); } },
-    { cam: [x + 2.4, h + 1.6, z + 3], look: [x, h + 1.6, z], dur: 7.5, fadeOut: 1.4, t: '사흘 안에 술 맡은 관원장이 다시 바로의 잔을 받들게 되리라는 것을, 요셉은 깨달았습니다.', e: 'solemn', each: t => { GG.DW.dawn = 0; RT.godRay = 1 - t / 7.5 * 0.6; } },
-  ], () => { RT.dreamFx = null; RT.godRay = 0; GG.DW.dawn = 0; S.q.dreamGo = null; S.q.cupSeen = 1; GG.DW.exit(() => cupTell(S, G)); }); function dawn2(t) { if (t > 3 && t < 5.5) dawn(t, 3, 5.5); else if (t > 6 && t < 8.6) dawn(t, 6, 8.6); } }
+    T('관원장이 꿈을 이야기하는 동안, 요셉은 눈을 감고 귀를 기울였습니다. 그 꿈이 눈앞에 펼쳐지는 듯했습니다.')], () => intoDream(S, G, 'vine')); }
 function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say([
     { n: '요셉', t: '세 가지는 무엇을 뜻할까?', choices: [{ t: '사흘', ok: true }, { t: '세 해', ok: false, fb: '기도할 때 마음에 또렷해진 뜻을 떠올려 보세요. 해석은 하나님께 있습니다 (창세기 40:8).' }, { t: '세 사람', ok: false, fb: '가지가 자라 열매 맺기까지의 「때」를 생각해 보세요.' }] },
     J('그 해석이 이러하니, 세 가지는 사흘이라. 지금부터 사흘 안에 바로가 당신의 머리를 들고 당신의 전직을 회복하리니, 당신이 이왕에 술 맡은 자가 되었을 때에 하던것 같이 바로의 잔을 그 손에 받들게 되리이다.', '창세기 40:12–13'),
@@ -90,15 +76,7 @@ function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say(
     J('나는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 행치 아니하였나이다.', '창세기 40:15', 'sad')], () => tick(S, 'cupDone')); });
 }
 function bakerDream(S, G) {
-  say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('떡 굽는 관원장이 꿈을 이야기하는 동안, 요셉은 귀 기울여 들었습니다. 해석은 하나님께 있습니다. 「꿈의 세계」 단추로 그 꿈을 함께 보아요.')], () => { S.q.dreamGo = 'baskets'; G.UI.quest(); }); }
-function basketVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z); G.P.face = Math.atan2(x - G.P.x, z - G.P.z);
-  cine([
-    { fn: () => { RT.dreamFx = 'baskets'; RT.dreamK = 0; }, cam: [x + 5, h + 2, z + 6], cam2: [x + 3.4, h + 2.3, z + 4.4], look: [x, h + 1.9, z], dur: 7, fadeIn: 1, music: 'j_dread', n: '떡 굽는 관원장', t: '흰 떡 세 광주리가 내 머리에 있고', ref: '창세기 40:16' },
-    { cam: [x + 2, h + 2.6, z + 2.6], look: [x, h + 2.2, z], dur: 7, n: '떡 굽는 관원장', t: '윗광주리에 바로를 위하여 만든 각종 구운 식물이 있는데', ref: '창세기 40:17' },
-    { cam: [x - 3, h + 1.2, z + 3.4], look: [x, h + 2.8, z], dur: 8, shake: 0.1, sfx: 'flap', n: '떡 굽는 관원장', t: '새들이 내 머리의 광주리에서 그것을 먹더라.', ref: '창세기 40:17', each: t => { RT.dreamK = Math.min(1, t / 6); if (Math.random() < 0.3) G.FX.burst(x + (Math.random() - 0.5) * 1, h + 2.2, z + (Math.random() - 0.5) * 1, 2, { c: [0.1, 0.09, 0.1], sp: 0.8, up: 0.6, size: 0.1, g: 3, life: 0.9 }); } },
-    { fn: () => { RT.godRay = 0.01; G.sfx('insight', { pitch: 0.45 }); }, cam: [x + 8, h + 1.1, z + 9], look: [x, h + 3.4, z], dur: 6.5, t: '세 광주리는 사흘이라 (창세기 40:18)', e: 'solemn', each: t => { RT.godRay = Math.min(0.6, t / 4); } },
-    { cam: [x + 2.4, h + 1.7, z + 3], look: [x, h + 2, z], dur: 8, fadeOut: 1.4, t: '세 광주리도 사흘이었습니다. 그러나 그 끝은… 요셉은 한동안 입을 열 수 없었습니다.', e: 'solemn' },
-  ], () => { RT.dreamFx = null; RT.godRay = 0; S.q.dreamGo = null; S.q.bakeSeen = 1; GG.DW.exit(() => bakerTell(S, G)); }); }
+  say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('이번에는 떡 굽는 관원장의 꿈이었습니다. 요셉은 다시 눈을 감고 귀를 기울였습니다.')], () => intoDream(S, G, 'baskets')); }
 function bakerTell(S, G) { say([T('요셉은 한참을 말없이 앉아 있었습니다.')], () => { say([
     T('요셉의 얼굴이 굳어졌습니다. 좋은 소식이 아니었습니다.'),
     { n: '요셉', t: '어떻게 할까?', choices: [{ t: '꿈의 해석을 그대로 말한다', ok: true }, { t: '좋은 꿈이라고 둘러댄다', ok: false, fb: '듣기 좋은 거짓말은 그 사람을 준비하지 못하게 해요. 하나님이 보이신 것을 요셉은 바꿀 수 없었습니다.' }] },
@@ -207,56 +185,6 @@ function courtIntro(S, G, next) {
     { t: '"그렇습니다. 저는 어떤 꿈이든 풀 수 있습니다."', ok: false, fb: '이 년 전 옥에서처럼, 요셉은 공을 자기에게 돌리지 않았습니다.' }] },
     J('이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다.', '창세기 41:16', 'solemn'),
     N('pharaoh', '내가 꿈에 하숫가에 서서…', '창세기 41:17', 'awe')], next));
-}
-// c4_vision · walk inside Pharaoh's dream by the Nile (창 41:17–24)
-/* v18.35 in the dream land by the dream Nile (it was a sloping bank of the real map: grass hung in the air, the camera dived into the ground) */
-const VX = x => DWX - 70 + (x + 78), VZ = z => DWZ + 10 + (z + 204);
-const VISION = [{ id: 'nile', x: VX(-84), z: VZ(-192) }, { id: 'fat', x: VX(-86), z: VZ(-204) }, { id: 'thin', x: VX(-86), z: VZ(-215) }, { id: 'good', x: VX(-73), z: VZ(-211) }, { id: 'blight', x: VX(-69), z: VZ(-197) }];
-function visionEnter(S, G, re) {
-  const go = () => { S.q.vision = 1; S.time = GG.Game.clockTo(S, 6.9, 1); GG.DW.ensure(); G.teleport(VX(-80), VZ(-189), -2.4); G.P.y = G.P.airTop = hAt(VX(-80), VZ(-189)); document.body.classList.add('dreamOn'); spawnCows(G); G.UI.hint('꿈속의 빛나는 곳으로 걸어가세요', 'vision', 'eye'); };
-  if (re) { go(); return; } fade(go, () => { GG.Game.musicOverride = 'j_dream'; });
-}
-function spawnCows(G) {
-  RT.cows.length = 0;
-  for (let i = 0; i < 14; i++) { const thin = i >= 7, k = i % 7; const sp = thin ? 'cow' : 'cow';
-    RT.cows.push({ thin, rig: new Rig(AB.cow), mesh: G.animalMesh(sp, thin ? 'black' : (k % 3 === 0 ? 'brown' : 'plain')), x: VX(-97), z: VZ((thin ? -217 : -205) + (k - 3) * 1.8), tx: VX((thin ? -88.5 : -89) + (k % 2) * 1.6), tz: VZ((thin ? -217 : -205) + (k - 3) * 1.8 + (k % 3) * 0.5),
-      y: GG.DWORLD.Y - 1.5, k: 0, st: 'hidden', ph: Math.random() * 6, face: 1.4, eaten: 0 }); }
-}
-function visionUpdate(dt, S, G, t) {
-  if (!S.q.vision) return;
-  for (const c of RT.cows) {
-    if (c.st === 'emerge') { c.k = Math.min(1, c.k + dt / 5); c.x = lerp(VX(-97), c.tx, c.k); c.z = lerp(c.z, c.tz, dt); if (c.k >= 1) c.st = 'graze'; }
-    if (c.st === 'eaten') c.eaten = Math.min(1, c.eaten + dt / 2.5);
-    const g = hAt(c.x, c.z); c.y = c.st === 'hidden' ? g - 3 : Math.max(g, lerp(g - 1.6, g, Math.min(1, c.k * 1.6)));
-    const sp = c.st === 'emerge' ? 1.6 : 0; c.ph += sp * dt * 3; c.face = c.st === 'emerge' ? 1.57 : c.face + Math.sin(t * 0.3 + c.ph) * dt * 0.1;
-    animAnimal(c.rig, { speed: sp, phase: c.ph, graze: c.st === 'graze' && Math.sin(t * 0.7 + c.ph) > -0.2 }, t);
-    const s = (1 - c.eaten) * (c.thin ? 1 : 1.12); const sx = c.thin ? 0.62 * s : 1.18 * s;
-    c.rig.update(m4trs(c.M || (c.M = m4()), c.x, c.y, c.z, c.face, 0, 0, sx, s * (c.thin ? 1.02 : 1), s));
-  }
-  if (GG.Cine.on || GG.UI.busy()) return;
-  const v = VISION.find(q => !(S.q.seen || {})[q.id]); if (!v) return;
-  if (Math.hypot(G.P.x - v.x, G.P.z - v.z) < 4.2) playVision(S, G, v);
-}
-const VIS_T = {
-  nile: [{ n: '바로', t: '내가 꿈에 하숫가에 서서', ref: '창세기 41:17', e: 'awe' }, { n: '요셉', t: '(하나님, 이 꿈을 보여 주소서. 바로가 본 것을 저도 보게 하소서.)', e: 'pray' }],
-  fat: [{ n: '바로', t: '살지고 아름다운 일곱 암소가 하숫가에 올라와 갈밭에서 뜯어 먹고', ref: '창세기 41:18', e: 'awe' }],
-  thin: [{ n: '바로', t: '그 뒤에 또 약하고 심히 흉악하고 파리한 일곱 암소가 올라오니, 그같이 흉악한 것들은 애굽 땅에서 내가 아직 보지 못한 것이라.', ref: '창세기 41:19', e: 'fear' },
-    { n: '바로', t: '그 파리하고 흉악한 소가 처음의 일곱 살찐 소를 먹었으며, 먹었으나 먹은듯하지 아니하여 여전히 흉악하더라.', ref: '창세기 41:20–21', e: 'fear' }],
-  good: [{ n: '바로', t: '꿈에 보니, 한 줄기에 무성하고 충실한 일곱 이삭이 나오고', ref: '창세기 41:22', e: 'awe' }],
-  blight: [{ n: '바로', t: '그 후에 또 세약하고 동풍에 마른 일곱 이삭이 나더니', ref: '창세기 41:23', e: 'fear' }, { n: '바로', t: '이삭이 좋은 일곱 이삭을 삼키더라.', ref: '창세기 41:24', e: 'fear' }] };
-function playVision(S, G, v) {
-  const h = hAt(v.x, v.z); GG.UI.hint(null);
-  const L = VIS_T[v.id]; let shots;
-  if (v.id === 'nile') shots = [{ cam: [v.x + 3, h + 1.8, v.z + 3], cam2: [v.x + 4, h + 3.4, v.z + 1], look: [v.x - 6, h + 0.6, v.z - 4], look2: [VX(-102), h, v.z - 6], dur: 7, ...L[0] }, { cam: [v.x - 1.6, h + 1.5, v.z + 1.8], look: [v.x, h + 1.4, v.z], dur: 6, ...L[1] }];
-  else if (v.id === 'fat') shots = [{ fn: () => RT.cows.forEach(c => { if (!c.thin) { c.st = 'emerge'; c.k = 0; } }), cam: [v.x + 6, h + 2.4, v.z + 8], cam2: [v.x + 4.4, h + 1.9, v.z + 6.4], look: [VX(-94), h + 0.3, v.z], look2: [VX(-89), h + 0.8, v.z], dur: 9, ...L[0] }];
-  else if (v.id === 'thin') shots = [{ fn: () => RT.cows.forEach(c => { if (c.thin) { c.st = 'emerge'; c.k = 0; } }), cam: [v.x + 6, h + 2.2, v.z - 7], look: [VX(-94), h + 0.3, v.z], look2: [VX(-89), h + 0.8, v.z], dur: 9, ...L[0] },
-    { fn: () => RT.cows.forEach(c => { if (!c.thin) c.st = 'eaten'; }), cam: [v.x + 8, h + 3.2, v.z + 4], look: [VX(-89), h + 0.8, VZ(-210)], dur: 9, shake: 0.15, sfx: 'moo', ...L[1] }];
-  else if (v.id === 'good') shots = [{ fn: () => { RT.ears = 'good'; RT.earK = 0; }, cam: [v.x + 2.2, h + 1.3, v.z + 2.2], look: [v.x, h + 1.0, v.z], dur: 8, each: t => { RT.earK = Math.min(1, t / 6); }, ...L[0] }];
-  else shots = [{ fn: () => { RT.ears = 'both'; RT.earK = 0; }, cam: [v.x + 2.4, h + 1.3, v.z - 2], look: [v.x, h + 0.9, v.z], dur: 8, sfx: 'wind', each: t => { RT.earK = Math.min(1, t / 6); RT.dust = 1; }, ...L[0] },
-    { cam: [v.x - 2.2, h + 1.2, v.z + 2.2], look: [v.x, h + 0.9, v.z], dur: 8, sfx: 'wind', each: t => { RT.swallow = Math.min(1, t / 6); }, ...L[1] }];
-  cine(shots, () => { RT.dust = 0; (S.q.seen = S.q.seen || {})[v.id] = 1; G.UI.quest();
-    if (Object.keys(S.q.seen).length >= VISION.length) fade(() => { S.q.vision = 0; document.body.classList.remove('dreamOn'); RT.cows.length = 0; RT.ears = null; RT.swallow = 0; G.teleport(SPOTS.court[0], SPOTS.court[1], Math.PI); G.P.airTop = G.P.y; S.time = GG.Game.clockTo(S, 10.5, 1); GG.Game.musicOverride = null; G.UI.hint(null); }, () => G.go('c4_answer'));
-    else G.UI.hint('다음 빛나는 곳으로', 'vision' + v.id, 'eye'); });
 }
 function answerScene(S, G) {
   stage(S, G); G.P.face = Math.PI;

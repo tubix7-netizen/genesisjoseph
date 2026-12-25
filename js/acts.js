@@ -71,7 +71,7 @@ let ambT = 5;
 Ac.ambient = function (dt) {
   ambT -= dt; if (ambT > 0) return; ambT = 3.5 + Math.random() * 5; const P = Game.P;
   if (Game.mode !== 'play' || Game.cineOn) return;
-  const c = Object.values(Game.ENT.npcs).filter(n => n.vis && n.near && !n.d.animal && !n.walk && !n.talking && !n.sit && !n.d.sit && !n.emote && !n.act && !n.pass && !n.follow && !n.sleep && !n.schedHidden && !n.d.kneel
+  const c = Object.values(Game.ENT.npcs).filter(n => n.vis && n.near && !n.d.animal && !n.d.court && !n.walk && !n.talking && !n.sit && !n.d.sit && !n.emote && !n.act && !n.pass && !n.follow && !n.sleep && !n.schedHidden && !n.d.kneel
     && (!n.wander || n.wander.wait > 0) && Math.hypot(n.x - P.x, n.z - P.z) < 40);
   if (!c.length) return; const n = rnd(c), kid = !!(n.d.look && n.d.look.kid) || !!(n.d.folk && n.d.folk.age === 'kid');
   const k = kid ? rnd(['dance', 'cheer', 'wave', 'laugh', 'dance2']) : rnd(['crossArms', 'think', 'laugh', 'stretch', 'point', 'clap', 'crossArms', 'stretch']);

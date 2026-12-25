@@ -537,7 +537,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uDet,uTime,uCloudSh,uCloudLo; // uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo; // uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -555,12 +555,15 @@ out vec4 o;
 ` + NOISE + WIND_BAND + FS_COMMON + `
 void main(){
   vec3 N=normalize(vN);float oa=1.0;
+#ifndef LEAF
+  float gnE=0.0;if(uGone>0.0){vec3 gq=mod(floor(vW*52.0),64.0);float gn=fract(sin(dot(gq,vec3(12.9898,78.233,37.719)))*4375.85);if(gn<uGone)discard;gnE=1.0-smoothstep(0.0,0.3,gn-uGone);} // (v50 a thing of a dream goes to light, grain by grain)
+#endif
 #ifdef LEAF
   bool leaf=vLeaf.z>0.5;float lfS=0.5;
   if(leaf){vec4 lt=texture(uLeaf,vLeaf.xy);oa=clamp((lt.a-0.42)/max(fwidth(lt.a),0.001)+0.5,0.0,1.0);if(oa<mix(0.5,0.03,uA2C))discard;lfS=clamp(lt.r/max(lt.a,0.05),0.0,1.0);}
   else if(!gl_FrontFacing)N=-N;
 #else
-  if(!gl_FrontFacing)N=-N;
+  if(!gl_FrontFacing&&uBlade<0.5)N=-N; // (v50 a blade of dream grass is lit from above on both its sides)
 #endif
   vec3 col=vC;float faceAge=0.0,skinM=0.0;
 #ifdef TEX
@@ -858,7 +861,13 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(uPtN>0)c+=col*ptL(vW,N,0.72);
 #endif
   c=c*uTint+uEmis;
+#ifndef LEAF
+  c+=vec3(1.0,0.74,0.32)*gnE*1.3;
+#endif
   o=vec4(tone(fog(c,vW)),oa);
+#ifndef LEAF
+  if(uBlade>0.5)o.a=0.90;
+#endif
 #if defined(PAINT)&&defined(LEAF)
   if(leaf)o.a=min(oa,0.97); // (js/post.js draws a paler line round leaves, and none round blades of grass)
 #endif
@@ -1591,7 +1600,9 @@ R.render = function (S, W, H) {
     if (!visible(d.mesh.bs, d.m)) continue; if (d.mesh.leaf) { dynLeaf++; continue; }
     gl.uniformMatrix4fv(P.U.uModel, false, d.m);
     if (d.tint) gl.uniform3fv(P.U.uTint, d.tint); if (d.emis) gl.uniform3fv(P.U.uEmis, d.emis);
+    if (d.blade && P.U.uBlade) gl.uniform1f(P.U.uBlade, 1); if (d.gone && P.U.uGone) gl.uniform1f(P.U.uGone, d.gone);
     gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh);
+    if (d.blade && P.U.uBlade) gl.uniform1f(P.U.uBlade, 0); if (d.gone && P.U.uGone) gl.uniform1f(P.U.uGone, 0);
     if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (d.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
   }
   gl.uniformMatrix4fv(P.U.uModel, false, IDM);
@@ -1617,7 +1628,8 @@ R.render = function (S, W, H) {
   for (const k of S.skinned) {
     if (k.cull) continue; if (k.tex) { nTex++; continue; } skinBones(P, k);
     if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
-    gl.bindVertexArray(k.mm.vao); R.draw(k.mm);
+    if (k.gone && P.U.uGone) gl.uniform1f(P.U.uGone, k.gone);
+    gl.bindVertexArray(k.mm.vao); R.draw(k.mm); if (k.gone && P.U.uGone) gl.uniform1f(P.U.uGone, 0);
     if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
   }
   if (nTex) { // v19 textured GLB characters: the same cel shading, colour from their texture (unit 3)
@@ -1671,7 +1683,7 @@ R.render = function (S, W, H) {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(P.U.uHeight, 1);
     gl.uniform1f(P.U.uPool, 0); gl.bindVertexArray(w.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, w.mesh.count);
     /* v18.24 garden pools (Potiphar's court, the palace, the vizier's house): the same water, each at its own height */
-    if (S.pools && S.pools.count) { gl.uniform1f(P.U.uPool, 0.62); gl.uniform3fv(P.U.uShallow, [0.42, 0.72, 0.7]); gl.uniform3fv(P.U.uDeep, [0.08, 0.3, 0.36]); gl.bindVertexArray(S.pools.vao); gl.drawArrays(gl.TRIANGLES, 0, S.pools.count); }
+    if (S.pools && S.pools.count) { const pl = S.poolLook; gl.uniform1f(P.U.uPool, pl ? pl.d : 0.62); gl.uniform3fv(P.U.uShallow, pl ? pl.shallow : [0.42, 0.72, 0.7]); gl.uniform3fv(P.U.uDeep, pl ? pl.deep : [0.08, 0.3, 0.36]); gl.bindVertexArray(S.pools.vao); gl.drawArrays(gl.TRIANGLES, 0, S.pools.count); }
     /* v18.35 puddles after long rain: the same water over the ground */
     if (S.puddles && S.puddles.count) { gl.uniform1f(P.U.uPool, 0.52); gl.uniform3fv(P.U.uShallow, [0.34, 0.35, 0.34]); gl.uniform3fv(P.U.uDeep, [0.16, 0.17, 0.18]); gl.bindVertexArray(S.puddles.vao); gl.drawArrays(gl.TRIANGLES, 0, S.puddles.count); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
