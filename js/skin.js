@@ -33,10 +33,10 @@ body.st #controls .cbtn.on:not(#btnA),#btnRun.on,#btnCrouch.on,#btnLock.on{backg
 /* The hands already know where the buttons are, so every place and size stays as it was (an even grid looked tidy, but it made the
    attack button smaller and put 앉기 · 집중 · 조준 out of the thumbs' reach). Only the press area is a little wider than what is drawn. */
 #controls .cbtn:not(#btnA)::after{content:"";position:absolute;inset:-5px;border-radius:50%}
-.hot button,.hot button.xb{max-width:none;padding:0 9px}
-@media (max-aspect-ratio:1/1){.hot{gap:7px;align-items:stretch;width:80px}.hot button,.hot button.xb{width:100%}#btnFocus{margin-left:5px}body.st #stDot{bottom:calc(var(--sab) + 84px)}}
+.hot button,.hot button.xb{max-width:none;padding:0 14px 0 12px}
+@media (max-aspect-ratio:1/1){.hot{gap:7px;align-items:stretch;width:max-content;min-width:92px}.hot button,.hot button.xb{width:100%}#btnFocus{margin-left:5px}body.st #stDot{bottom:calc(var(--sab) + 84px)}}
 @media (min-aspect-ratio:1/1){.hot{left:calc(50% - 62px)}} /* clear of 달리기 */
-.hot button{min-height:40px;box-sizing:border-box;border-radius:14px;border:1px solid var(--gline);background:var(--glass);color:var(--sand);gap:6px;font-size:13px;letter-spacing:-.02em;box-shadow:none}.hot button svg{width:18px;height:18px;flex:none}
+.hot button{min-height:40px;box-sizing:border-box;border-radius:14px;border:1px solid var(--gline);background:var(--glass);color:var(--sand);gap:8px;font-size:13px;letter-spacing:.01em;word-spacing:.08em;box-shadow:none}.hot button svg{width:18px;height:18px;flex:none}
 #hotFoldBtn{min-height:32px!important;justify-content:center;border-style:solid!important;border-color:rgba(255,238,208,.2)!important;font-size:12px!important}
 #btnAtkN{left:auto;right:-3px;bottom:auto;top:-3px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:999px;background:var(--paper);color:var(--bark);border:1.5px solid var(--pline);font-size:11px;line-height:17px;opacity:1}
 
