@@ -130,7 +130,7 @@ function color1(x, z, h, ny) {
     c = c.map((v, i) => lerp(v, [0.77, 0.62, 0.44][i] * (0.87 + 0.18 * n2), k * 0.96));
     dens *= 1 - k;
   }
-  const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = [0.55, 0.47, 0.38]; dens = 0; }
+  const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = dp < PIT.wall + 0.6 ? [0.42, 0.355, 0.285] : [0.55, 0.47, 0.38]; dens = 0; }
   { const db = Math.hypot(x - SPOTS.restBed[0], z - SPOTS.restBed[1]); if (db < 2.8) dens *= smooth(1.7, 2.8, db); } /* v18.42 trampled ground round the first night's straw bed: no grass through Joseph's body */
   const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 196) { const k = smooth(196, 225, e); c = c.map((v, i) => lerp(v, C > 0.5 ? [0.58, 0.56, 0.48][i] : [0.78, 0.64, 0.46][i], k)); }
   if (LAND === 'famine') dens *= 0.35;

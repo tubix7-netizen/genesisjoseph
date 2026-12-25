@@ -294,13 +294,15 @@ function act(k, dur, fn) { const p = P(), c = parked(); if (!c || p.act) return;
 function chooseFeed(go) { const ks = FEED.filter(x => Game.inv(x) > 0); if (!ks.length) { G.UI.toast('말 먹이가 없어요 · 꼴·짚·보리·밀 같은 곡식을 주어요'); return; }
   /* v18.58 always a way out: 「그만두기」 even when there is only one kind of feed */ G.UI.choose('무엇을 먹일까요?', ks.map(k => `${Game.ITEMS[k] ? Game.ITEMS[k].n : k} (${Game.inv(k)}) · 말 기력 +${FD[k][0]} · ${FD[k][1]}초 덜 지쳐요`).concat(['그만두기']), i => { if (i < ks.length) go(ks[i]); }); }
 Ct.chooseFeed = chooseFeed;
-function feed() { chooseFeed(k => { S().flags.horseEat = Date.now() + 5200; sfx('pickup', { pitch: 0.8 }); act('reach', 1.9, () => feedDone(k)); }); }
+function feed() { chooseFeed(k => { sfx('pickup', { pitch: 0.8 }); const go = () => feedDone(k), r = nearRig(); if (!(r && G.Stroke && G.Stroke.start({ rig: r, k: 'feed', c: Ct.feedCol(k), fn: go }))) act('reach', 1.9, go); }); }
+Ct.feedCol = k => { const c = Game.ITEMS[k] && Game.ITEMS[k].c; return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0xc8a860; };
+const nearRig = () => { const c = parked(), L = c && HR['r' + VH().beast]; if (!L) return null; const d = i => { const [x, z] = horsePos(c, i); return Math.hypot(x - P().x, z - P().z); }; return L[d(0) < d(1) ? 0 : 1]; };
 /* from the bench (the 달리기 button while riding): no motion, but the same wait before it takes effect */
 function feedRide() { if (D.feedT > 0) return; chooseFeed(k => { D.feedT = 1.9; D.feedK = k; sfx('pickup', { pitch: 0.8 }); G.UI.toast('말에게 먹이를 건네요…'); G.UI.hud(); }); }
 function feedDone(k) { const s = S(); if (Game.inv(k) <= 0) return; const [add, sec, kind] = FD[k];
   Game.take(k, 1); s.q.horseSt = Math.min(100, (s.q.horseSt === undefined ? 100 : s.q.horseSt) + add); s.q.horseBuffT = Math.max(s.q.horseBuffT || 0, sec); if (s.q.horseSt > 35) D.tired = false; sfx('blip', { pitch: 0.5 });
   pop('말이 먹이를 먹어요', `${Game.ITEMS[k] ? Game.ITEMS[k].n : k} · 말 기력 +${add} · ${sec >= 120 ? Math.round(sec / 60) + '분' : sec + '초'} 동안 덜 지쳐요${kind ? ' (' + kind + ')' : ''}`, 'donkey'); G.UI.hud(); }
-function pet() { act('reach', 1.5, petDone); }
+function pet() { const r = nearRig(); if (!(r && G.Stroke && G.Stroke.start({ rig: r, k: 'pet', fn: petDone }))) act('reach', 1.5, petDone); }
 function petDone() { const H = S().hero; if (H) H.mind = Math.min(H.mindMax || 100, (H.mind || 0) + 3); sfx('blip', { pitch: 0.6 }); pop('히히힝~', '말이 좋아해요 · 정신력 +3', 'donkey'); G.UI.hud(); }
 const follower = () => { for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.vis && (n.follow || (P().follow || []).includes(n)) && !n._cartBack && !n.d.animal && Math.hypot(n.x - P().x, n.z - P().z) < 6) return n; } return null; };
 function loadHeld() { const b = G.Phys && G.Phys.held; if (!b) return; if (LOAD.length >= 4) { G.UI.toast('수레 바닥이 꽉 찼어요'); return; } G.Phys.drop(); b.gone = true; b._onCart = true; LOAD.push({ b }); sfx('pickup', { pitch: 0.8 }); pop('수레에 실었어요', b.K.n, 'donkey'); G.UI.hud(); }

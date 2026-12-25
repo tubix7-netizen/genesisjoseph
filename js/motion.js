@@ -627,7 +627,7 @@ function postureChoreo(rig, st, t) {
   const dt = clamp(t - pt.t, 0, 0.1); pt.t = t; const n = rig.n * 3;
   if (k !== pt.k && !(st.act && FAST.test(st.act))) { const low0 = LOW.has(pt.k), low1 = LOW.has(k);
     if (low0 !== low1 && pt.k !== 'ride' && k !== 'ride' && rig.shown) { pt.snap.set(rig.shown); pt.so[0] = rig.shownO[0]; pt.so[1] = rig.shownO[1]; pt.so[2] = rig.shownO[2]; pt.u = 0; } else pt.u = 1; }
-  pt.k = k; if (pt.u >= 1) return false; pt.u = Math.min(1, pt.u + dt / 1.6); const u = pt.u;
+  if (rig.cut) pt.u = 1; /* v51 a cut: the new shot opens with him already down (he stood for a second and then sat) */ pt.k = k; if (pt.u >= 1) return false; pt.u = Math.min(1, pt.u + dt / 1.6); const u = pt.u;
   CURR.set(rig.rot.subarray(0, n)); CURO[0] = rig.off[0]; CURO[1] = rig.off[1]; CURO[2] = rig.off[2];
   SCL.set(rig.scl.subarray(0, n)); rig.zero(); locoPose(rig, { kneel: true }, t); rig.scl.set(SCL.subarray(0, n)); add(rig, B.chest, 0.25, 0, 0, 1); add(rig, B.uArmL, 0.3, 0, 0, 1); add(rig, B.uArmR, 0.3, 0, 0, 1); // a hand down for support
   MIDR.set(rig.rot.subarray(0, n)); MIDO[0] = rig.off[0]; MIDO[1] = rig.off[1]; MIDO[2] = rig.off[2];

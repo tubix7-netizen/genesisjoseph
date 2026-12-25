@@ -130,7 +130,7 @@ function color1(x, z, h, ny) {
     c = c.map((v, i) => lerp(v, [0.77, 0.62, 0.44][i] * (0.87 + 0.18 * n2), k * 0.96));
     dens *= 1 - k;
   }
-  const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = [0.55, 0.47, 0.38]; dens = 0; }
+  const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = dp < PIT.wall + 0.6 ? [0.42, 0.355, 0.285] : [0.55, 0.47, 0.38]; dens = 0; }
   { const db = Math.hypot(x - SPOTS.restBed[0], z - SPOTS.restBed[1]); if (db < 2.8) dens *= smooth(1.7, 2.8, db); } /* v18.42 trampled ground round the first night's straw bed: no grass through Joseph's body */
   const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 196) { const k = smooth(196, 225, e); c = c.map((v, i) => lerp(v, C > 0.5 ? [0.58, 0.56, 0.48][i] : [0.78, 0.64, 0.46][i], k)); }
   if (LAND === 'famine') dens *= 0.35;
@@ -234,7 +234,7 @@ const ENVX = {
     g.lathe([[R0 + 4.6, PIT.depth - 0.12], [R0 + 3.6, PIT.depth - 0.03], [R0 + 2.4, PIT.depth - 0.0], [R0 + 1.3, PIT.depth + 0.01], [R0 + 0.3, PIT.depth + 0.03]], 48, { m: M, c: 0x9a8668, j: 0.05 });
     g.lathe([[R0 + 0.48, -0.1], [R0 + 0.5, PIT.depth * 0.5], [R0 + 0.48, PIT.depth + 0.02]], 32, { m: M, c: 0x7e6a50, j: 0.06 }); // v13: packed earth behind the stones — nothing of the shaft shows from outside // v12: one smooth collar of trodden earth, flush with the field, over the coarse terrain slope
     for (let i = 0; i < 13; i++) { const a = (i + r() * 0.5) / 13 * PI * 2, rr = R0 + 0.55 + r() * 0.35; g.sph(0.28 + r() * 0.2, 6, 4, { m: M, at: [Math.cos(a) * rr, PIT.depth + 0.04, Math.sin(a) * rr], ry: r() * 6, s: [1.2 + r() * 0.5, 0.35 + r() * 0.2, 0.9 + r() * 0.3], c: [0xa89880, 0x9a8a72, 0xb8a890][i % 3], flat: true, j: 0.08 }); }
-    for (let i = 0; i < 5; i++) g.sph(0.2 + r() * 0.15, 5, 4, { m: M, at: [(r() - 0.5) * 2.4, 0.12, (r() - 0.5) * 2.4], c: 0x8a7a64, flat: true }); },
+    for (let i = 0; i < 5; i++) { const q = 0.13 + r() * 0.12, a = 1.1 + i * 0.42 + r() * 0.2, d = 1.85 + r() * 0.2; g.sph(q, 6, 5, { m: M, at: [Math.cos(a) * d, 0.06, Math.sin(a) * d], s: [1.2, 0.7, 1], c: 0x8a7a64, flat: true }); } }, /* v51 the fallen stones lie by the wall: they stood between the camera and the boy */
   cistern(g, M, r) { g.cyl(1.5, 1.7, 0.4, 12, { m: M, at: [0, 0.18, 0], c: 0xa89880, flat: true, j: 0.08 }); g.cyl(1.1, 1.1, 0.05, 12, { m: M, at: [0, 0.38, 0], c: 0x1a1612, j: 0 }); },
   fort(g, M) { g.box(5, 7, 5, { m: M, at: [0, 3.5, 0], c: MUD, j: 0.03, taper: 0.92 }); for (let i = 0; i < 4; i++) for (const s of [1, -1]) { g.box(0.8, 0.7, 0.8, { m: M, at: [-1.8 + i * 1.2, 7.2, s * 2.1], c: 0xb48a5c }); g.box(0.8, 0.7, 0.8, { m: M, at: [s * 2.1, 7.2, -1.8 + i * 1.2], c: 0xb48a5c }); } g.box(1.2, 2, 0.1, { m: M, at: [0, 1, 2.52], c: 0x3a2618 }); },
   felucca(g, M) { g.lathe([[0.05, -2.4], [0.5, -1.6], [0.7, 0], [0.5, 1.6], [0.05, 2.4]], 8, { m: M, at: [0, 0.3, 0], s: [1, 0.32, 1], rz: PI / 2, c: 0x8a6440 }); g.cyl(0.05, 0.06, 4.2, 5, { m: M, at: [0, 2.3, -0.4], c: WOOD });
@@ -1280,7 +1280,7 @@ function cinPit(S, G, next) {
     { shot: { type: 'CU', a: 'hero', b: 'simeon', lens: 'tele', move: 'pushIn' }, dur: 4.5, e: 'fear', fn: () => cpose('think', 4) },
     { fn: () => { emote('simeon', 'grab', 2); emote('levi', 'grab', 2); G.sfx('rip'); G.setOutfit('josephPlain'); cpose('fallen', 0, true); }, cam: at(0.1, 3.9, 1.5), look: at(0, 0, 0.75), keepFrame: true, fov: 0.8, dur: 5, shake: 0.6, shakeDecay: 1.4,
       t: '요셉이 형들에게 이르매, 그 형들이 요셉의 옷 곧 그 입은 채색옷을 벗기고', ref: '창세기 37:23' },
-    Object.assign(garmentBeat(0, [px + 0.9, ph + 0.05, pz + 0.5], [px + 1.9, ph + 0.55, pz + 1.6], '첫 번째 옷 · 아버지가 지어 주신 채색옷이 흙바닥에 떨어졌습니다.'), { fn: () => { RT.coatG = { x: px + 0.9, z: pz + 0.5, y: ph }; GG.Audio && GG.Audio.sfx('insight', { pitch: 0.72, vol: 0.7 }); } }),
+    Object.assign(garmentBeat(0, at(-2.6, 1.95, 0.05), at(-2.75, 3.35, 0.62), /* v51 behind him, where nobody stands: a brother's robe hid the coat */ '첫 번째 옷 · 아버지가 지어 주신 채색옷이 흙바닥에 떨어졌습니다.'), { fn: () => { { const q = at(-2.6, 1.95, 0); RT.coatG = { x: q[0], z: q[2], y: hAt(q[0], q[2]) }; } GG.Audio && GG.Audio.sfx('insight', { pitch: 0.72, vol: 0.7 }); } }),
     { fn: () => { ['simeon', 'levi'].forEach((id, i) => { const w = at(i ? -0.42 : 0.42, 1.25, 0); place(id, w[0], w[2], fr + (i ? -0.42 : 0.42) + Math.PI); }); }, cam: at(Math.PI, 0.55, 0.42), look: at(0, 1.25, 1.42), who: ['simeon', 'levi'], keepFrame: true, fov: 1.0, dur: 4.5, e: 'angry' }, /* v48 from the ground, as Joseph sees them */
     // dragged to the edge: the two brothers walk Joseph to the rim between them, then it goes dark as he falls
     { fn: () => { const ax = px - PIT.x, az = pz - PIT.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al, sx = -uz, sz = ux;
@@ -1295,7 +1295,8 @@ function cinPit(S, G, next) {
     { black: true, cam: [px, ph + 2, pz + 3], look: [px, ph, pz], dur: 2.4, t: '그를 잡아 구덩이에 던지니', ref: '창세기 37:24', sfx: 'thud',
       fn: () => { S.q.inPit = 1; G.teleport(PIT.x + 0.4, PIT.z + 0.3, 0.6); P.y = PIT.floor; cpose('fallen', 0, true);
         [['simeon', 0.6], ['levi', 1.4], ['judah', 2.4], ['reuben', 3.6], ['dan', 4.6]].forEach(([id, a]) => { const [x, z] = rim(a); place(id, x, z, Math.atan2(PIT.x - x, PIT.z - z)); }); } },
-    { cam: [PIT.x - 0.6, PIT.floor + 0.7, PIT.z - 0.8], look: [PIT.x + 0.8, PIT.rim + 1.6, PIT.z + 1.6], dur: 6, fov: 1.05, shake: 0.4, shakeDecay: 1, t: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24', music: 'j_pit' },
+    { cam: [PIT.x - 0.5, PIT.rim + 3.6, PIT.z - 0.8], cam2: [PIT.x - 0.3, PIT.rim + 0.9, PIT.z - 0.5], look: [PIT.x + 0.4, PIT.floor + 0.2, PIT.z + 0.3], fov: 1.0, dur: 5, shake: 0.4, shakeDecay: 1, t: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24', music: 'j_pit' }, /* v51 the whole pit, from the rim */
+    { cam: [PIT.x - 0.9, PIT.floor + 0.45, PIT.z - 1.2], cam2: [PIT.x - 0.75, PIT.floor + 0.6, PIT.z - 1.0], look: [PIT.x + 0.6, PIT.rim - 0.1, PIT.z + 1.5], dur: 5, fov: 1.15 },
     { shot: { type: 'LOW', a: 'simeon', b: 'hero', lens: 'wide' }, dur: 5, e: 'cold', fn: () => emote('levi', 'laugh', 4) },
     { cam: [rim(3.6, 6)[0], PIT.rim + 1.7, rim(3.6, 6)[1]], look: [rim(3.6)[0], PIT.rim + 1.4, rim(3.6)[1]], dur: 4 },
     { fn: () => { cpose(null); BRO.forEach((id, i) => { const [x, z, f] = broRing(i); walkTo(id, x, z, 1.8, n => { n.face = n.homeFace = f; n.sit = i % 4 !== 0; if (i % 3 === 1) n.act = 'eat'; }); }); },
@@ -4486,9 +4487,10 @@ const broFree = () => DREAM_BRO.forEach(id => { const n = Gm().npc(id); if (!n) 
 function coldOpen(S, G) { const P = G.P, tall = innerHeight > innerWidth, rim = (a, r) => [PIT.x + Math.cos(a) * r, PIT.z + Math.sin(a) * r], jx = PIT.x + 0.3, jz = PIT.z + 0.2, out = () => { S.q.inPit = 0; cpose(null); broFree(); };
   cine([{ black: true, hour: 18.2, dur: 3.6, t: '그를 잡아 구덩이에 던지니', ref: '창세기 37:24', music: 'j_pit', sfx: 'thud', cam: [jx, PIT.floor + 2, jz], look: [jx, PIT.floor, jz],
       fn: () => { G.setOutfit('josephPlain'); S.q.inPit = 1; G.teleport(jx, jz, 0.6); P.y = PIT.floor; cpose('fallen', 0, true); [['simeon', 0.7], ['levi', 1.25], ['judah', 1.9], ['dan', 2.6], ['gad', 0.1]].forEach(([id, a]) => { const [x, z] = rim(a, PIT.wall + 0.85), n = place(id, x, z, Math.atan2(PIT.x - x, PIT.z - z), { vis: true }); if (n) { n.noTagNow = true; n.act = null; } }); } },
-    { cam: [PIT.x - 0.9, PIT.floor + 0.35, PIT.z - 1.3], cam2: [PIT.x - 0.75, PIT.floor + 0.55, PIT.z - 1.1], look: [PIT.x + 0.35, PIT.rim + 0.8, PIT.z + 1.5], look2: [PIT.x + 0.3, PIT.rim + 0.3, PIT.z + 1.3], fov: tall ? 1.25 : 1.0, dur: 6.4, fadeIn: 1.6, ease: 'lin' },
-    { fn: () => cpose('sitHug', 0, true), cam: [jx + 1.5, PIT.floor + 0.75, jz + 1.35], cam2: [jx + 1.15, PIT.floor + 0.7, jz + 1.05], look: [jx, PIT.floor + 0.5, jz], fov: tall ? 0.95 : 0.75, dur: 6.2, ease: 'lin', t: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24' },
-    { cam: [PIT.x + 0.3, PIT.floor + 0.8, PIT.z - 0.7], look: [PIT.x + 0.7, PIT.rim + 1.3, PIT.z + 2.6], fov: 0.72, dur: 5.6, ease: 'lin', n: '형들', t: '그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
+    /* v51 the pit is shown whole before anything else: from the rim down to the boy; then beside him; then up, as he sees it. (The camera used to stand inside the stones of the wall) */
+    { cam: [PIT.x + 0.5, PIT.rim + 4.6, PIT.z + 0.9], cam2: [PIT.x + 0.35, PIT.rim + 1.5, PIT.z + 0.6], look: [PIT.x - 0.1, PIT.floor, PIT.z - 0.1], look2: [jx, PIT.floor + 0.2, jz], fov: tall ? 1.05 : 0.95, dur: 6, fadeIn: 1.6, ease: 'lin', t: '그 구덩이는 빈 것이라.', ref: '창세기 37:24' },
+    { fn: () => { G.teleport(PIT.x - 1.2, PIT.z - 0.85, Math.atan2(1.2, 0.85)); P.y = PIT.floor; cpose('sitHug', 0, true); }, cam: [PIT.x + 1.25, PIT.floor + 1.15, PIT.z + 0.35], cam2: [PIT.x + 0.7, PIT.floor + 0.85, PIT.z + 0.2], look: [PIT.x - 1.1, PIT.floor + 0.62, PIT.z - 0.78], look2: [PIT.x - 1.15, PIT.floor + 0.62, PIT.z - 0.82], fov: tall ? 0.92 : 0.72, dur: 6.4, ease: 'lin', t: '그 속에 물이 없었더라.', ref: '창세기 37:24' },
+    { fn: () => { G.teleport(jx, jz, 0.75); P.y = PIT.floor; cpose(null); }, cam: [PIT.x - 0.95, PIT.floor + 0.4, PIT.z - 1.25], cam2: [PIT.x - 0.7, PIT.floor + 0.7, PIT.z - 0.95], look: [PIT.x + 0.45, PIT.rim - 0.2, PIT.z + 1.4], look2: [PIT.x + 0.4, PIT.rim + 0.1, PIT.z + 1.4], fov: tall ? 1.2 : 1.0, dur: 6.6, ease: 'lin', n: '형들', t: '그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
     { fn: () => { cpose('reach', 0, true); ['simeon', 'levi', 'judah', 'dan', 'gad'].forEach((id, i) => { const [x, z] = rim(0.7 + i * 0.5, 13); walkTo(id, x, z, 1.5); }); }, cam: [PIT.x + 0.2, PIT.rim + 0.6, PIT.z - 0.3], cam2: [PIT.x + 0.2, PIT.rim + 8.5, PIT.z - 1.2], look: [jx, PIT.floor + 0.9, jz], fov: tall ? 0.95 : 0.8, dur: 7.5, ease: 'in', fadeOut: 1.4 },
     { fn: out, black: true, music: 'j_canaan', dur: 5.2, title: '요 셉', sub: '창세기 37장 — 50장', cam: [jx, PIT.rim + 9, jz], look: [jx, PIT.rim, jz] }],
   () => { out(); coatScene(S, G); }, { cut: true }); }
