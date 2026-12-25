@@ -18,7 +18,7 @@ L.bubble = function (who, text, dur) { if (/^Z+/i.test(text) && G.DW && G.DW.on 
   bubbles.push({ who, el, t: dur });
 };
 function drawBubbles(dt) {
-  const mr = ['mapwrap', 'compass'].map(k => { const e = bubbles.length && $(k); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }).filter(Boolean); /* v49 nor under the map */
+  const mr = ['mapwrap', 'compass', 'toast'].map(k => { const e = bubbles.length && $(k); if (!e || (k === 'toast' ? !e.classList.contains('show') : !e.offsetParent)) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }).filter(Boolean); /* v49 nor under the map */
   const R = G.R, UI = G.UI, placed = [], qe = bubbles.length ? $('questBox') : null, qb = qe && !qe.hidden && qe.offsetParent ? qe.getBoundingClientRect() : null;
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; const n = typeof b.who === 'string' ? Game.ENT.npcs[b.who] : b.who;
     if (b.t <= 0 || !n || (n.vis === false) || UI.busy()) { b.el.remove(); bubbles.splice(i, 1); continue; }

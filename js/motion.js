@@ -616,7 +616,7 @@ function actFace(rig, st, t) { const face = rig.emF; if (!face || rig.n < 17) re
 /* Lying down ↔ standing doesn't just blend: the body goes THROUGH a kneel (프롬프트 4장 sit-to-stand — trunk forward, weight over
    the feet, then hips and knees extend), over 1.6 s. This only builds that path as the target pose; every other change of
    posture (sit, kneel, bow, beg…) is smoothed by the inertializer below instead of the old timed crossfade. */
-const LOW = new Set(['sleep', 'lie', 'prostrate', 'fallen', 'sitHug', 'sitg', 'bound', 'kneelRest']);
+const LOW = new Set(['sleep', 'lie', 'prostrate', 'fallen', 'sitHug', 'sitFeet', 'sitLean', 'sitg', 'bound', 'kneelRest']);
 const KNEELY = new Set(['kneel', 'kneelPray', 'beg', 'weep', 'pray', 'tearClothes', 'gather', 'pick', 'squat', 'plant', 'water']);
 const FAST = /^(swing|thrust|shoot|sling|cast|dodge|hit|charioteer|climb)/;
 function postureKey(st) { if (st.sleep) return 'sleep'; if (st.ride) return 'ride'; if (st.kneel) return 'kneel'; if (st.sit) return 'sit';
@@ -694,7 +694,7 @@ function inertialize(rig, st, t, choreo) {
 M.iStats = { n: 0, ms: 0 };
 
 // =================================================================== 6. HUMAN DRIVER
-const HOLD_IK_OFF = M.HOLD_IK_OFF = new Set(['lie', 'sitg', 'sitHug', 'kneelRest', 'prostrate', 'dance2', 'climb']);
+const HOLD_IK_OFF = M.HOLD_IK_OFF = new Set(['lie', 'sitg', 'sitFeet', 'sitLean', 'sitHug', 'kneelRest', 'prostrate', 'dance2', 'climb']);
 function animHuman(rig, st, t) { rig.nod = 0;
   const tm = rig.mt === undefined ? t - 1 / 60 : rig.mt; let dt = t - tm; rig.mt = t; if (!(dt > 0) || dt > 0.1) dt = 1 / 60;
   rig.faceM = undefined; rig.faceE = undefined;
@@ -853,7 +853,7 @@ M.groundFn = function (ent) { // st.gnd sampler: height of the ground at a point
   return ent.gndFn || (ent.gndFn = (lx, lz) => { const W = G.Game && G.Game.W && G.Game.W(); if (!W) return 0; const f = ent.face || 0, c = Math.cos(f), s = Math.sin(f);
     const k = ent.scale || 1; return (W.heightAt(ent.x + (lx * c + lz * s) * k, ent.z + (-lx * s + lz * c) * k) - (ent.y || 0) + (ent.gndOff || 0)) / k; });
 };
-M.isRest = k => k === 'stoolWarm' || k === 'sitg' || k === 'sitHug' || k === 'lie' || k === 'kneelRest' || k === 'squat' || k === 'warmHands';
+M.isRest = k => k === 'stoolWarm' || k === 'sitg' || k === 'sitFeet' || k === 'sitLean' || k === 'sitHug' || k === 'lie' || k === 'kneelRest' || k === 'squat' || k === 'warmHands';
 M.reactStep = reactStep; M.GEST = GEST; M._ = { B, P, EMO, FID, FKEYS, GEST, add, set, to, sst, hashf, bell }; /* v33 js/human.js */ G.animHuman = animHuman; G.animAnimal = animAnimal; M.legIK = legIK; M.swimPose = swimPose;
 // v17.1 P11: with ?perf=1 the animators are timed (M.animMs, summed per frame, read by js/perf.js); game.js picks these up when it loads
 if (/[?&]perf\b/.test(location.search)) { M.animMs = 0; const ah = animHuman, aa = animAnimal;

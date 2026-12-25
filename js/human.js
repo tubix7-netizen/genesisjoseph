@@ -103,6 +103,12 @@ pose('sitg', false, (rig, p, t) => { const q = seedOf(rig), br = Math.sin(t * 1.
   rig.off[1] = -0.74; set(rig, B.thighL, -1.45, 0.3, 0.2); set(rig, B.thighR, -1.45, -0.3, -0.2); set(rig, B.shinL, 2.85); set(rig, B.shinR, 2.85);
   set(rig, B.pelvis, -0.06 + 0.012 * w, 0, 0.02 * w); set(rig, B.chest, 0.2 + 0.018 * br, 0.05 * w, -0.03 * w); set(rig, B.head, -0.04, Math.sin(t * 0.23 + q) * 0.3, 0.03 * w);
   const v = hashf(Math.floor(q * 5) + Math.floor(t / 21 + q)); reach(rig, 'L', 'tL', [0.1, 0.6, 0.125], 1, [1, -0.4, -0.1]); if (v < 0.45) reach(rig, 'R', 'c', [-0.02, 1.0, 0.24], 1, [1, -0.8, 0]); else reach(rig, 'R', 'tR', [-0.09, 0.66, 0.13], 1, [1, -0.6, -0.2]); });
+pose('sitFeet', false, (rig, p, t) => { const q = seedOf(rig), br = Math.sin(t * 1.4 + q), k = Math.sin(t * 1.1 + q); // v49 물가에 걸터앉아 두 발을 내려뜨리기: 발끝이 번갈아 물을 젓고, 두 손은 허벅지 위에
+  rig.off[1] = -0.74; set(rig, B.pelvis, -0.2); set(rig, B.thighL, -1.2 + 0.03 * k, 0, 0.09); set(rig, B.thighR, -1.26 - 0.03 * k, 0, -0.07); set(rig, B.shinL, 0.62 + 0.12 * k); set(rig, B.shinR, 0.72 - 0.12 * k);
+  set(rig, B.chest, 0.06 + 0.02 * br); set(rig, B.head, 0.3 + 0.03 * br, Math.sin(t * 0.25 + q) * 0.16, 0); reach(rig, 'L', 'tL', [0.05, 0.6, 0.13], 1, [1, -0.5, -0.2]); reach(rig, 'R', 'tR', [-0.05, 0.62, 0.13], 1, [1, -0.5, -0.2]); });
+pose('sitLean', false, (rig, p, t) => { const q = seedOf(rig), br = Math.sin(t * 1.2 + q); // v49 등을 기대고 앉기: 한 무릎을 세워 손을 얹고, 다른 다리는 길게
+  rig.off[1] = -0.76; set(rig, B.pelvis, -0.3); set(rig, B.thighL, -1.88, 0, 0.1); set(rig, B.shinL, 1.75); set(rig, B.thighR, -1.24, 0, -0.1); set(rig, B.shinR, 0.12);
+  set(rig, B.chest, 0.02 + 0.025 * br); set(rig, B.head, -0.02 + 0.02 * br, Math.sin(t * 0.21 + q) * 0.24, 0.03); reach(rig, 'L', 'sL', [0.0, 0.42, 0.12], 1, [1, -0.5, 0.2]); reach(rig, 'R', 'tR', [-0.05, 0.68, 0.13], 1, [1, -0.6, -0.2]); });
 pose('sitHug', false, (rig, p, t) => { const rock = Math.sin(t * 0.9) * 0.03; // 무릎을 끌어안기
   rig.off[1] = -0.76; set(rig, B.thighL, -1.95, 0, 0.06); set(rig, B.thighR, -1.95, 0, -0.06); set(rig, B.shinL, 2.8); set(rig, B.shinR, 2.8);
   set(rig, B.pelvis, -0.2 + rock); set(rig, B.chest, 0.5 + Math.sin(t * 1.4) * 0.018); set(rig, B.head, 0.16, Math.sin(t * 0.3) * 0.2, 0.05);
