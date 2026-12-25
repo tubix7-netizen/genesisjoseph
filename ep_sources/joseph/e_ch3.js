@@ -141,17 +141,17 @@ Object.assign(steps.c3_keeper, {
     () => G.go('c3_officers'));
   } }, check: null
 });
-Object.assign(steps.c3_charge, { obj: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return !c.keys ? '간수장에게 가기' : f < 4 ? '감방마다 떡 나눠 주기' : !qd(S, 'fight') ? '두 죄수의 싸움 말리기' : !c.straw ? '케티 · 메루와 짚 갈기' : (c.neh || 0) < 3 ? '풀려나는 네헤시 배웅하기' : '옥중의 일을 맡다'; },
-  list: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return [{ t: '간수장에게 열쇠와 명부 받기', ok: !!c.keys }, { t: `감방마다 떡 나눠 주기 (${Math.min(4, f)}/4)`, ok: f >= 4 }, { t: '두 죄수의 싸움 말리기', ok: qd(S, 'fight') }, { t: '케티 · 메루와 짚 갈기', ok: !!c.straw }].concat(c.tips ? [] : [{ t: '곁이야기 · 늙은 죄수 파네브', ok: false }]).concat(c.straw && (c.neh || 0) < 3 ? [{ t: '곁이야기 · 풀려나는 네헤시', ok: false }] : []); },
+Object.assign(steps.c3_charge, { obj: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return !c.keys ? '간수장에게 가기' : f < 4 ? '감방마다 떡 나눠 주기' : !qd(S, 'fight') ? '두 죄수의 싸움 말리기' : !c.straw ? '두 죄수와 짚 갈기' : (c.neh || 0) < 3 ? '풀려나는 네헤시 배웅하기' : '옥중의 일을 맡다'; },
+  list: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; return [{ t: '간수장에게 열쇠와 명부 받기', ok: !!c.keys }, { t: `감방마다 떡 나눠 주기 (${Math.min(4, f)}/4)`, ok: f >= 4 }, { t: '두 죄수의 싸움 말리기', ok: qd(S, 'fight') }, { t: '두 죄수와 짚 갈기', ok: !!c.straw }].concat(c.tips ? [] : [{ t: '곁이야기 · 늙은 죄수 파네브', ok: false }]).concat(c.straw && (c.neh || 0) < 3 ? [{ t: '곁이야기 · 풀려나는 네헤시', ok: false }] : []); },
   target: S => { const c = C3(S), f = Object.keys(S.q.fed || {}).length; if (!c.keys) return 'npc:keeper'; if (f < 4) return Gm().P.carry === 'basket' ? { x: -33, z: -4.6 } : { x: -33.7, z: 7 }; if (!qd(S, 'fight')) return { x: FIGHT3.mid[0], z: FIGHT3.mid[1] }; if (!c.straw) return { x: STRAW3[0], z: STRAW3[1] }; return 'npc:prisD'; },
   check: S => { const c = C3(S); return !!c.keys && Object.keys(S.q.fed || {}).length >= 4 && qd(S, 'fight') && !!c.straw; } }); /* (Paneb's tips and Nehesi's farewell are side things) */
 { const e0 = steps.c3_charge.enter; steps.c3_charge.enter = function (S, G, re) { const c = C3(S); if (re && c.neh === 2) { c.neh = 3; S.q.nehGone = 1; } return e0.apply(this, arguments); }; }
 /* (v18.72 the jailer's speech after 39:23 was not in Scripture) */
 Object.assign(steps.c3_charge.talk, {
   oldP(S, G) { const c = C3(S); if (c.tips) return false; say([N('oldP', '요셉이라 했지? 나는 파네브다. 이 옥에서 여섯 해를 살았지. 네 덕에 다시 일어났구나.', '', 'tender'), N('oldP', '이 늙은이가 옥살이를 알려 주마. 첫째, 물은 아껴라. 대야는 하루에 한 번만 찬다.'),
-    N('oldP', '둘째, 호르는 화를 내도 뒤끝이 없다. 거짓말만 안 하면 된다.'), N('oldP', '셋째, 케티와 메루는 하루걸러 싸운다. 오늘이 그날이다, 허허.', '', 'laugh')], () => { c.tips = 1; GG.UI.quest(); G.checkStep(); }); },
+    N('oldP', '둘째, 호르는 화를 내도 뒤끝이 없다. 거짓말만 안 하면 된다.'), N('oldP', '셋째, 키 큰 녀석과 수염 긴 녀석은 하루걸러 싸운다. 오늘이 그날이다, 허허.', '', 'laugh')], () => { c.tips = 1; GG.UI.quest(); G.checkStep(); }); },
   keeper(S, G) { const c = C3(S); if (c.keys) return false; say([T('간수장이 옥 열쇠와 죄수 명부를 요셉에게 맡겼어요. 들어온 날을 애굽 숫자로 적어요.'),
-    { n: '요셉', t: '「케티 · 들어온 지 열넷째 달」. 명부에 어떻게 쓸까?', choices: [{ t: '뒤꿈치뼈 하나, 막대 넷', ok: true }, { t: '막대 열넷', ok: false, fb: '보디발의 집에서 서기관 이피가 가르쳐 준 것을 떠올려요. 열은 뒤꿈치뼈 하나예요.' }, { t: '감긴 밧줄 하나, 막대 넷', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
+    { n: '요셉', t: '「키 큰 죄수 · 들어온 지 열넷째 달」. 명부에 어떻게 쓸까?', choices: [{ t: '뒤꿈치뼈 하나, 막대 넷', ok: true }, { t: '막대 열넷', ok: false, fb: '보디발의 집에서 서기관 이피가 가르쳐 준 것을 떠올려요. 열은 뒤꿈치뼈 하나예요.' }, { t: '감긴 밧줄 하나, 막대 넷', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
 ], () => { c.keys = 1; G.sfx('chain', { vol: 0.3, pitch: 1.6 }); GG.UI.quest(); G.checkStep(); }); },
   prisD(S, G) { const c = C3(S); if (!c.straw || c.neh) return false; say([N('prisD', '요셉! 오늘이오. 오늘 내가 나가오!', '', 'happy'), J('잘됐어요, 네헤시. 나가기 전에 얼굴이라도 씻으세요. 대문까지 같이 가요.', '', 'happy')],
     () => { c.neh = 2; GG.UI.quest(); fade(() => { place('prisD', bars3(3)[0], -3.4, 0); }, () => escort('prisD', [[-34, 2], [SPOTS.basin[0] + 1.4, SPOTS.basin[1] - 0.6, 2, '시원하다! 이 물맛도 이제 마지막이로군.'], [GATE3[0], GATE3[1] + 0.8, 1.6, '고맙소, 히브리 사람. 남쪽 마을에 가면 네 이야기를 하겠소.'], [-30, 17.5]],

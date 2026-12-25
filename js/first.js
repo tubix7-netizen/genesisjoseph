@@ -32,6 +32,7 @@ function rules(s, dt) { const P = Game.P, st = s.step, road = idx(st) >= idx('p_
   show('clock', true); show('silverPill', true); one('bagBtn');
   if (stepWalk > 9) one('btnRun'); hitT = P.hit && P.spd < 1.2 && hyp(Game.INPUT.mx, Game.INPUT.my) > 0.5 ? hitT + dt : 0; if (hitT > 0.4 || stepWalk > 55) one('btnJump');
   const q = s.q && s.q.pr; if (stepWalk > 80 || q && q.rescue === 'search') one('btnFocus'); if (stepWalk > 105) one('tripBtn'); if (stepWalk > 130) one('btnCrouch');
+  if (q && (q.rescue === 'learn' || /^(track|birds)$/.test(q.hunt || ''))) { gap = 0; show('btnAtk'); show('handBtn', true); show('btnLock', true); if (q.hunt) { show('btnCrouch'); show('btnFocus', true); } } /* v50 물매를 배울 때 */
   if (stepWalk > 150) { show('handBtn', true); show('btnAtk', true); show('btnGuard', true); show('btnLock', true); show('emoBtn', true); show('hotFoldBtn', true); show('starBtn', true); } }
 function tick(dt) { const s = S(); if (!s || Game.mode !== 'play') { if (live) end(); return; }
   if (!s.flags.first && s.step === 'p_dream' && !s.flags.firstDone) s.flags.first = { on: {} };
