@@ -78,15 +78,26 @@ const OPS = {
 const goal = () => { let t = null; try { t = Game.target(); } catch (e) { } return t && t.x !== undefined && hyp(t.x - P().x, t.z - P().z) > 8 ? t : null; };
 
 // =================================================================== 화면
+const HOLD = 460;
 const css = `#regard{position:fixed;inset:0;z-index:12;pointer-events:none;opacity:0;transition:opacity .18s}#regard.show{opacity:1}#regard[hidden]{display:none}
 #regard::before,#regard::after{content:"";position:absolute;left:0;right:0;height:26vh;pointer-events:none}#regard::before{top:0;background:linear-gradient(rgba(5,8,18,.72),transparent)}#regard::after{bottom:0;background:linear-gradient(transparent,rgba(5,8,18,.66))}
 .rg-card{position:absolute;z-index:1;left:calc(var(--gl) + 4px);top:calc(var(--gt) + 14px);max-width:min(74vw,380px);color:var(--sand)}.rg-card b{display:block;font-family:var(--serif);font-size:23px;line-height:1.25;color:var(--gold-hi);text-shadow:0 2px 10px #000}.rg-card small{display:block;margin-top:3px;font-size:13.5px;line-height:1.5;text-shadow:0 1px 6px #000}.rg-card p{margin:9px 0 0;padding:10px 13px;border-radius:12px;background:rgba(9,16,34,.8);font-size:14px;line-height:1.6;pointer-events:auto}.rg-card p i{display:block;font-style:normal;color:var(--muted);font-size:13px}.rg-card button{margin-top:9px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(9,16,34,.8);color:var(--gold-hi);font-weight:700;font-size:14px;pointer-events:auto}
 .rg-ops{position:absolute;z-index:1;right:calc(var(--gr) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 226px);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:7px}.rg-ops button{pointer-events:auto;min-width:128px;min-height:48px;padding:0 18px;border-radius:12px 12px 3px 12px;border:1px solid rgba(229,181,82,.45);background:rgba(9,16,34,.84);color:var(--sand);font-size:16px;font-weight:700;text-align:right;transform:translateX(14px);opacity:0;animation:rgIn .2s ease forwards}.rg-ops button.sel{background:var(--gold);color:var(--ink);border-color:var(--gold-hi)}
 @keyframes rgIn{to{transform:none;opacity:1}}body.regard #hud,body.regard #prompt,body.regard #hint,body.regard #hot,body.regard #tags,body.regard .hot,body.regard #compass,body.regard #qSide,body.regard #autoBtn,body.regard #focusBtn,body.regard #btnJump,body.regard #btnRun,body.regard #btnCrouch,body.regard #btnAtk,body.regard #starBtn,body.regard #btnFocus,body.regard #btnLock,body.regard #btnQuick,body.regard #misCard,body.regard #stickR,body.regard #featCard{opacity:0!important;pointer-events:none!important}
 #btnA.foc::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px dashed rgba(247,221,152,.5);background:none;opacity:1;animation:none;transform:none;z-index:-1}#btnA.hold{box-shadow:0 0 0 5px rgba(247,221,152,.55),0 3px 10px rgba(0,0,0,.4)}
-@media (min-aspect-ratio:1/1){.rg-ops{bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}body.desk .rg-ops{bottom:16vh;right:8vw}}`;
+#regard:not(.show) button{pointer-events:none}
+.rg-close{pointer-events:auto;position:absolute;right:calc(var(--gr) + 6px);top:calc(var(--gt) + 8px);border:1px solid #e5b55280;background:#12141cde;color:var(--sand);border-radius:22px;padding:0 14px;min-height:44px;font:600 14px var(--sans);z-index:2}
+#rgHold{pointer-events:none;position:fixed;left:50%;bottom:28%;transform:translateX(-50%);z-index:13;max-width:85vw;overflow:hidden;border-radius:8px;padding:9px 14px 11px;background:#16151ce0;color:var(--sand);font:600 14px var(--sans);white-space:nowrap;text-overflow:ellipsis}
+#rgHold:not([hidden]){animation:rgHint .07s .11s backwards}
+#rgHold::after{content:"";position:absolute;inset:auto 0 0;height:3px;transform-origin:left;background:var(--gold-hi);animation:rgWait ${HOLD}ms linear}
+@keyframes rgHint{from{opacity:0}}@keyframes rgWait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (min-aspect-ratio:1/1){.rg-ops{bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}body.desk .rg-ops{bottom:16vh;right:8vw}}
+@media (max-height:630px){#regard .rg-ops{right:calc(var(--gr) + 4px);top:calc(var(--gt) + 58px);bottom:auto;max-height:calc(100vh - var(--gt) - var(--gb) - 72px);overflow-y:auto;touch-action:pan-y;gap:4px}#regard .rg-ops button{min-height:40px;min-width:110px;font-size:14px}#regard .rg-card{max-width:calc(100% - var(--gl) - var(--gr) - 128px);max-height:80vh;overflow-y:auto;touch-action:pan-y;pointer-events:auto}}`;
 { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 const el = document.createElement('div'); el.id = 'regard'; el.hidden = true; el.innerHTML = '<div class="rg-card"><b></b><small></small><div class="rg-more"></div></div><div class="rg-ops" role="menu"></div>'; document.body.appendChild(el); const $b = el.querySelector('b'), $s = el.querySelector('small'), $m = el.querySelector('.rg-more'), $o = el.querySelector('.rg-ops');
+const closeBtn = document.createElement('button'), progress = document.createElement('div');
+closeBtn.className = 'rg-close'; closeBtn.textContent = '닫기'; closeBtn.onclick = close; el.appendChild(closeBtn);
+progress.id = 'rgHold'; progress.hidden = true; document.body.appendChild(progress);
 let cur = null, ops = [], sel = -1, idle = 0, held = false;
 const dist = o => hyp(o.x - P().x, o.z - P().z);
 function lineOf(o) { if (o.k === 'npc') { const n = o.n, K = G.Kin && G.Kin.of && G.Kin.known(o.id) ? G.Kin.of(o.id) : null, a = [], r = K && (K.r || K.role) || (n.d.folk && n.d.folk.role) || n.d.role || ''; if (typeof r === 'string' && r && !n.name.includes(r)) a.push(r); const g = G.Eco && G.Eco.doing ? G.Eco.doing(n) : ''; if (g) a.push(g); return a.join(' · ') || '이곳에 사는 사람'; } if (o.k === 'beast') { const g = G.Eco && G.Eco.beast ? G.Eco.beast(o.a) : ''; return g || (store()[o.sp] ? '관찰 수첩에 적힌 짐승' : '처음 자세히 보는 짐승'); } return '물건'; }
@@ -94,27 +105,56 @@ function detail(o) { idle = 0; let h = ''; if (o.k === 'npc') { const n = o.n, M
   else { const N = Rg.note(o.k === 'beast' ? o.sp : o.t); h = N ? `<p>${esc(N[1])}</p>` : ''; } $m.innerHTML = h; const kb = $m.querySelector('[data-kin]'); if (kb) kb.onclick = () => { const id = o.id; close(); G.Kin.show(id); }; }
 Rg.open = function (o) { if (OFF || !o || Rg.on) return false; o.d = dist(o); const keys = o.k === 'npc' ? ['talk', 'greet', 'help', 'gift', 'way', 'call', 'sorry', 'look'] : o.k === 'beast' ? ['come', 'lure', 'shoo', 'look'] : ['use', 'look']; ops = o.ops || keys.map(k => OPS[k]).filter(q => { try { return q.on(o); } catch (e) { return false; } }); if (ops.length > 6) { const i = ops.indexOf(OPS.look); ops.splice(5, ops.length); if (i >= 5) ops.push(OPS.look); }
   cur = o; Rg.cur = o; Rg.on = true; V.ok = false; sel = -1; idle = 0; $b.textContent = o.name; $s.textContent = lineOf(o); $m.innerHTML = ''; $o.innerHTML = ops.map((q, i) => `<button role="menuitem" data-i="${i}" style="animation-delay:${i * 35}ms">${q.t}</button>`).join(''); el.hidden = false; void el.offsetWidth; el.classList.add('show'); document.body.classList.add('regard'); sfx('page', { vol: 0.5 }); if (G.Gaze) G.Gaze.at(P(), o.k === 'npc' ? o.n : [o.x, o.y, o.z], 0.5); const s = S(); s.flags.regUsed = 1; if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { } return true; };
-function close() { if (!Rg.on) return; Rg.on = false; cur = Rg.cur = null; held = false; el.classList.remove('show'); document.body.classList.remove('regard'); setTimeout(() => { if (!Rg.on) el.hidden = true; }, 200); } Rg.close = close;
+function close() { release(); if (!Rg.on) return; Rg.on = false; cur = Rg.cur = null; held = false; el.classList.remove('show'); document.body.classList.remove('regard'); setTimeout(() => { if (!Rg.on) el.hidden = true; }, 200); } Rg.close = close;
 function choose(i) { const q = ops[i], o = cur; if (!q || !o) return; sfx('click'); if (q.stay) { mark1(i); q.go(o); return; } close(); o.d = dist(o); try { q.go(o); } catch (e) { console.error('regard', e); } } Rg.choose = t => { const i = ops.findIndex(q => q.t === t); if (i >= 0) choose(i); return i >= 0; };
 function mark1(i) { sel = i; [...$o.children].forEach((b, k) => b.classList.toggle('sel', k === i)); }
 $o.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); choose(+b.dataset.i); } });
 
 // =================================================================== 길게 누르기
 const can = () => !OFF && Game.mode === 'play' && !UI.busy() && !Game.cineOn && !(G.Cine && G.Cine.on) && !P().act && !P().carry && !(G.Phys && G.Phys.held) && !P().climb && !(G.Combat && (G.Combat.inCombat || G.Combat.fish)) && !(P().ride && G.Cart && G.Cart.on && G.Cart.on());
-let dn = null; const HOLD = 270;
-function down(src, e) { if (Rg.on) { if (src === 'key') { if (sel >= 0) choose(sel); else close(); return true; } close(); return true; } if (!can()) return false; const t = pick(); if (!t) return false; dn = { src, t, id: e && e.pointerId, tm: setTimeout(() => { if (!dn) return; dn.open = Rg.open(dn.t); if (!dn.open) dn = null; held = !!dn; $('btnA').classList.remove('hold'); }, HOLD) }; $('btnA').classList.add('hold'); return true; }
-function up() { const q = dn; dn = null; $('btnA').classList.remove('hold'); if (!q) return; clearTimeout(q.tm); held = false; if (!q.open) { Game.INPUT.actHeld = false; Game.pressAction(); return; } if (sel >= 0 && Rg.on) choose(sel); idle = 0; }
+let dn = null;
+function release() {
+  const q = dn; dn = null; held = false;
+  if (q) { clearTimeout(q.tm); progress.hidden = true; $('btnA').classList.remove('hold'); }
+  return q;
+}
+function down(src, e) {
+  if (dn) return true;
+  if (Rg.on) { if (src === 'key' && sel >= 0) choose(sel); else close(); return true; }
+  if (!can()) return false;
+  const t = pick(); if (!t) return false;
+  const q = dn = { src, t, id: e.pointerId, code: e.code };
+  progress.textContent = t.name + ' · 길게 눌러 살펴보기'; progress.hidden = false;
+  $('btnA').classList.add('hold');
+  q.tm = setTimeout(() => {
+    if (dn !== q) return;
+    progress.hidden = true; $('btnA').classList.remove('hold');
+    if (!can() || document.hidden || (t.n && (!t.n.vis || t.n.schedHidden)) ||
+        (t.a && (t.a.st === 'dead' || t.a.st === 'gone')) || dist(t) > 26 ||
+        (t.use && Game.ctx()?.key !== t.use.key)) { release(); return; }
+    q.open = Rg.open(t); held = q.open;
+    if (!q.open) release();
+  }, HOLD);
+  return true;
+}
+function up() {
+  const q = release(); if (!q) return;
+  if (!q.open) { Game.INPUT.actHeld = false; if (can()) Game.pressAction(); return; }
+  if (sel >= 0 && Rg.on) choose(sel); idle = 0;
+}
+addEventListener('blur', close);
+document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
 addEventListener('pointerdown', e => { if (e.defaultPrevented || !e.target.closest || !e.target.closest('#btnA')) return; if (down('ptr', e)) { e.stopPropagation(); e.preventDefault(); try { $('btnA').setPointerCapture(e.pointerId); } catch (_) { } } }, true);
 addEventListener('pointermove', e => { if (!dn || dn.id !== e.pointerId || !Rg.on) return; const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest && t.closest('.rg-ops button'), i = b ? +b.dataset.i : -1; if (i !== sel) { mark1(i); if (i >= 0) sfx('click', { vol: 0.3 }); } }, true);
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (dn && dn.src === 'ptr' && dn.id === e.pointerId) { e.stopPropagation(); if (k === 'pointercancel') { clearTimeout(dn.tm); dn = null; $('btnA').classList.remove('hold'); } else up(); } }, true);
-addEventListener('keydown', e => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (Rg.on) { const c = e.code, m = /^Digit([1-9])$/.exec(c); if (m) { choose(+m[1] - 1); e.stopImmediatePropagation(); e.preventDefault(); return; } if (c === 'ArrowUp' || c === 'KeyW') { mark1(Math.min(ops.length - 1, sel + 1)); idle = 0; e.stopImmediatePropagation(); e.preventDefault(); return; } if (c === 'ArrowDown' || c === 'KeyS') { mark1(Math.max(0, sel - 1)); idle = 0; e.stopImmediatePropagation(); e.preventDefault(); return; } if (c === 'Escape') { close(); e.stopImmediatePropagation(); e.preventDefault(); return; } }
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (dn && dn.src === 'ptr' && dn.id === e.pointerId) { e.stopPropagation(); if (k === 'pointercancel') close(); else up(); } }, true);
+addEventListener('keydown', e => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (dn && e.code === 'Escape') { close(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (Rg.on) { const c = e.code, m = /^Digit([1-9])$/.exec(c); if (m) { choose(+m[1] - 1); e.stopImmediatePropagation(); e.preventDefault(); return; } if (c === 'ArrowUp' || c === 'KeyW') { mark1(Math.min(ops.length - 1, sel + 1)); idle = 0; e.stopImmediatePropagation(); e.preventDefault(); return; } if (c === 'ArrowDown' || c === 'KeyS') { mark1(Math.max(0, sel - 1)); idle = 0; e.stopImmediatePropagation(); e.preventDefault(); return; } if (c === 'Escape') { close(); e.stopImmediatePropagation(); e.preventDefault(); return; } }
   if (e.code !== 'KeyE' && e.code !== 'Enter') return; if (e.repeat) { if (dn || Rg.on) { e.stopImmediatePropagation(); e.preventDefault(); } return; } if (e.defaultPrevented || !down('key', e)) return; e.stopImmediatePropagation(); e.preventDefault(); }, true);
-addEventListener('keyup', e => { if ((e.code === 'KeyE' || e.code === 'Enter') && dn && dn.src === 'key') { e.stopPropagation(); up(); } }, true);
+addEventListener('keyup', e => { if (dn && dn.src === 'key' && e.code === dn.code) { e.stopPropagation(); up(); } }, true);
 
 // =================================================================== 시간
 let fT = 0; Rg.tick = function (dt) { for (let i = LATER.length - 1; i >= 0; i--) if ((LATER[i][0] -= dt) <= 0) { const f = LATER[i][1]; LATER.splice(i, 1); f(); }
   const C = Game.CAM, p = P(); Rg.k += ((Rg.on ? 1 : 0) - Rg.k) * (1 - Math.exp(-dt * 6)); C.regK = Rg.k < 0.004 ? 0 : Rg.k;
-  if ((fT -= dt) <= 0) { fT = 0.4; const c = Game.ctx && Game.ctx(), A = $('btnA'), f = !!(c && c.npc) && can(); if (A) A.classList.toggle('foc', f); if (f && !S().flags.regUsed && !S().flags.regHint && S().step !== 'p_dream') { S().flags.regHint = 1; UI.hint ? setTimeout(() => UI.hint(document.body.classList.contains('desk') ? 'E를 길게 누르면 인사, 돕기, 살펴보기를 고를 수 있어요' : 'A를 길게 누르면 인사, 돕기, 살펴보기를 고를 수 있어요', 'regard'), 200) : 0; } }
+  if ((fT -= dt) <= 0) { fT = 0.4; const c = Game.ctx && Game.ctx(), A = $('btnA'), f = !!(c && c.npc) && can(); if (A) A.classList.toggle('foc', f); if (f && !S().flags.regUsed && !S().flags.regHint && S().step !== 'p_dream') { S().flags.regHint = 1; UI.hint ? setTimeout(() => UI.hint(document.body.classList.contains('desk') ? 'E를 길게 누르면 인사와 살펴보기 · 짧게 누르면 말하기' : 'A를 길게 누르면 인사와 살펴보기 · 짧게 누르면 말하기', 'regard'), 200) : 0; } }
   if (!Rg.on) return; const o = cur, d = dist(o); o.d = d; idle += dt; Game.critSlow = Math.max(Game.critSlow || 0, 0.08);
   if ((o.n && !o.n.vis) || (o.a && !o.ops && (o.a.st === 'dead' || o.a.st === 'gone')) || d > 26 || UI.busy() || Game.cineOn || (G.Combat && G.Combat.inCombat) || (!held && (idle > 9 || hyp(Game.INPUT.mx, Game.INPUT.my) > 0.6))) { close(); return; }
   if (!p.ride && p.spd < 0.4) p.face += angDiff(p.face, Math.atan2(o.x - p.x, o.z - p.z)) * Math.min(1, dt * 7); if (G.Gaze) G.Gaze.at(p, o.k === 'npc' ? o.n : [o.x, o.y, o.z], 0.3); };

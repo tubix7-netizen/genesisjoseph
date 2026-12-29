@@ -9,18 +9,39 @@
 const Game = G.Game, M = G.Motion, B = G.HBI; if (!Game || !M || !B || /[?&]gaze=0\b/.test(location.search)) return;
 const Z = G.Gaze = {}, { clamp, lerp, angDiff } = G, PI = Math.PI, R = Math.random, hyp = Math.hypot;
 const BLOCK = /^(prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
-const HANDS = /^(harvest|gather|plant|pick|grind|knead|weave|hammer|chop|saw|sweep|wash|water|cook|stir|write|carve|dig|hoe|milk|spin|eat|pour)/;
-const get = rig => rig.gz || (rig.gz = { on: false, w: 0, yaw: 0, pit: 0, vy: 0, vp: 0, x: 0, y: 0, z: 0, next: R() * 2, bl: 0 });
+const HANDS = /^(cr_|harvest|gather|plant|pick|grind|knead|weave|hammer|chop|saw|sweep|wash|water|cook|stir|write|carve|dig|hoe|milk|spin|eat|pour)/;
+const get = rig => rig.gz || (rig.gz = { on: false, w: 0, yaw: 0, pit: 0, vy: 0, vp: 0, chest: 0, vc: 0, x: 0, y: 0, z: 0, next: R() * 2, bl: 0 });
 
 // ------------------------------------------------------------------ 몸: 고개와 가슴을 대상 쪽으로
+// Exact critically damped response, including NPCs updated every few frames.
+function follow(z, angle, speed, target, rate, dt) {
+  const d = z[angle] - target, j = z[speed] + rate * d, e = Math.exp(-rate * dt);
+  z[angle] = target + (d + j * dt) * e;
+  z[speed] = (z[speed] - rate * j * dt) * e;
+}
 M.gaze = function (rig, st, t, dt, hold) { const z = rig.gz; if (!z || !rig.world) return; const r = rig.rot, m = rig.world[B.head]; let w = 0, y = 0, p = 0;
   if (z.on && m && !st.sleep && !st.swim && !st.air && !(st.act && BLOCK.test(st.act)) && !st.hurt) { const dx = z.x - m[12], dz = z.z - m[14], d = hyp(dx, dz), a = angDiff(st.face || 0, Math.atan2(dx, dz)); if (Math.abs(a) < (z.w > 0.3 ? 2.2 : 1.9) && d > 0.15) { w = z.k === undefined ? 1 : z.k; y = clamp(a, -1.55, 1.55); p = clamp(Math.atan2(m[13] + 0.05 - z.y, Math.max(d, 0.5)), -0.65, 0.7); } }
   if (st.emo && /sad|weep|grief|shame|fear/.test(st.emo)) w *= 0.45;
-  z.w += (w - z.w) * (1 - Math.exp(-dt * (w > z.w ? 5.5 : 3.2))); if (z.w < 0.01) { z.yaw = z.pit = z.vy = z.vp = 0; return; }
-  if (w > 0) { if (Math.abs(y - z.yaw) > 0.55 && z.bl <= 0 && !z.big) { z.bl = 0.17; z.big = 1; } else if (Math.abs(y - z.yaw) < 0.2) z.big = 0;
-    const om = 8.5, n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let i = 0; i < n; i++) { z.vy += (om * om * (y - z.yaw) - 2 * om * z.vy) * h; z.yaw += z.vy * h; z.vp += (om * om * (p - z.pit) - 2 * om * z.vp) * h; z.pit += z.vp * h; } }
-  if (z.bl > 0) { z.bl -= dt; if (rig.faceE === undefined) rig.faceE = 0.1; }
-  const k = z.w, c = B.chest * 3, o = B.head * 3, q = B.pelvis * 3, work = st.act && HANDS.test(st.act), A = Math.min(1, (st.speed || 0) / 2.2), sh = work ? 0.08 : st.carry ? 0.12 : hold ? 0.22 : 0.3 * (1 - 0.5 * A), cy = clamp(z.yaw * sh, -0.42, 0.42);
+  // The neck leads. When the shoulders catch up subtract their turn from the
+  // head, keeping the sightline still. Hands at a workbench keep their reach.
+  if (rig.cut) { z.w = z.yaw = z.pit = z.vy = z.vp = z.chest = z.vc = z.bl = z.big = 0; }
+  z.w += (w - z.w) * -Math.expm1(-dt * (w > z.w ? 7 : 4.4));
+  if (z.w < 0.01 && !w) { z.yaw = z.pit = z.vy = z.vp = z.chest = z.vc = z.bl = z.big = 0; return; }
+  if (w > 0) {
+    if (Math.abs(y - z.yaw) > 0.62 && z.bl <= 0 && !z.big) { z.bl = 0.17; z.big = 1; }
+    else if (Math.abs(y - z.yaw) < 0.2) z.big = 0;
+    follow(z, 'yaw', 'vy', y, 11, dt);
+    follow(z, 'pit', 'vp', p, 9, dt);
+    follow(z, 'chest', 'vc', y, 6.1, dt);
+  }
+  if (z.bl > 0) {
+    z.bl = Math.max(0, z.bl - dt);
+    if (rig.faceE === undefined) rig.faceE = 1 - 0.9 * Math.sin(PI * z.bl / 0.17);
+  }
+  const k = z.w, c = B.chest * 3, o = B.head * 3, q = B.pelvis * 3;
+  const work = st.act && HANDS.test(st.act), A = Math.min(1, (st.speed || 0) / 2.2);
+  const sh = work ? 0 : st.carry || st.staff || st.tool || st.pole ? 0.07 : hold ? 0.22 : 0.27 * (1 - 0.6 * A);
+  const cy = clamp(z.chest * sh, -0.42, 0.42);
   r[c + 1] += cy * k; if (!hold && !work && r[c] > 0.12) r[c] -= (r[c] - 0.12) * 0.35 * k;
   const hy = clamp(z.yaw - r[q + 1] - r[c + 1], -1.12, 1.12), hx = clamp(z.pit - 0.05 - r[q] - r[c], -0.95, 0.6);
   r[o] += (hx - r[o]) * k; r[o + 1] += (hy - r[o + 1]) * k; r[o + 2] += (-hy * 0.09 - r[o + 2]) * 0.7 * k; };
@@ -54,7 +75,23 @@ Z.hero = function (st, dt, t) { const p = Game.P; if (!p.rig) return; const z = 
   if (p.act || p.ride && !Game.cineOn || p.atk || p.sleeping || p.climb) { z.on = false; return; }
   const s = spk(t); if (s && s !== 'hero') { aim(z, s); return; } if (s === 'hero' || (Game.cineOn && !s)) { const n = Game.dlgNpc && Game.dlgNpc.talking ? Game.dlgNpc : s ? near(p, 9) : null; if (n) { aim(z, n); return; } z.on = false; return; }
   if (Game.cineOn) { z.on = false; return; }
-  const c = (G.Lock && G.Lock.target) || p.gazeC; if (c && c.x !== undefined) { const d = hyp(c.x - p.x, c.z - p.z); if (d > 0.4 && d < 9) { const n = c.npc && c.npc.rig ? c.npc : typeof c.npc === 'string' ? Game.ENT.npcs[c.npc] : c.rig ? c : c.id && Game.ENT.npcs[c.id]; z.x = c.x; z.z = c.z; z.y = n ? eyeY(n) : c.y !== undefined ? c.y : p.y + 0.7; z.on = true; z.k = 0.9; return; } }
+  const lock = G.Lock && G.Lock.target, c = lock || p.gazeC;
+  if (c && c.x !== undefined) {
+    const d = hyp(c.x - p.x, c.z - p.z);
+    if (d > 0.4 && d < 9) {
+      const n = c.npc && c.npc.rig ? c.npc : typeof c.npc === 'string' ? Game.ENT.npcs[c.npc] : c.rig ? c : c.id && Game.ENT.npcs[c.id];
+      z.x = c.x; z.z = c.z;
+      if (n) z.y = eyeY(n);
+      else if (c.yAbs !== undefined) z.y = c.yAbs;
+      else if (lock) z.y = c.y ?? p.y + 0.7;
+      else {
+        // Context heights are relative to the floor, just like the prompt in ui.js.
+        const ep = Game.EP(), floor = ep.floor && ep.floor(c.x, c.z, Game.S());
+        z.y = (floor ?? Game.W().heightAt(c.x, c.z)) + (c.y ?? 0.7);
+      }
+      z.on = true; z.k = 0.9; return;
+    }
+  }
   if ((z.next -= dt) <= 0) { z.next = 0.35; const l = LOUD.find(l => hyp(l.x - p.x, l.z - p.z) < l.r); z.T = l ? [l.x, l.y, l.z] : null; if (!z.T && SAY && SAY.n.vis && hyp(SAY.n.x - p.x, SAY.n.z - p.z) < 8) z.T = SAY.n; if (!z.T) { const n = near(p, 3.6); if (n && Math.abs(angDiff(p.face, Math.atan2(n.x - p.x, n.z - p.z))) < 1.4 && (z.pas = (z.pas || 0) - 0.35) <= 0) { z.T = n; z.next = 1.3; if (R() < 0.35) z.pas = 5 + R() * 5; } } }
   if (z.T) { aim(z, z.T); return; }
   const C = Game.CAM; if (C && C.yaw !== undefined) { const a = C.yaw + PI, q = Math.abs(angDiff(p.face, a)); if (q < 1.35) { z.x = p.x + Math.sin(a) * 20; z.z = p.z + Math.cos(a) * 20; z.y = heroY() - Math.sin(clamp((C.pitch || 0.3) - 0.28, -0.5, 0.5)) * 14; z.on = true; z.k = p.spd > 0.4 ? 0.45 : 0.85; return; } } z.on = false; };

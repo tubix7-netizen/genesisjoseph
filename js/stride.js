@@ -12,7 +12,15 @@ const m0 = EP.speedMul; EP.speedMul = function (s, p, mag) { let r = m0 ? m0.app
   if (p.swim || !p.grounded) Sd.slope += (0 - Sd.slope) * e; else { const h = (q) => { const y = W.heightAt(p.x + sx * q, p.z + sz * q); if (EP.floor) { const f = EP.floor(p.x + sx * q, p.z + sz * q, s); if (f !== null && f !== undefined && f > y - 0.3) return Math.max(f, y); } return y; }; const g = cl((h(0.8) - h(-0.8)) / 1.6, -0.6, 0.6); Sd.slope += (g - Sd.slope) * e; }
   const up = Sd.slope; if (up > 0.05) r *= Math.max(0.62, 1 - (up - 0.05) * (p.sprint ? 0.85 : 0.6)); else if (up < -0.08) r *= Math.min(1.1, 1 + (-up - 0.08) * 0.3);
   const wl = W.water ? W.water.level : -99, dep = p.swim ? 0 : cl(wl - W.heightAt(p.x, p.z), 0, 0.75); Sd.wade += (dep - Sd.wade) * e; if (Sd.wade > 0.08) r *= 1 - 0.5 * (Sd.wade / 0.75);
+  // Ease the ordinary walking pace. Keep the full stick range, timed pursuits,
+  // combat and sprint speed. Companion matching uses the same reference speed.
+  const calm = G.Motion && G.Motion.feel() === G.Motion.FEEL.calm;
+  const walking = calm && !Game.cineOn && !p.sprint && !p.swim && !p.atk && !p.crouch && !p.staffGuard &&
+    !(p.chaseT > 0) && s.step !== 'c2_flee' && !(s.q && s.q.flee) && !(G.Combat && G.Combat.inCombat) &&
+    !(G.Extras && (G.Extras.herd && G.Extras.herd.on || G.Extras.hide && G.Extras.hide.on));
+  const pace = walking ? 1 - (p.town ? 0.2 : 0.14) * cl(mag / 0.55, 0, 1) : 1;
+  r *= pace;
   if ((tick -= dt) <= 0) { tick = 0.2; Sd.side = !p.sprint && mag > 0.35 && s.step !== 'c2_flee' && !(G.Combat && G.Combat.inCombat) ? beside(p, a) : null; }
-  const n = Sd.side; if (n && (!n.walk || p.sprint)) Sd.side = null; Sd.k += ((Sd.side ? 1 : 0) - Sd.k) * (1 - Math.exp(-dt * 3)); if (Sd.side) { const ahead = (n.x - p.x) * sx + (n.z - p.z) * sz, full = p.town ? 3 : 4.3; Sd.want = cl((n.aspd + cl(ahead - 0.1, -0.5, 1.2) * 0.8) / (full * Math.max(0.5, mag)), 0.35, 1); }
+  const n = Sd.side; if (n && (!n.walk || p.sprint)) Sd.side = null; Sd.k += ((Sd.side ? 1 : 0) - Sd.k) * (1 - Math.exp(-dt * 3)); if (Sd.side) { const ahead = (n.x - p.x) * sx + (n.z - p.z) * sz, full = (p.town ? 3 : 4.3) * pace; Sd.want = cl((n.aspd + cl(ahead - 0.1, -0.5, 1.2) * 0.8) / (full * Math.max(0.5, mag)), 0.35, 1); }
   if (Sd.k > 0.02 && Sd.want) r *= 1 + (Sd.want - 1) * Sd.k; return r; };
 })(window.G);

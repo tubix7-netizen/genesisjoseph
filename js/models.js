@@ -1582,12 +1582,13 @@ env.window = function (g, M, x, y, z, w, h, o) { o = o || {}; const sg = o.sg ||
   if (o.sh) for (const s of [1, -1]) { B(w * 0.52, h * 1.02, 0.045, s * (w * 0.78 + 0.08), 0, 0.09, WD, 0.03); for (const k of [-0.3, 0.3]) B(w * 0.46, 0.05, 0.03, s * (w * 0.78 + 0.08), k * h, 0.125, shade(WD, -0.2)); } };
 env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   o = o || {}; const w = o.w || 6, d = o.d || 5, h = o.h || 3, c = o.c || 0xcfb48c;
-  g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
+  const hollow = G.Homes && G.Homes.doors && G.Homes.doors.shell(g, M, o);
+  if (!hollow) g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
     c: (x,y) => mixHex(mixHex(c,0x896747,0.24),mixHex(c,0xffe4b4,0.21),clamp(y/h+0.5,0,1)) });
   g.box(w + 0.24, 2.6, d + 0.24, { m: M, at: [0, -1.22, 0], c: mixHex(c, 0x5a4a3a, 0.35), j: 0.04 }); /* v18.34 a footing of packed stone that goes down into the ground: on a slope the low side shows a plinth instead of a gap under the house */
   g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
   for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.6, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.25], rx: PI / 2, c: 0x7a5a3a });
-  doorway(g, M, o.doorX || 0, d / 2, o.doorC);
+  if (!hollow) doorway(g, M, o.doorX || 0, d / 2, o.doorC);
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
   if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
     for (let i = 0; i < 3; i++) g.box(0.12, 0.12, 0.5, { m: M, at: [-w / 2 + 0.6 + i * 0.4, 0.8 + i * 0.05, d / 2 + 0.3], c: 0x7a5a3a }); }

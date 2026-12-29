@@ -62,6 +62,8 @@ B.meal = function (n, done) { if (!n || n.id !== 'asenath') return meal0.apply(t
   if (near || (Ho && Ho.inside && Ho.inside() && S.flags.inHouse && S.flags.inHouse.t === 'mine')) {
     const v = Ho.allV().find(q => q.id === 'jhouse'), d = v && Ho.door(v, 0), R = Ho.room();
     setup = () => { if (!(S.flags.inHouse && S.flags.inHouse.t === 'mine')) S.flags.inHouse = { v: 'jhouse', i: 0, t: 'mine', x: d ? d.fx : P.x, z: d ? d.fz : P.z, f: d ? d.a : P.face + Math.PI, ow: null, L: Ho.layoutOf ? Ho.layoutOf(v, 0) : 'plain' };
+      // The scripted family supper uses the original full-size dining set.
+      if (S.flags.inHouse.inPlace) S.flags.inHouse = Object.assign({}, S.flags.inHouse, { inPlace: false });
       Game.teleport(R.x - 0.75, R.z + 0.5, Math.PI / 2); P.y = R.y; Game.npcTo('asenath', R.x + 1.35, R.z + 0.5, -Math.PI / 2, false); n.y = R.y; spreadAt = [R.x + 0.3, R.y + 0.7, R.z + 0.5, 0, 1]; Ho.mealSet = true; /* straight on the cleared table top */
       Game.cineCam = { x: R.x + 0.3, y: R.y + 1.9, z: R.z - 2.1, lx: R.x + 0.3, ly: R.y + 0.75, lz: R.z + 0.5, fov: 0.9 }; };
   } else {

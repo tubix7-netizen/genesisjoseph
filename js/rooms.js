@@ -64,6 +64,7 @@ const LAY = {
   back: { wall: 0xece0c4, band: 0x4a7a4a, frieze: [0x4a7a4a, 0xe5b552, 0xb3472e], tile: [0xd0ba92, 0xbca67e], part: [-2.45, 0.55, 2.3, 0.22] }, // a half wall: the sleeping corner behind it
   stair: { wall: 0xdcc8a0, band: 0x7a4a2a, frieze: [0x7a4a2a, 0x3e7a6a], tile: [0xc4aa80, 0xb09672], stair: [-3.18, -1.65, 0.62, 2.1] }, // steps up to the roof along the left wall
 };
+Ho.layouts = LAY;
 const KEYS = Object.keys(LAY);
 Ho.layoutOf = (v, i) => v.mine ? 'pillar' : KEYS[Math.floor(hash(Ho.houseKey(v, i) + 'lay') * KEYS.length)];
 const RM = Ho.room;

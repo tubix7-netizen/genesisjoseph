@@ -65,12 +65,13 @@ const seedOf = rig => ((rig.fid && rig.fid.seed) || (rig.lm && rig.lm.seed) || 0
 /* one leg carries, the other rests with a soft knee; hips drop on the resting side, shoulders tip the other way, the head stays level */
 M.stand = function (rig, st, t, A) {
   const lm = rig.lm || {}, k0 = 1 - sst(0.02, 0.22, Math.max(A, (lm.reach || 0) * 0.65, lm.mode === 'turn' ? 1 : lm.amp || 0)), hs = rig.hs || (rig.hs = { s: 1, from: 1, to: 1, t0: t, nx: t + 5, k: 0, lt: t });
-  const dt = clamp(t - hs.lt, 0, 0.1); hs.lt = t; if (st.carry && M.carryArms) M.carryArms(rig, st); if (st.pole) reach(rig, 'R', 'c', [-0.21, 1.1, 0.2 + 0.07 * Math.sin(st.phase || 0) * A], 1, [0.8, -1, -0.4]); const ok = !st.act && !st.crouch && !(rig.ck > 0.05) && !st.air && !st.swim && !(rig.swk > 0.01) && !(st.landT > 0) && !st.hurt && !(rig.lm && rig.lm.land > 0.01);
+  const dt = clamp(t - hs.lt, 0, 0.1); hs.lt = t; if (st.carry && M.carryArms) M.carryArms(rig, st); if (st.pole) reach(rig, 'R', 'c', [-0.21, 1.1, 0.2 + 0.07 * Math.sin(st.phase || 0) * A], 1, [0.8, -1, -0.4]); const ok = (!st.act || st.act === 'wave' || st.act === 'bow') && !st.crouch && !(rig.ck > 0.05) && !st.air && !st.swim && !(rig.swk > 0.01) && !(st.landT > 0) && !st.hurt && !(rig.lm && rig.lm.land > 0.01);
   hs.k += ((ok ? k0 : 0) - hs.k) * -Math.expm1(-dt * (ok ? (lm.mode === 'move' ? 19 : 5) : 12)); const k = hs.k; if (k < 0.01) return;
   const q = seedOf(rig); if (t > hs.nx) { hs.from = hs.s; hs.to = -Math.sign(hs.to) * (0.6 + 0.4 * hashf(Math.floor(t) + q)); hs.t0 = t; hs.nx = t + (st.talk ? 3.5 : 6) + 6 * hashf(Math.floor(t) * 1.7 + q); }
-  const u = sst(0, 1.3, t - hs.t0), s = hs.s = lerp(hs.from, hs.to, u), step = Math.sin(Math.min(1, u) * PI), W = (st.staff || st.carry ? 0.55 : 1) * k, br = Math.sin(t * 1.55 + q), sw = Math.sin(t * 0.47 + q) * 0.5 + Math.sin(t * 0.83 + q * 2) * 0.5;
+  const steady = st.hero && !(G.Game && G.Game.cineOn);
+  const u = sst(0, steady ? 1.9 : 1.3, t - hs.t0), s = (hs.s = lerp(hs.from, hs.to, u)) * (steady ? 0.55 : 1), step = Math.sin(Math.min(1, u) * PI), W = (st.staff || st.carry ? 0.55 : 1) * k, br = Math.sin(t * 1.55 + q), sw = Math.sin(t * 0.47 + q) * 0.5 + Math.sin(t * 0.83 + q * 2) * 0.5;
   // (s > 0: on the left leg)
-  rig.off[0] += (0.036 * s + 0.005 * sw) * W; rig.off[2] += 0.006 * Math.sin(t * 0.61 + q) * W; rig.off[1] -= (0.014 + 0.01 * step + 0.0025 * br) * W;
+  rig.off[0] += (0.036 * s + 0.005 * sw) * W; rig.off[2] += 0.006 * Math.sin(t * 0.61 + q) * W; rig.off[1] -= (0.014 + (steady ? 0.004 : 0.01) * step + 0.0025 * br) * W;
   add(rig, B.pelvis, 0.01 * sw, -0.09 * s, 0.075 * s, W); add(rig, B.chest, -0.02 + 0.014 * br, 0.05 * s + 0.02 * sw, -0.125 * s, W); add(rig, B.head, 0.012 * br, 0.04 * s, 0.055 * s, W);
   const d = rig.def, fy = d[B.footL][3], fx = d[B.footL][2], fL = [fx + 0.018 + 0.02 * Math.max(0, -s), fy, 0.012 + 0.055 * Math.max(0, -s)], fR = [-fx - 0.018 - 0.02 * Math.max(0, s), fy, 0.012 + 0.055 * Math.max(0, s)];
   // Release the standing targets as the first foot swings, and let the last
@@ -82,6 +83,7 @@ M.stand = function (rig, st, t, A) {
   const aL = 0.03 * s + 0.012 * br, hold = st.staff || st.prop || st.pole, v = hashf(Math.floor(t / 17 + q) + q * 3), e = k * sst(0, 0.1, (t / 17 + q) % 1) * (1 - sst(0.9, 1, (t / 17 + q) % 1));
   M._.to(rig, B.uArmL, 0.05 + aL, 0.1, 0.035 + 0.04 * Math.max(0, s), k); M._.to(rig, B.fArmL, -0.26 - 0.05 * Math.max(0, s) - 0.012 * br, -0.35, 0, k);
   if (!hold) { M._.to(rig, B.uArmR, 0.04 - aL, -0.1, -0.035 - 0.04 * Math.max(0, -s), k); M._.to(rig, B.fArmR, -0.24 - 0.06 * Math.max(0, -s) - 0.012 * br, 0.35, 0, k); }
+  if (steady && v >= 0.3) return;
   if (hold || rig.fid && rig.fid.k) { if (hold && v < 0.3) reach(rig, 'L', 'c', [0.155, 1.055, 0.125], e, [1, -0.45, -0.7]); return; }
   if (v < 0.18) reach(rig, 'L', 'c', [0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); // a hand on the belt
   else if (v < 0.3) reach(rig, 'R', 'c', [-0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); // v49 the other hand on the belt (both hands folded in front looked like bound wrists)
@@ -129,7 +131,16 @@ pose('crossArms', true, (rig, p, t) => { const br = Math.sin(t * 1.5) * 0.006; a
 pose('think', true, (rig, p, t) => { const tap = Math.sin(t * 0.7) * 0.01; set(rig, B.chest, 0.08); set(rig, B.head, 0.1 + tap, 0.1, 0.07); reach(rig, 'L', 'c', [-0.09, 1.13, 0.19], 1, [1, -0.8, 0.1]); reach(rig, 'R', 'h', [-0.045, 1.405 + tap, 0.165], 1, [0.35, -1, 0.35]); });
 pose('clap', true, (rig, p, t) => { const c = Math.abs(Math.sin(t * 9.4)); both(rig, 'c', [0.035 + 0.1 * c, 1.2 + 0.015 * c, 0.27], 1); add(rig, B.chest, 0.03, Math.sin(t * 2.3) * 0.05, 0, 1); add(rig, B.head, -0.04, 0, Math.sin(t * 2.3) * 0.05, 1); rig.off[1] -= Math.abs(Math.sin(t * 4.7)) * 0.012; rig.faceM = 0.5; });
 pose('raiseHands', true, (rig, p, t) => { const w = Math.sin(t * 1.4) * 0.02, l = Math.sin(t * 0.9 + 1) * 0.02; set(rig, B.chest, -0.13, 0, w); set(rig, B.head, -0.36, 0, w); reach(rig, 'L', 'c', [0.25 + w, 1.74 + l, 0.12], 1, [1, -0.5, -0.1]); reach(rig, 'R', 'c', [-0.27 + w, 1.71 - l, 0.13], 1, [1, -0.5, -0.1]); rig.faceE = 1; });
-pose('wave', true, (rig, p, t) => { const w = Math.sin(t * 8.5); add(rig, B.chest, -0.02, -0.08, 0.05, 1); set(rig, B.head, -0.05, 0, 0.05); reach(rig, 'R', 'c', [-0.3 + 0.065 * w, 1.68 - 0.012 * w * w, 0.13], 1, [1, -0.6, -0.1]); rig.rot[B.handR * 3 + 2] = -0.25 * Math.sin(t * 8.5 - 0.7); rig.faceM = 0.45; });
+pose('wave', true, (rig, p, t) => {
+  const film = G.Game && G.Game.cineOn;
+  const k = film ? 1 : sst(0, 0.26, p) * (1 - sst(0.7, 1, p));
+  const phase = film ? t * 8.5 : (p - 0.22) * 17, w = Math.sin(phase);
+  add(rig, B.chest, -0.02, -0.08, 0.05, k);
+  M._.to(rig, B.head, -0.05, 0, 0.05, k);
+  reach(rig, 'R', 'c', [-0.3 + 0.065 * w, 1.68 - 0.012 * w * w, 0.13], k, [1, -0.6, -0.1]);
+  rig.rot[B.handR * 3 + 2] = -0.25 * Math.sin(phase - 0.7) * k;
+  rig.faceM = 0.16 + 0.29 * k;
+});
 pose('laugh', true, (rig, p, t) => { const h = Math.abs(Math.sin(t * 7)) * (1 - sst(0.8, 1, p)); set(rig, B.chest, -0.1 - 0.09 * h); set(rig, B.head, -0.22 - 0.1 * h, 0, 0.05); reach(rig, 'L', 'c', [0.0, 1.09, 0.19], 1, [1, -0.7, -0.1]); reach(rig, 'R', 'c', [-0.25, 1.08 + 0.02 * h, 0.2], 1); rig.off[1] -= 0.02 * h; rig.faceM = 0.55 + 0.35 * h; rig.faceE = 0.6; });
 pose('weep', false, (rig, p, t) => { const sob = Math.sin(t * 6.5) * 0.04 * (0.6 + 0.4 * Math.sin(t * 1.3)); // 두 손에 얼굴을 묻고
   set(rig, B.chest, 0.36 + sob); set(rig, B.head, 0.38 - sob * 0.6, 0, 0.04); set(rig, B.thighL, -0.28); set(rig, B.shinL, 0.56); set(rig, B.thighR, -0.28); set(rig, B.shinR, 0.56); rig.off[1] = -0.035; rig.faceE = 0.15;
@@ -147,7 +158,20 @@ wrapB('pray', false, (rig, p, t) => { const w = Math.sin(t * 1.2) * 0.012; set(r
 wrapB('hug', true, (rig, p, t) => { const w = Math.sin(t * 1.3) * 0.01; set(rig, B.chest, 0.14 + w, 0, 0); set(rig, B.head, 0.12, 0.2, 0.18); reach(rig, 'L', 'c', [0.0, 1.32 + w, 0.35], 1, [1, -0.6, 0]); reach(rig, 'R', 'c', [0.02, 1.2 + w, 0.33], 1, [1, -0.6, 0]); });
 wrapB('cheer', true, (rig, p, t) => { const k = Math.abs(Math.sin(t * 7)); reach(rig, 'L', 'c', [0.24, 1.68 + 0.08 * k, 0.12], 1, [1, -0.4, 0]); reach(rig, 'R', 'c', [-0.26, 1.72 + 0.07 * k, 0.12], 1, [1, -0.4, 0]); rig.off[1] = 0; add(rig, B.chest, -0.08, 0, 0.05 * Math.sin(t * 3.5), 1); });
 wrapB('fish', true, (rig, p, t) => { grip(rig, 0.06, -0.06, -0.06); });
-wrapB('bow', false, (rig, p) => { const k = cr(p); set(rig, B.pelvis, 0.42 * k); set(rig, B.chest, 0.5 * k); set(rig, B.head, 0.28 * k); add(rig, B.thighL, -0.42 * k, 0, 0, 1); add(rig, B.thighR, -0.42 * k, 0, 0, 1); rig.off[2] -= 0.07 * k; reach(rig, 'R', 'c', [0.0, 1.2, 0.185], k, [1, -0.7, 0]); reach(rig, 'L', 'c', [0.13, 0.98, 0.14], k); });
+wrapB('bow', false, (rig, p) => {
+  const film = G.Game && G.Game.cineOn;
+  const k = film ? cr(p) : sst(0.08, 0.41, p) * (1 - sst(0.58, 0.94, p));
+  const nod = film ? k : sst(0, 0.33, p) * (1 - sst(0.66, 1, p));
+  set(rig, B.pelvis, 0.42 * k); set(rig, B.chest, 0.5 * k); set(rig, B.head, 0.28 * nod);
+  add(rig, B.thighL, -0.42 * k, 0, 0, 1); add(rig, B.thighR, -0.42 * k, 0, 0, 1);
+  rig.off[2] -= 0.07 * k;
+  if (!film) {
+    rig.off[1] -= 0.016 * k;
+    const y = rig.def[B.footL][3];
+    plant(rig, 'L', [0.11, y, 0.012], k); plant(rig, 'R', [-0.12, y, 0.04], k);
+  }
+  reach(rig, 'R', 'c', [0, 1.2, 0.185], nod, [1, -0.7, 0]); reach(rig, 'L', 'c', [0.13, 0.98, 0.14], k);
+});
 wrapB('dance', false, (rig, p, t) => { const k = Math.sin(t * 6); reach(rig, 'L', 'c', [0.24, 1.6 + 0.07 * k, 0.16], 1, [1, -0.5, 0]); reach(rig, 'R', 'c', [-0.24, 1.6 - 0.07 * k, 0.16], 1, [1, -0.5, 0]); });
 M.carryArms = (rig, st) => { if (st.carry === 'arms') { reach(rig, 'L', 'c', [0.15, 1.04, 0.27], 1, [1, -0.75, 0.1]); reach(rig, 'R', 'c', [-0.13, 0.97, 0.31], 1, [1, -0.75, 0.1]); add(rig, B.chest, -0.08, 0, 0, 1); } /* v49 one arm round it, one hand under it */ else if (st.carry === 'shoulder') { add(rig, B.chest, 0.08, 0, 0.06, 1); add(rig, B.head, 0, 0.06, 0.1, 1); reach(rig, 'R', 'c', [-0.21, 1.44, 0.33], 1, [1, -0.9, 0.1]); } else if (st.carry === 'head') { reach(rig, 'R', 'h', [-0.13, 1.76, 0.03], 1, [1, -0.15, 0.25]); reach(rig, 'L', 'h', [0.13, 1.76, 0.03], 1, [1, -0.15, 0.25]); } };
 H.seated = function (rig, st, t) { const q = seedOf(rig), v = Math.floor(hashf(Math.floor(t / 18 + q) + q) * 5), u = (t / 18 + q) % 1, e = sst(0, 0.07, u) * (1 - sst(0.93, 1, u));
