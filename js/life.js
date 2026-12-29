@@ -73,15 +73,32 @@ function giveUp(n, a) { appr.cur = null; const h = a.home; if (n.d.sched) { n.sc
 // =================================================================== DAILY SCHEDULES
 function schedules(S) {
   const ENT = Game.ENT, hr = S.time % 24;
+  let departures = 0;
   for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.follow || n.talking || n._chat || n.pass || n._vil || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
     if (Game.questNeed && Game.questNeed(id)) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
     const list = typeof sc === 'function' ? sc(S, Game) : sc; if (!list || !list.length) continue;
     let k = list.length - 1; for (let i = 0; i < list.length; i++) if (hr >= list[i][0]) k = i; // last slot whose hour has passed (wraps from previous day)
-    const key = list[k]._k || (list[k]._k = list[k].join(',')); /* v18.40 no new string per person per frame */ if (n.schedSlot === k && n.schedKey === key) continue; n.schedSlot = k; n.schedKey = key;
-    const [h, x, z, face, mode] = list[k]; n.sit = false; n.act = null; n.schedHidden = false; n.wander = null; n.schedHome = mode === 'hide';
-    const arrive = () => { n.face = n.homeFace = face || 0; if (mode === 'sit') { if (n.d.folk) n.act = 'sitg'; else n.sit = true; } /* v18.34 villagers sit on the ground (the chair pose floated on nothing) */ else if (mode === 'hide') { Game.npcTo(id, x, z, face, false); n.schedHidden = true; } else if (mode && mode.startsWith('act:')) n.act = mode.slice(4); else if (mode && mode.startsWith('wander')) n.wander = { r: +(mode.split(':')[1] || 4), cx: x, cz: z, tx: null, wait: 1 }; };
+    const key = list[k]._k || (list[k]._k = list[k].join(',')); /* v18.40 no new string per person per frame */ if (n.schedSlot === k && n.schedKey === key) continue;
+    // Stagger simultaneous departures after a time jump or a change of weather.
+    // Leave the old slot untouched so the next short tick picks up where we stopped.
+    if (n.d.folk && n.d.route && n.near && !Game.Q.firstFrame && departures >= 3) { L.schT = 0.12; continue; }
+    n.schedSlot = k; n.schedKey = key;
+    const [h, x, z, face, mode] = n.d.folk && G.NpcAI ? G.NpcAI.destination(n, list[k]) : list[k]; n.sit = false; n.act = null; n.schedHidden = false; n.wander = null; n.schedHome = mode === 'hide';
+    const arrive = () => {
+      // The walk controller can also stop after a failed route. Do not disappear
+      // in the middle of a street or begin work far away from the assigned station.
+      if (n.d.folk && Math.hypot(n.x - x, n.z - z) > 1.35) return;
+      n.face = n.homeFace = face || 0; if (mode === 'sit') { if (n.d.folk) n.act = 'sitg'; else n.sit = true; } /* v18.34 villagers sit on the ground (the chair pose floated on nothing) */ else if (mode === 'hide') { Game.npcTo(id, x, z, face, false); n.schedHidden = true; } else if (mode && mode.startsWith('act:')) n.act = mode.slice(4); else if (mode && mode.startsWith('wander')) n.wander = { r: +(mode.split(':')[1] || 4), cx: x, cz: z, tx: null, wait: 1 }; };
     const d = Math.hypot(n.x - x, n.z - z);
-    if (d < 0.6 || Game.Q.firstFrame) { Game.npcTo(id, x, z, face, false); arrive(); } else Game.npcWalk(id, x, z, arrive, n.d.walkSp || 1.7, n.d.route ? n.d.route(n, x, z) : null);
+    // Beyond the NPC simulation radius a walk never advances. Resolve distant village
+    // routines at their posts without running path searches for every town on the map.
+    const far = n.d.folk && !n.near && !Game.cineOn && !Game.cineCam &&
+      Math.hypot(n.x - Game.P.x, n.z - Game.P.z) > 100 && Math.hypot(x - Game.P.x, z - Game.P.z) > 100;
+    if (d < 0.6 || Game.Q.firstFrame || far) { Game.npcTo(id, x, z, face, false); arrive(); }
+    else {
+      if (n.d.folk && n.d.route && n.near) departures++;
+      Game.npcWalk(id, x, z, arrive, n.d.walkSp || 1.7, n.d.route ? n.d.route(n, x, z) : null);
+    }
     delete S.npcPos[id];
   }
 }

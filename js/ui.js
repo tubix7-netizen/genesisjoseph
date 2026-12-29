@@ -220,6 +220,10 @@ addEventListener('keydown', e => {
     e.preventDefault();
     return;
   }
+  if (busyFlags.map) {
+    if (e.code === 'Escape' || e.code === 'KeyM') { e.preventDefault(); closeBig(); }
+    return;
+  }
   if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) { Game.INPUT.actHeld = true; if (mgHold) mgHold(true); else Game.pressAction(); } }
   else if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (busyFlags.narr) nextCard(); else if (busyFlags.dialog) UI.advance(); else if (!busyFlags.panel) Game.jump(); }
   else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') Game.P.sprint = true;
@@ -742,57 +746,76 @@ function drawMap(tg) {
   if (UI.miniExtra) try { UI.miniExtra(mm, P, k, R); } catch (e) { console.warn(e); } // v30 the next story and the people with something to ask
   const fa = Math.atan2(-Math.cos(Game.CAM.yaw), -Math.sin(Game.CAM.yaw)); mm.fillStyle = 'rgba(255,255,255,.18)'; mm.beginPath(); mm.moveTo(R, R); mm.arc(R, R, 44, fa - 0.55, fa + 0.55); mm.closePath(); mm.fill();
   mm.translate(R, R); mm.rotate(Math.PI - P.face); mm.fillStyle = '#fff'; mm.strokeStyle = '#14213d'; mm.lineWidth = 2.5; mm.beginPath(); mm.moveTo(0, -11); mm.lineTo(8, 8); mm.lineTo(0, 4); mm.lineTo(-8, 8); mm.closePath(); mm.stroke(); mm.fill();
-  mm.restore(); mm.fillStyle = '#f4e8cc'; mm.font = 'bold 18px sans-serif'; mm.textAlign = 'center'; mm.fillText('N', R, 22);
+  mm.restore();
+  mm.save(); mm.beginPath(); mm.arc(R, R, R - 4, 0, Math.PI * 2);
+  mm.strokeStyle = 'rgba(69,37,13,.68)'; mm.lineWidth = 5; mm.stroke();
+  mm.lineWidth = 2; mm.strokeStyle = '#f4d597'; mm.stroke();
+  mm.fillStyle = '#fff0cd'; mm.font = '29px Journey, serif'; mm.textAlign = 'center';
+  mm.lineWidth = 5; mm.strokeStyle = '#49271a'; mm.strokeText('북', R, 28); mm.fillText('북', R, 28); mm.restore();
 }
 // ------------------------------------------------------------------ big map (tap the minimap)
-let bigImg = null; const BM = { on: false, cx: 0, cz: 0, k: 2, ptr: new Map(), moved: 0, dirty: true };
-function buildBig() {
-  const W = Game.W(), N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), img = x.createImageData(N, N);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const wx = -W.half + (i + 0.5) / N * W.size, wz = -W.half + (j + 0.5) / N * W.size, h = W.heightAt(wx, wz);
-    const ix = Math.min(W.N - 1, Math.round((wx + W.half) / W.cell)), iz = Math.min(W.N - 1, Math.round((wz + W.half) / W.cell)), k = iz * W.N + ix; let r = W.col[k * 3], g = W.col[k * 3 + 1], b = W.col[k * 3 + 2];
-    if (W.water && h < W.water.level) { const d = Math.min(1, (W.water.level - h) / 1.5); r = 0.3 - d * 0.1; g = 0.6 - d * 0.12; b = 0.66 - d * 0.06; }
-    const sh = 0.82 + (W.nx[k] * 0.45 - W.nz[k] * 0.45) + Math.min(0.12, h * 0.004); const o = (j * N + i) * 4; img.data[o] = Math.min(255, r * 255 * sh); img.data[o + 1] = Math.min(255, g * 255 * sh); img.data[o + 2] = Math.min(255, b * 255 * sh); img.data[o + 3] = 255; }
-  x.putImageData(img, 0, 0); x.fillStyle = 'rgba(70,50,35,.92)';
-  for (const col of W.cols) if (col.t === 'b' && col.cam && !col.stage) { const sx = (col.x + W.half) / W.size * N, sz = (col.z + W.half) / W.size * N; x.save(); x.translate(sx, sz); x.rotate(-col.a || 0); x.fillRect(-col.hw / W.size * N, -col.hd / W.size * N, col.w / W.size * N, col.d / W.size * N); x.restore(); }
-  bigImg = c;
+let bigImg = null; const BM = { on: false, cx: 0, cz: 0, k: 2, ptr: new Map(), moved: 0, hits: [] };
+function zoomMap(next, dx = 0, dy = 0) {
+  // Keep the spot under the fingers (or the wheel) stationary.
+  const k = clamp(next, BM.floor || .6, 14);
+  BM.cx += dx * (1 / BM.k - 1 / k); BM.cz += dy * (1 / BM.k - 1 / k); BM.k = k;
 }
 UI.bigMap = function () {
-  if (UI.busy() || Game.mode !== 'play') return; if (!bigImg) buildBig(); const P = Game.P; BM.on = true; BM.cx = P.x; BM.cz = P.z; const cv = $('bmC');
-  $('bigmap').hidden = false; busyFlags.map = true; const r = cv.getBoundingClientRect(); BM.k = Math.min(r.width, r.height) / 190; $('bmClr').hidden = !Game.S().wp; if (UI.mapHead) { const hs = document.querySelector('#bigmap .bm-head span'); if (hs) hs.textContent = UI.mapHead(); } G.Audio && G.Audio.sfx('page', { vol: 0.6 });
+  if (UI.busy() || Game.mode !== 'play') return; if (!bigImg) bigImg = G.Atlas.build(Game.W(), Game.EP()); const P = Game.P; BM.on = true; BM.cx = P.x; BM.cz = P.z; const cv = $('bmC');
+  $('bigmap').hidden = false; busyFlags.map = true; const r = cv.getBoundingClientRect(); BM.hits = []; BM.k = Math.max(.6, Math.min(r.width, r.height) / 190); $('bmClr').hidden = !Game.S().wp; if (UI.mapHead) { const hs = document.querySelector('#bigmap .bm-head span'); if (hs) hs.textContent = UI.mapHead(); } G.Audio && G.Audio.sfx('page', { vol: 0.6 });
 };
 UI.mapCenter = (x, z) => { BM.cx = x; BM.cz = z; if (BM.k < 2.4) BM.k = 2.4; };
-function closeBig() { BM.on = false; $('bigmap').hidden = true; busyFlags.map = false; BM.ptr.clear(); }
+function closeBig() { BM.on = false; $('bigmap').hidden = true; busyFlags.map = false; BM.ptr.clear(); BM.hits = []; }
 $('minimap').addEventListener('click', () => UI.bigMap());
 $('bmX').onclick = closeBig; $('bmMe').onclick = () => { BM.cx = Game.P.x; BM.cz = Game.P.z; };
-$('bmZi').onclick = () => { BM.k = Math.min(14, BM.k * 1.4); }; $('bmZo').onclick = () => { BM.k = Math.max(0.6, BM.k / 1.4); };
+$('bmZi').onclick = () => { zoomMap(BM.k * 1.4); }; $('bmZo').onclick = () => { zoomMap(BM.k / 1.4); };
 $('bmClr').onclick = () => { Game.S().wp = null; $('bmClr').hidden = true; UI.toast('표시를 지웠어요'); };
 { const cv = $('bmC');
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); BM.ptr.set(e.pointerId, [e.clientX, e.clientY]); BM.moved = 0; BM.pd = null; });
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); BM.ptr.set(e.pointerId, [e.clientX, e.clientY]); BM.moved = BM.ptr.size > 1 ? 99 : 0; });
   cv.addEventListener('pointermove', e => { const p = BM.ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1];
     if (BM.ptr.size === 1) { BM.cx -= dx / BM.k; BM.cz -= dy / BM.k; BM.moved += Math.abs(dx) + Math.abs(dy); }
-    p[0] = e.clientX; p[1] = e.clientY;
-    if (BM.ptr.size === 2) { const [a, b] = [...BM.ptr.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (BM.pd) BM.k = Math.max(0.6, Math.min(14, BM.k * d / BM.pd)); BM.pd = d; BM.moved = 99; } });
-  const up = e => { const had = BM.ptr.has(e.pointerId); BM.ptr.delete(e.pointerId); BM.pd = null; if (!had || BM.moved > 8 || e.type !== 'pointerup') return;
-    const r = cv.getBoundingClientRect(), wx = BM.cx + (e.clientX - r.left - r.width / 2) / BM.k, wz = BM.cz + (e.clientY - r.top - r.height / 2) / BM.k; const S = Game.S(); const pl = (Game.EP().places || []).find(p => (!p.when || p.when(S)) && (!UI.placeKnown || UI.placeKnown(p, S)) && Math.hypot(p.x - wx, p.z - wz) < 9 / BM.k * 2 + 4);
-    if (UI.mapTap && UI.mapTap(e.clientX - r.left, e.clientY - r.top)) return; S.wp = pl ? { x: pl.x, z: pl.z, n: pl.n } : { x: wx, z: wz, n: '표시한 곳' }; $('bmClr').hidden = false; UI.toast(`${S.wp.n}을(를) 표시했어요 · 나침반이 길을 알려 줘요`); G.Audio && G.Audio.sfx('click'); };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); BM.k = Math.max(0.6, Math.min(14, BM.k * (e.deltaY > 0 ? 0.88 : 1.14))); }, { passive: false }); }
+    if (BM.ptr.size === 2) {
+      const [a,b] = [...BM.ptr.values()], r = cv.getBoundingClientRect();
+      const d = Math.hypot(a[0]-b[0], a[1]-b[1]);
+      const x = (a[0]+b[0]-r.width)/2 - r.left, y = (a[1]+b[1]-r.height)/2 - r.top;
+      p[0] = e.clientX; p[1] = e.clientY;
+      if (d > 1) zoomMap(BM.k * Math.hypot(a[0]-b[0], a[1]-b[1]) / d, x, y);
+      BM.cx -= dx / (2*BM.k); BM.cz -= dy / (2*BM.k); BM.moved = 99;
+    } else { p[0] = e.clientX; p[1] = e.clientY; } });
+  const up = e => { const had = BM.ptr.has(e.pointerId); BM.ptr.delete(e.pointerId); if (!had || BM.moved > 8 || e.type !== 'pointerup') return;
+    const r = cv.getBoundingClientRect(), wx = BM.cx + (e.clientX - r.left - r.width / 2) / BM.k, wz = BM.cz + (e.clientY - r.top - r.height / 2) / BM.k; const S = Game.S();
+    const tx = e.clientX - r.left, ty = e.clientY - r.top;
+    if (UI.mapTap && UI.mapTap(tx, ty)) return;
+    const label = BM.hits.find(({b}) => tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]);
+    if (!label && Math.max(Math.abs(wx), Math.abs(wz)) > Game.W().half) return;
+    let pl = label && label.p, best = 18 / BM.k + 4;
+    if (!pl) for (const p of Game.EP().places || []) {
+      if ((p.when && !p.when(S)) || (UI.placeKnown && !UI.placeKnown(p, S))) continue;
+      const d = Math.hypot(p.x - wx, p.z - wz);
+      if (d < best) { best = d; pl = p; }
+    }
+    S.wp = pl ? { x: pl.x, z: pl.z, n: pl.n } : { x: wx, z: wz, n: '표시한 곳' }; $('bmClr').hidden = false; UI.toast(`${S.wp.n}을(를) 표시했어요 · 나침반이 길을 알려 줘요`); G.Audio && G.Audio.sfx('click'); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomMap(BM.k * (e.deltaY > 0 ? 0.88 : 1.14), e.clientX - r.left - r.width/2, e.clientY - r.top - r.height/2); }, { passive: false }); }
 function drawBig() {
   const cv = $('bmC'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Game.W(), S = Game.S(), P = Game.P, EP = Game.EP(); if (!r.width) return;
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
-  const c = cv.getContext('2d'), w = r.width, h = r.height, k = BM.k; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#3a2820'; c.fillRect(0, 0, w, h);
-  BM.cx = Math.max(-W.half, Math.min(W.half, BM.cx)); BM.cz = Math.max(-W.half, Math.min(W.half, BM.cz));
-  const sx = x => w / 2 + (x - BM.cx) * k, sz = z => h / 2 + (z - BM.cz) * k; c.imageSmoothingEnabled = true;
-  c.drawImage(bigImg, sx(-W.half), sz(-W.half), W.size * k, W.size * k);
-  // places
+  const c = cv.getContext('2d'), w = r.width, h = r.height;
+  BM.floor = Math.max(.45, (Math.min(w,h)-24)/W.size);
+  const k = BM.k = Math.max(BM.floor, BM.k);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Keep the margin small even at the edge of the hills. Centre the sheet at overview scale.
+  const rx = Math.max(0, W.half - (w/2 - 10)/k), rz = Math.max(0, W.half - (h/2 - 10)/k);
+  BM.cx = clamp(BM.cx, -rx, rx); BM.cz = clamp(BM.cz, -rz, rz);
+  const sx = x => w / 2 + (x - BM.cx) * k, sz = z => h / 2 + (z - BM.cz) * k;
+  G.Atlas.draw(bigImg,c,W,sx,sz,k,w,h);
+  const px = sx(P.x), py = sz(P.z);
+  const boxes = [[px-12,py-12,px+12,py+12],[w-70,0,w,71],[0,0,111,39],[0,h-45,116,h]];
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (const p of EP.places || []) { if (p.when && !p.when(S)) continue; const kn = UI.placeKnown ? UI.placeKnown(p, S) : 'seen'; if (!kn) continue; /* v18.54 only the places Joseph has been to or heard of */ const x = sx(p.x), y = sz(p.z); if (x < -40 || y < -20 || x > w + 40 || y > h + 20) continue; const big = p.k === 'town', hd = kn === 'heard';
-    c.globalAlpha = hd ? 0.75 : 1; c.fillStyle = hd ? '#9ec8ff' : big ? '#ffd98a' : '#f4e8cc'; c.strokeStyle = '#1a1208'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, big ? 5 : 3.5, 0, 7); c.fill(); c.stroke();
-    c.font = `${big ? 700 : 600} ${big ? 14 : 12}px "IBM Plex Sans KR",sans-serif`; c.lineWidth = 3.5; c.strokeStyle = 'rgba(10,14,28,.85)'; const lab = hd ? p.n + ' ?' : p.n; c.strokeText(lab, x, y - (big ? 14 : 11)); c.fillStyle = hd ? '#cfe4ff' : big ? '#ffe9b0' : '#f4e8cc'; c.fillText(lab, x, y - (big ? 14 : 11)); c.globalAlpha = 1; }
   // wells, shops & fires
   if (k > 1.2) for (const st of EP.stations || []) { if (st.on && !st.on(S, Game)) continue; const col = st.type === 'well' ? '#63c3e6' : st.type === 'shop' ? '#e5b552' : st.type === 'fire' ? '#ff8a4a' : st.type === 'bed' ? '#c8a0f0' : null; if (!col) continue;
     c.fillStyle = col; c.beginPath(); c.arc(sx(st.x), sz(st.z), 3, 0, 7); c.fill(); }
-  if (UI.mapExtra) try { UI.mapExtra(c, sx, sz, k, w, h); } catch (e) { console.warn(e); }
+  if (UI.mapExtra) try { UI.mapExtra(c, sx, sz, k, w, h, boxes); } catch (e) { console.warn(e); }
   // own buildings & mounts
   for (const b of S.bld || []) { c.fillStyle = '#a0623a'; c.strokeStyle = '#f4e8cc'; c.lineWidth = 1.5; c.fillRect(sx(b.x) - 4, sz(b.z) - 4, 8, 8); c.strokeRect(sx(b.x) - 4, sz(b.z) - 4, 8, 8); }
   if (G.Ride) for (const m of G.Ride.list) if (m !== P.ride) { c.fillStyle = '#e8d8b8'; c.beginPath(); c.arc(sx(m.x), sz(m.z), 4, 0, 7); c.fill(); c.strokeStyle = '#5a3a24'; c.stroke(); }
@@ -800,12 +823,11 @@ function drawBig() {
   if (!(G.Nav && G.Nav.draw(c, (x, z) => [sx(x), sz(z)], 4)) && UI.footRoute) UI.footRoute(c, (x, z) => [sx(x), sz(z)], 4);
   const tg = Game.curTarget; if (tg) { const x = sx(tg.x), y = sz(tg.z); c.fillStyle = tg.wp ? '#ff7a6a' : tg.side ? '#7cc8ff' : '#ffd24a'; c.strokeStyle = '#3a2a10'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 7, y); c.lineTo(x, y + 9); c.lineTo(x - 7, y); c.closePath(); c.fill(); c.stroke(); }
   if (S.wp && !(tg && tg.wp)) { c.fillStyle = '#ff7a6a'; c.beginPath(); c.arc(sx(S.wp.x), sz(S.wp.z), 5, 0, 7); c.fill(); }
-  if (UI.mapMarks) try { UI.mapMarks(c, sx, sz, k, w, h); } catch (e) { console.warn(e); }
+  if (UI.mapMarks) try { UI.mapMarks(c, sx, sz, k, w, h, boxes); } catch (e) { console.warn(e); }
+  BM.hits = G.Atlas.places(c,EP,S,sx,sz,k,w,h,boxes);
   // hero
   c.save(); c.translate(sx(P.x), sz(P.z)); c.rotate(Math.PI - P.face); c.fillStyle = '#fff'; c.strokeStyle = '#14213d'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 8); c.lineTo(0, 4); c.lineTo(-8, 8); c.closePath(); c.stroke(); c.fill(); c.restore();
-  // compass rose & scale
-  c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); c.arc(w - 34, 34, 24, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffd98a'; c.font = '800 13px sans-serif'; c.fillText('북', w - 34, 19); c.fillStyle = '#f4e8cc'; c.font = '600 10px sans-serif'; c.fillText('남', w - 34, 50); c.fillText('동', w - 18, 35); c.fillText('서', w - 50, 35);
-  const L = k > 4 ? 20 : k > 1.6 ? 50 : 100; c.fillStyle = 'rgba(38,25,21,.78)'; c.beginPath(); if (c.roundRect) c.roundRect(10, h - 42, L * k + 24, 32, 10); else c.rect(10, h - 42, L * k + 24, 32); c.fill(); c.fillStyle = '#f4e8cc'; c.fillRect(22, h - 20, L * k, 3); c.font = '600 11px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(`${L}걸음`, 22, h - 30);
+  G.Atlas.furniture(c,k,w,h);
 }
 /* v50 what the round button says: the short verb of the whole line (「벽에 기대어 해 지는 것 보기」 → 「보기」), with the word before it when both fit */
 const VWEAK = /^(것|더|다시|함께|같이|한|두|세|하나씩|잠시|천천히|조용히|모두|다|좀|잘|곳|수|채|번|위에|안에|곁에|앞에|여기|벌씩)$/, VPART = /(에서|에게|에|으로|로|까지|부터|처럼|하고|이랑|랑|와|과|의|며|고|서|해|여|어|아)$/, VOK = /^(말|물|불|짐|옷|밥|떡|빵|문|길|일|양|풀|배|손|발|밧줄|수레|곡식|그물|장작|이삭|씨앗|항아리|바구니)$/, VC = {};

@@ -1,0 +1,166 @@
+/* Handwritten display type. Local Hangul subset of East Sea Dokdo, SIL OFL 1.1.
+   Small text and slot names retain the game's normal fonts. */
+@font-face {
+  font-family: Journey;
+  src: url("journey.woff2?v=56a") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+#title, #bigmap { --brush: Journey, var(--serif); grid-template-rows: minmax(0,1fr); grid-template-columns: minmax(0,1fr); }
+#title .t-wrap { min-height:0; height:100%; }
+#title .t-kick { display:flex; align-items:center; gap:12px; }
+#title .t-kick::before, #title .t-kick::after {
+  content:""; height:1px; width:30px; background:linear-gradient(90deg,transparent,#ffdb98);
+}
+#title .t-kick::after { transform:rotate(180deg); }
+#title h1 {
+  position:relative; margin:0; width:auto; flex:none; color:#fff3d9;
+  font:400 min(30vw,136px,16.4vh)/1 var(--brush);
+  filter:drop-shadow(0 2px 0 rgba(67,22,9,.45)) drop-shadow(0 5px 12px rgba(54,15,6,.44));
+  padding:0 .27em .13em 0; transform:rotate(-4deg);
+}
+.t-ink { display:flex; align-items:center; animation:ink-reveal 1.15s .12s cubic-bezier(.28,.45,.24,1) both; }
+.t-ink i { display:inline-block; font-style:normal; }
+.t-ink i:first-child { transform:rotate(-7deg) translateY(3%); }
+.t-ink i:nth-child(2) { margin-left:-.06em; transform:translateY(-3%); }
+.t-ink i:nth-child(3) { font-size:.74em; margin-left:-.02em; transform:translateY(8%); }
+.t-ink i:nth-child(4) { font-size:1.18em; transform:translate(.05em,-.015em) rotate(6deg); }
+.t-ink::after {
+  content:""; position:absolute; left:6%; right:3%; bottom:.05em; height:.14em;
+  background:linear-gradient(90deg,#ffedb6,#f6cb87 65%,#f6cb8766);
+  clip-path:polygon(0 50%,2% 38%,1% 31%,12% 15%,28% 7%,25% 3%,50% 10%,64% 21%,58% 14%,84% 51%,100% 86%,81% 58%,92% 84%,70% 49%,49% 32%,30% 29%,17% 42%,5% 73%,11% 49%,2% 68%);
+}
+@keyframes ink-reveal { from{clip-path:inset(0 100% 0 -10%)} to{clip-path:inset(-20% -10% -10% -10%)} }
+#title .t-seal {
+  position:absolute; right:-.04em; top:42%; border:1.5px solid #faaf79; border-radius:3px 5px 2px 4px;
+  background:#af3022; color:#ffe3ba; font:400 .193em/.87 var(--brush); width:.82em;
+  box-shadow:0 0 0 2px #a23222; padding:.06em 0 .15em; word-break:break-all;
+  transform:rotate(7deg); animation:tIn .35s 1s ease-out backwards;
+}
+#title .t-verse { font:400 clamp(22px,6.6vw,30px)/1.1 var(--brush); letter-spacing:.035em; margin-top:6px; }
+#title .t-verse small { font:600 11px/1.4 var(--sans); letter-spacing:.16em; }
+#title .ep h2 { font:400 clamp(22px,6.6vw,30px)/1.1 var(--brush); letter-spacing:.025em; margin:3px 0 10px; opacity:1; }
+#title .ep small { color:#ffe0a0; font-size:11px; font-weight:600; }
+#title .ep .b .btn { position:relative; isolation:isolate; text-indent:.08em; letter-spacing:.08em; }
+#title .ep .b .btn:first-child {
+  width:min(284px,85%); background:none; box-shadow:none; color:#fff3da;
+  font:400 32px/1 var(--brush); padding:10px 18px 14px; text-shadow:0 2px 3px #521505;
+}
+#title .ep .b .btn:first-child::before,#title .ep .b .btn:first-child::after {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(95deg,#aa331bbb,#a52c17 25%,#9e2614 72%,#bd4024c9);
+  clip-path:polygon(1% 14%,15% 10%,5% 8%,42% 3%,76% 6%,93% 0,90% 5%,99% 4%,96% 18%,100% 16%,97% 35%,98% 48%,96% 55%,99% 64%,94% 76%,99% 78%,84% 88%,97% 88%,62% 93%,32% 92%,7% 100%,11% 94%,1% 93%,5% 86%,1% 82%,3% 69%,0 66%,4% 57%,2% 46%,5% 36%,2% 29%,6% 25%);
+}
+#title .ep .b .btn:first-child::after {
+  transform:scale(.98,.9) rotate(1.1deg);
+  background:repeating-linear-gradient(-1deg,transparent 0 2px,#fedba80b 3px,transparent 4px 7px);
+}
+#title .ep .b .btn:first-child:active::before { filter:brightness(1.2); }
+#title .ep .b .btn.sec { color:#fff1d6; background:none; min-height:44px; border:0; padding:6px 0; font:400 26px/1 var(--brush); }
+#title .t-wrap:has(.slots) .ep>small, #title .t-wrap:has(.slots) .ep>h2 { display:none; }
+#title .t-wrap:has(.slots) .eps { padding-top:8px; min-height:0; overflow-y:auto; touch-action:pan-y; }
+#title .slots { padding:3px; }
+#title .slotHead, #title .ep .btn.back { color:#fff0d5; opacity:1; text-shadow:0 1px 5px #331306; }
+#title .slot:not(.cur) .sl { color:#fff3de; background:rgba(50,25,16,.8); box-shadow:none; border:1px solid #ffd99966; }
+@media (min-aspect-ratio:1/1) {
+  #title h1 { font-size:min(14vw,142px,19vh); }
+  #title .t-wrap { max-width:min(440px,46vw); }
+}
+@media (max-height:660px) {
+  #title .t-wrap:has(.slots) :is(.t-verse,.t-kick,.t-note) { display:none; }
+  #title .t-wrap:has(.slots) h1 { font-size:min(20vw,12vh); }
+  #title .t-verse { font-size:21px; }
+}
+@media (max-height:440px) {
+  #title .t-kick, #title .t-verse, #title .t-wrap:has(.slots) h1 { display:none; }
+  #title .ep .b .btn { font-size:24px!important; }
+  #title .slot .sl { padding:5px 12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #title .t-ink,#title .t-seal,#title .t-kick,#title .t-verse,#title .eps { animation:none; }
+}
+
+/* A rolled sheet over wooden spindles. The rollers stay outside the touch surface. */
+#bigmap {
+  --ink-map:#4b2b19; --rust:#943922; --indigo:#235766; --brass:#926036;
+  background:rgba(21,14,10,.77); color:var(--ink-map);
+  padding:calc(var(--gt) + 15px) calc(var(--gr) + 2px) calc(var(--gb) + 15px) calc(var(--gl) + 2px);
+}
+#bigmap .bm {
+  position:relative; overflow:visible; min-height:0; min-width:0; border-radius:0;
+  background:
+    linear-gradient(90deg,#6c3c1d44,transparent 4%,transparent 96%,#6c3c1d44),
+    repeating-linear-gradient(2deg,transparent 0 2px,#87551c0b 2px 3px,transparent 3px 6px),
+    linear-gradient(#ce995a,#f1d8a4 6%,#f6deb0 91%,#d9a762);
+  border:1px solid #a76930; box-shadow:0 6px 32px #0e09069c,inset 0 0 16px #9251234a;
+}
+#bigmap .bm::before, #bigmap .bm::after {
+  content:""; position:absolute; z-index:4; pointer-events:none; left:-12px; right:-12px;
+  top:-10px; height:19px; border:1px solid #472619; border-radius:6px;
+  background:
+    linear-gradient(180deg,#35140070,#fff4ae58 17%,#fff0be8c 32%,transparent 44%,#31140280 92%,#391a0f87),
+    linear-gradient(90deg,#6c3917,#ce9248 4px,#352014 5px 7px,#d89f4d 8px 12px,#7f4017 13px,transparent 15px),
+    linear-gradient(270deg,#6c3917,#ce9248 4px,#352014 5px 7px,#d89f4d 8px 12px,#7f4017 13px,transparent 15px),
+    repeating-linear-gradient(91deg,#e5b96f 0 5px,#dfae68 7px,#ecc581 8px,#ebb873 11px);
+  box-shadow:0 3px 6px #52290e6b;
+}
+#bigmap .bm::after { top:auto; bottom:-10px; }
+#bigmap .bm-head { padding:17px 12px 6px; gap:9px; }
+#bigmap .bm-head h3 { font:400 clamp(26px,7.8vw,36px)/1 var(--brush); color:var(--ink-map); white-space:nowrap; }
+#bigmap .bm-head span { font-size:12px; font-weight:600; line-height:1.45; color:#6d4727; white-space:pre-line; }
+#bigmap .bm-head .p-x { min-height:42px; padding:0 13px; border-radius:5px; background:var(--rust); color:#fff2ce; border:1px solid #792612; box-shadow:inset 0 0 0 2px #ad5834; }
+#bigmap #qmChips { gap:5px; padding:0 10px 7px; flex-wrap:nowrap; overflow:auto; flex:none; touch-action:pan-x; scrollbar-width:none; }
+#bigmap #qmChips:empty { display:none; }
+#bigmap #qmChips button {
+  flex:none; padding:4px 10px 4px 6px; min-height:40px; font:700 13px/1.1 var(--sans); gap:4px;
+  border:1px solid #9a6b3b8a; border-radius:7px; background:#fff2cb6b; color:var(--ink-map);
+}
+#bigmap #qmChips i { font:700 13px/1 var(--sans); width:21px; height:21px; color:#412513; background:#f5bc48; border:1px solid #895127; }
+#bigmap #qmChips .s i { color:white; background:var(--indigo); border-color:#193f4a; }
+#bigmap #bmC { display:block; flex:1 1 0; min-width:0; background:#ebca90; border:0; box-shadow:0 -1px #90643191,0 1px #90643191; }
+#bigmap .bm-foot { padding:9px 5px 18px; gap:5px; align-items:center; }
+#bigmap .bm-foot button {
+  font:700 13px/1.2 var(--sans); padding:6px 11px; min-height:42px;
+  border-radius:6px; border:1px solid #96603594; background:#fff4da63; color:var(--ink-map);
+}
+#bigmap .bm-foot #bmMe, #bigmap .bm-foot #bmGo { background:var(--ink-map); color:#fff1cc; }
+#bigmap .bm-foot :is(#bmZi,#bmZo) { font-size:19px; padding:6px; }
+#bigmap .bm-foot #bmClr { color:#81260e; }
+#bigmap .bm button:active { filter:brightness(.88); }
+#bigmap .bm button:focus-visible { outline-color:#ba6329; outline-offset:-3px; }
+#bigmap #qmCard {
+  position:relative; flex:none; order:1; inset:auto; background:#4b301f; color:#fff0d4;
+  border-radius:0; border:0; box-shadow:0 -1px #953; padding:11px 13px; gap:8px;
+}
+#bigmap .bm-foot { order:2; }
+#bigmap #qmCard.s { background:#233e41; }
+#bigmap #qmCard b { font-size:16px; }
+#bigmap #qmCard span { font-size:13px; max-height:min(4.5em,12vh); touch-action:pan-y; }
+#bigmap #qmCard button { border-radius:6px; font:700 13px/1.3 var(--sans); }
+@media (max-width:365px) {
+  #bigmap .bm-head { padding-inline:8px; gap:6px; }
+  #bigmap .bm-head span { font-size:11px; }
+  #bigmap #qmChips { padding-inline:6px; gap:3px; }
+  #bigmap #qmChips button { font-size:12px; padding-inline:4px 6px; }
+  #bigmap #qmChips i { width:18px; height:18px; }
+  #bigmap .bm-foot button { padding-inline:8px; }
+}
+@media (max-height:520px) and (min-aspect-ratio:1/1) {
+  #bigmap { padding-block:calc(var(--gt) + 7px) calc(var(--gb) + 7px); }
+  #bigmap .bm-head { padding:12px 10px 4px; }
+  #bigmap .bm-head span { white-space:normal; }
+  #bigmap #qmChips { position:absolute; z-index:1; top:13px; left:100px; right:74px; justify-content:center; }
+  #bigmap .bm-head span { visibility:hidden; }
+  #bigmap .bm-foot { padding:4px 6px 12px; }
+  #bigmap #qmCard { position:absolute; bottom:60px; left:6px; right:auto; width:min(42%,360px); border-radius:5px; padding:7px 10px; }
+}
+
+/* Move the two rolls apart without rescaling the map, so taps never drift. */
+@media (prefers-reduced-motion:no-preference) {
+  #bigmap:not([hidden]) .bm { animation:unroll .32s cubic-bezier(.21,.66,.24,1); }
+  #bigmap .bm::before { animation:roll-up .32s cubic-bezier(.21,.66,.24,1); }
+  #bigmap .bm::after { animation:roll-down .32s cubic-bezier(.21,.66,.24,1); }
+}
+@keyframes unroll { from { clip-path:inset(calc(50% - 24px) -20px); } to { clip-path:inset(-18px -20px); } }
+@keyframes roll-up { from { top:calc(50% - 21px); } to { top:-10px; } }
+@keyframes roll-down { from { bottom:calc(50% - 21px); } to { bottom:-10px; } }

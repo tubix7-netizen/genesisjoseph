@@ -64,16 +64,19 @@ H.plant = plant;
 const seedOf = rig => ((rig.fid && rig.fid.seed) || (rig.lm && rig.lm.seed) || 0);
 /* one leg carries, the other rests with a soft knee; hips drop on the resting side, shoulders tip the other way, the head stays level */
 M.stand = function (rig, st, t, A) {
-  const lm = rig.lm || {}, k0 = 1 - sst(0.02, 0.22, Math.max(A, lm.mode === 'turn' ? 1 : lm.amp || 0)), hs = rig.hs || (rig.hs = { s: 1, from: 1, to: 1, t0: t, nx: t + 5, k: 0, lt: t });
+  const lm = rig.lm || {}, k0 = 1 - sst(0.02, 0.22, Math.max(A, (lm.reach || 0) * 0.65, lm.mode === 'turn' ? 1 : lm.amp || 0)), hs = rig.hs || (rig.hs = { s: 1, from: 1, to: 1, t0: t, nx: t + 5, k: 0, lt: t });
   const dt = clamp(t - hs.lt, 0, 0.1); hs.lt = t; if (st.carry && M.carryArms) M.carryArms(rig, st); if (st.pole) reach(rig, 'R', 'c', [-0.21, 1.1, 0.2 + 0.07 * Math.sin(st.phase || 0) * A], 1, [0.8, -1, -0.4]); const ok = !st.act && !st.crouch && !(rig.ck > 0.05) && !st.air && !st.swim && !(rig.swk > 0.01) && !(st.landT > 0) && !st.hurt && !(rig.lm && rig.lm.land > 0.01);
-  hs.k += ((ok ? k0 : 0) - hs.k) * -Math.expm1(-dt * (ok ? 5 : 12)); const k = hs.k; if (k < 0.01) return;
+  hs.k += ((ok ? k0 : 0) - hs.k) * -Math.expm1(-dt * (ok ? (lm.mode === 'move' ? 19 : 5) : 12)); const k = hs.k; if (k < 0.01) return;
   const q = seedOf(rig); if (t > hs.nx) { hs.from = hs.s; hs.to = -Math.sign(hs.to) * (0.6 + 0.4 * hashf(Math.floor(t) + q)); hs.t0 = t; hs.nx = t + (st.talk ? 3.5 : 6) + 6 * hashf(Math.floor(t) * 1.7 + q); }
   const u = sst(0, 1.3, t - hs.t0), s = hs.s = lerp(hs.from, hs.to, u), step = Math.sin(Math.min(1, u) * PI), W = (st.staff || st.carry ? 0.55 : 1) * k, br = Math.sin(t * 1.55 + q), sw = Math.sin(t * 0.47 + q) * 0.5 + Math.sin(t * 0.83 + q * 2) * 0.5;
   // (s > 0: on the left leg)
   rig.off[0] += (0.036 * s + 0.005 * sw) * W; rig.off[2] += 0.006 * Math.sin(t * 0.61 + q) * W; rig.off[1] -= (0.014 + 0.01 * step + 0.0025 * br) * W;
   add(rig, B.pelvis, 0.01 * sw, -0.09 * s, 0.075 * s, W); add(rig, B.chest, -0.02 + 0.014 * br, 0.05 * s + 0.02 * sw, -0.125 * s, W); add(rig, B.head, 0.012 * br, 0.04 * s, 0.055 * s, W);
   const d = rig.def, fy = d[B.footL][3], fx = d[B.footL][2], fL = [fx + 0.018 + 0.02 * Math.max(0, -s), fy, 0.012 + 0.055 * Math.max(0, -s)], fR = [-fx - 0.018 - 0.02 * Math.max(0, s), fy, 0.012 + 0.055 * Math.max(0, s)];
-  plant(rig, 'L', fL, k, [0.2 + 0.18 * Math.max(0, -s), 0, 1]); plant(rig, 'R', fR, k, [-0.2 - 0.18 * Math.max(0, s), 0, 1]);
+  // Release the standing targets as the first foot swings, and let the last
+  // stride finish before the resting pose takes over again.
+  const planted = k * (1 - sst(0.05, 0.7, lm.reach || 0));
+  plant(rig, 'L', fL, planted, [0.2 + 0.18 * Math.max(0, -s), 0, 1]); plant(rig, 'R', fR, planted, [-0.2 - 0.18 * Math.max(0, s), 0, 1]);
   if (st.talk || st.listen || st.carry || st.torch || (st.emo && !st.idle)) return;
   // the arms hang from the shoulders: elbows a little bent, hands at the thighs, never both the same
   const aL = 0.03 * s + 0.012 * br, hold = st.staff || st.prop || st.pole, v = hashf(Math.floor(t / 17 + q) + q * 3), e = k * sst(0, 0.1, (t / 17 + q) % 1) * (1 - sst(0.9, 1, (t / 17 + q) % 1));

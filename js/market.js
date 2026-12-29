@@ -60,7 +60,47 @@ const part = (g, k, i) => { const R = (a, b) => a + (b - a) * ((Math.sin(i * 12.
     if (i === 2) { for (const [x, c] of [[-0.75, 0xc8783a], [-0.25, 0x8a9a3a], [0.25, 0xd8b84a], [0.75, 0xa04a3a]]) { g.cyl(0.2, 0.17, 0.2, 10, { at: [x, 0.1, 1.04], c: 0x9a7a48 }); g.sph(0.17, 7, 4, { at: [x, 0.2, 1.04], s: [1, 0.5, 1], c }); } } if (i === 3) { for (const x of [-1, 1]) g.cyl(0.02, 0.02, 1.2, 4, { at: [x * 0.95, 1.5, -0.1], c: 0x6a4a30 }); g.cyl(0.02, 0.02, 1.95, 4, { at: [0, 2.0, -0.1], rz: 1.57, c: 0x6a4a30 }); for (let n = 0; n < 7; n++) g.cyl(0.05, 0.015, 0.34, 5, { at: [-0.8 + n * 0.27, 1.8, -0.1], c: [0x6a8a44, 0x8a7a3a, 0x5a7a3a][n % 3] }); } }
   else { if (i === 0) for (let n = 0; n < 3; n++) { g.lathe([[0.17, 0], [0.3, 0.14], [0.28, 0.42], [0.2, 0.52]], 9, { at: [-0.8 + n * 0.8, 0, 1.06], c: 0xd8c49a }); g.sph(0.2, 8, 5, { at: [-0.8 + n * 0.8, 0.5, 1.06], s: [1, 0.45, 1], c: [0xe0b040, 0xd8c870, 0xc0603a][n] }); } if (i === 1) { g.cyl(0.14, 0.14, 0.1, 10, { at: [-0.5, T + 0.05, 0.2], c: 0x8a6a40 }); g.box(0.28, 0.14, 0.2, { at: [0.1, T + 0.07, 0.2], c: 0x8a6440 }); g.cyl(0.03, 0.03, 0.4, 4, { at: [0.1, T + 0.2, 0.2], rz: 1.57, c: 0x5a3e28 }); for (const x of [-0.02, 0.22]) g.cyl(0.08, 0.08, 0.02, 8, { at: [x, T + 0.26, 0.2], c: 0xc8a050 }); }
     if (i === 2) for (let n = 0; n < 3; n++) g.lathe([[0.08, 0], [0.2, 0.14], [0.22, 0.42], [0.1, 0.62], [0.12, 0.66]], 9, { at: [0.45 + n * 0.25, T - 0.02, 0.1 + (n % 2) * 0.16], s: [0.8, 0.8, 0.8], c: [0xb5673a, 0xc8865a, 0xa85a30][n] }); if (i === 3) { for (let n = 0; n < 2; n++) g.box(0.6, 0.45, 0.4, { at: [-1.5 + n * 3, 0.22, 0.2], c: 0xc8b890 }); } } };
-const meshOf = (k, i) => { const key = k + i; if (!MESH[key]) { const g = GB(171 + i); part(g, k, i); MESH[key] = G.R.mesh(g); } return MESH[key]; };
+// Reed trays and hanging produce belong to the same four movable stock meshes
+// as their contents. They leave with the seller's goods when the stall closes.
+function dressStock(g, kind, i) {
+  const straw = 0xd2aa6a, brown = 0x8b5c32;
+  function basket(x, y, z, rx, rz, h) {
+    const o = { at: [x,y,z], s: [rx,h,rz], raw: true, flat: true };
+    g.lathe([[0.72,0],[0.88,0.15],[1,0.82],[1.04,0.92],[1,1],[0.93,1],[0.7,0.06],[0,0.05]],
+      12, { ...o, c: (x,y) => y >= 0.9 ? straw : 0xb47e42 });
+    for (const v of [0.32,0.65]) {
+      const r = 0.87 + v * 0.18;
+      g.lathe([[r,v-0.06],[r+0.025,v+0.06]],12,{ ...o, c: brown });
+    }
+    for (let n=0;n<12;n++) {
+      const a = n*Math.PI/6;
+      g.box(0.018,h*0.83,0.02,{at:[x+rx*0.947*Math.sin(a),y+h*0.51,z+rz*0.947*Math.cos(a)],ry:a,rx:0.31,c:straw});
+    }
+  }
+  if (kind==='fruit' && i===2) {
+    basket(-0.64,T-0.019,0.096,0.365,0.232,0.106);
+    basket(0.70,T-0.019,0.18,0.36,0.29,0.12);
+    // A cluster of grapes tied to the beam, above the pomegranates.
+    g.cyl(0.011,0.011,0.31,4,{at:[0.79,1.984,0.46],c:brown});
+    for(let row=0;row<4;row++) for(let j=0;j<4-row;j++) {
+      g.sph(0.057,6,4,{at:[0.79+(j-1.5+row*0.5)*0.093,1.814-row*0.086,0.46+(j%2)*0.044],c:(row+j)%2?0x65386a:0x764476});
+    }
+    for (const s of [-1,1]) g.sph(1,6,3,{at:[0.79+s*0.108,1.89,0.47],s:[0.137,0.049,0.044],rz:s*0.36,c:0x6b933e});
+  } else if (kind==='grain' && i===2) {
+    // A cut sheaf flares above and below its binding, beside the merchant's scales.
+    g.lathe([[0.15,0],[0.083,0.205],[0.166,0.482]],10,{at:[-0.81,0.8,0.315],flat:true,c:0xd2a04a});
+    g.cyl(0.103,0.107,0.065,9,{at:[-0.81,1.005,0.315],c:brown});
+    for (let j=0;j<14;j++) {
+      const a=j*2.4, d=0.047*Math.sqrt(j);
+      g.sph(1,5,3,{at:[-0.81+Math.sin(a)*d,1.371-d*0.58,0.315+Math.cos(a)*d],
+        ry:a,rx:d*2.1,s:[0.038,0.115,0.038],c:j%2?0xf4cd6d:0xe3b656});
+    }
+  } else if (kind==='herb' && i===2) {
+    basket(-0.474,T-0.019,0.137,0.46,0.263,0.108);
+    basket(0.365,T-0.019,0.18,0.39,0.25,0.087);
+  }
+}
+const meshOf = (k, i) => { const key = k + i; if (!MESH[key]) { const g = GB(171 + i); part(g, k, i); dressStock(g, k, i); MESH[key] = G.R.mesh(g); } return MESH[key]; };
 const crate = () => { if (!MESH.crate) { const g = GB(177); g.box(1.0, 0.5, 0.6, { at: [-0.5, T + 0.25, 0.2], c: 0x8a6a40 }); g.box(1.04, 0.05, 0.64, { at: [-0.5, T + 0.52, 0.2], c: 0xc8b890 }); g.box(0.72, 0.42, 0.55, { at: [0.5, T + 0.21, 0.2], c: 0x7a5a38 }); for (const x of [-0.8, -0.2, 0.2, 0.8]) g.box(0.03, 0.44, 0.62, { at: [x, T + 0.22, 0.2], c: 0x5a3e28 }); g.box(0.9, 0.34, 0.5, { at: [0.8, 0.17, 1.02], c: 0x8a6a40 }); MESH.crate = G.R.mesh(g); } return MESH.crate; };
 const SM = {};
 const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); const s = S(); if (Game.mode !== 'play' || !s || !after('c1_market')) return; const p = P(), o = out(), n = Math.ceil(o * 4 - 0.001), W = Game.W();

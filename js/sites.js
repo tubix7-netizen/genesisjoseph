@@ -115,13 +115,17 @@ const reset0 = G.Loot && G.Loot.reset; if (G.Loot) G.Loot.reset = function () { 
 // ------------------------------------------------------------------ the big map
 G.UI.mapHead = function () { const S = Game.S(), E = Game.EP(); const ps = E.places2 || []; if (!ps.length) return '끌어서 움직이고 두 손가락으로 확대해요 · 누르면 그곳을 표시해요';
   const f = S.flags.found || {}, ch = (G.Loot ? G.Loot.list : []).filter(b => b.k === 'chest'), op = ch.filter(b => b.open).length;
-  return `◆ 찾은 곳 ${ps.filter(p => f[p.id]).length}/${ps.length} · ▣ 보물상자 ${op}/${ch.length} · ! 무슨 일이 있는 곳 · 누르면 그곳을 표시해요`; };
-G.UI.mapExtra = function (c, sx, sz, k) { const S = Game.S(), E = Game.EP(); if (!E || !E.places2) return; const f = S.flags.found || {}, h = S.flags.heard || {}, seen = S.flags.chSeen || {};
+  return `찾은 곳 ${ps.filter(p => f[p.id]).length}/${ps.length} · 보물상자 ${op}/${ch.length}\n지도를 눌러 위치 표시`; };
+G.UI.mapExtra = function (c, sx, sz, k, width, height, boxes) { const S = Game.S(), E = Game.EP(); if (!E || !E.places2) return; const f = S.flags.found || {}, h = S.flags.heard || {}, seen = S.flags.chSeen || {};
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const p of E.places2) { const x = sx(p.x), y = sz(p.z);
+    if (x < -60 || y < -24 || x > width + 60 || y > height + 16) continue;
     if (f[p.id] || h[p.id]) { const known = !!f[p.id]; c.save(); c.globalAlpha = known ? 1 : 0.7; c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = known ? '#ffd24a' : '#c8b88a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 2; c.fillRect(-4.5, -4.5, 9, 9); c.strokeRect(-4.5, -4.5, 9, 9); c.restore();
-      c.font = '600 11.5px "IBM Plex Sans KR",sans-serif'; c.lineWidth = 3.2; c.strokeStyle = 'rgba(10,14,28,.85)'; const t = known ? p.n : p.n + ' (소문)'; c.strokeText(t, x, y + 14); c.fillStyle = known ? '#ffe9b0' : '#d8ccb0'; c.fillText(t, x, y + 14); }
-    else { c.font = '800 13px sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,14,28,.7)'; c.strokeText('?', x, y); c.fillStyle = 'rgba(244,232,204,.55)'; c.fillText('?', x, y); } }
+      c.font = '19px Journey, serif'; c.lineWidth = 3; c.strokeStyle = '#ffebbf'; const t = known ? p.n : p.n + ' (소문)';
+      const half = c.measureText(t).width/2;
+      if (boxes) boxes.push([x-half,y-5,x+half,y+26]);
+      c.strokeText(t, x, y + 15); c.fillStyle = known ? '#642c19' : '#244b4e'; c.fillText(t, x, y + 15); }
+    else { c.font = 'bold 14px serif'; c.lineWidth = 2.5; c.strokeStyle = '#ffebbf'; c.strokeText('?', x, y); c.fillStyle = '#704421'; c.fillText('?', x, y); } }
   if (G.Loot) for (const b of G.Loot.list) { if (b.k !== 'chest' || !(b.open || seen[b.id])) continue; const x = sx(b.x), y = sz(b.z) - (k > 2 ? 0 : 0); c.fillStyle = b.open ? '#8a8478' : '#e8b53a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1.5; c.fillRect(x - 5, y - 3.5, 10, 7); c.strokeRect(x - 5, y - 3.5, 10, 7); c.beginPath(); c.moveTo(x - 5, y - 0.5); c.lineTo(x + 5, y - 0.5); c.stroke(); }
   const flag = (x, y, on) => { c.font = '900 15px sans-serif'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(10,14,28,.9)'; c.strokeText('!', x + 9, y - 9); c.fillStyle = on ? '#ff8a5a' : 'rgba(255,170,120,.7)'; c.fillText('!', x + 9, y - 9); };
   if (egypt(S)) for (const key in EV) { const ev = EV[key], p = site(ev.site); if (!p || p.x >= 112) continue; const on = SI.cur && SI.cur.key === key && !SI.cur.fin; if (on || ((f[p.id] || h[p.id]) && SI.ready(key) && !(SI.cur && SI.cur.key === key))) flag(sx(p.x), sz(p.z), on); } };

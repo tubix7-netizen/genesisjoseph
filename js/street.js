@@ -8,7 +8,7 @@
 'use strict';
 (function (G) {
 const Game = G.Game; if (!Game || !G.Life) return;
-const ST = G.Street = {};
+const AI = G.NpcAI, ST = G.Street = {};
 const S = () => Game.S(), P = () => Game.P;
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const short = n => (n.name || '').split(' ').pop();
@@ -124,10 +124,13 @@ const PLAY_START = [[[0, '{b}! 놀자~!', 'wave'], [1, '술래잡기 할래?', '
 const CALLS = ['{b}~! 어디 있어?', '{b}! 나와서 놀자!', '{b}, 같이 놀자!'];
 
 // ------------------------------------------------------------------ who is free to stop and talk
-const free = n => n && n.vis && n.near && n.d.folk && !n.d.folk.stall && !n.talking && !n.walk && !n.schedHidden && !n.sleep && !n.pass && !n.follow && !n._chat && !n._inCart && !n.d.animal;
+let clock = 0;
+const free = n => AI.available(n) && !n.d.mount && !(n._streetRest > clock);
+const tied = (a, b) => G.Cast && G.Cast.tie(a.id, b.id);
+const connected = (a, b) => tied(a, b) || (vid(a) === vid(b) && a.d.folk.home !== undefined && a.d.folk.home === b.d.folk.home);
 function hold(n, o) { n._chat = true; n.walk = null; if (n.wander) { n._ws = n.wander; n.wander = null; } if (o) n._chatFace = Math.atan2(o.x - n.x, o.z - n.z); }
-function release(n, moved) { if (!n) return; n._chat = false; n._chatFace = undefined; n.emote = null; if (n._ws) { n.wander = n._ws; n._ws = null; } if (moved) { n.walk = null; n.act = null; n.schedSlot = -1; } }
-const gest = (n, k, d) => { if (k && n && !n.walk) n.emote = { k, t: 0, dur: d || 2.2, amb: true, idle: true }; };
+function release(n, moved) { if (!n) return; n._chat = false; n._streetRest = clock + 12; n._chatFace = undefined; n.emote = null; if (n._ws) { n.wander = n._ws; n._ws = null; } if (moved || n._visiting) { n._visiting = false; n.walk = null; n.act = null; n.schedSlot = -1; } }
+const gest = (n, k, d) => { if (k && n && !n.walk && !n.sit && n.act !== 'sitg' && n.act !== 'sitHug') n.emote = { k, t: 0, dur: d || 2.2, amb: true, idle: true }; };
 const fill = (t, a, b, s) => t.replace(/\{a\}/g, short(a)).replace(/\{b\}/g, short(b)).replace(/\{j\}/g, hero(s));
 
 // ------------------------------------------------------------------ running scenes
@@ -135,47 +138,124 @@ const runs = []; /* { a, b, lines, i, t, kind, then } */
 function say(a, b, lines, then, kind) { hold(a, b); hold(b, a); runs.push({ a, b, lines, i: 0, t: 0.2, then, kind: kind || 'talk' }); }
 function tickRuns(dt) { const s = S();
   for (let k = runs.length - 1; k >= 0; k--) { const r = runs[k];
-    if (!r.a.vis || !r.b.vis || dist(r.a, P()) > 45 || G.UI.busy() && r.kind !== 'work') { runs.splice(k, 1); release(r.a, r.moveA); release(r.b, r.moveB); continue; }
+    if (!r.a.vis || !r.b.vis || r.a.talking || r.b.talking || dist(r.a, P()) > 45 || G.UI.busy() && r.kind !== 'work') { runs.splice(k, 1); release(r.a, r.moveA); release(r.b, r.moveB); continue; }
     r.a._chatFace = Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z); if (r.kind !== 'work') r.b._chatFace = Math.atan2(r.a.x - r.b.x, r.a.z - r.b.z);
     if ((r.t -= dt) > 0) continue;
     if (r.i >= r.lines.length) { runs.splice(k, 1); if (r.then) r.then(r); else { release(r.a, r.moveA); release(r.b, r.moveB); } continue; }
     const [w, txt, g] = r.lines[r.i++], n = w ? r.b : r.a, t = fill(txt, n, w ? r.a : r.b, s), d = G.Life.readT ? G.Life.readT(t) : Math.min(5, 2.3 + t.length * 0.06);
+    if (G.Gaze) { G.Gaze.at(r.a, r.b, Math.min(d, 2)); G.Gaze.at(r.b, r.a, Math.min(d, 2)); }
     G.Life.bubble(n.id, t, d); if (g && g !== 'gather') gest(n, g, Math.min(2.6, d)); r.t = d * 0.9 + 0.3; } }
+
+// A brief visit, a game or a passing step must never replace someone's saved home.
+function localWalk(id, x, z, cb, speed, path) {
+  const positions = S().npcPos, saved = positions[id];
+  Game.npcWalk(id, x, z, cb, speed, path);
+  if (saved) positions[id] = saved; else delete positions[id];
+}
 
 // ------------------------------------------------------------------ the kids' games: tag and races
 const games = [];
-function startPlay(a, b, race) { const c = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }; a._chat = b._chat = true;
-  if (race) { const ang = Math.random() * Math.PI * 2; let gx = c.x + Math.sin(ang) * 11, gz = c.z + Math.cos(ang) * 11;
-    for (let i = 0; i < 8 && Game.solidAt(gx, gz, 0.6); i++) { const a2 = ang + i * 0.8; gx = c.x + Math.sin(a2) * 10; gz = c.z + Math.cos(a2) * 10; }
-    const fast = Math.random() < 0.5 ? a : b; games.push({ race: true, a, b, gx, gz, t: 14, done: false });
-    Game.npcWalk(a.id, gx, gz, null, fast === a ? 3.9 : 3.6); Game.npcWalk(b.id, gx + 0.8, gz + 0.8, null, fast === b ? 3.9 : 3.6); G.Life.bubble(a.id, '준비, 출발!', 1.6); return; }
-  games.push({ a, b, ch: b, ru: a, c, t: 17, tags: 0, rt: 0, pause: 0 }); }
-function fleeSpot(g) { const { ru, ch, c } = g; let best = null, bs = -1e9;
-  for (let i = 0; i < 6; i++) { const ang = Math.atan2(ru.x - ch.x, ru.z - ch.z) + (Math.random() - 0.5) * 2.2, r = 3 + Math.random() * 2, x = ru.x + Math.sin(ang) * r, z = ru.z + Math.cos(ang) * r;
-    if (Math.hypot(x - c.x, z - c.z) > 8 || Game.solidAt(x, z, 0.5)) continue; const sc = Math.hypot(x - ch.x, z - ch.z) - Math.hypot(x - c.x, z - c.z) * 0.3; if (sc > bs) { bs = sc; best = [x, z]; } }
-  return best || [c.x + (Math.random() - 0.5) * 4, c.z + (Math.random() - 0.5) * 4]; }
+function clearRun(n, x, z) {
+  const W = Game.W();
+  return !(W.water && W.heightAt(x, z) < W.water.level) &&
+    !Game.solidAt(x, z, 0.5) && !AI.blocked(n.x, n.z, x, z, true);
+}
+function startPlay(a, b, race) {
+  const c = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+  a._chat = b._chat = true;
+  // Equal parallel lanes on open ground. In a narrow alley play tag instead.
+  if (race) {
+    const side = Math.atan2(a.x - b.x, a.z - b.z) + Math.PI / 2;
+    for (const length of [11, 8, 6]) for (const angle of [side, side + Math.PI, side + 0.55, side - 0.55]) {
+      const dx = Math.sin(angle) * length, dz = Math.cos(angle) * length;
+      const ax = a.x + dx, az = a.z + dz, bx = b.x + dx, bz = b.z + dz;
+      if (!clearRun(a, ax, az) || !clearRun(b, bx, bz)) continue;
+      const fast = Math.random() < 0.5 ? a : b;
+      games.push({ race: true, a, b, ax, az, bx, bz, t: 14 });
+      localWalk(a.id, ax, az, null, fast === a ? 3.9 : 3.6);
+      localWalk(b.id, bx, bz, null, fast === b ? 3.9 : 3.6);
+      G.Life.bubble(a.id, '준비, 출발!', 1.6); return;
+    }
+  }
+  games.push({ a, b, ch: b, ru: a, c, t: 17, tags: 0, rt: 0, pause: 0 });
+}
+function fleeSpot(g) {
+  const { ru, ch, c } = g; let best = null, bs = -Infinity;
+  const away = Math.atan2(ru.x - ch.x, ru.z - ch.z);
+  for (let i = 0; i < 8; i++) {
+    const ang = away + i * Math.PI / 4, r = 3 + Math.random() * 2, x = ru.x + Math.sin(ang) * r, z = ru.z + Math.cos(ang) * r;
+    if (Math.hypot(x - c.x, z - c.z) > 8 || !clearRun(ru, x, z)) continue;
+    const score = Math.hypot(x - ch.x, z - ch.z) - Math.hypot(x - c.x, z - c.z) * 0.35;
+    if (score > bs) { bs = score; best = [x, z]; }
+  }
+  return best;
+}
 function endGame(g, k, words) { games.splice(k, 1); for (const n of [g.a, g.b]) { n.walk = null; } if (words) say(g.a, g.b, words, r => { release(r.a, true); release(r.b, true); }, 'play'); else { release(g.a, true); release(g.b, true); } }
 function tickGames(dt) {
   for (let k = games.length - 1; k >= 0; k--) { const g = games[k]; g.t -= dt;
-    if (!g.a.vis || !g.b.vis || dist(g.a, P()) > 50) { games.splice(k, 1); release(g.a, true); release(g.b, true); continue; }
-    if (g.race) { const da = Math.hypot(g.a.x - g.gx, g.a.z - g.gz), db = Math.hypot(g.b.x - g.gx, g.b.z - g.gz);
-      if (!g.done && (da < 1.2 || db < 1.4 || g.t < 0)) { g.done = true; const w = da <= db ? g.a : g.b, l = w === g.a ? g.b : g.a; G.Life.bubble(w.id, '내가 일등!', 2); gest(w, 'cheer', 2);
-        setTimeout(() => { const i = games.indexOf(g); if (i >= 0) endGame(g, i, [[w === g.a ? 1 : 0, `헥헥… 다음엔 내가 이길 거야, ${short(w)}!`, 'laugh'], [w === g.a ? 0 : 1, '좋아, 내일 또 시합하자!', 'wave']]); }, 1600); } continue; }
+    if (!g.a.vis || !g.b.vis || g.a.talking || g.b.talking || dist(g.a, P()) > 50) { games.splice(k, 1); release(g.a, true); release(g.b, true); continue; }
+    if (g.race) {
+      if (g.winner) {
+        if (g.t <= 0) endGame(g, k, [[g.winner === g.a ? 1 : 0, `헥헥… 다음엔 내가 이길 거야, ${short(g.winner)}!`, 'laugh'], [g.winner === g.a ? 0 : 1, '좋아, 내일 또 시합하자!', 'wave']]);
+        continue;
+      }
+      const da = Math.hypot(g.a.x - g.ax, g.a.z - g.az), db = Math.hypot(g.b.x - g.bx, g.b.z - g.bz);
+      if (Math.min(da, db) < 0.45) {
+        const w = g.winner = da <= db ? g.a : g.b;
+        g.t = 1.6; w.walk = null; G.Life.bubble(w.id, '내가 일등!', 2); gest(w, 'cheer', 2);
+      } else if (g.t < 0) endGame(g, k);
+      continue;
+    }
     if (g.pause > 0) { g.pause -= dt; continue; }
-    if (dist(g.ch, g.ru) < 0.95) { g.tags++; G.Life.bubble(g.ch.id, rnd(['잡았다!', '찾았다~ 너 술래!', '이번엔 네 차례!']), 1.8); G.Life.bubble(g.ru.id, rnd(['으악!', '아깝다~', '에이, 다시!']), 1.6);
-      g.ch.walk = g.ru.walk = null; const t = g.ch; g.ch = g.ru; g.ru = t; g.pause = 1.1; if (g.tags >= 4 || g.t < 0) endGame(g, k, [[0, '헥헥… 다리 아파.', 'laugh'], [1, '내일 또 하자! 약속!', 'wave']]); continue; }
+    if (dist(g.ch, g.ru) < 0.95 && AI.sees(g.ch, g.ru)) { g.tags++; G.Life.bubble(g.ch.id, rnd(['잡았다!', '찾았다~ 너 술래!', '이번엔 네 차례!']), 1.8); G.Life.bubble(g.ru.id, rnd(['으악!', '아깝다~', '에이, 다시!']), 1.6);
+      g.ch.walk = g.ru.walk = null;
+      const t = g.ch; g.ch = g.ru; g.ru = t;
+      // Only the new chaser pauses. Otherwise the two children can keep tagging
+      // one another on the exact same spot until the game ends.
+      const escape = fleeSpot(g);
+      if (g.tags >= 4 || g.t < 0 || !escape) {
+        endGame(g, k, [[0, '헥헥… 다리 아파.', 'laugh'], [1, '내일 또 하자! 약속!', 'wave']]);
+      } else {
+        localWalk(g.ru.id, escape[0], escape[1], null, 3.3);
+        g.pause = 0.75; g.rt = 0;
+      }
+      continue;
+    }
     if (g.t < -4) { endGame(g, k, [[0, '아휴, 못 잡겠다!', 'laugh'], [1, '내가 제일 빠르지롱~', 'cheer']]); continue; }
-    if ((g.rt -= dt) <= 0) { g.rt = 0.45; Game.npcWalk(g.ch.id, g.ru.x, g.ru.z, null, 3.5); if (!g.ru.walk || Math.random() < 0.35) { const [x, z] = fleeSpot(g); Game.npcWalk(g.ru.id, x, z, null, 3.3); } } } }
+    if ((g.rt -= dt) <= 0) {
+      g.rt = 0.45;
+      if (!g.ru.walk || Math.random() < 0.35) {
+        const spot = fleeSpot(g);
+        if (spot) localWalk(g.ru.id, spot[0], spot[1], null, 3.3);
+      }
+      // Aim just ahead of the runner. A wall between the two ends the chase.
+      if (!AI.sees(g.ch, g.ru)) { endGame(g, k); continue; }
+      const lead = g.ru.walk ? 0.7 : 0, x = g.ru.x + lead * Math.sin(g.ru.face), z = g.ru.z + lead * Math.cos(g.ru.face);
+      if (clearRun(g.ch, x, z)) localWalk(g.ch.id, x, z, null, 3.5);
+      else localWalk(g.ch.id, g.ru.x, g.ru.z, null, 3.5);
+    }
+  }
+}
 
 // ------------------------------------------------------------------ walking over to someone: a friend to play with, a neighbour to talk to, a worker to help
 const visits = []; /* { n (walker), o (waited for), t, then } */
-function visit(n, o, side, then) { hold(o, n); n._chat = true; if (n.wander) { n._ws = n.wander; n.wander = null; }
-  const f = o.face, sx = Math.cos(f) * side, sz = -Math.sin(f) * side; let x = o.x + sx * 1.25, z = o.z + sz * 1.25; if (Game.solidAt(x, z, 0.35)) { x = o.x - sx * 1.25; z = o.z - sz * 1.25; }
-  if (!side) { const a = Math.atan2(n.x - o.x, n.z - o.z); x = o.x + Math.sin(a) * 1.3; z = o.z + Math.cos(a) * 1.3; }
-  const v = { n, o, t: 16, then, arrived: false }; visits.push(v); Game.npcWalk(n.id, x, z, () => { v.arrived = true; }, isKid(n) ? 3.2 : 1.8); }
-function tickVisits(dt) { for (let k = visits.length - 1; k >= 0; k--) { const v = visits[k]; v.t -= dt;
-    if (!v.n.vis || !v.o.vis || v.t < 0) { visits.splice(k, 1); release(v.n, true); release(v.o); continue; }
-    if (v.arrived) { visits.splice(k, 1); v.n.walk = null; v.then(v.n, v.o); } } }
+function visit(n, o, side, then) {
+  const spot = AI.meet(n, o, side); if (!spot) return false;
+  hold(o, n); hold(n); n._visiting = true;
+  const v = { n, o, t: 16, then, arrived: false }; visits.push(v);
+  localWalk(n.id, spot.x, spot.z, () => { v.arrived = true; }, isKid(n) ? 3.2 : 1.8, spot.path);
+  return true;
+}
+function tickVisits(dt) {
+  for (let k = visits.length - 1; k >= 0; k--) {
+    const v = visits[k], { n, o } = v; v.t -= dt;
+    if (!n.vis || !o.vis || n.talking || o.talking || v.t < 0 || (v.arrived && (dist(n, o) > 2 || !AI.sees(n, o)))) {
+      // A blocked walk also invokes its completion callback. Never start work from across the square.
+      visits.splice(k, 1); release(n, true); release(o); continue;
+    }
+    if (v.arrived) { visits.splice(k, 1); n.walk = null; v.then(n, o); }
+  }
+}
 
 // ------------------------------------------------------------------ working together
 const helps = [];
@@ -183,7 +263,7 @@ function startHelp(w, h) { visit(h, w, 1, (h2, w2) => { const g = groupOf(w2); h
     say(w2, h2, rnd(WORK[g]), r => { r.a._chat = true; r.b._chat = true; helps.push({ w: w2, h: h2, g, t: 22 + Math.random() * 12, ct: 4 }); }, 'work'); }); }
 function tickHelps(dt) { for (let k = helps.length - 1; k >= 0; k--) { const e = helps[k]; e.t -= dt; const { w, h } = e;
     h.act = h.act || 'gather'; h._chatFace = w.face;
-    if (!w.vis || !h.vis || e.t < 0 || dist(w, P()) > 50 || w.walk) { helps.splice(k, 1); if (e.t < 0 && w.vis && h.vis) G.Life.bubble(h.id, rnd(['이제 가 볼게요!', '오늘 일 끝!', '내일 또 도와줄게요.']), 2.4); release(w); release(h, true); continue; }
+    if (!w.vis || !h.vis || w.talking || h.talking || e.t < 0 || dist(w, P()) > 50 || w.walk) { helps.splice(k, 1); if (e.t < 0 && w.vis && h.vis) G.Life.bubble(h.id, rnd(['이제 가 볼게요!', '오늘 일 끝!', '내일 또 도와줄게요.']), 2.4); release(w); release(h, true); continue; }
     if ((e.ct -= dt) <= 0) { e.ct = 5 + Math.random() * 4; const n = Math.random() < 0.5 ? w : h; G.Life.bubble(n.id, rnd(WORKCALL[e.g]), 2); } } }
 
 // ------------------------------------------------------------------ who befriends whom (each child has a best friend in the same village)
@@ -196,8 +276,10 @@ function friends() { if (friendsOf) return friendsOf; friendsOf = {}; const byV 
 // ------------------------------------------------------------------ choosing what happens next
 const arcDay = {};
 function pickTalk(a, b) { const s = S(), ka = isKid(a), kb = isKid(b), e = era(s);
+  const own = tied(a, b) && G.Cast.folkPair(a.id, b.id);
+  if (own) return own;
   if (ka && kb) return rnd(KIDS);
-  if (ka !== kb) { const fam = vid(a) === vid(b) && a.d.folk.home === b.d.folk.home; if (fam || Math.random() < 0.5) { const L = rnd(PARENT); return ka ? L.map(([w, t, g]) => [1 - w, t, g]) : L; } return null; }
+  if (ka !== kb) { const fam = connected(a, b); if (fam || Math.random() < 0.5) { const L = rnd(PARENT); return ka ? L.map(([w, t, g]) => [1 - w, t, g]) : L; } return null; }
   /* adults: a serial now and then, else something for their trade or the times */
   if (Math.random() < 0.3) { const ks = Object.keys(ARCS).filter(k => (s.flags['arc_' + k] || 0) < ARCS[k].length && arcDay[k] !== s.day && (s.flags['arcD_' + k] || -1) !== s.day);
     if (ks.length) { const k = rnd(ks), i = s.flags['arc_' + k] || 0; s.flags['arc_' + k] = i + 1; s.flags['arcD_' + k] = s.day; arcDay[k] = s.day; return ARCS[k][i]; } }
@@ -205,40 +287,119 @@ function pickTalk(a, b) { const s = S(), ka = isKid(a), kb = isKid(b), e = era(s
   if (s.flags.free && Math.random() < 0.3) return rnd(ADULT.free);
   return rnd(Math.random() < 0.55 ? ADULT[e] : ADULT.any); }
 let pickT = 3;
-function pick() { const s = S(), p = P(), hr = s.time % 24; if (hr < 6 || hr > 20.5) return;
+function pick() { const s = S(), p = P(), hr = s.time % 24; if (hr < 6 || hr > 20.5 || G.Weather && G.Weather.rainy()) return;
   const list = []; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (free(n) && dist(n, p) < 30) list.push(n); } if (!list.length) return;
   const active = runs.length + games.length + visits.length + helps.length; if (active >= 4) return;
   const roll = Math.random();
   /* a child runs off to find their best friend */
   if (roll < 0.3 && games.length < 1) { const F = friends(); const ks = list.filter(n => isKid(n) && F[n.id]);
     for (const n of ks.sort(() => Math.random() - 0.5)) { const o = Game.ENT.npcs[F[n.id]]; if (!free(o) || dist(n, o) > 24) continue;
-      if (dist(n, o) > 3) G.Life.bubble(n.id, fill(rnd(CALLS), n, o, s), 2.2);
-      visit(n, o, 0, (a, b) => { const L = rnd(PLAY_START), race = /달리기/.test(L[0][1]); say(a, b, L, r => startPlay(r.a, r.b, race), 'play'); }); return; } }
+      if (visit(n, o, 0, (a, b) => { const L = rnd(PLAY_START), race = /달리기/.test(L[0][1]); say(a, b, L, r => startPlay(r.a, r.b, race), 'play'); })) {
+        if (dist(n, o) > 3) G.Life.bubble(n.id, fill(rnd(CALLS), n, o, s), 2.2);
+        return;
+      }
+    } }
   /* someone comes over to lend a hand */
-  if (roll < 0.55 && helps.length < 2) { const ws = list.filter(n => n.act && !n.sit && !isKid(n) && !helps.some(e => e.w === n));
+  if (roll < 0.55 && helps.length < 2) { const ws = list.filter(n => /^(fish|gather|mine|hoe|water|harvest|plant|pick)$/.test(n.act) && !n.sit && !isKid(n) && !helps.some(e => e.w === n));
     for (const w of ws.sort(() => Math.random() - 0.5)) { let best = null, bs = -1e9;
-      for (const h of list) { if (h === w || h.act || h.sit || dist(h, w) > 22) continue; const sc = (vid(h) === vid(w) && h.d.folk.home === w.d.folk.home ? 12 : 0) + (role(h) === role(w) ? 6 : 0) + (isKid(h) && groupOf(w) === 'fish' ? 5 : 0) - dist(h, w) * 0.3; if (sc > bs) { bs = sc; best = h; } }
+      for (const h of list) { if (h === w || h.act || h.sit || dist(h, w) > 22) continue; const sc = (connected(h, w) ? 12 : 0) + (role(h) === role(w) ? 6 : 0) + (isKid(h) && groupOf(w) === 'fish' ? 5 : 0) - dist(h, w) * 0.3; if (sc > bs) { bs = sc; best = h; } }
       if (best) { startHelp(w, best); return; } } }
   /* two who stand close start talking */
-  const pairs = []; for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const d = dist(list[i], list[j]); if (d < 6) pairs.push([list[i], list[j], d]); }
-  if (pairs.length) { const [a, b] = rnd(pairs); const L = pickTalk(a, b); if (L) { say(a, b, L); return; } }
+  const pairs = []; for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const d = dist(list[i], list[j]); if (d < 4 && AI.sees(list[i], list[j])) pairs.push([list[i], list[j]]); }
+  if (pairs.length) { const family = pairs.filter(([a, b]) => tied(a, b)); const [a, b] = rnd(family.length ? family : pairs); const L = pickTalk(a, b); if (L) { say(a, b, L); return; } }
   /* or one walks over to a neighbour to say something */
   const ads = list.filter(n => !n.act && !n.sit); if (ads.length) { const a = rnd(ads); let best = null, bd = 16; for (const o of list) { const d = dist(a, o); if (o !== a && d > 3 && d < bd && !(isKid(a) && !isKid(o))) { bd = d; best = o; } }
     if (best) { const L = pickTalk(a, best); if (L) visit(a, best, 0, (x, y) => say(x, y, L, r => { release(r.a, true); release(r.b); })); } } }
 
-/* v18.30 in a crowded street people step aside for Joseph instead of standing in his way */
-function makeWay(dt) { const p = P(); if (p.spd < 0.6 || (S().q && S().q.riding)) return; const fx = Math.sin(p.face), fz = Math.cos(p.face);
-  for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || !n.d.folk || n.walk || n.talking || n.pass || n.sit || n.d.animal) continue; const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz); if (d > 1.4 || d < 0.01) continue;
-    const ahead = (dx * fx + dz * fz) / d; if (ahead < 0.3) continue; const side = dx * fz - dz * fx >= 0 ? 1 : -1, nx = n.x + fz * side * dt * 1.8, nz = n.z - fx * side * dt * 1.8; if (Game.solidAt(nx, nz, 0.3)) continue;
-    n.x = nx; n.z = nz; if (n.col) { n.col.x = nx; n.col.z = nz; } if (!n._mw || n._mw < performance.now()) { n._mw = performance.now() + 9000; if (Math.random() < 0.3) G.Life.bubble(id, rnd(['아, 지나가세요!', '어이쿠, 실례!', '먼저 가세요~']), 1.6); } } }
+// Seasonal remarks also use the scene manager so both speakers stay available
+// to each other and a cut, a conversation with Joseph or rain can end the exchange.
+ST.exchange = function (a, b, lines) {
+  if (!free(a) || !free(b) || !AI.sees(a, b) || runs.length >= 2 || (G.Weather && G.Weather.rainy())) return false;
+  const own = tied(a, b) && G.Cast.folkPair(a.id, b.id);
+  const talk = own || (isKid(a) || isKid(b) ? pickTalk(a, b) : [[0, lines[0]], [1, lines[1]]]);
+  if (!talk) return false;
+  say(a, b, talk);
+  return true;
+};
+
+// Decide several times a second, only for the street around Joseph. Steering still runs
+// through the normal walk controller, so feet, facing, walls and walking speed agree.
+const nearby = [];
+let nextLook = 0, nextHello = 0;
+function pass(n, w, p) {
+  const wp = w.path && w.path[0], dx = (wp ? wp[0] : w === n.walk ? w.x : w.tx) - n.x;
+  const dz = (wp ? wp[1] : w === n.walk ? w.z : w.tz) - n.z, d = Math.hypot(dx, dz);
+  if (d < 1.1 || w.det && w.det.t > 0) return;
+  const fx = dx / d, fz = dz / d, speed = w.sp || 1.3;
+  let soonest = 0.9, turn = 0;
+  for (const other of nearby) {
+    if (other === n || Math.abs(other.y - n.y) > 1.2) continue;
+    const x = other.x - n.x, z = other.z - n.z, ahead = x * fx + z * fz;
+    if (ahead < 0.05 || ahead > d || x * x + z * z > 16) continue;
+    const vx = fx * speed - (other === p ? p.vx : Math.sin(other.face) * (other.aspd || 0));
+    const vz = fz * speed - (other === p ? p.vz : Math.cos(other.face) * (other.aspd || 0));
+    const t = (x * vx + z * vz) / (vx * vx + vz * vz + 0.001);
+    if (t < 0 || t >= soonest) continue;
+    const mx = x - t * vx, mz = z - t * vz, clearance = other === p ? 1.05 : 0.94;
+    if (mx * mx + mz * mz >= clearance * clearance) continue;
+    // For a head-on encounter both take their own right. Otherwise pass behind a crossing neighbour.
+    const side = mx * fz - mz * fx;
+    turn = (side > 0.08 ? -1 : 1) * Math.min(0.96, Math.atan2(clearance - Math.abs(side) + 0.22, Math.max(0.35, t * speed)));
+    soonest = t;
+  }
+  if (turn) { w.yieldAngle = turn; w.yieldT = 0.23; }
+}
+function stepAside(n, p) {
+  const fx = p.vx / p.spd, fz = p.vz / p.spd, x = n.x - p.x, z = n.z - p.z;
+  const ahead = x * fx + z * fz, side = x * fz - z * fx;
+  if (ahead < 0.3 || ahead > Math.min(3.4, p.spd * 0.75 + 0.5) || Math.abs(side) > 0.82 || !AI.sees(n, p)) return;
+  const W = Game.W(), dir = side >= 0 ? 1 : -1;
+  for (const sign of [dir, -dir]) {
+    const off = sign * 1.35 - side, tx = n.x + fz * off, tz = n.z - fx * off, y = W.heightAt(tx, tz);
+    if (Math.abs(y - n.y) > 0.35 || W.water && y < W.water.level || Game.solidAt(tx, tz, 0.4) || AI.blocked(n.x, n.z, tx, tz, true)) continue;
+    if (nearby.some(o => o !== n && (tx - o.x) ** 2 + (tz - o.z) ** 2 < 1)) continue;
+    n._mw = clock + 3;
+    const face = n.homeFace;
+    localWalk(n.id, tx, tz, () => { n.homeFace = face; }, 2.3);
+    if (G.Gaze) G.Gaze.at(n, 'hero', 0.8);
+    return;
+  }
+}
+function streetLook(s) {
+  if (clock < nextLook || G.UI.busy()) return;
+  nextLook = clock + 0.14;
+  const p = P(), onFoot = !p.ride && !(s.q && s.q.riding);
+  nearby.length = 0;
+  nearby.push(p);
+  for (const id in Game.ENT.npcs) {
+    const n = Game.ENT.npcs[id];
+    if (n.vis && n.near && !n.d.animal && !n.pass && !n._inCart && (n.x - p.x) ** 2 + (n.z - p.z) ** 2 < 24 * 24) nearby.push(n);
+  }
+  for (let i = 1; i < nearby.length; i++) {
+    const n = nearby[i];
+    if (!n.d.folk || n.d.fixed || n.talking || n.follow || n.schedHeld || n._chat || n.sleep || n._rain || n._vil) continue;
+    const d = dist(n, p);
+    if (n.walk) { if (!(n._mw > clock)) pass(n, n.walk, p); continue; }
+    if (n.wander && n.wander.tx !== null && n.wander.wait <= 0 && d > 3) pass(n, n.wander, p);
+    if (!onFoot || d > 3.8 || !free(n) || n.sit || n.act || n.emote || n._ldK || n._mw > clock || n.d.sit) continue;
+    if (p.spd > 1.6) { stepAside(n, p); continue; }
+    // A familiar face gets a silent greeting, once per day. No cut or dialogue box.
+    if (nextHello > clock || n._helloDay === s.day || p.act || p.crouch || G.Combat && G.Combat.inCombat) continue;
+    const bond = (s.bond && s.bond[n.id] && s.bond[n.id].p) || 0, friend = (s.fr && s.fr[n.id]) || 0;
+    if (bond < 5 && friend < 1 || Math.abs(G.angDiff(n.face, Math.atan2(p.x - n.x, p.z - n.z))) > 1.3 || !AI.sees(n, p)) continue;
+    n._helloDay = s.day; nextHello = clock + 5;
+    gest(n, !isKid(n) && bond < 15 && friend < 3 ? 'bow' : 'wave', 1.7);
+    if (G.Gaze) G.Gaze.at(n, 'hero', 1.7);
+  }
+}
 ST.on = () => true;
-ST.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play') return;
-  if (Game.cineOn || (G.Cine && G.Cine.on)) { if (runs.length + games.length + visits.length + helps.length) ST.clear(); return; }
-  try { makeWay(dt); tickVisits(dt); tickRuns(dt); tickGames(dt); tickHelps(dt); if ((pickT -= dt) <= 0) { pickT = 3.5 + Math.random() * 4; if (!G.UI.busy() && Game.SET.chatty !== 'off') pick(); } } catch (e) { console.error('street', e); } };
+ST.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play' || /^p_/.test(s.step)) return;
+  if (Game.cineOn || (G.Cine && G.Cine.on) || (G.Weather && G.Weather.rainy()) || (G.DW && G.DW.on && G.DW.on())) { if (runs.length + games.length + visits.length + helps.length) ST.clear(); return; }
+  try { clock += dt; streetLook(s); tickVisits(dt); tickRuns(dt); tickGames(dt); tickHelps(dt); if ((pickT -= dt) <= 0) { pickT = 3.5 + Math.random() * 4; if (!G.UI.busy() && Game.SET.chatty !== 'off') pick(); } } catch (e) { console.error('street', e); } };
 ST.clear = function () { for (const r of runs) { release(r.a, true); release(r.b, true); } for (const g of games) { release(g.a, true); release(g.b, true); } for (const v of visits) { release(v.n, true); release(v.o); } for (const e of helps) { release(e.w); release(e.h, true); }
   runs.length = games.length = visits.length = helps.length = 0; };
 ST.state = () => ({ runs: runs.length, games: games.length, visits: visits.length, helps: helps.length });
-ST.onLoad = () => { ST.clear(); friendsOf = null; };
+ST.onLoad = () => { ST.clear(); friendsOf = null; nearby.length = 0; clock = nextHello = nextLook = 0; };
 const EPj = G.EP && G.EP.joseph; if (EPj) { const up0 = EPj.update; EPj.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; ST.tick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); return r; };
   const ol0 = EPj.onLoad; EPj.onLoad = function () { ST.onLoad(); return ol0 ? ol0.apply(this, arguments) : undefined; }; }
 })(window.G);

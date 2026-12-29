@@ -32,14 +32,63 @@ QM.pick = function (id) { const s = S(), o = QM.list().find(a => a.id === id); i
 // ------------------------------------------------------------------ on the big map
 let pins = [], view = null, cyc = {}, listT = 0, cur = [];
 const fresh = () => { const t = performance.now(); if (t > listT) { listT = t + 700; cur = QM.list(); } return cur; };
-UI.mapMarks = function (c, sx, sz, k, w, h) { view = { sx, sz, k, w, h }; pins = []; const list = fresh().slice().sort((a, b) => (b.k === 'main') - (a.k === 'main') || (b.k === 'act') - (a.k === 'act') || (a.dist - b.dist)), boxes = [], lab = [];
-  for (const o of list) { let x = sx(o.x), y = sz(o.z); for (let n = 0; n < 6; n++) { const q = pins.find(p => hyp(p[1] - x, p[2] - y) < 23); if (!q) break; x = q[1] + 24; } const on = QM.isGoal(o), se = QM.sel === o.id; if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue; const r = o.k === 'main' ? 14 : on || se ? 13 : 10.5, col = o.k === 'main' ? GOLD : BLUE; pins.push([o, x, y]);
-    c.save(); c.globalAlpha = o.wait && !se ? 0.5 : 1; if (on) { const t = performance.now() / 1000; c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r + 5 + 3 * Math.sin(t * 3.4), 0, 7); c.stroke(); }
-    c.fillStyle = col; c.strokeStyle = se || on ? '#fff' : '#14182a'; c.lineWidth = 2.2; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#151a2c'; c.font = `900 ${Math.round(r * 1.45)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.k === 'main' ? '★' : o.k === 'act' ? (o.ok ? '?' : '•') : '!', x, y + 1); c.restore(); boxes.push([x - r, y - r, x + r, y + r]); lab.push([o, x, y, r, on || se]); }
-  /* names, the chosen one and the story first; one that would lie on another stays out */
-  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [o, x, y, r, hi] of lab.sort((a, b) => b[4] - a[4])) { if (!hi && o.k !== 'main' && k < 2.2) continue; c.font = `700 ${hi || o.k === 'main' ? 14 : 12.5}px "IBM Plex Sans KR",sans-serif`; const tw = c.measureText(o.t).width / 2 + 4, lx = Math.max(tw + 4, Math.min(w - tw - 4, x)), ly = y + r + 11, b = [lx - tw, ly - 9, lx + tw, ly + 9]; if (!hi && boxes.some(q => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) continue; boxes.push(b);
-    c.globalAlpha = o.wait && !hi ? 0.6 : 1; c.lineWidth = 4; c.strokeStyle = 'rgba(10,14,28,.88)'; c.strokeText(o.t, lx, ly); c.fillStyle = o.k === 'main' ? '#ffe9b0' : '#d6eeff'; c.fillText(o.t, lx, ly); } c.restore();
-  chips(list); };
+const overlaps = (boxes,b) => boxes.some(q => q[0]<b[2] && q[2]>b[0] && q[1]<b[3] && q[3]>b[1]);
+function pinPosition(x,y,r,boxes,w,h) {
+  // Look for the nearest open spot. A leader keeps the quest at its real-world position.
+  for (let ring=0; ring<=3; ring++) {
+    const steps = ring ? 8*ring : 1;
+    for (let j=0; j<steps; j++) {
+      const a=j*2*Math.PI/steps, u=x+Math.cos(a)*ring*30, v=y+Math.sin(a)*ring*30;
+      if (u<r+2 || v<r+2 || u>w-r-2 || v>h-r-2) continue;
+      if (!overlaps(boxes,[u-r-2,v-r-2,u+r+2,v+r+2])) return [u,v];
+    }
+  }
+  return [x,y];
+}
+UI.mapMarks = function (c, sx, sz, k, w, h, boxes = []) {
+  view = { sx, sz, k, w, h }; pins = [];
+  const list = fresh().slice().sort((a,b) => (b.k==='main')-(a.k==='main') || (b.k==='act')-(a.k==='act') || a.dist-b.dist);
+  const lab = [];
+  for (const o of list) {
+    const u=sx(o.x), v=sz(o.z);
+    if (u<0 || v<0 || u>w || v>h) continue;
+    const on=QM.isGoal(o), se=QM.sel===o.id;
+    const r=o.k==='main' ? 14 : on || se ? 13 : 10.5, col=o.k==='main' ? GOLD : BLUE;
+    const [x,y]=pinPosition(u,v,r,boxes,w,h);
+    pins.push([o,x,y]);
+    c.save(); c.globalAlpha = o.wait && !se ? 0.64 : 1;
+    if (x!==u || y!==v) {
+      c.beginPath(); c.moveTo(u,v); c.lineTo(x,y);
+      c.lineWidth=3; c.strokeStyle='#fff0c6'; c.stroke(); c.lineWidth=1.4; c.strokeStyle='#58341c'; c.stroke();
+      c.fillStyle='#58341c'; c.beginPath(); c.arc(u,v,2.2,0,7); c.fill();
+    }
+    if (on) {
+      const t = performance.now()/1000; c.strokeStyle=col; c.lineWidth=2.5;
+      c.beginPath(); c.arc(x,y,r+5+3*Math.sin(t*3.4),0,7); c.stroke();
+    }
+    c.fillStyle=col; c.strokeStyle=se || on ? '#fff8dc' : '#382416'; c.lineWidth=2.2;
+    c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.stroke();
+    c.fillStyle='#28211c'; c.font='900 '+Math.round(r*1.45)+'px sans-serif';
+    c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(o.k==='main' ? '★' : o.k==='act' ? (o.ok ? '?' : '•') : '!',x,y+1); c.restore();
+    boxes.push([x-r,y-r,x+r,y+r]); lab.push([o,x,y,r,on||se]);
+  }
+  c.save(); c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+  for (const [o,x,y,r,hi] of lab.sort((a,b)=>b[4]-a[4])) {
+    if (!hi && o.k!=='main' && k<2.2) continue;
+    c.font='700 '+(hi || o.k==='main' ? 14 : 12.5)+'px "IBM Plex Sans KR",sans-serif';
+    const tw=Math.min(c.measureText(o.t).width/2+4,w/2-5), lx=Math.max(tw+4,Math.min(w-tw-4,x));
+    for (const ly of [y+r+13, y-r-13]) {
+      const b=[lx-tw,ly-9,lx+tw,ly+9];
+      if (ly<10 || ly>h-10 || overlaps(boxes,b)) continue;
+      boxes.push(b);
+      c.globalAlpha=o.wait && !hi ? 0.7 : 1; c.lineWidth=4; c.strokeStyle='#fff1c9';
+      c.strokeText(o.t,lx,ly,2*tw-8); c.fillStyle=o.k==='main' ? '#582800' : '#093e56'; c.fillText(o.t,lx,ly,2*tw-8);
+      break;
+    }
+  }
+  c.restore(); chips(list);
+};
 UI.mapTap = function (x, y) { let b = null, bd = 26; for (const p of pins) { const d = hyp(p[1] - x, p[2] - y) - (p[0].k === 'main' ? 2 : 0); if (d < bd) { bd = d; b = p[0]; } } if (b) { open(b); return true; } if (QM.sel) { close(); return true; } return false; };
 
 const css = document.createElement('style'); css.textContent = `
