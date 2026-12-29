@@ -36,7 +36,7 @@ M.FEEL = {
   bal: { acc: 22, dec: 30, turn: 14, air: 8, brake: 1, n: '균형' }, // v10: stops in ≈0.35 s instead of sliding 0.9 m
   snappy: { acc: 42, dec: 48, turn: 24, air: 12, brake: 0.5, n: '경쾌하게' },
   wild: { acc: 30, dec: 26, turn: 19, air: 10, brake: 0.85, n: '자유롭게' },
-  calm: { acc: 15, dec: 17, turn: 12, air: 7, brake: 1.25, n: '느긋하게' } }; // v24 조작감: still weighty, but full pace in ≈0.45 s and a stop in ≈0.35 s (was 0.7 s / 0.6 s), quicker turns // v18.66 default: weight in every step — a gentle start, a short settle on stopping, unhurried turns // v16.7 default: quick to start, a short skid on hard stops, crisp turns
+  calm: { acc: 13.2, dec: 19.5, turn: 10.5, air: 7, brake: 0.82, n: '느긋하게' } }; // gather pace over the first step, stop close to the point of release
 M.feel = () => M.FEEL[(G.Game && G.Game.SET && G.Game.SET.feel) || 'calm'] || M.FEEL.calm;
 
 // body info from a look (sex / build / age), cached on the rig
@@ -385,13 +385,23 @@ const FID = {
   stretchS: (r, e) => { add(r, B.uArmL, -2.6, 0, -0.2, e); add(r, B.uArmR, -2.6, 0, 0.2, e); add(r, B.chest, -0.18, 0, 0, e); add(r, B.head, -0.2, 0, 0, e); r.faceM = 0.16 + 0.6 * e; },
   checkSky: (r, e) => { add(r, B.head, -0.55, 0.15, 0, e); add(r, B.chest, -0.08, 0, 0, e); } };
 const FKEYS = Object.keys(FID);
+const handsBusy = st => st.staff || st.prop || st.pole || st.carry || st.torch || st.tool;
 function fidgets(rig, st, t, dt, A) {
   const f = rig.fid || (rig.fid = { idle: 0, k: null, t: 0, dur: 0, next: 4 + Math.random() * 6, seed: Math.random() * 100 });
-  const film = !!(G.Game && G.Game.cineOn); if (film && f.k && f.k !== 'shiftWeight') f.k = null; /* v48 in a scene people stand and listen: no yawning stretch, no scratched head, no hand over the eyes while a brother is being sold */
-  const calm = A < 0.05 && !st.act && !st.talk && !st.listen && !st.carry && !st.air && !st.hurt && !(st.shiver > 0.2) && st.idle;
-  if (!calm) { f.idle = 0; if (f.k) { f.t += dt * 3; } } else f.idle += dt;
-  if (!f.k && calm && f.idle > f.next) { f.k = FKEYS[Math.floor(Math.random() * FKEYS.length)]; if (film) f.k = 'shiftWeight'; else if (st.fidgetSet) f.k = st.fidgetSet[Math.floor(Math.random() * st.fidgetSet.length)]; f.t = 0; f.dur = 2 + Math.random() * 1.6; f.next = f.idle + 5 + Math.random() * 9; }
-  if (f.k) { f.t += dt; const q = f.t / f.dur; if (q >= 1) { f.k = null; return; } FID[f.k](rig, bell(q), q, t); }
+  const film = !!(G.Game && G.Game.cineOn), quiet = film || st.hero;
+  if (quiet && f.k && f.k !== 'shiftWeight') f.k = null;
+  const calm = A < 0.05 && !st.act && !st.talk && !st.listen && !handsBusy(st) && !st.air && !st.hurt &&
+    !st.ready && !st.crouch && !(st.shiver > 0.2) && st.idle;
+  // The inertializer carries the old arm pose out. Reapplying it over a new job
+  // displaced the hands during the first reach for an object.
+  if (!calm) { f.next = Math.max(4, f.next - f.idle); f.idle = 0; f.k = null; return; }
+  f.idle += dt;
+  if (!f.k && f.idle > f.next + (st.hero && !film ? 5 : 0)) {
+    const choices = st.fidgetSet && st.fidgetSet.length ? st.fidgetSet : FKEYS;
+    f.k = quiet ? 'shiftWeight' : choices[Math.floor(Math.random() * choices.length)];
+    f.t = 0; f.dur = 2 + Math.random() * 1.6; f.next = f.idle + 5 + Math.random() * 9;
+  }
+  if (f.k) { f.t += dt; const q = f.t / f.dur; if (q >= 1) { f.k = null; return; } FID[f.k](rig, bell(q) * (st.hero ? 0.5 : 1), q, t); }
 }
 // talking: a gesture vocabulary that changes every few seconds; listening: nods
 const GEST = [
@@ -400,20 +410,77 @@ const GEST = [
   (r, e) => { add(r, B.uArmR, -0.6, 0, 0.45, e); add(r, B.fArmR, -1.7, -0.2, 0, e); add(r, B.head, 0.05, 0, 0, e); },              // hand on the heart
   (r, e, t) => { const k = Math.max(0, Math.sin(t * 2.4)); add(r, B.uArmL, -0.3, 0, 0.35 * k, e); add(r, B.uArmR, -0.3, 0, -0.35 * k, e); add(r, B.fArmL, -1.3, 0.6, 0, e); add(r, B.fArmR, -1.3, -0.6, 0, e); add(r, B.chest, -0.04 * k, 0, 0, e); }, // shrug / open palms
   (r, e, t) => { add(r, B.uArmR, -1.25, 0, 0.1, e); add(r, B.fArmR, -0.45 + Math.sin(t * 6) * 0.15, 0, 0, e); add(r, B.chest, 0, -0.1, 0, e); } ]; // pointing out
-function convo(rig, st, t, A) {
-  if (A > 0.3 || st.act) return; const sd = (rig.fid && rig.fid.seed) || 0;
-  if (st.talk) { const T = 2.3 + hashf(Math.floor(sd * 7)) * 1.1, slot = Math.floor(t / T + sd), q = (t / T + sd) % 1, rest = hashf(slot + 0.37) < 0.22, g = GEST[Math.floor(hashf(slot) * GEST.length)], e = sst(0, 0.22, q) * (1 - sst(0.72, 1, q)) * (rest ? 0.15 : 1) * (0.75 + 0.35 * hashf(slot + 5.1)) * (rig.gk = lerp(rig.gk === undefined ? 1 : rig.gk, st.gest === undefined ? 1 : st.gest, 0.12)); /* v31 13 gestures of different size, now and then a rest */
-    // the base talk pose raises the right forearm; fade it to neutral and lay the new gesture on top
-    if (G.Human) { to(rig, B.uArmL, 0.04, 0.1, 0.04, st.staff || st.carry ? 0 : 1); to(rig, B.fArmL, -0.28, -0.35, 0, st.staff || st.carry ? 0 : 1); if (st.pole) G.Human.reach(rig, 'R', 'c', [-0.21, 1.1, 0.2], 1, [0.8, -1, -0.4]); else rig.set(B.uArmR, 0.03, -0.1, -0.04); rig.set(B.fArmR, -0.26, 0.35, 0); g(rig, e, t); } else { rig.set(B.uArmR, 0, 0, -0.12); rig.set(B.fArmR, -0.18, 0, 0); g(rig, e * 0.9 + 0.1, t); } add(rig, B.head, Math.sin(t * 3.1) * 0.04, Math.sin(t * 0.8 + sd) * 0.12, 0, 1); }
-  else if (st.listen) { const n = Math.pow(Math.max(0, Math.sin(t * 1.7 + sd)), 6); rig.nod = 0.14 * n; /* (laid on after the gaze) */ add(rig, B.head, 0.03, 0, 0.05 * Math.sin(t * 0.4 + sd), 1);
-    const sl = t / 5.5 + sd, h = hashf(Math.floor(sl)), q = sl % 1, e = sst(0, 0.18, q) * (1 - sst(0.82, 1, q)); /* v31 listening with the body: a hand at the chin, folded hands, the weight on one leg */
-    if (!st.carry && !st.staff && !st.torch) { if (G.Human) { to(rig, B.uArmL, 0.04, 0.1, 0.04, 1); to(rig, B.fArmL, -0.28, -0.35, 0, 1); to(rig, B.uArmR, 0.03, -0.1, -0.04, 1); to(rig, B.fArmR, -0.26, 0.35, 0, 1); G.Human.listen(rig, h, e); } else if (h < 0.22) { add(rig, B.uArmR, -0.85, 0, 0.4, e); add(rig, B.fArmR, -2.0, -0.25, 0, e); add(rig, B.uArmL, -0.35, 0, 0.35, e); add(rig, B.fArmL, -1.45, 0.9, 0, e); } else if (h < 0.5) { add(rig, B.uArmL, -0.42, 0, 0.14, e); add(rig, B.uArmR, -0.42, 0, -0.14, e); add(rig, B.fArmL, -1.0, 0.8, 0, e); add(rig, B.fArmR, -1.0, -0.8, 0, e); } else if (h < 0.75) FID.shiftWeight(rig, e); } }
+function convo(rig, st, t, A, dt) {
+  const role = A > 0.3 || st.act ? 0 : st.talk ? 1 : st.listen ? 2 : 0;
+  if (role !== rig.role || rig.cut) {
+    rig.role = role; rig.roleStart = t; rig.roleSeed = Math.floor(t + ((rig.fid && rig.fid.seed) || 0) * 7);
+  }
+  if (!role) return;
+  const elapsed = t - rig.roleStart, sd = rig.roleSeed;
+  const free = !handsBusy(st);
+  if (free && G.Human) {
+    rig.set(B.uArmL, 0.04, 0.1, 0.04); rig.set(B.fArmL, -0.28, -0.35, 0);
+    rig.set(B.uArmR, 0.03, -0.1, -0.04); rig.set(B.fArmR, -0.26, 0.35, 0);
+  }
+  // The first beat starts with this speaker's line, never halfway through a
+  // gesture. A hand holding a staff, lamp or load stays on its own target.
+  if (role === 1) {
+    const phase = elapsed / (2.3 + hashf(sd) * 1.1), slot = sd + Math.floor(phase), q = phase % 1;
+    const rest = phase >= 1 && hashf(slot + 0.37) < 0.22;
+    rig.gk = lerp(rig.gk ?? 1, st.gest ?? 1, -Math.expm1(-dt * 8));
+    const e = sst(0, 0.22, q) * (1 - sst(0.68, 1, q)) * (rest ? 0.12 : 1) * (0.7 + 0.3 * hashf(slot + 5.1)) * rig.gk;
+    if (free) GEST[Math.floor(hashf(slot) * GEST.length)](rig, e, elapsed);
+    add(rig, B.head, Math.sin(elapsed * 3.1) * 0.03, Math.sin(elapsed * 0.8) * 0.065, 0, 1);
+  } else {
+    const phase = elapsed / (3.6 + hashf(sd) * 1.8), slot = Math.floor(phase) + sd, q = phase % 1;
+    const nod = 0.15 + hashf(slot + 1.7) * 0.27;
+    rig.nod = 0.115 * sst(nod - 0.045, nod, q) * (1 - sst(nod, nod + 0.09, q));
+    const e = sst(0, 0.18, q) * (1 - sst(0.78, 1, q));
+    add(rig, B.head, 0.025, 0, 0.04 * Math.sin(t * 0.4 + sd), e);
+    if (free && G.Human) G.Human.listen(rig, hashf(slot), e);
+  }
   if (st.lookDn) add(rig, B.head, st.lookDn, 0, 0, 1); /* v18.58 talking with a child (or someone seated): look down at them */
 }
 
 // =================================================================== 4. GAIT STYLE, BRAKE, PIVOT, SLOPE
+// The walking phase belongs to the feet. Let the knees take part of the vertical
+// travel and the shoulders take a smaller counter-swing without delaying a contact.
+function groundStride(rig, st, A, run) {
+  const lm = rig.lm, r = rig.rot, p = B.pelvis * 3, c = B.chest * 3, h = B.head * 3;
+  const reach = lm.reach || 0, turn = lm.mode === 'turn', spr = lm.spr || 0;
+  if (reach > 0.01 && !st.limp) {
+    const low = lerp(-0.062, -0.09 - 0.015 * spr, run);
+    const sink = Math.max(0, rig.off[1] - low * reach) * (0.45 - 0.11 * spr);
+    rig.off[1] -= sink;
+    legIK(rig, B.thighL, B.shinL, sink);
+    legIK(rig, B.thighR, B.shinR, sink);
+  }
+  // Aim the upper body into the turn a fraction before the shoulders settle.
+  const lead = clamp(lm.turn * 0.024, -0.105, 0.105) * A;
+  const twist = r[c + 1] + r[p + 1], tilt = r[c] - (0.045 + run * (0.075 + 0.14 * spr));
+  r[c + 1] += lead - twist * 0.38;
+  r[h + 1] += twist * 0.34 - lead * 0.25;
+  r[c] -= tilt * 0.44;
+  r[h] += tilt * 0.35;
+  const roll = r[p + 2] - lm.lean;
+  r[p + 2] -= roll * 0.42;
+  r[c + 2] += roll * 0.29;
+  r[h + 2] -= roll * 0.18;
+  rig.off[0] *= 0.7;
+  if (st.carry || st.talk || st.listen) return;
+  const swing = turn ? 0.36 : 0.66 + 0.12 * spr, center = lerp(0.05, 0.2, run) * A;
+  for (let i = 0; i < 2; i++) {
+    if (i && (st.staff || st.prop || st.pole || st.torch)) continue;
+    const u = (i ? B.uArmR : B.uArmL) * 3, f = (i ? B.fArmR : B.fArmL) * 3;
+    r[u] = lerp(center, r[u], swing);
+    r[u + 2] *= 0.75;
+    r[f] = lerp(lerp(-0.24, -1.23, run), r[f], 0.7);
+  }
+}
 function gaitStyle(rig, st, t, A, dt) {
   const bd = rig.body || {}, sp = st.speed || 0, lm = rig.lm || {}, R = lm.run ?? G.smooth(2.2, 4.6, sp), W1 = 1 - R, ph = (st.phase || 0) + (lm.ext || 0);
+  const grounded = st.hero && !(G.Game && G.Game.cineOn) && !st.air && !st.swim && !st.landT && !st.crouch && !st.act && !st.ready && !st.hurt && !lm.land;
+  if (grounded) groundStride(rig, st, A, R);
   if (bd.fem && !bd.kid) { // hip sway, narrow line, arms closer and softer
     add(rig, B.pelvis, 0, -rig.rot[B.pelvis * 3 + 1] * 0.35, Math.cos(ph) * 0.06 * A * W1, 1);
     add(rig, B.thighL, 0, 0, -0.035 * A, 1); add(rig, B.thighR, 0, 0, 0.035 * A, 1);
@@ -421,8 +488,9 @@ function gaitStyle(rig, st, t, A, dt) {
     rig.off[0] -= Math.cos(ph) * 0.008 * A * W1;
     if (A < 0.1) { add(rig, B.thighL, -0.04, 0, -0.02, 1); add(rig, B.shinL, 0.1, 0, 0, 1); add(rig, B.pelvis, 0, 0, 0.035, 1); } // contrapposto at rest
   }
-  if (bd.mus > 0.3) { const m = bd.mus; // wide stance, arms ride off the lats, more shoulder swing
-    add(rig, B.uArmL, 0, 0, 0.07 * m, 1); add(rig, B.uArmR, 0, 0, -0.07 * m, 1); add(rig, B.chest, 0, rig.rot[B.chest * 3 + 1] * 0.25 * A, 0, 1);
+  if (bd.mus > 0.3) { const m = bd.mus, spread = (grounded ? 0.04 : 0.07) * m;
+    add(rig, B.uArmL, 0, 0, spread, 1); add(rig, B.uArmR, 0, 0, -spread, 1);
+    if (!grounded) add(rig, B.chest, 0, rig.rot[B.chest * 3 + 1] * 0.25 * A, 0, 1);
     if (A < 0.1) { add(rig, B.thighL, 0, 0, 0.045 * m, 1); add(rig, B.thighR, 0, 0, -0.045 * m, 1); add(rig, B.chest, -0.03, 0, 0, 1); }
   }
   if (bd.old) { // stoop and shorter stride
@@ -431,7 +499,7 @@ function gaitStyle(rig, st, t, A, dt) {
   // braking skid: lead leg plants forward, torso leans back, arms come forward
   const fl = M.feel(), br = (rig.brk = lerp(rig.brk || 0, clamp((-(st.hero ? (rig.acF = lerp(rig.acF || 0, clamp((sp - (rig.spF ?? sp)) / Math.max(dt, 0.004), -24, 16), Math.min(1, dt * 20))) : lm.acc || 0) - 3.2) / 6, 0, 1) * sst(2.6, 5, lm.sp0 = Math.max(sp, (lm.sp0 || 0) * Math.exp(-(st.hero ? 2.2 : 6.32) * dt))) * fl.brake * (st.act ? 0 : 1) * (1 - clamp((Math.abs(lm.turn || 0) - 1) / 2.5, 0, 1)) /* v50 coming about on the run is no braking skid: the lead leg shot out and the trunk fell back at every bend */, Math.min(1, dt * 16)));
   /* v32 the hero throws his weight into the first steps: the trunk goes ahead of the feet while he gathers speed, and comes up again as the pace settles */
-  if (st.hero) { rig.spF = sp; const go = (rig.goL = lerp(rig.goL || 0, st.act || st.air || st.swim ? 0 : clamp((rig.acF || 0) / 8, 0, 1), Math.min(1, dt * 14))); if (go > 0.01) { add(rig, B.pelvis, 0.045, 0, 0, go); add(rig, B.chest, 0.055, 0, 0, go); add(rig, B.head, -0.075, 0, 0, go); rig.off[2] += 0.03 * go; }
+  if (st.hero) { rig.spF = sp; const go = (grounded ? 0.58 : 1) * (rig.goL = lerp(rig.goL || 0, st.act || st.air || st.swim ? 0 : clamp((rig.acF || 0) / 8, 0, 1), Math.min(1, dt * 14))); if (go > 0.01) { add(rig, B.pelvis, 0.045, 0, 0, go); add(rig, B.chest, 0.055, 0, 0, go); add(rig, B.head, -0.075, 0, 0, go); rig.off[2] += 0.03 * go; }
     /* ready to fight: knees soft, one foot ahead, the trunk forward (no standing to attention between blows) */
     const rd = (rig.rdy = lerp(rig.rdy || 0, st.ready && !st.act && !st.air && !st.swim ? 1 : 0, Math.min(1, dt * (st.ready ? 14 : 3.5)))); if (rd > 0.01) { const q = rd * (1 - 0.75 * A), br2 = Math.sin(t * 3.1) * 0.5 + 0.5;
       rig.off[1] -= (0.075 + 0.012 * br2) * q; add(rig, B.thighL, -0.46, 0.1, 0.12, q); add(rig, B.shinL, 0.62, 0, 0, q); add(rig, B.thighR, 0.06, -0.22, -0.14, q); add(rig, B.shinR, 0.42, 0, 0, q); add(rig, B.pelvis, 0.06, -0.24, 0, q);
@@ -439,7 +507,7 @@ function gaitStyle(rig, st, t, A, dt) {
   // Keep whichever leg is leading. Lower the hips by the same amount that
   // the knees give, instead of snapping to a fixed left-foot-first skid pose.
   if (br > 0.01 && !st.act && !st.air && !st.swim && !st.crouch && !st.ready && !st.landT) {
-    const b = Math.min(1, br);
+    const b = Math.min(1, br) * (grounded ? 0.67 : 1);
     add(rig, B.chest, -0.14, 0, 0, b);
     add(rig, B.head, 0.105, 0, 0, b);
     const sink = Math.max(0, 0.085 + rig.off[1]) * b;
@@ -452,7 +520,7 @@ function gaitStyle(rig, st, t, A, dt) {
     }
   }
   // turning on the spot: a little shuffle of the feet instead of sliding
-  const tr = Math.abs(lm.turn || 0), pv = st.act || lm.mode === 'turn' || lm.mode === 'stop' ? 0 : clamp((tr - 0.9) / 2, 0, 1) * (1 - sst(0.05, 0.25, A)); // v14: real turn steps in locoPose replace the shuffle
+  const tr = Math.abs(lm.turn || 0), pv = grounded || st.act || lm.mode === 'turn' || lm.mode === 'stop' ? 0 : clamp((tr - 0.9) / 2, 0, 1) * (1 - sst(0.05, 0.25, A)); // v14: real turn steps in locoPose replace the shuffle
   if (pv > 0.01) { const q = Math.sin(t * 11), side = Math.sign(lm.turn || 1);
     add(rig, B.thighL, -0.28 * Math.max(0, q), 0, 0, pv); add(rig, B.shinL, 0.5 * Math.max(0, q), 0, 0, pv); add(rig, B.thighR, -0.28 * Math.max(0, -q), 0, 0, pv); add(rig, B.shinR, 0.5 * Math.max(0, -q), 0, 0, pv);
     add(rig, B.pelvis, 0, 0.18 * side, 0, pv); add(rig, B.head, 0, 0.25 * side, 0, pv); }
@@ -641,12 +709,51 @@ const FAST = /^(knock|stagger|swing|thrust|shoot|sling|cast|dodge|hit|charioteer
 function postureKey(st) { if (st.sleep) return 'sleep'; if (st.ride) return 'ride'; if (st.kneel) return 'kneel'; if (st.sit) return 'sit';
   if (st.act && !FAST.test(st.act)) return st.act; return 'loco'; }
 const MIDR = new Float32Array(19 * 3), MIDO = [0, 0, 0], CURR = new Float32Array(19 * 3), CURO = [0, 0, 0], SCL = new Float32Array(19 * 3);
+// A resting pose has one clock for the hips and both knees. A separate clock
+// per joint used to let the hips drop while the legs were still straight.
+const REST = new Set(['sitg', 'kneelRest', 'squat', 'warmHands', 'pray', 'kneel', 'sit', 'stoolWarm', 'prostrate']);
+const FLOOR_WORK = new Set(['pet', 'pick', 'plant', 'gather']);
+const BOTH_KNEES = new Set(['pray', 'kneel', 'prostrate', 'sitg', 'kneelRest']);
+const RIGHT_KNEE = new Set(['squat', 'warmHands', 'pick', 'plant']);
+const folds = (key, side) => BOTH_KNEES.has(key) || (side === 1 && RIGHT_KNEE.has(key));
 function postureChoreo(rig, st, t) {
   const k = postureKey(st), pt = rig.pt || (rig.pt = { k, u: 1, snap: new Float32Array(rig.n * 3), so: [0, 0, 0], t });
   const dt = clamp(t - pt.t, 0, 0.1); pt.t = t; const n = rig.n * 3;
-  if (k !== pt.k && !(st.act && FAST.test(st.act))) { const low0 = LOW.has(pt.k), low1 = LOW.has(k);
-    if (low0 !== low1 && pt.k !== 'ride' && k !== 'ride' && rig.shown) { pt.snap.set(rig.shown); pt.so[0] = rig.shownO[0]; pt.so[1] = rig.shownO[1]; pt.so[2] = rig.shownO[2]; pt.u = 0; } else pt.u = 1; }
-  if (rig.cut) pt.u = 1; /* v51 a cut: the new shot opens with him already down (he stood for a second and then sat) */ pt.k = k; if (pt.u >= 1) return false; pt.u = Math.min(1, pt.u + dt / 1.6); const u = pt.u;
+  const free = !(G.Game && G.Game.cineOn) && !st.ride && !st.swim && !st.air && !st.hurt && !st.landT && !st.crouch && !(st.act && FAST.test(st.act));
+  if (k !== pt.k) {
+    const old = pt.k;
+    pt.daily = free && (REST.has(old) || REST.has(k)) &&
+      (!LOW.has(old) || REST.has(old)) && (!LOW.has(k) || REST.has(k)) && old !== 'ride';
+    const throughKnees = LOW.has(old) !== LOW.has(k) && old !== 'ride' && k !== 'ride' && !(st.act && FAST.test(st.act));
+    if ((pt.daily || throughKnees) && rig.shown) {
+      pt.snap.set(rig.shown);
+      for (let c = 0; c < 3; c++) pt.so[c] = rig.shownO[c];
+      pt.u = 0;
+      pt.from = old;
+      pt.time = REST.has(k) ? (k === 'prostrate' ? 0.68 : k === 'sitg' || k === 'kneelRest' ? 1.06 : 0.83)
+        : st.act ? 0.28 : 0.76;
+    } else pt.u = 1;
+    pt.k = k;
+  }
+  if (rig.cut || pt.daily && !free) pt.u = 1;
+  pt.support = free && !st.noIK && (REST.has(k) || FLOOR_WORK.has(k)) ? k : null;
+  if (pt.u >= 1) return false;
+  if (pt.daily) {
+    const rising = !REST.has(k);
+    if (rising && st.speed > 0.2) pt.time = Math.min(pt.time, 0.39);
+    const u = pt.u = Math.min(1, pt.u + dt / pt.time), e = E(u);
+    if (rising && !st.noIK && !pt.support) pt.support = pt.from;
+    for (let j = 0; j < n; j++) rig.rot[j] = lerp(pt.snap[j], rig.rot[j], e);
+    for (let c = 0; c < 3; c++) rig.off[c] = lerp(pt.so[c], rig.off[c], e);
+    // Lean over the feet before sitting back, or before pushing up to stand.
+    const brace = Math.sin(PI * E(u)) * (rising ? 1.3 - u : 1 - 0.35 * u);
+    add(rig, B.chest, 0.32, 0, -0.035, brace);
+    add(rig, B.head, -0.16, 0, 0.02, brace);
+    rig.off[0] += 0.026 * brace;
+    return true;
+  }
+  // Scripted choreography and getting up from lying down retain the original kneel.
+  pt.u = Math.min(1, pt.u + dt / (free && st.speed > 0.2 ? 0.66 : 1.6)); const u = pt.u;
   CURR.set(rig.rot.subarray(0, n)); CURO[0] = rig.off[0]; CURO[1] = rig.off[1]; CURO[2] = rig.off[2];
   SCL.set(rig.scl.subarray(0, n)); rig.zero(); locoPose(rig, { kneel: true }, t); rig.scl.set(SCL.subarray(0, n)); add(rig, B.chest, 0.25, 0, 0, 1); add(rig, B.uArmL, 0.3, 0, 0, 1); add(rig, B.uArmR, 0.3, 0, 0, 1); // a hand down for support
   MIDR.set(rig.rot.subarray(0, n)); MIDO[0] = rig.off[0]; MIDO[1] = rig.off[1]; MIDO[2] = rig.off[2];
@@ -743,7 +850,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
       /* v18.34 the knee bend now matches the 0.3 m drop (feet were 15 cm in the ground); the small landing dip of locoPose (lm.land) is taken out under it so the two don't stack */
       rig.off[1] += 0.07 * lnd - 0.87 * (1 - Math.cos(th)); /* v18.34 the hips drop by what the bent legs lose in height (thigh -th, shin +2th: 0.87·(1 - cos th)) instead of linearly in k, which put the feet up to 7 cm in the ground while standing up again (k≈0.5); the same 0.3 m at k = 1 */ add(rig, B.thighL, -0.86 * k + 0.4 * ld, 0, 0.1 * k, 1); add(rig, B.thighR, -0.86 * k + 0.4 * ld, 0, -0.1 * k, 1); add(rig, B.shinL, 1.72 * k - 0.8 * ld, 0, 0, 1); add(rig, B.shinR, 1.72 * k - 0.8 * ld, 0, 0, 1); /* (matches locoPose's landing dip: 0.07 / 0.4 / 0.8) */
       add(rig, B.chest, 0.4, 0, 0, k); add(rig, B.uArmL, -0.5, 0, -0.5, k); add(rig, B.uArmR, -0.5, 0, 0.5, k); }
-    if (swk < 0.5) { fidgets(rig, st, t, dt, A); convo(rig, st, t, A); } /* v18.34 no hands-behind-the-back fidgets while treading water */
+    if (swk < 0.5) { fidgets(rig, st, t, dt, A); convo(rig, st, t, A, dt); } /* v18.34 no hands-behind-the-back fidgets while treading water */
   } else if (st.sleep && M.sleepPose) M.sleepPose(rig, st, t);
   else if (st.kneel && !st.ride && M.kneelArms) M.kneelArms(rig, st, t);
   else if (st.sit && !st.ride) { if (M.sitArms) M.sitArms(rig, st, t); const sf = st.act && P[st.act]; /* v18.34 a seated person with an upper-body act (the brothers at Joseph's table: sit + eat) did nothing — the hold skipped the act; now the arms play it and the seat keeps the legs */
@@ -771,9 +878,35 @@ const UP_BASE = new Set(['sling', 'shoot', 'cast', 'water', 'fish', 'cheer']);
 /* ankles (v11): the foot keeps its sole level with the ground whatever the knee and hip do, rolls through the step —
    toes up as the leg reaches forward for the heel strike, up onto the toes as it trails behind to push off — points
    when the hero is in the air, and trails behind the shin when kneeling instead of sticking into the floor. */
+// While lowering the body, the trailing foot rolls over its toes before
+// the knee takes the load. Solve from the current hip height so the motion
+// does not move a working hand, the seat, or the target of a kneeling prayer.
+function supportFoot(rig, st, side, thigh, shin, foot, pel) {
+  const pt = rig.pt, key = pt.support, r = rig.rot, a = pel + r[thigh * 3], b = a + r[shin * 3];
+  const { L1, L2 } = legLengths(rig, thigh, shin);
+  let fold = folds(key, side) ? 1 : 0;
+  if (pt.daily && pt.u < 1 && REST.has(pt.from)) fold = lerp(folds(pt.from, side) ? 1 : 0, fold, E(pt.u));
+  const pitch = 2.94 * sst(0.22, 1.52, b) * fold;
+  const z = -L1 * Math.sin(a) - L2 * Math.sin(b);
+  const base = st.gnd && Math.abs(st.gnd(0, 0)) < 0.08 ? clamp(st.gnd(rig.def[foot][2], z + rig.off[2]), -0.12, 0.12) : 0;
+  const y = base + Math.max(0.058, 0.072 * Math.max(0, Math.cos(pitch)) + 0.178 * Math.sin(pitch));
+  // On very uneven ground a folded foot cannot rise past the hip.
+  const dy = Math.max(0.112, rig.def[thigh][3] + rig.off[1] - y);
+  const D = clamp(Math.hypot(dy, z), 0.12, L1 + L2 - 0.002);
+  const knee = PI - Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
+  const hip = Math.atan2(-z, dy) - Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
+  const w = pt.daily && pt.k !== key ? 1 - sst(0.65, 1, pt.u) : 1;
+  r[thigh * 3] = lerp(r[thigh * 3], hip - pel, w);
+  r[shin * 3] = lerp(r[shin * 3], knee, w);
+  return lerp(rig.fl[side], clamp(pitch - hip - knee, -1.08, 1.56), w);
+}
 function footRoll(rig, st, A, dt, hold) {
   if (rig.n < 19) return; const fl = rig.fl || (rig.fl = [0, 0]), pel = rig.rot[B.pelvis * 3], k = Math.min(1, dt * (st.landT > 0 ? 40 : 18)); /* v18.34 faster on a hard landing: the knees fold in 0.2 s and a lagging foot put the toes 5 cm in the ground */
   for (let i = 0; i < 2; i++) { const th = i ? B.thighR : B.thighL, sh = i ? B.shinR : B.shinL, ft = i ? B.footR : B.footL;
+    if (rig.pt.support) {
+      rig.rot[ft * 3] = fl[i] = supportFoot(rig, st, i, th, sh, ft, pel);
+      continue;
+    }
     const tx = rig.rot[th * 3], sum = pel + tx + rig.rot[sh * 3]; let want = -sum;
     if (st.air || st.swim) want = 0.45 - sum * 0.3;
     else if (!hold) want += A * (0.5 * Math.max(0, tx + 0.05) - 0.32 * Math.max(0, -tx - 0.12));

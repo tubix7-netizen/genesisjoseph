@@ -178,7 +178,7 @@ const LORE = [
   ['tent', 168.4, 146.6, '염소털 장막', /* v18.34 moved behind the tent: it took the A button from Jacob in the very first step */ '야곱의 장막은 검은 염소털로 짰어요. 비가 오면 털실이 부풀어 물이 새지 않고, 해가 나면 바람이 잘 통했대요.', ''],
 ];
 const loreBusy = (S, me) => specials.some(o => o !== me && !o.lore && o.id !== 'rodeChk' && Math.hypot(o.x - Gm().P.x, o.z - Gm().P.z) < (o.r || 2.4) && o.on && o.on(S, Gm()));
-for (const [id, x, z, n, t, ref] of LORE) { const sp = SP('lore_' + id, x, z, `살펴보기 · ${n}`, S => !loreBusy(S, sp), (S, G) => {
+for (const [id, x, z, n, t, ref] of LORE) { const sp = SP('lore_' + id, x, z, S => S.flags.lore && S.flags.lore[id] ? `다시 읽기 · ${n}` : `살펴보기 · ${n} (첫 발견)`, S => !loreBusy(S, sp), (S, G) => {
     const L = S.flags.lore = S.flags.lore || {}, first = !L[id]; L[id] = 1; GG.Audio && GG.Audio.sfx('page', { vol: 0.6 });
     say([{ n: n, t, ref }], () => { const got = Object.keys(L).length; if (first) { GG.Vitals && GG.Vitals.mindGain && GG.Vitals.mindGain(12); GG.UI.toast(`알아낸 것 ${got} / ${LORE.length} · 정신력 +12`); if (!S.flags.tipLore) { S.flags.tipLore = 1; setTimeout(() => GG.UI.toast('곳곳의 물건을 살펴보면 이야기를 알게 되고, 눈(정신력)이 조금 차요'), 2600); } } }); },
     { r: 1.5, y: 1.1, lore: true }); specials.push(sp); }

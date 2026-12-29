@@ -49,7 +49,9 @@ M.inertialize = function (rig, st, t, choreo) {
   const n = rig.n * 3, z = rig.mz || (rig.mz = mk(n, t)), r = rig.rot, nj = Math.min(NJ, rig.n); let dt = t - z.t; z.t = t; if (!(dt > 0)) dt = 1 / 60; else if (dt > 0.25) dt = 0.25; clock();
   const key = keyOf(st), lm = rig.lm || {}, mode = lm.mode || '', far = dt > 0.026 ? dt * 60 : 1;
   const cut = rig.cut || !z.on || (key !== z.key && fr - cutF <= 2 && (G.Game && G.Game.cineOn)); rig.cut = 0; z.fresh = cut;
-  if (cut) { z.on = true; z.u.fill(9); z.vel.fill(0); z.rvel.fill(0); z.prev.set(r.subarray(0, n)); z.raw.set(z.prev); for (let c = 0; c < 3; c++) { z.po[c] = z.ro[c] = rig.off[c]; z.pv[c] = 0; } }
+  // The shared sit/rise curve already starts at the last displayed pose.
+  // Filtering each joint again breaks the timing between hips and knees.
+  if (cut || choreo && rig.pt && rig.pt.daily) { z.on = true; z.u.fill(9); z.vel.fill(0); z.rvel.fill(0); z.prev.set(r.subarray(0, n)); z.raw.set(z.prev); for (let c = 0; c < 3; c++) { z.po[c] = z.ro[c] = rig.off[c]; z.pv[c] = 0; } }
   else {
     // --- how much time this body gives a move
     let all = 0, legs = 0; const from = z.key, cb = FAST.test(key) || FAST.test(from), rise = key !== from && WORK.test(from) && !WORK.test(key);

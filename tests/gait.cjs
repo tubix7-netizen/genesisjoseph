@@ -65,4 +65,24 @@ for (const fps of [30, 60]) for (const long of [false, true]) {
     }
   }
 }
+// Vertical head travel (m) and shoulder/arm rotation (rad) during free travel.
+// Hold each speed long enough to sample a full cycle after the first step.
+const span = xs => Math.max(...xs) - Math.min(...xs);
+for (const fps of [30, 60]) for (const speed of [1.3, 2.4, 3.7, 4.3, 7.2]) {
+  const rig = new G.Rig(G.HB), root = G.m4(), y = [], arm = [], chest = [];
+  rig.body = G.Motion.bodyOf({});
+  for (let i = 1; i <= 3 * fps; i++) {
+    const t = i / fps;
+    G.animHuman(rig, { speed, hero: true, face: 0, idle: 1, phase: G.stepRate(speed) * t, sprint: speed > 5.8 }, t);
+    rig.update(root);
+    if (t > 1) {
+      y.push(rig.world[B.head][13]);
+      arm.push(rig.rot[B.uArmR * 3]);
+      chest.push(rig.rot[B.chest * 3 + 1]);
+    }
+  }
+  assert(span(y) < (speed > 5.8 ? 0.06 : 0.036), 'excessive vertical bounce');
+  assert(span(arm) > 0.15 && span(arm) < (speed > 5.8 ? 1.4 : 0.95), 'arm swing out of range');
+  assert(span(chest) < (speed > 5.8 ? 0.82 : 0.65), 'excessive shoulder rotation');
+}
 console.log('Gait OK at 30 and 60 fps');
