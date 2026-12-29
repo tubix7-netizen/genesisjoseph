@@ -78,13 +78,14 @@ const TALK = {
 G.VillageTalk = TALK;
 function talkPool() { const se = TALK[season()]; if (FAM()) return TALK.fam.concat(TALK.fam, TALK.any); return se.concat(TALK.any, VZ() ? TALK.vz : []); }
 const cool = {}; let tT = 0;
-function talkTick(dt) { tT -= dt; if (tT > 0) return; tT = 5 + Math.random() * 5; if (!egypt() || G.UI.busy() || Game.cineOn) return; const p = P(), now = performance.now() / 1000;
+function talkTick(dt) { tT -= dt; if (tT > 0) return; tT = 5 + Math.random() * 5; if (!egypt() || G.UI.busy() || Game.cineOn || Game.SET.chatty === 'off' || !G.Street) return; const p = P(), now = performance.now() / 1000;
   const folk = Object.values(Game.ENT.npcs).filter(n => n.vis && n.d.folk && !n.talking && !n.sleep && !n.schedHidden && !n._inCart && Math.hypot(n.x - p.x, n.z - p.z) < 26);
   for (let i = 0; i < folk.length; i++) for (let j = i + 1; j < folk.length; j++) { const a = folk[i], b = folk[j], k = a.id < b.id ? a.id + b.id : b.id + a.id; if ((cool[k] || 0) > now) continue;
-    if (Math.hypot(a.x - b.x, a.z - b.z) > 3.6) continue; cool[k] = now + 90;
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 3.6) continue;
     const pool = talkPool(), L = pool[Math.floor(Math.random() * pool.length)];
-    if (!a.walk) a.face = Math.atan2(b.x - a.x, b.z - a.z); if (!b.walk) b.face = Math.atan2(a.x - b.x, a.z - b.z);
-    G.Life.bubble(a.id, L[0], 2.6); setTimeout(() => G.Life.bubble(b.id, L[1], 2.8), (G.Life.readT ? G.Life.readT(L[0]) * 0.9 : 1.5) * 1000); return; } }
+    if (G.Street.exchange(a, b, L)) { cool[k] = now + 90; return; }
+  }
+}
 // ------------------------------------------------------------------ travellers on Egypt's roads too
 if (EP.strangers) { const st = EP.strangers, w0 = st.when; Object.assign(st, { max: 3, when: s => egypt() || (w0 ? w0(s) : false),
   weights: s => egypt() ? { traveler: 1.8, waterwoman: 1.2, elder: 0.5, caravan: 0.5, beggar: after('c6_open') ? 1.1 : 0.15, hunter: 0.25, shepherd: 0.35, wounded: 0.2 } : {} });

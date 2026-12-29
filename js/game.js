@@ -69,7 +69,7 @@ Object.assign(Game, { ITEMS, CROPS, RECIPES, TOOLS, PATN, SPN });
 
 // =================================================================== STATE
 let S = null, W = null, EP = null; Game.mode = 'title';
-const P = { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, face: 0, spd: 0, phase: 0, grounded: true, coyote: 0, jumpBuf: 0, sprint: false, stam: 100, exhausted: false, act: null, actT: 0, actDur: 0, actFire: null, fired: false, rig: new Rig(HB), mesh: null, look: null, carry: null, follow: [], limp: false, swim: false, stepT: 0 };
+const P = { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, face: 0, spd: 0, phase: 0, grounded: true, coyote: 0, jumpBuf: 0, sprint: false, stam: 100, exhausted: false, act: null, actT: 0, actDur: 0, actFire: null, fired: false, rig: new Rig(HB), mesh: null, look: null, carry: null, follow: [], limp: false, swim: false, lastStepPh: null };
 const CAM = { yaw: 0, pitch: 0.28, dist: 6.2, tx: 0, ty: 0, tz: 0, x: 0, y: 0, z: 0, last: 0, fov: 1.0 };
 const INPUT = { mx: 0, my: 0, cx: 0, cy: 0, act: false, actEdge: false, keys: {} };
 const COARSE = (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) || /[?&]coarse=1\b/.test(location.search); // ?coarse=1 makes a desktop behave like a phone (for testing)
@@ -963,6 +963,32 @@ function townAt(x, z) { if (!S) return false; const f = S.flags || {}; if (f.inH
   if (EP.id === 'joseph') { for (const [tx, tz, r] of TOWN_EXTRA) if (Math.hypot(tx - x, tz - z) < r) return true; if (x > -51 && x < 16 && z > 26 && z < 84) return true; }
   return false; }
 Game.townAt = townAt;
+// Called after the skeleton is posed, so the sound and dust coincide with the
+// heel that actually lands, including the first stride after an idle or a turn.
+function footfall(st) {
+  const lm = P.rig.lm;
+  if (!lm || lm.mode !== 'move' || st.speed < 0.55 || !P.grounded || Game.cineOn ||
+      P.ride || P.swim || P.board || P.climb || P.sit || P.kneel || P.sleeping ||
+      P.act || P.dodgeT > 0 || P.knock || P.downed || P.atk?.step) {
+    P.lastStepPh = null;
+    return;
+  }
+  const beat = Math.floor((st.phase + lm.ext) / Math.PI - 0.5);
+  const prev = P.lastStepPh;
+  P.lastStepPh = beat;
+  if (prev == null || beat !== prev + 1) return;
+  const foot = P.rig.world[beat & 1 ? HBI.footR : HBI.footL];
+  const x = foot[12], z = foot[14], water = EP.waterAt && EP.waterAt(x, z, S);
+  const wet = P.y < (water ? water.level : W.water ? W.water.level : -99) + 0.05;
+  const surf = wet ? 'water' : W.surfAt ? W.surfAt(x, z) : 'sand';
+  sfx('step', { surf, vol: Math.min(1, 0.35 + st.speed / 8), pitch: 0.9 + Math.random() * 0.2, gap: 0.12 });
+  if (st.speed > 4.5 && !wet) {
+    const grass = surf === 'grass';
+    FX.burst(x, foot[13], z, grass ? 1 : 2, grass
+      ? { c: [0.62, 0.74, 0.32], sp: 0.7, up: 1.3, size: 0.07, a: 0.9, g: 3.4 }
+      : { c: [0.9, 0.82, 0.66], sp: 0.5, up: 0.55, size: 0.26, a: 0.55, g: 0.35 });
+  }
+}
 function updatePlayer(dt) {
   P.travelSpeed = undefined;
   if (P.board && G.Board) { G.Board.update(dt); return; } /* v50 js/getup.js getting on or off a wagon or a mount */
@@ -1050,10 +1076,6 @@ function updatePlayer(dt) {
   else if (P.swim && P.sprint && P.spd > 2.6) { P.stam -= 11 * dt; P.stamT = 0; if (!P._swimTip) { P._swimTip = 1; G.UI.toast('힘껏 헤엄쳐요 · 더 빠르지만 기력이 빨리 줄어요'); } if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 멈춰서 물에 떠 숨을 골라요'); } } /* v18.40 sprinting in water costs breath even near a town */
   else if (P.sprint && P.spd > 3 && !town) { P.stam -= (G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 21 : 14) * dt; P.stamT = 0; /* v18.42 20 → 14: about 8 s of running; more with a heavy load */ if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 잠시 쉬어요'); } }
   else { P.stamT = (P.stamT || 0) + dt; const sm = (S.hero && S.hero.stamMax) || 100; if (P.stamT > 1.2 && !(G.Climate && G.Climate.cold) && P.stam < ((G.Vitals && G.Vitals.cap) || sm)) P.stam = Math.min((G.Vitals && G.Vitals.cap) || sm, P.stam + (P.exhausted ? 7 : 10) * dt * (G.Surv ? G.Surv.regen : 1) * (P.resting ? 2.5 : 1)); if (P.exhausted && P.stam > 45) P.exhausted = false; }
-  // footsteps (sound on each foot plant) + dust
-  if (P.grounded && P.spd > 0.6 && !P.act && !P.ride) { const ph = Math.floor(P.phase / Math.PI); if (ph !== P.lastStepPh) { P.lastStepPh = ph; const gi = W.surfAt ? W.surfAt(P.x, P.z) : 'sand'; sfx('step', { surf: g0 < wl + 0.05 ? 'water' : gi, vol: Math.min(1, 0.35 + P.spd / 8), pitch: 0.9 + Math.random() * 0.2, gap: 0.12 }); } }
-  // footstep dust
-  if (P.grounded && P.spd > 4.5 && !P.ride) { P.stepT -= dt; if (P.stepT < 0) { P.stepT = 0.18; const gr = onGrass(); FX.burst(P.x - Math.sin(P.face) * 0.3, P.y + 0.06, P.z - Math.cos(P.face) * 0.3, gr ? 1 : 2, gr ? { c: [0.62, 0.74, 0.32], sp: 0.7, up: 1.3, size: 0.07, a: 0.9, g: 3.4 } : { c: [0.9, 0.82, 0.66], sp: 0.5, up: 0.55, size: 0.26, a: 0.55, g: 0.35 }); } }
   { const go = P.spd - (P.spd0 || 0); P.spd0 = lerp(P.spd0 || 0, P.spd, 1 - Math.exp(-dt * 7)); if (P.grounded && P.sprint && go > 3.2 && !P.ride && !P.swim && (P.kickT || 0) <= 0) { P.kickT = 0.9; puffRing(P.x - Math.sin(P.face) * 0.25, P.y + 0.05, P.z - Math.cos(P.face) * 0.25, 0.55); } P.kickT = (P.kickT || 0) - dt; } // v29 a kick of dust when he breaks into a run
   if (P.grounded && !P.ride && (P.rig.brk || 0) > 0.45 && P.spd > 2.2) { P.skidT = (P.skidT || 0) - dt; if (P.skidT < 0) { P.skidT = 0.07; FX.burst(P.x + Math.sin(P.face) * 0.35, P.y + 0.04, P.z + Math.cos(P.face) * 0.35, 2, { c: [0.8, 0.72, 0.58], sp: 0.7, up: 0.35, size: 0.22, a: 0.55, g: 0.4 }); } }
   // action
@@ -1075,6 +1097,11 @@ function solidAt(x, z, pad, self) { const L = W.near(x, z); for (let i = 0; i < 
     else if (c.r && c.r > 0.45 && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; } return false; }
 function aheadFree(n, a, L) { const s = Math.sin(a), c = Math.cos(a); return !solidAt(n.x + s * 0.55, n.z + c * 0.55, 0.3, n.col) && !solidAt(n.x + s, n.z + c, 0.3, n.col) && !solidAt(n.x + s * L, n.z + c * L, 0.3, n.col); }
 function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.min(1.6, d);
+  if (w.yieldT > 0 && !Game.cineOn) {
+    w.yieldT -= dt;
+    const pass = a0 + w.yieldAngle;
+    if (aheadFree(n, pass, Math.min(1.3, L))) return pass;
+  }
   if (w.det && (w.det.t -= dt) > 0 && aheadFree(n, w.det.a, 1.0)) return w.det.a;
   if ((w.okT = (w.okT || 0) - dt) > 0 && Math.abs(angDiff(w.okA, a0)) < 0.08) return a0; /* v48 the way was clear a moment ago (they look 1.6 m ahead and walk 0.1 m in this time) */
   if (aheadFree(n, a0, L)) { w.det = null; w.okT = L > 1.2 ? 0.08 : 0; w.okA = a0; return a0; }
@@ -1106,8 +1133,12 @@ function updateNPCs(dt, t) { npcFrame++; if (npcFrame % 12 === 0 && dt < 0.036 &
       const det = W.avoids.length ? W.avoidSteer(n.x, n.z, gx, gz) : null; if (det) { gx = det[0]; gz = det[1]; } // round a pit, not over it
       const dx = gx - n.x, dz = gz - n.z, d = Math.hypot(dx, dz);
       /* v18.35 no ground gained for five seconds: find a way round; still nothing: settle there (nobody grinds along a wall all night) */
-      if (!Game.cineOn && dist < 70) { if (w.bd === undefined || d < w.bd - 0.35) { w.bd = d; w.pt = 0; } else if ((w.pt = (w.pt || 0) + dt) > 5) { w.pt = 0; w.bd = undefined; w.tries = (w.tries || 0) + 1; const way = w.tries === 1 && G.NpcAI && G.NpcAI.pathTo ? G.NpcAI.pathTo(n.x, n.z, w.x, w.z) : null; if (way) w.path = way; else if (!w.chase) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); continue; } } }
-      if (wp && d < 0.8) w.path.shift();
+      if (!Game.cineOn && dist < 70) { if (w.bd === undefined || d < w.bd - 0.35) { w.bd = d; w.pt = 0; } else if ((w.pt = (w.pt || 0) + dt) > 5) { w.pt = 0; w.bd = undefined; w.tries = (w.tries || 0) + 1; const way = w.tries === 1 && G.NpcAI && G.NpcAI.pathTo ? G.NpcAI.pathTo(n.x, n.z, w.x, w.z, !!n.d.folk) : null; if (way) { w.path = way; w.det = null; w.stuck = 0; } else if (!w.chase) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); continue; } } }
+      if (wp && d < (n.d.folk && !Game.cineOn ? 0.45 : 0.8)) {
+        w.path.shift();
+        // The next leg can be much longer. Do not count that difference as five seconds stuck.
+        if (n.d.folk && !Game.cineOn) { w.bd = undefined; w.pt = w.stuck = w.okT = w.yieldT = 0; w.det = null; }
+      }
       else if (d < 0.3 && !det) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); }
       else { speed = w.sp; const st = Math.min(speed * dt, d), q = { x: n.x, z: n.z };
         let mdx = dx, mdz = dz; if (!Game.cineOn && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
@@ -1116,15 +1147,18 @@ function updateNPCs(dt, t) { npcFrame++; if (npcFrame % 12 === 0 && dt < 0.036 &
         if (dist < 70 || (Game.cineCam && Math.hypot(n.x - Game.cineCam.x, n.z - Game.cineCam.z) < 70)) { n.col.on = false; W.move(q, mdx / d * st, mdz / d * st, 0.32); n.col.on = true; const mv = Math.hypot(q.x - n.x, q.z - n.z);
           if (mv < st * 0.3) { w.stuck += dt; if (w.stuck > 0.5) { const sx = -dz / d * (w.side || (w.side = Math.random() < 0.5 ? 1 : -1)); q.x += sx * st; q.z += dx / d * w.side * st; n.col.on = false; W.collide(q, 0.32); n.col.on = true; }
             if (n.d.folk && !Game.cineOn && w.stuck > 3) { /* a villager who truly cannot get there gives up and lets the day plan choose again (no head against the wall) */ const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); } /* v18.34 settle where they stand (re-planning walked them into the same wall again and again) */
-            else if (w.stuck > (w.solid === false ? 1.6 : 2.5)) { q.x = n.x + dx / d * st; q.z = n.z + dz / d * st; } } else w.stuck = Math.max(0, w.stuck - dt); }
+            else if ((!n.d.folk || Game.cineOn) && w.stuck > (w.solid === false ? 1.6 : 2.5)) { q.x = n.x + dx / d * st; q.z = n.z + dz / d * st; } } else w.stuck = Math.max(0, w.stuck - dt); }
         else { q.x += dx / d * st; q.z += dz / d * st; }
         if (W.avoids.length) W.avoid(q, n.x, n.z);
         { const mx2 = q.x - n.x, mz2 = q.z - n.z; n.x = q.x; n.z = q.z; const fa = Math.hypot(mx2, mz2) > st * 0.2 ? Math.atan2(mx2, mz2) : Math.atan2(mdx, mdz); n.face += angDiff(n.face, fa) * Math.min(1, dt * 8); } } /* (they face where they actually go) */
     } else if (n.wander && !n.talking && dist > 3) {
-      const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
+      const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
       if (w.wait > 0) w.wait -= dt; else { const dx = w.tx - n.x, dz = w.tz - n.z, d = Math.hypot(dx, dz); if (d < 0.4) w.tx = null; else { speed = n.d.animal ? 0.9 : 1.3; const q = { x: n.x, z: n.z }; const sa = steer(n, w, dx, dz, d, dt); n.col.on = false; W.move(q, Math.sin(sa) * speed * dt, Math.cos(sa) * speed * dt, 0.35); n.col.on = true; if (W.avoids.length) W.avoid(q, n.x, n.z); if (Math.hypot(q.x - n.x, q.z - n.z) < speed * dt * 0.4) w.stuck += dt; n.x = q.x; n.z = q.z; n.face += angDiff(n.face, sa) * Math.min(1, dt * 6); } }
     } else {
-      const want = n._chatFace !== undefined ? n._chatFace /* v18.25 talking with a neighbour (street.js) */ : (n.talking || dist < 4) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
+      // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
+      const atPost = n.d.folk && n.act && !n.talking && !Game.cineOn;
+      const want = atPost ? n.homeFace : n._chatFace !== undefined ? n._chatFace :
+        (n.talking || dist < 4) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
     }
     if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && !n.d.animal) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
@@ -1516,6 +1550,7 @@ function render(dt) {
   if (P.ride && G.Ride) G.Ride.riderMatrix(TMPM); else { /* v29 squash and stretch: a spring on the hero's height (−7 % as he lands, +5 % as he leaves the ground), the width answers it */
     const h = Math.min(dt, 0.04) / 2; for (let i = 0; i < 2; i++) { P.sqV = (P.sqV || 0) + (-420 * (P.sq || 0) - 24 * (P.sqV || 0)) * h; P.sq = clamp((P.sq || 0) + P.sqV * h, -0.1, 0.08); }
     const sy = 1 + P.sq, sx = 1 - P.sq * 0.55; m4trs(TMPM, P.x, P.y + (EP.rootY ? EP.rootY(S, Game) : 0), P.z, P.face, 0, 0, sx, sy, sx); } P.rig.update(TMPM);
+  if (Game.mode === 'play') footfall(pst);
   scene.footL = scene.footR = null;
   if ((Game.mode === 'play' || Game.titleHero) && !P.swim && !P.ride) {
     scene.footL = P.rig.world[HBI.footL];

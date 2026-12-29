@@ -78,30 +78,86 @@ function plan0(v, f, S, wet) {
     return [h, +p[0].toFixed(2), +p[1].toFixed(2), +(p[2] || 0).toFixed(2), mode];
   });
 }
+// Give each villager room at a shared destination, including neighbours still on the way.
+// Resolve once on schedule change. Never move a stall holder, a home entrance or a story mark.
+AI.destination = function (n, row) {
+  const [, x, z, face, mode, reason] = row, v = n.d.village;
+  if (!v || !v.folk || mode === 'hide' || n.d.folk.stall || n.d.fixed) return row;
+  const W = Game.W(), floor = W.heightAt(x, z), wet = W.water ? W.water.level + 0.06 : -Infinity;
+  const taken = [];
+  for (const f of v.folk) {
+    const o = Game.ENT.npcs[f.id];
+    if (!o || n === o || o.schedHidden || o.schedHome || o.follow || o.pass || o.schedSlot < 0) continue;
+    const q = o.walk || o;
+    if (Math.abs(q.x - x) < 7 && Math.abs(q.z - z) < 7) taken.push({ x: q.x, z: q.z, gap: n.d.mount || o.d.mount ? 1.56 : 1.12 });
+  }
+  const occupied = (a, b) => {
+    if (Game.solidAt(a, b, 0.4)) return true;
+    const h = W.heightAt(a, b);
+    // A Nile job can be under water after the annual rise. Find the dry bank,
+    // without treating the submerged riverbed as the worker's standing height.
+    if (h < wet || Math.abs(h - Math.max(floor, wet + 0.3)) > 0.55) return true;
+    for (const q of taken) if ((q.x - a) ** 2 + (q.z - b) ** 2 < q.gap * q.gap) return true;
+    return false;
+  };
+  if (!occupied(x, z)) return row;
+  const start = hash(n.id) * 2 * PI;
+  for (let ring = 1; ring <= (floor < wet ? 6 : 3); ring++) {
+    for (let i = 0; i < 8 * ring; i++) {
+      const a = start + i * PI / (4 * ring), tx = x + Math.sin(a) * ring * 0.84, tz = z + Math.cos(a) * ring * 0.84;
+      if (occupied(tx, tz) || !W.sees(x, floor + 1, z, tx, floor + 1, tz)) continue;
+      const turn = mode === 'sit' || reason === 'drink' || reason === 'well';
+      const f = turn ? Math.atan2(x + Math.sin(face || 0) * 1.8 - tx, z + Math.cos(face || 0) * 1.8 - tz) : face;
+      return [row[0], tx, tz, f, mode, reason];
+    }
+  }
+  return row;
+};
 // walking around houses: go through the village square (and the gate) when the straight way is blocked
-function blocked(ax, az, bx, bz) {
-  const W = Game.W(), L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 1.1);
+function blocked(ax, az, bx, bz, street) {
+  const W = Game.W(), L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / (street ? 0.48 : 1.1));
+  if (street && W.water && W.heightAt(bx, bz) < W.water.level - 0.12) return true;
   for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+    // In a village the short walls and round wells matter as much as the houses.
+    if (street) { if (Game.solidAt(x, z, 0.36) || W.water && W.heightAt(x, z) < W.water.level - 0.12) return true; continue; }
     for (const c of W.near(x, z)) { if (!c.on || c.t !== 'b' || (c.y1 - c.y0) < 1.3) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + 0.3 && Math.abs(lz) < c.hd + 0.3) return true; } }
   return false;
 }
-AI.blocked = (ax, az, bx, bz) => blocked(ax, az, bx, bz);
+AI.blocked = blocked;
 /* v18.35 a real way round: A* on a 1 m grid (solid cells remembered). People used to slide along a wall towards a door on the far side of a house, all night long */
-const NAVM = new Map(); let navW = null, navDay = -1;
-const cellS = (cx, cz) => { const k = (cx + 2048) * 8192 + (cz + 2048); let v = NAVM.get(k); if (v === undefined) { v = Game.solidAt(cx + 0.5, cz + 0.5, 0.36) ? 1 : 0; NAVM.set(k, v); } return v; };
-AI.pathTo = function (x0, z0, x1, z1) { const W = Game.W(), S = Sf(); if (navW !== W || navDay !== S.day) { NAVM.clear(); navW = W; navDay = S.day; }
+const NEIGHBOURS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [1, -1, 1.41], [-1, 1, 1.41], [-1, -1, 1.41]];
+const NAVM = new Map(); let navW = null, navDay = -1, navCols = 0, navLevel = -Infinity;
+function cellS(cx, cz, street) {
+  const k = (cx + 2048) * 8192 + (cz + 2048);
+  let v = NAVM.get(k);
+  if (v === undefined) {
+    v = Game.solidAt(cx + 0.5, cz + 0.5, 0.36) ? 1 : navW.heightAt(cx + 0.5, cz + 0.5) < navLevel - 0.12 ? 2 : 0;
+    NAVM.set(k, v);
+  }
+  return v === 1 || (street && v === 2);
+}
+AI.pathTo = function (x0, z0, x1, z1, street) {
+  const W = Game.W(), S = Sf(), level = W.water ? W.water.level : -Infinity;
+  if (navW !== W || navDay !== S.day || navCols !== W.cols.length || Math.abs(navLevel - level) > 0.15) {
+    NAVM.clear(); navW = W; navDay = S.day; navCols = W.cols.length; navLevel = level;
+  }
   const sx = Math.floor(x0), sz = Math.floor(z0), gx = Math.floor(x1), gz = Math.floor(z1), key = (x, z) => (x + 2048) * 8192 + (z + 2048); if (Math.abs(sx - gx) > 90 || Math.abs(sz - gz) > 90) return null;
   const hsc = (x, z) => { const a = Math.abs(x - gx), b = Math.abs(z - gz); return Math.max(a, b) + 0.41 * Math.min(a, b); };
   const gS = new Map(), from = new Map(), heap = []; const push = (f, x, z) => { heap.push([f, x, z]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } };
   const pop = () => { const top = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; const t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m; } } return top; };
   gS.set(key(sx, sz), 0); push(hsc(sx, sz), sx, sz); let n = 0, found = false;
-  while (heap.length && n++ < 3500) { const [, x, z] = pop(), k0 = key(x, z), g0 = gS.get(k0); if (x === gx && z === gz) { found = true; break; }
-    for (const [dx, dz, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [1, -1, 1.41], [-1, 1, 1.41], [-1, -1, 1.41]]) { const nx = x + dx, nz = z + dz; if ((nx !== gx || nz !== gz) && cellS(nx, nz)) continue; if (dx && dz && (cellS(x + dx, z) || cellS(x, z + dz))) continue;
+  while (heap.length && n++ < 3500) { const [estimate, x, z] = pop(), k0 = key(x, z), g0 = gS.get(k0);
+    if (street && estimate > g0 + hsc(x, z) + 1e-6) continue; // a cheaper way here already won
+    if (x === gx && z === gz) { found = true; break; }
+    for (const [dx, dz, c] of NEIGHBOURS) { const nx = x + dx, nz = z + dz; if ((nx !== gx || nz !== gz) && cellS(nx, nz, street)) continue; if (dx && dz && (cellS(x + dx, z, street) || cellS(x, z + dz, street))) continue;
       const k = key(nx, nz), g = g0 + c; if (gS.has(k) && gS.get(k) <= g) continue; gS.set(k, g); from.set(k, k0); push(g + hsc(nx, nz), nx, nz); } }
   if (!found) return null; const cells = []; let k = key(gx, gz); const k0 = key(sx, sz); while (k !== undefined && k !== k0) { cells.push([Math.floor(k / 8192) - 2048 + 0.5, (k % 8192) - 2048 + 0.5]); k = from.get(k); } cells.reverse();
-  const out = []; let ax = x0, az = z0, i = 0; while (i < cells.length) { let j = Math.min(cells.length - 1, i + 14); while (j > i && blocked(ax, az, cells[j][0], cells[j][1])) j--; out.push(cells[j]); ax = cells[j][0]; az = cells[j][1]; i = j + 1; } if (out.length) out.pop(); return out; };
+  // Test the real endpoint when smoothing a street path. The centre of its grid cell
+  // may be on the other side of a corner from the place at the well.
+  if (street && cells.length) cells[cells.length - 1] = [x1, z1];
+  const out = []; let ax = x0, az = z0, i = 0; while (i < cells.length) { let j = Math.min(cells.length - 1, i + 14); while (j > i && blocked(ax, az, cells[j][0], cells[j][1], street)) j--; out.push(cells[j]); ax = cells[j][0]; az = cells[j][1]; i = j + 1; } if (out.length) out.pop(); return out; };
 AI.route = function (v, n, x, z) {
-  if (!blocked(n.x, n.z, x, z)) return null; const way = AI.pathTo(n.x, n.z, x, z); if (way) return way; const hub = v.spots.hub || [v.x, v.z]; const path = [[hub[0], hub[1]]];
+  if (!blocked(n.x, n.z, x, z, true)) return null; const way = AI.pathTo(n.x, n.z, x, z, true); if (way) return way; const hub = v.spots.hub || [v.x, v.z]; const path = [[hub[0], hub[1]]];
   if (v.gate) { const outN = Math.hypot(n.x - v.x, n.z - v.z) > v.r * 0.8, outD = Math.hypot(x - v.x, z - v.z) > v.r * 0.8; if (outN) path.unshift([v.gate[0], v.gate[1]]); if (outD) path.push([v.gate[0], v.gate[1]]); }
   return path;
 };
@@ -437,16 +493,45 @@ AI.quietNow = function (S) {
   const tg = Game.curTarget; if (tg && !tg.wp && !tg.side && st && st.target && Math.hypot(tg.x - P.x, tg.z - P.z) < 40) return true; // heading for the story objective
   return false;
 };
+// Conversations need a clear sight line. Walk to an open place beside a worker
+// or in front of a neighbour, instead of trying to stand in a wall or a river.
+AI.sees = function (a, b) {
+  return Math.abs(a.y - b.y) < 2.2 && Game.W().sees(a.x, a.y + 1.35 * (a.scale || 1), a.z, b.x, b.y + 1.35 * (b.scale || 1), b.z);
+};
+AI.available = n => n && n.vis && n.near && n.d.folk && !n.d.folk.stall && !n.d.fixed && !n.talking && !n.walk &&
+  !n.schedHidden && !n.schedHeld && !n.sleep && !n.sleeping && !n.pass && !n.follow && !n._chat && !n._inCart &&
+  !n._rain && !n._vil && !n.d.animal && !(ap.cur && ap.cur.id === n.id) && !(Game.curTarget && Game.curTarget.npc === n.id);
+AI.meet = function (n, o, work) {
+  const W = Game.W(), a = work ? o.face : Math.atan2(n.x - o.x, n.z - o.z);
+  const r = o === Game.P ? 1.6 : 1.3;
+  for (const offset of (work ? [PI / 2, -PI / 2] : [0, 0.7, -0.7, 1.4, -1.4, PI])) {
+    const x = o.x + Math.sin(a + offset) * r, z = o.z + Math.cos(a + offset) * r, y = W.heightAt(x, z);
+    if (Game.solidAt(x, z, 0.4) || W.water && y < W.water.level || Math.abs(y - o.y) > 0.6 || !AI.sees(o, { x, y, z })) continue;
+    const path = blocked(n.x, n.z, x, z, true) ? AI.pathTo(n.x, n.z, x, z, true) : [];
+    if (path) return { x, z, path };
+    break; // at most one search per decision
+  }
+  return null;
+};
 function approach(dt, S) {
   const P = Game.P, ENT = Game.ENT;
   if (ap.cur) { const a = ap.cur, n = ENT.npcs[a.id]; if (!n || !n.vis) { ap.cur = null; return; } a.t -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z);
-    if (G.UI.busy() || (G.Combat && G.Combat.inCombat) || a.t <= 0 || d > 30 || P.spd > 5.5) { n.walk = null; n.schedSlot = -1; ap.cur = null; return; }
-    if (d < 2.2) { n.walk = null; ap.cur = null; n.face = Math.atan2(P.x - n.x, P.z - n.z); P.face = Math.atan2(n.x - P.x, n.z - P.z); n.talking = true; Game.dlgNpc = n; visit(n, a.kind, S); return; }
-    a.rt -= dt; if (a.rt <= 0) { a.rt = 0.5; const k = 1.6 / Math.max(1, d); Game.npcWalk(a.id, P.x + (n.x - P.x) * k, P.z + (n.z - P.z) * k, null, n.d.folk && n.d.folk.age === 'kid' ? 2.8 : 2.2); delete S.npcPos[a.id]; }
+    if (n._rain || n._vil || n.schedHeld || n.follow || n.pass) { ap.cur = null; return; }
+    if (AI.quietNow(S) || a.t <= 0 || d > 30) { n.walk = null; n.schedSlot = -1; ap.cur = null; return; }
+    if (d < 2.2 && AI.sees(n, P)) { n.walk = null; ap.cur = null; n.face = Math.atan2(P.x - n.x, P.z - n.z); P.face = Math.atan2(n.x - P.x, n.z - P.z); n.talking = true; Game.dlgNpc = n; visit(n, a.kind, S); return; }
+    a.rt -= dt; if (a.rt <= 0) {
+      a.rt = 0.65;
+      if (n.walk && a.px !== undefined && Math.hypot(P.x - a.px, P.z - a.pz) < 1) return;
+      const spot = AI.meet(n, P);
+      if (!spot) { n.walk = null; n.schedSlot = -1; ap.cur = null; return; }
+      a.px = P.x; a.pz = P.z;
+      Game.npcWalk(a.id, spot.x, spot.z, null, n.d.folk.age === 'kid' ? 2.8 : 2.2, spot.path);
+      delete S.npcPos[a.id];
+    }
     return; }
   ap.t -= dt; if (ap.t > 0) return; const mode = Game.SET.chatty || 'some'; ap.t = mode === 'often' ? 14 + Math.random() * 16 : 34 + Math.random() * 34; if (mode === 'off') return;
   if (AI.quietNow(S)) return; const now = S.day * 24 + S.time;
-  const pool = Object.values(ENT.npcs).filter(n => n.d.folk && n.vis && n.near && !n.talking && !n._chat && !n.walk && !n.schedHidden && !n.pass && (ap.cool[n.id] || 0) < now && (() => { const d = Math.hypot(n.x - P.x, n.z - P.z); return d > 3.5 && d < 17; })());
+  const pool = Object.values(ENT.npcs).filter(n => AI.available(n) && !n.sit && !n.d.mount && !n.act && (ap.cool[n.id] || 0) < now && (() => { const d = Math.hypot(n.x - P.x, n.z - P.z); return d > 3.5 && d < 17 && AI.sees(n, P); })());
   if (!pool.length) return; const n = rnd(pool); ap.cool[n.id] = now + 5 + Math.random() * 5;
   const rm = remarks(S, n), fr = friend(n.id), f = n.d.folk; const kinds = [['hello', 3], ['news', 2], ['gift', fr >= 3 ? 2 : 0.6], ['req', Object.keys(dq(S)).length < 2 ? 1.6 : 0], ['remark', rm.length ? 2.6 : 0], ['kid', f.age === 'kid' ? 4 : 0]];
   let tot = 0; for (const k of kinds) tot += k[1]; let r = Math.random() * tot, kind = 'hello'; for (const k of kinds) { r -= k[1]; if (r <= 0) { kind = k[0]; break; } }

@@ -721,7 +721,7 @@ function humanoid(o, lod) {
 function animHuman(rig, st, t) { animPose(rig, st, t); inertia(rig, st, t); clothSim(rig, st, t); faceAnim(rig, st, t); }
 /* stride model: step length grows with speed (walk ~0.8 m, run ~1.5 m, sprint ~2 m) so the feet don't skate; returns the
    locomotion phase rate (rad/s, one step = PI) for a ground speed */
-const stepLen = sp => clamp(0.55 + 0.2 * sp, 0.65, 2.05);
+const stepLen = sp => clamp(0.425 + 0.214 * sp, 0.5, 2.05);
 function stepRate(sp) { return sp > 0.02 ? sp / stepLen(sp) * PI : 0; }
 /* inertialization: when the pose "mode" switches (start/stop an action, sit, kneel, carry, jump, land, talk), the pose
    that was on screen is kept as an offset that decays with a critically damped spring, so limbs ease into the new pose
@@ -780,38 +780,60 @@ function clothSim(rig, st, t) {
    hips, stays on one spot of ground while the body passes over it, peels off heel first, folds up behind, comes through under the hips with the knee
    leading, and reaches out for the next step. Two-bone IK then gives the hip and the knee, so every speed from a stroll to a sprint is one family.
    u = cycle fraction (0 = this foot lands). Returns [ankle ahead of the hips, ankle height, foot pitch (+ = toes down)] in metres, on flat ground. */
-const LEG1 = 0.43, LEG2 = 0.428, ANK = 0.072, BALL = 0.115;
+const LEG1 = 0.43, LEG2 = 0.428, ANK = 0.072, BALL = 0.155, HEEL = 0.052;
 const herm = (a, b, ma, mb, t) => { const t2 = t * t, t3 = t2 * t; return a * (2 * t3 - 3 * t2 + 1) + ma * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + mb * (t3 - t2); };
 const sm01 = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-function gaitDuty(R, spr) { return lerp(0.61, 0.32, R) - 0.07 * spr; } // share of the cycle the foot is on the ground: above a half it is a walk, below it both feet leave the ground
+// The stance cannot be longer than the leg can reach. At speed, leave the ground
+// earlier instead of straightening the knee and dragging the heel through the air.
+function gaitDuty(R, spr, step) {
+  const contact = lerp(0.605, 0.32, R) - 0.07 * spr;
+  return step ? Math.min(contact, (0.77 + 0.055 * R + 0.025 * spr) / (2 * step)) : contact;
+}
 function gaitFoot(u, R, spr, step, out) {
-  const d = gaitDuty(R, spr), S = 2 * step * d, x0 = S * lerp(0.5, 0.42, R) + BALL * 0.5; // S: how far the body travels over the planted foot
-  const pOff = lerp(0.62, 0.95, R), pOn = lerp(-0.3, -0.06, R);
-  const plant = (q) => { // on the ground: q 0..1 through the stance
-    const bx = x0 - S * q; let ph = q < 0.16 ? pOn * (1 - sm01(0, 0.16, q)) : pOff * sm01(lerp(0.52, 0.42, R), 1.05, q);
-    return ph <= 0 ? [bx - BALL, ANK - 0.05 * ph, ph] : [bx - BALL * Math.cos(ph) + ANK * Math.sin(ph), ANK * Math.cos(ph) + BALL * Math.sin(ph), ph]; };
-  if (u < d) { const r = plant(u / d); out[0] = r[0]; out[1] = r[1]; out[2] = r[2]; return out; }
-  const w = (u - d) / (1 - d), a = plant(1), b = plant(0), v = S / d * (1 - d);
-  out[0] = herm(a[0], b[0], -v * lerp(0.35, 0.3, R), -v * lerp(0.2, 0.42, R), w);
-  const H = lerp(0.075, 0.3 + 0.13 * spr, R), pk = lerp(0.3, 0.42, R), sh = Math.sin(PI * Math.pow(w, Math.log(0.5) / Math.log(pk)));
-  out[1] = lerp(a[1], b[1], sm01(0, 0.85, w)) + H * Math.pow(Math.max(0, sh), lerp(1, 1.15, R));
-  out[2] = lerp(a[2], b[2], sm01(lerp(0.05, 0.2, R), lerp(0.7, 0.92, R), w)) + 0.25 * R * Math.max(0, sh);
+  const d = gaitDuty(R, spr, step), S = 2 * step * d, start = S * lerp(0.452, 0.37, R);
+  const pOff = lerp(0.64, 0.86, R), pOn = lerp(-0.24, -0.07, R);
+  if (u < d) {
+    const q = u / d, pitch = pOn * (1 - sm01(0, 0.21, q)) + pOff * sm01(lerp(0.55, 0.46, R), 1, q);
+    const pivot = pitch < 0 ? -HEEL : BALL, c = Math.cos(pitch), s = Math.sin(pitch);
+    out[0] = start - S * q + pivot * (1 - c) + ANK * s;
+    out[1] = ANK * c + pivot * s;
+    out[2] = pitch;
+    return out;
+  }
+  // Match ground speed at both ends of the swing. Roll around the same heel
+  // and toe as in stance, without allocating temporary arrays for every walker.
+  const w = (u - d) / (1 - d), v = 2 * step * (1 - d);
+  const c0 = Math.cos(pOff), s0 = Math.sin(pOff), c1 = Math.cos(pOn), s1 = Math.sin(pOn);
+  const a = start - S + BALL * (1 - c0) + ANK * s0;
+  const b = start - HEEL * (1 - c1) + ANK * s1;
+  const arch = Math.sin(PI * w) * (1.2 - 0.4 * w);
+  out[0] = herm(a, b, -v, -v, w) - 2.4 * R * v * w ** 4 * (1 - w) ** 2;
+  out[1] = lerp(ANK * c0 + BALL * s0, ANK * c1 - HEEL * s1, sm01(0, 0.88, w)) + lerp(0.074, 0.265 + 0.1 * spr, R) * arch;
+  out[2] = lerp(pOff, pOn, sm01(0.1, 0.86, w)) + 0.21 * R * arch;
   return out;
 }
 const GF = [0, 0, 0];
 /* hip height hy (metres above the sole's ground), pelvis pitch pp → thigh and shin angles; returns the foot's own pitch */
 function gaitLeg(rig, th, sh, u, R, spr, step, k, hy, pp, lift) {
   gaitFoot(u, R, spr, step, GF);
-  const x = GF[0] * k, y = lerp(ANK, GF[1], Math.min(1, k * lift)), dy = hy - y, D = clamp(Math.hypot(x, dy), 0.2, LEG1 + LEG2 - 0.0025);
+  const x = GF[0] * k, y = lerp(ANK, GF[1], Math.min(1, k * lift)), dy = hy - y;
+  // Ease into full extension instead of snapping the knee straight just before contact.
+  const reach = Math.max(0.2, Math.hypot(x, dy)), soft = 0.0025 + (0.009 + 0.01 * R) * k;
+  const limit = LEG1 + LEG2 - soft * 1.75;
+  const D = reach <= limit ? reach : limit - soft * Math.expm1((limit - reach) / soft);
   const knee = PI - Math.acos(clamp((LEG1 * LEG1 + LEG2 * LEG2 - D * D) / (2 * LEG1 * LEG2), -1, 1)), al = Math.acos(clamp((LEG1 * LEG1 + D * D - LEG2 * LEG2) / (2 * LEG1 * D), -1, 1));
-  rig.rot[th * 3] = -(Math.atan2(x, dy) + al) - pp; rig.rot[sh * 3] = knee; return GF[2] * Math.min(1, k * 1.2);
+  rig.rot[th * 3] = -(Math.atan2(x, dy) + al) - pp; rig.rot[sh * 3] = knee; return GF[2] * Math.min(1, k * lift);
 }
 /* where the hips ride: a walk vaults over the straight leg (highest over the planted foot), a run sinks into it and bounces up between the steps */
-function gaitHip(u, R, spr, k) { const d = gaitDuty(R, spr), c = Math.cos(4 * PI * (u - d / 2)); return (-0.026 + 0.018 * c) * (1 - R) * k + (-0.052 - 0.012 * spr - (0.036 + 0.008 * spr) * c) * R * k; }
+function gaitHip(u, R, spr, k, step) {
+  const d = gaitDuty(R, spr, step), c = Math.cos(4 * PI * (u - d / 2));
+  const walk = (-0.044 + 0.022 * c) * lerp(0.58, 1, sm01(0.48, 0.66, step || 0.66));
+  return lerp(walk, -0.068 - 0.01 * spr - (0.025 + 0.008 * spr) * c, R) * k;
+}
 function animPose(rig, st, t) { if (!locoPose(rig, st, t)) actPose(rig, st, t); }
 function locoPose(rig, st, t) { // returns true when a full-body hold pose (sleep/kneel/ride/sit) owns the rig
   rig.zero();
-  const sp = st.speed || 0, A = Math.min(1, sp / 2.2), R = G.smooth(2.2, 4.6, sp);
+  const sp = st.speed || 0, A = Math.min(1, sp / 2.2);
   const ph = st.phase || 0, s = Math.sin(ph), c = Math.cos(ph);
   if (st.sleep) { rig.off[1] = -0.72; rig.set(B.pelvis, -PI / 2, 0, 0); rig.set(B.uArmL, 0, 0, 0.2); rig.set(B.uArmR, 0, 0, -0.2); rig.set(B.head, -0.2, 0, 0.2); return true; }
   if (st.kneel) {
@@ -849,14 +871,16 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
      pelvis turns with the reaching leg and drops on the swing side; the chest turns the other way and the arms swing
      against the legs, elbows bending more on the forward swing. Run: short stance with a knee compression, a flight
      phase, high knee drive and heel kick, forward trunk lean, arms bent to ~90° pumping across the body. */
-  const W1 = 1 - R, stp = stepLen(sp), limpK = st.limp ? 0.55 : 1, robe = st.long ? 0.7 : 1;
+  const run = G.smooth(2.2, 4.6, sp);
+  const R = lm.run = lerp(lm.run ?? run, run, -Math.expm1(-ldt * 16));
+  const W1 = 1 - R, stp = stepLen(sp), limpK = st.limp ? 0.55 : 1;
   /* v14 transitions. START: from standing the first step is a real step — the stride is set so one foot pushes off and
      swings through first, with a small forward lean of anticipation. STOP: when the stick is released mid-stride the
      step is finished (the gait keeps running, smaller and smaller) until the feet come together under the body, instead
      of the legs shrinking in place. TURN ON THE SPOT: the feet step around the turn (small, quick steps, pelvis leading). */
   if (lm.mode === undefined) { lm.mode = 'rest'; lm.ext = 0; lm.amp = 0; lm.startK = 0; }
   const turnIn = A < 0.12 && Math.abs(lm.turn) > 1.3 && !st.act && !st.air;
-  if (A > 0.12) { if (lm.mode !== 'move') { if (lm.mode === 'rest') { const want = 0.55 * 2 * PI + PI / 2; lm.ext = want - ph; lm.startK = 1; } lm.mode = 'move'; } lm.amp = A; }
+  if (A > 0.12) { if (lm.mode !== 'move') { if (lm.mode === 'rest') { const want = 0.24 * 2 * PI + PI / 2; lm.ext = want - ph; lm.startK = 1; } lm.mode = 'move'; } lm.amp = A; }
   else if (turnIn) { lm.mode = 'turn'; lm.ext += Math.min(9, Math.abs(lm.turn) * 2.2) * ldt; lm.amp += (0.36 - lm.amp) * Math.min(1, ldt * 10); }
   else if (lm.mode === 'move' || lm.mode === 'turn') { lm.mode = 'stop'; lm.amp = Math.max(lm.amp, 0.4); }
   if (lm.mode === 'stop') { lm.ext += 7 * ldt; lm.amp = Math.max(0, lm.amp - ldt * 1.4);
@@ -866,11 +890,20 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   lm.startK = Math.max(0, lm.startK - ldt * 2.6);
   const Ag = Math.max(A, lm.amp), phE = ph + lm.ext, turnK = lm.mode === 'turn' ? 1 : 0;
   const uL = (((phE - PI / 2) / (2 * PI)) % 1 + 1) % 1, uR = (uL + 0.5) % 1;
-  const spr = lm.spr = (lm.spr || 0) + ((st.sprint ? 1 : 0) - (lm.spr || 0)) * Math.min(1, ldt * 6), gk = Ag * robe; // v30
-  const hipK = gaitHip(uL, R, spr, gk), pelP = 0.02 * A * W1 + (0.05 + 0.07 * spr) * R;
+  const spr = lm.spr = lerp(lm.spr || 0, st.sprint ? 1 : 0, -Math.expm1(-ldt * 6));
+  // The phase already follows distance. Scaling horizontal reach again by speed
+  // (or by the length of a robe) made slow walkers skate with every step.
+  const reach = lm.mode === 'move' ? sm01(0, 0.55, sp) : lm.mode === 'turn' ? 0.32 : 0;
+  const gk = lm.reach = lerp(lm.reach || 0, reach, -Math.expm1(-ldt * (reach > (lm.reach || 0) ? 18 : 13)));
+  lm.duty = gaitDuty(R, spr, stp);
+  const hipK = gaitHip(uL, R, spr, gk, stp), pelP = 0.02 * A * W1 + (0.05 + 0.07 * spr) * R;
   const tw = clamp(lm.turn, -3, 3) * 0.09 * turnK; // stepping round: the feet open toward the turn
   rig.set(B.thighL, 0, tw, 0.03 - R * 0.015 + Math.max(0, tw) * 0.5); rig.set(B.thighR, 0, tw, -0.03 + R * 0.015 + Math.min(0, tw) * 0.5); rig.set(B.shinL, 0, 0, 0); rig.set(B.shinR, 0, 0, 0);
-  const lf = turnK ? 2.2 : 1; rig.gf = rig.gf || [0, 0]; rig.gf[0] = gaitLeg(rig, B.thighL, B.shinL, uL, R, spr, stp, gk * limpK, 0.93 + hipK, pelP, lf); rig.gf[1] = gaitLeg(rig, B.thighR, B.shinR, uR, R, spr, stp, gk, 0.93 + hipK, pelP, lf); rig.gfW = Ag > 0.02 ? 1 : 0;
+  const lf = turnK ? 2.2 : st.long ? 0.89 : 1;
+  rig.gf = rig.gf || [0, 0];
+  rig.gf[0] = gaitLeg(rig, B.thighL, B.shinL, uL, R, spr, stp, gk * limpK, 0.93 + hipK, pelP, lf);
+  rig.gf[1] = gaitLeg(rig, B.thighR, B.shinR, uR, R, spr, stp, gk, 0.93 + hipK, pelP, lf);
+  rig.gfW = Ag > 0.02 ? 1 : 0;
   rig.rot[B.shinL * 3] += lm.land * 0.8; rig.rot[B.shinR * 3] += lm.land * 0.8; /* v18.34 the knees take the landing dip (feet sank ~9 cm) */
   if (lm.land > 0) { rig.rot[B.thighL * 3] -= lm.land * 0.4; rig.rot[B.thighR * 3] -= lm.land * 0.4; }
   const cyc = 2 * PI * uL, lag = 0.26; // the arm trails the leg a little
@@ -883,12 +916,12 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
     rig.set(u, ctr * A + ampA * k * s, side * lerp(0.08, 0.05 * s, R), side * (lerp(0.045, 0.15, R) + 0.04 * R * s)); /* v33 closer to the body */
     rig.set(f, lerp(-0.16 - (0.1 + 0.42 * fwd) * k, -1.32 - 0.5 * fwd, R), -side * lerp(0.28, 0.02 + 0.16 * fwd, R), 0); rig.set(f === B.fArmL ? B.handL : B.handR, lerp(-0.1 * dg * k, -0.12, R), 0, 0); };
   armS(B.uArmL, B.fArmL, swL, dgL, 1, lm.asym); armS(B.uArmR, B.fArmR, swR, -dgL, -1, 2 - lm.asym);
-  /* v50 a runner in a bend: a small, slow lean of the whole body (it was thrown over by 20° at once and swung back, as if falling) */ lm.lean = (lm.lean || 0) + (clamp(-lm.turn * sp * 0.012, -0.11, 0.11) * (1 - turnK) - (lm.lean || 0)) * Math.min(1, ldt * 5); const lean = lm.lean, accLean = clamp(lm.acc * 0.022, -0.14, 0.2);
+  /* v50 a runner in a bend: a small, slow lean of the whole body (it was thrown over by 20° at once and swung back, as if falling) */ lm.lean = (lm.lean || 0) + (clamp(-lm.turn * sp * 0.012, -0.11, 0.11) * (1 - turnK) - (lm.lean || 0)) * Math.min(1, ldt * 5); const lean = lm.lean, accLean = clamp(lm.acc * 0.013, -0.08, 0.1);
   const breath = Math.sin(t * 1.7 + lm.seed) * 0.018 * (1 - A), shift = Math.sin(t * 0.33 + lm.seed) * (1 - A);
   const twP = -(0.1 * W1 + (0.15 + 0.04 * spr) * R) * Ag * Math.cos(cyc) + clamp(lm.turn, -3, 3) * 0.06 * turnK, twC = (0.13 * W1 + (0.24 + 0.05 * spr) * R) * Ag * Math.cos(cyc - 0.18) * (1 - turnK * 0.7);
   const drop = (0.05 * W1 + 0.035 * R) * Ag * Math.sin(cyc);
   rig.set(B.pelvis, pelP, twP, lean + drop + shift * 0.022 + (st.hero && A < 0.1 ? 0.035 : 0)); /* v16.7 야숨: at rest the hero stands hip-shot */ // the sprinter leans from the ankles
-  const bounce = Math.cos(4 * PI * (uL - gaitDuty(R, spr) / 2) - 0.5), chP = 0.045 + R * (0.075 + 0.14 * spr) + accLean + breath + 0.1 * lm.startK + 0.03 * R * Ag * bounce + 0.012 * W1 * Ag * bounce; // the trunk folds a touch as the foot takes the weight, and opens in the air
+  const bounce = Math.cos(4 * PI * (uL - lm.duty / 2) - 0.5), chP = 0.045 + R * (0.075 + 0.14 * spr) + accLean + breath + 0.05 * lm.startK + 0.03 * R * Ag * bounce + 0.012 * W1 * Ag * bounce; // the trunk folds a touch as the foot takes the weight, and opens in the air
   rig.set(B.chest, chP, twC - twP, -lean * 0.45 - drop * 0.75);
   rig.off[0] = -Math.sin(cyc) * 0.028 * Ag * (W1 + 0.4 * R) + shift * 0.014;
   rig.off[1] = hipK + (st.limp ? Math.max(0, -Math.sin(cyc)) * -0.05 * A : 0) - lm.land * 0.07;

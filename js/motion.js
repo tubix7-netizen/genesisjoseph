@@ -413,7 +413,7 @@ function convo(rig, st, t, A) {
 
 // =================================================================== 4. GAIT STYLE, BRAKE, PIVOT, SLOPE
 function gaitStyle(rig, st, t, A, dt) {
-  const bd = rig.body || {}, sp = st.speed || 0, R = G.smooth(2.2, 4.6, sp), W1 = 1 - R, ph = st.phase || 0, lm = rig.lm || {};
+  const bd = rig.body || {}, sp = st.speed || 0, lm = rig.lm || {}, R = lm.run ?? G.smooth(2.2, 4.6, sp), W1 = 1 - R, ph = (st.phase || 0) + (lm.ext || 0);
   if (bd.fem && !bd.kid) { // hip sway, narrow line, arms closer and softer
     add(rig, B.pelvis, 0, -rig.rot[B.pelvis * 3 + 1] * 0.35, Math.cos(ph) * 0.06 * A * W1, 1);
     add(rig, B.thighL, 0, 0, -0.035 * A, 1); add(rig, B.thighR, 0, 0, 0.035 * A, 1);
@@ -431,16 +431,26 @@ function gaitStyle(rig, st, t, A, dt) {
   // braking skid: lead leg plants forward, torso leans back, arms come forward
   const fl = M.feel(), br = (rig.brk = lerp(rig.brk || 0, clamp((-(st.hero ? (rig.acF = lerp(rig.acF || 0, clamp((sp - (rig.spF ?? sp)) / Math.max(dt, 0.004), -24, 16), Math.min(1, dt * 20))) : lm.acc || 0) - 3.2) / 6, 0, 1) * sst(2.6, 5, lm.sp0 = Math.max(sp, (lm.sp0 || 0) * Math.exp(-(st.hero ? 2.2 : 6.32) * dt))) * fl.brake * (st.act ? 0 : 1) * (1 - clamp((Math.abs(lm.turn || 0) - 1) / 2.5, 0, 1)) /* v50 coming about on the run is no braking skid: the lead leg shot out and the trunk fell back at every bend */, Math.min(1, dt * 16)));
   /* v32 the hero throws his weight into the first steps: the trunk goes ahead of the feet while he gathers speed, and comes up again as the pace settles */
-  if (st.hero) { rig.spF = sp; const go = (rig.goL = lerp(rig.goL || 0, st.act || st.air || st.swim ? 0 : clamp((rig.acF || 0) / 8, 0, 1), Math.min(1, dt * 14))); if (go > 0.01) { add(rig, B.pelvis, 0.15, 0, 0, go); add(rig, B.chest, 0.17, 0, 0, go); add(rig, B.head, -0.24, 0, 0, go); rig.off[1] -= 0.03 * go; rig.off[2] += 0.05 * go; }
+  if (st.hero) { rig.spF = sp; const go = (rig.goL = lerp(rig.goL || 0, st.act || st.air || st.swim ? 0 : clamp((rig.acF || 0) / 8, 0, 1), Math.min(1, dt * 14))); if (go > 0.01) { add(rig, B.pelvis, 0.045, 0, 0, go); add(rig, B.chest, 0.055, 0, 0, go); add(rig, B.head, -0.075, 0, 0, go); rig.off[2] += 0.03 * go; }
     /* ready to fight: knees soft, one foot ahead, the trunk forward (no standing to attention between blows) */
     const rd = (rig.rdy = lerp(rig.rdy || 0, st.ready && !st.act && !st.air && !st.swim ? 1 : 0, Math.min(1, dt * (st.ready ? 14 : 3.5)))); if (rd > 0.01) { const q = rd * (1 - 0.75 * A), br2 = Math.sin(t * 3.1) * 0.5 + 0.5;
       rig.off[1] -= (0.075 + 0.012 * br2) * q; add(rig, B.thighL, -0.46, 0.1, 0.12, q); add(rig, B.shinL, 0.62, 0, 0, q); add(rig, B.thighR, 0.06, -0.22, -0.14, q); add(rig, B.shinR, 0.42, 0, 0, q); add(rig, B.pelvis, 0.06, -0.24, 0, q);
       add(rig, B.chest, 0.16 + 0.03 * br2, -0.1, 0, rd); add(rig, B.head, -0.18, 0.3, 0, rd); add(rig, B.uArmL, -0.5, 0, 0.16, q); add(rig, B.fArmL, -0.9, 0.2, 0, q); } }
-  if (br > 0.01) { const b = Math.min(1.2, br);
-    add(rig, B.chest, -0.3, 0, 0, b); add(rig, B.pelvis, -0.08, 0, 0, b); add(rig, B.head, 0.15, 0, 0, b);
-    rig.rot[B.thighL * 3] = lerp(rig.rot[B.thighL * 3], -0.5, Math.min(1, b)); rig.rot[B.shinL * 3] = lerp(rig.rot[B.shinL * 3], 0.3, Math.min(1, b)); /* v37 the heel lands with a giving knee (a straight leg in the air looked like a kick) */
-    rig.rot[B.thighR * 3] = lerp(rig.rot[B.thighR * 3], 0.3, Math.min(1, b)); rig.rot[B.shinR * 3] = lerp(rig.rot[B.shinR * 3], 0.55, Math.min(1, b));
-    if (!st.carry) { add(rig, B.uArmL, -0.45, 0, 0.15, b); add(rig, B.uArmR, -0.45, 0, -0.15, b); } rig.off[1] -= 0.13 * b; } /* v18.34 hips 0.13 (was 0.07) so the planted feet touch the ground (they floated 6–9 cm); hands stay on a carried load */
+  // Keep whichever leg is leading. Lower the hips by the same amount that
+  // the knees give, instead of snapping to a fixed left-foot-first skid pose.
+  if (br > 0.01 && !st.act && !st.air && !st.swim && !st.crouch && !st.ready && !st.landT) {
+    const b = Math.min(1, br);
+    add(rig, B.chest, -0.14, 0, 0, b);
+    add(rig, B.head, 0.105, 0, 0, b);
+    const sink = Math.max(0, 0.085 + rig.off[1]) * b;
+    rig.off[1] -= sink;
+    legIK(rig, B.thighL, B.shinL, sink);
+    legIK(rig, B.thighR, B.shinR, sink);
+    if (!st.carry) {
+      add(rig, B.uArmL, -0.24, 0, 0.12, b);
+      add(rig, B.uArmR, -0.24, 0, -0.12, b);
+    }
+  }
   // turning on the spot: a little shuffle of the feet instead of sliding
   const tr = Math.abs(lm.turn || 0), pv = st.act || lm.mode === 'turn' || lm.mode === 'stop' ? 0 : clamp((tr - 0.9) / 2, 0, 1) * (1 - sst(0.05, 0.25, A)); // v14: real turn steps in locoPose replace the shuffle
   if (pv > 0.01) { const q = Math.sin(t * 11), side = Math.sign(lm.turn || 1);
@@ -511,14 +521,23 @@ function footIK(rig, st, A, dt) {
   const ik = rig.ik || (rig.ik = { l: 0, r: 0, w: 0 });
   const onT = st.gnd && Math.abs(st.gnd(0, 0)) < 0.08; // standing on the terrain (not a floor, deck or roof)
   const on = onT && !st.air && !st.ride && !st.sleep && !st.swim && !st.noIK;
-  ik.w = lerp(ik.w, on ? 1 - 0.55 * A : 0, Math.min(1, dt * 8)); if (ik.w < 0.01 || !st.gnd) return;
+  // Sample close to the current placement when walking. At sprint speed the
+  // old low-pass filter trailed the sole by almost half a metre on an incline.
+  const moving = !st.act && !st.crouch && rig.gfW && !st.landT && !st.ready;
+  ik.w = lerp(ik.w, on ? 1 - (moving ? 0.14 : 0.55) * A : 0, Math.min(1, dt * 8)); if (ik.w < 0.01 || !st.gnd) return;
   const zl = ankleZ(rig, B.thighL, B.shinL), zr = ankleZ(rig, B.thighR, B.shinR);
-  const hl = clamp(st.gnd(rig.def[B.footL][2], zl), -0.35, 0.35), hr = clamp(st.gnd(rig.def[B.footR][2], zr), -0.35, 0.35), k = -Math.expm1(-14 * dt);
+  const hl = clamp(st.gnd(rig.def[B.footL][2], zl), -0.35, 0.35), hr = clamp(st.gnd(rig.def[B.footR][2], zr), -0.35, 0.35), k = -Math.expm1(-(14 + (moving ? 38 * A : 0)) * dt);
   ik.l = lerp(ik.l, hl, k); ik.r = lerp(ik.r, hr, k);
-  const w = ik.w, pd = clamp(Math.min(ik.l, ik.r, 0.12), -0.22, 0.12); // pelvis goes down to the lower foot
+  // Let the pelvis settle to the incline. Following the lower foot immediately
+  // makes the hips bounce twice per stride while the feet trade places.
+  const w = ik.w, low = clamp(Math.min(ik.l, ik.r, 0.12), -0.22, 0.12);
+  const pd = ik.drop = moving
+    ? lerp(ik.drop ?? low, Math.min(low, -0.22 * Math.abs(rig.slope || 0)), -Math.expm1(-dt * 9))
+    : low;
   rig.off[1] += pd * w;
   const el = (ik.l - pd) * w, er = (ik.r - pd) * w;
-  if (el > 0.004) legIK(rig, B.thighL, B.shinL, el); if (er > 0.004) legIK(rig, B.thighR, B.shinR, er);
+  if (moving ? Math.abs(el) > 0.001 : el > 0.004) legIK(rig, B.thighL, B.shinL, el);
+  if (moving ? Math.abs(er) > 0.001 : er > 0.004) legIK(rig, B.thighR, B.shinR, er);
   const tl = clamp((ik.l - ik.r) * 0.5, -0.1, 0.1) * w; add(rig, B.chest, 0, 0, -tl * 0.6, 1); rig.off[0] += tl * 0.25; // shift the weight over the lower foot, shoulders stay level
 }
 
@@ -758,7 +777,7 @@ function footRoll(rig, st, A, dt, hold) {
     const tx = rig.rot[th * 3], sum = pel + tx + rig.rot[sh * 3]; let want = -sum;
     if (st.air || st.swim) want = 0.45 - sum * 0.3;
     else if (!hold) want += A * (0.5 * Math.max(0, tx + 0.05) - 0.32 * Math.max(0, -tx - 0.12));
-    const gw = !hold && !st.act && !st.air && !st.swim && !(rig.ck > 0.05) && rig.gfW ? 1 : 0; if (gw) want = rig.gf[i] - sum; else /* v30 the footpath knows how the foot is held: heel first, flat, up on the toes, trailing */
+    const gw = !hold && !st.act && !st.air && !st.swim && !(rig.ck > 0.05) && rig.gfW ? 1 : 0; if (gw) want = rig.gf[i] - sum - (st.gnd && rig.ik ? Math.atan(rig.slope || 0) * rig.ik.w : 0); else /* v30 the footpath knows how the foot is held: heel first, flat, up on the toes, trailing */
     if (sum > 0.9) { const m = clamp(A * 3, 0, 1); want = lerp(want, lerp(PI - sum, 0.3, m), sst(lerp(0.9, 0.95, m), lerp(1.0, 1.45, m), sum)); } /* v18.34 kneeling: the foot lies back along the floor (0.3 left the toes 11-17 cm in the ground in kneel, pray, sitg, kneelRest, prostrate); walking and running keep the old 0.3 */
     if (rig.swFoot !== undefined) want = lerp(want, rig.swFoot, rig.swk || 0); /* v18.34 pointed in the glide, flexed for the frog kick */
     if (st.ride) want = 0.25; else if (st.sit || st.sleep) want *= 0.5;
