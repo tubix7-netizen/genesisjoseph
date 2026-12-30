@@ -67,23 +67,48 @@ BOOT = r"""()=>{
     }
     assert(false,['blocked',goal]);
   }
+  // Check the visible, fully blended skeleton. The collision capsule alone
+  // can land correctly while the sandals still pass through the sandstone.
+  const B=G.HBI;
+  function contact() {
+    function sole(bone) {
+      const w=p.rig.world[bone],base=w[13]-.072*w[5]-p.y;
+      return Math.min(base-.052*w[9],base+.174*w[9]);
+    }
+    return Math.min(sole(B.footL),sole(B.footR));
+  }
   function taps(i,fps,steer){
     const t=stones[i],X=t[0]+room.st.x,Z=t[1]+room.st.z;
     if(steer)cam.yaw=Math.atan2(p.x-X,p.z-Z)+(i%2?.17:-.18);
     const button=way=>btnJump.dispatchEvent(new PointerEvent('pointer'+way,{pointerId:1,pointerType:'touch',bubbles:true}));
     button('down');if(!steer)button('up');
-    let air=0;
+    let air=0,lead=0,spread=0,hits=0;
     for(let j=0;j<fps*1.5;j++){
       if(steer&&j===Math.ceil(fps*.105))button('up');
       const before=[cam.x,cam.y,cam.z];
       tick(1,steer,fps);
       const travel=Math.hypot(cam.x-before[0],cam.y-before[1],cam.z-before[2]);
       if(!steer && j>0)assert(travel*fps<16,['lens snapped in flight',i,fps,j,travel]);
+      const v=p.pst.flight;
+      if(v?.touch)hits++;
       if(p.grounded&&j>0)break;
+      assert(!!v && (!lead || lead===v.lead),['changed legs in the air',i,j]);
+      lead=v.lead;
+      const l=p.rig.world[B.handL],r=p.rig.world[B.handR];
+      spread=Math.max(spread,Math.hypot(l[12]-r[12],l[14]-r[14]));
       air++;
       assert(cam.y-p.y<4.6 && cam.y<room.ceiling(cam.x,cam.z),['jump lens',i]);
     }
-    tick(Math.ceil(fps*.32),0,fps);
+    assert(spread<1.065 && Math.abs(contact())<.021,['landing pose',i,spread,contact()]);
+    const first=p.rig.world[B.pelvis][13];
+    let lowest=first;
+    for(let j=0;j<Math.ceil(fps*.32);j++){
+      tick(1,0,fps);
+      if(p.pst.flight?.touch)hits++;
+      if(j/fps<.2)assert(Math.abs(contact())<.027,['lost contact',fps,i,j,contact()]);
+      lowest=Math.min(lowest,p.rig.world[B.pelvis][13]);
+    }
+    assert(hits===1&&first-lowest>.024,['weight transfer',fps,i,hits,first-lowest]);
     assert(air>2&&p.grounded&&Math.abs(p.y-room.st.y-t[3])<.03&&Math.hypot(p.x-X,p.z-Z)<.45,['missed stone',i,fps]);
     return t[3];
   }
@@ -221,7 +246,14 @@ def check(page, port):
     assert run("approach('hidden')")!='cvInhidden'
     for fps,steer in [(24,.92),(30,0),(60,1),(120,0)]:
         run("enter('jump')")
+        if fps==60:
+            run("stat().tools.staff=true;g.hold('staff',true)")
+        elif fps==120:
+            run("stat().tools.torch=true;g.hold('torch',true);G.Chem.torchT=150")
         path=run("args=>run(...args)",[fps,steer])
+        if fps in (60,120):
+            assert run('g.hand()')==('staff' if fps==60 else 'torch')
+            run("g.hold(null,true)")
         print("Stones",fps,path,flush=True)
         assert path[0]==21 and abs(path[1]-11.78)<.02
         if fps==24:

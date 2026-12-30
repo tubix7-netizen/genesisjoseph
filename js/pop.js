@@ -65,6 +65,10 @@ UI.help = function (key, t, line) {
 const calm = () => { if (G.Sling?.on || document.querySelector("#hint.show") || (G.Cine && G.Cine.on) || Game.cineOn || document.body.classList.contains('misOn') || document.body.classList.contains('regard') || (UI._bf && UI._bf.narr)) return false; /* v31 nor over the mission title */ /* v29 never over a scene */ const P = Game.P, s = Game.S(); if (!P || Game.mode !== 'play') return true; if (s && s.q && s.q.riding && G.Cart && G.Cart.speed && Math.abs(G.Cart.speed()) > 1.2) return false; if (P.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 1.2) return false; return true; };
 setInterval(() => { if (cur && (G.Cine?.on || G.Sling?.on || UI._bf?.map || UI._bf?.panel || Game.SET.help==='off')) { cur.close(); return; } if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); if (n.S===Game.S() && UI.firstLesson(n.key)) showHelp(n.key,n.t,n.line); }, 350);
 let cur = null;
+UI.dismissLesson = key => {
+  if (cur?.key===key) cur.close();
+  for (let i=HQ.length-1;i>=0;i--) if(HQ[i].key===key) HQ.splice(i,1);
+};
 const shortHelp={
   horseRide:'앞으로 밀어 걷고 뒤로 당겨 멈춰요',
   cartDrive:'전진을 두 번 누르면 보통 걸음, 세 번이면 달려요',
@@ -72,14 +76,14 @@ const shortHelp={
   cart:'수레 뒤에서 타고 앞에서 말을 돌봐요',
   stWind:'바람을 거슬러 가면 가까이 갈 수 있어요',
   dreamW:'별지도로 섬을 골라요',
-  caveJump:'점프를 길게 눌러 높이 뛰어요'
+  caveJump:'돌 앞에서 점프를 한 번씩 눌러요'
 };
 function showHelp(key,t,line) {
   const brief=Game.SET.help!=='on';
   if(brief)line=shortHelp[key]||UI.short(UI.txt(line),36);
   const el = document.createElement('div'); el.id = 'helpC'; el.innerHTML = `<div class="hc"><small>처음이에요</small><b></b><p></p><div class="ok">눌러서 닫기</div></div>`; el.querySelector('b').textContent = UI.txt(t); el.querySelector('p').textContent = UI.txt(line);
-  if(t==='도움말')el.querySelector('b').hidden=true;
-  const close = () => { if (!el.isConnected) return; el.remove(); cur = null; }; /* v18.42 the next card comes from the queue ticker above */ el.addEventListener('pointerdown', e => { e.preventDefault(); close(); }); document.body.appendChild(el); cur = { close }; sfx('insight', { vol: 0.22, pitch: 1.2 }); const T = brief ? 2200 + String(line).length*44 : 3200 + String(line).length * 75; setTimeout(() => el.classList.add('out'), T); setTimeout(close, T + 550); return true; };
+  if(t==='도움말'||key==='caveJump')el.querySelector('b').hidden=true;
+  const close = () => { if (!el.isConnected) return; el.remove(); cur = null; }; /* v18.42 the next card comes from the queue ticker above */ el.addEventListener('pointerdown', e => { e.preventDefault(); close(); }); document.body.appendChild(el); cur = { key, close }; sfx('insight', { vol: 0.22, pitch: 1.2 }); const T = brief ? 2200 + String(line).length*44 : 3200 + String(line).length * 75; setTimeout(() => el.classList.add('out'), T); setTimeout(close, T + 550); return true; };
 // the old one-time tips now use the help card (first sentence = title, the rest = the line)
 UI.tipOnce = function (key, m) { const s = String(m), i = s.indexOf(' · '); return UI.help(key, i > 0 ? s.slice(0, i) : '도움말', i > 0 ? s.slice(i + 3) : s); };
 })(window.G);

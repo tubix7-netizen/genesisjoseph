@@ -849,6 +849,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
     if (ck > 0.01) { rig.off[1] -= 0.24 * ck; add(rig, B.thighL, -0.9, 0, 0.08, ck); add(rig, B.thighR, -0.9, 0, -0.08, ck); add(rig, B.shinL, 1.55, 0, 0, ck); add(rig, B.shinR, 1.55, 0, 0, ck);
       add(rig, B.pelvis, 0.12, 0, 0, ck); add(rig, B.chest, 0.42, 0, 0, ck); add(rig, B.head, -0.38, 0, 0, ck);
       add(rig, B.uArmL, -0.3, 0, -0.08, ck); add(rig, B.uArmR, -0.3, 0, 0.08, ck); add(rig, B.fArmL, -0.45, 0, 0, ck); add(rig, B.fArmR, -0.45, 0, 0, ck); }
+    if (st.flight) G.JumpMotion.pose(rig, st);
     // a hard landing: absorb it in the knees, hands out
     if (st.landT > 0 && !st.swim) { /* v18.34 not when the jump ends in deep water */ const k = sst(0, 0.25, st.landT), lnd = (rig.lm && rig.lm.land) || 0, ld = lnd * k, th = 0.86 * k + 0.4 * (lnd - ld);
       /* v18.34 the knee bend now matches the 0.3 m drop (feet were 15 cm in the ground); the small landing dip of locoPose (lm.land) is taken out under it so the two don't stack */
@@ -923,6 +924,10 @@ function footRoll(rig, st, A, dt, hold) {
     else if (!hold) want += A * (0.5 * Math.max(0, tx + 0.05) - 0.32 * Math.max(0, -tx - 0.12));
     const gw = !hold && !st.act && !st.air && !st.swim && !(rig.ck > 0.05) && rig.gfW ? 1 : 0; if (gw) want = rig.gf[i] - sum - (st.gnd && rig.ik ? Math.atan(rig.slope || 0) * rig.ik.w : 0); else /* v30 the footpath knows how the foot is held: heel first, flat, up on the toes, trailing */
     if (sum > 0.9) { const m = clamp(A * 3, 0, 1); want = lerp(want, lerp(PI - sum, 0.3, m), sst(lerp(0.9, 0.95, m), lerp(1.0, 1.45, m), sum)); } /* v18.34 kneeling: the foot lies back along the floor (0.3 left the toes 11-17 cm in the ground in kneel, pray, sitg, kneelRest, prostrate); walking and running keep the old 0.3 */
+    if (st.flight) {
+      const v=st.flight;
+      want=lerp(want,clamp((i?v.right:v.left)-sum,-1.135,1.16),v.weight);
+    }
     if (rig.swFoot !== undefined) want = lerp(want, rig.swFoot, rig.swk || 0); /* v18.34 pointed in the glide, flexed for the frog kick */
     if (st.ride) want = 0.25; else if (st.sit || st.sleep) want *= 0.5;
     { const to = lerp(fl[i], clamp(want, -0.9, 1.3), gw ? Math.min(1, dt * 45) : k), m = st.landT > 0 ? 9 : dt * (gw ? 16 : 11); /* v37 an ankle turns, it does not flick */ fl[i] += clamp(to - fl[i], -m, m); } rig.rot[ft * 3] = fl[i]; } /* v18.34 -0.9 (was -0.6): in a deep knee bend (hard landing, crouch, pet) the sole stays flat instead of the toes dipping 2-5 cm into the ground */

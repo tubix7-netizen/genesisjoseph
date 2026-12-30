@@ -1114,6 +1114,12 @@ Game.townAt = townAt;
 // heel that actually lands, including the first stride after an idle or a turn.
 function footfall(st) {
   const lm = P.rig.lm;
+  if (st.flight?.touch) {
+    const surf=inCave()?'stone':W.surfAt?.(P.x,P.z)||'sand';
+    sfx('step',{surf,vol:st.flight.force*.58+.3,pitch:.97-st.flight.force*.21,gap:.082});
+    P.lastStepPh=null;
+    return;
+  }
   if (!lm || lm.mode !== 'move' || st.speed < 0.55 || !P.grounded || Game.cineOn ||
       P.ride || P.swim || P.board || P.climb || P.sit || P.kneel || P.sleeping ||
       P.act || P.dodgeT > 0 || P.knock || P.downed || P.atk?.step) {
@@ -1885,6 +1891,7 @@ function render(dt) {
   pst.frameDt=dt;
   const drawnFace=G.Continuity?G.Continuity.begin(P,pst,dt):P.face;
   pst.petting=pst.act==='pet'&&P.petTarget?.pen?P.petTarget:null;
+  pst.flight=G.JumpMotion?.frame(P,pst,strideDt);
   animHuman(P.rig, pst, tAll);
   if(pst.petting)G.Flock.touch(P,drawnFace,dt);
   if(P.caveContainer && P.act)G.Rockwork.hands(P,drawnFace,gk);
@@ -1892,7 +1899,10 @@ function render(dt) {
   if (P.swim) { P.rig.off[1] -= 0.0; }
   if (P.ride && G.Ride) G.Ride.riderMatrix(TMPM); else { /* v29 squash and stretch: a spring on the hero's height (−7 % as he lands, +5 % as he leaves the ground), the width answers it */
     const h = Math.min(dt, 0.04) / 2; for (let i = 0; i < 2; i++) { P.sqV = (P.sqV || 0) + (-420 * (P.sq || 0) - 24 * (P.sqV || 0)) * h; P.sq = clamp((P.sq || 0) + P.sqV * h, -0.1, 0.08); }
-    const sy = 1 + P.sq, sx = 1 - P.sq * 0.55; m4trs(TMPM, P.x, P.y + (EP.rootY ? EP.rootY(S, Game) : 0), P.z, drawnFace, 0, 0, sx, sy, sx); } P.rig.update(TMPM);
+    // A bent leg takes the weight during a jump. Keep the head and body in proportion.
+    const strain = P.sq * (pst.flight ? 1 - .92*pst.flight.weight : 1);
+    const sy = 1 + strain, sx = 1 - strain * 0.55; m4trs(TMPM, P.x, P.y + (EP.rootY ? EP.rootY(S, Game) : 0), P.z, drawnFace, 0, 0, sx, sy, sx); } P.rig.update(TMPM);
+  if (pst.flight) G.JumpMotion.contact(P,pst);
   if (Game.mode === 'play') footfall(pst);
   scene.footL = scene.footR = null;
   if ((Game.mode === 'play' || Game.titleHero) && !P.swim && !P.ride) {

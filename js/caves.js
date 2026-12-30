@@ -366,6 +366,10 @@ Cs.launch = function(p,mag,dx,dz){
   const speed=clamp(6.3+d*.64,7.2,9.45);
   const time=speed/24+Math.sqrt(2*(speed*speed/48-rise)/34);
   p.leap={next:i+1,boom:Game.CAM.cDist,x:c.st.x+t[0],z:c.st.z+t[1],time,t:0,dir:Math.atan2(vx,vz)};
+  if(i<0){
+    G.UI.dismissLesson?.('caveJump');
+    if(!G.UI.seenLesson?.('caveJump'))G.UI.firstLesson?.('caveJump');
+  }
   p.vy=speed;
   p.balance=0;
   p.stam=Math.min(p.stam+3,G.Vitals?.cap||100);
@@ -507,6 +511,7 @@ function go(c,inside) {
       G.Vitals?.mark?.('cave');
       waitAt(x+Math.sin(f)*3.2,z+Math.cos(f)*3.2);
     }
+    if(!inside && c.jump)G.UI.dismissLesson?.('caveJump');
     s.flags.cave=inside && c===sage?1:0;
     s.flags.caveIn=inside && c!==sage?c.id:0;
     refresh();
@@ -525,7 +530,7 @@ function go(c,inside) {
     Game.save(true);
   },()=>{
     if (inside && S()===s && current()===c && c.jump)
-      G.UI.help?.('caveJump',c.n,'다음 돌을 향해 점프해요. 이끼 낀 돌에서 쉬어 갈 수 있어요.');
+      G.UI.help?.('caveJump',c.n,'돌 앞에서 점프를 한 번씩 눌러요. 이끼 낀 돌은 쉼터예요.');
   },{crossing:true});
   return true;
 }
