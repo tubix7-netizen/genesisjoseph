@@ -124,7 +124,7 @@ card.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled
 // ------------------------------------------------------------------ the box at the top left shows the one goal and nothing else
 const q0 = UI.quest; UI.quest = function () { const r = q0.apply(this, arguments); const s = S(), box = $('questBox'), qs = $('qSide'); if (!s || !box || !qs || !Game.EP().quests) return r; const w = s.wp && s.wp.q && quests()[s.wp.q];
   if (w) { box.classList.add('sideGoal'); qs.hidden = false; qs.classList.add('goal'); qs.innerHTML = `<b>${esc(w.title)}</b><span>· ${esc(s.wp.n)}에게 가 보기</span>`; } else if (!Game.goalSide()) qs.hidden = true; return r; };
-{ const qs = $('qSide'), c0 = qs && qs.onclick; if (qs) qs.onclick = e => { const s = S(); if (s && s.wp && s.wp.q) { e.stopPropagation(); s.wp = null; UI.quest(); sfx('click'); UI.toast('이야기를 목표로 · 다른 부탁은 지도에서 골라요'); return; } return c0 && c0.call(qs, e); }; }
+{ const qs = $('qSide'), c0 = qs && qs.onclick; if (qs) qs.onclick = e => { const s = S(); if (s && s.wp && s.wp.q) { e.stopPropagation(); s.wp = null; UI.quest(); sfx('click'); UI.status('pickQuest','이야기를 따라가요','다른 부탁은 지도에서 골라요'); return; } return c0 && c0.call(qs, e); }; }
 
 // ------------------------------------------------------------------ the way on foot: found a little each frame, drawn on both maps
 let goalAt = null, job = null, jobFor = null, nextT = 0, wpWas = null;

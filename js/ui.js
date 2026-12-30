@@ -155,6 +155,7 @@ const relA = () => { Game.INPUT.actHeld = false; if (mgHold) mgHold(false); };
 btnA.addEventListener('pointerup', relA); btnA.addEventListener('pointercancel', relA); btnA.addEventListener('pointerleave', relA);
 $('btnJump').addEventListener('pointerdown', e => { e.preventDefault(); const C = G.Combat, P0 = Game.P; if (C && C.inCombat && !P0.climb) { if (!C.dodge()) { if (P0.atk) P0.dodgeQ = 1; else if (!P0.ride && P0.stam < 18 && P0.dodgeT <= 0) G.UI.toast('기력이 모자라요 · 구르기'); } return; } Game.jump(); }); /* v18.34 on a ladder it still lets go; the stamina message only when it is the stamina */ /* v18.34 「구르기」 is never a hop: during a swing it waits for the swing to end */
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('btnJump').addEventListener(t, () => Game.jumpRelease()); // hold for a full jump, tap for a hop
+let teachingCharge=false;
 const btnAtk = $('btnAtk'), staffCharge = $('staffCharge'), staffChargeText = $('staffChargeText'), staffChargeFill = $('staffChargeFill');
 const btnGuard = $('btnGuard'), strikePrompt = $('strikePrompt'), arrival = $('arrival');
 let guardSource = null;
@@ -308,16 +309,37 @@ function readBook(raw) {
 try { readBook(localStorage.getItem(lessonBook)); } catch (_) {}
 addEventListener('storage',e=>{if(e.key===lessonBook)readBook(e.newValue)});
 const sameLesson = { jump:'gdjump', run:'gdrun', move:'gdwalk', gdW:'gdgoal' };
+const lessonKey=k=>Object.hasOwn(sameLesson,k)?sameLesson[k]:k;
+const remember=()=>{
+  try { localStorage.setItem(lessonBook,JSON.stringify([...learned])); } catch (_) {}
+};
+// Include keys from pre-book saves. Guide decisions and work gestures
+// used to be tracked separately for each slot on this device.
+UI.importLessons = flags => {
+  if(!flags)return;
+  const n=learned.size;
+  for(const [set,prefix] of [[flags.tips,''],[flags.gd,'gd'],[flags.gest,'work/']]){
+    if(set)for(const k of Object.keys(set))if(set[k])learned.add(lessonKey(prefix+k));
+  }
+  if(flags.regHint||flags.regUsed)learned.add('regard');
+  if(flags.mapPins?.length)learned.add('mapBookmark');
+  if(flags.tipLock)learned.add('releaseAim');
+  if(flags.tipUrn)learned.add('throwPot');
+  if(flags.rodeOnce)learned.add('rideBasics');
+  if(n!==learned.size)remember();
+};
+UI.seenLesson = k => {
+  const tips=Game.S()?.flags?.tips,key=lessonKey(k);
+  return learned.has(key)||!!(tips?.[key]||tips?.[k]);
+};
 UI.firstLesson = k => {
   const S = Game.S();
   if (!S || !k || Game.SET.help === 'off') return false;
-  const key = sameLesson[k] || k;
-  const tips = S.flags.tips ||= {};
-  const fresh = !tips[key] && !tips[k] && !learned.has(key);
-  tips[key] = 1;
+  const key=lessonKey(k),fresh=!UI.seenLesson(k);
+  (S.flags.tips ||= {})[key]=1;
   if (!learned.has(key)) {
     learned.add(key);
-    try { localStorage.setItem(lessonBook, JSON.stringify([...learned])); } catch (_) {}
+    remember();
   }
   return fresh;
 };
@@ -369,7 +391,9 @@ function finishType() {
     const quiz = opts.some(c => c.ok === false || c.fb); /* v18.41 the forced 「잠시만요」 choice is gone: each menu has its own natural way out (작별 인사, 일어나기, 다음에요 …) */
     if (quiz) { opts = opts.slice(); for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; } }
     opts.forEach(c => { const b = document.createElement('button'); b.textContent = c.t; b.onclick = ev => { ev.stopPropagation(); pick(c); }; ch.appendChild(b); }); }
-  else { $('dNext').hidden = false; // 대사 자동 넘김 (설정): give the player time to read, longer for longer lines
+  else {
+    $('dNext').textContent=!UI.film && Game.SET.auto!=='on' && UI.firstLesson('advance')?'눌러서 계속 ▼':'▼';
+    $('dNext').hidden = false; // 대사 자동 넘김 (설정): give the player time to read, longer for longer lines
     if (Game.SET.auto === 'on' || UI.film) { const myDL = DL, myI = DL.i, turn = () => { if (DL !== myDL || DL.i !== myI || DL.typing) return; if (G.Dub && G.Dub.speaking && !(L._n && L._p < L._n - 1)) { setTimeout(turn, 350); return; } nextLine(); }; setTimeout(turn, UI.film && Game.SET.auto !== 'on' ? Math.max(1500 + DL.full.length * 95, G.Actor && G.Actor.len ? 700 + 1000 * G.Actor.len(L.n, DL.full, L.ref, L.e, L._p) : 0) : 1400 + DL.full.length * 55); } }
 }
 function pick(c) {
@@ -388,7 +412,9 @@ let NR = null;
 /* v18.64 switching to another map (a story of the ancestors and back): whatever was being said there is dropped, its callbacks with it */
 UI.hush = function () { clearInterval(typeT); DL = null; NR = null; busyFlags.dialog = false; busyFlags.narr = false; $('dialog').hidden = true; $('narr').hidden = true; };
 UI.narr = function (cards, done) { NR = { cards, i: 0, done }; busyFlags.narr = true; $('narr').hidden = false; showCard(); };
-function showCard() { G.Audio && G.Audio.sfx('page', { vol: 0.7 }); const c = NR.cards[NR.i]; $('nKick').textContent = c.kick || ''; $('nTitle').textContent = c.title || ''; $('nTitle').hidden = !c.title; $('nText').textContent = UI.txt(c.t || ''); $('nRef').textContent = c.ref || ''; NR.lock = performance.now() + (c.anim ? 2600 : 380); if (c.anim) c.anim($('nTitle'), $('nText'), $('nRef')); if (c.fn) c.fn(); }
+function showCard() {
+  $('narr').querySelector('.n-next').textContent=UI.firstLesson('advance')?'화면을 눌러 계속':'▼';
+  G.Audio && G.Audio.sfx('page', { vol: 0.7 }); const c = NR.cards[NR.i]; $('nKick').textContent = c.kick || ''; $('nTitle').textContent = c.title || ''; $('nTitle').hidden = !c.title; $('nText').textContent = UI.txt(c.t || ''); $('nRef').textContent = c.ref || ''; NR.lock = performance.now() + (c.anim ? 2600 : 380); if (c.anim) c.anim($('nTitle'), $('nText'), $('nRef')); if (c.fn) c.fn(); }
 function nextCard() { if (!NR || performance.now() < NR.lock) return; NR.i++; if (NR.i >= NR.cards.length) { const d = NR.done; NR = null; busyFlags.narr = false; $('narr').hidden = true; d && d(); } else showCard(); }
 $('narr').addEventListener('click', nextCard);
 UI.nextCard = nextCard;
@@ -472,7 +498,7 @@ function renderMenu(tab, body) {
     const st = Game.step(); const chs = EP.chapters; const cur = st ? st.ch : 1;
     const herdTxt = (EP.pens || []).filter(p => S.herds[p.id] && !(p.hidden && p.hidden(S))).map(p => `<div><b>${Game.herdCount(p.id)}</b><span>${esc(p.n)}</span></div>`).join('');
     body.innerHTML = `<div class="row"><div class="t"><b>지난 날</b><span>여정 ${S.day}일째 · ${UI.dayLabel(S.day)}</span></div></div><div class="row"><div class="t"><b>지금 할 일</b><span>${esc($('qObj').textContent)}</span></div></div>
-      <div class="sec">${esc(EP.title)}</div>${chs.map((c, i) => c.same ? '' : `<div class="chap ${i + 1 < cur && !((chs[i + 1] || {}).same && i + 2 === cur) ? 'done' : i + 1 === cur || ((chs[i + 1] || {}).same && i + 2 === cur) ? 'cur' : 'lock'}"><span class="s">${i + 1 < cur && !((chs[i + 1] || {}).same && i + 2 === cur) ? '✓' : i + 1 <= cur ? '▸' : (c.t.match(/^\d+/) || ['·'])[0]}</span><span>${esc(c.t)}</span><span class="r">${esc(c.r)}</span></div>`).join('')}
+      ${G.GrainRecord?.leaf(S)||''}<div class="sec">${esc(EP.title)}</div>${chs.map((c, i) => c.same ? '' : `<div class="chap ${i + 1 < cur && !((chs[i + 1] || {}).same && i + 2 === cur) ? 'done' : i + 1 === cur || ((chs[i + 1] || {}).same && i + 2 === cur) ? 'cur' : 'lock'}"><span class="s">${i + 1 < cur && !((chs[i + 1] || {}).same && i + 2 === cur) ? '✓' : i + 1 <= cur ? '▸' : (c.t.match(/^\d+/) || ['·'])[0]}</span><span>${esc(c.t)}</span><span class="r">${esc(c.r)}</span></div>`).join('')}
       <div class="sec">살림</div>${EP.ledger ? `<div class="sec">${esc(EP.ledger(S, Game).title)}</div><div class="stats">${EP.ledger(S, Game).rows.map(r => `<div><b>${esc(String(r[1]))}</b><span>${esc(r[0])}</span>${r[2] !== undefined ? `<div class="bar"><i style="width:${Math.min(100, r[2] * 100)}%"></i></div>` : ''}</div>`).join('')}</div>` : ''}<div class="stats"><div><b>${S.day}</b><span>지난 날수</span></div><div><b>${S.silver}</b><span>은 (세겔)</span></div><div><b>${Object.values(S.stats.harvest).reduce((a, b) => a + b, 0)}</b><span>거둔 곡식과 열매</span></div><div><b>${S.stats.born || 0}</b><span>태어난 새끼</span></div>${herdTxt}</div>`;
   } else if (tab === 'set') {
     const SET = Game.SET;
@@ -595,6 +621,7 @@ UI.choose = function (title, opts, cb) { UI.say([{ n: '', t: title, choices: opt
 let mgHold = null; UI.mgActive = () => busyFlags.mg;
 UI.minigame = function (kind, opt, done) {
   busyFlags.mg = true; $('mg').hidden = false; const box = $('mgBox'); opt = opt || {};
+  const explain=UI.firstLesson('minigame/'+kind);
   let ended = false; const finish = (ok) => { if (ended) return; ended = true; busyFlags.mg = false; /* v17.0: once only (a stale button or a timer can't end it twice) */ $('mg').hidden = true; mgHold = null; cancelAnimationFrame(raf); if (Game.P && Game.P._mgAct) { Game.P._mgAct = false; Game.P.act = null; } done && done(ok); };
   let raf = 0, last = performance.now();
   if (kind === 'push') {
@@ -642,10 +669,10 @@ UI.minigame = function (kind, opt, done) {
     box.innerHTML = `<h4>${esc(opt.title || '기억놀이')}</h4><p id="mgH">${esc(opt.hint || '잘 보고 기억하세요!')}</p><div class="mgGrid" id="mgG">${want.map(k => `<span>${ic(k)}<small>${esc(nm(k))}</small></span>`).join('')}</div><div class="meter"><i id="mgP" style="width:100%"></i></div>`;
     let left = show; const tick = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; left -= dt; $('mgP').style.width = Math.max(0, left / show * 100) + '%';
       if (left > 0) { raf = requestAnimationFrame(tick); return; } phase = 1;
-      $('mgH').textContent = `방금 본 ${n}가지를 골라요. (틀려도 두 번까지 괜찮아요)`;
+      $('mgH').textContent = explain?`방금 본 ${n}가지를 골라요. (틀려도 두 번까지 괜찮아요)`:`0 / ${n}`;
       $('mgG').innerHTML = grid.map(k => `<button class="btn" data-k="${k}">${ic(k)}<small>${esc(nm(k))}</small></button>`).join('');
       $('mgG').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; const k = b.dataset.k; b.disabled = true;
-        if (want.includes(k)) { picked.add(k); b.classList.add('ok'); G.haptic && G.haptic('tap'); if (picked.size >= n) setTimeout(() => finish(true), 450); }
+        if (want.includes(k)) { picked.add(k); if(!explain)$('mgH').textContent=`${picked.size} / ${n}`; b.classList.add('ok'); G.haptic && G.haptic('tap'); if (picked.size >= n) setTimeout(() => finish(true), 450); }
         else { wrong++; b.classList.add('no'); if (wrong > 2) setTimeout(() => finish(false), 450); } }; };
     raf = requestAnimationFrame(tick);
   } else if (kind === 'balance') { // v17.0 물동이 이고 가기: the load sways; lean left/right to keep it in the middle until you arrive
@@ -672,6 +699,15 @@ UI.minigame = function (kind, opt, done) {
         if (d.y > 104) { if (!d.bad) lost++; d.el.remove(); drops.splice(i, 1); } }
       if (got >= need) { finish(true); return; } if (t > dur) { finish(false); return; } raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
+  }
+  // Only the instructional paragraph. Keep all live counters, clues,
+  // controls and targets, including a different memory set on a retry.
+  if (!explain) {
+    const intro=box.querySelector('h4 + p');
+    if(intro?.id!=='mgH')intro?.remove();
+    else intro.textContent='기억할 물건 '+(opt.n||4)+'개';
+    const b=$('mgBtn');
+    if (b && kind==='push') b.textContent=b.textContent.replace(/^꾹 눌러 /,'');
   }
   if (opt.quit !== false && ['rhythm', 'memory', 'balance', 'catch'].includes(kind)) { const q = document.createElement('button'); q.className = 'btn'; q.textContent = '그만두기'; q.style.alignSelf = 'center'; q.onclick = () => finish(false); box.appendChild(q); }
 };
@@ -741,7 +777,7 @@ const fq = []; let fcEnd = 0, fcHide = 0, hintEnd = 0, hintStep = null;
 UI.featCard = function (k, f) {
   // Only the instructional cards are lessons. Discoveries (recipes,
   // places, rewards) still belong to this playthrough.
-  if ((!f.kick || f.kick==='쓰는 법') && !UI.firstLesson('feature/'+k)) return;
+  if ((!f.kick || f.kick==='쓰는 법' || f.kick==='새로 열린 기능') && !UI.firstLesson('feature/'+k)) return;
   fq.push(f);
 };
 function closeFeat() { const el = $('featCard'); el.classList.remove('show'); fcEnd = 0; clearTimeout(fcHide); fcHide = setTimeout(() => { if (!fcEnd) el.hidden = true; }, 450); }
@@ -915,10 +951,12 @@ UI.frame = function (dt) {
     if (strikePrompt.textContent !== label) strikePrompt.textContent = label;
   }
   const charging = P.atk?.charging, canCharge = C?.staffComboReady();
+  if(staffCharge.hidden && (charging || canCharge))teachingCharge=UI.firstLesson('staffCharge');
   staffCharge.hidden = !charging && !canCharge;
   if (charging || canCharge) {
     const value = charging ? P.atk.charge : 0, full = value === 1;
-    const label = full ? '최대 충전 · 놓아서 내려치기' : charging ? '힘 모으는 중' : '3타 · 공격 길게 누르기';
+    const label = full ? (teachingCharge?'최대 충전 · 놓아서 내려치기':'최대 충전') :
+      charging ? '힘 모으는 중' : teachingCharge?'3타 · 공격 길게 누르기':'3타';
     if (staffChargeText.textContent !== label) staffChargeText.textContent = label;
     staffChargeFill.hidden = !charging;
     staffChargeFill.value = value;
@@ -972,8 +1010,25 @@ UI.dropTag = id => { if (tagEls[id]) { tagEls[id].remove(); delete tagEls[id]; }
 // floating damage numbers
 UI.dmg = function (x, y, z, n, kind) { const s = G.R.project(x, y, z, UI.W, UI.H); if (!s) return; const el = document.createElement('div'); el.className = 'dmg ' + (kind || ''); el.textContent = kind === 'dodge' ? '회피' : n; el.style.transform = `translate(${s[0] + (Math.random() - 0.5) * 30}px,${s[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; $('dmgs').appendChild(el); setTimeout(() => el.remove(), 820); };
 // fishing meter
-UI.fishUI = function (on, f) { const el = $('fishUI'); el.hidden = !on; if (!on || !f) return;
-  $('fishMsg').textContent = f.st === 'bite' ? '입질이다! 지금 A!' : f.st === 'nibble' ? '톡… 톡… (아직 기다려요)' : f.st === 'reel' ? (f.rest > 0 ? '물고기가 지쳤다 · 지금 감아요!' : f.dir < 0 ? '◀ 왼쪽으로 달아나요 · 스틱을 오른쪽으로 ▶' : '◀ 스틱을 왼쪽으로 · 오른쪽으로 달아나요 ▶') + (f.kg > 4 ? ' · 무겁다!' : '') : '찌를 지켜보세요…';
-  $('fishProg').style.width = Math.max(0, f.prog * 100) + '%'; $('fishTen').style.width = Math.min(100, f.tension * 100) + '%'; $('fishHint').textContent = f.st === 'reel' ? 'A를 누르고 있으면 감기 · 줄이 빨개지면 손을 떼요' : f.st === 'bite' ? '' : '입질이 오면 A를 누르세요 · 다른 곳을 누르면 그만둬요'; };
+UI.fishUI = function (on, f) {
+  const el=$('fishUI'),note=$('fishHint');
+  el.hidden=!on;
+  if(!on||!f){note.hidden=true;note.textContent='';$('fishMsg').textContent='';return;}
+  const bite=f.st==='bite',reel=f.st==='reel',early=f.st==='nibble';
+  // Own each hint for a single uninterrupted phase of the very first
+  // cast. Don't flash it back when the float returns after a nibble.
+  if(reel) f.reelTip??=UI.firstLesson('fishReel');
+  else if(!bite && !early) f.castTip??=UI.firstLesson('fishCast');
+  if(bite||early||reel)f.castTip=false;
+  const pull=f.rest>0?'물고기가 지쳤어요':f.dir<0?'◀ 왼쪽으로 달아나요':'오른쪽으로 달아나요 ▶';
+  const title=reel?pull+(f.kg>4?' · 무겁다!':''):bite?'입질!':early?'톡… 톡…':'입질 대기';
+  const help=reel?(f.reelTip && (f.t||0)<5.5?'당기기를 누르고, 줄이 빨개지면 손을 떼요':''):
+    f.castTip?'찌가 쑥 들어가면 챔질해요':'';
+  if($('fishMsg').textContent!==title)$('fishMsg').textContent=title;
+  if(note.textContent!==help)note.textContent=help;
+  note.hidden=!help;
+  $('fishProg').style.width=Math.max(0,f.prog*100)+'%';
+  $('fishTen').style.width=Math.min(100,f.tension*100)+'%';
+};
 $('cine').addEventListener('pointerdown', e => { e.preventDefault(); G.Cine && G.Cine.skip(); });
 })(window.G);

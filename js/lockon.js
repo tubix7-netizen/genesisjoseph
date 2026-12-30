@@ -25,7 +25,7 @@ function people() { const P = Game.P, CAM = Game.CAM, fx = -Math.sin(CAM.yaw), f
 const riding = () => { const s = Game.S(); return !!(s && s.q && s.q.riding); };
 L.press = function () { if (G.UI.busy() || (G.Cine && G.Cine.on)) return; const c = candidates();
   if (L.pick) { const pp = people(), i = pp.findIndex(o => o.t === L.pick); if (pp.length > 1 && i >= 0 && i < pp.length - 1 && (L.pickN = (L.pickN || 0) + 1) < pp.length) { L.pick = pp[i + 1].t; sfx('click', { pitch: 1.3 }); return; } L.pick = null; L.pickN = 0; sfx('click', { pitch: 0.8 }); return; }
-  if (riding() || (!c.length && !L.aim && !L.target && !(G.Phys && G.Phys.held))) { const pp = people(); if (pp.length) { L.pick = pp[0].t; L.pickN = 0; sfx('click', { pitch: 1.2 }); G.UI.toast(riding() ? `${pp[0].t.name} · 「태우기」로 불러요` : `${pp[0].t.name} · 한 번 더 누르면 다음 사람`); return; } if (riding()) { G.UI.toast('가까이에 사람이 없어요'); return; } }
+  if (riding() || (!c.length && !L.aim && !L.target && !(G.Phys && G.Phys.held))) { const pp = people(); if (pp.length) { L.pick = pp[0].t; L.pickN = 0; sfx('click', { pitch: 1.2 }); G.UI.status(riding()?'lockRide':'lockNext',pp[0].t.name,riding()?'「태우기」로 불러요':'한 번 더 누르면 다음 사람'); return; } if (riding()) { G.UI.toast('가까이에 사람이 없어요'); return; } }
   if (L.aim) { L.aim = null; sfx('click', { pitch: 0.8 }); return; }
   if (L.free) { L.free = false; sfx('click', { pitch: 0.8 }); return; }
   if (L.target) { L.release(); return; } // v16.1: while locked the button reads 「해제」 and lets go

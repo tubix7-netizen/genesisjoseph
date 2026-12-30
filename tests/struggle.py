@@ -89,6 +89,7 @@ def check(p,port):
     for rate in [24,30,60,120]:
         for i,sp in enumerate(["wolf","lion","hyena","bear","leopard"]):
             start(sp,rate,rate==60)
+            assert ('한 번 누르기' in p.locator('#pushOff').inner_text()) == (i==0 and rate==24)
             if i==0:
                 # An early tap is buffered and counts once.
                 p.locator("#pushOff").tap()

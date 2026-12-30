@@ -209,6 +209,8 @@ Cine.play = function (shots, done, opt) {
   Cine.lastCam=[first.x,first.y,first.z];
   Cine.lastLook=[first.lx??first.tx,first.ly??first.ty,first.lz??first.tz];
   Cine.on = true; Game.cineOn = true; Cine.shots = shots.filter(Boolean); Cine.i = -1; Cine.done = done; Cine.opt = opt; Cine.T = 0;
+  const tap=$('cine').querySelector('.ctap');
+  if(tap)tap.hidden=document.body.classList.contains('savoring')||!G.UI.firstLesson('advance');
   document.body.classList.add('cine'); { const cn = $('cine'); cn.classList.add('pre'); cn.hidden = false; void cn.offsetWidth; cn.classList.remove('pre'); } $('cineSkip').hidden = true; G.UI.hint && G.UI.hint(null); next();
   if (vs && Cine.on) { const en = Cine.enter, s0 = Cine.shots[0], val = v => typeof v === 'function' ? v(0) : v; let c = null, l = null; try { c = en && val(s0.cam); l = en && val(s0.look); } catch (e) { }
     if (en && c && l && !Vl.moved(vs) && !Vl.held() && Math.hypot(en.x-c[0],en.y-c[1],en.z-c[2])<2.15 && Vl.turn(en,{x:c[0],y:c[1],z:c[2],lx:l[0],ly:l[1],lz:l[2]})<.48) Vl.drop(); // near, and nobody has moved: the camera simply glides in

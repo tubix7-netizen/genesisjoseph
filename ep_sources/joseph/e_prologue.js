@@ -177,15 +177,15 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.a
         use: () => {
           if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
           say([{ n: '요셉', t: '덤불 속에서 까만 새끼양이 떨고 있다. 가까이에서 자칼이 으르렁거린다.', choices: [
-            ...(GG.Combat.owns('sling') ? [{ t: '물매를 돌려 멀리서 쫓는다', then: () => { slingGive(S, G); q.rescue = 'fight'; roadsideJackal(G); G.UI.quest(); G.save(true); G.UI.toast('「쏘기」를 꾹 눌러 물매를 돌리다가, 고리가 작아질 때 손을 떼요'); } }] : []),
+            ...(GG.Combat.owns('sling') ? [{ t: '물매를 돌려 멀리서 쫓는다', then: () => { slingGive(S, G); q.rescue = 'fight'; roadsideJackal(G); G.UI.quest(); G.save(true); } }] : []),
             { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
-              if (!G.tool('staff')) { G.UI.toast('지팡이가 필요해요. 몸을 낮추면 조용히 접근할 수 있어요.'); return; }
+              if (!G.tool('staff')) { G.UI.status('approachLamb','지팡이가 필요해요','몸을 낮추면 조용히 접근할 수 있어요'); return; }
               G.hold('staff');
               q.rescue = 'fight';
               roadsideJackal(G);
               G.UI.quest();
               G.save(true);
-              G.UI.toast(G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
+              G.UI.tipOnce('guardJackal',G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
             } },
             { t: '물러나 몸을 낮춘다', then: () => GG.Vitals?.crouch(true) }
           ] }]);
@@ -368,7 +368,7 @@ GG.prFireSleep = function (S) { if (!S) return false; const q = PR(S), f = (S.fl
   if (S.step === 'p_micah') { if (!q.cooked1 || !q.ate1) { GG.UI.toast(!q.cooked1 ? '자기 전에 이 불에 먹을 것을 지어요 · 「활동하기」 → 「요리하기」' : '먼저 만든 음식을 먹어요 (가방)'); return true; } return false; } /* v18.78 the first night: one fire, all of it */
   if (S.step !== 'p_night') return false;
   if (!S.q.oakLit) { GG.UI.toast('먼저 불을 피워요'); return true; }
-  if (!f.eleven) { GG.UI.toast('잠들기 전에 하늘을 봐요 · ✦ 별자리 단추'); return true; }
+  if (!f.eleven) { GG.UI.status('firstStars','잠들기 전에 하늘을 봐요','✦ 별자리 단추'); return true; }
   cinNight(S, Gm()); return true; };
 PRO_STEPS.p_night.check = S => false;
 PRO_STEPS.p_road.talk = Object.assign({}, MICAH_TALK, PRO_STEPS.p_road.talk); /* Micah can be met on the road */

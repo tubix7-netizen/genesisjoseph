@@ -21,7 +21,7 @@ const css = document.createElement('style'); css.textContent = `
 /* v32 a tip is a quiet line at the side of the picture: it never stops the game and goes by itself */
 #helpC{position:fixed;left:calc(10px + env(safe-area-inset-left));top:var(--laneH,calc(118px + env(safe-area-inset-top)));transition:top .25s,opacity .5s;z-index:46;width:min(62vw,270px);pointer-events:none;animation:tipIn .45s ease-out both}#helpC.out{opacity:0}
 #helpC .hc{padding:10px 13px 11px;border-radius:3px;text-align:left;color:#f4ecd8;background:linear-gradient(90deg,rgba(10,9,8,.82),rgba(10,9,8,.5));border-left:3px solid #e2b85c}
-#helpC small,#helpC .ok{display:none}#helpC b{display:block;font-size:14.5px;margin-bottom:3px;color:#ffe0a0}#helpC p{margin:0;font-size:13px;line-height:1.5;opacity:.94;word-break:keep-all}@keyframes tipIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}body.misOn #helpC,body.cine #helpC,body.photo #helpC{visibility:hidden}
+#helpC small,#helpC .ok,#helpC b[hidden]{display:none}#helpC b{display:block;font-size:14.5px;margin-bottom:3px;color:#ffe0a0}#helpC p{margin:0;font-size:13px;line-height:1.5;opacity:.94;word-break:keep-all}@keyframes tipIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}body.misOn #helpC,body.cine #helpC,body.photo #helpC{visibility:hidden}
 @keyframes popFade{from{opacity:0}}`;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'popBox'; document.body.appendChild(box);
@@ -53,20 +53,32 @@ function next() { if (q.length && (G.Sling?.on || scene() || UI.titleWait || UI.
 const HQ = []; /* v18.34 one help card at a time (two at once doubled the backdrop and freed the controls under the second) */
 UI.help = function (key, t, line) {
   const S=Game.S();
-  if (!S || Game.SET.help==='off' || S.flags.tips?.[key] || HQ.some(m=>m.key===key)) return false;
+  if (!S || Game.SET.help==='off' || UI.seenLesson(key) || HQ.some(m=>m.key===key&&m.S===S)) return false;
   if (cur || !calm() || box.children.length || toastUp() || UI.titleWait || UI.titleUp()) {
     HQ.push({key,t,line,S});
     return true;
   }
-  return UI.firstLesson(key) && showHelp(t,line);
+  return UI.firstLesson(key) && showHelp(key,t,line);
 };
 /* v18.42 a help card (it stops the controls) waits while Joseph swims, runs or drives, and never covers another card; then they come one by one */
 const calm = () => { if (G.Sling?.on || document.querySelector("#hint.show") || (G.Cine && G.Cine.on) || Game.cineOn || document.body.classList.contains('misOn') || document.body.classList.contains('regard') || (UI._bf && UI._bf.narr)) return false; /* v31 nor over the mission title */ /* v29 never over a scene */ const P = Game.P, s = Game.S(); if (!P || Game.mode !== 'play') return true; if (s && s.q && s.q.riding && G.Cart && G.Cart.speed && Math.abs(G.Cart.speed()) > 1.2) return false; if (P.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 1.2) return false; return true; };
-setInterval(() => { if (cur && (G.Cine?.on || G.Sling?.on || Game.SET.help==='off')) { cur.close(); return; } if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); if (n.S===Game.S() && UI.firstLesson(n.key)) showHelp(n.t,n.line); }, 350);
+setInterval(() => { if (cur && (G.Cine?.on || G.Sling?.on || Game.SET.help==='off')) { cur.close(); return; } if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); if (n.S===Game.S() && UI.firstLesson(n.key)) showHelp(n.key,n.t,n.line); }, 350);
 let cur = null;
-function showHelp(t, line) {
+const shortHelp={
+  horseRide:'앞으로 밀어 걷고 뒤로 당겨 멈춰요',
+  cartDrive:'전진을 두 번 누르면 보통 걸음, 세 번이면 달려요',
+  cartFast:'금빛 고리로 말의 기력을 살펴요',
+  cart:'수레 뒤에서 타고 앞에서 말을 돌봐요',
+  stWind:'바람을 거슬러 가면 가까이 갈 수 있어요',
+  dreamW:'별지도로 섬을 골라요',
+  caveJump:'점프를 길게 눌러 높이 뛰어요'
+};
+function showHelp(key,t,line) {
+  const brief=Game.SET.help!=='on';
+  if(brief)line=shortHelp[key]||UI.short(UI.txt(line),36);
   const el = document.createElement('div'); el.id = 'helpC'; el.innerHTML = `<div class="hc"><small>처음이에요</small><b></b><p></p><div class="ok">눌러서 닫기</div></div>`; el.querySelector('b').textContent = UI.txt(t); el.querySelector('p').textContent = UI.txt(line);
-  const close = () => { if (!el.isConnected) return; el.remove(); cur = null; }; /* v18.42 the next card comes from the queue ticker above */ el.addEventListener('pointerdown', e => { e.preventDefault(); close(); }); document.body.appendChild(el); cur = { close }; sfx('insight', { vol: 0.22, pitch: 1.2 }); const T = 3200 + String(line).length * 75; setTimeout(() => el.classList.add('out'), T); setTimeout(close, T + 550); return true; };
+  if(t==='도움말')el.querySelector('b').hidden=true;
+  const close = () => { if (!el.isConnected) return; el.remove(); cur = null; }; /* v18.42 the next card comes from the queue ticker above */ el.addEventListener('pointerdown', e => { e.preventDefault(); close(); }); document.body.appendChild(el); cur = { close }; sfx('insight', { vol: 0.22, pitch: 1.2 }); const T = brief ? 2200 + String(line).length*44 : 3200 + String(line).length * 75; setTimeout(() => el.classList.add('out'), T); setTimeout(close, T + 550); return true; };
 // the old one-time tips now use the help card (first sentence = title, the rest = the line)
 UI.tipOnce = function (key, m) { const s = String(m), i = s.indexOf(' · '); return UI.help(key, i > 0 ? s.slice(0, i) : '도움말', i > 0 ? s.slice(i + 3) : s); };
 })(window.G);

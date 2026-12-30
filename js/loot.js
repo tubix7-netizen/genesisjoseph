@@ -68,7 +68,7 @@ Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.climb || P.swim |
   return out.length ? out : null; });
 // lifting a jar turns it into a real thing you carry (physics.js); when it smashes — thrown, dropped hard — it spills what was inside
 Lo.liftUrn = function (b) { if (!G.Phys) return; const pb = G.Phys.add('jar', b.x, b.z, { yaw: b.ry }); if (!pb) return; pb.lootUrn = b; b.gone = true; if (b.col) b.col.on = false; Lo.state()[b.id] = Game.S().day; G.Phys.pick(pb);
-  if (!Game.S().flags.tipUrn) { Game.S().flags.tipUrn = 1; G.UI.toast('던져서 깨 보세요 · 「조준」으로 떨어질 곳을 정할 수 있어요'); } };
+  if (!Game.S().flags.tipUrn) { Game.S().flags.tipUrn = 1; G.UI.tipOnce('throwPot','던져서 깨 보세요 · 「조준」으로 떨어질 곳을 정할 수 있어요'); } };
 Lo.near = (x, z, r) => Lo.list.filter(b => !b.gone && b.k !== 'chest' && Math.hypot(b.x - x, b.z - z) < r);
 if (G.Combat) { const atk0 = G.Combat.attack; G.Combat.attack = function () { const P = Game.P, was = P.atk; const r = atk0.apply(this, arguments); if (P.atk && P.atk !== was) setTimeout(() => {
     const fx = Math.sin(P.face), fz = Math.cos(P.face); for (const b of Lo.near(P.x, P.z, 2.6)) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1; if ((dx * fx + dz * fz) / d > 0.35) Lo.smash(b, 'hit'); } }, 200); return r; }; }

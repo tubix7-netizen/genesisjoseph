@@ -179,7 +179,7 @@ H.cook = function (pick, r, st) {
     n: G.Quiet && G.Quiet.hero() ? '' : '요셉', t: G.Quiet && G.Quiet.hero() ? `${G.Quiet.ga(name)} 알맞게 익었습니다.` /* v18.76 no made-up words of Joseph's (js/quiet.js) */ : TASTE[r.out] || ['음… 맛있다!', '따뜻하다… 살 것 같아.', '아버지가 해 주시던 맛이 나.'][Math.floor(Math.random() * 3)], each: t => { if (P.emote) P.emote.t = t * 0.7; } });
   G.Cine.play(shots, () => { P.emote = null; H.ware = null; H.slab = null; G.UI.gain && G.UI.gain(r.out, r.n);
     if (H.newDish === r.out) { H.newDish = null; const n = H.ALL.filter(k => H.known()[k]).length, d = DISH[r.out]; G.UI.featCard && G.UI.featCard('dish', { kick: `새 요리 · ${n} / ${H.ALL.length}`, n: name, ic: 'bread', d: d && d.ref ? d.ref : '요리 비법에 적어 두었어요' }); }
-    G.UI.toast(`${name} ${r.n}개를 만들었어요 · 가방에서 먹을 수 있어요`); Game.checkStep(); H.fireDone(r.out); });
+    G.UI.status('cookBag',`${name} ×${r.n}`,'가방에서 먹을 수 있어요'); Game.checkStep(); H.fireDone(r.out); });
 };
 
 // ------------------------------------------------------------------ eating you can see

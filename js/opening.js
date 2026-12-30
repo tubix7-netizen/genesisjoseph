@@ -17,7 +17,7 @@ function next() {
   if (!pg) { if (D.def.setup && !D.setupShown) { D.setupShown = true; setup(); return; } finish(); return; }
   const card = $('opCard'); card.classList.remove('in'); void card.offsetWidth;
   $('opArt').innerHTML = pg.art || ''; $('opKick').textContent = pg.kick || ''; $('opTitle').textContent = pg.title || ''; $('opWho').textContent = pg.who || ''; $('opWho').hidden = !pg.who;
-  $('opText').textContent = pg.t || ''; $('opRef').textContent = pg.ref || ''; $('opSetup').hidden = true; $('opBody').hidden = false; $('opNext').textContent = D.i === D.def.pages.length - 1 && (!D.def.setup || D.def.setupFirst) ? '이야기 속으로' : '눌러서 넘기기';
+  $('opText').textContent = pg.t || ''; $('opRef').textContent = pg.ref || ''; $('opSetup').hidden = true; $('opBody').hidden = false; $('opNext').textContent = D.i === D.def.pages.length - 1 && (!D.def.setup || D.def.setupFirst) ? '이야기 속으로' : G.UI.firstLesson('advance')?'눌러서 넘기기':'▼';
   card.classList.add('in'); G.Audio && G.Audio.sfx('page', { vol: 0.7 });
 }
 function setup() {

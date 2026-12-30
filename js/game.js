@@ -764,7 +764,7 @@ Game.siteStart = function (site, opt) {
   if (site.silver && S.silver < site.silver) { G.UI.toast('은이 부족해요'); return false; }
   const cost = Game.siteCost(site, opt); for (const k in cost) if (!have(k, cost[k])) { G.UI.toast(`${ITEMS[k].n}이(가) 부족해요`); return false; }
   for (const k in cost) take(k, cost[k]); if (site.silver) silver(-site.silver);
-  S.siteWork = S.siteWork || {}; S.siteWork[site.id] = { opt, n: 0 }; buildSiteMeshes(); sfx('hammer'); G.UI.toast(`터를 닦았어요 · ${site.n} 곁에서 A를 눌러 지어 올려요`); Game.save(true); return true;
+  S.siteWork = S.siteWork || {}; S.siteWork[site.id] = { opt, n: 0 }; buildSiteMeshes(); sfx('hammer'); G.UI.status('raiseSite','터를 닦았어요',`${site.n} 곁에서 A를 눌러 지어 올려요`); Game.save(true); return true;
 };
 Game.siteCost = function (site, opt) { const c = Object.assign({}, site.cost || {}); if (opt && site.opts) for (const k in opt) { const o = (site.opts[k] || []).find(e => e[0] === opt[k]); if (o && o[3]) for (const i in o[3]) c[i] = (c[i] || 0) + o[3][i]; } return c; };
 Game.siteWork = function (site) {
@@ -1403,6 +1403,8 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       const vx = -Math.sin(CAM.yaw), vz = -Math.cos(CAM.yaw), bx = n.x - CAM.x, bz = n.z - CAM.z, behind = dist > 7 && vx * bx + vz * bz < -0.25 * Math.hypot(bx, bz);
       const lk = PERF.lod, k = behind ? 4 : dist > 55 * lk ? 3 : dist > 28 * lk ? 2 : 1; /* v26 (lk: the distance detail, 1 = as before) */ if (k > 1 && (npcFrame + n._ah) % k) { const M = n.M; if (M[12] === Math.fround(n.x) && M[13] === Math.fround(n.y + (n.d.dy || 0) + (n.hopY || 0)) && M[14] === Math.fround(n.z) && n._uf === n.face) continue; /* v48 (standing still: the bones are already there) */ n._uf = n.face; n.rig.update(m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); continue; } } /* (only the pose maths is skipped; the bones follow the body every frame) */
     if (G.Gaze) G.Gaze.npc(n, dist, dt, t);
+    if (n.d.grainClerk && n.st.sit && !n.walk && !n.pass && !n.st.sleep && !n.st.ride)
+      G.Labor?.clerk?.(n,dt);
     if (n.atWork) {
       n.st.sleep=n.st.kneel=n.st.sit=n.st.talk=n.st.listen=false;
       n.st.act=n.act; n.st.pole=false; n.st.emo=null; n.st.shiver=0;
@@ -1681,7 +1683,7 @@ function perfTick(rawMs, dt) {
   // auto frame lock
   if (SET.fps !== '30' && SET.fps !== '60' && SET.fps !== 'f60' && !smart()) {
     if (!PERF.autoLock) { PERF.lockN = p > 22 && PERF.scale <= 0.8 ? PERF.lockN + 1 : 0;
-      if (PERF.lockN >= 4 && Game.mode === 'play') { PERF.autoLock = true; PERF.lockAt = tAll; PERF.lockN = 0; PERF.hn = 0; if (PERF.trial) PERF.sticky = true; if (!PERF.told) { PERF.told = 1; G.UI.toast('화면을 부드럽게 · 30프레임으로 맞췄어요 (설정에서 바꿀 수 있어요)'); } } }
+      if (PERF.lockN >= 4 && Game.mode === 'play') { PERF.autoLock = true; PERF.lockAt = tAll; PERF.lockN = 0; PERF.hn = 0; if (PERF.trial) PERF.sticky = true; if (!PERF.told) { PERF.told = 1; G.UI.tipOnce('autoFrameRate','30프레임으로 맞췄어요 · 설정에서 바꿀 수 있어요'); } } }
     else if (!PERF.sticky && tAll - PERF.lockAt > 120) { PERF.autoLock = false; PERF.trial = 1; PERF.hn = 0; PERF.lockN = 0; } // try unlocked again
   }
 }

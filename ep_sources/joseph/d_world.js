@@ -74,7 +74,7 @@ const npcs = [
   { id: 'hunterE', name: '왕의 사냥꾼 세넵', look: Object.assign({}, LOOK.farmer, { skin: 0x9a6038, bottom: 0xd8c8a0, collar: TURQ }), x: 30, z: -54, face: 2.2, prop: 'bow', wander: 2, show: show('c5_patrol'), chat: ['바람을 안고 다가가야 짐승이 눈치를 못 챕니다.', '물매는 손목이 아니라 허리로 돌리는 겁니다, 나으리.'] }, /* v18.13 gives the vizier his sling (e_hunt) */
   { id: 'patrolKeeper', name: '순찰 기록관 메네스', look: LOOK.scribe, x: 45.8, z: -6.8, face: 2.4, show: show('c5_patrol'), chat: ['총리님, 수레 순찰을 다녀오시면 걸린 시간을 이 판에 적어 드립니다.', '서쪽 곳간, 남쪽 곳간, 성읍 곳간을 돌아 이 길가로 오시면 됩니다.', '지난번 기록보다 빠르시면 금빛 표를 달아 드리지요.'] }, /* v18.14 the patrol challenge has a keeper (and a signpost) */
   { id: 'painter', name: '그림 그리는 아이 티티', look: KID({ skin: 0xa8683a, top: LINEN, long: true, fem: true, hairStyle: 'long' }), scale: 0.62, x: -35, z: -65.5, face: 2.6, wander: 1.5, show: show('c5_patrol'), chat: ['총리님, 오늘은 무엇을 보셨어요?', '나일 강은 정말 끝이 없어요?'] }, /* v18.13e photo requests (js/extras.js) */
-  { id: 'scribeR', name: '왕궁 서기관', look: LOOK.scribe, x: 12, z: -58.6, face: 2.6, sit: true, show: show('c5_year1'), chat: ['곳간 기록은 오늘도 늘었습니다.'] },
+  { id: 'scribeR', name: '왕궁 서기관', look: LOOK.scribe, x: 12, z: -58.6, face: .32, sit: true, fixedFace: true, grainClerk: true, show: show('c5_year1'), chat: ['곳간 기록은 오늘도 늘었습니다.'] },
   // ---- the famine: buyers at the city granary (창 41:56–57)
   { id: 'byFarmer', name: NM.farmer, look: LOOK.farmerThin, x: 10.5, z: -56, face: 2.4, show: show('c6_sell') },
   { id: 'byWoman', name: NM.woman, look: LOOK.woman, x: 13.2, z: -55, face: 2.9, show: show('c6_sell') },
@@ -174,7 +174,7 @@ const LORE = [
   ['throne', -30, -171.2, '바로의 보좌', '금과 청금석으로 꾸민 보좌. 바로는 요셉에게 「내가 너보다 높은 것은 내 왕좌뿐이니라」 하고 말했어요.', '창세기 41:40'],
   ['onAltar', 12, -102.2, '온의 제단', '온(헬리오폴리스)은 해를 섬기던 성읍이에요. 요셉의 아내 아스낫은 이 온의 제사장 보디베라의 딸이었어요.', '창세기 41:45'],
   ['obelisk', 6.6, -95, '오벨리스크', '돌 하나를 통째로 깎아 세운 뾰족한 기둥이에요. 꼭대기를 금으로 씌워 햇빛에 번쩍였대요.', ''],
-  ['pyramid', -188, -175, '피라미드', '요셉의 시대에도 왕들은 피라미드를 지었어요. 속은 진흙벽돌, 겉은 흰 석회석이에요. 기자의 큰 피라미드는 그때 이미 팔백 년쯤 된 옛 무덤이었지요.', ''],
+  ['pyramid', -188, -175, '피라미드', '돌을 쌓아 만든 피라미드도 있고, 다슈르의 세누스레트 3세 피라미드처럼 흙벽돌을 쌓고 겉을 석회석으로 두른 무덤도 있어요.', ''],
   ['tent', 168.4, 146.6, '염소털 장막', /* v18.34 moved behind the tent: it took the A button from Jacob in the very first step */ '야곱의 장막은 검은 염소털로 짰어요. 비가 오면 털실이 부풀어 물이 새지 않고, 해가 나면 바람이 잘 통했대요.', ''],
 ];
 const loreBusy = (S, me) => specials.some(o => o !== me && !o.lore && o.id !== 'rodeChk' && Math.hypot(o.x - Gm().P.x, o.z - Gm().P.z) < (o.r || 2.4) && o.on && o.on(S, Gm()));

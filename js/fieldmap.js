@@ -128,7 +128,7 @@ function collect(){
     const names=(z.sp||[]).map(a=>species[a[0]]?.n).filter(Boolean);
     if(!names.length)continue;
     const zoneName=region(z)||'들판', title=names.slice(0,2).join(' · ');
-    add('wild','paw',title+' 서식지',z.x,z.z,zoneName,names.join(' · ')+'  /  몸을 낮추고 작은 지도를 길게 누르거나 Z로 살펴보세요.',{rad:z.r,r:Math.max(6,z.r*.68),species:names});
+    add('wild','paw',title+' 서식지',z.x,z.z,zoneName,names.join(' · '),{rad:z.r,r:Math.max(6,z.r*.68),species:names});
   }
   if(G.TrailBook?.points) for(const p of G.TrailBook.points(s))add('wild','paw',p.n,p.x,p.z,'관찰 기록',p.text,{r:4,last:true});
   for(const q of Q.list())add('quest','star',q.t,q.x,q.z,q.who||'이야기',q.d,{quest:q});
@@ -166,12 +166,14 @@ function renderList(){
   const stat=$('fmStat'),end=$('fmEnd');
   if(tab==='plan'){
     const a=route();
-    stat.textContent=`${a.length} / 6곳  ·  도착하면 다음 길을 안내해요`;
+    stat.textContent=`${a.length} / 6곳`;
     let from=P;
     items.innerHTML=a.length?a.map((p,i)=>{
       const row=`<div class="fmStop"><button data-view="${i}" class="fmPlace"><i>${i+1}</i><span>${esc(p.n)}<small>${howFar(p,from)}</small></span></button><div class="fmStep">${i?`<button data-up="${i}" aria-label="앞으로 옮기기">${glyph('up')}</button>`:''}${i+1<a.length?`<button data-down="${i}" aria-label="뒤로 옮기기">${glyph('down')}</button>`:''}<button data-out="${i}" aria-label="경로에서 빼기">${glyph('x')}</button></div></div>`;
       from=p;return row;
-    }).join(''):'<p>지도에서 첫 번째 목적지를 누르세요.<br>다른 장소를 고르고 <b>경로에 추가</b>를 누르면 한 번에 여섯 곳까지 이어서 걸을 수 있어요.</p>';
+    }).join(''):(F.explainPlan??=UI.firstLesson('routePlan'))?
+        '<p>첫 목적지를 고른 뒤 다음 장소에서 <b>경로에 추가</b>를 누르세요.</p>':
+        '<p>정한 목적지가 없어요.</p>';
     end.innerHTML=`<button data-add="1">＋ 장소 찾기</button>${a.length?'<button data-fit="1">경로 한눈에</button>':''}`;
     return;
   }
@@ -180,7 +182,7 @@ function renderList(){
   for(const b of $('fmCats').children)b.setAttribute('aria-pressed',b.dataset.cat===category);
   stat.textContent=`가까운 순  ·  ${visibleRows.length}곳`;
   items.innerHTML=visibleRows.length?visibleRows.map(p=>`<button data-i="${p.i}" class="fmPlace" aria-pressed="${!!(sel&&sel===p)}">${badge(p)}<span>${esc(p.n)}<small>${esc([p.zone,p.sub].filter(Boolean).join(' · '))}</small></span><em>${Math.round(p.d)}걸음</em></button>`).join(''):`<p>${category==='pin'&&!term?'지도를 길게 누르고 이름을 적어 두세요. 다음 여행에도 그 자리를 찾을 수 있어요.':term?'검색한 곳이 없어요. 지명이나 사람 이름의 일부로 찾아보세요.':'아직 알려진 곳이 없어요. 가까이 가거나 이야기를 들으면 지도에 기록돼요.'}</p>`;
-  end.innerHTML=category==='all'&&!term?`<span>${S().flags.mapPins?.length||0} / 24 책갈피 · 길게 눌러 기록</span>`:'<button data-reset="1">전체 보기</button>';
+  end.innerHTML=category==='all'&&!term?`<span>${S().flags.mapPins?.length||0} / 24 책갈피</span>`:'<button data-reset="1">전체 보기</button>';
 }
 function footer(){
   const a=route();
@@ -191,9 +193,10 @@ function footer(){
   const fmOn=s||query.value;
   $('fmFind').classList.toggle('fmActive',!!fmOn);
   const tip=s?`<button data-reset="1">${esc(s)} ${glyph('x')}</button>`:'';
-  let text=a.length?`${a.length>1?'첫째 길 · ':''}${esc(a[0].n||'표시한 곳')} · ${Math.round(dist(P,a[0]))}걸음`:'누르면 길 안내  ·  길게 누르면 책갈피';
+  if(a.length)F.explainPin=F.explainPlan=false;
+  let text=a.length?`${a.length>1?'첫째 길 · ':''}${esc(a[0].n||'표시한 곳')} · ${Math.round(dist(P,a[0]))}걸음`:F.explainPin?'누르면 길 안내  ·  길게 누르면 책갈피':'';
   brief.innerHTML=tip+`<span>${text}</span>`;
-  brief.hidden=!card.hidden||!!Q.sel;
+  brief.hidden=(!tip&&!text)||!card.hidden||!!Q.sel;
 }
 const short=()=>!size();
 function rowAction(k,t,kind=''){
@@ -248,7 +251,7 @@ function writeNote(){
     const field=$('fmName');
     const data={x:p.x,z:p.z,n:field.value.trim()||'책갈피 '+((p.pin??notes.length)+1),note:$('fmMemo').value.trim(),ic:card.querySelector('[data-type][aria-pressed="true"]').dataset.type};
     const i=p.pin??notes.length;
-    notes[i]=data;saveNotes();sel=list.find(x=>x.pin===i);detail();paperSound();
+    notes[i]=data;F.explainPin=false;saveNotes();sel=list.find(x=>x.pin===i);detail();paperSound();
   };
   footer();
   if(!short())$('fmName').select();
@@ -337,6 +340,7 @@ F.open=(state,handle)=>{
   F.active=g.EP()===G.EP.joseph&&!g.EP().dlc&&P.x<1000;
   board.classList.toggle('fmOn',F.active);
   if(!F.active)return;
+  F.explainPin=!route().length && !(S().flags.mapPins?.length) && UI.firstLesson('mapBookmark');
   dirty=false;category='all';hit=[];query.value='';BM.floor=.45;
   freshInk();collect();dismiss();
   showTab(size()?'find':'');footer();
@@ -350,7 +354,7 @@ F.point=(p,edit=false)=>{
 };
 F.close=()=>{
   if(!F.active)return;
-  F.active=false;
+  F.active=false;F.explainPlan=null;F.explainPin=false;
   panel.hidden=card.hidden=true;
   query.blur();sel=null;list=[];extras=[];courseKey='';hit=[];BM=null;editing=false;
   if(dirty&&g.save)g.save(true);

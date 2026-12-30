@@ -107,7 +107,7 @@ T.points=s=>{
   return list;
 };
 function show(p){
-  if(!belongs()){U.toast('꿈에서 깨어난 뒤 지도를 펼쳐 보세요.');return;}
+  if(!belongs()){U.status('wakeForMap','꿈속이에요','깨어난 뒤 지도를 펼쳐 보세요');return;}
   G.Scout?.stop(true);R.close();U.closePanel();
   U.bigMap();G.FieldMap?.point(p);
 }
@@ -163,8 +163,10 @@ T.render=body=>{
   const top=item('div','folioTop'),nav=item('nav','folioTabs'),box=item('div','folioGrid');
   top.append(item('b','',`관찰 수첩　${got.length} / ${all.length}`),
     btn('멀리 보기','folioLook',()=>{U.closePanel();G.Scout?.open();}));
-  const help=item('p','folioHelp','작은 지도를 길게 누르거나 Z를 누르면 멀리 볼 수 있어요. 짐승을 화면 가운데 놓고 기록하세요.');
-  body.replaceChildren(top,help,nav,box);
+  body.replaceChildren(top);
+  if(!got.length && !G.Scout?.on && U.firstLesson('watchZoom'))
+    body.append(item('p','folioHelp',U.isDesk()?'Z로 멀리 보기':'작은 지도를 길게 누르면 멀리 볼 수 있어요.'));
+  body.append(nav,box);
   const tabs=[['all','최근 관찰'],['prints','흔적'],['camp','마을'],['field','들짐승'],['birds','새'],['things','물건']];
   const draw=sel=>{
     for(const q of nav.children)q.setAttribute('aria-pressed',String(q.dataset.sel===sel));
@@ -189,7 +191,8 @@ T.render=body=>{
         camp:'장막 곁의 양과 염소, 도성 장터의 고양이를 찾아보세요.',
         field:'지도에서 서식지를 찾아보고 바람을 안고 천천히 다가가세요.',
         birds:'큰 물을 따라 걷거나 곡식이 있는 마당에서 잠시 기다려 보세요.'};
-      box.append(item('p','folioEmpty',msg[sel]||'가까이에서는 행동을 길게 누른 뒤 살펴보기를 골라도 좋아요. 첫 관찰부터 이곳에 그림이 남아요.'));
+      const tip=msg[sel] && U.firstLesson(sel==='things'?'regard':'folio/'+sel);
+      box.append(item('p','folioEmpty',tip?msg[sel]:'아직 기록이 없어요.'));
     }
   };
   for(const [k,label] of tabs){

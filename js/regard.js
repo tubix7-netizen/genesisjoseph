@@ -124,7 +124,9 @@ function down(src, e) {
   if (!can()) return false;
   const t = pick(); if (!t) return false;
   const q = dn = { src, t, id: e.pointerId, code: e.code };
-  progress.textContent = t.name + ' · 길게 눌러 살펴보기'; progress.hidden = false;
+  // The live hold bar and the target are enough feedback. There is
+  // already one first-use explanation when approaching a person.
+  progress.textContent = t.name; progress.hidden = false;
   $('btnA').classList.add('hold');
   q.tm = setTimeout(() => {
     if (dn !== q) return;

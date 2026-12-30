@@ -27,7 +27,7 @@ function quailSpawn(i) { const [x, z] = BIRD_AT[i % BIRD_AT.length]; for (let k 
 function slTick(dt, S) { const G = Gm(); if (S.flags.lentSling && !before(S, 'c1_pit')) { S.flags.lentSling = 0; const h = S.hero; if (h) { delete h.gear.sling; if (h.ranged === 'sling') h.ranged = h.gear.bow ? 'bow' : null; if (!h.ranged) h.mode = 'melee'; } } /* 구덩이에서 모든 것을 빼앗겨요 */
   if (S.step !== 'p_road' || !S.q.pr) return; const q = S.q.pr, P = G.P, quiet = !GG.UI.busy() && !GG.Cine.on && !G.cineOn;
   if (q.rescue === 'learn' && quiet) { const n = sherdsLeft().length, d = G.dist(...ROCKS_S); if (!n) { slingLearned(S, G); return; } if (GG.Stones && !GG.Stones.has()) G.give('stone', 6, true); if (S.hero.mode !== 'ranged' || G.hand() !== 'weapon') { if (!(P.emote || P.act)) slingGive(S, G); }
-    if (!RT.slH && d <= 14 && !GG.Sling?.on && !S.flags.tips?.slingRelease) {
+    if (!RT.slH && d <= 14 && !GG.Sling?.on && !GG.UI.seenLesson('slingRelease')) {
       RT.slH = 'hold'; GG.UI.hint('「쏘기」를 꾹 눌러요', 'slgHold', 'sword');
     }
     return; }

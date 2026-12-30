@@ -60,7 +60,7 @@ Rd.buy = function (entry) {
   if (mounts(S).length >= Rd.cap(S)) { G.UI.toast(Game.feat('build2') ? '탈것을 더 두려면 마구간을 지어야 해요 (마구간 하나에 둘씩)' : '지금은 탈것을 하나만 둘 수 있어요'); return false; }
   const home = G.Build && G.Build.stableSpot(S); const a = P.face + PI / 2, x = home ? home[0] : P.x + Math.sin(a) * 2.4, z = home ? home[1] : P.z + Math.cos(a) * 2.4;
   const r = Rd.add(entry.mount, entry.mname, x, z); r.face = P.face; r.m.face = P.face;
-  Game.unlockFeat('ride'); G.UI.toast(`${r.m.name}을(를) 샀어요 · ${home ? '마구간에 있어요' : '곁에서 기다려요'} · 가까이 가서 A로 타요`); sfx({ horse: 'neigh', camel: 'camel', donkey: 'bray' }[entry.mount] || 'bleat'); return true;
+  Game.unlockFeat('ride'); G.UI.status('rideBuy',`${r.m.name} · ${home ? '마구간에 있어요' : '곁에서 기다려요'}`,'가까이 가서 타요'); sfx({ horse: 'neigh', camel: 'camel', donkey: 'bray' }[entry.mount] || 'bleat'); return true;
 };
 Rd.onDay = function (S) { for (const m of mounts(S)) m.st = 100; for (const r of Rd.list) r.tired = false; if (Game.P.ride) Game.P.ride.tired = false; };
 
@@ -102,7 +102,7 @@ Rd.mount = function (r) {
     G.Board.up({ ...mountMotion(r,true), a: [bx + Math.cos(r.face) * sg * 0.628, bz - Math.sin(r.face) * sg * 0.628], b: [bx, bz], h: sp.seatY - HIP, f0: Math.atan2(-Math.cos(r.face) * sg, Math.sin(r.face) * sg) * 1, f1: r.face, kind: 'ride', side: sg }, () => { climbed = true; const y = Game.CAM.yaw; try { Rd.mount(r); Game.CAM.yaw = y; } finally { climbed = false; } }); return; }
   P.ride = r; r.col.on = false; G.Bridle.reset(H); H.gear = 0; H.v = 0; H.auto = false; H.rev=false; P.x = r.x; P.z = r.z; P.face = r.face; P.vx = P.vz = 0; P.sprint = false; r.wait = 0; r.called = false;
   sfx('hoof', { pitch: 0.9 }); G.UI.hud();
-  const S = S0(); if (r.m.sp === 'horse') { if (G.UI.help) G.UI.help('horseRide', '말 타기', '스틱을 앞으로 밀거나 W를 누르는 동안 걸어요 · 뒤로 당기면 멈춰요 · 좌우로 방향을 잡아요 · 전진 한 번 = 걷기 · 두 번 = 보통 (안 지쳐요) · 세 번부터 달려요 · 탭 뒤에 꾹 누르면 그 속도 유지 · 「정지」로 서고, 선 뒤엔 「후진」 · 달리기 = 먹이 주기 · 점프 = 짐칸'); } else if (!S.flags.rodeOnce) { S.flags.rodeOnce = 1; G.UI.toast('달리기 버튼으로 빨리 달리고, 왼쪽 아래 「내리기」로 내려요'); }
+  const S = S0(); if (r.m.sp === 'horse') { if (G.UI.help) G.UI.help('horseRide', '말 타기', '스틱을 앞으로 밀거나 W를 누르는 동안 걸어요 · 뒤로 당기면 멈춰요 · 좌우로 방향을 잡아요 · 전진 한 번 = 걷기 · 두 번 = 보통 (안 지쳐요) · 세 번부터 달려요 · 탭 뒤에 꾹 누르면 그 속도 유지 · 「정지」로 서고, 선 뒤엔 「후진」 · 달리기 = 먹이 주기 · 점프 = 짐칸'); } else if (!S.flags.rodeOnce) { S.flags.rodeOnce = 1; G.UI.tipOnce('rideBasics','달리기 버튼으로 빨리 달리고, 왼쪽 아래 「내리기」로 내려요'); }
 };
 Rd.dismount = function (quiet, why) {
   const P = Game.P, r = P.ride; if (!r) return; const W = Game.W();

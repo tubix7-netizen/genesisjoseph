@@ -48,7 +48,7 @@ function clear(){
 L.open=()=>{
   if(L.on)return true;
   if(!can()){
-    if(g.mode==='play'&&!U.busy()&&!g.cineOn)U.toast('들에서 두 발로 서거나 몸을 낮춘 채 살펴보세요.');
+    if(g.mode==='play'&&!U.busy()&&!g.cineOn)U.status('watchGround','지금은 멀리 볼 수 없어요','들에서 두 발을 땅에 디뎌요');
     return false;
   }
   U.releaseSticks();g.INPUT.actHeld=false;P.sprint=false;
@@ -56,7 +56,8 @@ L.open=()=>{
   clock=0;frame=null;
   clear();L.on=true;sm=L.zoom;eye=P.crouch?.976:1.536;alt=0;
   if(C.pitch>.495)C.pitch=.317;
-  say('멀리 보기','살펴볼 짐승을 가운데에 맞추세요');
+  L.intro=U.firstLesson('watchAim')?4.2:0;
+  say('멀리 보기',L.intro?'짐승을 가운데에 맞춰요':'');
   txt($('watchZoom'),L.zoom+'×');
   document.body.classList.add('watching');panel.hidden=false;play('rustle',.29);
   return true;
@@ -68,6 +69,7 @@ L.stop=immediate=>{
   if(immediate){L.k=0;L.fine=1;if(baseFov)C.fov=baseFov;baseFov=0;if(P.sk)P.sk.sight=0;}
 };
 L.tick=dt=>{
+  if(L.intro)L.intro=Math.max(0,L.intro-dt);
   if(L.on&&!can())L.stop(!!g.cineOn||!!g.cineCam);
   if(L.on||L.k){
     L.k=clamp(L.k+(L.on?1:-1)*dt*3.08,0,1);
@@ -200,7 +202,7 @@ function breeze(o){
   const to=o?((o.x-P.x)*x+(o.z-P.z)*z)/Math.max(d,.01):0;
   const mist=St&&o?St.scent(o):0;
   txt(wind.lastElementChild, w<.04?'고요함':(w>1.35?'센 바람':'바람')+' · '+T.dir(Math.atan2(x,z))+'쪽');
-  return w<.04?'바람이 잦아들었어요':mist>.063?'냄새가 닿아요. 옆으로 돌아가세요':
+  return w<.04?'바람이 잦아들었어요':mist>.063?'냄새가 닿아요':
       to>.54?'바람이 짐승 쪽으로 불어요':to<-.51?'맞바람이라 냄새가 덜 닿아요':'옆바람이 불어요';
 }
 function label(o){
@@ -215,14 +217,15 @@ function setView(o){
   }
   L.current=o;
   if(!o){
-    say('멀리 보기','짐승을 가운데 놓으세요. 땅을 보며 지도를 눌러도 돼요.');
+    say('멀리 보기',L.intro?'짐승을 가운데에 맞춰요':'');
     txt(save,'기록하기');return;
   }
+  L.intro=0;
   const ready=alt>=.31;
   setFlag(ready&&lastRead!==o.sk);
   if(ready) {
     const taken=lastRead===o.sk;
-    say(label(o),taken&&found?'수첩에 그려 두었어요. 지도에서 다시 찾을 수 있어요.':hint);
+    say(label(o),taken&&found?'수첩에 그려 두었어요.':hint);
     txt(save,taken?'기록했어요':'기록하기');
   }else {say('살펴보는 중',hint);txt(save,'기록하기');}
 }
@@ -267,7 +270,7 @@ function pin(){
       target={x:x-.626*dx,z:z-.626*dz,n:'바라본 곳',ic:'note',zone:'멀리 보기'};break;
     }
   }
-  if(!target){say('땅이나 길을 바라보세요','하늘에는 책갈피를 놓을 수 없어요.');clock=1.74;return;}
+  if(!target){say('표시할 곳이 없어요',U.firstLesson('watchPin')?'땅을 비추고 지도를 누르세요':'');clock=1.74;return;}
   L.stop(true);U.bigMap();G.FieldMap?.point(target,true);
 }
 $('watchMark').onclick=pin;

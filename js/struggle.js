@@ -23,7 +23,9 @@ function show(q){
   if(!active)return;
   const label=q.pressed||q.release!=null?'':G.Pad?.active?'A':matchMedia('(pointer:coarse)').matches?'':'E';
   if(kbd.textContent!==label)kbd.textContent=label;
-  const l=q.pressed?'밀어내는 중':q.release!=null?'몸을 빼는 중':q.a.d.n+' · 한 번 누르기';
+  q.teach??=U.firstLesson('pushOff');
+  const l=q.pressed?'밀어내는 중':q.release!=null?'몸을 빼는 중':
+    q.a.d.n+(q.teach?' · 한 번 누르기':'');
   if(phrase.textContent!==l)phrase.textContent=l;
   btn.classList.toggle('received',!!q.pressed||q.release!=null);
 }

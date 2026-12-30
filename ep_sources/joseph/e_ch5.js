@@ -36,7 +36,7 @@ Object.assign(steps.c5_patrol.talk, {
     N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음, 세 번부터는 달리지만 말이 지칩니다.'),
     N('cartMan', '「정지」로 세우고, 사람 곁에 서서 「태우기」로 옆자리에 태울 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')], () => { S.q.cartTut = 1; S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; G.UI.quest(); }); },
   overseerC(S, G) { if (S.q.metC) return false; const pax = qd(S, 'tPax');
-    say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다. 말뚝과 줄도 쳐 두었지요.'), N('overseerC', '벽돌은 벽돌 굽는 우니의 벽돌터에서 굽습니다. 터를 한번 재어 보시지요.')]
+    say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다. 말뚝과 줄도 쳐 두었지요.'), N('overseerC', '우니의 마당에 흙벽돌을 줄지어 말리고 있습니다. 터를 한번 재어 보시지요.')]
       .concat(pax ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요.', '', 'happy')] : []),
       () => { tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); },
   /* v18.77 the villages are persuaded with Joseph's own words before Pharaoh (41:34–36) — the only words of his here */
@@ -169,7 +169,7 @@ CH5.c5_haul = { ch: 6, obj: S => { const c = C5(S); return !c.load ? '성읍 곳
 const cartNear5 = (x, z, r) => { const G = Gm(), S = G.S(), cp = S.q.riding ? { x: G.P.x, z: G.P.z } : GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos(); return !!cp && Math.hypot(cp.x - x, cp.z - z) < (r || 16); }; /* (riding: the wagon is where Joseph is) */
 function haul5(S, G, k) { const c = C5(S), s = GR5(k === 'load' ? 'granA' : k === 'hB' ? 'granB' : 'granC');
   if (k !== 'load' && !cartNear5(s.x, s.z)) { GG.UI.toast('곡식 자루를 실은 버금 수레를 곳간 앞까지 몰고 와요'); return; }
-  if (k === 'load' && !cartNear5(s.x, s.z, 20)) { GG.UI.toast('버금 수레를 곳간 앞에 대 놓고 실어요 (왼쪽 「수레 부르기」)'); return; }
+  if (k === 'load' && !cartNear5(s.x, s.z, 20)) { GG.UI.status('loadCart','곳간 앞에 수레가 필요해요','왼쪽의 「수레 부르기」'); return; }
   act('pick', 1); MG5(k === 'load' ? 'balance' : 'count', k === 'load' ? { title: '자루 싣기', hint: '자루를 수레 짐칸에 고르게. 기울지 않게.', dur: 8 } : { title: '곡식 붓기', hint: '자루를 하나씩 풀어 곳간 구멍에 부어요.', need: 6, dur: 12, btn: '붓기', unit: '자루' }, () => {
     c[k] = 1; G.FX.burst(s.x, hAt(s.x, s.z) + 2, s.z, 24, { c: [0.95, 0.85, 0.55], sp: 1.6, up: 2 }); GG.UI.toast(k === 'load' ? '곡식 자루를 실었어요 · 서쪽 마을 곳간으로' : k === 'hB' ? '서쪽 곳간에 부었어요 · 이제 남쪽 마을로' : '남쪽 곳간에도 부었어요'); GG.UI.quest(); G.checkStep(); }); }
 
@@ -205,11 +205,39 @@ function ch5Tick(dt, S) { if (!S || !/^c5_/.test(S.step || '')) return; try { co
     if (S.step === 'c5_farm') { const k = G.npc('kaiClerk'); if (k && Math.hypot(k.x - (THRESH5[0] - 1.6), k.z - (THRESH5[1] + 4.4)) > 1.5 && !k.walk && !k.talking) G.npcTo('kaiClerk', THRESH5[0] - 1.6, THRESH5[1] + 4.4, 2.6, false); }
     if (S.step === 'c5_build' && !G.npc('gw5_0')) workers5(true);
   } catch (e) { console.error('ch5', e); } }
+// Sun-drying rows in the two yards. The open frame at the end of the
+// last row keeps its real dimensions even when there are fewer bricks.
+function brickRows5(g,M,rows,n){
+  const grain=[0xcbae71,0xe2bb71,0x855635],wd=0x976637;
+  for(let i=0;i<rows;i++)for(let j=0;j<n;j++){
+    const k=i*n+j,x=(j-(n-1)*.5)*.364,z=(i-(rows-1)*.5)*.239;
+    if(i===rows-1 && j===n-1){
+      for(const side of [-1,1]){
+        g.box(.39,.095,.016,{m:M,at:[x,.052,z+side*.093],c:wd});
+        g.box(.016,.095,.17,{m:M,at:[x+.161*side,.052,z],c:wd});
+        g.box(.042,.024,.071,{m:M,at:[x+.18*side,.059,z],c:0x79502b});
+      }
+    }else{
+      const h=.093+.004*Math.sin(k),a=.028*Math.cos(3.72*k);
+      g.box(.309,h+.02,.173,{m:M,at:[x,h*.5-.01,z],ry:a,c:[0xc08a56,0xae7145,0xa1623e,0x885537,0x844d34][i],j:.048});
+      for(let t=0;t<8;t++){
+        const b=18.412*k+t*1.77;
+        g.box(.036,.0018,.0032,{m:M,at:[x+.118*Math.sin(b),h+.002,z+.056*Math.cos(2.4*b)],ry:b,c:grain[(k+t)%3]});
+      }
+    }
+  }
+}
 function ch5Build(W, P) { try { const [tx, tz] = THRESH5, [sx, sz] = STONE5, [bx, bz] = BRICK5;
-    P((g, M) => { g.cyl(3.4, 3.5, 0.1, 22, { m: M, at: [0, 0.05, 0], c: 0xc8a878, j: 0.02 }); for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; g.box(0.5, 0.18, 0.32, { m: M, at: [Math.cos(a) * 3.55, 0.09, Math.sin(a) * 3.55], ry: -a, c: 0x9a8a72, j: 0.06 }); } }, tx, tz, { col: null }); /* the threshing floor: beaten earth ringed with stones */
+    P((g, M) => { g.cyl(3.4, 3.5, 0.18, 32, { m: M, at: [0, -0.067, 0], c: 0xc8a878, j: 0.014 });
+      for(let n=0;n<137;n++){
+        const a=2.39996*n,r=3.01+.253*Math.sin(n*3.7);
+        g.box(.121,.006,.009,{m:M,at:[Math.sin(a)*r,.026,Math.cos(a)*r],ry:-a+.52*Math.cos(4.5*a),c:[0xca9b55,0xdeb469,0xf3d190][n%3]});
+      } for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; g.box(0.5, 0.18, 0.32, { m: M, at: [Math.cos(a) * 3.55, 0.09, Math.sin(a) * 3.55], ry: -a, c: 0x9a8a72, j: 0.06 }); } }, tx, tz, { col: null }); /* the threshing floor: beaten earth ringed with stones */
     P('bales', tx + 4.6, tz - 2.4, { ry: 0.4, col: { r: 0.9, h: 1 } }); P('jars', tx - 4.4, tz + 1.8, { args: [3], col: { w: 2, d: 0.6, h: 1 } });
     P((g, M) => { for (let k = 0; k < 9; k++) g.sph(0.32 + (k % 3) * 0.06, 6, 4, { m: M, at: [(k % 3 - 1) * 0.7, 0.22 + Math.floor(k / 3) * 0.32, (Math.floor(k / 3) - 1) * 0.5], s: [1.3, 0.7, 1], c: 0xa89a84, flat: true, j: 0.08 }); }, sx, sz, { col: { r: 1, h: 1 } }); /* foundation stones */
-    P((g, M) => { for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) g.box(0.36, 0.12, 0.18, { m: M, at: [-1 + k * 0.42, 0.06, -0.8 + r * 0.5], c: 0xb07a4a, j: 0.05 }); g.box(0.5, 0.14, 0.3, { m: M, at: [1.6, 0.07, 0.6], c: 0x7a5a3a }); }, bx, bz, { col: null }); /* bricks drying in rows · a mould */
+    P((g,M)=>brickRows5(g,M,5,6),bx-1.86,bz-.11,{col:null});
+    P('bales',bx+2.31,bz-1.2,{ry:.32});
+    P('pots',bx+2.02,bz+.72,{ry:.75});
   } catch (e) { console.error('ch5Build', e); } }
 
 // ------------------------------------------------------------------ put the steps in order (the old c5_year1 / c5_year2 stay only for old saves)

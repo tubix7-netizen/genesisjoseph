@@ -30,7 +30,7 @@ const GEAR = C.GEAR = {
   club: { n: '뼈 몽둥이', kind: 'melee', dmg: 12, rate: 0.72, reach: 1.8, arc: 1.5, prop: 'club', anim: 'swing', recipe: { wood: 1, bone: 4 }, d: '묵직한 한 방' },
   knife: { n: '구리 칼', kind: 'melee', dmg: 9, rate: 0.36, reach: 1.45, arc: 1.3, prop: 'knife', anim: 'thrust', crit: 0.08, butcher: 1, d: '빠르고, 도축할 때 가죽을 하나 더 얻어요' },
   spear: { n: '사냥 창', kind: 'melee', dmg: 15, rate: 0.7, reach: 2.7, arc: 0.9, prop: 'spear', anim: 'thrust', recipe: { wood: 2, stone: 2, sinew: 1 }, d: '멀리서 찌르는 긴 창' },
-  sling: { n: '물매', kind: 'ranged', dmg: 8, rate: 0.9, range: 18, ammo: 'stone', prop: 'sling', anim: 'sling', recipe: { thread: 1, hide: 1 }, d: '두 원이 겹칠 때 놓으면 급소에 맞아요. 돌 자동은 짐승에 맞춰 골라요. 너무 센 돌은 가죽과 뼈를 상하게 해요. · 다윗의 무기' },
+  sling: { n: '물매', kind: 'ranged', dmg: 8, rate: 0.9, range: 18, ammo: 'stone', prop: 'sling', anim: 'sling', recipe: { thread: 1, hide: 1 }, d: '양 떼를 지키는 목동의 물매예요. 두 가닥 끈 사이에 작은 가죽 주머니가 달려 있어요.' },
   bow: { n: '사냥 활', kind: 'ranged', dmg: 13, rate: 0.85, range: 27, ammo: 'arrow', prop: 'bow', anim: 'shoot', recipe: { wood: 2, sinew: 2, thread: 1 }, d: '화살을 쏴요 (화살 소모) · 에서의 무기 (창 27:3)' },
   fangKnife: { n: '늑대 송곳니 단검', kind: 'melee', dmg: 17, rate: 0.36, reach: 1.5, arc: 1.4, prop: 'knife', anim: 'thrust', crit: 0.2, butcher: 1, recipe: { r_wolfFang: 1, bone: 2, leather: 1 }, rareW: 1, d: '치명타가 잘 터지는 단검' },
   ibexSpear: { n: '아이벡스 뿔창', kind: 'melee', dmg: 25, rate: 0.68, reach: 2.9, arc: 1.0, prop: 'spear', anim: 'thrust', recipe: { r_ibexHorn: 1, wood: 2, sinew: 2 }, rareW: 1, d: '산양의 왕뿔을 끝에 단 창' },
@@ -330,9 +330,16 @@ C.attack = function (held = false) {
   if (!S || !S.hero || Game.mode !== 'play' || Game.cineOn || (G.Cine && G.Cine.on) || G.UI.busy() || P.act || P.downed || P.knock || P.climb || P.swim) return;
   if (P.atk) { if (canQueue(P.atk)) P.atkQ = held ? 'held' : 'tap'; return; }
   if (P.dodgeT > 0 || P.staffGuard) return;
-  const k = C.armedK(); if (!k) { const any = C.hasWeapon() || Game.tool('staff'); G.UI.toast(Game.handLock() ? '지금은 손에 아무것도 들 수 없어요' : Game.hand() === 'torch' ? '횃불을 들고 있어요 · 싸우려면 왼쪽 손 단추로 지팡이를 들어요' : any ? '빈손으로는 공격할 수 없어요 · 왼쪽 손 단추로 지팡이나 무기를 들어요' : '무기가 없어요. 지팡이를 만들거나 메뉴 → 장비에서 만들어요'); return; } /* v18.14 only with a staff or weapon in hand */
+  const k=C.armedK();
+  if(!k){
+    if(Game.handLock())G.UI.toast('지금은 손에 아무것도 들 수 없어요');
+    else if(C.hasWeapon()||Game.tool('staff'))
+      G.UI.status('weaponHand',Game.hand()==='torch'?'횃불을 들고 있어요':'빈손이에요','손 단추로 지팡이나 무기를 들어요');
+    else G.UI.status('makeWeapon','무기가 없어요','장비에서 무기를 만들어요');
+    return;
+  }
   const g = GEAR[k];
-  if (g.kind === 'ranged') { if (!(g.ammo === 'stone' && G.Stones ? G.Stones.has() : Game.have(g.ammo))) { G.UI.toast(g.ammo === 'stone' ? '물매에 쓸 돌이 없어요 (돌무더기에서 주워요)' : '화살이 없어요 (제작에서 만들어요)'); return; } }
+  if (g.kind === 'ranged') { if (!(g.ammo === 'stone' && G.Stones ? G.Stones.has() : Game.have(g.ammo))) { G.UI.toast(g.ammo === 'stone' ? '돌이 없어요' : '화살이 없어요'); return; } }
   const cost = g.kind === 'ranged' ? 3 : 5;
   if (P.stam < cost) return;
   P.stam -= cost; P.stamT = 0;
@@ -583,7 +590,7 @@ function fishUpdate(dt, t) {
   if (f.st === 'cast' && f.t > f.castDur) { f.st = 'wait'; f.t = 0; f.nibbles = Math.floor(Math.random() * 3); f.nextN = 0.8 + Math.random() * 1.6; sfx('splash', { vol: 0.35 }); if (G.FX) G.FX.burst(f.x, waterOf(f.x, f.z).l + 0.05, f.z, 8, { c: [0.86, 0.94, 1], sp: 0.6, up: 1.4, g: 7, life: 0.5, size: 0.05 }); }
   else if (f.st === 'wait') { if (f.nibbles > 0 && f.t > f.nextN) { f.st = 'nibble'; f.t = 0; f.nibbles--; sfx('bite', { vol: 0.35, pitch: 1.4 }); } else if (f.nibbles <= 0 && f.t > f.wait) { f.st = 'bite'; f.t = 0; sfx('bite'); Game.haptic && Game.haptic('hit'); } }
   else if (f.st === 'nibble' && f.t > 0.35) { f.st = 'wait'; f.t = 0; f.nextN = 0.7 + Math.random() * 1.8; f.wait = 1 + Math.random() * 2.5; }
-  else if (f.st === 'bite' && f.t > 1.35) { again(f, '미끼만 물고 갔어요 · 새 미끼를 달고 조금 더 기다려요'); }
+  else if (f.st === 'bite' && f.t > 1.35) { again(f, '미끼만 물고 갔어요'); }
   else if (f.st === 'reel') { const hold = IN.actHeld;
     f.dirT -= dt; if (f.dirT <= 0) { f.dir = Math.random() < 0.5 ? -1 : 1; f.dirT = 1.2 + Math.random() * 2.2 / (0.6 + f.power); f.rest = Math.random() < 0.25 ? 0.9 : 0; }
     if (f.rest > 0) f.rest -= dt; const run = f.rest > 0 ? 0.2 : 1;
@@ -598,7 +605,7 @@ function fishUpdate(dt, t) {
   if (f.st === 'lift' && f.t > f.liftDur) { const S = Game.S(), k = f.fish, h = C.hero(); Game.give(k, 1); h.fish[k] = (h.fish[k] || 0) + 1; Game.stat('fish'); Game.addXP(k === 'gfish' ? 20 : Math.round(3 + f.kg)); h.fishRec = h.fishRec || {};
     const rec = f.kg > (h.fishRec[k] || 0); if (rec) h.fishRec[k] = f.kg; fishEnd(!!G.Catch);
     if (Game.EP().onFish) Game.EP().onFish(k, S, Game); if (G.Catch) G.Catch.show(k, f.kg, rec && h.fish[k] > 1, h.fish[k] === 1, h.fishRec[k]); else G.UI.toast(`${Game.ITEMS[k].n}을(를) 낚았다!`); }
-  else if (f.st === 'snap' && f.t > 0.9) { fishEnd(); G.UI.status('lineSnap','줄이 툭 끊어졌어요','줄이 빨개지면 잠깐 손을 놓아요'); }
+  else if (f.st === 'snap' && f.t > 0.9) { fishEnd(); G.UI.toast('줄이 툭 끊어졌어요'); }
   else if (f.st === 'stop' && f.t > f.stopDur) fishEnd();
 }
 /* v51 a bite missed is not the end: the line stays in the water */
@@ -610,7 +617,7 @@ C.fishPress = function () {
     const wr = FISHW[f.fish] || [0.5, 3], q = Math.pow(Math.random(), 2.2); f.kg = wr[0] + (wr[1] - wr[0]) * q;
     f.power = ({ carp: 0.5, barbel: 0.6, tilapia: 0.55, catfish: 0.9, gfish: 1.2, perch: 1.0, mullet: 0.6, bream: 0.8 }[f.fish] || 0.6) * (0.75 + q * 0.6);
     f.st = 'reel'; f.t = 0; f.seed = Math.random() * 10; f.dir = 1; f.dirT = 0; f.rest = 0; sfx('splash', { vol: 0.6 }); Game.haptic && Game.haptic('thud'); return true; }
-  if (f.st === 'nibble') { again(f, '톡톡 건드릴 땐 가만히 · 찌가 쑥 들어갈 때 당겨요'); return true; }
+  if (f.st === 'nibble') { again(f, '아직 입질이 아니에요'); return true; }
   if (f.st === 'wait') { f.st = 'stop'; f.t = 0; return true; } /* he winds the line in */
   return true;
 };

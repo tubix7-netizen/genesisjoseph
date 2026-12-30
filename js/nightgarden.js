@@ -121,7 +121,7 @@ DW.goal=function(){
   return {x:p.x,z:p.z,ch:o.n,t};
 };
 function approach(o,s){
-  if(o.id==='dawn'&&!N.complete()){UI.toast(`아직 빛을 기다리는 곳이 ${6-N.count(s)}곳 있어요. 별지도에서 찾아보세요.`);return;}
+  if(o.id==='dawn'&&!N.complete()){UI.status('dawnChart',`빛을 기다리는 곳이 ${6-N.count(s)}곳 남았어요`,'별지도에서 찾아보세요');return;}
   glow(o);
 }
 g.CTX.push(s=>{

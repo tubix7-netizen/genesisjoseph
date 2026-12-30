@@ -61,7 +61,7 @@ function lost(s, dt, early) { const t = Game.curTarget, P = Game.P; if (!t || t.
 /* 프롤로그를 처음 하는 동안만. 이 기기에서 한 번이라도 보디발의 집에 닿은 적이 있으면 새로 시작해도 나오지 않아요 (설정에 적어 둬요) */
 const inPr = s => !!s && Game.stepOrder().includes('c2_arrive') && idx(s.step) < idx('c2_arrive');
 const know = () => { if (!Game.SET.prDone) { Game.SET.prDone = 1; Game.saveSettings(); } };
-try { const old = Object.keys(G.EP.joseph.steps), pr = old.indexOf('c2_arrive'); for (const n of ['', '#2', '#3', '#4']) { const v = JSON.parse(localStorage.getItem('genesisSave_joseph' + n) || 'null'); if (v && old.indexOf(v.step) >= pr) know(); } } catch (e) { }
+try { const old = Object.keys(G.EP.joseph.steps), pr = old.indexOf('c2_arrive'); for (const n of ['', '#2', '#3', '#4']) { const v = JSON.parse(localStorage.getItem('genesisSave_joseph' + n) || 'null'); if (v) { UI.importLessons(v.flags); if(old.indexOf(v.step) >= pr)know(); } } } catch (e) { }
 Gd.early = s => !Game.SET.prDone && inPr(s);
 { const h0 = UI.hint; UI.hint = function (t, k) { if (t && Game.SET.prDone && Game.mode === 'play' && inPr(S()) && !/^slg/.test(k || '')) return; return h0.apply(this, arguments); }; const e0 = UI.help; if (e0) UI.help = function () { if (Game.SET.prDone && Game.mode === 'play' && inPr(S())) return false; return e0.apply(this, arguments); }; } /* 아는 분께는 말을 아껴요 (물매를 배우겠다고 고른 때만 빼고) */
 function tick(dt) { const s = S(), on = Game.mode === 'play' && !!s; if (on && s.ep === 'joseph' && !inPr(s) && idx(s.step) >= 0) know(); const e = on && Gd.early(s); B.toggle('gdEarly', !!e); B.toggle('gdAtk', on && (Gd.ranged() || foeNear(16))); if (!on) { cur = null; gust = null; return; } gustTick(dt);

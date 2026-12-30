@@ -15,7 +15,7 @@ const NM = {
   auctioneer: '노예 상인', potiphar: '보디발', wife: '보디발의 아내', ameni: '늙은 종 아메니', neb: '청지기 네브', cook: '요리사 헤누', gardener: '정원지기 앙쿠', boy: '소 치는 아이 파이',
   weaver: '베 짜는 여인 타뮈', scribe: '서기관 이피', guest1: '왕궁 관리', guest2: '신전 제사장', guest3: '군대 장교', keeper: '간수장', cupbearer: '술 맡은 관원장', baker: '떡 굽는 관원장',
   oldP: '늙은 죄수', youngP: '어린 죄수', prisA: '키 큰 죄수', prisB: '수염 긴 죄수', messenger: '바로의 사자', pharaoh: '바로', magician: '애굽의 점술가', sage: '애굽의 현인',
-  asenath: '아스낫', manasseh: '므낫세', ephraim: '에브라임', overseerW: '서쪽 마을 촌장', overseerS: '남쪽 마을 촌장', overseerC: '성읍 감독관', brick: '벽돌 굽는 이 우니',
+  asenath: '아스낫', manasseh: '므낫세', ephraim: '에브라임', overseerW: '서쪽 마을 촌장', overseerS: '남쪽 마을 촌장', overseerC: '성읍 감독관', brick: '벽돌공 우니',
   farmer: '애굽 농부', woman: '애굽 여인', elder: '애굽 노인', sidon: '시돈의 상인', edom: '에돔의 목자', canaan: '가나안의 나그네', steward2: '요셉의 청지기',
   cartMan: '왕궁 수레지기 호리', kaiClerk: '서기 카이' /* v18.58 these two spoke under their code names */ };
 const J = (t, ref, e) => ({ n: '요셉', t, ref, e });
@@ -181,6 +181,12 @@ function color1(x, z, h, ny) {
     }
     dens*=smooth(1.92,2.87,Math.hypot(x-164.381,z-158.542));
     dens*=smooth(1.96,2.94,Math.hypot(x-179.673,z-153.278));
+  }
+  // Foot traffic and the sweep of the oxen keep the threshing circle bare.
+  if (Math.abs(x - THRESH5[0]) < 6 && Math.abs(z - THRESH5[1]) < 6) {
+    const k = 1 - smooth(3.68, 4.86, Math.hypot(x - THRESH5[0], z - THRESH5[1]));
+    dens *= 1 - k;
+    c = c.map((v, i) => lerp(v, [0.78, 0.655, 0.468][i], k * 0.81));
   }
   if (LAND === 'famine') dens *= 0.35;
   return [c[0], c[1], c[2], dens];
@@ -896,7 +902,7 @@ const steps = {
     talk: { cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다. 애굽에서 바로의 수레 다음으로 높은 수레지요.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'), { n: '요셉', t: '수레 모는 법을 배울까요?', choices: [
         { t: '"네, 가르쳐 주시오."', then: () => { S.q.cartTut = 1; setTimeout(() => say([N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음이고, 세 번부터는 달리지만 말이 지칩니다.'), N('cartMan', '「정지」로 세우고, 사람 곁에 서서 점프 자리의 「태우기」로 옆자리에 태우실 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')]), 30); } },
         { t: '"배우지 않아도 되오. 알아서 가겠소."', then: () => { S.q.cartTut = 0; setTimeout(() => say([N('cartMan', '그러시면 수레에 오르신 뒤 미니맵 아래 「자동 이동」을 누르십시오. 말이 길을 따라 목적지까지 갑니다. 속도는 전진과 정지로 조절하세요.')]), 30); } }] }], () => { S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; /* v18.40 a quest item: 곡식 표본 자루 rides in the cargo box */ G.UI.quest(); }); },
-      overseerC(S, G) { if (S.q.metC) return false; say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다.'), J('수고했소. 풍년 일곱 해 동안 거둔 곡식을 각 성에 쌓을 것이오. 이 성읍 곳간이 그 첫 곳간이 될 것이오.'), N('overseerC', '벽돌은 벽돌 굽는 우니의 가마에서 가져오시면 됩니다.')].concat(qd(S, 'tPax') ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요. 장부는 이제 제게 맡겨 주십시오.', '', 'happy'), J('잘 부탁하오, 카이. 한 톨도 헛되이 하지 맙시다.')] : []), () => { const pax = qd(S, 'tPax'); tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); }, /* v18.58 he thanks Joseph, steps down and stays to keep the ledger (he no longer just vanishes) */ /* v18.42 Kai rode along: the overseer greets him */
+      overseerC(S, G) { if (S.q.metC) return false; say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다.'), J('수고했소. 풍년 일곱 해 동안 거둔 곡식을 각 성에 쌓을 것이오. 이 성읍 곳간이 그 첫 곳간이 될 것이오.'), N('overseerC', '볕에 말린 벽돌은 우니의 마당에 있습니다.')].concat(qd(S, 'tPax') ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요. 장부는 이제 제게 맡겨 주십시오.', '', 'happy'), J('잘 부탁하오, 카이. 한 톨도 헛되이 하지 맙시다.')] : []), () => { const pax = qd(S, 'tPax'); tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); }, /* v18.58 he thanks Joseph, steps down and stays to keep the ledger (he no longer just vanishes) */ /* v18.42 Kai rode along: the overseer greets him */
       overseerW(S, G) { if (S.q.metW) return false;
         /* v18.40 the sample is in the cart's cargo box: the overseer asks for it, Joseph fetches it (짐칸 → 가방) and hands it over himself */
         const inBag = G.inv('qSample') > 0, inCart = !!(S.cartStore && S.cartStore.qSample);
@@ -911,9 +917,9 @@ const steps = {
         { n: '요셉', t: '남쪽 마을 곳간은 어디에 지을까?', choices: [{ t: '물이 닿지 않는 마을 서쪽 언덕 위 단단한 땅', ok: true }, { t: '물을 길어 오기 쉬운 강가 낮은 땅', ok: false, fb: '강가 낮은 땅은 범람하면 잠겨요. 곳간은 높고 마른 곳이어야 해요.' }, { t: '사람이 많은 마을 한가운데 장터', ok: false, fb: '장터 땅은 낮고 좁아요. 일곱 해 동안 쌓을 곡식에는 넓고 높은 땅이 필요해요.' }] },
         N('overseerS', '언덕 위라! 그곳이라면 물이 닿지 않겠군요. 바로께서 「하나님의 신이 감동한 사람」이라 하시더니, 과연 그렇습니다!', '', 'happy')], () => tick(S, 'metS')); } },
     done(S, G, next) { narr([{ kick: '창세기 41:47–48', title: '풍년 첫해', t: '일곱 해 풍년에 토지 소출이 심히 많았습니다. 요셉은 각 성 주위의 밭의 곡물을 그 성 중에 쌓아 두기로 했습니다. 먼저 곳간 셋을 지어야 해요.', ref: '창세기 41:47–48' }], next); }, next: 'c5_year1' },
-  c5_year1: { ch: 6, obj: '풍년 1년 · 곳간 짓기', list: S => [{ t: '벽돌 굽는 우니에게 벽돌 받기', ok: qd(S, 'bricks') }, { t: '성읍 곳간 짓기', ok: !!S.built.granA }, { t: '서쪽 마을 곳간 짓기', ok: !!S.built.granB }, { t: '남쪽 마을 곳간 짓기', ok: !!S.built.granC }],
+  c5_year1: { ch: 6, obj: '풍년 1년 · 곳간 짓기', list: S => [{ t: '벽돌공 우니에게 벽돌 받기', ok: qd(S, 'bricks') }, { t: '성읍 곳간 짓기', ok: !!S.built.granA }, { t: '서쪽 마을 곳간 짓기', ok: !!S.built.granB }, { t: '남쪽 마을 곳간 짓기', ok: !!S.built.granC }],
     target: S => !qd(S, 'bricks') ? 'npc:brick' : !S.built.granA ? 'site:granA' : !S.built.granB ? 'site:granB' : !S.built.granC ? 'site:granC' : null, check: S => S.built.granA && S.built.granB && S.built.granC,
-    talk: { brick(S, G) { if (S.q.bricks) return false; say([N('brick', '총리님! 가마마다 벽돌이 산더미입니다. 진흙에 짚을 섞어 볕에 말린 튼튼한 벽돌이지요.'), N('brick', '곳간 셋에 쓸 만큼 수레에 실어 두었습니다. 터에 가서 「짓기」만 하시면 일꾼들이 쌓을 겁니다.')], () => { G.give('brick', 72); G.give('wood', 24); tick(S, 'bricks'); }); } },
+    talk: { brick(S, G) { if (S.q.bricks) return false; say([N('brick', '총리님! 마당마다 흙벽돌이 가득합니다. 진흙에 짚을 섞어 볕에 말린 튼튼한 벽돌이지요.'), N('brick', '곳간 셋에 쓸 만큼 수레에 실어 두었습니다. 터에 가서 「짓기」만 하시면 일꾼들이 쌓을 겁니다.')], () => { G.give('brick', 72); G.give('wood', 24); tick(S, 'bricks'); }); } },
     done(S, G, next) { narr([{ kick: '풍년 1년', title: '곳간 셋', t: '성읍과 서쪽 마을과 남쪽 마을에 곳간이 섰습니다. 그해 거둘 때에, 수레마다 곡식이 넘치도록 실려 들어왔습니다.', ref: '창세기 41:48' }], next); }, next: 'c5_manasseh' },
   c5_manasseh: { ch: 6, obj: '총리의 집으로 · 아스낫이 기다린다', target: 'npc:asenath', talk: { asenath(S, G) { birthScene(S, G, 'manasseh'); } } },
   c5_year2: { ch: 6, obj: '풍년 2년 · 왕실 밭과 곳간', list: S => [{ t: `왕실 밭의 밀 거두기 (${Math.min(12, S.q.wheat || 0)}/12)`, ok: (S.q.wheat || 0) >= 12 }, { t: '서기관에게 곳간 기록 듣기', ok: qd(S, 'record') }],
@@ -1028,7 +1034,7 @@ const npcs = [
   { id: 'hunterE', name: '왕의 사냥꾼 세넵', look: Object.assign({}, LOOK.farmer, { skin: 0x9a6038, bottom: 0xd8c8a0, collar: TURQ }), x: 30, z: -54, face: 2.2, prop: 'bow', wander: 2, show: show('c5_patrol'), chat: ['바람을 안고 다가가야 짐승이 눈치를 못 챕니다.', '물매는 손목이 아니라 허리로 돌리는 겁니다, 나으리.'] }, /* v18.13 gives the vizier his sling (e_hunt) */
   { id: 'patrolKeeper', name: '순찰 기록관 메네스', look: LOOK.scribe, x: 45.8, z: -6.8, face: 2.4, show: show('c5_patrol'), chat: ['총리님, 수레 순찰을 다녀오시면 걸린 시간을 이 판에 적어 드립니다.', '서쪽 곳간, 남쪽 곳간, 성읍 곳간을 돌아 이 길가로 오시면 됩니다.', '지난번 기록보다 빠르시면 금빛 표를 달아 드리지요.'] }, /* v18.14 the patrol challenge has a keeper (and a signpost) */
   { id: 'painter', name: '그림 그리는 아이 티티', look: KID({ skin: 0xa8683a, top: LINEN, long: true, fem: true, hairStyle: 'long' }), scale: 0.62, x: -35, z: -65.5, face: 2.6, wander: 1.5, show: show('c5_patrol'), chat: ['총리님, 오늘은 무엇을 보셨어요?', '나일 강은 정말 끝이 없어요?'] }, /* v18.13e photo requests (js/extras.js) */
-  { id: 'scribeR', name: '왕궁 서기관', look: LOOK.scribe, x: 12, z: -58.6, face: 2.6, sit: true, show: show('c5_year1'), chat: ['곳간 기록은 오늘도 늘었습니다.'] },
+  { id: 'scribeR', name: '왕궁 서기관', look: LOOK.scribe, x: 12, z: -58.6, face: .32, sit: true, fixedFace: true, grainClerk: true, show: show('c5_year1'), chat: ['곳간 기록은 오늘도 늘었습니다.'] },
   // ---- the famine: buyers at the city granary (창 41:56–57)
   { id: 'byFarmer', name: NM.farmer, look: LOOK.farmerThin, x: 10.5, z: -56, face: 2.4, show: show('c6_sell') },
   { id: 'byWoman', name: NM.woman, look: LOOK.woman, x: 13.2, z: -55, face: 2.9, show: show('c6_sell') },
@@ -1128,7 +1134,7 @@ const LORE = [
   ['throne', -30, -171.2, '바로의 보좌', '금과 청금석으로 꾸민 보좌. 바로는 요셉에게 「내가 너보다 높은 것은 내 왕좌뿐이니라」 하고 말했어요.', '창세기 41:40'],
   ['onAltar', 12, -102.2, '온의 제단', '온(헬리오폴리스)은 해를 섬기던 성읍이에요. 요셉의 아내 아스낫은 이 온의 제사장 보디베라의 딸이었어요.', '창세기 41:45'],
   ['obelisk', 6.6, -95, '오벨리스크', '돌 하나를 통째로 깎아 세운 뾰족한 기둥이에요. 꼭대기를 금으로 씌워 햇빛에 번쩍였대요.', ''],
-  ['pyramid', -188, -175, '피라미드', '요셉의 시대에도 왕들은 피라미드를 지었어요. 속은 진흙벽돌, 겉은 흰 석회석이에요. 기자의 큰 피라미드는 그때 이미 팔백 년쯤 된 옛 무덤이었지요.', ''],
+  ['pyramid', -188, -175, '피라미드', '돌을 쌓아 만든 피라미드도 있고, 다슈르의 세누스레트 3세 피라미드처럼 흙벽돌을 쌓고 겉을 석회석으로 두른 무덤도 있어요.', ''],
   ['tent', 168.4, 146.6, '염소털 장막', /* v18.34 moved behind the tent: it took the A button from Jacob in the very first step */ '야곱의 장막은 검은 염소털로 짰어요. 비가 오면 털실이 부풀어 물이 새지 않고, 해가 나면 바람이 잘 통했대요.', ''],
 ];
 const loreBusy = (S, me) => specials.some(o => o !== me && !o.lore && o.id !== 'rodeChk' && Math.hypot(o.x - Gm().P.x, o.z - Gm().P.z) < (o.r || 2.4) && o.on && o.on(S, Gm()));
@@ -2586,15 +2592,15 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.a
         use: () => {
           if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
           say([{ n: '요셉', t: '덤불 속에서 까만 새끼양이 떨고 있다. 가까이에서 자칼이 으르렁거린다.', choices: [
-            ...(GG.Combat.owns('sling') ? [{ t: '물매를 돌려 멀리서 쫓는다', then: () => { slingGive(S, G); q.rescue = 'fight'; roadsideJackal(G); G.UI.quest(); G.save(true); G.UI.toast('「쏘기」를 꾹 눌러 물매를 돌리다가, 고리가 작아질 때 손을 떼요'); } }] : []),
+            ...(GG.Combat.owns('sling') ? [{ t: '물매를 돌려 멀리서 쫓는다', then: () => { slingGive(S, G); q.rescue = 'fight'; roadsideJackal(G); G.UI.quest(); G.save(true); } }] : []),
             { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
-              if (!G.tool('staff')) { G.UI.toast('지팡이가 필요해요. 몸을 낮추면 조용히 접근할 수 있어요.'); return; }
+              if (!G.tool('staff')) { G.UI.status('approachLamb','지팡이가 필요해요','몸을 낮추면 조용히 접근할 수 있어요'); return; }
               G.hold('staff');
               q.rescue = 'fight';
               roadsideJackal(G);
               G.UI.quest();
               G.save(true);
-              G.UI.toast(G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
+              G.UI.tipOnce('guardJackal',G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
             } },
             { t: '물러나 몸을 낮춘다', then: () => GG.Vitals?.crouch(true) }
           ] }]);
@@ -2777,7 +2783,7 @@ GG.prFireSleep = function (S) { if (!S) return false; const q = PR(S), f = (S.fl
   if (S.step === 'p_micah') { if (!q.cooked1 || !q.ate1) { GG.UI.toast(!q.cooked1 ? '자기 전에 이 불에 먹을 것을 지어요 · 「활동하기」 → 「요리하기」' : '먼저 만든 음식을 먹어요 (가방)'); return true; } return false; } /* v18.78 the first night: one fire, all of it */
   if (S.step !== 'p_night') return false;
   if (!S.q.oakLit) { GG.UI.toast('먼저 불을 피워요'); return true; }
-  if (!f.eleven) { GG.UI.toast('잠들기 전에 하늘을 봐요 · ✦ 별자리 단추'); return true; }
+  if (!f.eleven) { GG.UI.status('firstStars','잠들기 전에 하늘을 봐요','✦ 별자리 단추'); return true; }
   cinNight(S, Gm()); return true; };
 PRO_STEPS.p_night.check = S => false;
 PRO_STEPS.p_road.talk = Object.assign({}, MICAH_TALK, PRO_STEPS.p_road.talk); /* Micah can be met on the road */
@@ -2824,7 +2830,7 @@ function quailSpawn(i) { const [x, z] = BIRD_AT[i % BIRD_AT.length]; for (let k 
 function slTick(dt, S) { const G = Gm(); if (S.flags.lentSling && !before(S, 'c1_pit')) { S.flags.lentSling = 0; const h = S.hero; if (h) { delete h.gear.sling; if (h.ranged === 'sling') h.ranged = h.gear.bow ? 'bow' : null; if (!h.ranged) h.mode = 'melee'; } } /* 구덩이에서 모든 것을 빼앗겨요 */
   if (S.step !== 'p_road' || !S.q.pr) return; const q = S.q.pr, P = G.P, quiet = !GG.UI.busy() && !GG.Cine.on && !G.cineOn;
   if (q.rescue === 'learn' && quiet) { const n = sherdsLeft().length, d = G.dist(...ROCKS_S); if (!n) { slingLearned(S, G); return; } if (GG.Stones && !GG.Stones.has()) G.give('stone', 6, true); if (S.hero.mode !== 'ranged' || G.hand() !== 'weapon') { if (!(P.emote || P.act)) slingGive(S, G); }
-    if (!RT.slH && d <= 14 && !GG.Sling?.on && !S.flags.tips?.slingRelease) {
+    if (!RT.slH && d <= 14 && !GG.Sling?.on && !GG.UI.seenLesson('slingRelease')) {
       RT.slH = 'hold'; GG.UI.hint('「쏘기」를 꾹 눌러요', 'slgHold', 'sword');
     }
     return; }
@@ -2987,7 +2993,12 @@ function ch2Build(W, P) { try {
   P('sacks', C2SPOT.seed[0] + 0.8, C2SPOT.seed[1] + 0.4, { ry: 0.8 }); P('baskets', C2SPOT.seed[0] - 0.8, C2SPOT.seed[1] - 0.4, { args: [2] }); /* the seed sacks */
   P('hangRack', C2SPOT.rack[0] + 1.4, C2SPOT.rack[1] + 0.6, { ry: 0.3 }); P('stool', C2SPOT.rack[0], C2SPOT.rack[1] - 0.4); P('baskets', C2SPOT.rack[0] + 0.6, C2SPOT.rack[1] - 1.2, { args: [1] }); P('woodStack', C2SPOT.rack[0] - 1.4, C2SPOT.rack[1] + 0.4, { ry: 0.9 }); /* flax drying and the beating board */
   P('ditch', SPOTS.canal[0], SPOTS.canal[1] + 3.35, { args: [11, 1.5] });
-  P('bales', C2SPOT.brick[0] + 1.6, C2SPOT.brick[1] - 0.6, { ry: 0.5 }); P('woodStack', C2SPOT.brick[0] - 0.4, C2SPOT.brick[1] + 0.9, { ry: 0.2 }); P('pots', C2SPOT.brick[0] - 1.6, C2SPOT.brick[1] - 0.4, { ry: 0.3 }); /* mud, straw and the brick moulds */
+  // A clear kneeling space between the water jars and the pen.
+  const [bx,bz]=C2SPOT.brick;
+  P('bales', bx+1.34, bz-2.27, { ry: 0.34 });
+  P('woodStack', bx-2.76, bz+1.13, { ry: 0.32 });
+  P('pots', bx-2.65, bz-1.34, { ry: 0.49, col:{w:1.58,d:.77,h:.82,a:.49} });
+  P((g,M)=>brickRows5(g,M,3,3),bx-1.91,bz-.28,{col:null});
   for (const [dx, dz] of [[0, 0], [1.2, 0.6], [-1.1, 0.7], [0.4, -1]]) P('herbBush', C2SPOT.herb[0] + dx, C2SPOT.herb[1] + dz, { s: 0.8, keep: 1 }); /* the herb bed in the garden */
 } catch (e) { console.error('ch2Build', e); } }
 // ------------------------------------------------------------------ v46 at his master's side
@@ -3749,7 +3760,7 @@ Object.assign(steps.c5_patrol.talk, {
     N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음, 세 번부터는 달리지만 말이 지칩니다.'),
     N('cartMan', '「정지」로 세우고, 사람 곁에 서서 「태우기」로 옆자리에 태울 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')], () => { S.q.cartTut = 1; S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; G.UI.quest(); }); },
   overseerC(S, G) { if (S.q.metC) return false; const pax = qd(S, 'tPax');
-    say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다. 말뚝과 줄도 쳐 두었지요.'), N('overseerC', '벽돌은 벽돌 굽는 우니의 벽돌터에서 굽습니다. 터를 한번 재어 보시지요.')]
+    say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다. 말뚝과 줄도 쳐 두었지요.'), N('overseerC', '우니의 마당에 흙벽돌을 줄지어 말리고 있습니다. 터를 한번 재어 보시지요.')]
       .concat(pax ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요.', '', 'happy')] : []),
       () => { tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); },
   /* v18.77 the villages are persuaded with Joseph's own words before Pharaoh (41:34–36) — the only words of his here */
@@ -3882,7 +3893,7 @@ CH5.c5_haul = { ch: 6, obj: S => { const c = C5(S); return !c.load ? '성읍 곳
 const cartNear5 = (x, z, r) => { const G = Gm(), S = G.S(), cp = S.q.riding ? { x: G.P.x, z: G.P.z } : GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos(); return !!cp && Math.hypot(cp.x - x, cp.z - z) < (r || 16); }; /* (riding: the wagon is where Joseph is) */
 function haul5(S, G, k) { const c = C5(S), s = GR5(k === 'load' ? 'granA' : k === 'hB' ? 'granB' : 'granC');
   if (k !== 'load' && !cartNear5(s.x, s.z)) { GG.UI.toast('곡식 자루를 실은 버금 수레를 곳간 앞까지 몰고 와요'); return; }
-  if (k === 'load' && !cartNear5(s.x, s.z, 20)) { GG.UI.toast('버금 수레를 곳간 앞에 대 놓고 실어요 (왼쪽 「수레 부르기」)'); return; }
+  if (k === 'load' && !cartNear5(s.x, s.z, 20)) { GG.UI.status('loadCart','곳간 앞에 수레가 필요해요','왼쪽의 「수레 부르기」'); return; }
   act('pick', 1); MG5(k === 'load' ? 'balance' : 'count', k === 'load' ? { title: '자루 싣기', hint: '자루를 수레 짐칸에 고르게. 기울지 않게.', dur: 8 } : { title: '곡식 붓기', hint: '자루를 하나씩 풀어 곳간 구멍에 부어요.', need: 6, dur: 12, btn: '붓기', unit: '자루' }, () => {
     c[k] = 1; G.FX.burst(s.x, hAt(s.x, s.z) + 2, s.z, 24, { c: [0.95, 0.85, 0.55], sp: 1.6, up: 2 }); GG.UI.toast(k === 'load' ? '곡식 자루를 실었어요 · 서쪽 마을 곳간으로' : k === 'hB' ? '서쪽 곳간에 부었어요 · 이제 남쪽 마을로' : '남쪽 곳간에도 부었어요'); GG.UI.quest(); G.checkStep(); }); }
 
@@ -3918,11 +3929,39 @@ function ch5Tick(dt, S) { if (!S || !/^c5_/.test(S.step || '')) return; try { co
     if (S.step === 'c5_farm') { const k = G.npc('kaiClerk'); if (k && Math.hypot(k.x - (THRESH5[0] - 1.6), k.z - (THRESH5[1] + 4.4)) > 1.5 && !k.walk && !k.talking) G.npcTo('kaiClerk', THRESH5[0] - 1.6, THRESH5[1] + 4.4, 2.6, false); }
     if (S.step === 'c5_build' && !G.npc('gw5_0')) workers5(true);
   } catch (e) { console.error('ch5', e); } }
+// Sun-drying rows in the two yards. The open frame at the end of the
+// last row keeps its real dimensions even when there are fewer bricks.
+function brickRows5(g,M,rows,n){
+  const grain=[0xcbae71,0xe2bb71,0x855635],wd=0x976637;
+  for(let i=0;i<rows;i++)for(let j=0;j<n;j++){
+    const k=i*n+j,x=(j-(n-1)*.5)*.364,z=(i-(rows-1)*.5)*.239;
+    if(i===rows-1 && j===n-1){
+      for(const side of [-1,1]){
+        g.box(.39,.095,.016,{m:M,at:[x,.052,z+side*.093],c:wd});
+        g.box(.016,.095,.17,{m:M,at:[x+.161*side,.052,z],c:wd});
+        g.box(.042,.024,.071,{m:M,at:[x+.18*side,.059,z],c:0x79502b});
+      }
+    }else{
+      const h=.093+.004*Math.sin(k),a=.028*Math.cos(3.72*k);
+      g.box(.309,h+.02,.173,{m:M,at:[x,h*.5-.01,z],ry:a,c:[0xc08a56,0xae7145,0xa1623e,0x885537,0x844d34][i],j:.048});
+      for(let t=0;t<8;t++){
+        const b=18.412*k+t*1.77;
+        g.box(.036,.0018,.0032,{m:M,at:[x+.118*Math.sin(b),h+.002,z+.056*Math.cos(2.4*b)],ry:b,c:grain[(k+t)%3]});
+      }
+    }
+  }
+}
 function ch5Build(W, P) { try { const [tx, tz] = THRESH5, [sx, sz] = STONE5, [bx, bz] = BRICK5;
-    P((g, M) => { g.cyl(3.4, 3.5, 0.1, 22, { m: M, at: [0, 0.05, 0], c: 0xc8a878, j: 0.02 }); for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; g.box(0.5, 0.18, 0.32, { m: M, at: [Math.cos(a) * 3.55, 0.09, Math.sin(a) * 3.55], ry: -a, c: 0x9a8a72, j: 0.06 }); } }, tx, tz, { col: null }); /* the threshing floor: beaten earth ringed with stones */
+    P((g, M) => { g.cyl(3.4, 3.5, 0.18, 32, { m: M, at: [0, -0.067, 0], c: 0xc8a878, j: 0.014 });
+      for(let n=0;n<137;n++){
+        const a=2.39996*n,r=3.01+.253*Math.sin(n*3.7);
+        g.box(.121,.006,.009,{m:M,at:[Math.sin(a)*r,.026,Math.cos(a)*r],ry:-a+.52*Math.cos(4.5*a),c:[0xca9b55,0xdeb469,0xf3d190][n%3]});
+      } for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; g.box(0.5, 0.18, 0.32, { m: M, at: [Math.cos(a) * 3.55, 0.09, Math.sin(a) * 3.55], ry: -a, c: 0x9a8a72, j: 0.06 }); } }, tx, tz, { col: null }); /* the threshing floor: beaten earth ringed with stones */
     P('bales', tx + 4.6, tz - 2.4, { ry: 0.4, col: { r: 0.9, h: 1 } }); P('jars', tx - 4.4, tz + 1.8, { args: [3], col: { w: 2, d: 0.6, h: 1 } });
     P((g, M) => { for (let k = 0; k < 9; k++) g.sph(0.32 + (k % 3) * 0.06, 6, 4, { m: M, at: [(k % 3 - 1) * 0.7, 0.22 + Math.floor(k / 3) * 0.32, (Math.floor(k / 3) - 1) * 0.5], s: [1.3, 0.7, 1], c: 0xa89a84, flat: true, j: 0.08 }); }, sx, sz, { col: { r: 1, h: 1 } }); /* foundation stones */
-    P((g, M) => { for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) g.box(0.36, 0.12, 0.18, { m: M, at: [-1 + k * 0.42, 0.06, -0.8 + r * 0.5], c: 0xb07a4a, j: 0.05 }); g.box(0.5, 0.14, 0.3, { m: M, at: [1.6, 0.07, 0.6], c: 0x7a5a3a }); }, bx, bz, { col: null }); /* bricks drying in rows · a mould */
+    P((g,M)=>brickRows5(g,M,5,6),bx-1.86,bz-.11,{col:null});
+    P('bales',bx+2.31,bz-1.2,{ry:.32});
+    P('pots',bx+2.02,bz+.72,{ry:.75});
   } catch (e) { console.error('ch5Build', e); } }
 
 // ------------------------------------------------------------------ put the steps in order (the old c5_year1 / c5_year2 stay only for old saves)
@@ -6461,7 +6500,7 @@ function pose(pst, S, G) {
 }
 function rootY(S, G) { return S.q.riding && S.q.chariotOk ? 0.46 : 0; }
 const extra = [{ id: 'chariot', label: S => S.q.riding ? '수레 내리기' : '버금 수레 타기', ic: 'donkey', on: S => !!S.q.chariotOk && between(S, 'c5_patrol'),
-  click: (S, G) => { S.q.riding = S.q.riding ? 0 : 1; G.sfx(S.q.riding ? 'whoosh' : 'step'); if (S.q.riding) { S.q.rode = 1; G.UI.toast('버금 수레 · 달리기 버튼을 누르면 말이 힘차게 달려요'); G.checkStep(); } G.snapCam(); } }];
+  click: (S, G) => { S.q.riding = S.q.riding ? 0 : 1; G.sfx(S.q.riding ? 'whoosh' : 'step'); if (S.q.riding) { S.q.rode = 1; G.UI.tipOnce('chariotRun','달리기 버튼을 누르면 말이 힘차게 달려요'); G.checkStep(); } G.snapCam(); } }];
 /* v18.14 the wardrobe lives in the personal chest now (storage.js): EP.openWardrobe / EP.wardOk */
 function canSleep(S) { return S.step === 'c2_night1' || S.step === 'p_night'; }
 
@@ -6546,7 +6585,17 @@ function dyn(list, S, G, t) {
   if (between(S, 'c3_wait') && (S.q.wait || 0) >= 2 && before(S, 'c4_court')) list.push({ mesh: mk('marks', g => { for (let i = 0; i < 24; i++) g.box(0.02, 0.22, 0.01, { at: [(i % 12) * 0.07 + Math.floor((i % 12) / 4) * 0.04, Math.floor(i / 12) * 0.3, 0], rz: (i % 4 === 3) ? 0.9 : 0.05, c: 0x5a4a38 }); }), m: mat('marks', -21.47, hAt(-20.6, -6.4) + 1.2, -6.8, Math.PI / 2) });
   // grain piled before the granaries
   const sacks = RT.sacks || (between(S, 'c5_years') ? 3 : 0);
-  if (sacks) for (const s of sites) if (S.built[s.id] || S.step === 'c5_years') list.push({ mesh: mk('sacks' + sacks, (g, M, r) => { for (let i = 0; i < sacks * 7; i++) g.sph(0.32, 7, 5, { at: [(i % 7) * 0.62 - 1.9 + (r() - 0.5) * 0.1, 0.25 + Math.floor(i / 7) * 0.42, (Math.floor(i / 7) % 2) * 0.3], s: [1, 0.85, 0.8], c: [0xd8c49a, 0xc8b080, 0xe2cfa0][i % 3] }); }), m: mat('sk' + s.id, s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, 0), outline: true });
+  if (sacks && GG.StoreYard) for(const s of sites) {
+    if (!S.built[s.id] && S.step!=='c5_years') continue;
+    list.push({mesh:mk('sacks'+sacks,(g,M,r)=>GG.StoreYard.sacks(g,M,r,sacks)),
+      m:mat('sk'+s.id,s.x,hAt(s.x,s.z),s.z,0),outline:false});
+  }
+  if(GG.StoreYard && G.npc('scribeR')?.vis){
+    const n=G.npc('scribeR');
+    if(n.d.sit && !n.noSit && !n.walk && !n.seatY && !n.pass) list.push({
+      mesh:mk('scribe.stool',GG.StoreYard.stool),
+      m:mat('scribe.stool',n.x,n.y??hAt(n.x,n.z),n.z,n.homeFace),outline:true});
+  }
   dreamDyn(list, S, G, t); if (typeof prDyn === 'function') prDyn(list, S, G, t); if (typeof plDyn === 'function') plDyn(list, S); slDyn(list, S); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t);
 }
 function band2(g) { for (let i = 0; i < 6; i++) g.box(0.2, 0.08, 0.02, { at: [-0.5 + i * 0.2, 0.92, 0.52], c: [0x2c5aa0, 0xb3472e, 0x2f8a77][i % 3] }); }

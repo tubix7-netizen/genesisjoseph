@@ -186,7 +186,7 @@ Ct.call = function () { const s = S(), p = P(), W = Game.W(); if (s.q.riding || 
 function driveTick(dt) { const s = S(), d = drive; if (!d) return; const rem = d.L - d.s; d.v = rem < 6 ? Math.max(1.1, Math.min(d.v, rem * 1.25)) : Math.min(7.5, d.v + dt * 6); d.s = Math.min(d.L, d.s + d.v * dt);
   WH.a += d.v * dt; const u = d.L > 0 ? d.s / d.L : 1; s.q.cartAt = { x: d.x0 + (d.x1 - d.x0) * u, z: d.z0 + (d.z1 - d.z0) * u, f: d.f }; HR.ph += d.v * dt * 1.6;
   d.hoof += d.v * dt; if (d.hoof > 1.3) { d.hoof = 0; sfx('step', { surf: 'stone', vol: 0.3 + d.v / 30, pitch: 0.7 + Math.random() * 0.2, x: s.q.cartAt.x, z: s.q.cartAt.z }); }
-  if (d.s >= d.L - 0.01) { drive = null; HR.spd = 0; sfx('blip', { pitch: 0.55 }); if (!help('cart', '버금 수레', '수레 뒤에서 A키 타기 · B키 짐칸(들고 있으면 싣기) · 말 앞에서 A키 먹이 주기 · B키 쓰다듬기')) pop('수레가 왔어요', '수레 뒤에서 A키로 타요', 'donkey'); }
+  if (d.s >= d.L - 0.01) { drive = null; HR.spd = 0; sfx('blip', { pitch: 0.55 }); if (!help('cart', '버금 수레', '수레 뒤에서 A키 타기 · B키 짐칸(들고 있으면 싣기) · 말 앞에서 A키 먹이 주기 · B키 쓰다듬기')) G.UI.toast('수레가 왔어요'); }
   else HR.spd = d.v; }
 
 let cool = 0, bKey = '';
@@ -484,8 +484,9 @@ const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, ar
       G.m4trs(LM[i % 4], x, hAt(c.x, c.z) + BED_Y + 0.03 + L.b.K.r * 0.9, z, f + i, 0, 0); list.push({ mesh: G.Phys.meshOf(L.b.k), m: LM[i % 4], outline: true }); i++; } } };
 /* v18.25 (the 앉기 button is 「정지 / 후진」 on the wagon now — there is still no crouching there) */
 /* v18.28 no big help card in the middle of the screen while the wagon is rolling: it waits until you have stopped for a moment */
-const HQ = []; let stillT = 0; { const h0 = G.UI.help; if (h0) { G.UI.help = function (k, t, l) { if (driving() && Math.abs(D.v) > 0.4) { if (!HQ.some(q => q[0] === k)) HQ.push([k, t, l]); return true; } return h0.apply(this, arguments); };
-  Ct.helpTick = dt => { if (!HQ.length) return; if (driving() && Math.abs(D.v) > 0.2 || G.UI.busy()) { stillT = 0; return; } if ((stillT += dt) > 1.2) { stillT = 0; const q = HQ.shift(); h0.apply(G.UI, q); } }; } }
+const HQ = []; let stillT = 0; { const h0 = G.UI.help; if (h0) { G.UI.help = function (k, t, l) { if(G.UI.seenLesson(k)||Game.SET.help==='off')return false;
+    if (driving() && Math.abs(D.v) > 0.4) { if (!HQ.some(q => q[0] === k && q[3]===S())) HQ.push([k,t,l,S()]); return true; } return h0.apply(this, arguments); };
+  Ct.helpTick = dt => { if (!HQ.length) return; if (driving() && Math.abs(D.v) > 0.2 || G.UI.busy()) { stillT = 0; return; } if ((stillT += dt) > 1.2) { stillT = 0; const q = HQ.shift(); if(q.pop()===S()) h0.apply(G.UI,q); } }; } }
 /* v18.34 a loaded game starts with a quiet cart (a cart still coming, things on its floor or a feeding timer from the game before carried over) */
 { const E = G.EP && G.EP.joseph; if (E) { const ol = E.onLoad; E.onLoad = function () { const r = ol ? ol.apply(this, arguments) : undefined; try { drive = null; LOAD.length = 0; Object.assign(D, { v: 0, hv: 0, sx: 0, thr: 0, pend: null, brake: null, whipT: 0, feedT: 0, feedK: null, tired: false, held: false, kHeld: false }); AUTO.on = false; HQ.length = 0; } catch (e) { } return r; }; } }
 })(window.G);

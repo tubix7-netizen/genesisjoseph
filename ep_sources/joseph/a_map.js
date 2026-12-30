@@ -15,7 +15,7 @@ const NM = {
   auctioneer: '노예 상인', potiphar: '보디발', wife: '보디발의 아내', ameni: '늙은 종 아메니', neb: '청지기 네브', cook: '요리사 헤누', gardener: '정원지기 앙쿠', boy: '소 치는 아이 파이',
   weaver: '베 짜는 여인 타뮈', scribe: '서기관 이피', guest1: '왕궁 관리', guest2: '신전 제사장', guest3: '군대 장교', keeper: '간수장', cupbearer: '술 맡은 관원장', baker: '떡 굽는 관원장',
   oldP: '늙은 죄수', youngP: '어린 죄수', prisA: '키 큰 죄수', prisB: '수염 긴 죄수', messenger: '바로의 사자', pharaoh: '바로', magician: '애굽의 점술가', sage: '애굽의 현인',
-  asenath: '아스낫', manasseh: '므낫세', ephraim: '에브라임', overseerW: '서쪽 마을 촌장', overseerS: '남쪽 마을 촌장', overseerC: '성읍 감독관', brick: '벽돌 굽는 이 우니',
+  asenath: '아스낫', manasseh: '므낫세', ephraim: '에브라임', overseerW: '서쪽 마을 촌장', overseerS: '남쪽 마을 촌장', overseerC: '성읍 감독관', brick: '벽돌공 우니',
   farmer: '애굽 농부', woman: '애굽 여인', elder: '애굽 노인', sidon: '시돈의 상인', edom: '에돔의 목자', canaan: '가나안의 나그네', steward2: '요셉의 청지기',
   cartMan: '왕궁 수레지기 호리', kaiClerk: '서기 카이' /* v18.58 these two spoke under their code names */ };
 const J = (t, ref, e) => ({ n: '요셉', t, ref, e });
@@ -181,6 +181,12 @@ function color1(x, z, h, ny) {
     }
     dens*=smooth(1.92,2.87,Math.hypot(x-164.381,z-158.542));
     dens*=smooth(1.96,2.94,Math.hypot(x-179.673,z-153.278));
+  }
+  // Foot traffic and the sweep of the oxen keep the threshing circle bare.
+  if (Math.abs(x - THRESH5[0]) < 6 && Math.abs(z - THRESH5[1]) < 6) {
+    const k = 1 - smooth(3.68, 4.86, Math.hypot(x - THRESH5[0], z - THRESH5[1]));
+    dens *= 1 - k;
+    c = c.map((v, i) => lerp(v, [0.78, 0.655, 0.468][i], k * 0.81));
   }
   if (LAND === 'famine') dens *= 0.35;
   return [c[0], c[1], c[2], dens];

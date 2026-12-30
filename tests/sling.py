@@ -213,6 +213,10 @@ def check(p,port):
     assert run("""()=>{
       const s=G.Game.S();return !G.UI.firstLesson('slingRelease')&&s.inv.hideScrap===2&&s.hero.stoneSel==='flint';
     }""")
+    # Import a legacy slot from before the shared lesson book.
+    run("""localStorage.setItem('genesisSave_joseph#3',JSON.stringify({
+      step:'p_road',flags:{tips:{climb:1},gd:{jump:1},gest:{hold:2},tipUrn:1}
+    }))""")
     # Reopening, even on a new slot, must never bring a dismissed lesson back.
     p.reload()
     p.wait_for_selector('#eps:not(.wait) button')
@@ -225,12 +229,24 @@ def check(p,port):
       U.hint(null);
       if(U.hint('같은 조작','testGeneric')||U.help('testGeneric','또','나옴'))return false;
       if(!U.firstLesson('gdrun')||U.firstLesson('run'))return false;
+      for(const k of ['jump','gdjump','climb','work/hold','throwPot']){
+        if(U.firstLesson(k)||U.help(k,'다시','또')||U.hint('다시',k))throw Error('old slot '+k);
+      }
+      const before=U.toast,text=[];
+      try{
+        U.toast=x=>text.push(x);
+        U.status('cookBag','빵 ×1','가방에서 먹을 수 있어요');
+        U.status('cookBag','죽 ×2','가방에서 먹을 수 있어요');
+        if(text[1]!=='죽 ×2'||!text[0]?.includes('가방'))throw Error('repeated lesson '+text);
+      }finally{ U.toast=before; }
       G.Game.SET.help='off';
       return !(U.firstLesson('newOff')||U.help('underOff','한 번','읽기')||U.hint('보이지 않음','helpOff'));
     }""")
     pots=run("""()=>{
       const g=G.Game,P=g.P,s=g.S(),L=G.Lock,C=G.Combat,sl=G.Sling;
       G.Cine.play=()=>{};g.SET.help='brief';
+      delete s.flags.tips.slingRelease;
+      g.SET.prDone=0;
       s.done=false;s.step='p_road';s.q.pr={rescue:'learn'};s.flags.slingOK=1;
       C.giveGear('sling',true);
       s.hero.mode='ranged';s.hero.ranged='sling';
@@ -238,6 +254,7 @@ def check(p,port):
       const out=[];
       for(let i=0;i<3;i++) {
         L.target=null;stepFrames(3);
+        if(!slingLesson.hidden||s.flags.tips?.slgHold||s.flags.tips?.weapon)throw Error('extra help while aiming');
         sl.start();
         const a=sl.on?.animal;
         if(!a?.mark || !slingLesson.hidden)throw Error('pot '+[i,a?.sp,s.q.pr.rescue,G.UI.busy(),P.act]);

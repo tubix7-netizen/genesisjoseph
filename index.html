@@ -287,6 +287,14 @@ body.cine #hud,body.cine #controls,body.cine #tags,body.cine #prompt,body.cine #
 .cost em{font-style:normal;font-size:12.5px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.07);font-variant-numeric:tabular-nums}
 .cost em.no{color:#ffb09a;background:rgba(224,112,79,.18)}
 .sec{font-size:12px;letter-spacing:.08em;color:var(--gold);font-weight:700}
+.nileLeaf{flex:none;border:1px solid #dcc0814a;border-radius:11px;overflow:hidden;background:var(--panel2);color:var(--sand);font-size:14px;line-height:1.65;word-break:keep-all}
+.nileLeaf summary{padding:12px 14px;font-size:15px;cursor:pointer;color:var(--gold-hi);font-weight:bold}
+.nileLeaf summary small{font-weight:400;margin-left:10px;display:inline-block;color:var(--muted)}
+.nileLeaf>div{padding:0 15px 13px}
+.nileLeaf section{border-top:1px solid #dcc08136;padding:12px 0 4px}
+.nileLeaf p{margin:3px 0 0;font-weight:400}
+.nileLeaf a{display:inline-flex;min-height:42px;align-items:center;text-decoration:underline;text-underline-offset:4px;color:var(--nile);font-size:12.5px}
+.nileLeaf .period{color:var(--muted);font-size:12.5px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .stats div{padding:8px 10px;border-radius:9px;background:var(--panel2);display:flex;flex-direction:column;gap:2px}
 .stats b{font-size:18px;font-variant-numeric:tabular-nums;color:var(--gold-hi)}
@@ -528,8 +536,8 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div id="toast"></div>
 <div id="hint" hidden><i id="hintI"></i><span id="hintT"></span></div>
 <div id="daycard"><b id="dcT"></b><span id="dcS"></span></div>
-<div id="dialog" hidden><div class="d-name" id="dName"></div><div class="d-text" id="dText"></div><div class="d-choices" id="dChoices" hidden></div><div class="d-foot"><span class="d-ref" id="dRef"></span><span class="d-next" id="dNext">눌러서 계속 ▼</span></div></div>
-<div class="overlay" id="narr" hidden><div class="n-card"><div class="n-kick" id="nKick"></div><h2 id="nTitle"></h2><div class="rule"></div><p id="nText"></p><div class="n-ref" id="nRef"></div><div class="n-next">화면을 눌러 계속</div></div></div>
+<div id="dialog" hidden><div class="d-name" id="dName"></div><div class="d-text" id="dText"></div><div class="d-choices" id="dChoices" hidden></div><div class="d-foot"><span class="d-ref" id="dRef"></span><span class="d-next" id="dNext" aria-label="계속">▼</span></div></div>
+<div class="overlay" id="narr" hidden><div class="n-card"><div class="n-kick" id="nKick"></div><h2 id="nTitle"></h2><div class="rule"></div><p id="nText"></p><div class="n-ref" id="nRef"></div><div class="n-next" aria-label="계속">▼</div></div></div>
 <div class="overlay sheet" id="panelWrap" hidden><div class="panel" id="panel"></div></div>
 <div class="overlay" id="mg" hidden><div class="mg" id="mgBox"></div></div>
 <div class="overlay" id="title">
@@ -550,11 +558,11 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
   <p>휴대폰에서는 세로 화면에 맞춰 조이스틱·버튼·카메라를 정리해 두었어요. 휴대폰을 세로로 돌리면 바로 이어져요.</p>
   <button class="btn ghost" id="rotGo">가로로 계속하기</button>
 </div></div>
-<div id="fishUI" hidden><b id="fishMsg">찌를 지켜보세요…</b><div class="meter"><i id="fishProg"></i></div><div class="meter tension"><i id="fishTen"></i></div><span id="fishHint">입질이 오면 A를 누르세요</span></div>
-<div id="cine" hidden><div id="cineFade"></div><div id="cineGrade"></div><div class="bar top"></div><div class="bar bot"></div><div id="cineTitle"><b id="ctT"></b><span id="ctS"></span></div><button id="cineSkip" hidden>장면 건너뛰기 ▸▸</button><div class="cbox" id="cineBox"><b id="cineN"></b><p id="cineT"></p><span id="cineR"></span></div><div class="ctap">화면을 눌러 넘기기</div></div>
-<div class="overlay" id="bigmap" hidden><div class="bm" role="dialog" aria-labelledby="mapName"><div class="bm-head"><h3 id="mapName">여정 지도</h3><span>끌어서 움직이고 두 손가락으로 확대해요 · 누르면 그곳을 표시해요</span><button class="p-x" id="bmX">닫기</button></div><canvas id="bmC" aria-label="끌어서 이동하고 두 손가락으로 확대해요. 장소를 눌러 표시할 수 있어요."></canvas><div class="bm-foot"><button class="sbtn" id="bmMe">내 위치</button><button class="sbtn" id="bmZi" aria-label="확대">＋</button><button class="sbtn" id="bmZo" aria-label="축소">－</button><button class="sbtn" id="bmClr" hidden>표시 지우기</button></div></div></div>
+<div id="fishUI" hidden><b id="fishMsg"></b><div class="meter"><i id="fishProg"></i></div><div class="meter tension"><i id="fishTen"></i></div><span id="fishHint" hidden></span></div>
+<div id="cine" hidden><div id="cineFade"></div><div id="cineGrade"></div><div class="bar top"></div><div class="bar bot"></div><div id="cineTitle"><b id="ctT"></b><span id="ctS"></span></div><button id="cineSkip" hidden>장면 건너뛰기 ▸▸</button><div class="cbox" id="cineBox"><b id="cineN"></b><p id="cineT"></p><span id="cineR"></span></div><div class="ctap" hidden>화면을 눌러 넘기기</div></div>
+<div class="overlay" id="bigmap" hidden><div class="bm" role="dialog" aria-labelledby="mapName"><div class="bm-head"><h3 id="mapName">여정 지도</h3><span></span><button class="p-x" id="bmX">닫기</button></div><canvas id="bmC" aria-label="끌어서 이동하고 두 손가락으로 확대해요. 장소를 눌러 표시할 수 있어요."></canvas><div class="bm-foot"><button class="sbtn" id="bmMe">내 위치</button><button class="sbtn" id="bmZi" aria-label="확대">＋</button><button class="sbtn" id="bmZo" aria-label="축소">－</button><button class="sbtn" id="bmClr" hidden>표시 지우기</button></div></div></div>
 <div class="overlay" id="chat" hidden><div class="chatbox"><div class="c-head"><b id="chName"></b><span id="chSub"></span><button class="p-x" id="chX">닫기</button></div><div class="c-log" id="chLog"></div><div class="c-chips" id="chChips"></div><form class="c-in" id="chForm"><input id="chIn" maxlength="140" placeholder="하고 싶은 말을 써 보세요" autocomplete="off" enterkeyhint="send"><button class="sbtn pri" id="chSend">말하기</button></form><div class="c-note" id="chNote"></div></div></div>
-<div class="overlay" id="opening" hidden><button id="opSkip">건너뛰기</button><div class="op-card" id="opCard"><div class="op-art" id="opArt"></div><div id="opBody"><span class="op-who" id="opWho" hidden></span><div class="n-kick" id="opKick"></div><h2 id="opTitle"></h2><div class="rule"></div><p id="opText"></p><div class="n-ref" id="opRef"></div></div><div id="opSetup" hidden></div><div class="op-dots" id="opDots"></div><div class="n-next" id="opNext">눌러서 넘기기</div></div></div>
+<div class="overlay" id="opening" hidden><button id="opSkip">건너뛰기</button><div class="op-card" id="opCard"><div class="op-art" id="opArt"></div><div id="opBody"><span class="op-who" id="opWho" hidden></span><div class="n-kick" id="opKick"></div><h2 id="opTitle"></h2><div class="rule"></div><p id="opText"></p><div class="n-ref" id="opRef"></div></div><div id="opSetup" hidden></div><div class="op-dots" id="opDots"></div><div class="n-next" id="opNext" aria-label="계속">▼</div></div></div>
 <div id="fader"></div>
 <div id="loadErr" hidden>이 기기에서는 3D 그래픽(WebGL2)을 사용할 수 없어요. 최신 브라우저에서 다시 열어 주세요.</div>
 
@@ -564,7 +572,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <link rel="stylesheet" href="assets/ui/fieldmap.css?v=58b">
 <link rel="stylesheet" href="assets/ui/night.css?v=58b">
 <link rel="stylesheet" href="assets/ui/sling.css?v=58c">
-<script src="js/fast.js?v=58c"></script>
+<script src="js/fast.js?v=58d"></script>
 <script src="js/core.js?v=58c"></script>
 <script src="js/vista.js?v=58c"></script>
 <script src="js/details.js?v=58a"></script>
@@ -580,23 +588,23 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/audio.js?v=58a"></script>
 <script src="js/realsfx_bank.js?v=50a"></script>
 <script src="js/realsfx.js?v=50a"></script>
-<script src="js/models.js?v=58a"></script>
+<script src="js/models.js?v=58d"></script>
 <script src="js/motion.js?v=58c"></script><script src="js/human.js?v=58a"></script><script src="js/muscle.js?v=58a"></script><script src="js/grasp.js?v=51a"></script>
-<script src="js/beast_def.js?v=58c"></script><script src="js/beasts.js?v=58c"></script>
+<script src="js/beast_def.js?v=58c"></script><script src="js/beasts.js?v=58d"></script>
 <script src="js/heroasset.js?v=58a"></script>
-<script src="js/folk.js?v=58a"></script>
+<script src="js/folk.js?v=58d"></script>
 <script src="js/contact.js?v=30a"></script>
 <script src="js/world.js?v=58c"></script>
 <script src="js/continuity.js?v=58a"></script>
 <script src="js/flock.js?v=58a"></script>
-<script src="js/game.js?v=58c"></script>
+<script src="js/game.js?v=58d"></script>
 <script src="js/atlas.js?v=58a"></script>
-<script src="js/ui.js?v=58c"></script>
-<script src="js/pop.js?v=58c"></script>
-<script src="js/combat.js?v=58c"></script>
+<script src="js/ui.js?v=58d"></script>
+<script src="js/pop.js?v=58d"></script>
+<script src="js/combat.js?v=58d"></script>
 <script src="js/habitat.js?v=58a"></script>
 <script src="js/veil.js?v=58b"></script>
-<script src="js/life.js?v=58c"></script>
+<script src="js/life.js?v=58d"></script>
 <script src="js/shots.js?v=58c"></script>
 <script src="js/mood.js?v=27a"></script>
 <script src="js/companion.js?v=27a"></script>
@@ -606,14 +614,14 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/vitals.js?v=27a"></script>
 <script src="js/survival.js?v=27a"></script>
 <script src="js/wilds.js?v=50a"></script>
-<script src="js/hearth.js?v=50a"></script>
-<script src="js/climb.js?v=51a"></script>
+<script src="js/hearth.js?v=58d"></script>
+<script src="js/climb.js?v=58d"></script>
 <script src="js/physics.js?v=50a"></script>
-<script src="js/loot.js?v=27a"></script>
-<script src="js/lockon.js?v=58c"></script>
+<script src="js/loot.js?v=58d"></script>
+<script src="js/lockon.js?v=58d"></script>
 <script src="js/build.js?v=58a"></script>
 <script src="js/bridle.js?v=58a"></script>
-<script src="js/ride.js?v=58b"></script>
+<script src="js/ride.js?v=58d"></script>
 <script src="js/npcai.js?v=58c"></script>
 <script src="js/greet.js?v=27a"></script>
 <script src="js/bond.js?v=35b"></script>
@@ -625,12 +633,12 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/stones.js?v=58c"></script>
 <script src="js/hurl.js?v=27a"></script>
 <script src="js/acts.js?v=58a"></script>
-<script src="js/opening.js?v=29f"></script>
-<script src="js/ep_joseph.js?v=58c"></script><script src="js/title.js?v=30a"></script>
+<script src="js/opening.js?v=58d"></script>
+<script src="js/ep_joseph.js?v=58d"></script><script src="js/title.js?v=30a"></script>
 <script src="js/ep_joseph_life.js?v=50a"></script>
 <script src="js/pantry.js?v=27a"></script>
 <script src="js/fireside.js?v=55a"></script>
-<script src="js/sites.js?v=56a"></script>
+<script src="js/sites.js?v=58d"></script>
 <script src="js/focus.js?v=58c"></script>
 <script src="js/cuisine.js?v=38a"></script>
 <script src="js/delights.js?v=27a"></script>
@@ -641,13 +649,13 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/palace.js?v=57a"></script>
 <script src="js/persona.js?v=58a"></script>
 <script src="js/sayon.js?v=27a"></script>
-<script src="js/carry.js?v=50a"></script>
+<script src="js/carry.js?v=58d"></script>
 <script src="js/storage.js?v=41a"></script>
 <script src="js/homes.js?v=58a"></script>
 <script src="js/rooms.js?v=57a"></script>
 <script src="js/puzzle.js?v=27a"></script>
 <script src="js/prison.js?v=27a"></script>
-<script src="js/cart.js?v=58c"></script>
+<script src="js/cart.js?v=58d"></script>
 <script src="js/village.js?v=58a"></script>
 <script src="js/egypt2.js?v=57a"></script>
 <script src="js/egypt_fish.js?v=27a"></script>
@@ -659,10 +667,10 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/gates.js?v=58a"></script>
 <script src="js/camps.js?v=27a"></script>
 <script src="js/letters.js?v=27a"></script>
-<script src="js/errands.js?v=27a"></script>
+<script src="js/errands.js?v=58d"></script>
 <script src="js/nile.js?v=27a"></script>
-<script src="js/cave.js?v=50a"></script>
-<script src="js/caves.js?v=51a"></script>
+<script src="js/cave.js?v=58d"></script>
+<script src="js/caves.js?v=58d"></script>
 <script src="js/tips.js?v=32a"></script>
 <script src="js/nav.js?v=27a"></script>
 <script src="js/favors.js?v=27a"></script>
@@ -671,18 +679,18 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/pastimes.js?v=27a"></script>
 <script src="js/byblos.js?v=50a"></script>
 <script src="js/fauna.js?v=31a"></script><script src="js/eco.js?v=31a"></script><script src="js/dogs.js?v=31a"></script><script src="js/heed.js?v=50a"></script><script src="js/commons.js?v=58a"></script>
-<script src="js/egypt3.js?v=50a"></script>
+<script src="js/storeyard.js?v=58d"></script><script src="js/egypt3.js?v=58d"></script>
 <script src="js/catch.js?v=51a"></script>
 <script src="js/supper.js?v=57a"></script>
 <script src="js/food.js?v=50a"></script>
 <script src="js/foodview.js?v=58a"></script>
 <script src="js/cookbook.js?v=40a"></script>
 <script src="js/menu.js?v=46a"></script>
-<script src="js/kitchen.js?v=58a"></script>
+<script src="js/kitchen.js?v=58d"></script>
 <script src="js/tasty.js?v=50a"></script><script src="js/cookfilm.js?v=58a"></script><script src="js/cookways.js?v=43a"></script><script src="js/cookheart.js?v=54a"></script>
 <script src="js/embers.js?v=58a"></script>
-<script src="js/savor.js?v=55a"></script><script src="js/labor.js?v=50a"></script>
-<script src="js/dreamworld.js?v=58a"></script>
+<script src="js/savor.js?v=55a"></script><script src="js/harvest.js?v=58d"></script><script src="js/labor.js?v=58d"></script>
+<script src="js/dreamworld.js?v=58d"></script>
 <script src="js/sleep.js?v=27a"></script>
 <script src="js/tales.js?v=27a"></script>
 <script src="js/rail.js?v=41a"></script>
@@ -705,7 +713,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/update.js?v=27a"></script>
 <script src="js/travel.js?v=58a"></script>
 <script src="js/rest.js?v=27a"></script>
-<script src="js/lore.js?v=58c"></script>
+<script src="js/lore.js?v=58d"></script>
 <script src="js/slash.js?v=32a"></script>
 <script src="js/dlc.js?v=27a"></script>
 <script src="js/dlcep.js?v=27a"></script>
@@ -722,9 +730,9 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/buildings.js?v=57a"></script>
 <script src="js/pace.js?v=27a"></script>
 <script src="js/sleepsys.js?v=27a"></script><script src="js/quiet.js?v=36a"></script><script src="js/stage.js?v=50a"></script><script src="js/mission.js?v=49a"></script>
-<script src="js/basecamp.js?v=58a"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=58c"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=58b"></script><script src="js/impact.js?v=52a"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=50a"></script><script src="js/gaze.js?v=58c"></script><script src="js/journey.js?v=58c"></script><script src="js/questmap.js?v=58a"></script><script src="js/wayside.js?v=50a"></script><script src="js/strangers.js?v=58a"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58c"></script><script src="js/regard.js?v=58a"></script><script src="js/tale.js?v=32a"></script><script src="js/first.js?v=55a"></script><script src="js/film.js?v=34a"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=47a"></script><script src="js/dop.js?v=58c"></script><script src="js/deed.js?v=35b"></script><script src="js/recall.js?v=35b"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=55a"></script>
+<script src="js/basecamp.js?v=58a"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=58c"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=58b"></script><script src="js/impact.js?v=52a"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=50a"></script><script src="js/gaze.js?v=58c"></script><script src="js/journey.js?v=58c"></script><script src="js/questmap.js?v=58d"></script><script src="js/wayside.js?v=50a"></script><script src="js/strangers.js?v=58a"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58c"></script><script src="js/regard.js?v=58d"></script><script src="js/tale.js?v=32a"></script><script src="js/first.js?v=55a"></script><script src="js/film.js?v=34a"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=47a"></script><script src="js/dop.js?v=58c"></script><script src="js/deed.js?v=35b"></script><script src="js/recall.js?v=35b"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=55a"></script>
 <script src="js/seats.js?v=55a"></script>
-<script src="js/still.js?v=58c"></script><script src="js/guide.js?v=58c"></script><script src="js/tidy.js?v=54a"></script><script src="js/chore.js?v=46a"></script><script src="js/kin.js?v=50a"></script><script src="js/after.js?v=48a"></script><script src="js/rideshow.js?v=30a"></script>
+<script src="js/still.js?v=58c"></script><script src="js/guide.js?v=58d"></script><script src="js/tidy.js?v=54a"></script><script src="js/chore.js?v=46a"></script><script src="js/kin.js?v=50a"></script><script src="js/after.js?v=48a"></script><script src="js/rideshow.js?v=30a"></script>
 <script src="js/scripture.js?v=36a"></script>
 <script src="js/stalk.js?v=58a"></script><script src="js/trap.js?v=45a"></script><script src="js/field.js?v=58a"></script><script src="js/saddle.js?v=55a"></script><script src="js/reins.js?v=58c"></script>
 <script src="js/skin.js?v=55a"></script>
@@ -735,15 +743,15 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/riverstories.js?v=57a"></script>
 <script src="js/thread.js?v=57a"></script>
 <script src="js/villageart.js?v=58a"></script>
-<script src="js/fieldmap.js?v=58a"></script>
-<script src="js/nightgarden.js?v=58a"></script>
+<script src="js/fieldmap.js?v=58d"></script>
+<script src="js/nightgarden.js?v=58d"></script>
 <script src="js/nightart.js?v=58a"></script>
 <script src="js/starchart.js?v=58a"></script>
 <script src="js/plates.js?v=58a"></script>
-<script src="js/trailbook.js?v=58a"></script>
-<script src="js/scout.js?v=58a"></script>
-<script src="js/struggle.js?v=58b"></script>
+<script src="js/trailbook.js?v=58d"></script>
+<script src="js/scout.js?v=58d"></script>
+<script src="js/struggle.js?v=58d"></script>
 <script src="js/controller.js?v=58a"></script>
-<script src="js/main.js?v=58c"></script>
+<script src="js/main.js?v=58d"></script>
 
 </body></html>

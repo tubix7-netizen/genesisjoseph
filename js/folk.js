@@ -504,6 +504,9 @@ F.dress = function (n, sk, d, list) {
   const bare = !!(sk.body && sk.body[6] > 0.9), bm = bare ? G.HeroAsset.shaven(lv) : null; if (bm) sk.mesh = bm; // v30 a shaven head is a head of its own, not a cap
   sk.fx = lv === F.lo2 ? null : act(face, n.rig); // (far away the face is a few pixels)
   sk.curl = n.curl = lv === F.lo2 ? 0.4 : G.HeroAsset.curl(n.curl, n.emote ? n.emote.k : n.act, n.st.speed || 0, !!(n.st.carry || n.st.staff || n.st.tool), n.talking, 1 / 60);
+  // A rush stays between the clerk's fingers even when he pauses to reply.
+  if(n.st.act==='registerGrain' && n.st.register)
+    sk.curl=n.curl=.62+.053*n.st.register.touch-.044*n.st.register.rest;
   sk.faceWarp = face.warp; { const t = performance.now(), o = n.swayO; sk.sway = lv === F.lo2 ? null : (n.swayO = G.HeroAsset.sway(t - (n.swayT || 0) > 400 ? null : o, n.x, n.y, n.z, n.face, (t - (n.swayT || t)) / 1000)); n.swayT = t; } // v29
   sk.outline = d < (G.Game.COARSE ? 17 : 40) && !n.d.emis; sk.shadow = !!(d < (G.Game.COARSE ? 22 : 34) || n.follow || G.Game.cineOn); sk.meshS = sk.shadow ? F.lo2.mesh : null;
   sk.meshO = lv === F.hi && d > 7 ? (bare && G.HeroAsset.shaven(F.lo)) || F.lo.mesh : null; // v24 the outline pass draws the body again: beyond 7 m the 10k copy draws the same line

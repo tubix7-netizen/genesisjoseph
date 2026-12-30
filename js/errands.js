@@ -38,7 +38,7 @@ for (const D of DEST) { const qid = 'dl_' + D.id;
     loc: () => { const s = S(), p = drop(D.id), j = s.q.dlJob, P0 = P(); if (!p) return null; if (j && !j.go && s.q.cartAt) return { x: s.q.cartAt.x, z: s.q.cartAt.z };
       const w = wayTo(P0.x, P0.z, p[0], p[1]); return { x: w[0], z: w[1] }; },
     start(s) { const p = drop(D.id), d = p ? Math.hypot(p[0] - CLERK[0], p[1] - CLERK[1]) : 100; const par = Math.round(d / 6.5 + 80); s.q.dlJob = { id: qid, v: D.id, left: par, par, go: false }; s.q.dlDone = null; const pk = p ? parkCart(s, p) : null;
-      setTimeout(() => { if (pk) pop('수레를 성 밖에 대 두었어요', '파란 표시를 따라가 타요 · 타는 순간부터 시간이 흘러요', 'donkey'); G.UI.help && G.UI.help('dlJob', '수레 배달', '성 밖의 수레에 타면 시간이 흘러요 · 강은 나루(얕은 곳)로 건너요 · 깃발 앞에서 수레를 세우면 배달 끝 · 시간 안에 닿으면 덤'); }, 900); },
+      setTimeout(() => { if (pk) G.UI.toast('수레를 성 밖에 대 두었어요'); G.UI.help && G.UI.help('dlJob', '수레 배달', '성 밖의 수레에 타면 시간이 흘러요 · 강은 나루(얕은 곳)로 건너요 · 깃발 앞에서 수레를 세우면 배달 끝 · 시간 안에 닿으면 덤'); }, 900); },
     prog: ['깃발 앞에 수레를 세우시면 마을 사람들이 내려 갈 겁니다.'], done: ['수고하셨습니다!'], reward: { silver: 14, xp: 12 } }; }
 /* arriving: stop the cart by the flag */
 let chk = 0;
@@ -62,6 +62,6 @@ const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, ar
     const d = drop(s.q.dlJob.v); if (d) { G.m4trs(FM, d[0], W.heightAt(d[0], d[1]), d[1], performance.now() / 3000 % 6.28 * 0 + 0.6, 0, Math.sin(performance.now() / 400) * 0.03, 1, 1, 1); list.push({ mesh: flag, m: FM, outline: true }); } } catch (e) { console.error('errands dyn', e); } };
 /* v18.30 taking another request while a delivery is running does not quietly swap the goal: the wagon job stays the goal */
 { const ac0 = G.Life.accept; G.Life.accept = function (id) { const s = S(), j = s && s.q && s.q.dlJob, r = ac0.apply(this, arguments);
-    if (j && j.id !== id && s.side && s.side.act && s.side.act[j.id]) { s.side.track = j.id; s.side.goal = 'side'; G.UI.quest && G.UI.quest(); setTimeout(() => G.UI.toast('배달 중이라 목표는 그대로예요 · 왼쪽 위 부탁 줄을 눌러 바꿀 수 있어요'), 1600); } return r; }; }
+    if (j && j.id !== id && s.side && s.side.act && s.side.act[j.id]) { s.side.track = j.id; s.side.goal = 'side'; G.UI.quest && G.UI.quest(); setTimeout(() => G.UI.status('deliveryTarget','배달 중이라 목표는 그대로예요','왼쪽 위 부탁 줄을 눌러 바꿀 수 있어요'), 1600); } return r; }; }
 G.Errands = { drop, job };
 })(window.G);

@@ -113,9 +113,9 @@ SI.update = function (dt) { const S = Game.S(); if (!S || !S.flags || Game.mode 
 const reset0 = G.Loot && G.Loot.reset; if (G.Loot) G.Loot.reset = function () { SI.cur = null; return reset0.apply(this, arguments); };
 
 // ------------------------------------------------------------------ the big map
-G.UI.mapHead = function () { const S = Game.S(), E = Game.EP(); const ps = E.places2 || []; if (!ps.length) return '끌어서 움직이고 두 손가락으로 확대해요 · 누르면 그곳을 표시해요';
+G.UI.mapHead = function () { const S = Game.S(), E = Game.EP(); const ps = E.places2 || []; if (!ps.length) return E.hero||'여정';
   const f = S.flags.found || {}, ch = (G.Loot ? G.Loot.list : []).filter(b => b.k === 'chest'), op = ch.filter(b => b.open).length;
-  return `찾은 곳 ${ps.filter(p => f[p.id]).length}/${ps.length} · 보물상자 ${op}/${ch.length}\n지도를 눌러 위치 표시`; };
+  return `찾은 곳 ${ps.filter(p => f[p.id]).length}/${ps.length} · 보물상자 ${op}/${ch.length}`; };
 G.UI.mapExtra = function (c, sx, sz, k, width, height, boxes) { const S = Game.S(), E = Game.EP(); if (!E || !E.places2) return; const f = S.flags.found || {}, h = S.flags.heard || {}, seen = S.flags.chSeen || {};
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const p of E.places2) { const x = sx(p.x), y = sz(p.z);

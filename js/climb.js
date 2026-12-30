@@ -42,7 +42,7 @@ Cl.start = function (P, c, f, ladder) {
   const fc = f || faceOf(c, P.x, P.z);
   P.climb = { c, nlx: fc.nlx, nlz: fc.nlz, nx: fc.nx, nz: fc.nz, ladder: !!ladder, t: 0, ph: 0, mantle: 0 };
   P.vx = P.vz = P.vy = 0; P.grounded = false; P.sprint = false; P.crouch = false; P.grabT = 0; P.face = Math.atan2(-fc.nx, -fc.nz); snap(P); sfx('rustle', { vol: 0.6 });
-  if (!Game.S().flags.tipClimb) { Game.S().flags.tipClimb = 1; G.UI.toast(ladder ? '사다리 · 위아래로 움직여요' : '벽 타기 · 스틱으로 오르내려요 · 점프로 훌쩍 · 기력이 다하면 떨어져요'); }
+  if (!Game.S().flags.tipClimb) { Game.S().flags.tipClimb = 1; G.UI.tipOnce(ladder?'ladder':'climb',ladder ? '사다리 · 위아래로 움직여요' : '벽 타기 · 스틱으로 오르내려요 · 점프로 훌쩍 · 기력이 다하면 떨어져요'); }
 };
 function snap(P) { // keep the hero on the face, 0.36 m off it, inside its width
   const k = P.climb, c = k.c; if (k.ladder) { P.x = k.lx; P.z = k.lz; return; }
