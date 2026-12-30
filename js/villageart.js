@@ -818,7 +818,7 @@ function egypt(W){
     place(lotusFrieze,-30+s*15.912,-141.43,0,[11.1,s>0]);
   }
   // Model each type once. A street of traders reuses the same geometry.
-  for(const v of H.allV()) v.homes.forEach((_,i)=>{
+  for(const v of H.allV()) if(!v.retreat)v.homes.forEach((_,i)=>{
     const d=H.door(v,i), r=H.doors.threshold(d);
     if(!r)return;
     const desc=H.describe(v,i), seed=Math.abs(Math.round(r.x*31+r.z*17));

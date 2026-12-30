@@ -25,7 +25,7 @@ const near8 = (x, z, r) => Gm().dist(x, z) < r;
 
 // ------------------------------------------------------------------ 7장 · 첫째 마디 · 다시 내려옴 (43:15–25)
 const S8 = {};
-S8.g3_return = { ch: 8, obj: S => C8(S).met ? '앞마당에서 형들을 맞기' : '성읍 곳간 앞 · 다시 온 형들',
+S8.g3_return = { need: [...BRO11,'steward2'], ch: 8, obj: S => C8(S).met ? '앞마당에서 형들을 맞기' : '성읍 곳간 앞 · 다시 온 형들',
   enter(S, G, re) {
     ageBrothers(); stage8(S, true);
     const c = C8(S);
@@ -55,7 +55,7 @@ function cine8Return(S, G) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), dx = HX8
 }
 
 // ------------------------------------------------------------------ 7장 · 둘째 마디 · 정오의 잔치 (43:26–34)
-S8.g3_feast = { ch: 8, obj: S => !C8(S).wept ? '울 곳을 찾아 · 안방으로' : '형들을 나이 차례로 앉히기',
+S8.g3_feast = { need: BRO11, ch: 8, obj: S => !C8(S).wept ? '울 곳을 찾아 · 안방으로' : '형들을 나이 차례로 앉히기',
   enter(S, G) {
     const c = C8(S); readyTables8(S); S.q.broShow = 1; S.q.famShow = 1; ageBrothers();
     if (!c.noon) cine8Noon(S, G);
@@ -271,7 +271,7 @@ function cine8Command(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).o
     { cam: [cx + 2, ch + 2.2, cz - 3], look: PHAR8(), dur: 10, n: '바로', t: '이제 명을 받았으니 이렇게 하라. 너희는 애굽 땅에서 수레를 가져다가 너희 자녀와 아내를 태우고 너희 아비를 데려오라. 또 너희의 기구를 아끼지 말라. 온 애굽 땅의 좋은 것이 너희 것임이니라.', ref: '창세기 45:19–20' },
   ], () => { C8(S).order = 1; G.checkStep(); });
 }
-S8.g6_wagons = { ch: 9, obj: S => !C8(S).robe ? '앞마당에서 형들에게 옷 주기' : !C8(S).benj ? '베냐민에게 은과 옷 주기' : '형들을 떠나보내기',
+S8.g6_wagons = { need: BRO11, ch: 9, obj: S => !C8(S).robe ? '앞마당에서 형들에게 옷 주기' : !C8(S).benj ? '베냐민에게 은과 옷 주기' : '형들을 떠나보내기',
   enter(S, G) { const c = C8(S); c.pull = c.yoke = c.line = 1; ageBrothers(); stage8(S, true); },
   target: S => !C8(S).robe ? { x: HX8, z: HZ8 + 5 } : !C8(S).benj ? 'npc:benjamin2' : { x: LINE8.x0 - 2.5, z: LINE8.z - 1 },
   check: S => !!C8(S).sent, done(S, G, next) { kill8(/^(ox8|don8_|scribe8)/); next(); }, next: 'g7_goshen' };
@@ -304,7 +304,7 @@ function sendOff8(S, G) { const x0 = LINE8.x0 - 3, z0 = LINE8.z, h0 = hAt(x0, z0
 
 // ------------------------------------------------------------------ 8장 · 셋째 마디 · 고센에서 만남 (46:28–34)
 const CART8 = { x: 23, z: -127.6, f: 1.3 };
-S8.g7_goshen = { ch: 9, obj: S => { const c = C8(S); return S.q.chariotOk && !c.harness ? '버금 수레에 말 매기 (앞마당 동쪽)' : '수레를 몰고 고센으로 · 아버지 맞이하기'; },
+S8.g7_goshen = { need: ['judah','jacob'], ch: 9, obj: S => { const c = C8(S); return S.q.chariotOk && !c.harness ? '버금 수레에 말 매기 (앞마당 동쪽)' : '수레를 몰고 고센으로 · 아버지 맞이하기'; },
   list: S => { const c = C8(S); return [{ t: '유다가 먼저 옴', ok: !!c.judah }, { t: '버금 수레에 말 매기', ok: !!c.harness || !S.q.chariotOk }, { t: '고센으로 가서 아버지 맞이하기', ok: false }]; },
   enter(S, G, re) { if (Gm().FEATS && Gm().FEATS.ride) Gm().unlockFeat('ride', true); const c = C8(S); if (S.q.chariotOk && !c.harness && !S.q.riding) S.q.cartAt = { x: CART8.x, z: CART8.z, f: CART8.f }; if (!c.judah) setTimeout(() => cine8Judah(S, Gm()), re ? 900 : 300); },
   target: S => { const c = C8(S); if (S.q.chariotOk && !c.harness) return { x: CART8.x + 1.6, z: CART8.z - 1.2 }; return { x: GOSHEN[0], z: GOSHEN[1] - 6 }; },
@@ -333,10 +333,13 @@ function cinReunion(S, G, next) { /* v18.79 (redeclared): the Bible's words only
 }
 
 // ------------------------------------------------------------------ 8장 · 넷째 마디 · 바로 앞에서 (47:1–10)
-S8.g8_pharaoh = { ch: 9, obj: S => { const c = C8(S); return !c.five ? '요셉의 집 앞마당 · 형 다섯과 함께 바로의 궁으로' : !c.phar1 ? '형 다섯과 함께 바로 앞에 서기' : !c.walk ? '궁 문 밖 · 아버지를 모시기' : '아버지와 천천히 걸어 바로 앞으로'; },
+S8.g8_pharaoh = { need: ['jacob',...FIVE8], ch: 9, obj: S => { const c = C8(S); return !c.five ? '요셉의 집 앞마당 · 형 다섯과 함께 바로의 궁으로' : !c.phar1 ? '형 다섯과 함께 바로 앞에 서기' : !c.walk ? '궁 문 밖 · 아버지를 모시기' : '아버지와 천천히 걸어 바로 앞으로'; },
   list: S => { const c = C8(S); return [{ t: '형 다섯과 함께 궁으로', ok: !!c.phar1 }, { t: '아버지를 모시고 바로 앞으로 (천천히)', ok: !!c.phar2 }]; },
   enter(S, G, re) { S.q.goshen = 1; ageBrothers(); goshenCamp(S); placeGoshen(S); stage8(S, true); if (!re && !C8(S).five) narr([{ kick: '창세기 47:1–2', title: '바로 앞으로', t: '형들 가운데 다섯이 요셉의 집 앞마당에서 기다려요. 함께 바로의 궁으로 가요. 아버지는 궁 문 밖에서 기다리세요.', ref: '' }]); },
-  target: S => { const c = C8(S); if (!c.five) return { x: HX8, z: HZ8 + 4 }; if (!c.phar1) return { x: COURT8[0], z: COURT8[1] + 2 }; if (!c.walk) return { x: PALG8[0] + 1.2, z: PALG8[1] + 1.4 }; return { x: COURT8[0], z: COURT8[1] + 2 }; },
+  target: S => { const c = C8(S); if (!c.five) return { x: HX8, z: HZ8 + 4 }; if (!c.phar1) return { x: COURT8[0], z: COURT8[1] + 2 }; if (!c.walk) {
+      const j=Gm().npc('jacob');
+      return j?.vis?{x:j.x,z:j.z}:{x:PALG8[0],z:PALG8[1]};
+    } return { x: COURT8[0], z: COURT8[1] + 2 }; },
   check: S => !!C8(S).phar2, next: 'g9_land' };
 function cine8Phar1(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); FIVE8.forEach(id => G.npcFollow(id, false));
   cine([
@@ -361,7 +364,10 @@ function cine8Phar2(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).wal
 }
 
 // ------------------------------------------------------------------ 8장 · 다섯째 마디 · 라암세스 땅 (47:11–12)
-S8.g9_land = { ch: 9, obj: S => !C8(S).deed ? '총리의 집무실 · 라암세스 땅 문서에 인 치기' : '집무실 · 서기와 양식 나눌 법 정하기', target: { x: OFFICE8[0] + 0.6, z: OFFICE8[1] + 1.4 },
+S8.g9_land = { need: ['scribe8'], ch: 9, obj: S => !C8(S).deed ? '총리의 집무실 · 라암세스 땅 문서에 인 치기' : '집무실 · 서기와 양식 나눌 법 정하기', target: S => {
+    const clerk=C8(S).deed&&Gm().npc('scribe8');
+    return clerk?.vis?{x:clerk.x,z:clerk.z}:{x:OFFICE8[0],z:OFFICE8[1]-.6};
+  },
   list: S => { const c = C8(S); return [{ t: '기업 문서에 반지로 인 치기', ok: !!c.deed }, { t: '식구를 따라 양식 정하기', ok: !!c.feed }]; },
   enter(S, G, re) { stage8(S, true); if (!re) narr([{ kick: '창세기 47:11', title: '라암세스 땅', t: '바로의 명대로 아버지와 형들에게 땅을 기업으로 주어요. 궁 뒤 총리의 집무실로 가요.', ref: '' }]); },
   check: S => !!C8(S).feed, done(S, G, next) { kill8(/^scribe8/); cine8Ration(S, G, next); }, next: 'g10_famine' };
@@ -419,7 +425,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
   }
   if (st === 'g7_goshen' && S.q.chariotOk && !c.harness && !S.q.riding && c.judah) at(CART8.x + 1.6, CART8.z - 1.2, 4, { label: '버금 수레에 말 매기', key: 'c8Harn', use: () => MG8('rhythm', { title: '말 매기', hint: '말이 가만히 설 때 끈을 조여요.', need: 4 }, () => { c.harness = 1; GG.UI.quest(); GG.UI.toast('수레에 올라 고센으로 몰고 가요 (동쪽 광야 가장자리)', true); }) });
   if (st === 'g8_pharaoh') { if (!c.five) at(HX8, HZ8 + 4, 3.6, { label: '형 다섯과 함께 바로의 궁으로', key: 'c8Five', use: () => { c.five = 1; FIVE8.forEach(id => G.npcFollow(id, true)); GG.UI.quest(); } });
-    else if (c.phar1 && !c.walk) { const j = G.npc('jacob'); if (j) at(j.x, j.z, 2.8, { label: '아버지를 모시고 바로 앞으로', key: 'c8Dad', use: () => { c.walk = 1; GG.UI.quest(); GG.UI.toast('아버지는 백삼십 살이에요 · 걸음을 맞춰 천천히 걸어요', true); } }); } }
+    else if (c.phar1 && !c.walk) { const j = G.npc('jacob'); if (j?.vis) at(j.x, j.z, 2.8, { label: '아버지를 모시고 바로 앞으로', key: 'c8Dad', use: () => { c.walk = 1; GG.UI.quest(); GG.UI.toast('아버지는 백삼십 살이에요 · 걸음을 맞춰 천천히 걸어요', true); } }); } }
   if (st === 'g9_land') { if (!c.deed) at(OFFICE8[0], OFFICE8[1] - 0.6, 2.8, { label: '라암세스 땅 문서에 인 치기', key: 'c8Deed', use: () => deed8(S, G) }); else if (!c.feed) { const n = G.npc('scribe8'); if (n) at(n.x, n.z, 2.8, { label: '서기와 양식 나눌 법 정하기', key: 'c8Feed', use: () => feed8(S, G) }); } }
   return out.length ? out : null; });
 

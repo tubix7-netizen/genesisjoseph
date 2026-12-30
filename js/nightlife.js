@@ -32,7 +32,12 @@ for (const id of ['byElder', 'byCedar', 'bySail', 'byFish', 'byWood', 'byDye', '
 const hasDoorIn = id => { const v = G.Homes && G.Homes.allV().find(q => q.id === id); return v ? G.Homes.door(v, 0) : null; };
 function nearestDoor(x, z, r) { const Ho = G.Homes; if (!Ho) return null; const S = Game.S(); let b = null, bd = r; for (const v of Ho.allV()) { if (v.when && !v.when(S)) continue; if (Math.hypot(v.x - x, v.z - z) > (v.r || 20) + r) continue; (v.homes || []).forEach((h, i) => { const d = Ho.door(v, i); if (!d) return; const k = Math.hypot(d.fx - x, d.fz - z); if (k < bd) { bd = k; b = d; } }); } return b; }
 NT.nearestDoor = nearestDoor;
-function homeFor(id, n) { const t = TABLE[id]; const x = n.d.x === undefined ? n.x : n.d.x, z = n.d.z === undefined ? n.z : n.d.z;
+function homeFor(id, n) {
+  // The family has settled in Goshen. Their old tent in Hebron is several
+  // hundred metres away, and is no longer the exit for their night routine.
+  if((id==='jacob'||id==='benjamin2')&&Game.S()?.q?.goshen&&n.x<130)
+    return {kind:'bed',at:[n.x,n.z],f:n.homeFace||0,stay:true};
+  const t = TABLE[id]; const x = n.d.x === undefined ? n.x : n.d.x, z = n.d.z === undefined ? n.z : n.d.z;
   if (t && t.kind === 'bed' && !t.at) return { kind: 'bed', at: [n.x, n.z], f: n.homeFace || 0, stay: true };
   if (t && t.here) return { kind: 'hide', at: [n.x, n.z], stay: true, noPop: true }; if (t && t.at) return t; if (t && t.door) { const d = hasDoorIn(t.door); if (d) return { kind: 'hide', at: [d.fx, d.fz] }; }
   if (!(t && t.camp)) { const d = nearestDoor(x, z, 26); if (d) return { kind: 'hide', at: [d.fx, d.fz] }; }

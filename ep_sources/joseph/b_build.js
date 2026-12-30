@@ -153,12 +153,16 @@ function build(W, Game) {
     return res; };
   /* v18.35 pens: a real fence (you can jump over it, not walk through it) with a gate that swings open */
   G.GATES=[]; // A fresh world owns its gate colliders, including the stable.
-  W.markers.basins=[];
+  W.markers.basins=[];W.markers.racks=[];
+  function fodder(id,x,z,ry=0){
+    const box=P(GG.CampProps.hayrack,x,z,{ry,args:[true],col:{w:2.25,d:.788,h:.933}});
+    W.markers.racks.push({id,x,z,y:box?.y??W.heightAt(x,z),ry});
+  }
   function basin(id,x,z,ry=0){
     const box=P('trough',x,z,{ry,args:[true],col:{w:2.4,d:.8,h:.54}});
     W.markers.basins.push({id,x,z,y:box?.y??W.heightAt(x,z),ry});
   }
-  const penF = (cx, cz, w, d, side) => { const hw = w / 2, hd = d / 2, G2 = 1.1, seg = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.2) return; P(GG.CampProps.rails, (x0 + x1) / 2, (z0 + z1) / 2, { ry: x0 === x1 ? PI / 2 : 0, args: [L], kind:'fence', col:{w:L,d:.3,h:1.35,a:x0===x1?PI/2:0} }); };
+  const penF = (cx, cz, w, d, side) => { const hw = w / 2, hd = d / 2, G2 = 1.1, seg = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.2) return; P(GG.CampProps.rails, (x0 + x1) / 2, (z0 + z1) / 2, { ry: x0 === x1 ? PI / 2 : 0, args: [L], kind:'fence', col:{rail:true,w:L,d:.3,h:1.35,a:x0===x1?PI/2:0} }); };
     if (side === 'n') { seg(cx - hw, cz - hd, cx - G2, cz - hd); seg(cx + G2, cz - hd, cx + hw, cz - hd); } else seg(cx - hw, cz - hd, cx + hw, cz - hd);
     if (side === 's') { seg(cx - hw, cz + hd, cx - G2, cz + hd); seg(cx + G2, cz + hd, cx + hw, cz + hd); } else seg(cx - hw, cz + hd, cx + hw, cz + hd);
     if (side === 'w') { seg(cx - hw, cz - hd, cx - hw, cz - G2); seg(cx - hw, cz + G2, cx - hw, cz + hd); } else seg(cx - hw, cz - hd, cx - hw, cz + hd);
@@ -183,7 +187,7 @@ function build(W, Game) {
   P('tent', 189, 141, { ry: -1.1, args: [0x3e342e], col: { w: 5.8, d: 3.8, h: 2.2, cam: true, a: -1.1 } });
   P('campfire', 176, 153, { col: { r: 0.8, h: 0.5 } }); /* v23 */ P('logSeat', 177.11, 153.76, { ry: 0.6 }); P('logSeat', 175.75, 151.57, { ry: -0.9 }); P('fireWood', 178.33, 151.57, { ry: 0.3, col: { r: 0.4, h: 0.4 } }); P('sheepskinRug', 175.0, 151.8, { ry: 0.5 }); P('waterSkin', 180.2, 155.4, { ry: 0.4, s: 1.25 }); P('quern', 166.2, 150.6, { ry: 0.3 }); P('loomUp', 158.4, 156.2, { ry: 0.5, col: { w: 1.4, d: 0.4, h: 2, a: 0.9 } }); P('herbRack', 186.6, 154.6, { ry: -0.6, col: { w: 1.8, d: 0.3, h: 1.6, a: -0.6 } }); P('sacks', 179, 147); P('pots', 188.3, 157.3, { ry: -0.5 }); // v18.13 the camp's pots stand together beside Joseph's tent, not in the middle
   P('well', 160, 150, { col: { r: 1.7, h: 1 } }); penF(192, 171, 12, 9, 'n');
-  P(GG.CampProps.hayrack,188.15,174.62,{col:{w:2.25,d:.788,h:.933}});
+  fodder('hebFlock',188.15,174.62);
   basin('hebFlock',195.83,174.62);
   for (const [x, z] of [[156, 140], [196, 150], [165, 172], [190, 130]]) P('olive', x, z, { s: 1.1, col: tree });
   P('oak', 148, 156, { s: 1.5, col: tree }); // 마므레의 상수리나무 (창 35:27)
@@ -201,7 +205,7 @@ function build(W, Game) {
   P('pitWell', PIT.x, PIT.z, { y: PIT.floor }); W.markers.pit = PIT; if (W.addAvoid) W.addAvoid({ x: PIT.x, z: PIT.z, r: PIT.wall + 0.7, k: 'pit' }); // nobody strolls across the pit
   P('cistern', 146, -128); P('cistern', 178, -162); P('cistern', 140, -160);
   penF(148, -175, 14, 10, 's');
-  P(GG.CampProps.hayrack,152.473,-179.09,{ry:PI,col:{w:2.25,d:.788,h:.933}});
+  fodder('dotFlock',152.473,-179.09,PI);
   basin('dotFlock',143.681,-179.12,PI);
   // Gilead / caravan road: acacias
   for (let i = 0; i < 6; i++) P('acacia', 205 + i * 5, -146 + (r() - 0.5) * 12, { col: tree });
@@ -255,7 +259,7 @@ function build(W, Game) {
     P('loomX', SPOTS.loom[0], SPOTS.loom[1], { ry: PI / 2, col: { w: 2, d: 0.5, h: 2.2, a: PI / 2 } }); P('jars', -38, 67.5, { args: [3] }); P('dovecote', -47, 38.5);
     // fields and the cattle yard outside the east door
     penF(9, 76, 10, 11, 'w');
-    P('shaduf', 16, 52, { ry: -PI / 2 }); basin('pcattle',9,72); }
+    P('shaduf', 16, 52, { ry: -PI / 2 }); basin('pcattle',9,72,PI); fodder('pcattle',12.42,76.3,PI/2); }
   // ================= THE KING'S PRISON (in the house of the captain of the guard, 창 40:3)
   { const x0 = -45, x1 = -15, z0 = -10, z1 = 14, gx = -30;
     wallL(x0, z0, x1, z0, 3.4, 'prisonWall'); wallL(x0, z0, x0, z1, 3.4, 'prisonWall'); wallL(x1, z0, x1, z1, 3.4, 'prisonWall'); wallL(x0, z1, gx - 1.6, z1, 3.4, 'prisonWall'); wallL(gx + 1.6, z1, x1, z1, 3.4, 'prisonWall');

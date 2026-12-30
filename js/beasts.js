@@ -345,6 +345,17 @@ function limb(rig, S, J, F, bU, bL, T, body, keep) { // bends a leg so its foot 
   rig.rot[bU * 3] = Math.atan2(Math.sin(r1), Math.cos(r1)); rig.rot[bL * 3] = Math.atan2(Math.sin(r2), Math.cos(r2)); if (keep) { rig.rot[bU * 3] *= keep; rig.rot[bL * 3] *= keep; } }
 function reachDown(def, m, want, faces) { // how far the neck and head must turn for the mouth to touch the ground
   const N = def[1], S = def[11], ny = S[3] - N[3], nz = S[4] - N[4], hy = m.n[1] - S[3], hz = m.n[2] - S[4]; let best = [0.8, 0.4], bd = 9; const rest = Math.atan2(-hy, hz); for (let a = 0; a < 2.7; a += 0.05) for (const face of faces || [1.0, 1.25, 1.45]) { const c = Math.cos(a), s = Math.sin(a), sy = N[3] + ny * c - nz * s, l = hyp(hy, hz), y = sy - Math.sin(face) * l, e = Math.abs(y - want) + 0.02 * a; if (e < bd) { bd = e; best = [a, face - rest - a]; } } return best; }
+// Match the muzzle to a raised water surface or a bundle. The horizontal
+// distance follows from the same neck and skull rotations as the pose.
+B.rim=function(def,y){
+  const m=def?.meta,N=def[1],S=def[11];
+  if(!m?.n||!N||!S)return null;
+  const [pitch,skull]=reachDown(def,m,y,[.15,.29,.43,.55,.66,.82,.94,1.14,1.27]);
+  const a=pitch+skull;
+  const z=N[4]+(S[3]-N[3])*Math.sin(pitch)+(S[4]-N[4])*Math.cos(pitch)+
+    (m.n[1]-S[3])*Math.sin(a)+(m.n[2]-S[4])*Math.cos(a);
+  return {pitch,skull,z};
+};
 const nz = (t, s) => { const i = Math.floor(t), f = t - i, a = h3(i, s | 0, 3), b = h3(i + 1, s | 0, 3); return a + (b - a) * f * f * (3 - 2 * f); };
 function settle(rig, key, dt, rate) { const n = rig.rot.length, m = rig.am || (rig.am = { rot: new Float32Array(n), off: [0, 0, 0], key: '' }); if (!m.init || m.rot.length !== n) { m.rot = new Float32Array(rig.rot); m.off = rig.off.slice(); m.init = true; m.key = key; m.b = 0; if (rig.slide) m.slide = rig.slide.slice(); return; }
   if(key!==m.key){
@@ -576,6 +587,16 @@ function quad(rig, st, t, def, m) {
   if(kg>.0001)feedPose(rig,m,g,kg,tilt,dt,st.near!==false);
   const yaw = clamp((1 - tw) * (st.headYaw || 0) + (tw ? TM.side * 0.3 * tw : 0) + (1 - tw) * (1 - A) * (1 - kg) * (nz(t * 0.22 + sd, 1) - 0.5) * 1.5 * (st.graze ? look : 1), -1.2, 1.2), nib = kg * Math.sin(t * 6 + sd) * 0.05, al = rig.listen = lerp(rig.listen || 0, st.alert ? 1 : 0, -Math.expm1(-dt * (st.alert ? 13 : 4)));
   say(1, kg * g.pitch + (tw ? tw * (tg2[0] + 0.02 * Math.sin(t * 1.3)) : 0) + A * (0.05 * c2 * (1 - wR) - 0.1 * Math.sin(ph * TAU + 0.5) * wR + 0.12 * wR) - tilt * 0.7 * (1 - kg) - al * 0.12, yaw * 0.5 + kg * Math.sin(t * 0.8 + sd) * 0.12); say(11, kg * g.skull + (tw ? tw * (tg2[1] + (TM.k === 'feed' ? 0.035 * Math.sin(t * 9) : 0.02 * Math.sin(t * 2.1))) : 0) + nib - A * (0.03 * c2 + 0.06 * wR) - tilt * 0.3 * (1 - kg) + al * 0.05, yaw * 0.5, kg * Math.sin(t * 3.1 + sd) * 0.04 + (1 - A) * (1 - kg) * (nz(t * 0.2 + sd, 6) - 0.5) * 0.16);
+  if(st.rack?.w){
+    const q=st.rack,k=q.w;
+    for(const b of [1,11]){
+      const i=b*3;
+      const bite=b===1?.012*Math.sin(2.8*t+sd):.044*Math.sin((q.kind==='water'?4.3:7.1)*t+sd);
+      R3[i]=lerp(R3[i],(b===1?q.pitch:q.skull)+bite,k);
+      R3[i+1]*=1-k;R3[i+2]*=1-k;
+    }
+    say(6,0,.184*k*Math.sin(t*4.6+sd));
+  }
   if(st.relax){
     const w=st.relax,turn=st.attend||0;
     say(1,-.087*w,.16*w*turn,-.049*w*turn);

@@ -12,11 +12,11 @@ function world(r, x, z) { return [r.x + r.c*x + r.s*z, r.z - r.s*x + r.c*z]; }
 function local(r, x, z) { return [r.c*(x-r.x) - r.s*(z-r.z), r.s*(x-r.x) + r.c*(z-r.z)]; }
 function sound(pitch) { G.Audio && G.Audio.sfx('door', { pitch, vol: 0.52 }); }
 
-// Egyptian village houses only. Never change the prologue set or the terrain seed.
+// Egyptian village doors and the two marked, abandoned houses on the old road.
 D.shell = function (g, m, o) {
-  if (!building || !o.stair || o.doorX || !o.w || !o.d || o.h < 2.9) return false;
+  if (!building || o.doorX || !o.w || !o.d || (!o.retreat && (!o.stair || o.h<2.9))) return false;
   const { w,d,h,c } = o, x=m[12], y=m[13], z=m[14], hw=w/2, hd=d/2;
-  const r = { x,y,z,hw,hd,h,c:m[0],s:m[8],a:Math.atan2(m[8],m[0]),angle:0,m:G.m4(),inside:G.m4() };
+  const r = { x,y,z,hw,hd,h,retreat:o.retreat,c:m[0],s:m[8],a:Math.atan2(m[8],m[0]),angle:0,m:G.m4(),inside:G.m4() };
   // Raise plinth, lintel, leaf and room together. On sloping lots the
   // highest ground inside the footprint would otherwise swallow the bed.
   r.floor=y+0.13;
@@ -56,12 +56,16 @@ D.shell = function (g, m, o) {
       box(0,0.112-0.55-i*step/count,hd+(i+0.5)*tread,1.9,1.1,tread+0.01,0xba9a70);
     }
   }
-  if (!o.awning) {
+  if (!o.awning && !r.retreat) {
     for (let i=-2;i<=2;i++) box(i*0.32,2.35,hd+0.228,0.092,0.092,0.028,0xf6dfae,pi/4);
   }
   // The ladder list is known once the villages have been built. Leave a
   // real opening in the parapet and a clear landing beside the drying rack.
   r.finish=()=>{
+    if(r.retreat){
+      G.Shelters.facade(g,m,r);
+      return;
+    }
     if(h>3.6){
       const cap=G.mixHex(c,0xffffff,.1);
       if(r.ladder){
@@ -110,13 +114,14 @@ function leaf(g) {
 }
 const build=E.build;
 E.build=function(W) {
-  rooms.length=0; active=pending=arrival=null; building=W;
+  rooms.length=0; H.retreats=[]; active=pending=arrival=null; building=W;
   try { build.apply(this,arguments); } finally { building=null; }
   for (const r of rooms) {
     r.solid=W.near(r.x,r.z).find(c=>c.t==='b' && Math.hypot(c.x-r.x,c.z-r.z)<0.05 && Math.abs(c.hw-r.hw)<0.05 && Math.abs(c.hd-r.hd)<0.05);
     [r.dx,r.dz]=world(r,0,r.hd);
     r.sx=(2*r.hw-0.53)/7.2; r.sz=(2*r.hd-0.53)/6.2;
     if(r.solid)r.solid.y1=r.top;
+    if(r.retreat&&r.solid)G.Shelters.register(r);
     r.finish();r.finish=null;
     G.m4trs(r.inside,r.x,r.floor,r.z,r.a+pi,0,0,r.sx,1,r.sz);
   }
@@ -138,11 +143,14 @@ function bind(r,h) {
     guard.cam=false; guard.npcOnly=true;
     r.walls.push(guard);
     const item=(x,z,w,d,h)=>r.walls.push(box(-x*r.sx,-z*r.sz,w*r.sx,d*r.sz,h));
-    item(-2.5,1.9,0.92,1.85,0.4);
-    item(2.9,-2,0.64,0.63,1.05);
-    item(0.3,0.5,1.34,0.74,0.69);
+    if(r.retreat)G.Shelters.furniture(r.retreat,item);
+    else {
+      item(-2.5,1.9,0.92,1.85,0.4);
+      item(2.9,-2,0.64,0.63,1.05);
+      item(0.3,0.5,1.34,0.74,0.69);
+    }
     if(h.t==='mine')item(2.4,2.3,0.95,0.62,0.58);
-    const l=H.layouts[h.L] || {};
+    const l=r.retreat?{}:H.layouts[h.L] || {};
     for (const [x,z] of l.cols || []) r.walls.push(box(-x*r.sx,-z*r.sz,0.39*r.sx,0.39*r.sz,2.8));
     for(const q of [l.bench,l.part,l.stair]) if(q) r.walls.push(box(-q[0]*r.sx,-q[1]*r.sz,q[2]*r.sx,q[3]*r.sz,q===l.bench?0.46:2));
   }

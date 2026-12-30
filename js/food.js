@@ -134,7 +134,21 @@ const garn = top((b, P, at, r, n, s) => { const g = P.find(q => GREEN[q] && q !=
 const drizzle = top((b, at, r, c, hf) => { const p = []; for (let i = 0; i <= 72; i++) { const t = i / 72, x = (t - 0.5) * 2 * r + 0.10 * r * sin(t * 41 + 1.2), z = sin(t * 22) * r * 0.62 * Math.sqrt(Math.max(0.04, 1 - Math.pow((t - 0.5) * 2, 2))); p.push([at[0] + x, at[1] + (hf ? hf(x, z) : 0), at[2] + z]); } b.tube(p, v => 0.020 + 0.008 * sin(v * 44 + 0.6), { c: c || 0xe89812, g: 1, ss: 0.9, k: K.glaze, qv: 220, occ: 0 }); });
 const isBig = q => ['meat', 'bird', 'fish'].includes(kindOf(q));
 F.bowlC = [0xa8603a, 0x8a4a30, 0, 0xb87a4a];
-F.dish = function (b, k, pick) { const R = b.R, L = (H.LOOKS[k] || [0xc8a060, 0x8a4a2a]).map(hx), P = (pick && pick.length ? pick : F.parts(k)).slice(0, 6), v = F.view(k), v0 = F.salt || 0; let steam = 0; if (F.VD[v]) { b.steam = F.VD[v](b, k, P); return b; }
+// Serving temperature is independent of the tools used along the way.
+// Parching sesame for a date ball does not make the finished sweet steam.
+F.serving = k => {
+  const m = H.METHOD[k];
+  if (!m) return 'fresh';
+  const v = F.view(k);
+  if (v === 'heap' || ['figCake','dateNutBar','x_fig_walnut','sunCake'].includes(k)) return 'dry';
+  if (v === 'jar') return 'preserved';
+  if (v === 'cup') return m === 'stew' ? 'hot' : 'cool';
+  if (v === 'curd') return 'cool';
+  if (m === 'bowl' || ['salad','board','dango'].includes(v)) return 'fresh';
+  return m === 'stew' || v === 'rice' || v === 'compote' ? 'hot' : 'warm';
+};
+F.steams = k => { const t = F.serving(k); return t === 'hot' || t === 'warm'; };
+F.dish = function (b, k, pick) { const R = b.R, L = (H.LOOKS[k] || [0xc8a060, 0x8a4a2a]).map(hx), P = (pick && pick.length ? pick : F.parts(k)).slice(0, 6), v = F.view(k), v0 = F.salt || 0; let steam = 0; if (F.VD[v]) { b.steam = F.VD[v](b, k, P) && F.steams(k) ? 1 : 0; return b; }
   const scat = (list, y, r, n, s, lift) => { if (F.bare && list.length === 1 && ['salt', 'cumin', 'mustard'].includes(list[0])) return; for (let i = 0; i < n; i++) { const q = list[i % list.length], a = i * 2.39996 + 0.4, t = Math.sqrt((i + 0.6) / n) * r; F.bit(b, q, [cos(a) * t, y + (lift || 0) * (1 - t / r) + R(-0.01, 0.02), sin(a) * t], s * R(0.85, 1.15)); } };
   if (v === 'stew' || v === 'mash') { const cb = F.bowlC[(k.length + v0) % 4] || F.teal(), c = v === 'mash' ? hx(0xe8cf98) : mix(L[0], hx(0xc86a20), P.some(q => WHITE.has(q)) ? 0 : 0.18), thick = P.some(q => WHITE.has(q)) || v === 'mash' || /Barley|fowlStew|ful/.test(k); deep(b, [0, 0, 0], 0.92, 0.52, cb); broth(b, [0, 0.4, 0], 0.83, thick ? mix(c, [0.98, 0.9, 0.74], 0.25) : c, thick ? { g: 0.55, k: K.smooth, ss: 0.5 } : null);
     const big = P.filter(isBig), sm = P.filter(q => !isBig(q) && !WHITE.has(q) && kindOf(q) !== 'green' && q !== 'honey' && q !== 'salt'); if (v === 'mash') { for (let i = 0; i < 4; i++) b.tube(Array.from({ length: 13 }, (_, j) => { const a = j * 0.5 + i * 1.57, r = 0.16 + i * 0.14; return [cos(a) * r, 0.42, sin(a) * r]; }), t => 0.055 * sin(PI * t), { c, g: 0.5, ss: 0.4, flat: 0.8 }); oil(b, [0, 0.45, 0], 0.4, 22, 0xc8b838); broth(b, [0, 0.425, 0], 0.2, 0xb8a828); scat(['chickpea'], 0.45, 0.24, 9, 1); garn(b, P, [0, 0.45, 0], 0.5, 6, 1); }
@@ -152,9 +166,29 @@ F.dish = function (b, k, pick) { const R = b.R, L = (H.LOOKS[k] || [0xc8a060, 0x
   else if (v === 'heap') { deep(b, [0, 0, 0], 0.9, 0.36, 0x8a4a30); const Q = P.filter(q => kindOf(q) === 'seed'), y = t => 0.28 + 0.3 * (1 - t * t / 0.72); b.lathe([[0, 0.57], [0.35, 0.51], [0.65, 0.37], [0.82, 0.28]], { c: mix(L[0], [0.4, 0.25, 0.1], 0.3), flip: 1 }); const sz = Q.length ? SEED[Q[0]][2] : 0.05, n = Math.min(420, 1.5 / (sz * sz * 2.6) | 0); for (let i = 0; i < n; i++) { const a = i * 2.39996, t = Math.sqrt(i / n) * 0.8; F.bit(b, (Q.length ? Q : ['wheat'])[i % (Q.length || 1)], [cos(a) * t, y(t), sin(a) * t], 1.12); } garn(b, P, [0, 0.56, 0], 0.35, 4, 0.9); steam = k === 'chickpeaHerb' ? 1 : 0; }
   else if (v === 'curd') { deep(b, [0, 0, 0], 0.86, 0.46, F.teal()); b.surf(50, 26, (u, v) => { const a = u * 2 * PI, r = v * 0.78; return [cos(a) * r, 0.37 + 0.09 * (1 - v * v) + 0.028 * sin(a + v * 17) * v * (1.1 - v), sin(a) * r]; }, { c: mix(hx(0xfffaf0), L[0], 0.12), g: 0.7, ss: 0.7, flip: 1 }); const ex = P.filter(q => !WHITE.has(q) && q !== 'honey'); for (const q of ex) if (GREEN[q]) garn(b, [q], [0, 0.46, 0], 0.35, 5, 1.3); else scat([q], 0.45, 0.42, kindOf(q) === 'seed' ? 16 : 9, q === 'grapes' ? 0.85 : 1); if (P.includes('honey')) { drizzle(b, [0, 0.485, 0], 0.58, 0xe08c10, (x, z) => -0.11 * (x * x + z * z)); b.sph(0.13, { at: [0, 0.475, 0], s: [1, 0.25, 1], c: 0xe89a14, g: 1, ss: 0.9, k: K.glaze }); } }
   else if (v === 'eggs') { wbowl(b, [0, 0, 0], 0.9, 0.34, 0x9a6a3c); for (let i = 0; i < 26; i++) b.tube([[R(-0.6, 0.6), 0.2, R(-0.6, 0.6)], [R(-0.6, 0.6), 0.27, R(-0.6, 0.6)]], t => 0.012, { c: 0xd8b868, occ: 0 }); for (let i = 0; i < 4; i++) b.sph(0.19, { at: [cos(i * 1.6) * 0.33, 0.36, sin(i * 1.6) * 0.33], s: [0.9, 0.9, 1.2], r: [0, i, 0], c: i % 2 ? 0xe8d0a8 : 0xd4b080, k: K.clay, g: 0.4, ck: 0.6 }); F.bit(b, 'egg', [0.05, 0.42, 0.08], 1.75); steam = 1; }
+  else if (v === 'board' && P.length === 2 && P.includes('fig') && P.includes('grapes')) {
+    // Lay the cut faces upwards. Each loose berry sits on the plate or
+    // in a gap between two lower berries rather than back on the stem.
+    plate(b,.99,0x935c39,K.wood);
+    for(let i=0;i<9;i++){
+      const a=i*2*PI/9+.22,r=.596+R(-.025,.025);
+      F.bit(b,'fig',[cos(a)*r,.161,sin(a)*r],1.62+R(-.11,.11));
+      const t=a+PI/9;
+      F.bit(b,'grapes',[cos(t)*.746,.146,sin(t)*.746],1.04);
+    }
+    for(let j=0;j<3;j++){
+      const n=[9,6,3][j],r=[.298,.198,.103][j];
+      for(let i=0;i<n;i++){
+        const a=i*2*PI/n+.3+j*.49;
+        F.bit(b,'grapes',[cos(a)*r,.139+.145*j,sin(a)*r],1.12+R(-.05,.05));
+      }
+    }
+    F.bit(b,'grapes',[0,.273,.005],1.08);
+    F.bit(b,'grapes',[0,.57,.012],1.06);
+  }
   else if (v === 'board') { plate(b, 1.15, 0x8a5a34, K.wood); const Q = P.length ? P : ['cheese', 'fig'], n = Q.length; Q.forEach((q, i) => { const a = i / n * 2 * PI + 0.6, x = cos(a) * 0.5, z = sin(a) * 0.48; if (q === 'honey') { deep(b, [x, 0.04, z], 0.3, 0.2, 0xa8603a); broth(b, [x, 0.2, z], 0.27, 0xe89a14, { k: K.glaze }); } else if (kindOf(q) === 'seed') { deep(b, [x, 0.04, z], 0.32, 0.18, F.teal()); pile(b, q, [x, 0.18, z], 0.26, 40, 1.05, 0.08); } else if (['grapes', 'pomegranate', 'cheese', 'melon'].includes(q)) F.whole(b, q, [x, 0.05, z], 0.85, a); else for (let j = 0; j < 8; j++) F.bit(b, q, [x + cos(j * 2.4) * 0.09 * Math.sqrt(j), 0.12 + (j < 3 ? 0.09 : 0), z + sin(j * 2.4) * 0.09 * Math.sqrt(j)], 1.35); }); if (k === 'travelPack') loaf(b, [0, 0.05, 0], 0.3); garn(b, ['mint'], [0, 0.08, 0], 0.3, 4, 1.2); }
   else if (v === 'platter') { plate(b, 1.25, 0x8a5a34, K.wood); const bd = P.find(q => BIRD[q]), fs = P.find(q => kindOf(q) === 'fish'); for (let i = 0; i < 26; i++) b.leaf(R(0.3, 0.45), 0.11, { at: [cos(i) * 0.75, 0.05, sin(i) * 0.75], r: [0, PI / 2 - i, 0], c: mix(hx(0x44762a), hx(0x74983e), R(0, 1)), ed: 0.12 }); if (bd || !P.some(q => MEAT[q])) bird(b, [-0.1, 0.08, -0.32], 1.02, 0.7); else { F.whole(b, P.find(q => MEAT[q]), [-0.12, 0.08, -0.35], 1.25, 0.5); } if (bd && P.some(q => MEAT[q])) for (let i = 0; i < 6; i++) F.bit(b, 'meat', [0.62 + R(-0.12, 0.12), 0.18, -0.4 + i * 0.09], 1.4); if (fs) fish(b, fs, [0.1, 0.1, 0.55], 0.75, 1.5); for (let i = 0; i < 3; i++) flat(b, [0.68, 0.06 + i * 0.05, 0.28], 0.38, { h: 0.045, r: [0, i, 0] }); deep(b, [-0.68, 0.05, 0.3], 0.34, 0.24, 0xa8603a); const wh = P.some(q => WHITE.has(q)), w = P.includes('lentil') ? 'lentil' : 'chickpea'; broth(b, [-0.68, 0.24, 0.3], 0.3, wh ? 0xfffaf0 : w === 'lentil' ? 0xb8501c : 0xd8a850, wh ? { k: K.smooth, g: 0.7, ss: 0.6 } : null); if (wh) garn(b, ['mint'], [-0.68, 0.26, 0.3], 0.12, 2, 0.8); else for (let i = 0; i < 16; i++) seed1(b, w, [-0.68 + cos(i * 2.4) * 0.05 * Math.sqrt(i), 0.25, 0.3 + sin(i * 2.4) * 0.05 * Math.sqrt(i)], 1); if (!fs && P.includes('curd')) F.whole(b, 'curd', [0.02, 0.06, 0.66], 0.95); else if (!fs) F.whole(b, P.includes('pomegranate') ? 'pomegranate' : 'grapes', [0.02, 0.06, 0.62], 0.75); scat(['olive', 'dates', 'onion'], 0.13, 1.0, 14, 1); garn(b, ['mint'], [0, 0.12, 0.3], 0.8, 8, 1.1); steam = 1; }
   else { const wd = k === 'herbMix'; deep(b, [0, 0, 0], 0.98, 0.42, wd ? 0x8a4a30 : F.teal()); b.lathe([[0, 0.42], [0.5, 0.36], [0.86, 0.28]], { c: mix(L[0], [0.2, 0.2, 0.05], 0.45), flip: 1 }); const Q = P.filter(q => q !== 'salt' && q !== 'mustard' && q !== 'cumin'); for (let i = 0; i < 62; i++) { const q = Q[i % Q.length] || 'herb', a = i * 2.39996, t = Math.sqrt(i / 62) * 0.76, y = 0.36 + 0.2 * (1 - t * t / 0.6) + R(-0.02, 0.05); if (GREEN[q] && q !== 'caper') { sprig(b, q, [cos(a) * t, y, sin(a) * t], 1.7, 3); } else F.bit(b, q, [cos(a) * t, y, sin(a) * t], q === 'pomegranate' ? 1.35 : 1.15); } if (!Q.some(q => GREEN[q])) garn(b, ['mint'], [0, 0.58, 0], 0.45, 6, 1.2); for (const q of ['salt', 'mustard', 'cumin']) if (P.includes(q)) scat([q], 0.58, 0.6, 50, 1, 0.05); oil(b, [0, 0.53, 0], 0.5, 16, 0xd8c040); }
-  b.steam = steam; return b; };
+  b.steam = steam && F.steams(k) ? 1 : 0; return b; };
 F._ = { deep, plate, broth, oil, garn, drizzle, wbowl, seed1, sprig, mix, hx, ns, SEED, FISH, BIRD, MEAT, GREEN, NF, isBig };
 })(window.G);

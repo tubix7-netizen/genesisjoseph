@@ -156,23 +156,34 @@ const md0 = EP.mood; EP.mood = function (s, g) { if (inCave()) { const k = LGT *
 const mu0 = EP.music; EP.music = function (s) { if (inCave()) { const p = P(); return 'j_dread'; } return mu0 ? mu0.apply(this, arguments) : undefined; };
 const q0 = EP.quiet; EP.quiet = function (s) { return inCave() || (q0 ? q0.apply(this, arguments) : false); };
 /* drawing: the cave instead of Egypt while inside; glowing stones, flames, daylight in the sky window */
-let glow = null, fire = null, shaft = null, mouthLight = null, gadget = null; const GM = [], FM = [G.m4(), G.m4(), G.m4()], SM = G.m4(), XM = G.m4(), KM = [G.m4(), G.m4(), G.m4()];
+let glow = null, fire = null, gadget = null; const GM = [], FM = [G.m4(), G.m4(), G.m4()], KM = [G.m4(), G.m4(), G.m4()];
 function meshes() { const a = new G.GB(142); for (let i = 0; i < 5; i++) { const ang = i / 5 * 6.28; a.cyl(0.02, 0.11, 0.42 + (i % 3) * 0.14, 5, { at: [Math.cos(ang) * 0.12, 0.2, Math.sin(ang) * 0.12], rz: Math.cos(ang) * 0.35, rx: Math.sin(ang) * 0.35, c: 0x9ae8ff }); } glow = G.R.mesh(a);
   const f = new G.GB(143); f.sph(0.22, 8, 6, { at: [0, 0.1, 0], c: 0xffa030 }); f.cyl(0.03, 0.17, 0.45, 6, { at: [0, 0.32, 0], c: 0xffd070 }); fire = G.R.mesh(f);
-  const sh = new G.GB(144); sh.cyl(1.55, 1.55, 0.02, 24, { at: [0, 0.05, 0], c: 0x9a8a6c }); sh.cyl(1.9, 1.9, 0.05, 20, { at: [0, 12.5, 0], c: 0xe8f0f8 }); /* v50 a pool of light and the sky above; the solid white pillar swallowed the camera */ shaft = G.R.mesh(sh);
-  const m = new G.GB(145); m.box(1.3, 2.6, 0.05, { at: [0, 1.3, 0], c: 0xfff0c8 }); mouthLight = G.R.mesh(m);
   const k = new G.GB(146); k.cyl(0.22, 0.14, 0.5, 10, { at: [0, 1.15, 0], c: 0xb87a4a }); k.cyl(0.18, 0.18, 0.06, 10, { at: [0, 0.88, 0], c: 0x8a5a38 }); k.cyl(0.015, 0.015, 0.02 + 0.0, 4, { at: [0, 0.86, 0], c: 0x6ab0e0 });
   k.cyl(0.03, 0.03, 1.0, 6, { at: [0.9, 1.4, 0], c: 0x7a5a38 }); k.cyl(0.004, 0.004, 0.6, 3, { at: [0.98, 1.6, 0], c: 0xf0f0f0 }); k.sph(0.04, 6, 5, { at: [0.98, 1.3, 0], c: 0x6a6a6a });
   k.cyl(0.32, 0.32, 0.03, 16, { at: [-0.9, 1.4, 0], rx: Math.PI / 2, c: 0xe8a050 }); k.cyl(0.03, 0.04, 0.5, 6, { at: [-0.9, 1.1, 0], c: 0x6a4a2a }); gadget = G.R.mesh(k); }
+const flat0=EP.flats;
+EP.flats=function(list,s,g,t){
+  flat0?.apply(this,arguments);
+  if(!s||!inCave()||!STAGE)return;
+  const light=G.Haze,h=s.time%24;
+  const day=Math.min(1,Math.max(0,Math.min(h-5.7,18.8-h)*1.32));
+  const tint=light.cool.map((v,i)=>v+day*([1,.889,.69][i]-v));
+  const x=CX+SKY[0],z=CZ+SKY[1],y=CY+.14;
+  light.draw(list,'roof',[x,CY+8.26,z],[x+Math.cos(h*.212)*.82,y,z+.4],
+    2.73,tint,.31+.52*day,t,{length:1.53});
+  const a=CX+EXIT[0],b=CZ+EXIT[1];
+  light.draw(list,'door',[a,CY+1.38,b-1.6],[a,y,b+1.24],
+    2.04,tint,.422+.63*day,t,{length:2.12,tall:2.16});
+  if(s.flags.vq?.cry?.s>=5)light.draw(list,'mirror',[x,CY+4.6,z],
+    [CX-1,CY+1.2,CZ+45],.757,light.warm,.893,t,{hot:true,noSpill:true});
+};
 const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, arguments); if (!s || !inCave() || !STAGE) return; const sc = Game.scene; if (!sc) return;
   sc.terrain = EMPTY; sc.statics = STAGE.statics; sc.water = null; sc.pools = null; sc.insts.length = 0; if (!glow) meshes(); if (kiinGlow && kiinGlow.glowM) list.push({ mesh: kiinGlow.glowM, m: KGM, emis: kiinGlow.glowE });
   const t = performance.now() / 1000, got = s.q.kCry || {}, act = s.side && s.side.act && s.side.act.k_crystal; let gi = 0;
   const put = (x, z, i, big) => { const m = GM[gi] || (GM[gi] = G.m4()); gi++; G.m4trs(m, CX + x, CY, CZ + z, i * 1.7, 0, 0, big ? 1.6 : 1.1); const p = 0.55 + Math.sin(t * 1.3 + i) * 0.2; list.push({ mesh: glow, m, emis: [0.08 * p, 0.42 * p, 0.7 * p] }); };
   CRYD.forEach(([x, z], i) => put(x, z, i, false)); CRY.forEach(([x, z], i) => { if (!got[i] || !act && !done('k_crystal')) { if (!got[i]) put(x, z, i + 9, true); } });
   BRAZ.forEach(([x, z], i) => { const f = 1 + Math.sin(t * 11 + i) * 0.1; G.m4trs(FM[i], CX + x, CY + 1.72, CZ + z, t + i, 0, 0, f, f * 1.1, f); list.push({ mesh: fire, m: FM[i], emis: [1.5, 0.75, 0.25] }); });
-  const h = s.time % 24; if (h > 6 && h < 18.5) { G.m4trs(SM, CX + SKY[0], CY, CZ + SKY[1], 0, 0, 0, 1, 1, 1); list.push({ mesh: shaft, m: SM, emis: [0.06, 0.05, 0.02] }); }
-  else { G.m4trs(SM, CX + SKY[0], CY, CZ + SKY[1], 0, 0, 0, 0.8, 1, 0.8); list.push({ mesh: shaft, m: SM, emis: [0.04, 0.06, 0.13], tint: [0.2, 0.24, 0.36] }); }
-  G.m4trs(XM, CX + EXIT[0], CY, CZ + EXIT[1] - 1.7, 0, 0, 0, 1.6, 1, 1); list.push({ mesh: mouthLight, m: XM, emis: h > 6 && h < 18.5 ? [1.1, 1.0, 0.8] : [0.12, 0.14, 0.22] });
   G.Rockwork.show(list,Cv.room,s,POT,CY,performance.now()*.001);
   if (s.flags.kClock || s.flags.kMirror || s.flags.kStar) { G.m4trs(KM[0], CX + CH.F[0] + 3.4, CY, CZ + CH.F[1] + 1.2, 0, 0, 0, 1, 1, 1); list.push({ mesh: gadget, m: KM[0], outline: true, emis: s.flags.kMirror ? [0.25, 0.15, 0.05] : null }); } };
 // ------------------------------------------------------------------ every frame

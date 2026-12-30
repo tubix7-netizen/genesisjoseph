@@ -1582,7 +1582,8 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   if (!hollow) g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
     c: (x,y) => mixHex(mixHex(c,0x896747,0.24),mixHex(c,0xffe4b4,0.21),clamp(y/h+0.5,0,1)) });
   g.box(w + 0.24, 2.6, d + 0.24, { m: M, at: [0, -1.22, 0], c: mixHex(c, 0x5a4a3a, 0.35), j: 0.04 }); /* v18.34 a footing of packed stone that goes down into the ground: on a slope the low side shows a plinth instead of a gap under the house */
-  g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
+  if(hollow && o.retreat==='woolRuin')G.Shelters.roof(g,M,o);
+  else g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
   for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.6, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.25], rx: PI / 2, c: 0x7a5a3a });
   if (!hollow) doorway(g, M, o.doorX || 0, d / 2, o.doorC);
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });

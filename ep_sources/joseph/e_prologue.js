@@ -159,7 +159,7 @@ function proBuild(W, P) { slingBuild(W, P);
       { s: 0.85 + wildflowers() * 0.5, detail: 1, args: [i < 3 ? 0xe8b448 : 0xa66fc3] });
   }
   for (let i = 0; i < 12; i++) { const x = 150 + (i % 4) * 6.5, z = 54 + Math.floor(i / 4) * 6; P('olive', x, z, { s: 0.9 }); } /* an olive grove beside the second day's road */
-  const [hx, hz] = SPOTS.hamlet; P('house', hx - 4, hz + 3, { ry: 0.3, args: [{ w: 5, d: 4.5, h: 2.6, c: 0xc4b08c }], col: { w: 5, d: 4.5, h: 2.9, cam: true } }); P('house', hx + 3, hz + 6, { ry: -0.2, args: [{ w: 4.5, d: 4, h: 2.5, c: 0xb8a684 }], col: { w: 4.5, d: 4, h: 2.8, cam: true } });
+  const [hx, hz] = SPOTS.hamlet; P('house', hx - 4, hz + 3, { ry: 0.3, args: [{ retreat: 'oliveRuin', w: 5, d: 4.5, h: 2.6, c: 0xc4b08c }], col: { w: 5, d: 4.5, h: 2.9, cam: true } }); P('house', hx + 3, hz + 6, { ry: -0.2, args: [{ retreat: 'woolRuin', w: 4.5, d: 4, h: 2.5, c: 0xb8a684 }], col: { w: 4.5, d: 4, h: 2.8, cam: true } });
   P('well', SPOTS.hamletWell[0], SPOTS.hamletWell[1]); W.addCol({ x: SPOTS.hamletWell[0], z: SPOTS.hamletWell[1], r: 1.6, h: 1.1 }); P('jars', SPOTS.hamletWell[0] + 2.2, SPOTS.hamletWell[1] - 1.4, { args: [3] });
   P('well', SPOTS.dothanWell[0], SPOTS.dothanWell[1]); W.addCol({ x: SPOTS.dothanWell[0], z: SPOTS.dothanWell[1], r: 1.6, h: 1.1 }); P('trough', SPOTS.dothanWell[0] - 3.2, SPOTS.dothanWell[1] + 1.6, { ry: 0.6 });
   P('well', SPOTS.dothanWell[0] + 9, SPOTS.dothanWell[1] - 6); W.addCol({ x: SPOTS.dothanWell[0] + 9, z: SPOTS.dothanWell[1] - 6, r: 1.6, h: 1.1 }); /* 「도단」: two wells */

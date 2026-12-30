@@ -92,6 +92,7 @@ BOOT = r"""()=>{
       const v=p.pst.flight;
       if(v?.touch)hits++;
       if(p.leap)assert(c.nextStone()===i&&c.onStones(),['midair map jumped backwards',i,c.nextStone()]);
+      if(p.grounded&&p.jumpLoad){assert(v?.wind,['no counter movement',i,j]);continue;}
       if(p.grounded&&j>0)break;
       assert(!!v && (!lead || lead===v.lead),['changed legs in the air',i,j]);
       lead=v.lead;

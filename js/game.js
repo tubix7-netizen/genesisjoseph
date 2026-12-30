@@ -269,11 +269,13 @@ Game.start = function (epId, fresh, preview) {
   // pens, sites (player-built pens, fields and stations join the episode's lists first)
   if (G.Build) G.Build.attach(S, W);
   for (const pen of EP.pens || []) { if (!S.herds[pen.id]) S.herds[pen.id] = { list: (pen.init || []).map(a => a.slice()), trough: pen.trough0 || 0, hay: 0, rods: 0, joy: 0, woolDays: 0, milk: false, wool: false }; }
+  for(const p of EP.pens||[])stockRack(p,S.herds[p.id]);
   refreshAnimals();
   ENT.sites = EP.sites || []; ENT.specials = EP.specials || []; ENT.dyn = []; for (const s of ENT.sites) s._col = null;
   for (const s of ENT.sites) if (S.built[s.id]) applySiteFx(s);
   buildSiteMeshes();
   ENT.plotsDirty = true;
+  G.JumpMotion.cancel(P);
   G.Continuity?.reset(P);
   P.x = S.player.x; P.z = S.player.z; P.face = S.player.face; P.y = W.heightAt(P.x, P.z); P.vx = P.vz = P.vy = 0; P.stam = 100; P.follow = []; P.carry = P.holdProp = P.actProp = null; if (G.Chore) G.Chore.on = null; P.act = null; P.actFn = null; P.emote = P.petTarget = P.farewell = null; if (G.Chem) G.Chem.torchT = S.hand === 'torch' ? 90 : 0; if (S.flags && S.flags.handBack && !S.hand) { S.hand = S.flags.handBack; S.flags.handBack = undefined; } /* v18.34 nothing carried over from the game before; a saved torch is lit; a tool put away to carry a jar comes back */
   setOutfit(S.outfit);
@@ -662,12 +664,25 @@ Game.herdCount = herdCount;
 Game.countAll = function (owner, sp, pats) { let n = 0; for (const p of EP.pens || []) { if (owner && p.owner !== owner) continue; n += herdCount(p.id, a => (!sp || a[0] === sp) && (!pats || pats.includes(a[1]))); } return n; };
 Game.addAnimal = function (penId, sp, pat, sex, age) { const h = S.herds[penId]; h.list.push([sp, pat, sex === undefined ? (Math.random() < 0.5 ? 0 : 1) : sex, age === undefined ? 10 : age]); refreshAnimals(penId); };
 Game.removeAnimals = function (penId, n, f) { const h = S.herds[penId]; let k = 0; for (let i = h.list.length - 1; i >= 0 && k < n; i--) if (!f || f(h.list[i])) { h.list.splice(i, 1); k++; } refreshAnimals(penId); return k; };
-function herdDay() {
+const usesRack=Game.usesRack=p=>p?.rack||p?.pasture===false;
+const portions=Game.portions=n=>({water:Math.ceil(n/12),hay:Math.ceil(n/8)});
+function stockRack(p,h){
+  if(!usesRack(p)||h.rackDay!=null)return;
+  h.rackDay=0;
+  // A migrated family flock has three mornings of feed. Empty pens stay empty.
+  if(h.list.length&&!h.hay&&p.rack)h.hay=Math.min(20,portions(h.list.length).hay*3);
+}
+function herdDay(away=false) {
   for (const p of EP.pens || []) {
     const h = S.herds[p.id]; if (!h || !h.list.length) { if (h) h.joy = 0; continue; }
-    const n = h.list.length; const need = Math.max(1, Math.ceil(n / 12));
-    const drank = h.trough >= need; if (drank) h.trough = Math.max(0, h.trough - need);
-    const fed = p.pasture !== false || (h.hay >= Math.ceil(n / 8)); if (p.pasture === false && fed) h.hay -= Math.ceil(n / 8);
+    stockRack(p,h);
+    const need=portions(h.list.length),rack=usesRack(p);
+    // The family tends the animals during scripted jumps of several years.
+    // Consume once per dawn, including if only one of the two supplies is full.
+    if(away&&rack)h.hay=Math.max(h.hay,Math.min(20,4*need.hay));
+    const drank=h.trough>=need.water,fed=!rack||h.hay>=need.hay;
+    h.trough=Math.max(0,h.trough-need.water);
+    if(rack)h.hay=Math.max(0,h.hay-need.hay);
     const happy = drank && fed; h.joy = happy ? Math.min(100, h.joy + 25) : Math.max(0, h.joy - 30); h.happyToday = happy;
     if (happy) h.happyDays = (h.happyDays || 0) + 1;
     h.list.forEach(a => a[3]++);
@@ -706,10 +721,16 @@ Game.penAction = function (id, what) {
     if (need<=0) return;
     if (S.water<=0) { G.UI.toast('항아리에 물을 먼저 길어 오세요'); return; }
     const u=Math.min(need,S.water);
-    h.trough+=u; S.water-=u;
+    h.trough+=u; S.water-=u; G.Flock.invite?.(id,'water');
     G.UI.toast(`구유에 물을 채웠다 (${h.trough}/12)`); stat('troughFill');
   }
-  if (what === 'hay') { const u = Math.min(inv('hay'), 20); if (!u) { G.UI.toast('꼴이 없어요'); return; } take('hay', u); h.hay += u; G.UI.toast(`꼴 ${u}을 주었다`); }
+  if(what==='hay'){
+    const u=Math.min(inv('hay'),20-h.hay);
+    if(u<=0){G.UI.toast(h.hay>=20?'꼴통이 가득 찼어요':'마른 풀을 베어 오세요');return;}
+    if(!take('hay',u))return;
+    h.hay+=u;stat('rackFill');G.Flock.invite?.(id,'hay');
+    G.UI.toast(`꼴을 채웠다 (${h.hay}/20)`);
+  }
   if (what === 'shear') {
     if (!tool('shears')) { G.UI.toast('양털 가위가 필요해요'); return; }
     const group=h.list.filter(a=>a[0]==='sheep'&&a[3]>=4&&!a[4]).slice(0,16);
@@ -820,7 +841,7 @@ Game.newDay = newDay;
 /* v18.42 the clock runs 6 → 30 (after midnight is 24–30). Story scenes used floor(time/24)*24 + h, which after midnight gave 43 h (the day ended at once and the sleep step vanished) and late at night wound the clock back. Now: the hour in this game day; evenings never wind back. */
 Game.clockTo = (S, h, back) => { const t = h < 6 ? h + 24 : h; return back || S.time < t ? t : S.time; };
 Game.setTime = h => { S.time = h; };
-Game.skipDays = function (n) { for (let i = 0; i < n; i++) { S.day++; S.weather = 'clear'; for (const id in S.plots) if (S.plots[id].s === 2) S.plots[id].w = 1; growCrops(); for (const p of EP.pens || []) if (S.herds[p.id]) S.herds[p.id].trough = 12; herdDay(); } S.time = 7; refreshNodes(); G.UI.hud(); };
+Game.skipDays = function (n) { for (let i = 0; i < n; i++) { S.day++; S.weather = 'clear'; for (const id in S.plots) if (S.plots[id].s === 2) S.plots[id].w = 1; growCrops(); for (const p of EP.pens || []) if (S.herds[p.id]) S.herds[p.id].trough = 12; herdDay(true); } S.time = 7; refreshNodes(); G.UI.hud(); };
 
 // =================================================================== QUEST ENGINE
 const Q = Game.Q = {};
@@ -1147,6 +1168,7 @@ function footfall(st) {
 }
 function updatePlayer(dt) {
   P.travelSpeed = undefined;
+  if((P.climb||P.board||P.magnet)&&(P.jumpLoad||P.jumpAir))G.JumpMotion.cancel(P);
   if (P.board && G.Board) { G.Board.update(dt); return; } /* v50 js/getup.js getting on or off a wagon or a mount */
   if (G.Climb) { G.Climb.frame(dt); if (P.climb) { G.Climb.update(dt); if (G.Acts) G.Acts.update(dt); return; } }
   const busy = G.UI.busy(); if (P.magnet && (busy || (G.Cine && G.Cine.on))) P.magnet = null;
@@ -1206,6 +1228,7 @@ function updatePlayer(dt) {
   if (aim && aim.st !== 'dead' && aim.st !== 'gone') P.face += angDiff(P.face, Math.atan2(aim.x - P.x, aim.z - P.z)) * Math.min(1, dt * 14);
   else if (!P.leap && mag > 0 && P.atk?.k !== 'staff' && !cartOn && !(P.dodgeT > 0) && (P.spd > 0.25 || P.grounded)) { // face the stick (not the lagging velocity); pivot faster from a standstill
     const want = Math.atan2(dx, dz), piv = 1 + 1.2 * (1 - Math.min(1, P.spd / 3)), da = angDiff(P.face, want) * (1 - Math.exp(-dt * (P.grounded ? FL.turn * piv : 5))), mx1 = (P.spd > 2 ? 9.5 : 12.5) * dt; P.face += clamp(da, -mx1, mx1); /* v32 a body takes a third of a second to come about */ } /* v18.42 the same turn at 30 and 60 fps (it snapped round in one frame at 30) */
+  if(P.jumpAir?.rail)G.JumpMotion.steerRail(P,dt);
   // move with slope check
   // swept in short steps so a sprint, a dodge or a slow frame never tunnels through a wall
   const stepStartX = P.x, stepStartZ = P.z;
@@ -1245,11 +1268,19 @@ function updatePlayer(dt) {
       Math.abs(P.y-W.heightAt(stepStartX,stepStartZ))<.025 &&
       P.y-floor<=Math.min(.237,.006+.77*Math.hypot(P.x-stepStartX,P.z-stepStartZ))) P.y=floor;
   if (P.swim && P.vy < -2.5 && P.y < wl + 0.3) P.vy += (-2.5 - P.vy) * Math.min(1, dt * 10); /* v18.42 water slows a plunge instead of a dead stop at the bottom of the fall */
-  { const gA = P.vy < 0 ? 34 : P.jumpCut ? 52 : 24; P.y += (P.vy - 0.5 * gA * dt) * dt; P.vy -= gA * dt; } // falls faster than it rises; releasing jump early cuts the rise (v18.42 exact per frame: the same height at 30 and 60 fps)
+  G.JumpMotion.integrate(P,dt);
+  P.impactSpeed=!P.grounded&&P.y<=floor?Math.max(0,-P.vy):0;
   if (P.y <= floor) { if (!P.grounded && P.vy < -4) haptic(P.vy < -10 ? 'thud' : 'land'); if (!P.grounded && P.vy < -3.2 && !P.swim) { puffRing(P.x, floor + 0.06, P.z, clamp(-P.vy / 9, 0.4, 1.4)); P.sqV = -clamp(-P.vy * 0.16, 0.4, 2.1); } P.y = floor; P.vy = 0; P.grounded = true; P.coyote = 0.12; }
   else { if (P.y > floor + 0.08) P.grounded = false; P.coyote -= dt; }
   if(underground && P.leap && P.grounded) G.Caves.land(P);
-  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && !P.knock && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (P.grounded) { puffRing(P.x, P.y + 0.05, P.z, 0.45); P.sqV = 1.25; } P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; if(underground)G.Caves.launch(P,mag,dx,dz); }
+  const canJump=!busy&&!P.act&&!P.swim&&!P.ride&&!P.downed&&!P.knock&&!P.climb&&
+    !P.atk&&!P.roll&&!P.stag&&!(P.dodgeT>0)&&P.stam>4;
+  if(G.JumpMotion.push(P,dt,canJump,INPUT.jumpHeld)){
+    if(P.grounded)puffRing(P.x,P.y+.045,P.z,.29);
+    P.grounded=false;
+    if(underground)G.Caves.launch(P,mag,dx,dz);
+    else G.JumpMotion.rail(P,W,mag,dx,dz);
+  }
   // stamina
   if (P.ride) { P.stamT = (P.stamT || 0) + dt; const sm = (S.hero && S.hero.stamMax) || 100; P.stam = Math.min(sm, P.stam + 30 * dt); if (P.exhausted && P.stam > 45) P.exhausted = false; }
   else if (P.swim && P.sprint && P.spd > 2.6) { P.stam -= 11 * dt; P.stamT = 0; if (!P._swimTip) { P._swimTip = 1; G.UI.toast('힘껏 헤엄쳐요 · 더 빠르지만 기력이 빨리 줄어요'); } if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 멈춰서 물에 떠 숨을 골라요'); } } /* v18.40 sprinting in water costs breath even near a town */
@@ -1386,7 +1417,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
         // The next leg can be much longer. Do not count that difference as five seconds stuck.
         if (n.d.folk && !Game.cineOn) { w.bd = undefined; w.pt = w.stuck = w.okT = w.yieldT = 0; w.det = null; }
       }
-      else if (d < 0.3 && !det) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); }
+      else if (d < (w.job ? .052 : .3) && !det) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); }
       else { speed = w.sp*pace; const st = Math.min(speed * dt, d), q = { x: n.x, z: n.z };
         let mdx = dx, mdz = dz; if (!Game.cineOn && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
         /* walkers always respect walls now (cutscene walkers used to glide through them). If one is truly wedged for a moment,
@@ -1414,7 +1445,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       if (w.wait > 0) w.wait -= dt; else { const dx = w.tx - n.x, dz = w.tz - n.z, d = Math.hypot(dx, dz); if (d < 0.4) {w.tx = null;n.finishStroll=false;} else { speed = (n.d.animal ? 0.9 : 1.3)*pace; const q = { x: n.x, z: n.z }; const sa = steer(n, w, dx, dz, d, dt); n.col.on = false; W.move(q, Math.sin(sa) * speed * dt, Math.cos(sa) * speed * dt, 0.35); n.col.on = true; if (W.avoids.length) W.avoid(q, n.x, n.z); if (Math.hypot(q.x - n.x, q.z - n.z) < speed * dt * 0.4) w.stuck += dt; n.x = q.x; n.z = q.z; n.face += angDiff(n.face, sa) * Math.min(1, dt * 6); } }
     } else {
       // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
-      const atPost = n.atWork || (n.d.folk && n.act && !n.talking && !Game.cineOn);
+      const atPost = n.atWork || (n._chore && !n.talking && !n.exchange && n._chore.phase!=='finished') || (n.d.folk && n.act && !n.talking && !Game.cineOn);
       const want = atPost ? n.homeFace : n._chatFace !== undefined ? n._chatFace :
         (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
@@ -1442,6 +1473,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     if (COARSE && !Game.cineOn && !n.talking && n.rig.bones && n.M) { if (n._ah === undefined) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; n._ah = Math.abs(h); }
       const vx = -Math.sin(CAM.yaw), vz = -Math.cos(CAM.yaw), bx = n.x - CAM.x, bz = n.z - CAM.z, behind = dist > 7 && vx * bx + vz * bz < -0.25 * Math.hypot(bx, bz);
       const lk = PERF.lod, k = behind ? 4 : dist > 55 * lk ? 3 : dist > 28 * lk ? 2 : 1; /* v26 (lk: the distance detail, 1 = as before) */ if (k > 1 && (npcFrame + n._ah) % k) { const M = n.M; if (M[12] === Math.fround(n.x) && M[13] === Math.fround(n.y + (n.d.dy || 0) + (n.hopY || 0)) && M[14] === Math.fround(n.z) && n._uf === n.face) continue; /* v48 (standing still: the bones are already there) */ n._uf = n.face; n.rig.update(m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); continue; } } /* (only the pose maths is skipped; the bones follow the body every frame) */
+    if(n._chore){n.st.pole=false;n.st.tool=null;}
     if (G.Gaze) G.Gaze.npc(n, dist, dt, t);
     if (n.d.grainClerk && n.st.sit && !n.walk && !n.pass && !n.st.sleep && !n.st.ride)
       G.Labor?.clerk?.(n,dt);
@@ -1450,6 +1482,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       n.st.act=n.act; n.st.pole=false; n.st.emo=null; n.st.shiver=0;
       if (n.rig.gz) n.rig.gz.on=false;
     } /* v31 */ if (n.d.animal) animAnimal(n.rig, n.st, t); else animHuman(n.rig, n.st, t + (n._to === undefined ? (n._to = Math.random() * 50) : n._to)); /* v18.34 a steady clock per person (it ran with the x position) */
+    if (n._chore) G.Chores.pose(n);
     if (n.fk && G.Folk) G.Folk.shape(n);
     n.rig.update(m4trs(n.M || (n.M = m4()), n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale));
   }
@@ -1477,7 +1510,7 @@ function updateAnimals(dt, t, night) {
     G.Flock.update(a,p,ENT.animals,W,P,dist,night,S.time%24,dt);
     const sc=a.lamb?.6:1;
     animAnimal(a.rig,{speed:a.speed,phase:a.phase,graze:a.graze,lie:a.lie,sleep:a.sleep,
-      headYaw:a.look,attend:a.look,earTurn:a.look,relax:a.relax,clip:a.mesh?.coat?.clip,legH:AB[a.sp][2][3],seed:a.seed},t);
+      rack:a.sip,headYaw:a.look,attend:a.look,earTurn:a.look,relax:a.relax,clip:a.mesh?.coat?.clip,legH:AB[a.sp][2][3],seed:a.seed},t);
     a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y, a.z, a.face, 0, 0, sc, sc, sc));
   }
 }
@@ -1774,7 +1807,7 @@ Game.frame = function (now) {
     if (!modal) { const hh = S.time % 24, slowK = (hh > 4.2 && hh < 7) || (hh > 17.6 && hh < 21) ? 0.6 : 1; /* v18.35 dawn and dusk pass more slowly */ S.time += dt / SEC_PER_HOUR * (EP.timeScale || 1) * slowK; if (S.time >= 30) { const held = Game.cineOn || (G.Cine && G.Cine.on) || (S.q && S.q.inPit) || S.step === 'c1_caravan' || (EP.calmSurv && EP.calmSurv(S)); /* v18.48 not while the story holds him (the pit, the caravan, a scene): he could not have gone to bed */ if (G.Rest) G.Rest.pending = held ? { q: 'story' } : { q: 'vigil' }; /* v18.58 a sleepless night: rest.js shrinks his maximum health, stamina and mind until he sleeps under a roof */ newDay(); if (!held && !G.Rest) { P.stam = Math.min(P.stam, 40); setTimeout(() => { if (!(Game.cineOn || (G.Cine && G.Cine.on))) G.UI.toast('밤을 꼬박 새웠어요… 기력이 떨어졌어요 · 침대나 캠프에서 자요'); }, 2400); } } } /* v18.35 you sleep in a bed or a tent, never where you stand */ /* v18.34 after the day card, not on top of it */
     if (G.Combat && G.Combat.hitStop > 0) { G.Combat.hitStop -= dt; dt *= 0.2; }
     G.Struggle?.tick(dt);
-    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1)); else { P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
+    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1)); else { if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
     if (G.Vitals) G.Vitals.update(dt, S); PM.e('player');
     PM.b('sys'); if (G.Focus) G.Focus.update(dt);
     if (Game.critSlow > 0) { Game.critSlow -= dt; Game.worldScale = Math.min(Game.worldScale || 1, 0.35); } // v18.12 a short slow beat after a great hit (the 집중 clock stays real-time)
@@ -1898,7 +1931,7 @@ function render(dt) {
   if (G.Actor && G.Actor.pose) { G.Actor.tick(); if (pst.talk || Game.cineOn) G.Actor.pose(EP.hero, pst, dt); else if (pst.hd) G.Actor.off(pst); }
   pst.torch = hand() === 'torch' && !!G.Chem && G.Chem.torchT > 0 && !P.carry && !(G.Phys && G.Phys.held) && !P.ride && !P.swim && !P.climb && !P.sleeping; /* v18.34 held up while it burns */
   if (EP.pose) EP.pose(pst, S, Game); if (G.Actor && G.Actor.face && Game.cineOn) G.Actor.face(EP.hero, pst);
-  if (pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet') {pst.staff=pst.ready=pst.torch=false;}
+  if (pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' || pst.act==='rackHay') {pst.staff=pst.ready=pst.torch=false;}
   if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; } else if (P.knock && G.Maul) G.Maul.pose(pst); else if ((P.stag || P.roll) && G.Impact) G.Impact.pose(pst); /* v52 */
   if (Game.cineOn && pst.staff && G.UI.film && (pst.talk || G.Cine.speaker === EP.hero || (P.cpose && P.cpose.k !== 'reach') || /^(cry|sad|weary|pray|tender)$/.test(pst.emo || ''))) pst.staff = false; /* v32 nothing in front of a speaking face */
   pst.ladder=P.climb?.ladder&&!P.climb.rope ? P.climb : null;
@@ -1908,7 +1941,7 @@ function render(dt) {
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
   const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
   const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
-  const hp = P.knock?.brace&&G.Struggle?.current?.staff ? 'staff' : Game.mode !== 'play' || P.knock?.brace || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
+  const hp = P.knock?.brace&&G.Struggle?.current?.staff ? 'staff' : Game.mode !== 'play' || P.knock?.brace || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' || pst.act==='rackHay' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
   pst.tool = P.knock?.brace?null:gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
@@ -1919,6 +1952,7 @@ function render(dt) {
   pst.petting=pst.act==='pet'&&P.petTarget?.pen?P.petTarget:null;
   pst.flight=G.JumpMotion?.frame(P,pst,strideDt);
   animHuman(P.rig, pst, tAll);
+  if(Game.mode==='title'&&Game.titleHero)G.Title.vizier(P.rig,tAll);
   if(pst.petting)G.Flock.touch(P,drawnFace,dt);
   if(P.caveContainer && P.act)G.Rockwork.hands(P,drawnFace,gk);
   G.Continuity?.end(P,pst,dt);
@@ -1947,6 +1981,7 @@ function render(dt) {
     sk.sway = P.sway = a && G.HeroAsset ? G.HeroAsset.sway(P.sway, P.x, P.y, P.z, drawnFace, dt) : null;
     sk.bs[0] = P.x; sk.bs[1] = P.y + 1; sk.bs[2] = P.z; sk.tint = P.tint || null;
     scene.skinned.push(sk);
+    if(Game.mode==='title'&&Game.titleHero)G.Title.regalia(scene.dyn,P);
   }
   if(pst.petting&&P.emote.groom)G.Flock.comb(scene.dyn,P);
   let hq = null; if (hp) scene.dyn.push(P.propD || (P.propD = { outline: true, m: P.propM = m4() })), P.propD.mesh = propMesh(hp), P.propD.m.set(P.rig.world[hp === 'bow' ? HBI.handL : HBI.handR]);
@@ -1981,13 +2016,13 @@ function render(dt) {
   const pushTool = (n, ol) => { const g = toolOf(n), mine = g !== n.d.prop || (G.Grasp && G.Grasp.K[g] && g !== 'staff'); let m = mine ? n._toolM : poleM(n); if (G.Clear && (mine || g === 'staff')) m = G.Clear.tool(n, g, m); /* v54 js/clear.js */ scene.dyn.push({ mesh: mine ? G.Grasp.mesh(g) : g === 'staff' && G.Grasp ? G.Grasp.mesh('staff') : propMesh(g), m, outline: ol }); };
   const poleM = n => { const h = n.rig.world[HBI.handR]; if (n.d.prop !== 'staff' || !n.st.pole) return h; const s = n.scale || 1, sw = Math.sin(n.st.phase || 0) * Math.min(1, (n.st.speed || 0) / 1.6) * 0.16, f = n.face, m = n._poleM || (n._poleM = m4()); return m4trs(m, h[12] + Math.sin(f) * 0.05, n.y + 0.96 * s, h[14] + Math.cos(f) * 0.05, f, sw, 0, s, s, s); };
   let bs = null; if (Game.cineOn && G.UI.film && G.Cine.speaker) { const sn = G.Cine.speaker; let t = sn === EP.hero ? P : null; if (!t) for (const id in ENT.npcs) if (ENT.npcs[id].vis && ENT.npcs[id].name === sn) { t = ENT.npcs[id]; break; } if (t) { const x = t.x - CAM.x, z = t.z - CAM.z, l = Math.hypot(x, z); if (l > 0.5 && l < 3.6) bs = { t, x: x / l, z: z / l, l }; } } /* v32 close-up: whoever stands between the lens and the speaking face is left out of that shot */
-  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || !n.near) continue; const d = Math.hypot(n.x - CAM.x, n.z - CAM.z); if (bs && n !== bs.t) { const ex = n.x - CAM.x, ez = n.z - CAM.z, u = ex * bs.x + ez * bs.z; if (u > -0.4 && u < bs.l - 0.3 && Math.abs(ex * bs.z - ez * bs.x) < 0.85) continue; } if ((d > ND && !n.follow && !(Game.curTarget && Game.curTarget.npc === id)) || (d < 1.0 && Game.mode === 'play')) continue; if (G.Folk && G.Folk.dress(n, n.sk, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK), scene.skinned)) { /* dedicated character asset (js/folk.js) */ if (n.d.prop && n.st.act !== 'handTake') pushTool(n, d < 30); continue; } const sk = n.sk || (n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] }); sk.mesh = npcMesh(n, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK)); sk.outline = d < OD && !n.d.emis; sk.shadow = !!(d < SHD || n.follow || Game.cineOn); sk.meshS = sk.shadow && !Game.cineOn ? npcMesh(n, d < 11 ? 12 : 33) : null; /* (and one level coarser in the shadow map: nobody sees a shadow's fingers) */ /* v18.94 a far person's shadow is a smudge in the shadow map: only the near ones cast it (people were half of the shadow pass) */ sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.8 * (n.scale || 1); scene.skinned.push(sk); if (n.d.prop && n.st.act !== 'handTake') pushTool(n, d < 30); }
+  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || !n.near) continue; const d = Math.hypot(n.x - CAM.x, n.z - CAM.z); if (bs && n !== bs.t) { const ex = n.x - CAM.x, ez = n.z - CAM.z, u = ex * bs.x + ez * bs.z; if (u > -0.4 && u < bs.l - 0.3 && Math.abs(ex * bs.z - ez * bs.x) < 0.85) continue; } if ((d > ND && !n.follow && !(Game.curTarget && Game.curTarget.npc === id)) || (d < 1.0 && Game.mode === 'play')) continue; if (G.Folk && G.Folk.dress(n, n.sk, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK), scene.skinned)) { /* dedicated character asset (js/folk.js) */ if (n.d.prop && !n._chore && n.st.act !== 'handTake') pushTool(n, d < 30); continue; } const sk = n.sk || (n.sk = { bones: n.rig.bones, bs: [0, 0, 0, 1.8] }); sk.mesh = npcMesh(n, d / (Game.cineOn || Game.dlgW > 0.5 ? 2.5 : LK)); sk.outline = d < OD && !n.d.emis; sk.shadow = !!(d < SHD || n.follow || Game.cineOn); sk.meshS = sk.shadow && !Game.cineOn ? npcMesh(n, d < 11 ? 12 : 33) : null; /* (and one level coarser in the shadow map: nobody sees a shadow's fingers) */ /* v18.94 a far person's shadow is a smudge in the shadow map: only the near ones cast it (people were half of the shadow pass) */ sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.8 * (n.scale || 1); scene.skinned.push(sk); if (n.d.prop && !n._chore && n.st.act !== 'handTake') pushTool(n, d < 30); }
   for (const a of ENT.animals) { if (!a.near) continue; const d = Math.hypot(a.x - CAM.x, a.z - CAM.z); if (d > (COARSE ? 50 * Math.max(0.7, LK) : 65) || d < 0.9) continue; const sk = a.sk || (a.sk = { mesh: a.mesh, bones: a.rig.bones, bs: [0, 0, 0, 1.6] }); sk.outline = d < (COARSE ? 20 * LK : 30); sk.shadow = d < (COARSE ? 18 * LK : 28); sk.bs[0] = a.x; sk.bs[1] = a.y + 0.7; sk.bs[2] = a.z; sk.brush=a.pressure; scene.skinned.push(sk); }
   if (EP.skinned) EP.skinned(scene.skinned, S, Game, tAll);
   if (G.Ride) G.Ride.skinned(scene.skinned, tAll); if (G.NpcAI) G.NpcAI.skinned(scene.skinned, tAll);
   clearSight(scene.skinned,dt);
   // grass
-  scene.grass.on = SET.quality !== 'low' && !EP.noGrass; scene.grass.center[0] = (CAM.x + P.x * 2) / 3; scene.grass.center[1] = (CAM.z + P.z * 2) / 3;
+  scene.grass.on = SET.quality !== 'low' && !EP.noGrass && S.flags?.inHouse?.t!=='ruin'; scene.grass.center[0] = (CAM.x + P.x * 2) / 3; scene.grass.center[1] = (CAM.z + P.z * 2) / 3;
   scene.grass.map = W.map; scene.grass.heightTex = W.heightTex; scene.grass.colTex = W.colTex; scene.grass.h = (EP.grassH || 0.72) * (SET.view === 'classic' ? 1 : 0.78);
   // flats
   scene.flats.length = 0;
@@ -2023,7 +2058,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face) { if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face) { G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });
@@ -2057,6 +2092,6 @@ Game.buy = function (entry) {
 };
 Game.eat = function (k) { const it = ITEMS[k]; const fv = G.Surv ? G.Surv.food(k) : 0; if (!(it.stam || it.hp || fv) || !take(k)) return; if (G.Acts && !P.act && !P.ride && !P.atk) { G.Acts.play(it.cat === 'drink' || k === 'milk' ? 'drink' : 'eat', { quiet: true }); if (G.Hearth) G.Hearth.eatStart(k); } if (G.Surv) G.Surv.fed(k, fv); if (it.stam) { P.stam = (S.hero && S.hero.stamMax) || 100; P.exhausted = false; } if (it.hp && S.hero) S.hero.hp = Math.min(S.hero.hpMax, S.hero.hp + it.hp); sfx('eat'); G.UI.toast(`${it.n}을(를) 먹었다 · ${[fv && Game.feat('surv') ? `배부름 +${fv}` : '', it.hp ? `체력 +${it.hp}` : '', it.stam ? '기운이 났다' : ''].filter(Boolean).join(' · ')}`); G.UI.hud(); };
 Game.jump = () => { P.jumpBuf = 0.15; INPUT.jumpHeld = true; P.jumpTap = true; };
-Game.jumpRelease = () => { INPUT.jumpHeld = false; P.jumpTap = false; if (P.vy > 0 && !P.grounded && !P.leap) P.jumpCut = true; };
+Game.jumpRelease = () => { INPUT.jumpHeld = false; P.jumpTap = false; if (P.vy > 0 && !P.grounded && !P.leap && !P.jumpAir?.rail) P.jumpCut = true; };
 Game.toggleSprint = () => { if (P.exhausted) return; P.sprint = !P.sprint; if (P.sprint && P.crouch && G.Vitals) G.Vitals.crouch(false); };
 })(window.G);

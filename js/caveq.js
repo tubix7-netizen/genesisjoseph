@@ -193,7 +193,6 @@ const MS = {}, MP = []; let mk = 0;
 const mkM = (seed, fn) => { const g = new G.GB(seed); fn(g); return G.R.mesh(g); };
 function meshes() {
   MS.clock = mkM(961, g => { g.lathe([[0.1, 0], [0.2, 0.08], [0.22, 0.4], [0.18, 0.5]], 12, { c: 0xb8764a }); for (let i = 0; i < 6; i++) g.box(0.012, 0.01, 0.05, { at: [0.215, 0.1 + i * 0.05, 0], c: 0x3a2a1a }); g.cyl(0.14, 0.14, 0.04, 10, { at: [0, 0.02, 0.38], c: 0x8a5a38 }); g.cyl(0.006, 0.006, 0.2, 4, { at: [0, -0.05, 0.38], c: 0x6ab0e0 }); });
-  MS.beam = mkM(962, g => g.cyl(0.22, 0.32, 1, 8, { at: [0, 0.5, 0], c: 0xfff4c8 }));
   MS.merk = mkM(963, g => { g.cyl(0.03, 0.035, 1.6, 6, { at: [0, 0.8, 0], c: 0x7a5a38 }); g.cyl(0.004, 0.004, 0.7, 3, { at: [0.06, 1.25, 0], c: 0xf0f0f0 }); g.sph(0.05, 6, 5, { at: [0.06, 0.9, 0], c: 0x5a5a5a }); g.cyl(0.18, 0.22, 0.08, 8, { at: [0, 0.04, 0], c: 0x6a5a48 }); });
   MS.lamp = mkM(964, g => { g.lathe([[0.04, 0], [0.16, 0.04], [0.18, 0.12]], 10, { c: 0xb87a4a }); g.cyl(0.15, 0.15, 0.01, 10, { at: [0, 0.1, 0], c: 0x2a4a6a }); });
   MS.flame = mkM(965, g => { g.sph(0.07, 6, 5, { at: [0, 0.18, 0], s: [0.8, 1.6, 0.8], c: 0xffc060 }); });
@@ -202,8 +201,6 @@ function meshes() {
 const putM = (list, mesh, x, y, z, ry, sx, sy, sz, emis) => { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, x, y, z, ry || 0, 0, 0, sx || 1, sy || 1, sz || 1); list.push(Object.assign({ mesh, m, outline: !emis }, emis ? { emis } : {})); return m; };
 const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, arguments); if (!s || Game.mode !== 'play' || !s.flags || !s.flags.vq || !inCave()) return; try { if (!MS.ok) meshes(); mk = 0; const vq = s.flags.vq, g = k => (vq[k] && vq[k].s) | 0, t = performance.now() / 1000;
     if (g('clock') >= 4 || s.flags.kClock) putM(list, MS.clock, CX - 6.2, CY + 0.9, CZ + 45.6, 0.3);
-    if (g('cry') >= 5 || (s.flags.kMirror && g('cry') >= 5)) { const ax = CX + 10, az = CZ + 30.5, bx = CX - 1, bz = CZ + 45, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz, 3.4), m = MP[mk] || (MP[mk] = G.m4()); mk++;
-      const yaw = Math.atan2(dx, dz), pitch = Math.atan2(Math.hypot(dx, dz), -3.4); G.m4trs(m, ax, CY + 4.6, az, yaw, pitch, 0, 1, L, 1); list.push({ mesh: MS.beam, m, emis: [0.5, 0.46, 0.32], tint: [0.4, 0.4, 0.4] }); }
     if (g('star') >= 3) putM(list, MS.merk, CX + 11.2, CY, CZ + 30.5, 0.4);
     if (g('lamp') >= 3) { putM(list, MS.lamp, CX + 21.6, CY + 0.55, CZ + 43.9, 0); const f = 1 + Math.sin(t * 9) * 0.12; putM(list, MS.flame, CX + 21.6, CY + 0.55, CZ + 43.9, 0, f, f * 1.15, f, [1.6, 0.85, 0.3]); }
     if (g('bird') >= 3 && !on('k_more3')) putM(list, MS.bird, CX - 4.5, CY + 3.0, CZ + 51.4, 0.5);

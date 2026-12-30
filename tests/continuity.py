@@ -43,7 +43,7 @@ TEST = """fps=>{
     if(prev){
       if(k==='jump'||k==='land'){
         const speed=Math.max(...height.map((h,i)=>Math.abs(h-prev.height[i])/dt));
-        const loading=k==='jump'&&P.pst.flight?.t<.07;
+        const loading=k==='jump'&&P.jumpLoad?.t<.04;
         if(!Number.isFinite(speed)||speed>(loading?1.8:8.5))
           throw Error('vertical pop '+[k,metrics.frames,speed]);
       }

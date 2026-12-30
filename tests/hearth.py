@@ -78,6 +78,25 @@ def check(p,port):
     }""")
     print("planned, hot, hands",plans,flush=True)
     assert plans[0][0]>=410 and plans[0][1]>=327 and not plans[1]
+    for dish in ('x_fig_grapes','x_dates_sesame','x_egg_lettuce','x_barley_cucumber_mint',
+                 'figCake','jacobGift','hummus','x_fig_grapes_pomegranate','lentilStew'):
+        result=run("""k=>{
+          cook(k);
+          const list=[],hot=f.steams(k);
+          for(let i=0;i<R.st0.length;i++){
+            waitFor(()=>R.i===i);frames(9);
+            if(draw()!==0)throw Error('draw '+k+'/'+R.s.kind);
+            list.push(R.s.kind);
+          }
+          const take=G.CookFilm.take(k,f.parts(k));
+          const fx=[];if(take.puffs)take.puffs(fx,.6);
+          const vapour=!!R.dish().steam||fx.length>0;
+          finish();R.close(false);
+          return [list,hot,vapour];
+        }""",dish)
+        print(dish,result,flush=True)
+        assert result[1]==(dish in ('lentilStew','x_fig_grapes_pomegranate'))
+        assert result[1]==result[2]
     assert run("cook()")=="skewer"
     assert run("hand();frames(7);draw()")==0
     p.locator('#kit .cookTouch').tap()

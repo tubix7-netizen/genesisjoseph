@@ -44,6 +44,7 @@ function room(g) { const hw = RW / 2, hd = RD / 2;
   g.box(2.2, 0.06, 0.4, { at: [0.6, 1.5, hd - 0.2], c: WOOD }); for (let i = 0; i < 4; i++) g.lathe([[0.05, 0], [0.13, 0.08], [0.14, 0.2], [0.08, 0.28]], 8, { at: [-0.2 + i * 0.55, 1.53, hd - 0.2], c: [0xb5673a, 0xc0784a, 0x8a5a3a, 0xd8c49a][i] }); // shelf with pots
   g.cyl(0.08, 0.1, 0.08, 8, { at: [1.5, 1.58, hd - 0.2], c: 0xc8a040 }); }
 const TYPE = {
+  ruin: { n:'빈집' },
   bake: { n: '빵 굽는 집', model(g) { g.sph(0.75, 10, 6, { at: [2.4, 0.2, 2.1], s: [1, 0.9, 1], c: 0xb8865a }); g.box(0.4, 0.3, 0.1, { at: [2.4, 0.35, 1.4], c: 0x2a1a10 }); g.box(1.2, 0.75, 0.7, { at: [0.3, 0.38, 0.5], c: WOOD }); for (let i = 0; i < 4; i++) g.sph(0.14, 7, 5, { at: [-0.1 + i * 0.27, 0.8, 0.5], s: [1, 0.55, 1], c: 0xd8a060 }); },
     act: { label: '빵 굽기 돕기', give: 'bread', msg: '반죽을 치대고 화덕에 붙였어요 · 갓 구운 빵을 하나 받았어요' } },
   loom: { n: '베 짜는 집', model(g) { for (const x of [-0.9, 0.9]) g.cyl(0.05, 0.06, 1.9, 6, { at: [x - 0.2, 0.95, 2.3], c: WOOD }); g.cyl(0.05, 0.05, 1.9, 6, { at: [-0.2, 1.85, 2.3], rz: Math.PI / 2, c: WOOD }); g.box(1.7, 1.4, 0.02, { at: [-0.2, 1.05, 2.3], c: 0xece2c8 }); g.box(1.2, 0.7, 0.7, { at: [0.3, 0.35, 0.5], c: WOOD }); g.sph(0.2, 6, 5, { at: [0.2, 0.82, 0.5], c: 0xe8dcc0 }); },
@@ -67,10 +68,10 @@ Ho.TYPE = TYPE; Ho.room = () => ({ x: IX, z: IZ, y: IY, w: RW, d: RD, h: WH }); 
 const ord = () => Game.stepOrder(), afterStep = k => { const o = ord(), s = S(); return !!s && o.indexOf(s.step) >= o.indexOf(k); };
 const MINE = { id: 'jhouse', n: '요셉의 집', x: 10, z: -144, r: 9, homes: [[10, -144, 0]], folk: [], mine: true, when: () => afterStep('c5_patrol') };
 const KEEPH = { id: 'keeperH', n: '간수 숙소', x: -20, z: 8.6, r: 9, homes: [[-20, 8.6, 0]], folk: [], open: true, when: () => afterStep('c5_patrol') }; /* v18.37 the house in the prison yard */
-const allV = () => (EP.villages || []).concat([MINE, KEEPH], (G.Cy && G.Cy.extraV) || []); /* v18.24 (+ lone houses whose painted door is a real door now, city.js) */
+const allV = () => (EP.villages || []).concat([MINE, KEEPH], (G.Cy && G.Cy.extraV) || [], Ho.retreats||[]); /* v18.24 (+ lone houses whose painted door is a real door now, city.js) */
 { const b = (EP.stations || []).find(s => s.id === 'bJos'); if (b) b.on = () => false; } // his bed now stands inside his house
 const houseKey = (v, i) => v.id + ':' + i;
-const typeOf = (v, i) => v.mine ? 'mine' : Ho.typeOf ? Ho.typeOf(v, i, TYPES, hash(houseKey(v, i))) : TYPES[Math.floor(hash(houseKey(v, i)) * TYPES.length)];
+const typeOf = (v, i) => v.retreat ? 'ruin' : v.mine ? 'mine' : Ho.typeOf ? Ho.typeOf(v, i, TYPES, hash(houseKey(v, i))) : TYPES[Math.floor(hash(houseKey(v, i)) * TYPES.length)];
 Ho.houseKey = houseKey; Ho.ownerOf = (v, i) => ownerOf(v, i); Ho.allV = () => allV();
 
 // ------------------------------------------------------------------ going in and out
@@ -136,14 +137,15 @@ function doorAction(v,i,d,bd) {
   const aim=(Math.sin(P().face)*dx+Math.cos(P().face)*dz)/(Math.hypot(dx,dz)||1);
   const focus=G.clamp((1.21-bd)/.89,0,1)*G.clamp((aim-.668)/.241,0,1);
   const away=G.clamp((.56-aim)*1.92,0,1);
-  return {d:bd-.93-.86*focus+.45*away,label:(priv?'문 두드리기 · ':'문 열기 · ')+title,
+  return {d:bd-.93-.86*focus+.45*away,label:(priv?'문 두드리기 · ':v.retreat?'밀어서 열기 · ':'문 열기 · ')+title,
     x:r.x,z:r.z,yAbs:r.floor+1.26, key:'house',approach:out,post,noMagnet:true,prepare:()=>Ho.doors.prepare(d),
     use:()=>{
       const s=S();
       if(cur() || G.UI.busy() || v.when && !v.when(s))return;
       const ow=ownerOf(v,i), visit={v:v.id,i,t,kind,x:d.fx,z:d.fz,f:d.a,
-        ow:ow?.name||null,age:ow?.age||null,L:Ho.layoutOf ? Ho.layoutOf(v,i) : 'plain'};
+        ow:ow?.name||null,age:ow?.age||null,L:v.retreat?'plain':Ho.layoutOf ? Ho.layoutOf(v,i) : 'plain'};
       Ho.doors.request(v,d,visit,()=>{
+        if(v.retreat)return;
         if(v.mine) pop('요셉의 집','잠자리 · 개인 창고','house');
         else if(kind==='public') pop(title,TYPE[t]?.act?.label || v.n,'house');
         else pop(title,TYPE[t].n,'house');
@@ -245,6 +247,7 @@ Game.CTX.push(function (s) { const p = P(); if (p.ride || p.swim || p.act || p.c
   }
   // inside
   const L = (x, z) => Ho.point(h, x, z), out = [], add = (x, z, r, c) => { const [wx, wz] = L(x, z), d = Math.hypot(wx - p.x, wz - p.z); if (d < r) out.push(Object.assign({ d: d - 0.4, x: wx, z: wz, y: 1.2, noMagnet: true }, c)); };
+  if(h.t==='ruin'){G.Shelters.actions(h,s,add);return out;}
   if (!h.inPlace || h.lockReq && !h.lockReady) add(0, -RD / 2 + 0.2, 1.6, { label: h.lockReq ? '문단속하고 나가기' : '밖으로 나가기', use: Ho.leave, key: 'hLeave' });
   if (h.t === 'mine') { add(-2.5, 1.9, 1.8, { label: '잠자기', key: 'hBed', use: () => G.UI.sleepAsk() }); add(2.4, 2.0, 1.7, { label: '개인 창고 열기', key: 'hChest', use: () => G.Storage && G.Storage.open() });
     add(2.9, -2.0, 1.7, { label: '물항아리에서 물 마시기', key: 'hJar', use: () => { const H = s.hero, cap = (G.Vitals && G.Vitals.cap) || (H && H.stamMax) || 140; p.stam = Math.min(cap, p.stam + 30); if ((Game.tool('jar') || Game.tool('bigjar')) && s.water < s.jarMax) s.water = s.jarMax; if (G.Acts) G.Acts.play('drink', { quiet: true }); pop('꿀꺽!', '기력 +30', 'drop'); G.UI.hud(); } }); return out; }
@@ -263,7 +266,9 @@ const MX = G.m4(), MX2 = G.m4();
 const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); if (Game.mode !== 'play') return; const h = cur(), p = P();
   if (!h || h.inPlace || Math.hypot(p.x - IX, p.z - IZ) > 40) return;
   G.m4trs(MX, IX, IY, IZ, 0, 0, 0, 1, 1, 1); Ho.drawRoom(list,h,MX); };
-Ho.drawRoom = function (list,h,MX) { list.push({ mesh: Ho.roomMesh ? Ho.roomMesh(h, room) : mk('hRoom', room), m: MX, outline: true }); if (Ho.decoMesh) { const dm = Ho.decoMesh(h); if (dm) list.push({ mesh: dm, m: MX, outline: true }); } { const tk = h.t === 'mine' && Ho.mealSet ? 'mineMeal' : h.t; list.push({ mesh: mk('hT_' + tk, TYPE[tk].model), m: MX, outline: true }); } };
+Ho.drawRoom = function (list,h,MX) {
+  if(h.t==='ruin')return G.Shelters.draw(list,h,MX);
+  list.push({ mesh: Ho.roomMesh ? Ho.roomMesh(h, room) : mk('hRoom', room), m: MX, outline: true }); if (Ho.decoMesh) { const dm = Ho.decoMesh(h); if (dm) list.push({ mesh: dm, m: MX, outline: true }); } { const tk = h.t === 'mine' && Ho.mealSet ? 'mineMeal' : h.t; list.push({ mesh: mk('hT_' + tk, TYPE[tk].model), m: MX, outline: true }); } };
 /* inside: the camera looks down over the open-topped walls instead of hiding behind them */
 /* v18.34 inside: one steady view from just inside the doorway, up near the top of the wall, looking into the room (it used to follow the outside camera's angle and,
    clamped to the room, swung round to the far side as Joseph neared the door). Forward on the stick = into the room. */

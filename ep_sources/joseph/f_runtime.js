@@ -317,8 +317,6 @@ function skinned(list, S, G, t) {
       list.push({ mesh: bk === 'horse' ? G.animalMesh('horse', 'plain', { royal: 1 }) : G.animalMesh(bk, 'plain'), bones: rig.bones, outline: true }); }); }
 }
 // light: the moonlight shaft in Joseph's cell, the dream glows
-let shaftMesh = null;
-let godMesh = null;
 let shechemHooves;
 function drawShechemTracks(list, G, t) {
   const W = G.W();
@@ -353,17 +351,25 @@ function drawShechemTracks(list, G, t) {
 function flats(list, S, G, t) {
   const hr = S.time % 24;
   if (S.step === 'p_shechem' && G.dist(...SPOTS.shechem) < 85) drawShechemTracks(list, G, t);
-  if (RT.godRay > 0) { if (!godMesh) { const g = new GG.GB(7); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r0 = 3.4, r1 = 1.1, H = 34; g.tri([Math.cos(a) * r0, H, Math.sin(a) * r0], [Math.cos(b) * r0, H, Math.sin(b) * r0], [Math.cos(b) * r1, 0, Math.sin(b) * r1], { c: 0xffffff }); g.tri([Math.cos(a) * r0, H, Math.sin(a) * r0], [Math.cos(b) * r1, 0, Math.sin(b) * r1], [Math.cos(a) * r1, 0, Math.sin(a) * r1], { c: 0xffffff }); } godMesh = R.mesh(g); } list.push({ mesh: godMesh, m: mat('gray', DREAM.x, hAt(DREAM.x, DREAM.z), DREAM.z, t * 0.2), color: [1, 0.95, 0.78, 0.34 * RT.godRay] }); }
-  if (between(S, 'c3_cell', 'c4_shave') && (hr > 19 || hr < 5.5 || RT.grace > 0)) {
-    if (!shaftMesh) { const g = new GG.GB(2); const top = [[-0.28, 0, -0.1], [0.28, 0, -0.1], [0.28, 0, 0.1], [-0.28, 0, 0.1]], bot = [[-0.7, -2.6, 1.2], [0.7, -2.6, 1.2], [0.7, -2.6, 1.9], [-0.7, -2.6, 1.9]];
-      const push = (q, a) => g.d.push(q[0], q[1], q[2], 0, 1, 0, 0.75, 0.85, 1.0, a, 0);
-      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; push(top[i], 0.35); push(top[j], 0.35); push(bot[j], 0); push(top[i], 0.35); push(bot[j], 0); push(bot[i], 0); }
-      shaftMesh = R.mesh(g); }
-    const k = RT.grace > 0 ? 0.25 + RT.grace * 0.75 : 0.22; list.push({ mesh: shaftMesh, m: mat('shaft', -18.4, hAt(-18.4, -9) + 2.75, -9.55, 0), color: [1, RT.grace > 0 ? 0.95 : 1, RT.grace > 0 ? 0.75 : 1, k] });
+  const light=GG.Haze;
+  if(RT.godRay>0){
+    const {x,z}=DREAM,y=hAt(x,z);
+    light.draw(list,'vision',[x-1.8,y+25,z-.6],[x,y+.058,z],3.46,
+      [1,.874,.595],.82*RT.godRay,t,{noSource:true});
   }
-  if (S.q.vision && !GG.Cine.on) { const v = VISION.find(q => !visSeen(S, q.id)); if (v) { if (!RT.glow) { const g = new GG.GB(3); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r = 1.1;
-        const q = (ang, y, rr) => [Math.cos(ang) * rr, y, Math.sin(ang) * rr]; for (const [p, al] of [[q(a, 0, r), 0.5], [q(b, 0, r), 0.5], [q(b, 6, r * 0.6), 0], [q(a, 0, r), 0.5], [q(b, 6, r * 0.6), 0], [q(a, 6, r * 0.6), 0]]) g.d.push(p[0], p[1], p[2], 0, 1, 0, 1, 0.9, 0.6, al, 0); }
-        RT.glow = R.mesh(g); } list.push({ mesh: RT.glow, m: mat('glow', v.x, hAt(v.x, v.z), v.z, t * 0.3), color: [1, 0.92, 0.7, 0.5 + Math.sin(t * 2.4) * 0.15] }); } }
+  if(between(S,'c3_cell','c4_shave')&&(hr>19||hr<5.5||RT.grace>0)){
+    const h=hAt(-18.4,-9),k=RT.grace>0?.337+RT.grace*.529:.32;
+    light.draw(list,'cell',[-18.4,h+2.75,-9.55],[-18.4,h+.065,-8],.784,
+      RT.grace>0?light.warm:light.cool,k,t,{length:1.71});
+  }
+  if(S.q.vision&&!GG.Cine.on){
+    const v=VISION.find(q=>!visSeen(S,q.id));
+    if(v){
+      const {x,z}=v,y=hAt(x,z);
+      light.draw(list,'path',[x,y+5.2,z],[x,y+.056,z],1.816,
+        light.warm,.865+.115*Math.sin(t*1.63),t,{noSource:true,hot:true,length:1.44});
+    }
+  }
 }
 
 // ------------------------------------------------------------------ LOAD · DAY
@@ -413,28 +419,39 @@ const clearedJ = () => { try { return localStorage.getItem(CLEAR_KEY) === '1'; }
 function vizTitle(S, G) { const E = GG.EP.joseph, sub = document.getElementById('tSub'); clearMark(S);
   if (!('cam' in TITLE0)) { TITLE0.cam = E.titleCam; TITLE0.music = E.titleMusic; }
   const on = G.mode === 'title' && clearedJ(); if (GG.Title) GG.Title.stop(); if (sub) sub.hidden = !on; G.titleHero = on;
+  document.getElementById('title')?.classList.toggle('reunion',on);
   if (!on) { E.titleCam = TITLE0.cam; E.titleMusic = TITLE0.music; if (G.mode === 'title') titleVista(S, G); return; }
   const W = G.W(), P = G.P, x = SPOTS.palaceGate[0], z = SPOTS.palaceGate[1] + TITLE_BACK;
-  P.x = x; P.z = z; P.y = W.heightAt(x, z); P.face = 0; P.vx = P.vz = 0; P.emote = null; P.cpose = null; P.carry = null; S.hand = null; S.time = 17.7;
+  P.x = x; P.z = z; P.y = W.heightAt(x, z); P.face = 0; P.vx = P.vz = 0; P.emote = null; P.cpose = null; P.carry = null; S.hand = null; P.face = -.105; S.time = 16.65;
   G.setOutfit('josephVizier');
-  for (const [id, gx2] of [['royalG0', x - 5], ['royalG1', x + 5]]) { const n = G.npc(id); if (n) { n.forceVis = true; G.npcTo(id, gx2, SPOTS.palaceGate[1] + 2.4, 0, false); n.walk = null; n.wander = null; } } /* the palace guards either side of the gate (title only) */
-  titleCrowd(G, x, z);
-  E.titleCam = titleFrame(x, z); E.titleMusic = 'j_finale';
-  if (!TITLE0.rs) { TITLE0.rs = 1; addEventListener('resize', () => { const g = GG.Game; if (g.mode === 'title' && g.titleHero && GG.EP.joseph.titleCam && GG.EP.joseph.titleCam.a0 !== undefined) GG.EP.joseph.titleCam = titleFrame(g.P.x, g.P.z); }); } }
-/* v30 the first pictures of the land live in js/title.js */
+  // Do not borrow live followers or move anyone in the saved world.
+  for(const n of Object.values(G.ENT.npcs))n.forceVis=false;
+  const cast=[
+    ['jacob',-.76,1.08], ['asenath',.76,1.14],
+    ['benjaminAdult',-1.42,2.08], ['judah',1.48,2.04],
+    ['manasseh',.858,.513,.713], ['ephraim',-.889,.546,.652],
+    ['reuben',-.654,2.82], ['simeon',.72,2.83], ['levi',-2.04,2.19], ['dan',2.12,2.43],
+    ['naphtali',-2.87,3.06], ['gad',2.95,3.18], ['asher',-1.315,3.82],
+    ['issachar',1.11,3.82], ['zebulun',-1.98,4.11], ['dinah',2.02,4.18]
+  ];
+  const villagers=['official','maid','woman','scribe','farmer','elder'];
+  for(const side of [-1,1])for(let i=0;i<8;i++){
+    const dx=i<5?.757+.927*i:3.53+.797*(i-5);
+    cast.push([villagers[(i+(side===1?2:0))%6],side*dx,i<5?5.43+.41*(i%2):3.82+.42*(i%2)]);
+  }
+  cast.forEach(([look,dx,dz,scale],i)=>{
+    const faceId=look==='benjaminAdult'?'benjamin':look;
+    const n=G.spawnNPC({id:'reunion'+i,name:NM[faceId]||'애굽 사람',look:LOOK[look],
+      faceId:i<16?faceId:undefined,scale,x:x+dx,z:z-dz,
+      dy:GG.Title.step(dz)+(dz<1.35?.083:.026),
+      face:-Math.sign(dx)*(i===0?.36:.09+(.137*i)%.208),
+      noTalk:true,noTag:true,noBond:true,reunion:true,fixed:true});
+    n.forceVis=true;
+  });
+  E.titleCam={x,z,r:5.72,h:0,fn:GG.Title.reunion};
+  E.titleMusic='j_finale';
+}
 function titleVista(S, G) { if (GG.Title) GG.Title.start(S, G); }
-/* v18.74 the people of Egypt on both sides, glad, looking out at us with him: clapping, waving, hands raised (title only: gone when the game starts) */
-const CROWD = [[-1.6, -3.4, 'official', 'raiseHands'], [1.6, -3.4, 'woman', 'clap'], [-1.05, 0.9, 'kid', 'wave'], [1.05, 0.8, 'kid', 'raiseHands'],
-  [-3.3, -1.6, 'farmer', 'clap'], [3.3, -1.6, 'maid', 'wave'], [-5.2, 0, 'woman', 'laugh'], [5.2, -0.2, 'farmer', 'raiseHands'], [-6.8, -2.2, 'elder', 'clap'], [6.8, -2, 'scribe', 'clap'],
-  [-8.6, -0.6, 'farmer', 'wave'], [8.6, -0.8, 'woman', 'raiseHands'], [-4.4, 2.2, 'maid', 'clap'], [4.4, 2.1, 'official', 'wave']];
-function titleCrowd(G, x, z) { let kid = null; for (const id in G.ENT.npcs) { const n = G.ENT.npcs[id]; if (n.d.folk && n.d.folk.age === 'kid' && n.d.look) { kid = n.d.look; break; } }
-  CROWD.forEach(([dx, dz, lk, act], i) => { const id = 'tCrowd' + i; if (G.npc(id)) return; const isKid = lk === 'kid'; if (isKid && !kid) return;
-    G.spawnNPC({ id, name: '애굽 사람', look: isKid ? kid : LOOK[lk], x: x + dx, z: z + dz, face: -dx * 0.03 + (i % 3 - 1) * 0.08, noTalk: true, noTag: true, noBond: true, act, scale: isKid ? 0.62 : undefined }); }); }
-/* the camera stands straight in front, low (1.4 m): the tops of the gate towers just under the top edge, Joseph's feet just above the title words, on any screen */
-function titleFrame(x, z) { const T = Math.tan(0.95 / 2), hc = 1.4, top = 6.4, a = 0.05, wr = document.querySelector('#title .t-wrap'), tw = wr ? wr.getBoundingClientRect().top / Math.max(1, innerHeight) : 0.4;
-  const b = Math.min(0.6, Math.max(0.3, tw - 0.04)), frac = (ang, p) => 0.5 - 0.5 * Math.tan(ang - p) / T, pitch = D => -Math.atan(hc / D) - Math.atan((0.5 - b) * 2 * T);
-  let lo = 3, hi = 60, D = 15; for (let i = 0; i < 50; i++) { D = (lo + hi) / 2; if (frac(Math.atan((top - hc) / (D + TITLE_BACK)), pitch(D)) < a) lo = D; else hi = D; }
-  return { x, z, r: D, h: 0, ty: 0, minH: hc, a0: 0, arc: 0.03, lk: 0, ly: hc + D * Math.tan(pitch(D)) }; }
 function onDay(S, G) { if (between(S, 'c5_patrol', 'c5_years')) { S.silver += 0; } }
 function calmWeather(S) { return !!(S.step === 'p_micah' || S.step === 'p_night' || S.q.vision || RT.dreamFx || S.q.inPit || between(S, 'c2_tempt3', 'c3_cell') || between(S, 'c4_shave', 'c4_answer') || (GG.Opening && GG.Opening.on)); }
 function calmSurv() { return true; }

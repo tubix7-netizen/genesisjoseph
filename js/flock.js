@@ -215,7 +215,17 @@ F.update=(a,p,herd,W,P,dist,night,h,dt)=>{
   const awake=!lie&&!a.rising;
   const eye=clamp(angDiff(a.face,toward(P.x-a.x,P.z-a.z)),-.823,.823);
   a.look=(a.look||0)+((watch?eye:0)-(a.look||0))*(1-Math.exp(-dt*4.51));
-  if(a.tx==null||a.wait< -8.6){
+  let meal=a.visit;
+  if(meal){
+    meal.time+=dt;
+    if(!awake||stroke||panic||bed||meal.time>22||meal.left<=0||
+       (meal.kind==='water'?!(G.Game.herd(p.id)?.trough):!(G.Game.herd(p.id)?.hay))){
+      a.visit=meal=null;a.tx=null;
+    }
+  }
+  if(meal){
+    a.tx=meal.x;a.tz=meal.z;a.wait=0;
+  }else if(a.tx==null||a.wait< -8.6){
     const q=spare(a,p,herd,W,p.x+(r()-.5)*(p.w-2.5),p.z+(r()-.5)*(p.d-2.5),false);
     a.tx=q.x;a.tz=q.z;a.wait=2.145+5.5*r();
   }
@@ -228,7 +238,8 @@ F.update=(a,p,herd,W,P,dist,night,h,dt)=>{
     }else if(!bed){
       a.wait-=dt;
       if(a.wait<=0){
-        if(hypot(dx,dz)<.31)a.tx=null;
+        if(meal)want=.794*smooth(0,.42,hypot(dx,dz));
+        else if(hypot(dx,dz)<.31)a.tx=null;
         else want=(a.lamb?.802:.708)+.058*sin(a.seed*6);
       }
       if(listen&&dist<1.89)want=0;
@@ -237,7 +248,9 @@ F.update=(a,p,herd,W,P,dist,night,h,dt)=>{
   if(!panic&&dist<.697+rad&&awake&&!stroke&&!a.linger){
     dx=x-P.x;dz=z-P.z;want=.664;
   }
-  let yaw=want?toward(dx,dz):a.face;
+  const settling=meal&&hypot(meal.x-x,meal.z-z)<.11&&dist>rad+.67;
+  if(settling)want=0;
+  let yaw=want?toward(dx,dz):settling?meal.face:a.face;
   if(want){
     // Pick an open shoulder and keep it until past the other animal.
     // This avoids flipping left and right when two paths cross.
@@ -286,6 +299,19 @@ F.update=(a,p,herd,W,P,dist,night,h,dt)=>{
   a.speed=hypot(a.x-x,a.z-z)/max(.0001,dt);
   a.phase+=a.speed*dt*4;
   a.y=W.heightAt(a.x,a.z);
-  a.graze=awake&&!bed&&!watch&&!panic&&a.wait>.31&&a.speed<.124;
+  const bite=settling&&abs(angDiff(a.face,meal.face))<.22&&a.speed<.18;
+  if(bite){
+    if(!a.sip||a.sip.kind!==meal.kind)a.sip={...meal.reach,kind:meal.kind,w:0};
+    meal.left-=dt;
+    if(meal.kind==='water'){
+      const wave=.37+.32*sin(4.3*meal.left);
+      meal.station.wave=max(meal.station.wave||0,wave);
+    }
+  }
+  if(a.sip){
+    a.sip.w+=((bite?1:0)-a.sip.w)*-Math.expm1(-dt*(bite?4.6:6.55));
+    if(!bite&&a.sip.w<.002)a.sip=null;
+  }
+  a.graze=!meal&&!a.sip&&awake&&!bed&&!watch&&!panic&&a.wait>.31&&a.speed<.124;
 };
 })(window.G);

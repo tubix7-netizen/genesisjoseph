@@ -356,4 +356,8 @@ function goshenTick(dt, S) { if (!S || !S.q || !S.q.goshen || idx(S) < ORDER.ind
     goshenCamp(S);
     RT.retryFolds=10;
   }else if(RT.retryFolds>0)RT.retryFolds--;
-  if (!RT.gPlaced && !(GG.Cine && GG.Cine.on)) { RT.gPlaced = 1; placeGoshen(S); } }
+  // The palace audience stages Jacob at the gate and the five brothers
+  // in the courtyard. A delayed first camp tick must never recall them.
+  if(S.step==='g8_pharaoh')return;
+  if(RT.gPlaced!==S&&!(GG.Cine&&GG.Cine.on)){RT.gPlaced=S;placeGoshen(S);}
+}

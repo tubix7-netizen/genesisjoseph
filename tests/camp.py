@@ -40,7 +40,8 @@ DINNER="""()=>{
   const spot=r.near(f)[0];
   s.time=18.69;
   g.teleport(spot.x,spot.z,Math.PI);P.vx=P.vz=0;
-  const seated=sv.play('dates',null,{ate:true});
+  const seated=sv.play('x_fig_grapes',null,{ate:true});
+  check(sv.on&&!sv.q.hot,'fresh fruit steaming during the meal');
   check(seated&&sv.on&&sv.q.seat,['eat',seated,g.cineOn,G.UI.busy(),P.x,P.z]);
   b.gather();
   let count=0,closest=100,meal=0,pending=0,pair=null;

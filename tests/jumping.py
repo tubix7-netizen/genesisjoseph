@@ -29,25 +29,35 @@ TRIALS = r"""fps=>{
     p.sprint=dash;p.stam=100;
     tick(Math.round(fps*warm),speed,fps);
     const start=pos('pelvis'),head=pos('head');
-    let air=0,apex=0,hits=0,first,contact,lead,startJump,slip=0,split=0,sink=0,hand=0;
+    let pressTime=0,compression=0,air=0,apex=0,hits=0,first,contact,lead,startJump,slip=0,split=0,sink=0,hand=0;
     press('down');if(action==='short')press('up');
     for(let f=0;f<fps*1.04;f++){
-      if(f===Math.ceil(fps*.35))press('up');
+      if(f===Math.ceil(fps*.5))press('up');
       if(down&&f>fps*.20)input.mx=.91;
       tick(1,stop&&f>fps*.31?0:input.mx? .36:speed,fps);
       const k=p.pst.flight,hip=pos('pelvis');
       if(f===0){
-        check(k&&p.vy>6.9&&!p.grounded,['delayed jump',action,fps]);
+        check(k?.wind&&p.vy===0&&p.grounded,['no grounded anticipation',action,fps]);
         check(Math.abs(hip[1]-start[1])<.048 && distance(pos('head'),head)*fps<11.6,['takeoff pop',action,fps]);
-        lead=k.lead;startJump=p.y;
+        lead=k.lead;
+      }
+      if(p.jumpLoad){
+        check(k?.wind&&p.grounded&&p.vy===0,['false load',fps,action,f]);
+        pressTime++;
+        compression=Math.max(compression,start[1]-hip[1]);
+        if(k.weight>.96&&!down){
+          const sole=Math.min(footHeight('L'),footHeight('R'));
+          check(Math.abs(sole)<.03,['no foothold',action,fps,f,sole]);
+        }
       }
       if(!p.grounded){
+        if(!air)startJump=p.y;
         check(k&&k.lead===lead,['swapped knees',action,fps,f]);
         air++;apex=Math.max(apex,p.y-startJump);
         const a=pos('shinL'),b=pos('shinR');
         split=Math.max(split,Math.hypot(a[0]-b[0],a[2]-b[2]));
         hand=Math.max(hand,Math.max(pos('handL')[1],pos('handR')[1])-pos('head')[1]);
-        if(!down)check(Math.min(footHeight('L'),footHeight('R'))>-.041,['sunken launch',action,fps,f]);
+        if(!down)check(Math.min(footHeight('L'),footHeight('R'))>-.041,['sunken launch',action,fps,f,footHeight('L'),footHeight('R')]);
       }
       if(k?.touch){
         hits++;
@@ -70,17 +80,58 @@ TRIALS = r"""fps=>{
     input.mx=0;
     check(hits===1&&air>fps*.2&&p.grounded,['landing count',fps,action,hits,air]);
     check(sink>.015,['stiff knees',fps,action,sink]);
-    check(action==='short'?apex>.42&&apex<.49:apex>.95&&apex<1.04,['arc',action,fps,apex]);
+    check(pressTime/fps>=.10&&pressTime/fps<=.228,['load time',fps,action,pressTime]);
+    if(still)check(compression>.078&&compression<.24,['no crouch',action,fps,compression]);
+    check(action==='short'?apex>.22&&apex<.26:apex>.398&&apex<.57,['arc',action,fps,apex]);
     if(!gear)check(hand===0,['raised hands',fps,action,hand]);
     if(action==='dash')check(slip<.078&&split>.42,['skating',fps,slip,split]);
     if(gear)check(g.hand()===gear,'lost '+gear);
-    return [action,air,+slip.toFixed(3)];
+    return [action,air,+slip.toFixed(3),+compression.toFixed(3),+apex.toFixed(3)];
   };
   g.SET.autoCam=false;
   const results=['idle','short','walk','run','dash','brake','torch','staff','down'].map(k=>trial(k,1.1));
   results.push(trial('dash',.94),trial('dash',1.23));
   g.hold(null,true);
   return results;
+}"""
+
+RAIL = r"""fps=>{
+ const w=g.W(),B=G.HBI,rows=[];
+ const rail=w.cols.find(r=>r.rail&&Math.abs(r.x-192)<.1&&Math.abs(r.z-175.5)<.1);
+ if(!rail)throw Error(JSON.stringify(w.cols.filter(v=>v.rail).map(v=>[v.x,v.z,v.y0])));
+ const x=190.36,z=rail.z;
+ for(const side of [1,-1]){
+  const yaw=side===1?0:Math.PI;
+  g.teleport(x,z+side*1.49,Math.PI+yaw);cam.yaw=yaw;g.snapCam();tick(16);tick(Math.round(.4*fps),.85,fps);
+  const start=(p.z-z)*side;
+  let y=0,n=0,best=10,sole=100,hit=0;
+  g.jump();g.jumpRelease();
+  for(let i=0;i<1.17*fps;i++){
+    tick(1,i<.26*fps?.87:0,fps);
+    const a=p.jumpAir?.rail;
+    const d=(p.z-z)*side;
+    if(p.pst.flight?.touch)hit++;
+    if(a){
+      const pos=k=>p.rig.world[B[k]];
+      const height=k=>pos(k)[13]-a.bar;
+      const hand=Math.min(...['handR','handL'].map(k=>Math.hypot(pos(k)[14]-z,height(k)-.05)));
+      for(const k of ['footL','footR']){
+        const m=pos(k);
+        for(const dz of [-.052,0,.072,.174]){
+          if(Math.abs(m[14]-.072*m[6]+dz*m[10]-z)<.05)
+            sole=Math.min(sole,m[13]-.072*m[5]+dz*m[9]-a.bar);
+        }
+      }
+      best=Math.min(hand,best);
+      n++;y=Math.max(y,p.y-p.jumpAir.base);
+    }
+  }
+  check(start>.51&&n>fps*.45&&y<.62&&hit===1,['did not push from the pasture',side,n,y,hit]);
+  check(p.grounded&&(p.z-z)*side<-.51,['blocked rail',side,p.z-z]);
+  check(sole>.018&&sole<.46&&best<.09,['vault contact',side,sole,best]);
+  rows.push([side,n,+best.toFixed(3),+sole.toFixed(3)]);
+ }
+ return rows;
 }"""
 
 LADDERS = r"""fps=>{
@@ -140,6 +191,7 @@ def check_page(page, port):
     page.evaluate(BOOT)
     for fps in (30,60,24,120):
         print('jump',fps,page.evaluate(TRIALS,fps),flush=True)
+        print('rail',fps,page.evaluate(RAIL,fps),flush=True)
         if fps in (30,60):
             print('ladder',fps,page.evaluate(LADDERS,fps),flush=True)
     assert not errors,errors

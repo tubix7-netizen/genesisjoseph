@@ -286,7 +286,7 @@ C.water=(g,M,r=G.rng(453))=>{
     g.sph(.02,6,3,{m:M,at:[x,.453,z],s:[1.6+3*r(),.084,.206],c:0x9dbbbc});
   }
 };
-C.hayrack=(g,M,r)=>{
+C.hayrack=(g,M,r,empty=false)=>{
   for(const dir of [-1,1]){
     g.box(2.18,.178,.054,{m:M,at:[0,.446,.297*dir],rx:dir*.296,c:0xa98454,fibre:groove});
     C.log(g,M,[0,.712,.385*dir],.037,2.263,{rz:PI/2,c:0x94623b});
@@ -295,15 +295,22 @@ C.hayrack=(g,M,r)=>{
     for(let j=-3;j<=3;j++)g.cyl(.019,.025,.443,7,{m:M,at:[.235*j,.515,.299*dir],
       rx:dir*.442,c:j%2?0x704329:0xa87546,fibre:bark});
   }
+  if(!empty)C.fodder(g,M,r);
+  for(let i=0;i<49;i++){
+    const x=(r()-.5)*2.18,z=(r()-.5)*1.391;
+    A.spray(g,M,[x,.023,z],[x+.232,.019,z+.098*sin(i)],.114,i,strawC[i%6],0,5,false,[0,1,0]);
+  }
+};
+C.fodder=(g,M,r)=>{
   g.sph(.427,18,8,{m:M,at:[0,.612,0],s:[2.37,.673,.754],c:0xb49649,fibre});
+  for(const side of [-1,1])for(let i=0;i<67;i++){
+    const x=(r()-.5)*1.94;
+    A.spray(g,M,[x,.638,.208*side],[x+.14*(r()-.5),.683+.22*r(),side*(.305+.138*r())],.124,i*.62,strawC[i%6],0,5,true,[0,.9,.37*side]);
+  }
   for(let i=0;i<167;i++){
     const x=(r()-.5)*1.937,a=r()*4.2-.536,b=.37+.12*r();
     A.spray(g,M,[x,.557,.15*cos(a)],[x+(r()-.5)*.318,.591+b*sin(a),b*cos(a)],.153,i*.672,
       strawC[i%6],0,5,true,[0,.815,.464]);
-  }
-  for(let i=0;i<49;i++){
-    const x=(r()-.5)*2.18,z=(r()-.5)*1.391;
-    A.spray(g,M,[x,.023,z],[x+.232,.019,z+.098*sin(i)],.114,i,strawC[i%6],0,5,false,[0,1,0]);
   }
 };
 })(window.G);

@@ -23,7 +23,9 @@ let lastWorker;
 function keep(worker){
   if(!worker||worker===lastWorker)return;
   lastWorker=worker;
-  const urls = new Set();
+  // Remember the final family portrait during the background cache fill.
+  // It is optional so a missing image cannot block a playable update.
+  const urls = new Set([new URL('assets/ui/goshen.webp?v=58j',scope).href]);
   for(const e of performance.getEntriesByType('resource'))if(e.name.startsWith(scope.href))urls.add(e.name);
   const required=[];
   for(const el of document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload],link[rel=manifest],link[rel=icon],link[rel=apple-touch-icon],img[src]')){
@@ -32,7 +34,7 @@ function keep(worker){
     urls.add(url);
     if(el.tagName==='SCRIPT' || el.rel==='preload' || el.rel==='stylesheet')required.push(url);
   }
-  worker.postMessage({build:'58i',keep:[...urls],required});
+  worker.postMessage({build:'58j',keep:[...urls],required});
 }
 // An older worker can be ready while the new one is still installing.
 addEventListener('load', () => {

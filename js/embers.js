@@ -10,6 +10,8 @@ const E=G.Embers={}, tau=2*Math.PI;
 // A gesture belongs to the shot that already shows this action. There is
 // no separate mode, precision prompt, result grade, or input wait.
 const verbs={
+  pluck:['포도알 떼기','leaf','말랑한 알만 골라 냈어요'],
+  pit:['씨 빼기','squish','씨가 쏙 빠졌어요'],
   knead:['반죽 치대기','dough','매끈하게 늘어나는 반죽에서 밀 냄새가 나요'],
   skewer:['꼬치 꿰기','squish','조각 사이로 열기가 잘 들어가요'],
   grind:['맷돌 돌리기','grind','고운 가루가 맷돌 밑에 쌓였어요'],

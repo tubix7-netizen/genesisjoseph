@@ -390,7 +390,7 @@ function place(c, record, support) {
 }
 // A step to the next visible lip. Launch only on the player's jump input
 // and only for the neighbouring stone. Free jumps still work off the route.
-// Match the game's two gravities (24 up, 34 down) and keep normal wall sweeps.
+// Clear the next stone, keeping normal wall sweeps and a limited horizontal speed.
 Cs.launch = function(p,mag,dx,dz){
   const c=cur();if(!c?.jump||p.dodgeT>0||p.knock||p.atk||p.carry||G.Phys?.held)return;
   const x=p.x-c.st.x,z=p.z-c.st.z,y=p.y-c.st.y;
@@ -404,9 +404,13 @@ Cs.launch = function(p,mag,dx,dz){
   if(dot<.42 && (mag>.12 || i<0))return;
   p.jumpCut=false;
   const rise=t[3]-y;
-  // A longer run-up gives slightly more lift, never a warp to the target.
-  const speed=clamp(6.3+d*.64,7.2,9.45);
-  const time=speed/24+Math.sqrt(2*(speed*speed/48-rise)/34);
+  // Solve for the apex above the lip. On a wider gap extend airtime
+  // just enough to cross without flying a metre above the next stone.
+  const clear=clamp(.216+.043*d,.265,.44),peak=rise+clear;
+  const scale=Math.sqrt(2*peak)+Math.sqrt(2*clear/1.17);
+  const up=Math.min(16.6,(scale*7.19/d)**2);
+  const time=scale/Math.sqrt(up),speed=Math.sqrt(2*peak*up);
+  p.jumpAir.up=up;p.jumpAir.down=up*1.17;
   p.leap={next:i+1,boom:Game.CAM.cDist,x:c.st.x+t[0],z:c.st.z+t[1],time,t:0,dir:Math.atan2(vx,vz)};
   if(i<0){
     G.UI.dismissLesson?.('caveJump');

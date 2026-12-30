@@ -102,7 +102,8 @@ E.dyn=function(list){
       const g=new G.GB(454);G.CampProps.water(g,null);water=G.R.mesh(g);
     }
     const m=a.surface||(a.surface=G.m4()),w=(a.wave||0)*.007*sin(28*a.wave);
-    G.m4trs(m,a.x,a.y-.123+.123*G.clamp(a.level/12,0,1),a.z,a.ry,w,0,1,1,1);
+    const k=a.scale||1;
+    G.m4trs(m,a.x,a.y+k*(-.123+.123*G.clamp(a.level/12,0,1)),a.z,a.ry,w,0,k,k,k);
     list.push({mesh:water,m,outline:false,shadow:false});
   }
   for(const a of G.GATES||[]){
@@ -111,7 +112,7 @@ E.dyn=function(list){
       const g=new G.GB(181);G.CampProps.wicket(g);mesh=G.R.mesh(g);
     }
     const m=a.gateM||(a.gateM=G.m4()),half=(a.width||2.2)*.5,hx=a.x-cos(a.a)*half,hz=a.z+sin(a.a)*half;
-    G.m4trs(m,hx,a.y??W.heightAt(a.x,a.z),hz,a.a+(a.dir||1)*(a.open||0),0,0,half/1.1,1,1);
+    G.m4trs(m,hx,a.y??W.heightAt(a.x,a.z),hz,a.a+(a.dir||1)*(a.open||0),0,0,half/1.1,a.scale||1,a.scale||1);
     list.push({mesh,m,outline:true});
   }
 };

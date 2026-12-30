@@ -20,7 +20,7 @@
 #kit.film .cf .cookTouch:active{background:#e1b36d;color:#321c0c}
 #kit.film .cf.oneTouch .sb{bottom:max(calc(7vh + 57px),calc(env(safe-area-inset-bottom) + 66px));font-size:16px;line-height:1.5}
 #kit .cf button:focus-visible{outline:3px solid #f3d687;outline-offset:3px}
-#cookUI .cook-hero.no:has(.hearthMemory){display:block!important;padding:9px;min-height:0}
+#cookUI .cook-hero.no:has(.hearthMemory){display:block!important;padding:9px;min-height:0;flex:none;max-width:100%}
 #cookUI .hearthMemory{display:flex;align-items:center;gap:7px;overflow-x:auto;text-align:left;touch-action:pan-x}
 #cookUI .hearthMemory b{flex:none;font-size:13px;max-width:64px;white-space:normal;word-break:keep-all}
 #cookUI .hearthMemory button{flex:none;border-radius:15px;background:#e6b86723;border:1px solid #e1b56561;min-height:44px;color:var(--sand);padding:6px 12px}

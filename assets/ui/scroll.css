@@ -8,6 +8,23 @@
 }
 #title, #bigmap { --brush: Journey, var(--serif); grid-template-rows: minmax(0,1fr); grid-template-columns: minmax(0,1fr); }
 #title .t-wrap { min-height:0; height:100%; }
+#title.reunion .t-verse,#title.reunion .t-wrap:has(.slots) .t-sub {display:none}
+#title.reunion .t-sub {letter-spacing:.085em;padding:0;margin-top:2px;font-size:13px;color:#ffe2a8;text-shadow:0 1px 4px #250c11}
+@media (orientation:portrait) {
+  #title.reunion {padding-top:calc(env(safe-area-inset-top,0px) + 4.4vh);
+    background:linear-gradient(#210d1bec,rgba(44,16,30,.52) 19%,transparent 35%,transparent 63%,rgba(24,9,12,.74) 79%,#0c0407f2)}
+  #title.reunion h1 {font-size:min(27vw,13.1vh,124px)}
+  #title.reunion .ep>small {display:none}
+  #title.reunion .ep h2 {margin-bottom:4px}
+  #title.reunion:has(.slots) {background-color:rgba(26,9,13,.46)}
+}
+@media (orientation:portrait) and (max-height:690px) {
+  #title.reunion .t-kick,#title.reunion .ep>h2 {display:none}
+  #title.reunion {padding-top:calc(env(safe-area-inset-top,0px) + 2.8vh)}
+}
+@media (orientation:landscape) and (max-height:440px) {
+  #title.reunion .t-sub {font-size:11px;letter-spacing:.02em}
+}
 #title .t-kick { display:flex; align-items:center; gap:12px; }
 #title .t-kick::before, #title .t-kick::after {
   content:""; height:1px; width:30px; background:linear-gradient(90deg,transparent,#ffdb98);

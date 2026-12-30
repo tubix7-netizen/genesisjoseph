@@ -75,6 +75,7 @@ function carry(n) { const f = n.d.folk; if (!f || f.age || n.follow || n.pass ||
 const isVend = n => /^mk_/.test(n.id) || (G.Market && n.d.folk && n.d.folk.role === 'merchant' && !n.walk && n.id.slice(0, 3) !== 'cy_');
 /* called by the game for every person near: the pose to show, and its own clock */
 Cr.act = function (n, dt) {
+  if (n._chore) { n._ldK = n._cr = null; return null; }
   const pause=n.exchange;
   if(n.st.crReply&&(!n._cr||n._cr.r<.025))n.st.crReply=false;
   if(pause&&(!pause.returning||pause.back<.59)){

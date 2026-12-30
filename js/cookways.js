@@ -98,11 +98,60 @@ W.sun = { n: '볕에 말려 굳히기', at: 'bake', f: (P, out, v, h) => { const
 W.chill = { n: '샘물에 담가 식히기', at: 'bowl', f: (P, out, v, h) => { const base = (y, T) => { const o = ground().slice(0, 1); for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; o.push(I(once('w_ps' + i % 3, b => b.sph(0.4, { s: [1.1, 0.7, 0.9], n: 0.2, c: [0x8a8478, 0x767a70, 0x9a9284][i % 3], k: K.stone, g: 0.35 }), 5 + i % 3), [cos(a) * 1.62, 0.1, sin(a) * 1.4], [0, a, 0], 0.9 + rr(i, 1) * 0.35)); } o.push(I(disc('w_spring', 0x7ab4bc, { ss: 0.75, g: 1, k: K.liquid }), [0, 0.12, 0], [0, 0.2, 0], 1.62, { wob: 5, sh: 0, a: 0.9 })); for (let i = 0; i < 3; i++) { const f = (T * 0.5 + i / 3) % 1; o.push(I(once('w_ring', b => b.tube(Array.from({ length: 33 }, (_, j) => [cos(j / 32 * 2 * PI), 0, sin(j / 32 * 2 * PI)]), t => 0.012, { c: 0xeaf8f6, k: K.smooth, g: 0.8, qv: 80, q: 6, occ: 0 }), 3), [0, 0.15, 0], 0, [0.5 + f * 0.9, 1, 0.5 + f * 0.9], { sh: 0, a: (1 - f) * 0.7 })); } o.push(I(jug(), [0, y, 0], [0.06 * sin(T * 1.3), 0.4, 0.05 * sin(T * 1.7)], 1.0)); return o; };
   return [S('chill', out, 2.9, pick(['마실 것을 담은 병을 찬 샘물에 담가 두어요', '차가운 물에 병째 담가 시원하게 식혀요'], h), cam([0, 0.42, 0], [1.5, 1.2], h % 2 ? [-0.4, -0.05] : [0.4, 0.05], [0.4, 0.5]), p => { const dn = ease(sg(p, 0.08, 0.5)), y = 0.3 + (1 - dn) * 1.1, o = base(y, KT.R.T), aw = ease(sg(p, 0.56, 0.82)); if (aw < 1) o.push(hand('pinch', [0, y + 0.92 + aw * 1.1, 0.05], [0.1, 0.35, 0], 1.0)); return o; }, own({ loop: {}, wet: 1, snd: [E(0.32, 'splash', 0.45, 1.1), E(0.4, 't_pour', 0.6), E(0.7, 'water', 0.5)] }))]; } };
 // ------------------------------------------------------------------ 어느 음식에 어느 법이
-const G0 = { bread: ['tannur', 'saj', 0, 'tannur', 'ash', 'saj', 0], pie: ['oven', 'fry', 'oven', 0], cake: ['fry', 'oven', 0], balls: ['fry', 0, 'fry', 'oven'], fish: ['clay', 0, 'leaf', 'smoke', 0, 'leaf', 0], bird: ['clay', 0, 'leaf', 0, 'pit', 0], steak: ['pit', 0, 'smoke', 0, 'leaf'], ribs: [0, 'pit', 'smoke', 0], rolls: ['steamer', 'steamer', 0], stuffed: ['steamer', 'oven', 'pit'], toast: [0], stew: ['stones', 0, 'jar', 0, 'jar', 0, 'stones', 0], rice: [0, 'jar'], cup: ['chill', 0], wrap: ['saj', 'tannur'] };
-const FIX = { sunCake: 'sun' }; let MAP = null;
-const DRY = /뭉치|떡$/, whole = P => P.some(isBig);
-function build() { MAP = {}; const n = {}; for (const k of H.ALL || Object.keys(H.METHOD)) { if (CF.OWN[k] || F.PLAIN.has(k) || !Game.ITEMS[k]) continue; const v = F.view(k), L = G0[v]; if (!L) continue; const P = F.parts(k); let w; if (v === 'cake' && DRY.test(Game.ITEMS[k].n) && !P.some(q => ['wheat', 'barley'].includes(q))) w = 'sun'; else if (v === 'cup' && (H.METHOD[k] === 'stew')) w = 0; else { const i = n[v] = (n[v] === undefined ? 0 : n[v] + 1); w = L[i % L.length]; } if ((w === 'clay' || w === 'leaf' || w === 'pit' || w === 'smoke') && !whole(P)) w = 0; if (w === 'pit' && v === 'stuffed') w = 'leaf0'; if (w === 'smoke' && isBird(main(P))) w = 'leaf'; MAP[k] = W[w] ? w : 0; } Object.assign(MAP, FIX); }
-CF.wayOf = k => { if (!MAP) build(); return MAP[k] || 0; }; CF.wayName = k => { const w = CF.wayOf(k); return w ? W[w].n : ''; }; CF.WAYS = W;
+// A dish keeps its method when a new recipe is inserted in the book.
+// Delicate aromatics stay inside a wrap. Tough cuts slow-roast, while
+// dairy and fruit reductions need an open pot and a visible stir.
+const whole = P => P.some(isBig);
+const methods = new Map();
+function technique(out,P,v) {
+  const has=(...keys)=>keys.some(k=>P.includes(k)), wholeCut=whole(P);
+  const leaf=has('herb','dill','coriander','mint','lettuce','leek');
+  const fruit=has('grapes','fig','sycfig','pomegranate','dates','honey','raisins');
+  const rich=has('milk','butter','cheese','curd','egg','ostrichEgg');
+  switch(v) {
+    case 'bread':return has('barley','olive','butter','cheese')?'saj':'tannur';
+    case 'wrap':return has('barley','cheese','leek')?'saj':'tannur';
+    case 'pie':return has('olive')&&!fruit&&!has('meat','beef')?'fry':'oven';
+    case 'cake':return F.serving(out)==='dry'?'sun':has('wheat','barley')?'oven':0;
+    case 'balls':return has('olive','fava','lentil','chickpea','pea')?'fry':rich?'oven':0;
+    case 'rolls':return 'steamer';
+    case 'stuffed':return has('gourd','onion')?'oven':'steamer';
+    case 'fish':
+      if(!P.some(isFish))return 0;
+      if(leaf||rich)return 'leaf';
+      if(has('garlic','onion')&&!fruit)return 'clay';
+      return has('salt')&&!fruit?'smoke':has('sesame','caper','mustard')?'plank':0;
+    case 'bird':
+      if(!wholeCut)return 0;
+      if(leaf||has('dove'))return 'leaf';
+      if(has('goose')&&!fruit)return 'pit';
+      return has('salt')&&!fruit?'clay':0;
+    case 'ribs':
+      if(!wholeCut)return 0;
+      return has('cumin','garlic')?'smoke':has('goatMeat','venison')?'pit':0;
+    case 'steak':
+      if(!wholeCut)return 0;
+      if(leaf)return 'leaf';
+      if(has('venison','goatMeat')&&!rich&&!fruit)return has('salt')?'smoke':'pit';
+      return has('butter','salt','mustard')&&!fruit?'press':0;
+    case 'kebab':return wholeCut&&P.length>1&&!fruit?'spear':0;
+    case 'toast':return 'press';
+    case 'stew':
+      if(rich||fruit||P.some(isFish))return 0;
+      if(has('chickpea','lentil','fava','beef','venison','goatMeat'))return 'jar';
+      return has('meat','gourd','barley','wheat')?'stones':0;
+    case 'rice':return has('chickpea','lentil','meat','duck')?'jar':0;
+    case 'cup':return H.METHOD[out]==='stew'||rich?0:'chill';
+    default:return 0;
+  }
+}
+CF.wayOf = k => {
+  if(CF.OWN[k]||F.PLAIN.has(k)||!Game.ITEMS[k])return 0;
+  if(!methods.has(k))methods.set(k,technique(k,F.parts(k),F.view(k)));
+  const w=methods.get(k);
+  return W[w]?w:0;
+};
+CF.wayName = k => { const w = CF.wayOf(k); return w ? W[w].n : ''; }; CF.WAYS = W;
 /* 불에 올리는 장면들을 그 음식의 법으로 바꿔 끼워요. 앞뒤(손질 · 양념 · 담기)는 그대로 */
 const FIRE = new Set(['lay', 'flip', 'sizzle', 'baste']), d0 = CF.direct;
 CF.direct = function (out, P0) { const L = d0.apply(this, arguments); let w = CF.wayOf(out); if (!w && L.some(s => s.kind === 'climax') === false) return L; const v = F.view(out), h = hash(out), P = (P0 && P0.length ? P0 : F.parts(out)).filter(q => Game.ITEMS[q]).slice(0, 6); if (!w) return L;

@@ -100,6 +100,13 @@ function collect(){
     v.homes.forEach((_,i)=>{
       const d=H.door(v,i),h=H.describe(v,i);
       if(!d||!h)return;
+      if(v.retreat) {
+        const found=s.flags.retreats?.[v.id];
+        add('world','house',v.n,d.fx,d.fz,'세겜 옛길',
+          found?'한번 살펴본 빈집이에요.':'한동안 사람이 살지 않은 집이에요. 문을 밀고 들어갈 수 있어요.',
+          {r:2,sub:found?'살펴봄':'빈집',door:H.doors.threshold(d)});
+        return;
+      }
       const priv=h.kind==='private',mine=h.kind==='mine',night=s.time%24>=21||s.time%24<6;
       add(priv?'home':mine?'world':'trade',priv?'house':mine?'key':'shop',h.title,d.fx,d.fz,name,
         priv?(night?'한밤에는 문을 열어 주지 않아요. 아침에 다시 찾아오세요.':'노크하고 주인이 문을 열어 주면 들어가세요. 저녁 무렵엔 가족이 모여요.'):mine?'요셉의 집이에요. 문을 열고 들어갈 수 있어요.':'가게나 함께 쓰는 곳이에요. 문을 바로 열 수 있어요.',

@@ -413,6 +413,7 @@ let NR = null;
 UI.hush = function () { clearInterval(typeT); DL = null; NR = null; busyFlags.dialog = false; busyFlags.narr = false; $('dialog').hidden = true; $('narr').hidden = true; };
 UI.narr = function (cards, done) { NR = { cards, i: 0, done }; busyFlags.narr = true; $('narr').hidden = false; showCard(); };
 function showCard() {
+  $('narr').classList.toggle('reunion',!!NR.cards[NR.i].reunion);
   $('narr').querySelector('.n-next').textContent=UI.firstLesson('advance')?'화면을 눌러 계속':'▼';
   G.Audio && G.Audio.sfx('page', { vol: 0.7 }); const c = NR.cards[NR.i]; $('nKick').textContent = c.kick || ''; $('nTitle').textContent = c.title || ''; $('nTitle').hidden = !c.title; $('nText').textContent = UI.txt(c.t || ''); $('nRef').textContent = c.ref || ''; NR.lock = performance.now() + (c.anim ? 2600 : 380); if (c.anim) c.anim($('nTitle'), $('nText'), $('nRef')); if (c.fn) c.fn(); }
 function nextCard() { if (!NR || performance.now() < NR.lock) return; NR.i++; if (NR.i >= NR.cards.length) { const d = NR.done; NR = null; busyFlags.narr = false; $('narr').hidden = true; d && d(); } else showCard(); }
@@ -576,13 +577,14 @@ UI.pen = function (id) {
     const sheep = list.some(a => a[0] === 'sheep'), goats = list.some(a => a[0] === 'goat' || a[0] === 'cow');
     const adults=list.filter(a=>a[0]==='sheep'&&a[3]>=4);
     const ready=h.wool&&adults.some(a=>!a[4]),cut=adults.filter(a=>a[4]).length;
+    const rack=Game.usesRack(p),need=Game.portions(list.length);
     const woolHint=ready?'털이 충분히 자랐어요':!adults.length?'어린 양이 더 자라야 해요':
       cut?`${cut}마리의 털이 ${h.woolDays?'절반쯤 자랐어요':'다시 자라고 있어요'} · 구유를 채워 주세요`:'이틀 동안 기분 좋게 지내면 깎을 수 있어요';
-    body.innerHTML = `<div class="row"><div class="t"><b>${list.length}마리 · 기분 ${h.joy}%</b><div class="bar"><i style="width:${h.joy}%"></i></div><span>물구유 ${h.trough}/12 · ${p.pasture === false ? `꼴 ${h.hay}` : '풀밭에서 풀을 뜯어요'}${h.rods ? ` · 가지 ${h.rods}일` : ''}</span></div></div>
+    body.innerHTML = `<div class="row"><div class="t"><b>${list.length}마리 · 기분 ${h.joy}%</b><div class="bar"><i style="width:${h.joy}%"></i></div><span>물구유 ${h.trough}/12 · ${rack ? `꼴 ${h.hay}/20` : '풀밭에서 풀을 뜯어요'}${h.rods ? ` · 가지 ${h.rods}일` : ''}</span></div></div>
       <div class="grid">${Object.keys(groups).map(k => { const [sp, pat] = k.split(':'); const g = groups[k]; return `<div class="card">${icon('wool', pat === 'plain' ? (sp === 'goat' ? '#3a302a' : '#f0eadc') : pat === 'black' ? '#3a302a' : pat === 'brown' ? '#8a5a3a' : '#c8b8a0')}<div class="t"><b>${esc(Game.PATN[pat] || pat)} ${esc(Game.SPN[sp])}</b><span>암 ${g.f} · 수 ${g.m}${g.y ? ` · 새끼 ${g.y}` : ''}</span></div></div>`; }).join('') || '<div class="card"><div class="t"><span>아직 가축이 없어요</span></div></div>'}</div>
       <div class="sec">돌보기</div>
-      <div class="row"><div class="t"><b>구유에 물 채우기</b><span>매일 물을 마셔야 기분이 좋아져요 · 항아리 물 ${S.water}</span></div><button class="sbtn pri" data-a="water" ${S.water > 0 && h.trough < 12 ? '' : 'disabled'}>채우기</button></div>
-      ${p.pasture === false ? `<div class="row"><div class="t"><b>꼴 주기</b><span>가진 꼴 ${Game.inv('hay')}</span></div><button class="sbtn pri" data-a="hay" ${Game.inv('hay') ? '' : 'disabled'}>주기</button></div>` : ''}
+      <div class="row"><div class="t"><b>구유에 물 채우기</b><span>하루 ${need.water} · 항아리에 든 물 ${S.water}</span></div><button class="sbtn pri" data-a="water" ${S.water > 0 && h.trough < 12 ? '' : 'disabled'}>채우기</button></div>
+      ${rack ? `<div class="row"><div class="t"><b>꼴 주기</b><span>하루 ${need.hay} · 가진 꼴 ${Game.inv('hay')}</span></div><button class="sbtn pri" data-a="hay" ${Game.inv('hay') && h.hay<20 ? '' : 'disabled'}>주기</button></div>` : ''}
       ${sheep ? `<div class="row"><div class="t"><b>양털 깎기</b><span>${woolHint}${Game.tool('shears') ? '' : ' · 양털 가위 필요'}</span></div><button class="sbtn pri" data-a="shear" ${ready && Game.tool('shears') ? '' : 'disabled'}>깎기</button></div>` : ''}
       ${goats ? `<div class="row"><div class="t"><b>젖 짜기</b><span>${h.milk ? '오늘 젖을 짤 수 있어요' : '기분 좋게 하루를 보내면 젖을 짤 수 있어요'}</span></div><button class="sbtn pri" data-a="milk" ${h.milk ? '' : 'disabled'}>짜기</button></div>` : ''}
       ${Game.EP().rods && p.rods ? `<div class="row"><div class="t"><b>껍질 벗긴 가지 세우기</b><span>물 마시러 온 튼튼한 양과 염소 앞에 세워요 (창 30:38) · 가진 가지 ${Game.inv('rod')}</span></div><button class="sbtn pri" data-a="rods" ${Game.inv('rod') >= 2 ? '' : 'disabled'}>세우기</button></div>` : ''}`;
