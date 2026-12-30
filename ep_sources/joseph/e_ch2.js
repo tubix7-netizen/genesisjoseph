@@ -98,7 +98,9 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c
     if (i === 2) { p.emote = { k: 'reach', t: 0, dur: 1 }; setTimeout(() => serveCarry(S), 700); GG.Life.bubble('cook', '뜨거우니 조심해라. 무화과는 제일 위에 두었다.', 3); } if (i === 3) { p.emote = { k: 'pick', t: 0, dur: 1.2 }; G.sfx('gather'); S.time = Math.max(S.time, Math.floor(S.time / 24) * 24 + 19); say([T('해가 기울어 안채가 어둑해졌습니다. 등불을 켤 때예요.')]); }
     if (i === 4) { p.emote = { k: 'reach', t: 0, dur: 1.4 }; G.sfx('fire', { vol: 0.5 }); } GG.UI.quest(); setTimeout(() => G.checkStep(), 1500); } }]; });
 function cinTrust(S, G, next) { const hx = -28, hz = 41.6, hh = hAt(hx, hz); fade(() => { place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 42.6, Math.PI); S.time = GG.Game.clockTo(S, 9, 0); }, () => cine([
-    { cam: [hx + 4.4, hh + 2.1, hz + 5.6], cam2: [hx + 3, hh + 1.7, hz + 4], look: [hx, hh + 1.1, hz - 0.6], dur: 6.5, music: 'j_house', t: '아침마다 물을 긷고, 저녁마다 등불을 켰습니다. 그렇게 여러 날이 지났습니다.' },
+    { inside:true,keepFrame:true,fadeIn:.55,
+      cam:[hx+1.428,hh+1.818,hz+3.475],cam2:[hx+1.276,hh+1.597,hz+3.219],
+      look:[hx,hh+.957,hz-.169],fov:.887,dur:6.5, music: 'j_house', t: '아침마다 물을 긷고, 저녁마다 등불을 켰습니다. 그렇게 여러 날이 지났습니다.' },
     { shot: { type: 'MS', a: 'potiphar', b: 'hero' }, dur: 5, t: '요셉이 그 주인에게 은혜를 입어 섬기매', ref: '창세기 39:4' },
     { fn: () => cpose('bow', 4), shot: { type: 'MS', a: 'hero', b: 'potiphar', move: 'pushIn' }, dur: 6.5, t: '그가 요셉으로 가정 총무를 삼고 자기 소유를 다 그 손에 위임하니', ref: '창세기 39:4' },
     { fn: () => { cpose(null); G.setOutfit('josephSteward'); G.sfx('fanfare', { vol: 0.5 }); }, cam: [hx - 2.2, hh + 1.5, hz - 1.2], cam2: [hx - 1.5, hh + 1.5, hz - 0.6], look: [hx, hh + 1.3, hz + 1], dur: 4.5, fov: 0.62 } ], next)); }

@@ -8,7 +8,7 @@
 (function (G) {
 const Game = G.Game, M = G.Motion, B = G.HBI; if (!Game || !M || !B || /[?&]gaze=0\b/.test(location.search)) return;
 const Z = G.Gaze = {}, { clamp, lerp, angDiff } = G, PI = Math.PI, R = Math.random, hyp = Math.hypot;
-const BLOCK = /^(dreamPetition|dreamCup|dreamReceive|dreamLoad|wheatTie|nightRest|drawBasin|receiveFather|receiveSon|seized|onHisFeet|leadLeft|leadRight|ropeRise|hauler|pitStand|pitRise|pitLook|riseFromFire|cordTie|liftWheat|prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
+const BLOCK = /^(pleadFamily|seekSilver|seeSilver|dreamPetition|dreamCup|dreamReceive|dreamLoad|wheatTie|nightRest|drawBasin|receiveFather|receiveSon|seized|onHisFeet|leadLeft|leadRight|ropeRise|hauler|pitStand|pitRise|pitLook|riseFromFire|cordTie|liftWheat|prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
 const HANDS = /^(pet|shear|cr_|harvest|gather|plant|pick|grind|knead|weave|hammer|chop|saw|sweep|wash|water|cook|stir|write|carve|dig|hoe|milk|spin|eat|pour)/;
 const get = rig => rig.gz || (rig.gz = { on: false, w: 0, yaw: 0, pit: 0, vy: 0, vp: 0, chest: 0, vc: 0, x: 0, y: 0, z: 0, next: R() * 2, bl: 0 });
 
@@ -52,14 +52,36 @@ Z.at = (n, who, s) => { const z = n && n.rig && get(n.rig); if (!z) return; z.f 
 const eyeY = n => { const d = n.d || {}; return n.rig && n.rig.world && n.rig.world[B.head] && n.d && !d.animal ? n.rig.world[B.head][13] : (n.y || 0) + (d.animal || !n.d ? 0.7 : (n.sit || d.sit ? 1.05 : 1.55) * (n.scale || 1)); };
 const heroY = () => { const p = Game.P, m = p.rig && p.rig.world && p.rig.world[B.head]; return m ? m[13] : p.y + 1.55; };
 function aim(z, T) { if (!T) { z.on = false; return; } const p = Game.P; if (T === 'hero') { z.x = p.x; z.y = heroY(); z.z = p.z; } else if (Array.isArray(T)) { z.x = T[0]; z.y = T[1]; z.z = T[2]; } else { if (T.vis === false) { z.on = false; return; } z.x = T.x; z.y = eyeY(T); z.z = T.z; } z.on = true; }
-const speaker = () => { const s = G.UI.speaker && G.UI.speaker(); if (!s) return null; const E = Game.EP(); if (s === E.hero || s === '이스라엘') return 'hero'; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.vis && n.name === s) return n; } return null; };
-let spT = -1, spV = null; const spk = now => { if (Math.abs(now - spT) > 0.09) { spT = now; spV = speaker(); } return spV; };
+const speaker = () => {
+  const shot=G.Cine?.on&&G.Cine.shots[G.Cine.i];
+  if(shot&&shot.voiceOver)return null;
+  if(shot?.n&&shot.t){
+    const id=G.Shot?.byName(shot.n);
+    if(id)return id==='hero'?id:Game.ENT.npcs[id];
+  }
+  const s = G.UI.speaker && G.UI.speaker(); if (!s) return null; const E = Game.EP(); if (s === E.hero || s === '이스라엘') return 'hero'; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.vis && n.name === s) return n; } return null; };
+let spT=-1,spV=null,spShot;
+const spk=now=>{
+  const sh=G.Cine?.on&&G.Cine.shots[G.Cine.i];
+  if(spShot!==sh||Math.abs(now-spT)>.09){spT=now;spShot=sh;spV=speaker();}
+  return spV;
+};
+// In a reverse angle the speaker keeps looking at their scene partner.
+// A camera turn is not a reason to look at another extra in the room.
+function partner(n,z){
+  const sh=G.Cine?.on&&G.Cine.shots[G.Cine.i];
+  if(!sh?.address||!n.st?.talk&&!(n===Game.P&&sh.n===Game.EP()?.hero))return false;
+  const other=sh.address==='hero'?'hero':Game.ENT.npcs[sh.address];
+  if(!other||other===n)return false;
+  aim(z,other);return true;
+}
 const pos = T => T === 'hero' ? Game.P : T;
 function near(n, r, not) { let b = null, bd = r * r; for (const id in Game.ENT.npcs) { const m = Game.ENT.npcs[id]; if (m === n || m === not || !m.vis || m.sleep || m.d.animal) continue; const d = (m.x - n.x) * (m.x - n.x) + (m.z - n.z) * (m.z - n.z); if (d < bd) { bd = d; b = m; } } return b; }
 const front = (n, x, z) => Math.abs(angDiff(n.face, Math.atan2(x - n.x, z - n.z)));
 
 Z.npc = function (n, dist, dt, t) { if (!n.rig || !n.rig.rot || n.d.animal) return; const z = get(n.rig), cine = Game.cineOn, p = Game.P; if (n.sleep || (dist > 26 && !cine)) { z.on = false; z.T = null; return; }
   z.k = undefined; if (z.ft > 0) { z.ft -= dt; aim(z, z.f); return; }
+  if(cine&&partner(n,z))return;
   if ((z.next -= dt) <= 0) { z.T = null; const s = spk(t);
     if (cine || (s && dist < 14)) { z.next = 0.22 + R() * 0.3; if (s === n) { if ((z.aw = (z.aw || 0) - z.next) < -4 && !n.talking) { z.aw = 0.5 + R() * 0.4; z.T = null; } else z.T = z.aw > 0 ? null : n.talking || hyp(p.x - n.x, p.z - n.z) < 9 ? 'hero' : near(n, 8); } else if (s && !n.walk) { const q = pos(s); if (hyp(q.x - n.x, q.z - n.z) < 13) z.T = s; } else if (n.talking) z.T = 'hero'; }
     else if (n.talking) { z.T = 'hero'; z.next = 0.4; }
@@ -88,6 +110,7 @@ Z.hero = function (st, dt, t) { const p = Game.P; if (!p.rig) return; const z = 
     z.on=true;z.k=1;
     return;
   }
+  if(Game.cineOn&&partner(p,z))return;
   const s = spk(t); if (s && s !== 'hero') { aim(z, s); return; } if (s === 'hero' || (Game.cineOn && !s)) { const n = Game.dlgNpc && Game.dlgNpc.talking ? Game.dlgNpc : s ? near(p, 9) : null; if (n) { aim(z, n); return; } z.on = false; return; }
   if (Game.cineOn) { z.on = false; return; }
   const lock = G.Lock && G.Lock.target, c = lock || p.gazeC;

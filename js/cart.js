@@ -158,7 +158,7 @@ function mount() { const s = S(), c = s.q.cartAt; if (!c || drive || P().board) 
   if (!climbed && G.Board && G.Board.ok && !Game.cineOn && Math.hypot(c.x - P().x, c.z - P().z) < 6) { G.Board.up(boardWay(c), () => { climbed = true; const C = Game.CAM, y = C.yaw; try { mount(); C.yaw = y; } finally { climbed = false; } }); return; }
   Game.teleport(c.x, c.z, c.f); s.q.riding = 1; s.q.rode = 1; sfx('whoosh'); Game.checkStep(); Game.snapCam && Game.snapCam();
   D.v = D.hv = D.sx = 0; D.thr = 0; D.pend = null; D.brake = null; D.whipT = 0; if (s.q.horseSt === undefined) s.q.horseSt = 100;
-  if (!help('cartDrive', '수레 몰기', '왼쪽 스틱 좌우 = 핸들 · 전진 한 번 = 걷기 · 두 번 = 보통 걸음(말이 안 지쳐요) · 세 번부터 달려요 · 「정지」 = 서기, 멈춘 뒤엔 「후진」 · B키 내리기 · 달리기 버튼 먹이 주기 · 점프 버튼 짐칸')) pop('수레에 탔어요', 'A키를 연달아 누르면 점점 빨라져요', 'donkey'); G.UI.hud(); }
+  help('cartDrive', '수레 몰기', '왼쪽 스틱 좌우 = 핸들 · 전진 한 번 = 걷기 · 두 번 = 보통 걸음(말이 안 지쳐요) · 세 번부터 달려요 · 「정지」 = 서기, 멈춘 뒤엔 「후진」 · B키 내리기 · 달리기 버튼 먹이 주기 · 점프 버튼 짐칸'); G.UI.hud(); }
 function dismount(quiet) { const s = S(), p = P(); if (!s.q.riding) return; Ct._offT = performance.now(); if (s.q.handBack) { const hb = s.q.handBack; s.q.handBack = null; setTimeout(() => { if (!S().q.riding && !Game.hand()) Game.hold(hb); }, 350); } D.v = 0; D.thr = 0; D.brake = null; D.feedT = 0; s.q.cartAt = { x: p.x, z: p.z, f: p.face }; s.q.riding = 0;
   const c0 = s.q.cartAt, yaw0 = Game.CAM.yaw, [rx, rz] = rearOf(s.q.cartAt), [fx, fz] = fwd(p.face); const tg = Game.curTarget, tn = tg && tg.npc ? Game.npc(tg.npc) : null;
   if (tn && Math.hypot(tn.x - p.x, tn.z - p.z) < 30) { /* v18.41 step down on the side facing the person you came to see, not behind the wagon */ const sx = fz, sz = -fx, side = ((tn.x - p.x) * sx + (tn.z - p.z) * sz) >= 0 ? 1 : -1, cx = p.x - fx * TAIL * 0.15 + sx * side * 1.9, cz = p.z - fz * TAIL * 0.15 + sz * side * 1.9; /* v18.42 beside the driver's seat, not back by the wheels (he ended up farther from the person) */ if (!Game.solidAt(cx, cz, 0.4)) Game.teleport(cx, cz, Math.atan2(tn.x - cx, tn.z - cz)); else Game.teleport(rx - fx * 0.5, rz - fz * 0.5, p.face); }
@@ -314,7 +314,7 @@ function unloadLast() { const L = LOAD.pop(); if (!L) return; const p = P();
 const loadName = L => L.b ? L.b.K.n : short(L.n);
 /* B, by the cart: what it does depends on where Joseph stands and what is in his arms */
 Ct.bCtx = function () { const s = S(), p = P(); if (!s || Game.mode !== 'play' || Game.cineOn || G.UI.busy() || p.act) return null;
-  if (s.q.riding) return { k: 'off', label: '내리기', fn: () => { if (Math.abs(D.v) > 1.6) { G.UI.toast('먼저 수레를 세워요 · 「정지」를 꾹 눌러요'); return; } dismount(); } };
+  if (s.q.riding) return { k: 'off', label: '내리기', fn: () => { if (Math.abs(D.v) > 1.6) { G.UI.status('brakeCart','먼저 수레를 세워요','「정지」를 꾹 눌러요'); return; } dismount(); } };
   const r = rearD(); if (r !== null && r < 1.9) { if (G.Phys && G.Phys.held) return { k: 'load', label: '싣기', fn: loadHeld };
     const n = follower(); if (n) return { k: 'loadN', label: `싣기 · ${short(n)}`, fn: () => loadMan(n) };
     if (LOAD.length) return { k: 'unload', label: `내리기 · ${loadName(LOAD[LOAD.length - 1])}`, fn: unloadLast };
@@ -337,6 +337,40 @@ if (G.Phys) { const pk0 = G.Phys.pick; G.Phys.pick = function (b) { const i = LO
 /* v18.43 「버금 수레」(창 41:43, merkabah) is an Egyptian chariot: two six-spoked wheels on an axle at the back of a small open box,
    a curved front and sides to the hip, an open back to step in, a pole that rises to the yoke over the pair of white horses.
    Royal: white plaster, gold edges, a lapis panel with a gold sun disc, a quiver and a bow case on the sides. People stand in it. */
+// Both vehicles hitch at the horses' withers. Root height ≈1.5 m,
+// the padded collars sit at the gold bands in the royal tack.
+// Form the bent pole as connected pieces, with bindings at the joints.
+function doubleYoke(g,start,wood) {
+  const gold=0xe2b440,ivory=0xf4efe4,brown=0x72412a,blue=0x2c4f9a;
+  const T=[[.19,start],[1.15,start+.065],[1.69,start+.165],
+    [2.02,start+.269],[2.46,1.12+(.64-start)*-.53],[2.81,1.41],[2.94,1.58]];
+  const pole=(x,y,z,v,w,h,r,c)=>{
+    const u=v-x,t=w-y,f=h-z;
+    g.box(r,r,Math.hypot(u,t,f)+.023,{at:[(x+v)/2,(y+w)/2,(z+h)/2],
+      ry:Math.atan2(u,f),rx:-Math.atan2(t,Math.hypot(u,f)),c,j:0});
+  };
+  for(let i=1;i<T.length;i++){
+    const [z,y]=T[i-1],[h,w]=T[i],a=-Math.atan2(w-y,h-z);
+    pole(0,y,z,0,w,h,.079,wood);
+    for(const [offset,c] of [[.08,gold],[.161,brown],[.236,gold]]){
+      g.box(.087,.087,.025,{at:[0,y+(w-y)*offset,z+(h-z)*offset],rx:a,c,j:0});
+    }
+  }
+  for(const s of [-1,1]){
+    pole(0,1.575,2.94,s*.33,1.614,2.94,.077,ivory);
+    pole(s*.33,1.614,2.94,s*.55,1.642,2.94,.081,gold);
+    pole(s*.55,1.642,2.94,s*.86,1.603,2.94,.081,ivory);
+    g.sph(.059,8,6,{at:[s*.875,1.6,2.94],c:gold});
+    for(let i=-4;i<=4;i++){
+      const a=i*.279;
+      g.box(.096,.086,.128,{at:[s*.55+Math.sin(a)*.211,1.35+.235*Math.cos(a),2.94],
+        rz:-a,c:Math.abs(i)===2?gold:brown,j:0});
+    }
+    g.box(.129,.093,.096,{at:[s*.55,1.64,2.94],c:blue,j:0});
+    for(const k of [-1,1])g.box(.02,.113,.113,{at:[s*.55+.068*k,1.64,2.94],c:gold,j:0});
+  }
+  g.sph(.078,9,6,{at:[0,1.58,2.94],c:gold});
+}
 function wagon() { const g = new G.GB(43), PI = Math.PI, GOLD = 0xe2b440, GOLDH = 0xf6d878, WHITE = 0xf4efe4, IVORY = 0xe6dccb, LAPIS = 0x2c4f9a, RED = 0xa83a2a, WOOD = 0x8a5a32, F = BED_Y;
   // floor (a woven leather floor in a wooden frame) and the axle under its back edge
   g.box(1.12, 0.05, 0.86, { at: [0, F - 0.03, -0.1], c: IVORY }); for (const z of [-0.52, 0.32]) g.box(1.14, 0.06, 0.05, { at: [0, F - 0.02, z], c: GOLD });
@@ -352,10 +386,7 @@ function wagon() { const g = new G.GB(43), PI = Math.PI, GOLD = 0xe2b440, GOLDH 
   g.cyl(0.07, 0.055, 0.75, 8, { at: [0.64, F + 0.36, 0.05], rx: 0.55, c: RED }); g.cyl(0.075, 0.075, 0.04, 8, { at: [0.64, F + 0.67, 0.25], rx: 0.55, c: GOLD });
   for (let i = 0; i < 3; i++) g.cyl(0.006, 0.006, 0.22, 4, { at: [0.62 + i * 0.02, F + 0.8, 0.32], rx: 0.55, c: 0xe8dcc0, j: 0 });
   g.box(0.08, 0.14, 0.8, { at: [-0.64, F + 0.34, 0.02], rx: -0.45, c: 0xc8a060 }); g.box(0.085, 0.03, 0.82, { at: [-0.64, F + 0.41, 0.02], rx: -0.45, c: GOLD });
-  // the pole: from under the floor, curving up to the yoke; the yoke over the two horses
-  g.box(0.08, 0.08, 1.2, { at: [0, 0.42, 0.85], rx: -0.05, c: WOOD }); g.box(0.08, 0.08, 1.1, { at: [0, 0.6, 1.95], rx: -0.28, c: WOOD }); g.box(0.08, 0.08, 0.8, { at: [0, 0.98, 2.75], rx: -0.42, c: WOOD });
-  for (const z of [0.5, 1.4, 2.3]) g.box(0.1, 0.1, 0.05, { at: [0, z < 1 ? 0.43 : z < 2 ? 0.55 : 0.8, z], c: GOLD });
-  g.box(1.6, 0.08, 0.08, { at: [0, 1.12, 3.0], c: WHITE }); for (const sx of [1, -1]) { g.sph(0.06, 8, 6, { at: [sx * 0.82, 1.12, 3.0], c: GOLDH }); g.box(0.05, 0.3, 0.05, { at: [sx * 0.55, 1.0, 3.0], c: GOLD }); } g.sph(0.08, 8, 6, { at: [0, 1.12, 3.0], c: GOLD });
+  doubleYoke(g, .42, WOOD);
   // reins from the yoke back to the front rail (where Joseph's hands are)
   if (!G.Reins) for (const sx of [1, -1]) g.box(0.012, 0.012, 2.75, { at: [sx * 0.2, 1.0, 1.62], rx: -0.06, ry: -sx * 0.04, c: 0x5a3a20, j: 0 });
   return g; }
@@ -405,9 +436,7 @@ function coachModel() { const g = new G.GB(43), PI = Math.PI, GOLD = 0xe2b440, G
   for (const sx of [1, -1]) { g.box(0.03, 0.12, 2.04, { at: [sx * 0.83, 0.7 + 1.25, -1.45], c: RED }); g.box(0.035, 0.03, 2.04, { at: [sx * 0.835, 0.7 + 1.19, -1.45], c: GOLD }); for (let i = 0; i < 10; i++) g.box(0.02, 0.08, 0.05, { at: [sx * 0.835, 0.7 + 1.13, -0.5 - i * 0.21], c: GOLDH, j: 0 }); }
   for (const sz of [1, -1]) { g.box(1.66, 0.12, 0.03, { at: [0, 0.7 + 1.25, -1.45 + sz * 1.02], c: RED }); g.box(1.66, 0.03, 0.035, { at: [0, 0.7 + 1.19, -1.45 + sz * 1.025], c: GOLD }); }
   g.cyl(0.16, 0.16, 0.03, 18, { at: [0, 0.7 + 1.62, -1.45], rx: PI / 2, c: GOLDH }); g.cyl(0.025, 0.025, 0.18, 6, { at: [0, 0.7 + 1.5, -1.45], c: GOLD });
-  // the pole (white, gold-capped) and the yoke over the horses
-  g.box(0.09, 0.09, 2.6, { at: [0, 0.64, 1.75], rx: -0.08, c: WHITE }); for (const z of [0.8, 1.75, 2.7]) g.box(0.11, 0.11, 0.06, { at: [0, 0.64 + (z - 1.75) * 0.08, z], rx: -0.08, c: GOLD });
-  g.box(1.6, 0.08, 0.08, { at: [0, 1.12, 3.0], c: WHITE }); for (const sx of [1, -1]) g.sph(0.06, 8, 6, { at: [sx * 0.82, 1.12, 3.0], c: GOLDH }); g.sph(0.08, 8, 6, { at: [0, 1.12, 3.0], c: GOLD });
+  doubleYoke(g, .64, WHITE);
   return g; }
 
 const VEH = {

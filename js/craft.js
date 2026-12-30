@@ -28,7 +28,7 @@ function brow(rig, T, k, side) { const H = app(T.R, [0.07, 0.62, 0.17]); return 
 
 // =================================================================== 자세
 const P = M.POSES, add = (n, fn, up) => { P['cr_' + n] = fn; fn.up = !!up; M.HOLD_IK_OFF && M.HOLD_IK_OFF.add('cr_' + n); };
-const REST = (rig, st, chest, L, R, o) => { const r = wip(st); rig.set(B.chest, chest[0] * (1 - r) + 0.02 * r, (chest[1] || 0) * (1 - r), (chest[2] || 0) * (1 - r)); const T = trunk(rig), q = brow(rig, T, r, R); hand(rig, T, 'L', L[0], L[1], L[2], o); hand(rig, T, 'R', q[0], q[1], q[2], r > 0.5 ? 0.9 : o); };
+const REST = (rig, st, chest, L, R, o) => { const r = wip(st); rig.set(B.chest, chest[0] * (1 - r) + 0.02 * r, (chest[1] || 0) * (1 - r), (chest[2] || 0) * (1 - r)); const T = trunk(rig), q = st.crReply ? R : brow(rig, T, r, R); hand(rig, T, 'L', L[0], L[1], L[2], o); hand(rig, T, 'R', q[0], q[1], q[2], r > 0.5 && !st.crReply ? 0.9 : o); };
 add('grind', (rig, p, t, st) => { const r = wip(st), s = 0.5 - 0.5 * cos(p * TAU), k = s * (1 - r); kneel(rig, lerp(0.57, 0.46, k), 0.14 + 0.24 * k, -0.06 + 0.13 * k); const z = lerp(0.36, 0.63, s), y = lerp(0.262, 0.235, s); rig.set(B.head, -0.02 - 0.2 * k, 0, 0); REST(rig, st, [lerp(0.4, 0.82, s)], [0.13, y, z], [-0.13, y, z]); });
 add('knead', (rig, p, t, st) => { const a = Math.max(0, sin(p * TAU)), b = Math.max(0, -sin(p * TAU)); kneel(rig, 0.52 - 0.03 * (a + b), 0.16, -0.04); rig.set(B.head, 0.15, 0.06 * sin(p * TAU), 0); REST(rig, st, [0.42 + 0.07 * (a + b), 0.1 * (a - b)], [0.09, 0.4 - 0.09 * a, 0.42 + 0.06 * a], [-0.09, 0.4 - 0.09 * b, 0.42 + 0.06 * b]); });
 add('weave', (rig, p, t, st) => { /* the weft goes across, then both hands beat it home */ const u = fr(p), pass = sst(0, 0.42, u) * (1 - sst(0.9, 1, u)), beat = Math.max(0, sin(cl((u - 0.5) / 0.4, 0, 1) * TAU)); kneel(rig, 0.54, 0.24 * (1 - wip(st)), -0.03); rig.set(B.head, 0.1, lerp(0.2, -0.2, pass), 0); const by = 0.2 + 0.06 * beat, lx = lerp(0.3, 0.05, pass), rx = lerp(-0.05, -0.3, pass), bz = 0.5 - 0.09 * beat; REST(rig, st, [0.68 - 0.08 * beat, lerp(0.14, -0.14, pass)], [lerp(lx, 0.2, sst(0.42, 0.5, u) * (1 - sst(0.9, 1, u))), by, bz], [lerp(rx, -0.2, sst(0.42, 0.5, u) * (1 - sst(0.9, 1, u))), by, bz]); });
@@ -74,7 +74,23 @@ Cr.of = function (n) { if (n.act !== 'gather' && n.act !== 'pick' && n.act !== '
 function carry(n) { const f = n.d.folk; if (!f || f.age || n.follow || n.pass || n.sleep || n.sit || n.act || (Game.cineOn && !n._ld) || n.st.ride || n._vil || n.st.swim) return null; const L = LOAD[f.role]; if (!L) return null; const s = Game.S(), h = s.time % 24; if (h < 6 || h > 18.6) return null; const q = n._ld, slot = s.day * 24 + Math.floor(h / 1.5); if (q && q.s === slot) return q.k; const u = hash(n.id + slot); const k = u < 0.58 && (n.walk || q) ? L[Math.floor(hash(n.id + slot + 'k') * L.length)] : null; if (!n.walk && !q) return null; n._ld = { s: slot, k }; return k; }
 const isVend = n => /^mk_/.test(n.id) || (G.Market && n.d.folk && n.d.folk.role === 'merchant' && !n.walk && n.id.slice(0, 3) !== 'cy_');
 /* called by the game for every person near: the pose to show, and its own clock */
-Cr.act = function (n, dt) { let k = !n.walk && !n.talking && !n.sleep ? Cr.of(n) : null, c = n._cr; n._ldK = null;
+Cr.act = function (n, dt) {
+  const pause=n.exchange;
+  if(n.st.crReply&&(!n._cr||n._cr.r<.025))n.st.crReply=false;
+  if(pause&&(!pause.returning||pause.back<.59)){
+    const c=pause.work;
+    if(c&&n._cr===c&&c.k&&!n.walk){
+      // Keep tools in view, stop the trade's phase and settle the hands.
+      // The first stroke after the reply starts at the same point.
+      c.r+=(1-c.r)*-Math.expm1(-dt*8);
+      n.st.crReply=true;
+      n.st.crRest=c.r;
+      return 'cr_'+c.k;
+    }
+    n.st.crRest=0;
+    return n._ldK?'cr_'+n._ldK:null;
+  }
+  let k = !n.walk && !n.talking && !n.sleep ? Cr.of(n) : null, c = n._cr; n._ldK = null;
   if (!k && !n.act && !n.walk && !n.talking && !n.sleep && !n.sit && !n.d.sit && !Game.cineOn && n.id && isVend(n)) { if (!c || !c.v) c = n._cr = { v: 1, k: 'tidy', ph: hash(n.id) * 7, rt: 8 + hash(n.id) * 9, r: 0, sw: 6 }; if ((c.sw -= dt) < 0) { c.sw = 9 + Math.random() * 12; c.k = c.k === 'tidy' ? 'weigh' : c.k === 'weigh' && Math.random() < 0.4 ? null : 'tidy'; } if (!c.k) return n.act; k = c.k; }
   if (!k) { n.st.crRest = 0; const l = carry(n); if (l) { n._ldK = l; return 'cr_' + l; } return n.act; } c.rt -= dt; if (c.rt < 0) c.rt = 13 + Math.random() * 16; const want = c.rt < 2.6 ? 1 : 0; c.r += (want - c.r) * (1 - Math.exp(-dt * 5)); c.ph += dt * (RATE[k] || 0.5) * (1 - c.r) * (0.9 + hash(n.id + 'v') * 0.25); n.st.crRest = c.r; return 'cr_' + k; };
 Cr.clock = (n, t) => n._cr && n._cr.k ? fr(n._cr.ph) : fr(t * 0.8 * (0.86 + (n._cv === undefined ? (n._cv = hash((n.id || '') + 'v')) : n._cv) * 0.26) + n._cv * 5);

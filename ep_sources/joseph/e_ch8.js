@@ -48,7 +48,8 @@ function cine8Return(S, G) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), dx = HX8
     { cam: [dx + 1.6, dh + 1.5, dz + 5.6], look: [dx, dh + 1.4, dz + 3], dur: 9, n: '형들', t: '내 주여, 우리가 전일에 내려와서 양식을 사가지고 객점에 이르러 자루를 풀어본즉 각인의 돈이 본수대로 자루 아구에 있기로 우리가 도로 가져왔고, 양식 살 다른 돈도 우리가 가지고 내려왔나이다. 우리의 돈을 우리 자루에 넣은 자는 누구인지 우리가 알지 못하나이다.', ref: '창세기 43:20–22', e: 'fear' },
     { cam: [dx + 1.2, dh + 1.6, dz + 2.4], look: [dx, dh + 1.5, dz + 0.6], dur: 9, n: '요셉의 청지기', t: '너희는 안심하라, 두려워 말라. 너희 하나님, 너희 아버지의 하나님이 재물을 너희 자루에 넣어 너희에게 주신 것이니라. 너희 돈은 내가 이미 받았느니라.', ref: '창세기 43:23', e: 'calm' },
     { fn: () => { showAt('simeon', dx + 12, dz + 1.6, -1.57); walkTo('simeon', dx + 7.6, dz + 3.4, 1.1); }, cam: [dx + 1, dh + 1.9, dz + 9.4], look: [dx + 6.4, dh + 1.1, dz + 2.8], dur: 8, t: '하고 시므온을 그들에게로 이끌어내고', ref: '창세기 43:23' },
-    { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, cam: [dx + 5, dh + 2, dz + 7.4], look: [dx, dh + 0.7, dz + 3], dur: 8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻게 하며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
+    { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, keepFrame:true,cam:[dx+1.577,dh+2.417,dz+8.351],
+      cam2:[dx+.816,dh+1.496,dz+7.487],look:[dx,dh+.683,dz+3.347],fov:.842,dur:8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻게 하며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
     { cam: [dx - 4, dh + 2.4, dz + 8], look: [dx, dh + 1, dz + 1], dur: 7, fadeOut: 1.2, t: '그들이 여기서 먹겠다 함을 들으므로 예물을 정돈하고 요셉이 오정에 오기를 기다리더니', ref: '창세기 43:25' },
   ], () => { hide(BRO11); showAt('steward2', 15, -138.6, -0.6); readyTables8(S); GG.UI.quest(); });
 }
@@ -114,22 +115,125 @@ S8.g4_cup = { ch: 8, obj: S => !C8(S).cupCmd ? '청지기에게 이르기 (창�
 function cine8Night(S, G) { const sx = HX8, sz = HZ8 - 3.6, h = hAt(sx, sz);
   cine([{ hour: 22, fn: () => { place('steward2', sx - 0.4, sz + 0.6, -1.57, { act: 'gather', vis: true }); G.teleport(HX8 + 8, HZ8 + 6, -2.4); }, cam: [sx - 8.4, h + 2.3, sz + 5.4], look: [sx - 3, h + 0.5, sz + 0.2], dur: 8, music: 'j_mourn', t: '그가 요셉의 명령대로 하고', ref: '창세기 44:2' }],
     () => { const n = G.npc('steward2'); if (n) n.act = null; C8(S).dawn = 1; G.checkStep(); }); }
+// 창 44:11–12. The steward reaches into the open mouth of the sack.
+// The cup changes anchors only when the left wrist is inside the folds.
+function silverBeat(){
+  const t=GG.Cine.shots[GG.Cine.i]?.found ? 8 : GG.Cine.t;
+  return {touch:sst(.55,1.84,t),raise:sst(2.314,4.135,t),look:sst(3.2,4.395,t),
+    present:sst(4.895,5.984,t),take:sst(1.912,2.239,t)};
+}
+addPose('seekSilver',false,(r,p,t)=>{
+  MP.kneelRest(r,p,t);
+  const q=silverBeat(),u=q.touch-q.raise;
+  bset(r,B.chest,.088+.451*u,-.122+.073*q.look,.048*u);
+  bset(r,B.head,.245+.161*u-.178*q.look,.146*q.present,-.071*u);
+  handIK(r,'R',-.153,.383,.462,.88*q.touch-.765*q.raise);
+  handIK(r,'L',.068-.096*q.present,.321+.366*q.raise+.08*q.present,
+    .511-.090*q.raise+.114*q.present,q.touch);
+  turnPalm(r,'L',1,q.touch);
+},true);
+addPose('seeSilver',false,(r,p,t)=>{
+  MP.kneelRest(r,p,t);
+  const q=silverBeat(),refuse=beatWindow(GG.Cine.t,3.65,4.31,5.925,7.6);
+  bset(r,B.chest,.179+.057*q.touch-.28*q.look,-.183*q.look,.027);
+  bset(r,B.head,.318-.24*q.raise+.135*q.present,.318*q.present,-.103*refuse);
+  handIK(r,'R',-.083,.592,.23,.95*refuse);
+  handIK(r,'L',.14,.262,.282,.91);
+},true);
+function silverFind8(list,G){
+  const n=G.npc('steward2');
+  if(!n||n.act!=='seekSilver')return;
+  const q=silverBeat(),w=handW(n,'L'),x=n.x-.476,z=n.z+.207,y=hAt(x,z);
+  const weave=mk('mouth8',(g,M,r)=>{
+    g.lathe([[.07,0],[.184,.016],[.214,.076],[.204,.215],[.164,.303],[.174,.395],
+       [.18,.42],[.164,.431],[.152,.42],[.147,.339],[.116,.214],[.002,.202]],
+       30,{c:0xc7a075,j:.032});
+    for(const a of [.071,.09,.27,.294,.382,.409]){
+      const u=a>.34 ? .177 : a>.22 ? .179 : .216;
+      g.cyl(u,u,.009,30,{at:[0,a,0],cap:false,c:a===.409?0xf4dbad:0x8e5936});
+    }
+    for(let i=0;i<36;i++){
+      const a=i*.6669*Math.PI,d=.119*Math.sqrt(i/36);
+      g.sph(.023,7,5,{at:[d*Math.cos(a),.265+r()*.036,d*Math.sin(a)],s:[1,.62,1.56],ry:a,c:0xdbb865});
+    }
+    for(let i=0;i<16;i++){
+      const a=.392699*i;
+      g.sph(.023,6,5,{at:[.162*Math.cos(a),.384,.162*Math.sin(a)],s:[.68,1.6,.63],c:0xd6ae80});
+    }
+  });
+  const cup=mk('finding8',g=>{
+    g.lathe([[.003,-.079],[.065,-.077],[.066,-.065],[.039,-.058],[.042,-.037],
+      [.08,-.027],[.112,.008],[.124,.058],[.123,.089],[.112,.089],[.109,.059],
+      [.095,.019],[.059,-.012],[.007,-.019]],36,{c:0xb0bdcf,j:.012});
+    for(const a of [.056,.069,.087])g.cyl(.125,.125,.005,36,{at:[0,a,0],cap:false,c:a===.069?0x94a8bf:0xf5f3df});
+    for(let i=0;i<18;i++){
+      const a=i*Math.PI/9;
+      g.sph(.011,6,6,{at:[.111*Math.sin(a),.023,.111*Math.cos(a)],s:[.73,2.33,.71],ry:a,rx:.34,c:0xede7d3});
+    }
+  });
+  list.push({mesh:weave,m:mat('mouth8',x,y,z,.47)});
+  const grab=w?q.take:0,tip=.056-.138*q.present;
+  const cx=lerp(x,(w?.[0]??x)-.084,grab),cy=lerp(y+.277,(w?.[1]??y)+.094,grab),
+    cz=lerp(z,(w?.[2]??z)+.021,grab);
+  list.push({mesh:cup,m:mat('finding8',cx,cy,cz,.205,-.184+q.raise*.462,tip),
+    emis:[.033+.045*q.raise,.041+.055*q.raise,.055+.064*q.raise]});
+}
+
+
 function cinCup8(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh = hAt(HX8, HZ8 + 4), gp = (x, dy, z) => [x, hAt(x, z) + dy, z]; /* (the road is on a slope: every lens stands on its own ground) */
   cine([
     { hour: 6, fn: () => { BRO11.forEach((id, i) => showAt(id, cx + (i % 6) * 1.6 - 4, cz + Math.floor(i / 6) * 1.8, 0.6)); hide(['steward2']); }, cam: gp(cx + 8, 3, cz - 8), look: gp(cx, 1.2, cz), dur: 6, music: 'j_mourn', t: '개동시에 사람들과 그 나귀를 보내니라.', ref: '창세기 44:3' },
-    { fn: () => { G.teleport(HX8, HZ8 - 1, 0); showAt('steward2', HX8 + 1.2, HZ8 + 0.6, -2.4); }, cam: [HX8 + 2.2, hh + 1.6, HZ8 + 2.4], look: [HX8 + 0.4, hh + 1.5, HZ8 - 0.4], dur: 6, fadeIn: 0.6, t: '그들이 성에서 나가 멀리 가기 전에 요셉이 청지기에게 이르되', ref: '창세기 44:4' },
-    { cam: [HX8 + 1.4, hh + 1.7, HZ8 + 0.6], look: [HX8, hh + 1.6, HZ8 - 1], dur: 10, fov: 0.55, n: '요셉', t: '일어나 그 사람들의 뒤를 따라 미칠 때에 그들에게 이르기를, 너희가 어찌하여 악으로 선을 갚느냐? 이것은 내 주인이 가지고 마시며 늘 점치는 데 쓰는 것이 아니냐? 너희가 이같이 하니 악하도다 하라.', ref: '창세기 44:4–5' },
-    { fn: () => showAt('steward2', cx - 3, cz - 4, 0.4), cam: gp(cx - 7, 2.4, cz - 8), look: gp(cx - 1, 1.2, cz), dur: 6, fadeIn: 0.6, t: '청지기가 그들에게 따라 미쳐 그대로 말하니', ref: '창세기 44:6' },
-    { cam: gp(cx - 4.6, 1.7, cz - 4.8), look: gp(cx - 1, 1.3, cz + 0.6), dur: 10, n: '형들', t: '우리 주여, 어찌 이렇게 말씀하시나이까? 이런 일은 종들이 결단코 아니하나이다. … 종들 중 뉘게서 발견되든지 그는 죽을 것이요, 우리는 우리 주의 종이 되리이다.', ref: '창세기 44:7–9', e: 'fear' },
-    { cam: gp(cx - 1.2, 1.7, cz - 1.4), look: gp(cx - 3, 1.5, cz - 4), dur: 7, n: '요셉의 청지기', t: '그러면 너희 말과 같이 하리라. 그것이 뉘게서든지 발견되면 그는 우리 종이 될 것이요, 너희에게는 책망이 없으리라.', ref: '창세기 44:10' },
-    { fn: () => { const n = G.npc('benjamin2'); if (n) n.act = 'kneelRest'; }, at: () => { const b = G.npc('benjamin2'); return b ? { look: [b.x, hAt(b.x, b.z) + 0.7, b.z], cam: gp(b.x + 2.4, 1.5, b.z - 2) } : null; }, cam: gp(cx + 4.4, 1.4, cz + 3.2), look: gp(cx + 2.4, 0.8, cz + 1.8), dur: 8, t: '그들이 각각 급히 자루를 땅에 내려놓고 각기 푸니, 그가 나이 많은 자에게서부터 시작하여 나이 적은 자에게까지 수탐하매 잔이 베냐민의 자루에서 발견된지라.', ref: '창세기 44:11–12' },
-    { fn: () => BRO11.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'weep', t: -i * 0.1, dur: 9, amb: true }; } }), cam: gp(cx - 3, 2.2, cz + 5), look: gp(cx, 1, cz + 0.6), dur: 6, t: '그들이 옷을 찢고 각기 짐을 나귀에 싣고 성으로 돌아오니라.', ref: '창세기 44:13' },
-    { fn: () => { G.teleport(HX8, HZ8 + 1.2, 0); hide(['steward2']); BRO11.forEach((id, i) => { const n = showAt(id, HX8 - 5 + (i % 6) * 2, HZ8 + 5 + Math.floor(i / 6) * 1.6, Math.PI); if (n) n.emote = { k: 'prostrate', t: -i * 0.08, dur: 14, amb: true }; }); },
-      cam: [HX8 + 5, hh + 2.4, HZ8 + 9], look: [HX8, hh + 0.6, HZ8 + 5], dur: 7, fadeIn: 0.8, t: '유다와 그 형제들이 요셉의 집에 이르니 요셉이 오히려 그곳에 있는지라. 그 앞 땅에 엎드리니', ref: '창세기 44:14' },
-    { cam: [HX8 + 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 7, fov: 0.55, n: '요셉', t: '너희가 어찌하여 이런 일을 행하였느냐? 나 같은 사람이 점 잘 칠 줄을 너희가 알지 못하느냐?', ref: '창세기 44:15', e: 'cold' },
-    { cam: [HX8 + 1.6, hh + 1.2, HZ8 + 4], look: [HX8 + 0.4, hh + 0.8, HZ8 + 3.2], dur: 10, n: '유다', t: '우리가 내 주께 무슨 말을 하오리이까 무슨 설명을 하오리이까 어떻게 우리의 정직을 나타내리이까? 하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' },
-    { cam: [HX8 - 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 9, fov: 0.55, n: '요셉', t: '내가 결코 그리하지 아니하리라. 잔이 그 손에서 발견된 자만 나의 종이 되고, 너희는 평안히 너희 아버지께로 도로 올라갈 것이니라.', ref: '창세기 44:17', e: 'cold' },
-  ], () => { BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); next && next(); });
+    { fn: () => { G.teleport(HX8,HZ8-1,.614);showAt('steward2',HX8+1.2,HZ8+.6,-2.5); },
+      keepFrame:true, cam:[HX8-2.123,hh+1.867,HZ8+3.863],cam2:[HX8-1.944,hh+1.745,HZ8+3.559],
+      look:[HX8+.629,hh+1.18,HZ8-.161],fov:.966,dur:6, fadeIn: 0.6, t: '그들이 성에서 나가 멀리 가기 전에 요셉이 청지기에게 이르되', ref: '창세기 44:4' },
+    { address:'steward2',listeners:['steward2'],cam:[HX8-.606,hh+1.64,HZ8+.874],look:[HX8+.063,hh+1.397,HZ8-1],dur:10, fov: 0.55, n: '요셉', t: '일어나 그 사람들의 뒤를 따라 미칠 때에 그들에게 이르기를, 너희가 어찌하여 악으로 선을 갚느냐? 이것은 내 주인이 가지고 마시며 늘 점치는 데 쓰는 것이 아니냐? 너희가 이같이 하니 악하도다 하라.', ref: '창세기 44:4–5' },
+    { fn:()=>{
+      showAt('steward2',cx-3,cz-4,.436);
+      // The interruption travels down the line, starting at the near end.
+      BRO11.forEach((id,i)=>{const n=G.npc(id);if(n)n.homeFace=Math.atan2(cx-3-n.x,cz-4-n.z);});
+    }, cam: gp(cx - 7, 2.4, cz - 8), look: gp(cx - 1, 1.2, cz), dur: 6, fadeIn: 0.6, t: '청지기가 그들에게 따라 미쳐 그대로 말하니', ref: '창세기 44:6' },
+    { actorId:'levi',address:'steward2',listeners:['simeon','judah','steward2'],
+      cam:gp(cx-2.31,1.68,cz-3.1),look:gp(cx-.911,1.249,cz),fov:.738,dur:10, n: '형들', t: '우리 주여, 어찌 이렇게 말씀하시나이까? 이런 일은 종들이 결단코 아니하나이다. … 종들 중 뉘게서 발견되든지 그는 죽을 것이요, 우리는 우리 주의 종이 되리이다.', ref: '창세기 44:7–9', e: 'fear' },
+    { address:'levi',listeners:['levi','judah'],actorId:'steward2',
+      cam:gp(cx-1.12,1.721,cz-1.64),look:gp(cx-2.952,1.262,cz-4),fov:.709,dur:7, n: '요셉의 청지기', t: '그러면 너희 말과 같이 하리라. 그것이 뉘게서든지 발견되면 그는 우리 종이 될 것이요, 너희에게는 책망이 없으리라.', ref: '창세기 44:10' },
+    { fn:()=>{
+        const b=G.npc('benjamin2'); if(!b)return;
+        b.act='seeSilver';b.face=b.homeFace=1.045;
+        showAt('steward2',b.x+1.184,b.z-.031,-1.304,{act:'seekSilver'});
+        BRO11.forEach((id,i)=>{const n=G.npc(id);
+          if(n&&n!==b){n.homeFace=Math.atan2(b.x+.52-n.x,b.z-n.z);GG.Gaze?.at(n,b,8);}
+        });
+      },at:()=>{
+        const b=G.npc('benjamin2');if(!b)return null;
+        const tall=innerHeight>innerWidth,x=b.x+.582,z=b.z,h=hAt(x,z);
+        return {cam:[x-.161,h+1.36,z+(tall ? 3.572:2.096)],
+          cam2:[x-.189,h+1.053,z+(tall ? 3.367:1.691)],
+          // Start at standing eye level. Descend with Benjamin and
+          // the steward until the grain and the cup share the frame.
+          look:t=>[x,h+.525+(tall?.262:.516)*(1-smooth(.138,1.393,t)),z+.08],
+          look2:[x,h+.692,z+.1]};
+      },keepFrame:true,fov:.826,dur:8,t: '그들이 각각 급히 자루를 땅에 내려놓고 각기 푸니, 그가 나이 많은 자에게서부터 시작하여 나이 적은 자에게까지 수탐하매 잔이 베냐민의 자루에서 발견된지라.', ref: '창세기 44:11–12' },
+    { fn:()=>BRO11.forEach((id,i)=>{
+        const n=G.npc(id);if(!n||id==='benjamin2')return;
+        n.act=null;n.emote={k:'weep',t:-.164*i,dur:8.2,amb:true};
+      }),found:true,keepFrame:true,cam:gp(cx+3.379,1.589,cz-1.94),cam2:gp(cx+2.564,1.612,cz-1.436),
+      look:gp(cx+.785,1.219,cz+.022),look2:gp(cx+.805,1.318,cz+.068),fov:.754,dur:6, t: '그들이 옷을 찢고 각기 짐을 나귀에 싣고 성으로 돌아오니라.', ref: '창세기 44:13' },
+    { fn: () => { G.teleport(HX8, HZ8 + 1.2, .126);
+        const servant=G.npc('steward2');if(servant)servant.act=null;
+        hide(['steward2']); BRO11.forEach((id, i) => { const n = showAt(id, HX8 - 5 + (i % 6) * 2, HZ8 + 5 + Math.floor(i / 6) * 1.6, Math.PI); if (n) n.emote = { k: 'prostrate', t: -i * 0.08, dur: 14, amb: true }; }); },
+      keepFrame:true,cam:[HX8+.013,hh+3.165,HZ8+11.853],
+      cam2:[HX8+.126,hh+2.292,HZ8+10.931],look:[HX8,hh+.945,HZ8+4.721],
+      look2:[HX8,hh+.626,HZ8+4.361],fov:1.032,dur:7, fadeIn: 0.8, t: '유다와 그 형제들이 요셉의 집에 이르니 요셉이 오히려 그곳에 있는지라. 그 앞 땅에 엎드리니', ref: '창세기 44:14' },
+    { fn:()=>BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act='kneelRest';}),
+      address:'judah',cam:[HX8+1.2,hh+1.671,HZ8+2.655],look:[HX8+.027,hh+1.416,HZ8+1.2],dur:7, fov: 0.55, n: '요셉', t: '너희가 어찌하여 이런 일을 행하였느냐? 나 같은 사람이 점 잘 칠 줄을 너희가 알지 못하느냐?', ref: '창세기 44:15', e: 'cold' },
+    { fn:()=>{const n=G.npc('judah');if(n)n.emote=null;},actorId:'judah',address:'hero',
+      keepFrame:true,cam:[HX8+1.776,hh+1.219,HZ8+3.47],look:[HX8+.95,hh+.816,HZ8+5],fov:.701,dur:10, n: '유다', t: '우리가 내 주께 무슨 말을 하오리이까 무슨 설명을 하오리이까 어떻게 우리의 정직을 나타내리이까? 하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' },
+    { address:'judah',cam:[HX8+.899,hh+1.511,HZ8+2.62],
+      look:[HX8+.033,hh+1.445,HZ8+1.2],dur:9, fov: 0.55, n: '요셉', t: '내가 결코 그리하지 아니하리라. 잔이 그 손에서 발견된 자만 나의 종이 되고, 너희는 평안히 너희 아버지께로 도로 올라갈 것이니라.', ref: '창세기 44:17', e: 'cold' },
+  ], () => {
+    BRO11.forEach(id=>{const n=G.npc(id);if(n){n.emote=null;n.act=null;}});
+    next?.();
+  });
 }
 
 // ------------------------------------------------------------------ 7장 · 넷째 마디 · 「나는 요셉이라」 (45:1–15) · redeclared: 45:9–13 added
@@ -247,8 +351,11 @@ function cine8Phar1(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); FIVE8.for
 function cine8Phar2(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).walkEnd = 1;
   cine([
     { fn: () => { G.teleport(cx + 1.4, cz - 1.6, Math.PI); place('jacob', cx, cz - 2.4, Math.PI, { vis: true }); }, cam: [cx + 4, ch + 2.4, cz + 3], look: [cx, ch + 1.5, cz - 4], dur: 8, music: 'j_finale', t: '요셉이 자기 아비 야곱을 인도하여 바로 앞에 서게 하니 야곱이 바로에게 축복하매', ref: '창세기 47:7' },
-    { cam: [cx + 1.6, ch + 1.6, cz - 4.2], look: [cx, ch + 1.5, cz - 2.4], dur: 6, n: '바로', t: '네 연세가 얼마뇨?', ref: '창세기 47:8' },
-    { cam: [cx - 1.2, ch + 1.6, cz - 1.2], look: [cx, ch + 1.5, cz - 2.4], dur: 10, n: '야곱', t: '내 나그네 길의 세월이 일백 삼십 년이니이다. 나의 연세가 얼마 못 되니 우리 조상의 나그네 길의 세월에 미치지 못하나 험악한 세월을 보내었나이다.', ref: '창세기 47:9', e: 'weary' },
+    { actorId:'pharaoh',address:'jacob',listeners:['jacob'],cam:[cx+1.69,ch+2.163,-174.695],look:PHAR8(),
+      fov:.678,dur:6,n:'바로', t: '네 연세가 얼마뇨?', ref: '창세기 47:8' },
+    { actorId:'jacob',address:'pharaoh',listeners:['pharaoh'],
+      cam:[cx+1.164,ch+1.532,cz-4.46],cam2:[cx+.99,ch+1.504,cz-4.268],
+      look:[cx+.039,ch+1.34,cz-2.493],fov:.731,dur:10,n:'야곱', t: '내 나그네 길의 세월이 일백 삼십 년이니이다. 나의 연세가 얼마 못 되니 우리 조상의 나그네 길의 세월에 미치지 못하나 험악한 세월을 보내었나이다.', ref: '창세기 47:9', e: 'weary' },
     { fn: () => { const j = G.npc('jacob'); if (j) j.act = 'raiseHands'; }, cam: [cx + 3, ch + 2, cz - 0.6], look: [cx, ch + 1.6, cz - 3.4], dur: 7, t: '야곱이 바로에게 축복하고 그 앞에서 나오니라.', ref: '창세기 47:10', fadeOut: 1 },
   ], () => { const j = G.npc('jacob'); if (j) j.act = null; FIVE8.concat(['jacob']).forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); placeGoshen(S); C8(S).phar2 = 1; G.checkStep(); });
 }
@@ -342,6 +449,7 @@ function ch8Dyn(list, S, G, t) { const st = S.step; if (!/^g(3|4|6|9|10)_/.test(
     const put = (key, x, z) => list.push({ mesh: dish, m: mat(key, x, hAt(x, z) + 0.46, z, 0), outline: false });
     put('dish8j', TAB8.j.x, TAB8.j.z); put('dish8e0', TAB8.e.x, TAB8.e.z - 0.6); put('dish8e1', TAB8.e.x, TAB8.e.z + 0.6);
     for (let i = 0; i < 11; i++) { const [x] = SEAT8(i), n = i === 10 && c.portion ? 5 : 1; for (let k = 0; k < n; k++) put('dish8b' + i + '_' + k, x + (k ? ((k % 2) ? -1 : 1) * Math.ceil(k / 2) * 0.24 : 0), TAB8.h.z + (k ? 0.18 : 0)); } }
+  if(st==='g4_cup'&&GG.Cine.on)silverFind8(list,G);
   if (st === 'g4_cup' && !c.dawn) { const sack = mk('sack8', g => { g.sph(0.3, 7, 5, { at: [0, 0.32, 0], s: [1, 1.25, 0.9], c: 0xc8b088 }); g.cyl(0.1, 0.14, 0.12, 6, { at: [0, 0.7, 0], c: 0xa8906a }); });
     for (let i = 0; i < 11; i++) { const x = HX8 - 8 + i * 0.7, z = HZ8 - 3.6; list.push({ mesh: sack, m: mat('sack8_' + i, x, hAt(x, z), z, i * 0.7), outline: true }); } }
   if (st === 'g6_wagons' || RT.wag8T) { const wag = mk('wag8', g => { g.box(1.6, 0.12, 2.6, { at: [0, 0.78, 0], c: 0x8a6a44 }); for (const sx of [-1, 1]) g.box(0.06, 0.36, 2.6, { at: [sx * 0.8, 1.0, 0], c: 0x7a5a38 }); g.box(1.6, 0.36, 0.06, { at: [0, 1.0, -1.3], c: 0x7a5a38 });

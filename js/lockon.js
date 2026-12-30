@@ -29,8 +29,8 @@ L.press = function () { if (G.UI.busy() || (G.Cine && G.Cine.on)) return; const 
   if (L.aim) { L.aim = null; sfx('click', { pitch: 0.8 }); return; }
   if (L.free) { L.free = false; sfx('click', { pitch: 0.8 }); return; }
   if (L.target) { L.release(); return; } // v16.1: while locked the button reads 「해제」 and lets go
-  if (c.length) { L.target = c[0].t; sfx('click', { pitch: 1.2 }); if (!Game.S().flags.tipLock) { Game.S().flags.tipLock = 1; G.UI.toast('조준 · 한 번 더 누르면 해제돼요'); } return; }
-  if (G.Phys && G.Phys.held) { const P = Game.P; L.aim = { x: P.x + Math.sin(P.face) * 6, z: P.z + Math.cos(P.face) * 6 }; sfx('click', { pitch: 1.1 }); G.UI.toast('던질 곳 정하기 · 이동 조작으로 표시를 옮기고 던지기(B·F)를 눌러요'); return; }
+  if (c.length) { L.target = c[0].t; sfx('click', { pitch: 1.2 }); if (!Game.S().flags.tipLock) { Game.S().flags.tipLock = 1; G.UI.status('releaseAim','','한 번 더 누르면 조준이 풀려요'); } return; }
+  if (G.Phys && G.Phys.held) { const P = Game.P; L.aim = { x: P.x + Math.sin(P.face) * 6, z: P.z + Math.cos(P.face) * 6 }; sfx('click', { pitch: 1.1 }); G.UI.status('aimThrow','','이동 조작으로 표시를 옮긴 뒤 던져요'); return; }
   if (!riding() && !(G.Game.P.ride)) { L.free = true; sfx('click', { pitch: 1.1 }); return; } /* v49 nothing to lock onto: he still narrows his eyes and looks closer */
   G.UI.toast('조준할 대상이 없어요'); };
 L.release = function () { L.target = null; L.aim = null; L.pick = null; L.free = false; sfx('click', { pitch: 0.8 }); };

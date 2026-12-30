@@ -95,6 +95,22 @@ const fn = (rig, p, t) => { const k = P.board, r = rig; if (!k || k.w < 1) retur
   /* the hands take the rail on both sides of the way in, and let go when he stands */
   const hk = ss(0.0, 0.16, u) * (1 - ss(0.72, 0.95, u)), hy = yb + Math.min(k.h + 0.62, k.kind === 'seat' ? k.h + 0.3 : 9), ex = k.a[0] + ux * Math.min(D, 0.62), ez = k.a[1] + uz * Math.min(D, 0.62);
   if (hk > 0.01) for (const sg of [1, -1]) { const q = V(k, ex + rx * sg * 0.3, hy, ez + rz * sg * 0.3); H.reach(r, sg > 0 ? 'R' : 'L', 'w', q, hk * (sg > 0 || u < 0.6 ? 1 : 0.8)); }
+  // Pass each hand from the rail to the reins before the team moves.
+  // The same trajectory runs backwards on dismount.
+  const take=k.kind==='step'||k.kind==='seat';
+  if(take&&u>.632){
+    const blend=(j,x,y,z,w)=>{
+      const i=j*3;
+      r.rot[i]=lerp(r.rot[i],x,w);r.rot[i+1]=lerp(r.rot[i+1],y,w);r.rot[i+2]=lerp(r.rot[i+2],z,w);
+    };
+    const f=ss(.647,.963,u);
+    blend(B.chest,.12+Math.sin(t*7)*.012,0,0,f);blend(B.head,.05,0,0,f);
+    for(const s of [-1,1]){
+      const right=s>0,delay=right?0:.052,w=ss(.634+delay,.942+delay,u);
+      blend(right?B.uArmR:B.uArmL,-1.05,0,s*.12,w);
+      blend(right?B.fArmR:B.fArmL,-.75,0,0,w);
+    }
+  }
 };
 fn.up = false; PO.getOn = fn;
 if (G.Motion.HOLD_IK_OFF) G.Motion.HOLD_IK_OFF.add('getOn');

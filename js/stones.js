@@ -2,7 +2,7 @@
    · 물매 돌 4종: 돌 · 매끄러운 돌 · 부싯돌 · 검은 돌(현무암). 강할수록 피해가 크고, 부싯돌은 급소를 잘 찌르고, 검은 돌은 짐승을 휘청이게 해요.
    · 얻는 길: 돌무더기(가끔 덤으로 좋은 돌) · 시냇돌 더미 · 부싯돌 바위 / 검은 바위(돌망치) · 바위 깨기 · 둥근 돌을 던지면 깨져서 돌이 됨(2일 뒤 제자리에 다시 생김)
      · 장터·나그네·사냥꾼·대상에서 하루 횟수 제한으로 살 수 있어요.
-   · 어떤 돌을 쓸지는 왼쪽 단추에서 고르고(자동 = 약한 돌부터), 고른 돌이 떨어지면 자동으로 돌아가요. */
+   · 어떤 돌을 쓸지는 왼쪽 단추에서 고르고(자동 = 짐승에 알맞은 돌부터), 고른 돌이 떨어지면 자동으로 돌아가요. */
 'use strict';
 (function (G) {
 const Game = G.Game, St = G.Stones = {};
@@ -14,6 +14,7 @@ const T = St.T = {
 };
 const ORDER = ['stone', 'smooth', 'flint', 'basalt'];
 Object.assign(Game.ITEMS, {
+  hideScrap: { n: '가죽 조각', cat: 'hunt', p: 2, ic:'hide', c:'#926e52' },
   smooth: { n: '매끄러운 돌', cat: 'mat', p: 3, ic: 'stone', c: '#8fb4c4' },
   flint: { n: '부싯돌', cat: 'mat', p: 8, ic: 'stone', c: '#58586a' },
   basalt: { n: '검은 현무암 돌', cat: 'mat', p: 16, ic: 'stone', c: '#2c2c36' },
@@ -21,21 +22,106 @@ Object.assign(Game.ITEMS, {
 const S = () => Game.S(), H = () => { const s = S(); return s && s.hero; };
 St.total = () => ORDER.reduce((a, k) => a + Game.inv(k), 0);
 St.has = () => St.total() > 0;
-const sel = () => { const h = H(); return h && h.stoneSel && h.stoneSel !== 'auto' && Game.inv(h.stoneSel) > 0 ? h.stoneSel : 'auto'; };
-St.pick = () => { const s = sel(); if (s !== 'auto') return s; for (const k of ORDER) if (Game.inv(k) > 0) return k; return null; };
-St.use = () => { const k = St.pick(); if (!k) return null; Game.take(k, 1); return k; };
-St.label = () => { const s = sel(), k = s === 'auto' ? 'stone' : s; return s === 'auto' ? `돌 ${St.total()}` : `${T[k].short} ${Game.inv(k)}`; };
-St.cycle = function () {
-  const h = H(); if (!h) return; const owned = ORDER.filter(k => Game.inv(k) > 0); if (owned.length < 2 && sel() === 'auto') return;
-  const cur = sel(), seq = ['auto'].concat(owned), nx = seq[(seq.indexOf(cur) + 1) % seq.length];
-  h.stoneSel = nx; G.UI.toast(nx === 'auto' ? '물매 돌: 자동 (약한 돌부터 써요)' : `물매 돌: ${T[nx].n} · 피해 ×${T[nx].mul}${T[nx].crit ? ' · 급소' : ''}${T[nx].stun ? ' · 휘청' : ''}`); G.Audio && G.Audio.sfx('click'); G.UI.hud();
+const sel = () => { const h = H(); return h && ORDER.includes(h.stoneSel) && Game.inv(h.stoneSel) > 0 ? h.stoneSel : 'auto'; };
+// Game balance, not a field guide. The grouping follows the animal's
+// size, defences and drops. Story targets and the practice pots are exempt.
+const families=St.families={
+  stone:'hare partridge dove goose ibis heron stork flamingo pelican vulture mongoose hyrax wildcat fox',
+  smooth:'gazelle deer jackal wgoat fallow baboon monitor porcupine tortoise',
+  flint:'wolf boar ibex hyena leopard cheetah wildass addax oryx ostrich',
+  basalt:'bear lion croc hippo'
 };
-// the small button under the weapon button (only while the sling is in hand and more than one kind of stone is owned)
-let btn = null;
-St.hud = function () {
-  if (!btn) { const w = document.getElementById('wpnBtn'); if (!w) return; btn = document.createElement('button'); btn.id = 'ammoBtn'; btn.hidden = true; w.after(btn); btn.onclick = St.cycle; }
-  const h = H(), C = G.Combat; const on = h && h.mode === 'ranged' && h.ranged && C && C.GEAR[h.ranged].ammo === 'stone' && ORDER.filter(k => Game.inv(k) > 0).length > 1;
-  btn.hidden = !on; if (on) { const s = sel(), k = s === 'auto' ? St.pick() : s; btn.textContent = s === 'auto' ? '돌 자동' : `${T[k].short}돌`; }
+const suited=new Map();
+for(const k of ORDER)for(const sp of families[k].split(' '))suited.set(sp,k);
+St.preferred=a=>!a||a.mark?null:suited.get(a.sp)||null;
+St.pick=a=>{
+  const chosen=sel();
+  if(chosen!=='auto')return chosen;
+  const rank=ORDER.indexOf(St.preferred(a));
+  // Protect a pelt when the matching pouch is empty.
+  for(let i=rank;i>=0;i--)if(Game.inv(ORDER[i])>0)return ORDER[i];
+  for(let i=rank+1;i<4;i++)if(Game.inv(ORDER[i])>0)return ORDER[i];
+  return null;
+};
+St.use=(a,locked)=>{
+  const k=locked||St.pick(a);
+  if(!T[k]||!Game.take(k,1))return null;
+  if(H()?.stoneSel===k&&!Game.inv(k))H().stoneSel='auto';
+  return k;
+};
+St.fit=(a,k)=>{
+  const best=St.preferred(a),rank=ORDER.indexOf(best),delta=best?ORDER.indexOf(k)-rank:0;
+  const heavy=delta>0&&a?.special!=='roadBird';
+  const power=!best?1:delta<0?[1,.787,.607,.466][-delta]:delta===0?1.082:1;
+  return {best,delta,power,heavy};
+};
+St.mark=(a,k,precise)=>{
+  if(!St.preferred(a)||a.special==='roadBird')return;
+  const f=St.fit(a,k);
+  // A second, lighter blow cannot repair a damaged hide.
+  if(f.heavy)a.bruise=Math.max(f.delta,a.bruise||0);
+  if(precise&&f.best===k)a.cleanHit=true;
+};
+St.trim=(a,loot)=>{
+  if(!a.bruise){
+    if(a.cleanHit&&a.d.loot?.hide)loot.hide=Math.max(1,loot.hide||0);
+    return;
+  }
+  const k=a.bruise;
+  for(const id of ['hide','spotHide']){
+    if(!a.d.loot?.[id])continue;
+    loot.hideScrap=k>1?1:2;
+    delete loot[id];
+  }
+  if(k>1)delete loot.bone;
+  for(const id of ['feather','plume','quill']){
+    if(!loot[id])continue;
+    if(loot[id]>1)loot[id]=Math.max(1,loot[id]-k);
+    else if(Object.keys(loot).length>1)delete loot[id];
+    else continue;
+    break;
+  }
+  delete loot.shell;
+};
+St.finish=loot=>{
+  if(!loot.hideScrap)return;
+  const n=Math.floor(Game.inv('hideScrap')/3);
+  if(n&&Game.take('hideScrap',3*n))Game.give('hide',n);
+};
+St.label=()=>{
+  const s=sel();
+  return s==='auto'?`돌 ${St.total()}`:`${T[s].short} ${Game.inv(s)}`;
+};
+St.auto=()=>sel()==='auto';
+St.cycle=function(){
+  const h=H();
+  if(!h||Game.P.atk||G.Sling?.on?.let||Game.cineOn||G.UI.busy())return;
+  const owned=ORDER.filter(k=>Game.inv(k)>0);
+  if(owned.length<2&&St.auto())return;
+  const seq=['auto',...owned],nx=seq[(seq.indexOf(sel())+1)%seq.length];
+  h.stoneSel=nx;
+  G.Audio?.sfx('click');G.UI.hud();
+};
+addEventListener('keydown',e=>{
+  if(e.code!=='KeyB'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||Game.mode!=='play'||G.UI.busy()||
+    G.Combat?.GEAR[G.Combat.armedK()]?.ammo!=='stone')return;
+  e.preventDefault();St.cycle();
+});
+let btn=null;
+St.hud=function(){
+  if(!btn){
+    const w=document.getElementById('wpnBtn');
+    if(!w)return;
+    btn=document.createElement('button');btn.id='ammoBtn';btn.hidden=true;
+    btn.title='물매 돌 바꾸기 (B)';btn.onclick=St.cycle;w.after(btn);
+  }
+  const h=H(),C=G.Combat;
+  const on=h?.mode==='ranged'&&C?.GEAR[h.ranged]?.ammo==='stone'&&ORDER.filter(k=>Game.inv(k)>0).length>1;
+  btn.hidden=!on;
+  if(!on)return;
+  const k=sel();
+  btn.textContent=k==='auto'?'돌 자동':({stone:'돌',smooth:'매끈돌',flint:'부싯돌',basalt:'검은 돌'})[k];
+  btn.setAttribute('aria-label','물매 돌 바꾸기 · '+(k==='auto'?'자동':T[k].n));
 };
 
 // ------------------------------------------------------------------ more stones from gathering

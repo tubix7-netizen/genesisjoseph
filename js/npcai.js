@@ -309,7 +309,7 @@ function spawnStranger(S) {
 function despawn(s) { for (const f of s.followers) Game.removeNPC(f); Game.removeNPC(s.id); AI.strangers = AI.strangers.filter(x => x !== s); }
 function strangers(dt, S) {
   const P = Game.P, EP = EPf(), cfg = EP.strangers;
-  for (const s of AI.strangers.slice()) { const n = Game.ENT.npcs[s.id]; if (!n) { despawn(s); continue; } s.life -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z);
+  for (const s of AI.strangers.slice()) { const n = Game.ENT.npcs[s.id]; if (!n) { despawn(s); continue; } if(!n.talking&&!n.exchange)s.life -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z);
     if ((s.arrived || s.life <= 0 || s.done) && !n.talking) { if (d > 45 || s.arrived && d > 30) { despawn(s); continue; } if (s.done && !n.walk && !s.leaving) { s.leaving = true; const a = Math.atan2(n.x - P.x, n.z - P.z); Game.npcWalk(s.id, n.x + Math.sin(a) * 70, n.z + Math.cos(a) * 70, () => { s.arrived = true; }, 1.8); n.sit = false; } }
     if (d > 150) { despawn(s); continue; }
     // caravan camels and drivers walk behind the leader, the flock drifts after its shepherd
@@ -387,8 +387,11 @@ function offerReq(n, after) {
 // stranger conversations
 function strangerTalk(n) {
   const S = Sf(), type = n.d.stranger, s = AI.strangers.find(x => x.id === n.id) || {}, fin = () => { endTalk(n)(); }, T = ST[type], nm = callOf(S);
-  n.talking = true; if (n.walk && !n.d.sit) { s.resume = { x: n.walk.x, z: n.walk.z, path: n.walk.path, sp: n.walk.sp }; n.walk = null; }
-  const back = () => { fin(); if (s.resume && !s.done) { const r = s.resume; s.resume = null; Game.npcWalk(n.id, r.x, r.z, () => { s.arrived = true; }, r.sp, r.path); } };
+  n.talking = true;
+  const route=n.walk;
+  // Conversation keeps an interrupted walk intact. A completed errand
+  // still gives control back to the departing traveller's own plan.
+  const back = () => { fin(); if (s.done && n.walk===route) n.walk=null; };
   const bye = { t: '평안히 가세요', then: () => setTimeout(back, 10) };
   const food = Object.keys(S.inv).filter(k => S.inv[k] > 0 && G.Surv && G.Surv.food(k) > 0).sort((a, b) => G.Surv.food(a) - G.Surv.food(b));
   const kind = (msg) => { S.stats.kind = (S.stats.kind || 0) + 1; if (S.stats.kind % 3 === 0 && Game.insight) setTimeout(() => Game.insight(1, '나그네를 대접함'), 600); s.done = true; G.UI.toast(msg || '따뜻한 마음을 나눴어요'); };

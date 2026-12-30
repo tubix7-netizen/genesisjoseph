@@ -86,7 +86,7 @@ const have = (k, n) => inv(k) >= (n || 1);
 function give(k, n, quiet) { n = n || 1; S.inv[k] = inv(k) + n; S.stats.got[k] = (S.stats.got[k] || 0) + n; if (!quiet) G.UI.gain(k, n); }
 function take(k, n) { n = n || 1; if (!have(k, n)) return false; S.inv[k] -= n; if (S.inv[k] <= 0) delete S.inv[k]; return true; }
 function tool(k) { return !!S.tools[k]; }
-function giveTool(k) { S.tools[k] = true; G.UI.toast(`도구를 얻었다 · ${TOOLS[k]}` + (TOOL_PROP[k] ? ' · 손 버튼으로 들고 내려놓아요' : '')); if (k === 'bigjar') S.jarMax = 20; }
+function giveTool(k) { S.tools[k] = true; G.UI.toast(`도구를 얻었다 · ${TOOLS[k]}` + (TOOL_PROP[k] && G.UI.firstLesson('holdTool') ? ' · 손 버튼으로 들고 내려놓아요' : '')); if (k === 'bigjar') S.jarMax = 20; }
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o); Game.sfx = sfx;
 // 진동 (Android 등 navigator.vibrate 지원 기기; iOS 사파리는 지원하지 않아 조용히 무시). 설정 → 진동으로 끔.
 const HAPTIC = { tap: 8, hit: 14, land: 18, thud: 32, hurt: [40, 30, 25], quest: [18, 50, 26] };
@@ -969,9 +969,10 @@ function stationAction(st) {
 }
 Game.nearStation = function (type) { for (const st of EP.stations || []) { if (st.type !== type) continue; if (st.on && !st.on(S, Game)) continue; if (Math.hypot(st.x - P.x, st.z - P.z) < 6) return true; } return false; };
 function talkTo(id) {
-  const n = ENT.npcs[id]; n.talking = true; n.lookAt = true;
+  const n = ENT.npcs[id]; if(!n)return;
+  n.talking = true; n.lookAt = true;
   if (P.cpose && !P.cpose.hold) P.cpose = null; if (P.emote && G.Acts) G.Acts.stop(); // stop a passing gesture (stretch, wave…) before speaking
-  if (!n.d.animal) { P.face = Math.atan2(n.x - P.x, n.z - P.z); Game.dlgNpc = n; }
+  if (!n.d.animal) { P.face = Math.atan2(n.x - P.x, n.z - P.z); Game.dlgNpc = n; G.Gaze?.at(P,n,.38); }
   if (G.Persona && G.Persona.asleep(n) && G.Persona.wake(n)) return; /* v18.14 asleep at night: the first word wakes them */
   const st = EP.steps[S.step]; let h = st && st.talk && st.talk[id];
   const done = () => { n.talking = false; };
@@ -1259,6 +1260,69 @@ function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.mi
   for (const o of [0.5, 0.95, 1.4, 1.9, 2.5]) for (const s2 of [sd, -sd]) { const a = a0 + o * s2; if (aheadFree(n, a, 1.3)) { w.det = { a, t: 0.5 }; if (s2 !== sd) w.side = s2; return a; } }
   return a0; }
 Game.solidAt = (x, z, pad) => solidAt(x, z, pad || 0.3, null);
+// A conversation borrows the actor. Keep their live walk (including
+// intermediate path, callback, wait and destination) and their work clock.
+function converse(n,dist,dt){
+  let q=n.exchange;
+  n.st.replyBeat=0;
+  const ui=G.UI,dlg=ui.inDialog();
+  if(Game.cineOn||Game.mode!=='play'||n.d.animal||n._inCart||n.pass||n.sleep||dist>7.2){
+    n.exchange=null;return false;
+  }
+  const speaking=(n.talking&&(dlg||ui.busy()||G.NpcAI?.speaking===n))||
+    (q&&dlg&&Game.dlgNpc===n);
+  if(speaking&&(!q||q.returning)){
+    const work=n._cr?.k&&n.st.act==='cr_'+n._cr.k?n._cr:null;
+    const at=n.atWork||n.d.fixedFace||n.sit||n.d.sit||n.d.kneel||n.seatY||work;
+    const stride=at?0:Math.min(n.aspd||0,2);
+    // Start by using the direction in which the feet were already travelling.
+    q=n.exchange={t:0,back:0,base:n.face,anchor:!!at,work,
+      step:Math.min(stride*.093,.148),gone:0,pace:0};
+    if(n.wander&&n.wander.tx!=null&&stride>.08)n.finishStroll=true;
+  }
+  if(!q)return false;
+  if(!speaking){
+    q.returning=true;q.back+=dt;
+    // Let the last word land, then look back towards the unfinished task.
+    if(q.t>1.12&&q.back<.34&&!n.st.sleep)
+      n.st.replyBeat=.075*Math.sin(Math.PI*q.back/.34)**2;
+    const w=n.walk,wp=w?.path?.[0],roam=n.finishStroll&&n.wander;
+    const tx=wp?.[0]??w?.x??roam?.tx,tz=wp?.[1]??w?.z??roam?.tz;
+    const home=tx!=null?Math.atan2(tx-n.x,tz-n.z):q.base;
+    const blend=clamp((q.back-.145)/.422,0,1);
+    if(q.back>.145){
+      n.face+=angDiff(n.face,home)*-Math.expm1(-dt*6.9*blend);
+      if(q.back>.222&&tx!=null)G.Gaze?.at(n,[tx,n.y+1.2,tz],.14);
+    }
+    q.pace=clamp((q.back-.267)/.411,0,1);
+    q.pace*=q.pace*(3-2*q.pace);
+    if(q.back>.75){n.exchange=null;return false;}
+    return q.back<.275||(!w&&!n.follow&&!roam);
+  }
+  q.t+=dt;
+  if(q.t>.29&&q.t<.78&&Math.abs(angDiff(n.face,Math.atan2(P.x-n.x,P.z-n.z)))<1.35)
+    n.st.replyBeat=.071*Math.sin(Math.PI*(q.t-.29)/.49)**2;
+  if(q.step){
+    const u=clamp(q.t/.19,0,1),r=q.step*(2*u-u*u),ds=r-q.gone;
+    if(ds>0&&dist>.91){
+      const x=n.x,z=n.z;
+      n.col.on=false;
+      W.move(n,Math.sin(q.base)*ds,Math.cos(q.base)*ds,.32);W.avoid(n,x,z);
+      n.col.on=n.vis&&!n.follow&&!n.pass;
+    }
+    q.gone=r;
+  }
+  const turn=angDiff(q.base,Math.atan2(P.x-n.x,P.z-n.z));
+  // A seated person turns the neck and shoulders without spinning the
+  // stool or the loom around. Let their eyes arrive before their feet.
+  const limit=q.work ? .05 : n.sit||n.d.sit||n.d.kneel||n.seatY ? .16 : q.anchor ? .32 : Math.PI;
+  const toward=q.base+clamp(turn*(q.anchor ? .42 : .963),-limit,limit);
+  const lead=clamp((q.t-.071)/.255,0,1);
+  n.face+=angDiff(n.face,toward)*-Math.expm1(-dt*lead*6.1);
+  G.Gaze?.at(n,'hero',.18);
+  return true;
+}
+
 let npcFrame = 0;
 function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Details?.enabled ?
     npcFrame % 5 === 0 && G.Details.pending < 2 :
@@ -1268,12 +1332,15 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     const dist = Math.hypot(n.x - P.x, n.z - P.z); const cc = Game.cineCam; n.near = dist < 90 || (!!cc && Math.hypot(n.x - cc.x, n.z - cc.z) < 90); if (!n.near) continue;
     const startX = n.x, startZ = n.z;
     let speed = 0;
-    if (n._inCart) { /* v18.23 seated in the chariot: cart.js places them */ }
+    const pause=(n.exchange||n.talking)&&converse(n,dist,dt);
+    const pace=n.exchange?.returning?n.exchange.pace:1;
+    if(pause){speed=dt?Math.hypot(n.x-startX,n.z-startZ)/dt:0;}
+    else if (n._inCart) { /* v18.23 seated in the chariot: cart.js places them */ }
     else if (n.follow) {
       const idx = P.follow.indexOf(n); const back = 2.4 + Math.floor(idx / 2) * 1.6; const lat = (idx % 2 ? 1 : -1) * (SET.view === 'classic' ? 0.9 : 1.6); const sl = G.Companion && !n.d.animal ? G.Companion.slot(n, idx, dt) : null; // v17.8 P7: the best of eight spots (js/companion.js)
       const tx = sl ? sl[0] : P.x - Math.sin(P.face) * back + Math.cos(P.face) * lat, tz = sl ? sl[1] : P.z - Math.cos(P.face) * back - Math.sin(P.face) * lat;
       const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz);
-      if (d > 0.4) { speed = Math.min(d * 2.2, P.spd > 5 ? 7.5 : 5); const ox = n.x, oz = n.z; W.move(n, dx / d * speed * dt, dz / d * speed * dt, 0.32); W.avoid(n, ox, oz);
+      if (d > 0.4) { speed = pace*Math.min(d * 2.2, P.spd > 5 ? 7.5 : 5); const ox = n.x, oz = n.z; W.move(n, dx / d * speed * dt, dz / d * speed * dt, 0.32); W.avoid(n, ox, oz);
         const mv = Math.hypot(n.x - ox, n.z - oz); n.fstuck = mv < speed * dt * 0.25 ? (n.fstuck || 0) + dt : 0; n.face += angDiff(n.face, Math.atan2(dx, dz)) * Math.min(1, dt * 8); }
       // lost behind a wall, or far behind: catch up by appearing on the hero's side of the wall (never through it)
       if ((d > 30 || (n.fstuck > 2.2 && d > 3)) && (!G.Companion || G.Companion.canWarp(n))) { const q = { x: P.x - Math.sin(P.face) * 1.2, z: P.z - Math.cos(P.face) * 1.2 }; W.collide(q, 0.32); n.x = q.x; n.z = q.z; n.fstuck = 0; }
@@ -1291,7 +1358,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
         if (n.d.folk && !Game.cineOn) { w.bd = undefined; w.pt = w.stuck = w.okT = w.yieldT = 0; w.det = null; }
       }
       else if (d < 0.3 && !det) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); }
-      else { speed = w.sp; const st = Math.min(speed * dt, d), q = { x: n.x, z: n.z };
+      else { speed = w.sp*pace; const st = Math.min(speed * dt, d), q = { x: n.x, z: n.z };
         let mdx = dx, mdz = dz; if (!Game.cineOn && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
         /* walkers always respect walls now (cutscene walkers used to glide through them). If one is truly wedged for a moment,
            it slips sideways along the wall first and only as a last resort steps through, so a story beat can never stall */
@@ -1302,14 +1369,14 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
         else { q.x += dx / d * st; q.z += dz / d * st; }
         if (W.avoids.length) W.avoid(q, n.x, n.z);
         { const mx2 = q.x - n.x, mz2 = q.z - n.z; n.x = q.x; n.z = q.z; const fa = Math.hypot(mx2, mz2) > st * 0.2 ? Math.atan2(mx2, mz2) : Math.atan2(mdx, mdz); n.face += angDiff(n.face, fa) * Math.min(1, dt * 8); } } /* (they face where they actually go) */
-    } else if (n.wander && !n.talking && dist > 3) {
+    } else if (n.wander && !n.talking && (dist > 3 || n.finishStroll)) {
       const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
-      if (w.wait > 0) w.wait -= dt; else { const dx = w.tx - n.x, dz = w.tz - n.z, d = Math.hypot(dx, dz); if (d < 0.4) w.tx = null; else { speed = n.d.animal ? 0.9 : 1.3; const q = { x: n.x, z: n.z }; const sa = steer(n, w, dx, dz, d, dt); n.col.on = false; W.move(q, Math.sin(sa) * speed * dt, Math.cos(sa) * speed * dt, 0.35); n.col.on = true; if (W.avoids.length) W.avoid(q, n.x, n.z); if (Math.hypot(q.x - n.x, q.z - n.z) < speed * dt * 0.4) w.stuck += dt; n.x = q.x; n.z = q.z; n.face += angDiff(n.face, sa) * Math.min(1, dt * 6); } }
+      if (w.wait > 0) w.wait -= dt; else { const dx = w.tx - n.x, dz = w.tz - n.z, d = Math.hypot(dx, dz); if (d < 0.4) {w.tx = null;n.finishStroll=false;} else { speed = (n.d.animal ? 0.9 : 1.3)*pace; const q = { x: n.x, z: n.z }; const sa = steer(n, w, dx, dz, d, dt); n.col.on = false; W.move(q, Math.sin(sa) * speed * dt, Math.cos(sa) * speed * dt, 0.35); n.col.on = true; if (W.avoids.length) W.avoid(q, n.x, n.z); if (Math.hypot(q.x - n.x, q.z - n.z) < speed * dt * 0.4) w.stuck += dt; n.x = q.x; n.z = q.z; n.face += angDiff(n.face, sa) * Math.min(1, dt * 6); } }
     } else {
       // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
       const atPost = n.atWork || (n.d.folk && n.act && !n.talking && !Game.cineOn);
       const want = atPost ? n.homeFace : n._chatFace !== undefined ? n._chatFace :
-        (n.talking || dist < 4) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
+        (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
     }
     if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && !n.d.animal) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
@@ -1326,8 +1393,8 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     const line = shot && !shot.voiceOver && shot.t && (shot.actorId ? shot.actorId === n.id : shot.n && shot.n === n.name);
     n.st.talk = !!line || n.talking && ((G.UI.speaker && G.UI.speaker() === n.name) || (G.NpcAI && G.NpcAI.speaking === n));
     if (n.rig.bodyLook !== n.d.look) { n.rig.body = G.Motion.bodyOf(n.d.look); n.rig.bodyLook = n.d.look; } n.gndOff = -(n.d.dy || 0); n.st.gnd = (cc ? Math.min(dist, Math.hypot(n.x - cc.x, n.z - cc.z)) : dist) < 30 && !n.d.animal && !(n.d.sit || n.sit) ? G.Motion.groundFn(n) : null; /* v18.35 seated legs don't reach for the ground (on a dais they trembled) */ n.st.npcLoop = true;
-    n.st.listen = !n.st.talk && (n.talking || !!(shot && shot.listeners?.includes(n.id) && !n.walk));
-     if (G.Actor && G.Actor.pose && !n.d.animal) { if (n.st.talk || (Game.cineOn && dist < 40)) G.Actor.pose(n.name, n.st, dt); else if (n.st.hd) G.Actor.off(n.st); } n.st.cold = G.Surv && G.Surv.cold > 8;
+    n.st.listen = !n.st.talk && ((n.talking||n.exchange&&!n.exchange.returning) || !!(shot && shot.listeners?.includes(n.id) && !n.walk));
+     if (G.Actor && G.Actor.pose && !n.d.animal) { if (n.st.talk || (Game.cineOn && dist < 40)) G.Actor.pose(line && shot.actorId ? shot.n : n.name, n.st, dt); else if (n.st.hd) G.Actor.off(n.st); } n.st.cold = G.Surv && G.Surv.cold > 8;
     if (n.emote) { n.emote.t += dt; if (n.emote.t >= n.emote.dur || n.walk || n.talking) n.emote = null; else if (!n.emote.amb) n.face += angDiff(n.face, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 5); }
     const emo = n.emote && n.emote.t >= 0 && !(n._ldK && !Game.cineOn) ? n.emote : null; /* v31 (with a jar on the head nobody claps) */ n.st.act = emo ? emo.k : G.Craft && !n.d.animal ? G.Craft.act(n, dt) : n.act; n.st.actT = emo ? Math.min(1, emo.t / emo.dur) : G.Craft && !n.d.animal ? G.Craft.clock(n, t) : (t * 0.8) % 1; /* v31 each at their own trade and their own beat */ n.st.tool = n.d.prop === 'jar' ? 'jarHang' : n._ldK || (n.st.act && n.st.act.slice(0, 3) === 'cr_') ? null : n.d.prop || null; n.st.pole = n.d.prop === 'staff' && !n.st.act && !n.d.sit && !n.sit && !n.sleep && !n.d.kneel && !n.seatY && !n.pass; n.st.kneel = n.d.kneel; n.st.sit = (n.d.sit || n.sit) && !n.noSit; n.st.sleep = n.sleep; n.st.limp = n.d.limp; n.st.long = n.d.look && n.d.look.long; n.st.ride = !!((n.pass && !n._inCart) || n.seatY); /* v18.23 in the chariot they sit on its floor, not astride */ { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(n.name) : null; n.st.emo = em && !n.d.animal ? em[0] : null; n.st.emoK = em ? em[1] : 1; /* v16.8 acting */ n.hopY = 0; if (!n.d.animal && G.Voice && (n._va || (!Game.cineOn && n.talking))) G.Voice.act(n, t, Game.cineOn); /* v18.49 a laugh, a start, a little hop */ } n.st.passenger = !!n.pass && !n._inCart; n.st.rideSp = n.pass ? P.spd : n.aspd; n.st.ridePh = n.pass ? (P.ride ? P.ride.ph || 0 : 0) : (n.mph || 0); n.st.shiver = n.shiver;
     n.st.graze = n.d.animal && !speed && Math.sin(t * 0.3 + n.x) > 0.2;
@@ -1350,13 +1417,13 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
 const SEP = [];
 function separateNPCs(dt) {
   SEP.length = 0; for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || !n.near || n.pass || n.seatY || n.d.fixed || n.d.dy > 0.3) continue; if (!n.walk && (n.sit || n.d.sit || n.sleep)) continue; /* v18.39 someone seated or asleep stays put: the chair's own collider used to shove them off it */ if (Math.hypot(n.x - P.x, n.z - P.z) > 40) continue; SEP.push(n); } /* v18.14 someone seated up on a dais (Pharaoh on his throne) is not pushed off it by the dais collider */
-  for (let i = 0; i < SEP.length; i++) { const a = SEP[i], ra = a.d.animal ? 0.55 : 0.34, ma = a.walk || a.wander || a.follow;
-    if (a.follow) { const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz), m = 0.85; if (d < m && d > 1e-3) { const k = (m - d) * Math.min(1, dt * 10); a.x += dx / d * k; a.z += dz / d * k; } }
-    for (let j = i + 1; j < SEP.length; j++) { const b = SEP[j], mb = b.walk || b.wander || b.follow; if (!ma && !mb) continue; const rb = b.d.animal ? 0.55 : 0.34;
+  for (let i = 0; i < SEP.length; i++) { const a = SEP[i], ra = a.d.animal ? 0.55 : 0.34, ma = !a.exchange&&(a.walk || a.wander || a.follow);
+    if (a.follow&&!a.exchange) { const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz), m = 0.85; if (d < m && d > 1e-3) { const k = (m - d) * Math.min(1, dt * 10); a.x += dx / d * k; a.z += dz / d * k; } }
+    for (let j = i + 1; j < SEP.length; j++) { const b = SEP[j], mb = !b.exchange&&(b.walk || b.wander || b.follow); if (!ma && !mb) continue; const rb = b.d.animal ? 0.55 : 0.34;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = ra + rb; if (d >= m || d < 1e-4) continue;
       const k = (m - d) * Math.min(1, dt * 8), wa = ma && mb ? 0.5 : ma ? 1 : 0, wb = 1 - wa;
       a.x -= dx / d * k * wa; a.z -= dz / d * k * wa; b.x += dx / d * k * wb; b.z += dz / d * k * wb; } }
-  for (const n of SEP) { n.col.on = false; W.collide(n, 0.3); n.col.on = n.vis && !n.follow && !n.pass; n.col.x = n.x; n.col.z = n.z; }
+  for (const n of SEP) { if(n.exchange)continue; n.col.on = false; W.collide(n, 0.3); n.col.on = n.vis && !n.follow && !n.pass; n.col.x = n.x; n.col.z = n.z; }
 }
 function updateAnimals(dt, t, night) {
   for (const a of ENT.animals) {
@@ -1486,29 +1553,56 @@ function dialogCam(dt) {
   if (spk && n && spk !== n.name && spk !== EP.hero && spk !== '이스라엘') { for (const id in ENT.npcs) { const m = ENT.npcs[id]; if (m.vis && !m.d.animal && m.name === spk && Math.hypot(m.x - P.x, m.z - P.z) < 8) { n = m; break; } } }
   const on = inDlg && n && n.vis && !Game.cineOn && !Game.noDlgCam && Math.hypot(n.x - P.x, n.z - P.z) < 6.5;
   if (on && G.UI.film && Game.dlgW < 0.05 && !DC.ok) Game.dlgW = 0.985; /* v32 a film cuts to the face, it doesn't fly there */
-  Game.dlgW += ((on ? 1 : 0) - Game.dlgW) * Math.min(1, dt * (on ? 3.2 : 4.5)); if (!inDlg && Game.dlgW < 0.01) { Game.dlgNpc = null; DC.ok = false; DC.side = null; }
+  Game.dlgW += ((on ? 1 : 0) - Game.dlgW) * Math.min(1, dt * (on ? 3.2 : 4.5)); if (!inDlg && Game.dlgW < 0.01) { Game.dlgNpc = null; DC.ok = false; DC.side = DC.subject = DC.i0 = null; }
   if (on && spk !== '' && spk !== undefined) {
     const heroTalks = spk === EP.hero || spk === '이스라엘', A = heroTalks ? n : P, Bn = heroTalks ? P : n;
     const sa = heroTalks ? (n.scale || 1) : 1, sb = heroTalks ? 1 : (n.scale || 1);
     let dx = Bn.x - A.x, dz = Bn.z - A.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const sx = dz, sz = -dx;
+    // Define one line through the pair. Reversing the speaker reverses
+    // the local right vector, so the shoulder offset must reverse too.
+    const reverse=heroTalks?-1:1;
+    if(!DC.ok||DC.subject!==n){
+      DC.subject=n;
+      DC.bank=((CAM.x-P.x)*sx+(CAM.z-P.z)*sz)*reverse<-.08?-1:1;
+      DC.intro=n.aspd>.32||Math.abs(angDiff(n.face,Math.atan2(P.x-n.x,P.z-n.z)))>1.32?spk:null;
+      DC.introOK=undefined;
+      DC.push=0;DC.i0=null;
+    }
+    if(DC.intro!==spk)DC.intro=null;
     /* v18.48 someone bent over their work or seated has the head lower than a standing one: aim at where the head really is (the head bone), not at standing height */
     const headOf = (m, sc, std) => { const r = m.rig, w = r && r.world && G.HBI && r.world[G.HBI.head]; if (!w || !isFinite(w[13])) return null; const y = w[13] + 0.13 * sc; return y > m.y + 0.5 && y < m.y + std * sc - 0.18 ? [w[12], y, w[14]] : null; }; // only when clearly lower than standing: a standing pair is framed exactly as before
     const hB = headOf(Bn, sb, 1.6), hA = headOf(A, sa, 1.63);
     const ay = hA ? hA[1] + 0.03 : A.y + 1.63 * sa, by = hB ? hB[1] : Bn.y + 1.6 * sb;
     /* v12: the shoulder must never hide the face. Swing wider and further back, and when the one we look at is shorter
        (a child, someone seated) drop the camera toward their eye line so it looks past the shoulder, not through it */
-    const low = clamp((ay - by) / 0.5, 0, 1), film = !!G.UI.film, push = film ? (DC.push = (DC.i0 === spk ? (DC.push || 0) + dt : 0), DC.i0 = spk, 0.22 * (1 - Math.exp(-DC.push / 5))) : 0, sideO = film ? 0.44 + 0.1 * low : 0.62 + 0.25 * low, back = film ? clamp(1.85 - dl, -0.5, 0.95) - push : 0.95 + 0.25 * low; /* v32 a film's single: past the listener's shoulder and hands, on the speaker's face, drawing in very slowly */
+    const low = clamp((ay - by) / 0.5, 0, 1), film = !!G.UI.film, push = film ? (DC.push = (DC.i0 === spk ? (DC.push || 0) + dt : 0), DC.i0 = spk, 0.22 * (1 - Math.exp(-DC.push / 5))) : 0, sideO = reverse*DC.bank*(film ? .615 + .164 * low : .72 + .25 * low), back = film ? clamp(1.77 - dl, -.63, .98) - push : .95 + .25 * low; /* v32 a film's single: past the listener's shoulder and hands, on the speaker's face, drawing in very slowly */
     let cx = A.x - dx * back + sx * sideO, cz = A.z - dz * back + sz * sideO, cy = lerp(ay + 0.05, by + 0.12, 0.55 * low + 0.15);
     const f = W.ray(A.x, ay, A.z, cx, cy, cz); if (f < 1) { cx = A.x + (cx - A.x) * Math.max(0.3, f - 0.1); cz = A.z + (cz - A.z) * Math.max(0.3, f - 0.1); }
-    const tx = hB ? hB[0] : Bn.x - dx * 0.05, tz = hB ? hB[2] : Bn.z - dz * 0.05, ty = by - 0.07;
+    const lead=film ? clamp(.195*dl,.12,isPortrait() ? .253 : .374) : .08;
+    let tx=(hB?hB[0]:Bn.x)-dx*lead,tz=(hB?hB[2]:Bn.z)-dz*lead;
+    let ty=by-(hB ? .141 : .214);
     /* v18.12j a tree or wall between the lens and the listener's face: try the other shoulder, a wider swing, a closer lens, until the face is clear */
     /* v18.24 tree crowns count too (W.ray only knows trunks and walls, so a crown between the lens and Joseph's face used to pass as clear) */
     const cans = []; if (W.canopies) for (const c of W.canopies) if (Math.abs(c.x - A.x) < c.r + 9 && Math.abs(c.z - A.z) < c.r + 9) cans.push(c);
     const leafy = (x, y, z) => { for (let i = 0; i < 9; i++) { const u = i / 9, px = x + (tx - x) * u, py = y + (ty - y) * u, pz = z + (tz - z) * u; for (const c of cans) if (py > c.y0 - 0.3 && py < c.y1 && Math.hypot(c.x - px, c.z - pz) < c.r * 0.95) return true; } return false; };
     { const clear = (x, z, y) => { const dd = Math.hypot(tx - x, tz - z) || 1, g = W.ray(x, y, z, tx, ty, tz); return g >= 1 - 1.0 / dd && !leafy(x, y, z); };
-      if (!clear(cx, cz, cy)) { const tries = [[-sideO, back], [sideO * 1.8, back], [-sideO * 1.8, back], [sideO, back * 0.55], [-sideO, back * 0.55], [0, back * 1.6], [sideO * 2.6, back * 0.8], [-sideO * 2.6, back * 0.8], [sideO * 3.4, 0], [-sideO * 3.4, 0], [sideO * 1.6, -back * 0.6], [-sideO * 1.6, -back * 0.6]];
-        let got = false; for (const [so, bk] of tries) { const x = A.x - dx * bk + sx * so, z = A.z - dz * bk + sz * so; if (W.ray(A.x, ay, A.z, x, cy, z) >= 1 && clear(x, z, cy)) { cx = x; cz = z; got = true; break; } }
+      if (!clear(cx, cz, cy)) { const tries = [[sideO*1.42,back],[sideO,back*.55],[sideO*2.22,back*.8],[sideO*2.62,0],[sideO*1.35,-back*.6],[-sideO,back],[-sideO*1.57,back],[-sideO,back*.55],[-sideO*2.6,0]];
+        let got = false; for (const [so, bk] of tries) { const x = A.x - dx * bk + sx * so, z = A.z - dz * bk + sz * so; if (W.ray(A.x, ay, A.z, x, cy, z) >= 1 && clear(x, z, cy)) { cx=x;cz=z;got=true;if(so*sideO<0)DC.bank*=-1; break; } }
         if (!got) { /* nothing clear: come in close beside the face (a crown that hangs low still leaves the last metre open) */ const x = tx - dx * 1.15 + sx * 0.45, z = tz - dz * 1.15 + sz * 0.45; if (!leafy(x, ty + 0.05, z)) { cx = x; cz = z; cy = ty + 0.05; } } } }
+    // A moving listener needs a beat to turn. Establish both bodies
+    // for the opening line, provided the room fits that angle.
+    if(DC.intro&&film&&dl<2.7&&DC.introOK!==false){
+      const aspect=innerWidth/Math.max(1,innerHeight);
+      const radius=Math.max(2.47,(dl*.55+.258)/(.334*aspect));
+      const midX=(A.x+Bn.x)*.5,midZ=(A.z+Bn.z)*.5;
+      const x=midX+sx*radius*DC.bank*reverse-dx*.235;
+      const z=midZ+sz*radius*DC.bank*reverse-dz*.235;
+      const y=Math.max(W.heightAt(x,z)+.43,(ay+by)*.5+radius*.077);
+      if(DC.introOK===undefined)DC.introOK=!leafy(x,y,z)&&W.ray(x,y,z,tx,ty,tz)>.93&&W.ray(x,y,z,A.x,ay,A.z)>.93;
+      if(DC.introOK){
+        cx=x;cy=y;cz=z;tx=midX;ty=(ay+by)*.5-clamp(radius*.112,.24,.46);tz=midZ;
+      }
+    }
     const side = (heroTalks ? 'h' : 'n') + (n.id || ''); // shot / reverse-shot: cut when the speaker changes sides instead of swinging the camera through the pair
     if (!DC.ok || (DC.side && DC.side !== side && Game.dlgW > 0.9)) { DC.ax = cx; DC.ay = cy; DC.az = cz; DC.lx = tx; DC.ly = ty; DC.lz = tz; DC.ok = true; }
     DC.side = side;
@@ -1648,7 +1742,7 @@ Game.frame = function (now) {
 
 // =================================================================== RENDER ASSEMBLY
 const IDM = m4(), TMPM = m4();
-const scene = { cam: [0, 0, 0], target: [0, 0, 0], fov: 1, env: null, time: 0, focus: [0, 0, 0], shadowOn: true, terrain: [], statics: [], insts: [], dyn: [], skinned: [], grass: { on: true, center: [0, 0], player: [0, 0, 0], map: null }, water: null, flats: [], pts: { n: 0 } };
+const scene = { cam: [0, 0, 0], target: [0, 0, 0], fov: 1, env: null, time: 0, focus: [0, 0, 0], shadowOn: true, terrain: [], statics: [], insts: [], dyn: [], skinned: [], grass: { on: true, center: [0, 0], map: null }, water: null, flats: [], pts: { n: 0 } };
 Game.scene = scene; /* v18.23 byblos.js swaps the ground, buildings and sea while you are overseas */
 let markerMesh = null, ringMesh = null, tileMesh = null;
 function flatMeshes() {
@@ -1693,6 +1787,9 @@ function render(dt) {
   scene.env = env; scene.time = tAll; scene.fov = CAM.fov;
   scene.cam[0] = CAM.x; scene.cam[1] = CAM.y; scene.cam[2] = CAM.z; scene.target[0] = CAM.lx === undefined ? CAM.tx : CAM.lx; scene.target[1] = CAM.ly === undefined ? CAM.ty : CAM.ly; scene.target[2] = CAM.lz === undefined ? CAM.tz : CAM.lz;
   scene.focus[0] = P.x + Math.sin(CAM.yaw + PI) * 8; scene.focus[1] = P.y; scene.focus[2] = P.z + Math.cos(CAM.yaw + PI) * 8;
+  scene.air=R.skyOn&&EP.id==='joseph'&&!inCave()&&!G.DW?.on()&&
+    Math.max(Math.abs(CAM.x),Math.abs(CAM.z))<267 ?
+    1-smooth(.0045,.0108,env.fogDen) : 0;
   scene.shadowOn = SET.quality !== 'low' && env.night < 0.9; scene.shadowExt = COARSE ? 28 : 34; // v18.9 phones: a smaller shadow square (fewer casters, sharper texels)
   scene.terrain = W.terrain; scene.statics = W.statics; scene.water = W.water; scene.pools = W.pools; if (G.Rain2) G.Rain2.frame(scene, dt); if (G.Fire) G.Fire.frame(scene, dt);
   scene.insts.length = 0; if (W.flora) for (const batch of W.flora) scene.insts.push(batch);
@@ -1744,6 +1841,7 @@ function render(dt) {
   pst.tool = P.knock?.brace?null:gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
   heroAsset();
   if (G.Gaze) { G.Gaze.tick(dt); G.Gaze.hero(pst, dt, tAll); }
+  pst.frameDt=dt;
   const drawnFace=G.Continuity?G.Continuity.begin(P,pst,dt):P.face;
   pst.petting=pst.act==='pet'&&P.petTarget?.pen?P.petTarget:null;
   animHuman(P.rig, pst, tAll);
@@ -1810,7 +1908,7 @@ function render(dt) {
   if (G.Ride) G.Ride.skinned(scene.skinned, tAll); if (G.NpcAI) G.NpcAI.skinned(scene.skinned, tAll);
   clearSight(scene.skinned,dt);
   // grass
-  scene.grass.on = SET.quality !== 'low' && !EP.noGrass; scene.grass.center[0] = (CAM.x + P.x * 2) / 3; scene.grass.center[1] = (CAM.z + P.z * 2) / 3; scene.grass.player[0] = P.x; scene.grass.player[1] = P.y; scene.grass.player[2] = P.z;
+  scene.grass.on = SET.quality !== 'low' && !EP.noGrass; scene.grass.center[0] = (CAM.x + P.x * 2) / 3; scene.grass.center[1] = (CAM.z + P.z * 2) / 3;
   scene.grass.map = W.map; scene.grass.heightTex = W.heightTex; scene.grass.colTex = W.colTex; scene.grass.h = (EP.grassH || 0.72) * (SET.view === 'classic' ? 1 : 0.78);
   // flats
   scene.flats.length = 0;
@@ -1823,6 +1921,8 @@ function render(dt) {
   if (ctx && ctx.tile) { const t = ctx.tile; m4trs(tileM, t.x, W.heightAt(t.x, t.z) + 0.12, t.z, t.f.ry || 0, 0, 0, t.ts / 1.6, 1, t.ts / 1.6); scene.flats.push({ mesh: tileMesh, m: tileM, color: ctx.disabled ? [1, 0.5, 0.4, 0.6] : [1, 1, 1, 0.75] }); }
   if (G.Combat && Game.mode === 'play') G.Combat.render(scene);
   if(G.Scout)G.Scout.frame(scene,dt);
+  G.Vista?.frame(scene,Game,W,dt);
+  G.RiverLife?.frame(scene,Game,W);
   // particles
   scene.pts.n = FX.update(dt * (Game.mode === 'play' ? Game.worldScale || 1 : 1)); // v18.12 sparks and dust slow down with the world
   const Wd = G.UI.cw, Hd = G.UI.ch;
@@ -1831,6 +1931,7 @@ function render(dt) {
     pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
   if (G.Impact) { G.Impact.fade(dt); scene.roll = Game.cineOn || Game.cineCam ? 0 : G.Impact.roll; }
   R.render(scene, Wd, Hd);
+  if(G.Sling?.on)G.Sling.draw();
   if(!painted||painted.state!==S||painted.world!==W||painted.mode!==Game.mode)
     painted={state:S,world:W,mode:Game.mode};
   Game.env = env;

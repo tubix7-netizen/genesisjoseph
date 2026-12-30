@@ -254,21 +254,22 @@ V.react = function (n, kind, o) { if (!n || !kind || o?.noAct) return; const a =
   if (a) { const vt = voiceOf(n); let g = a[0]; if (g === 'surprise' && (vt === 'man' || vt === 'oldman')) g = 'startle'; n._va = { k: g, dur: a[1], hops: vt === 'oldman' || vt === 'oldwoman' ? Math.min(1, a[2]) : vt === 'kid' && a[2] ? a[2] + 1 : a[2], t0: undefined }; V.stats.acted++; }
 };
 /* called by game.js for every person in sight while a reaction lasts: the gesture, and a hop (n.hopY, metres) */
-V.act = function (n, t, inScene) { if (n.talking && !inScene && !n.st.sit && !n.st.kneel && !n.st.sleep) { if (n.st.act) n.st.act = null; /* someone bent over their work straightens up to talk with the 총리 */ } const a = n._va; if (!a) return; n.st.act = null; /* the reaction takes the whole body */ if (a.t0 === undefined) a.t0 = t; const e = t - a.t0;
+V.act = function (n, t, inScene) { if (!inScene&&n.exchange&&(n.exchange.work||n._ldK)) { n._va=null; n.hopY=0; if(n.rig)n.rig.hopK=0; return; } if (n.talking && !inScene && !n.st.sit && !n.st.kneel && !n.st.sleep) { if (n.st.act) n.st.act = null; /* someone bent over their work straightens up to talk with the 총리 */ } const a = n._va; if (!a) return; n.st.act = null; /* the reaction takes the whole body */ if (a.t0 === undefined) a.t0 = t; const e = t - a.t0;
   if (e > a.dur || e < 0) { n._va = null; n.hopY = 0; if (n.rig) n.rig.hopK = 0; return; }
   n.st.emo = a.k; n.st.emoK = Math.min(1, e * 6, (a.dur - e) * 3);
-  let hy = 0; const HT = 0.3; if (!n.st.sit && !n.st.kneel && !n.st.sleep && !n.st.ride && a.hops && e < a.hops * HT) { const f = (e % HT) / HT; hy = 4 * f * (1 - f) * 0.065; }
+  let hy = 0; const HT = 0.3; if (!n.st.sit && !n.st.kneel && !n.st.sleep && !n.st.ride && !n.exchange && !inScene && a.hops && e < a.hops * HT) { const f = (e % HT) / HT; hy = 4 * f * (1 - f) * 0.065; }
   n.hopY = hy; if (n.rig) n.rig.hopK = hy / 0.16; if (hy > 0.01) n.st.gnd = null; };
 
 /* a line in a talk */
 UI.onLine = function (L) { if (!L || !L.n || heroName(L.n)) return; const n = findNpc(L.n); if (!n) return;
   const now = performance.now(), key = Game.dlgNpc ? Game.dlgNpc.id : L.n, first = talkKey !== key || now - lastSay > 20000; talkKey = key;
-  let kind = feelOf(L); if (!kind && first) kind = 'greet'; /* the first word of a talk always has a little sound */ if (!kind) { const t = String(L.t || '').trim(); if (/!$/.test(t) && Math.random() < 0.35) kind = 'happy'; else if (/\?$/.test(t) && Math.random() < 0.25) kind = 'greet'; } /* now and then on an ordinary line too */ if (!kind) return;
+  let kind = feelOf(L); if (!kind && first && !n.talking) kind = 'greet'; /* an addressed person already nods as they settle */ if (!kind) { const t = String(L.t || '').trim(); if (/!$/.test(t) && Math.random() < 0.35) kind = 'happy'; else if (/\?$/.test(t) && Math.random() < 0.25) kind = 'greet'; } /* now and then on an ordinary line too */ if (!kind) return;
   const strong = STRONG[kind], gap = now - lastSay; if (!strong && gap < 2500) return; if (strong && gap < 900) return; if (!strong && kind !== 'greet' && Math.random() < 0.5) { V.react(n, kind, { mute: true }); return; }
   lastSay = now; V.react(n, kind); };
 /* a line in a scene: only clear feelings, a little softer (a solemn scene keeps its quiet) */
 if (G.Cine) G.Cine.onShot = function (sh) { if (heroName(sh.n)) return; const kind = feelOf(sh); if (!kind || !(kind in { laugh: 1, surprise: 1, happy: 1, cry: 1, fear: 1, angry: 1, urgent: 1, relief: 1 })) return;
-  const n = findNpc(sh.n); if (!n) return; const now = performance.now(); if (now - lastSay < 900) return; lastSay = now; V.react(n, kind, { vol: 0.75 }); };
+  const n = Game.ENT.npcs[sh.actorId||G.Shot?.byName(sh.n)]||findNpc(sh.n);
+  if(!n||sh.voiceOver||sh.still||n.act||n.walk||n.emote||n.atWork)return; const now = performance.now(); if (now - lastSay < 900) return; lastSay = now; V.react(n, kind, { vol: 0.75 }); };
 /* words over someone's head (greetings in the street, a call across the yard): sometimes a sound, if near */
 if (G.Life && G.Life.bubble) { const b0 = G.Life.bubble; let lastB = 0; G.Life.bubble = function (who, text) { const r = b0.apply(this, arguments);
   try { const now = performance.now(); if (now - lastB > 5000 && !UI.busy()) { const n = typeof who === 'string' ? (Game.ENT.npcs[who] || null) : who, P = Game.P; if (n && n.vis && Math.hypot(n.x - P.x, n.z - P.z) < 18) { const k = feelOf({ t: text }) || (Math.random() < 0.45 ? 'greet' : null); if (k) { lastB = now; V.react(n, k, { vol: 0.7 }); } } } } catch (e) { }

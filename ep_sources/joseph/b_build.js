@@ -84,10 +84,7 @@ const ENVX = {
     for (let i = 0; i < 5; i++) { const q = 0.13 + r() * 0.12, a = 1.1 + i * 0.42 + r() * 0.2, d = 1.85 + r() * 0.2; g.sph(q, 6, 5, { m: M, at: [Math.cos(a) * d, 0.06, Math.sin(a) * d], s: [1.2, 0.7, 1], c: 0x8a7a64, flat: true }); } }, /* v51 the fallen stones lie by the wall: they stood between the camera and the boy */
   cistern(g, M, r) { g.cyl(1.5, 1.7, 0.4, 12, { m: M, at: [0, 0.18, 0], c: 0xa89880, flat: true, j: 0.08 }); g.cyl(1.1, 1.1, 0.05, 12, { m: M, at: [0, 0.38, 0], c: 0x1a1612, j: 0 }); },
   fort(g, M) { g.box(5, 7, 5, { m: M, at: [0, 3.5, 0], c: MUD, j: 0.03, taper: 0.92 }); for (let i = 0; i < 4; i++) for (const s of [1, -1]) { g.box(0.8, 0.7, 0.8, { m: M, at: [-1.8 + i * 1.2, 7.2, s * 2.1], c: 0xb48a5c }); g.box(0.8, 0.7, 0.8, { m: M, at: [s * 2.1, 7.2, -1.8 + i * 1.2], c: 0xb48a5c }); } g.box(1.2, 2, 0.1, { m: M, at: [0, 1, 2.52], c: 0x3a2618 }); },
-  felucca(g, M) { g.lathe([[0.05, -2.4], [0.5, -1.6], [0.7, 0], [0.5, 1.6], [0.05, 2.4]], 8, { m: M, at: [0, 0.3, 0], s: [1, 0.32, 1], rz: PI / 2, c: 0x8a6440 }); g.cyl(0.05, 0.06, 4.2, 5, { m: M, at: [0, 2.3, -0.4], c: WOOD });
-    /* v18.42 a broad square sail on a yard and a boom, and a steering oar at the stern (Middle Kingdom boats; the triangular lateen sail is a thousand years later) */
-    g.box(2.7, 2.5, 0.03, { m: M, at: [0, 2.55, -0.36], c: 0xf0e6cc, j: 0.02 }); for (const y of [3.82, 1.28]) g.cyl(0.045, 0.045, 3.1, 5, { m: M, at: [0, y, -0.36], rz: PI / 2, c: WOOD });
-    g.cyl(0.035, 0.03, 2.4, 5, { m: M, at: [0.42, 0.95, 2.05], rx: 0.95, c: WOOD }); g.box(0.04, 0.32, 0.5, { m: M, at: [0.42, 0.18, 2.95], c: WOOD }); },
+  felucca(g, M, r, afloat) { if(!afloat)GG.ReedBoats.fixed(g,M); },
   bales(g,M,r,burnt){ GG.CampProps.bales(g,M,r,burnt); },
   sheafField(g,M,r,n){
     for(let i=0;i<(n||10);i++){
@@ -312,7 +309,7 @@ function build(W, Game) {
   P('pyramid', -205, -175, { args: [30] }); P('pyramid', -178, -214, { args: [22] }); P('pyramid', -216, -122, { args: [18] });
   // the Nile: papyrus, palms, boats; fields along the banks
   for (let z = -205; z < 205; z += 7) { const s = r() < 0.5 ? -1 : 1; node('reeds', nileX(z) + s * (9.5 + r() * 2.5), z); if (r() < 0.22) P('datePalm', nileX(z) + s * (18 + r() * 8), z + r() * 3, { col: tree }); }
-  for (const [z, s] of [[-120, 1], [30, -1], [150, 1]]) P('felucca', nileX(z) + s * 3, z, { ry: 0.1, y: -0.3 });
+  GG.ReedBoats.place(W,P,nileX);
   for (let i = 0; i < 26; i++) { const z = -190 + i * 15 + r() * 6, s = r() < 0.5 ? -1 : 1, x = nileX(z) + s * (26 + r() * 22); if (!ok(x, z, 6)) continue; P('crops', x, z, { ry: r() * 0.4, args: [8 + r() * 6, 6 + r() * 4, r() < 0.5] }); }
   // decorative trees, rocks and shrubs across the land
   // v17.0 포아송 디스크: evenly scattered with a minimum gap (closer in green Canaan and by the Nile, wide apart in the desert)

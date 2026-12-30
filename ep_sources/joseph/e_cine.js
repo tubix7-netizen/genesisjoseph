@@ -153,7 +153,7 @@ function cinPlot(S, G, next) {
     { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 2.8, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
     { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
     { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 5.5, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
-    { cam: [PIT.x + 6, PIT.rim + 2.4, PIT.z + 6], cam2: [PIT.x + 4, PIT.rim + 3, PIT.z + 4], look: [PIT.x, PIT.floor + 1, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
+    { pit: true, cam: [PIT.x + 5.39, PIT.rim + 3.82, PIT.z + 5.39], cam2: [PIT.x + 3.16, PIT.rim + 5.03, PIT.z + 3.16], look: [PIT.x, PIT.rim -.47, PIT.z], look2: [PIT.x, PIT.rim -1.035, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
   ], next);
 }
 /* v18.13 the garment motif: three clothes carry the story — the coat torn off (37:23), the cloak left behind (39:12), the linen
@@ -324,21 +324,42 @@ function cinReveal(S, G, then) {
 // c1_market · sold again (창 37:36; 39:1)
 function cinMarket(S, G) {
   if (GG.Cine.hold) setTimeout(() => { GG.Cine.hold = false; }, 0); // the market scene ends the road-to-Egypt chain
-  const bx = SPOTS.block[0], bz = SPOTS.block[1] - 2, bh = hAt(bx, bz) + 0.9, mx = SPOTS.market[0], mz = SPOTS.market[1];
-  const crowd = [];
+  const bx = SPOTS.block[0], bz = SPOTS.block[1] - 2, bh = hAt(bx, bz) + 0.9;
+  // A passage through the spectators. Follow Potiphar through the gap,
+  // then hold on him as he looks up at Joseph. No one has to walk through
+  // the other onlookers or the baskets in the market.
+  const crowd = [], entrance=bx+.82, walkZ=bz+3.04;
+  const buyer=()=>{
+    const n=G.npc('potiphar');
+    return [n.x,n.y+1.27,n.z];
+  };
   cine([
     { fn: () => { S.q.caravanOn = 0; S.q.bound = 1; RT.car = null; G.teleport(bx + 0.6, bz + 0.5, 0); G.P.y = bh; cpose('bound', 0, true); place('auctioneer', bx - 1.3, bz + 0.2, 0.4);
-        place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx - 4 + i * 1.4, z: bz + 4 + (i % 3) * 0.9, face: Math.PI + (i - 3) * 0.12, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
+        place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx+[-4.36,-2.97,-1.91,-.68,2.31,3.48,4.54][i], z: bz+[4.25,4.9,4.16,5.04,5.56,4.07,5.21][i], face: Math.PI + (i - 3) * 0.19, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
       cam: [bx + 2, bh + 2, bz + 11], cam2: [bx + 1, bh + 1.4, bz + 8], look: [bx, bh + 1.2, bz], dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
     { cam: [bx - 3, bh + 0.8, bz + 3], look: [bx - 1.3, bh + 1.6, bz + 0.2], dur: 6, fn: () => emote('auctioneer', 'wave', 4), ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종이오!', '종이오! 좋은 종! 가나안에서 온 젊은 종이오!', 'shout') },
     { cam: [bx + 2.6, bh + 0.6, bz + 2.2], look: [bx + 0.6, bh + 1.3, bz + 0.5], dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
-    { fn: () => { place('potiphar', mx + 5, mz + 4.5, -2.2); walkTo('potiphar', bx + 1.2, bz + 3.4, 1.9, n => face('potiphar', bx, bz)); G.sfx('crowd'); },
-      cam: [bx - 2, bh + 1.4, bz + 1], look: [mx + 8, hAt(mx, mz) + 1.4, mz + 5], dur: 5 },
-    { cam: [bx + 2.8, bh + 0.4, bz + 4.2], look: [bx + 1.2, hAt(bx, bz) + 1.6, bz + 3.4], dur: 5, fn: () => G.sfx('coins') }, /* v18.72 (Potiphar's questions and Joseph's chosen answer were not in Scripture) */
+    { fn: () => {
+        place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
+        walkTo('potiphar',entrance,walkZ,1.52,n=>{
+          face('potiphar',G.P.x,G.P.z);
+          GG.Gaze?.at(n,'hero',5.5);
+        });
+        G.sfx('crowd');
+      }, who:'potiphar',cam:[bx-.91,bh+1.77,bz+1.06],cam2:[bx-.43,bh+.94,bz+.99],
+      look:buyer,fov:.75,dur:5 },
+    { cam:[bx+2.57,bh+.76,bz+1.6],cam2:[bx+2.27,bh+.72,bz+1.73],look:buyer,
+      who:'potiphar',dur:5,fov:.675,fn:()=>{
+        const n=G.npc('potiphar');
+        if(n.walk&&n.z>walkZ+.42)place('potiphar',entrance,walkZ,Math.PI);
+        face('potiphar',G.P.x,G.P.z);
+        GG.Gaze?.at(n,'hero',5);
+        G.sfx('coins');
+      } }, /* v18.72 (Potiphar's questions and Joseph's chosen answer were not in Scripture) */
     { cam: [bx + 8, bh + 5, bz + 12], cam2: [bx + 6, bh + 9, bz + 16], look: [bx, bh, bz], dur: 8, t: '요셉이 이끌려 애굽에 내려가매, 바로의 신하 시위대장 애굽 사람 보디발이 그를 그리로 데려간 이스마엘 사람의 손에서 그를 사니라.', ref: '창세기 39:1', fadeOut: 1.6 },
     { black: true, title: '1장 · 보디발의 집', sub: '창세기 39:1–20', cam: [bx, bh + 2, bz + 4], look: [bx, bh, bz], dur: 4,
-      fn: () => { crowd.forEach(id => G.removeNPC(id)); S.q.bound = 0; cpose(null); } },
+      fn: () => { crowd.forEach(id => G.removeNPC(id)); G.npc('potiphar').forceVis=undefined; S.q.bound = 0; cpose(null); } },
   ], () => fade(() => { G.teleport(SPOTS.pGate[0], SPOTS.pGate[1] - 5, Math.PI); S.time = GG.Game.clockTo(S, 16.4, 0); G.go('c2_arrive'); }, () => { GG.Game.musicOverride = null; }));
 }
 
@@ -450,7 +471,7 @@ function cinGrab(S, G) {
     { keepFrame: true, cam: [-24.3, h + 1.55, 43.7], cam2: [-24.15, h + 1.55, 43.6], look: [-22.26, h + 1.382, 42.35], fov: .823, dur: 4, e: 'fear', sfx: 'heart', ask: [{ t: '뿌리치기', fn: () => { G.sfx('rip'); GG.haptic && GG.haptic('thud'); } }] },
     { fn: () => { RT.pull = 0; S.q.robe = 1; G.setOutfit('josephFled'); cpose(null); G.sfx('whoosh', { vol: 0.8 }); steps.flee(); }, cut:true, keepFrame:true, cam:[-22.5,h+1.45,45.9], look:()=>[Math.max(-23.6,G.P.x+.35),h+1.15,42.3], fov:.9, min:1.864,dur:1.89, shake:.19,shakeDecay:.767,each:steps.out },
     Object.assign(garmentBeat(1, [W1[0] - 0.4, h + 1.0, W1[1]], [W1[0] - 1.7, h + 1.3, W1[1] + 2.4], '요셉이 자기 옷을 그 손에 버리고'), { dur: 3.18, min:3.124, each:steps.out, ref:'창세기 39:12', fn:()=>GG.Audio?.sfx('insight',{pitch:.84,vol:.7}) }),
-    { keepFrame: true, cam: () => [-25.4, yh + 1.5, G.P.z + 4.4], look: () => [G.P.x, G.P.y + 1.1, G.P.z], fov: 0.84, dur: 4, t: '도망하여 나가매', ref: '창세기 39:12', each:steps.dust, min:3.967 },
+    { keepFrame: true, cam: () => [-28.633, yh + 1.445, G.P.z + 4.28], look: () => [G.P.x, G.P.y + 1.1, G.P.z], fov: 0.84, dur: 4, t: '도망하여 나가매', ref: '창세기 39:12', each:steps.dust, min:3.967 },
     { each:steps.out,min:1.674, keepFrame: true, cam: [gx + 1.3, gh + 1.35, gz + 7.4], cam2: [gx + 1.0, gh + 1.45, gz + 6.6], look: [gx, gh + 1.35, gz + 4.2], fov: 0.66, dur: 4.6, e: 'sad', fadeOut: 0.8 },
   ], () => { RT.pull = 0; steps.stop(); cpose(null); S.q.robe = 1; if (S.outfit !== 'josephFled') G.setOutfit('josephFled'); G.go('c2_flee'); });
 }

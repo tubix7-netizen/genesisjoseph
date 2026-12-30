@@ -41,7 +41,7 @@ UI.pop = function (t, sub, ic) { q.push([t, sub, ic]); if (!busy) next(); };
 const mapOpen = () => { const m = document.getElementById('bigmap'); return !!(m && !m.hidden && m.offsetParent !== null); };
 const featUp = () => { const f = document.getElementById('featCard'); return !!(f && !f.hidden && f.classList.contains('show')); };
 UI.cardUp = () => !!document.getElementById('helpC') || featUp() || !!(box && box.children.length); /* v18.42 one card on screen at a time */
-function next() { if (q.length && (scene() || UI.titleWait || UI.titleUp() || toastUp() || document.body.classList.contains('after') || (UI._bf && (UI._bf.fade || UI._bf.narr || UI._bf.panel)) || (G.Cine && G.Cine.on) || Game.cineOn || mapOpen() || document.getElementById('helpC') || featUp())) { /* v18.42 nor over a help card or a new-feature card */ /* (v18.34 nor over the big map or a menu) */ busy = true; setTimeout(() => { busy = false; next(); }, 400); return; } /* v18.34 a pop waits until the fade / story card / cutscene is over */
+function next() { if (q.length && (G.Sling?.on || scene() || UI.titleWait || UI.titleUp() || toastUp() || document.body.classList.contains('after') || (UI._bf && (UI._bf.fade || UI._bf.narr || UI._bf.panel)) || (G.Cine && G.Cine.on) || Game.cineOn || mapOpen() || document.getElementById('helpC') || featUp())) { /* v18.42 nor over a help card or a new-feature card */ /* (v18.34 nor over the big map or a menu) */ busy = true; setTimeout(() => { busy = false; next(); }, 400); return; } /* v18.34 a pop waits until the fade / story card / cutscene is over */
   const it = q.shift(); if (!it) { busy = false; return; } busy = true; const [t, sub, ic] = it;
   const c = document.createElement('div'); c.className = 'popC'; c.innerHTML = `<div class="pi">${UI.icon(ic || 'star', '#5a3a10')}</div><div><b></b>${sub ? '<span></span>' : ''}</div>`;
   c.querySelector('b').textContent = UI.txt(t); if (sub) c.querySelector('span').textContent = UI.txt(sub);
@@ -49,17 +49,24 @@ function next() { if (q.length && (scene() || UI.titleWait || UI.titleUp() || to
   box.appendChild(c); sfx('levelup', { vol: 0.32, pitch: 1.5 });
   /* a scene or a title that begins over a card: the card goes at once, and comes again later if it could hardly be read */
   const T = q.length ? 1100 : 1650, t0 = performance.now(), iv = setInterval(() => { const n = performance.now() - t0; if (covered()) { clearInterval(iv); c.remove(); if (n < 900) q.unshift(it); next(); } else if (n >= T) { clearInterval(iv); c.classList.add('out'); setTimeout(() => { c.remove(); next(); }, 330); } }, 60); }
-// first-time help: one card, once per save
+// Show a tip once and discard queued lessons when changing saves.
 const HQ = []; /* v18.34 one help card at a time (two at once doubled the backdrop and freed the controls under the second) */
-UI.help = function (key, t, line) { const S = Game.S(); if (!S) return false; const f = S.flags.tips = S.flags.tips || {}; if (f[key]) return false; f[key] = 1;
-  if (document.getElementById('helpC') || !calm() || box.children.length || toastUp() || UI.titleWait || UI.titleUp()) { HQ.push([t, line]); return true; } return showHelp(t, line); };
+UI.help = function (key, t, line) {
+  const S=Game.S();
+  if (!S || Game.SET.help==='off' || S.flags.tips?.[key] || HQ.some(m=>m.key===key)) return false;
+  if (cur || !calm() || box.children.length || toastUp() || UI.titleWait || UI.titleUp()) {
+    HQ.push({key,t,line,S});
+    return true;
+  }
+  return UI.firstLesson(key) && showHelp(t,line);
+};
 /* v18.42 a help card (it stops the controls) waits while Joseph swims, runs or drives, and never covers another card; then they come one by one */
-const calm = () => { if ((G.Cine && G.Cine.on) || Game.cineOn || document.body.classList.contains('misOn') || document.body.classList.contains('regard') || (UI._bf && UI._bf.narr)) return false; /* v31 nor over the mission title */ /* v29 never over a scene */ const P = Game.P, s = Game.S(); if (!P || Game.mode !== 'play') return true; if (s && s.q && s.q.riding && G.Cart && G.Cart.speed && Math.abs(G.Cart.speed()) > 1.2) return false; if (P.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 1.2) return false; return true; };
-setInterval(() => { if (cur && G.Cine && G.Cine.on) { const c = cur; if (performance.now() - c.t0 < 4000) HQ.unshift(c.it); c.close(); return; } /* v29 a scene begins under an open card: the card steps aside and comes back after it */ if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); showHelp(n[0], n[1]); }, 350);
+const calm = () => { if (G.Sling?.on || document.querySelector("#hint.show") || (G.Cine && G.Cine.on) || Game.cineOn || document.body.classList.contains('misOn') || document.body.classList.contains('regard') || (UI._bf && UI._bf.narr)) return false; /* v31 nor over the mission title */ /* v29 never over a scene */ const P = Game.P, s = Game.S(); if (!P || Game.mode !== 'play') return true; if (s && s.q && s.q.riding && G.Cart && G.Cart.speed && Math.abs(G.Cart.speed()) > 1.2) return false; if (P.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 1.2) return false; return true; };
+setInterval(() => { if (cur && (G.Cine?.on || G.Sling?.on || Game.SET.help==='off')) { cur.close(); return; } if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); if (n.S===Game.S() && UI.firstLesson(n.key)) showHelp(n.t,n.line); }, 350);
 let cur = null;
 function showHelp(t, line) {
   const el = document.createElement('div'); el.id = 'helpC'; el.innerHTML = `<div class="hc"><small>처음이에요</small><b></b><p></p><div class="ok">눌러서 닫기</div></div>`; el.querySelector('b').textContent = UI.txt(t); el.querySelector('p').textContent = UI.txt(line);
-  const close = () => { if (!el.isConnected) return; el.remove(); cur = null; }; /* v18.42 the next card comes from the queue ticker above */ el.addEventListener('pointerdown', e => { e.preventDefault(); close(); }); document.body.appendChild(el); cur = { t0: performance.now(), it: [t, line], close }; sfx('insight', { vol: 0.22, pitch: 1.2 }); const T = 3200 + String(line).length * 75; setTimeout(() => el.classList.add('out'), T); setTimeout(close, T + 550); return true; };
+  const close = () => { if (!el.isConnected) return; el.remove(); cur = null; }; /* v18.42 the next card comes from the queue ticker above */ el.addEventListener('pointerdown', e => { e.preventDefault(); close(); }); document.body.appendChild(el); cur = { close }; sfx('insight', { vol: 0.22, pitch: 1.2 }); const T = 3200 + String(line).length * 75; setTimeout(() => el.classList.add('out'), T); setTimeout(close, T + 550); return true; };
 // the old one-time tips now use the help card (first sentence = title, the rest = the line)
 UI.tipOnce = function (key, m) { const s = String(m), i = s.indexOf(' · '); return UI.help(key, i > 0 ? s.slice(0, i) : '도움말', i > 0 ? s.slice(i + 3) : s); };
 })(window.G);

@@ -22,6 +22,7 @@ const nameOf = id => id === 'hero' ? (Game.EP().hero || '요셉') : Game.ENT.npc
 
 // ------------------------------------------------------------------ whose shot is it?
 function subjects(cc, sh) {
+  if(sh.actorId&&!sh.who&&alive(sh.actorId))return {ids:[sh.actorId],talk:true};
   if (sh.who) return { ids: [].concat(sh.who).filter(alive), talk: !!sh.n };
   const L = people(), at = id => Shot.who(id), dl = id => { const w = at(id); return hyp(w.x - cc.lx, w.z - cc.lz); };
   if (sh.n && sh.t) { let c = L.filter(id => nameOf(id) === sh.n); if (!c.length && sh.n === '형들') c = L.filter(id => Game.EP().brothers ? Game.EP().brothers.includes(id) : /^(reuben|simeon|levi|judah|dan|naphtali|gad|asher|issachar|zebulun)$/.test(id)).slice(); c.sort((a, b) => dl(a) - dl(b)); const f = c.find(id => { const w = at(id); return hyp(w.x - cc.x, w.z - cc.z) < 22; }); return f ? { ids: [f], talk: true } : null; }
@@ -51,17 +52,31 @@ function place(cc, sh, S, L) { const H = S.ids.map(head).filter(Boolean); if (!H
   let pref = was; if (two) { const a = Math.atan2(H[1][0] - H[0][0], H[1][2] - H[0][2]) + Math.PI / 2; pref = Math.abs(wrap(a - was)) < Math.PI / 2 ? a : a + Math.PI; } else { const f = Shot.who(S.ids[0]).face, d = wrap(was - f); pref = f + clamp(d, -0.75, 0.75); if (!S.talk && Math.abs(d) < 1.7) pref = was; }
   let best = null, bs = 1e9; for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3, 1.75, -1.75, 2.3, -2.3, 3.1]) for (const r of [1, 0.8, 1.3]) for (const up of [0.05, 0.55]) { const a = pref + o, R = R0 * r, look = [m[0], m[1] - vis * 0.17, m[2]], c = [m[0] + Math.sin(a) * R, m[1] - 0.02 + up, m[2] + Math.cos(a) * R];
     c[1] = Math.max(c[1], W.heightAt(c[0], c[2]) + 0.45); let s = Math.abs(o) + Math.abs(r - 1) * 1.1 + up * 0.5; if (S.talk || !two) s += Math.max(0, faceAway(S.ids[0], c) - 1.0) * (S.talk ? 1.6 : 0.5); if (s >= bs) continue;
+    // Price the framing as well as the space. An unobstructed angle
+    // still fails a pair if one face falls off a narrow phone screen.
+    const candidate={x:c[0],y:c[1],z:c[2],lx:look[0],ly:look[1],lz:look[2],fov};
+    for(const h of H){
+      const q=Cine.ndc(candidate,h);
+      if(!q||Math.abs(q[0])>.82||q[1]>.78||q[1]<-.42)s+=4;
+      else s+=1.25*Math.max(0,Math.abs(q[0])-.64)+.35*Math.abs(q[1]-.28);
+    }
+    s+=Math.max(0,Math.abs(wrap(a-was))-.98)*.34;
+    if(s>=bs)continue;
     if (!Cine.clearAt(c, look)) s += 6; if (H.some(h => covered(c, h, S.ids, L))) s += 3; for (const id of L) { if (S.ids.includes(id)) continue; const w = Shot.who(id); if (hyp(w.x - c[0], w.z - c[2]) < 0.55 && c[1] < w.top + 0.15) s += 4; } if (Cine.blocked && Cine.blocked(c, look)) s += 5;
     if (s < bs) { bs = s; best = { c: [c[0] - m[0], c[1] - m[1], c[2] - m[2]], l: [0, -vis * 0.17, 0], fov, m }; } }
   return bs < 6 ? best : null; }
 // ------------------------------------------------------------------ every frame of a scene, after the authored camera
 D.frame = function (cc, sh, dt) {
-  let q = D.cur; if (!q || q.sh !== sh) { q = D.cur = { sh, S: null, fix: null, k: 0, bad: 0, next: 0, why: '' }; if (!(sh.black || sh.title || sh.keepFrame || sh.inside || (sh.shot && sh.shot.type === 'POV'))) { q.S = subjects(cc, sh); if (q.S && !q.S.ids.length) q.S = null; }
+  let q = D.cur; if (!q || q.sh !== sh) { q = D.cur = { sh, S: null, fix: null, k: 0, bad: 0, next: 0, why: '' }; if (!(sh.black || sh.title || sh.keepFrame || sh.voiceOver || sh.inside || (sh.shot && sh.shot.type === 'POV'))) { q.S = subjects(cc, sh); if (q.S && !q.S.ids.length) q.S = null; }
     if (q.S) { const L = people(); q.why = judge(cc, q.S, L); if (!q.why && sh.cam2 && Array.isArray(sh.cam2)) { const l2 = Array.isArray(sh.look2) ? sh.look2 : [cc.lx, cc.ly, cc.lz], e2 = { x: sh.cam2[0], y: sh.cam2[1], z: sh.cam2[2], lx: l2[0], ly: l2[1], lz: l2[2], fov: sh.fov2 || cc.fov }; if (sh.who || !sh.look2) q.why = judge(e2, q.S, L); } if (q.why) { q.fix = place(cc, sh, q.S, L); q.k = 1; } }
     D.log.push({ i: Cine.i, who: q.S && q.S.ids, why: q.why, fixed: !!q.fix, t: (sh.t || '').slice(0, 14) }); if (D.log.length > 400) D.log.shift(); }
   if (!q.S) return; const T = Cine.t;
   if (!q.fix && T > q.next) { q.next = T + 0.22; const w = judge(cc, q.S, people()); q.bad = w ? q.bad + 1 : 0; if (q.bad >= 3) { q.fix = place(cc, sh, q.S, people()); q.k = 0; q.why = w; q.bad = q.fix ? 0 : -8; } }
-  const f = q.fix; if (!f) return; const H = q.S.ids.map(head).filter(Boolean); if (!H.length) return; q.k = Math.min(1, q.k + dt / 0.9);
+  const f = q.fix; if (!f) return; const H = q.S.ids.map(head).filter(Boolean); if (!H.length) return; if(q.k<1){
+    // Do not rush across the set when a walking face leaves the frame.
+    if(!q.duration)q.duration=Math.max(1.2,.36*hyp(f.m[0]+f.c[0]-cc.x,f.m[1]+f.c[1]-cc.y,f.m[2]+f.c[2]-cc.z));
+    q.k=Math.min(1,q.k+dt/q.duration);
+  }
   for (let i = 0; i < 3; i++) { const v = (H[0][i] + H[H.length - 1][i]) / 2; f.m[i] += (v - f.m[i]) * (1 - Math.exp(-dt * (i === 1 ? 7 : 3.2))); } /* the camera walks with them, a little late */
   const u = q.k * q.k * (3 - 2 * q.k), p = 1 - 0.07 * clamp(T / Math.max(4, sh.dur || 5), 0, 1), b = Math.sin(T * 0.7) * 0.012, X = (a, v) => a + (v - a) * u;
   const cy = Math.max(f.m[1] + f.c[1] * p, Game.W().heightAt(f.m[0] + f.c[0] * p, f.m[2] + f.c[2] * p) + 0.4);

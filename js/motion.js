@@ -708,6 +708,7 @@ const LOW = new Set(['sleep', 'lie', 'prostrate', 'fallen', 'pitRise', 'pitLook'
 const KNEELY = new Set(['kneel', 'kneelPray', 'beg', 'weep', 'pray', 'tearClothes', 'gather', 'pick', 'squat', 'plant', 'water']);
 const FAST = /^(knock|stagger|swing|thrust|shoot|sling|cast|dodge|hit|charioteer|climb)/;
 function postureKey(st) { if (st.sleep) return 'sleep'; if (st.ride) return 'ride'; if (st.kneel) return 'kneel'; if (st.sit) return 'sit';
+  if(st.act==='pleadFamily'||st.act==='seekSilver'||st.act==='seeSilver')return 'kneelRest';
   if (st.act && !FAST.test(st.act)) return st.act; return 'loco'; }
 const MIDR = new Float32Array(19 * 3), MIDO = [0, 0, 0], CURR = new Float32Array(19 * 3), CURO = [0, 0, 0], SCL = new Float32Array(19 * 3);
 // A resting pose has one clock for the hips and both knees. A separate clock
@@ -865,7 +866,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
   rig.tk = lerp(rig.tk || 0, st.torch && !st.act && !hold ? 1 : 0, Math.min(1, dt * 7));
   if (rig.tk > 0.01) { const k = rig.tk, o = B.uArmR * 3, f = B.fArmR * 3; rig.rot[o] = lerp(rig.rot[o], -1.32 + 0.15 * rig.rot[o], k); /* v18.34 keeps a little of the walk's swing so the raised arm isn't frozen */ rig.rot[o + 1] = lerp(rig.rot[o + 1], 0.1, k); rig.rot[o + 2] = lerp(rig.rot[o + 2], 0.16, k);
     rig.rot[f] = lerp(rig.rot[f], -0.95, k); rig.rot[f + 1] = lerp(rig.rot[f + 1], 0, k); rig.rot[f + 2] = lerp(rig.rot[f + 2], 0, k); }
-  if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod) add(rig, B.head, rig.nod, 0, 0, 1); if (st.hd) add(rig, B.head, st.hd[0], st.hd[1], st.hd[2], 1); /* v32 the actor's head (js/actor.js) */ // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
+  if (M.gaze) M.gaze(rig, st, t, dt, hold); if (rig.nod || st.replyBeat) add(rig, B.head, rig.nod || st.replyBeat, 0, 0, 1); if (st.hd) add(rig, B.head, st.hd[0], st.hd[1], st.hd[2], 1); /* v32 the actor's head (js/actor.js) */ // v31 who looks at whom (js/gaze.js): head and chest turn, a worker looks up
   const choreo = postureChoreo(rig, st, t); // v16.9 lie ↔ stand goes through a kneel (target pose)
   if (M.timing) { const t0 = performance.now(); (M.inertialize || inertialize)(rig, st, t, choreo); M.iStats.ms += performance.now() - t0; M.iStats.n++; } else (M.inertialize || inertialize)(rig, st, t, choreo); /* v37 js/muscle.js */ // v16.9 one inertializer for every change (replaces inertia())
   if (M.drag) M.drag(rig, st, dt); // v33 wrists and head trail behind the big bones

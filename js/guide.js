@@ -44,13 +44,20 @@ let gap = 1.5, best = 1e9, idle = 0, tg = '';
 function tips(s, dt) { const done = s.flags.gd = s.flags.gd || {}; if (Game.SET.help === 'off') return;
   const h = $('hint'), up = h && h.classList.contains('show');
   if (cur) { cur.t += dt; const T = cur.tip; if (T.ok(s) || cur.t > (T.max || 16) || !T.when(s)) { const did = T.ok(s) || cur.t > (T.max || 16); if (did) done[T.k] = 1; if (!up || $('hintT').textContent === cur.txt) UI.hint(null); cur = null; gap = did ? 1.1 : 0.4; return; }
-    const txt = T.t(s); if (txt !== cur.raw || !up) { cur.raw = txt; UI.hint(null); UI.hint(txt, 'gd' + T.k + txt, T.ic); cur.txt = $('hintT').textContent; } UI.holdHint && UI.holdHint(); return; }
-  if ((gap -= dt) > 0 || up || G.Combat && G.Combat.inCombat) return;
+    // One demonstration for the action, independent of the object under the thumb.
+    if (!cur.raw) {
+      cur.raw = T.t(s);
+      done[T.k] = 1;
+      if (!UI.hint(cur.raw, 'gd' + T.k, T.ic)) { cur = null; gap = .5; return; }
+      cur.txt = $('hintT').textContent;
+    } else if (!up || $('hintT').textContent !== cur.txt) { cur = null; gap = 1.6; }
+    return; }
+  if ((gap -= dt) > 0 || up || $('helpC') || G.Sling?.on || G.Combat && G.Combat.inCombat) return;
   for (const T of TIPS) { if (done[T.k]) continue; if (T.ok(s)) { done[T.k] = 1; continue; } if (!T.when(s)) { if (T.k === 'walk' || T.k === 'look') return; continue; } cur = { tip: T, t: 0, raw: '' }; if (T.k === 'act') Gd.pressed = 0; if (T.gust) Gd.gust(); return; } }
 /* 다가가지 못하고 서성이면 */
 function lost(s, dt, early) { const t = Game.curTarget, P = Game.P; if (!t || t.x === undefined) { idle = 0; return; } const k = s.step + '|' + Math.round(t.x / 6) + ',' + Math.round(t.z / 6), d = hyp(t.x - P.x, t.z - P.z);
   if (k !== tg) { tg = k; best = d; idle = early ? 6 : 0; return; } if (d < best - 2.5) { best = d; idle = Math.min(idle, 0) || 0; return; } if (d < 6 || P.ride || P.act || Game.hand() === 'weapon' && foeNear(20)) { idle = 0; return; }
-  idle += dt; if (idle > (early ? 9 : 45)) { idle = 0; best = d; if (Gd.gust() && early && !cur && Game.SET.help !== 'off') UI.hint(`빛바람이 부는 쪽으로 · ${Math.round(d * 1.4)}걸음`, 'gdW' + Math.round(d), 'star'); } }
+  idle += dt; if (idle > (early ? 9 : 45)) { idle = 0; best = d; if (Gd.gust() && early && !cur && Game.SET.help !== 'off') UI.hint(`빛바람이 부는 쪽으로 · ${Math.round(d * 1.4)}걸음`, 'gdW', 'star'); } }
 /* 프롤로그를 처음 하는 동안만. 이 기기에서 한 번이라도 보디발의 집에 닿은 적이 있으면 새로 시작해도 나오지 않아요 (설정에 적어 둬요) */
 const inPr = s => !!s && Game.stepOrder().includes('c2_arrive') && idx(s.step) < idx('c2_arrive');
 const know = () => { if (!Game.SET.prDone) { Game.SET.prDone = 1; Game.saveSettings(); } };

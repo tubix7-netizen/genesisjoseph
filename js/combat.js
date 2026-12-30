@@ -30,7 +30,7 @@ const GEAR = C.GEAR = {
   club: { n: '뼈 몽둥이', kind: 'melee', dmg: 12, rate: 0.72, reach: 1.8, arc: 1.5, prop: 'club', anim: 'swing', recipe: { wood: 1, bone: 4 }, d: '묵직한 한 방' },
   knife: { n: '구리 칼', kind: 'melee', dmg: 9, rate: 0.36, reach: 1.45, arc: 1.3, prop: 'knife', anim: 'thrust', crit: 0.08, butcher: 1, d: '빠르고, 도축할 때 가죽을 하나 더 얻어요' },
   spear: { n: '사냥 창', kind: 'melee', dmg: 15, rate: 0.7, reach: 2.7, arc: 0.9, prop: 'spear', anim: 'thrust', recipe: { wood: 2, stone: 2, sinew: 1 }, d: '멀리서 찌르는 긴 창' },
-  sling: { n: '물매', kind: 'ranged', dmg: 8, rate: 0.9, range: 18, ammo: 'stone', prop: 'sling', anim: 'sling', recipe: { thread: 1, hide: 1 }, d: '돌을 날려요 (돌 소모) · 다윗의 무기' },
+  sling: { n: '물매', kind: 'ranged', dmg: 8, rate: 0.9, range: 18, ammo: 'stone', prop: 'sling', anim: 'sling', recipe: { thread: 1, hide: 1 }, d: '두 원이 겹칠 때 놓으면 급소에 맞아요. 돌 자동은 짐승에 맞춰 골라요. 너무 센 돌은 가죽과 뼈를 상하게 해요. · 다윗의 무기' },
   bow: { n: '사냥 활', kind: 'ranged', dmg: 13, rate: 0.85, range: 27, ammo: 'arrow', prop: 'bow', anim: 'shoot', recipe: { wood: 2, sinew: 2, thread: 1 }, d: '화살을 쏴요 (화살 소모) · 에서의 무기 (창 27:3)' },
   fangKnife: { n: '늑대 송곳니 단검', kind: 'melee', dmg: 17, rate: 0.36, reach: 1.5, arc: 1.4, prop: 'knife', anim: 'thrust', crit: 0.2, butcher: 1, recipe: { r_wolfFang: 1, bone: 2, leather: 1 }, rareW: 1, d: '치명타가 잘 터지는 단검' },
   ibexSpear: { n: '아이벡스 뿔창', kind: 'melee', dmg: 25, rate: 0.68, reach: 2.9, arc: 1.0, prop: 'spear', anim: 'thrust', recipe: { r_ibexHorn: 1, wood: 2, sinew: 2 }, rareW: 1, d: '산양의 왕뿔을 끝에 단 창' },
@@ -147,7 +147,7 @@ C.update = function (dt, t) {
       const pool = z.sp.filter(e => !e[2] || (e[2] === 'night' ? night : !night)); if (!pool.length) continue;
       let tot = 0; for (const e of pool) tot += e[1]; let r = Math.random() * tot, pick = pool[0][0]; for (const e of pool) { r -= e[1]; if (r <= 0) { pick = e[0]; break; } }
       for (let k = 0; k < 6; k++) { const ang = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * z.r, x = z.x + Math.cos(ang) * rr, zz = z.z + Math.sin(ang) * rr;
-        if (Math.hypot(x - P.x, zz - P.z) < 28) continue; if (W.heightAt(x, zz) < (W.water ? W.water.level + 0.1 : -99)) continue; if (EP.wildOk && !EP.wildOk(x, zz)) continue;
+        if (Math.hypot(x - P.x, zz - P.z) < 28) continue; if (!WILD[pick]?.water && W.heightAt(x, zz) < (W.water ? W.water.level + 0.1 : -99)) continue; if (EP.wildOk && !EP.wildOk(x, zz)) continue;
         const pack = pick === 'wolf' ? 1 + Math.floor(Math.random() * 2) : C.HERD && C.HERD[pick] ? 1 + Math.floor(Math.random() * C.HERD[pick]) : 1; let ld = null; for (let p = 0; p < pack; p++) { const b = C.spawn(pick, x + (p ? Math.cos(p * 2.4) * (1.6 + p * 0.7) : 0), zz + (p ? Math.sin(p * 2.4) * (1.6 + p * 0.7) : 0), { zone: z.id }); if (!ld) ld = b; else b.e = { hun: 0.3, scan: p, m: null, t: 0, stm: 1, cd: 0, lead: ld, ox: b.x - ld.x, oz: b.z - ld.z }; } break; } } }
   // AI
   const dodging = P.dodgeT > 0; let MM = null;
@@ -172,6 +172,7 @@ C.update = function (dt, t) {
       else if (a.st === 'stun') { speed = 0; if (!(G.Stalk && G.Stalk.prey(a)) && (a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
       else if (a.st === 'hurt') { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
       else if (!aggro && a.st !== 'flee' && (al < 1 || (a.e && a.e.by)) && dist > 1.8 && C.mind && (MM = C.mind(a, dt, t, dist, night, list))) { speed = MM.sp; wantFace = MM.f; if (a.st === 'dead') continue; } /* v31 the food chain (eco.js) */
+      else if (aggro && hostile && a.river?.hidden>.2) { a.st="chase"; wantFace=Math.atan2(P.x-a.x,P.z-a.z); }
       else if (aggro && hostile) { a.st = 'chase'; const o = MF.chase(a, dist, dt); speed = o.speed; wantFace = o.face; BK = o.back;
         if (!a.roared && d.snd) { a.roared = 1; sfx(d.snd, { x: a.x, z: a.z }); } }
       else if (d.beh === 'defend' && (a.angry || (!a.blind&&dist < 3.2)) && dist < 6) { wantFace = Math.atan2(P.x - a.x, P.z - a.z); { const o = MF.chase(a, dist, dt); speed = o.speed; wantFace = o.face; BK = o.back; } a.angry = a.angry && dist < 10; }
@@ -193,14 +194,20 @@ C.update = function (dt, t) {
       a.face+=da;
       a.pivot=a.st==='alert'?clamp(da/Math.max(.008,dt),-2.4,2.4):0;
       speed=G.Habitat.stride(a,speed,turn,dt);
+      if(a.river?.deep){
+        const w=a.river;
+        speed*=1-w.deep*(a.sp==='hippo'?.418+.209*w.air:.16);
+      }
       if (speed && !moved) { const nx = a.x + Math.sin(a.face) * speed * dt, nz = a.z + Math.cos(a.face) * speed * dt; const wl = W.water ? W.water.level : -99;
         if (W.heightAt(nx, nz) > wl + 0.05 || a.fly || (d.water && W.heightAt(nx, nz) > wl - 3.5)) { W.move(a, nx - a.x, nz - a.z, d.big ? 0.8 : 0.4); } else {a.avoidT=0; a.face+=(a.bypass||1)*5.068*dt;} }
       const hlim = W.half - 8; a.x = clamp(a.x, -hlim, hlim); a.z = clamp(a.z, -hlim, hlim);
     }
-    a.y = W.heightAt(a.x, a.z); if (d.water && W.water && a.y < W.water.level - d.water) a.y = W.water.level - d.water; /* v18.34 crocodiles and hippos swim with their backs at the surface */ a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
+    a.y = W.heightAt(a.x, a.z);
+    if(d.water)G.RiverLife.level(a,W.water,t,dt);
+    a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
     a.back = a.st !== 'dead' && speed < 0; if (speed < 0) speed = -speed; if (a.mv && !/^(windup|attack|recover)$/.test(a.st)) a.mv = null; a.hitK = Math.max(0, (a.hitK || 0) - dt * 3.2); a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
-    animAnimal(a.rig, { speed, phase: a.phase, headYaw:G.Habitat.look(a,t,dt),pivot:a.pivot,
-      earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', grip:G.Struggle?.owns(a)?G.Struggle.current:null, mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, fly: a.fly, seed: a.home[0] }, t);
+    animAnimal(a.rig, { speed, river:a.river, phase: a.phase, headYaw:G.Habitat.look(a,t,dt),pivot:a.pivot,
+      earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.river?.deep>.18 ? false : a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: !a.river?.deep && a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', grip:G.Struggle?.owns(a)?G.Struggle.current:null, mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, fly: a.fly, seed: a.home[0] }, t);
     if(!G.Struggle?.owns(a))G.Habitat.contact(a,dist,dt);
     a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
   }
@@ -351,12 +358,41 @@ C.ready = function () { const P = Game.P; if (P.ride || P.swim || P.act || P.cro
 let pip = null, pipT = 0;
 C.comboPip = function (n) { if (!pip) { pip = document.createElement('div'); pip.style.cssText = 'position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:30;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#ffe9a8;text-shadow:0 2px 6px #000a;opacity:0;transition:opacity .15s'; document.body.appendChild(pip); } pip.textContent = n === 2 ? '3타! 마무리' : n + 1 + '타'; pip.style.opacity = '1'; clearTimeout(pipT); pipT = setTimeout(() => { pip.style.opacity = '0'; }, 550); };
 function critRoll(g) { const h = C.hero(); return Math.random() < 0.06 + (g.crit || 0) + h.sk.eye * 0.04; }
+function rangedShot(atk){
+  const P=Game.P,g=atk.g,h=C.hero(),sling=g.ammo==='stone';
+  const key=sling&&G.Stones?G.Stones.use(atk.tg,atk.stone):null;
+  if(sling&&G.Stones ? !key : !Game.take(g.ammo,1))return;
+  const stone=key&&G.Stones.T[key];
+  const tg=atk.tg&&atk.tg.st!=='dead'&&atk.tg.st!=='gone'&&!atk.miss?atk.tg:null;
+  const sy=(P.ride&&G.Saddle?G.Saddle.y():P.y)+1.5;
+  const face=P.ride&&G.Saddle?G.Saddle.face():P.face;
+  const angle=face+(atk.miss?(Math.random()<.5?-1:1)*(.12+Math.random()*.12):0);
+  const speed=sling?26:34;
+  let vx=Math.sin(angle),vz=Math.cos(angle),vy=atk.short?-.05:.08;
+  if(tg){
+    const point=shotPoint(tg,sling,atk.timed);
+    const ahead=Math.hypot(point.x-P.x,point.z-P.z)/speed*(1+(tg.speed||0)/speed*.5);
+    const dx=point.x-P.x+Math.sin(tg.face)*(tg.speed||0)*ahead;
+    const dz=point.z-P.z+Math.cos(tg.face)*(tg.speed||0)*ahead;
+    const d=Math.max(.001,Math.hypot(dx,dz));
+    vx=dx/d;vz=dz/d;
+    const travel=Math.max(.286,d-(sling?.55:0));
+    vy=(point.y-sy)/travel+4.9*travel/(speed*speed);
+  }
+  const base=C.wdmg(atk.k)*(1+h.sk.aim*.12)*(stone?.mul||1);
+  const crit=(atk.crit===undefined?critRoll(g):atk.crit)||!!(stone?.crit&&Math.random()<stone.crit);
+  proj.push({x:P.x+vx*.6,y:sy,z:P.z+vz*.6,vx:vx*speed,vy:vy*speed,vz:vz*speed,t:0,
+    base,dmg:base*(atk.mul??1),crit,stun:stone?.stun||0,sk:key||'stone',head:!!atk.head,
+    timed:!!atk.timed,kind:g.ammo,tg,range:(g.range+h.sk.aim*2)*(atk.short?.6:1)});
+  if(sling)G.UI.hud();
+}
+function shotPoint(a,stone,timed){
+  return stone&&G.Sling?.point?G.Sling.point(a,timed):
+    {x:a.x,y:a.y+(a.fy||0)+(a.d.big?.9:.5),z:a.z};
+}
 function fireAttack(atk) {
   const P = Game.P, h = C.hero(), g = atk.g;
-  if (g.kind === 'ranged') { const sk = g.ammo === 'stone' && G.Stones ? G.Stones.use() : (Game.take(g.ammo, 1), null), ST = sk && G.Stones.T[sk]; const tg = atk.tg && atk.tg.st !== 'dead' && !atk.miss ? atk.tg : null; const sy = (P.ride && G.Saddle ? G.Saddle.y() : P.y) + 1.5; // v16.6 sling timing: atk.mul / atk.miss / atk.crit / atk.short
-    const pf = P.ride && G.Saddle ? G.Saddle.face() : P.face; let vx = Math.sin(pf + (atk.miss ? (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.12) : 0)), vz = Math.cos(pf + (atk.miss ? 0.1 : 0)), vy = atk.short ? -0.05 : 0.08; const spd = g.ammo === 'arrow' ? 34 : 26;
-    if (tg) { const ld = Math.hypot(tg.x - P.x, tg.z - P.z) / spd * (1 + (tg.speed || 0) / spd * 0.5) /* v55 he leads it by the time the stone is in the air (a good throw used to pass behind a runner) */, tx = tg.x + Math.sin(tg.face) * (tg.speed || 0) * ld, tz = tg.z + Math.cos(tg.face) * (tg.speed || 0) * ld, ty = tg.y + tg.fy + (tg.d.big ? 0.9 : 0.5); const dx = tx - P.x, dz = tz - P.z, dd = Math.hypot(dx, dz); vx = dx / dd; vz = dz / dd; const tt = dd / spd; vy = (ty - sy) / dd + 0.5 * 9.8 * tt / spd; }
-    proj.push({ x: P.x + vx * 0.6, y: sy, z: P.z + vz * 0.6, vx: vx * spd, vy: vy * spd, vz: vz * spd, t: 0, dmg: C.wdmg(atk.k) * (1 + h.sk.aim * 0.12) * (atk.mul === undefined ? 1 : atk.mul) * (ST ? ST.mul : 1), crit: (atk.crit === undefined ? critRoll(g) : atk.crit) || !!(ST && ST.crit && Math.random() < ST.crit), stun: ST && ST.stun || 0, sk: sk || 'stone', head: !!atk.head, kind: g.ammo, tg, range: (g.range + h.sk.aim * 2) * (atk.short ? 0.6 : 1) }); return; }
+  if(g.kind==='ranged')return rangedShot(atk);
   const power = atk.power || 0, reach = g.reach + 0.3 + power * 0.65, fx = Math.sin(P.face), fz = Math.cos(P.face); let hit = false;
   for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone') continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz) - (a.d.big ? 0.6 : 0.2); if (d > reach) continue;
     const ang = Math.acos(clamp((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), -1, 1)); if (ang > g.arc * 0.5 + (atk.fin ? 0.4 : 0) + power * 0.15 + (d < 1 ? 0.6 : 0)) continue;
@@ -425,21 +461,76 @@ C.wProp = function () { const k = C.curK(); return k ? GEAR[k].prop : null; };
 
 // =================================================================== PROJECTILES
 const proj = [];
-/* v55 a throw that was aimed true lands: while it flies it bends a little with the beast that swerves (a perfect throw at a running deer used to miss 13 times out of 14) */
-function lead(p, dt) { const a = p.tg; if (a.st === 'dead' || a.st === 'gone') { p.tg = null; return; } const v = Math.hypot(p.vx, p.vz) || 1, dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d < 0.6 || dx * p.vx + dz * p.vz < 0) return; const t = d / v, tx = dx + Math.sin(a.face) * (a.speed || 0) * t, tz = dz + Math.cos(a.face) * (a.speed || 0) * t;
-  let e = Math.atan2(tx, tz) - Math.atan2(p.vx, p.vz); e = Math.atan2(Math.sin(e), Math.cos(e)); const k = clamp(e, -2.4 * dt, 2.4 * dt), c = Math.cos(k), s = Math.sin(k), x = p.vx; p.vx = x * c + p.vz * s; p.vz = p.vz * c - x * s; const ty = a.y + a.fy + (a.d.big ? 0.9 : 0.5), tt = Math.max(0.05, Math.hypot(tx, tz) / v), wy = (ty - p.y) / tt + 4.9 * tt; p.vy += clamp(wy - p.vy, -22 * dt, 22 * dt); }
-function updateProjectiles(dt) {
-  const W = Game.W();
-  for (let i = proj.length - 1; i >= 0; i--) { const p = proj[i]; p.t += dt; p.vy -= 9.8 * dt; if (p.tg && !p.hitA) lead(p, dt); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    let done = p.t > 2.5 || p.y < W.heightAt(p.x, p.z);
-    for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone') continue; const r = a.d.big ? 1.1 : a.sp === 'hare' || a.sp === 'partridge' ? 0.55 : 0.75; const cy = a.y + a.fy + (a.d.big ? 0.9 : 0.5);
-      if (Math.hypot(a.x - p.x, a.z - p.z, (cy - p.y) * 0.7) < r) { const v = Math.hypot(p.vx, p.vz) || 1; const ar = a.d.big && p.kind === 'stone' ? (ARMOR[p.sk] || 1) : 1; /* v18.12 thick hides: plain stones barely hurt bears and lions */
-      if (ar < 1) G.UI.tipOnce('armor', '두꺼운 가죽이라 보통 돌은 잘 안 먹혀요 · 부싯돌이나 검은 돌을 써 보세요');
-      p.hitA = 1; C.sndK = p.sk === 'basalt' ? 0.72 : p.sk === 'flint' ? 1.3 : p.sk === 'smooth' ? 1.08 : 1; /* v18.12g each stone sounds different */
-      damage(a, p.dmg * ar * (p.crit ? 1.8 : 1), p.crit, p.vx / v, p.vz / v); C.sndK = 1; if (p.kind === 'stone' && G.Marksman) G.Marksman.struck(p, a);
-      if (p.sk === 'flint') G.FX.burst(p.x, p.y, p.z, 9, { c: [1, 0.86, 0.4], sp: 2.6, up: 1.3, size: 0.06, g: 6, life: 0.5 }); else if (p.sk === 'basalt') G.FX.burst(p.x, p.y, p.z, 9, { c: [0.3, 0.28, 0.3], sp: 1.6, up: 1, size: 0.16 });
-      if (p.crit || p.head) { C.hitStop = Math.max(C.hitStop || 0, 0.09); Game.critSlow = 0.32; Game.CAM.punch = 0.1; } /* v18.12 a great hit lands with a short slow beat and a small camera push */ if ((p.head || (p.stun && Math.random() < p.stun)) && a.st !== 'dead') stun(a, a.d.big ? 1.6 : 2.6); if (p.kind === 'arrow' && G.Marksman) G.Marksman.struck(p, a, 1); sfx('arrowHit', { x: p.x, z: p.z }); done = true; break; } } if (!done && p.kind === 'stone' && G.Marksman) G.Marksman.flying(p, dt);
-    if (!done && G.Phys && G.Phys.hitAt(p.x, p.y, p.z, p.vx, p.vy, p.vz)) done = true; // knocks over jars, stones…
+// The same point drives the sight, the lead and the contact test.
+function lead(p,dt){
+  const a=p.tg;
+  if(a.st==='dead'||a.st==='gone'||a.river?.hidden>.08){p.tg=null;return}
+  const stone=p.kind==='stone',aim=shotPoint(a,stone,p.timed);
+  const v=Math.hypot(p.vx,p.vz)||1,dx=aim.x-p.x,dz=aim.z-p.z,d=Math.hypot(dx,dz);
+  if(d<(stone?.14:.6)||dx*p.vx+dz*p.vz<0)return;
+  const time=d/v,s=(a.speed||0)*time;
+  const tx=dx+Math.sin(a.face)*s,tz=dz+Math.cos(a.face)*s;
+  const e=Math.atan2(tx,tz)-Math.atan2(p.vx,p.vz),bound=(p.timed?4.29:2.4)*dt;
+  const k=clamp(Math.atan2(Math.sin(e),Math.cos(e)),-bound,bound),co=Math.cos(k),sn=Math.sin(k),x=p.vx;
+  p.vx=x*co+p.vz*sn;p.vz=p.vz*co-x*sn;
+  const tt=Math.max(stone?.022:.05,Math.hypot(tx,tz)/v);
+  const wy=(aim.y-p.y)/tt+4.9*tt,acc=(p.timed?39:22)*dt;
+  p.vy+=clamp(wy-p.vy,-acc,acc);
+}
+function hitAnimal(p,a){
+  if(a.st==='gone'||a.st==='dead'||a.river?.hidden>.08||a.d.beh==='herd')return false;
+  const stone=p.kind==='stone',right=p.tg===a;
+  const aim=shotPoint(a,stone,p.timed&&right);
+  const r=a.d.big?1.1:a.sp==='hare'||a.sp==='partridge'?.55:.75;
+  const rad=p.timed&&right?clamp(r*.76,.416,.612):r;
+  if(Math.hypot(aim.x-p.x,aim.z-p.z,(aim.y-p.y)*.7)>=rad)return false;
+  const v=Math.hypot(p.vx,p.vz)||1;
+  const fit=stone&&G.Stones?.fit(a,p.sk);
+  const ar=fit?.best?fit.power:stone&&a.d.big?(ARMOR[p.sk]||1):1;
+  // A passing animal can't inherit the selected target's timed bonus.
+  if(p.timed&&!right){p.timed=p.crit=p.head=false;p.dmg=p.base}
+  if(stone)G.Stones?.mark(a,p.sk,p.timed);
+  p.hitA=1;C.sndK=p.sk==='basalt'?.72:p.sk==='flint'?1.3:p.sk==='smooth'?1.08:1;
+  damage(a,p.dmg*ar*(p.crit?1.8:1),p.crit,p.vx/v,p.vz/v);
+  C.sndK=1;
+  if(stone)G.Marksman?.struck(p,a);
+  if(p.sk==='flint')G.FX.burst(p.x,p.y,p.z,9,{c:[1,.86,.4],sp:2.6,up:1.3,size:.06,g:6,life:.5});
+  else if(p.sk==='basalt')G.FX.burst(p.x,p.y,p.z,9,{c:[.3,.28,.3],sp:1.6,up:1,size:.16});
+  if(p.crit||p.head){
+    C.hitStop=Math.max(C.hitStop||0,.09);Game.critSlow=.32;
+    Game.CAM.punch=.1;
+  }
+  if((p.head||(p.stun&&Math.random()<p.stun))&&a.st!=='dead')stun(a,a.d.big?1.6:2.6);
+  if(!stone)G.Marksman?.struck(p,a,1);
+  sfx('arrowHit',{x:p.x,z:p.z});
+  return true;
+}
+function moveShot(p,dt,W){
+  const stone=p.kind==='stone',before=stone?{x:p.x,y:p.y,z:p.z}:null;
+  p.t+=dt;p.vy-=9.8*dt;
+  if(p.tg&&!p.hitA)lead(p,dt);
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+  if(p.t>2.5||p.y<W.heightAt(p.x,p.z))return true;
+  if(stone){
+    if(W.water&&p.y<W.water.level){
+      G.RiverLife?.pulse(p.x,p.z,.752,Game.scene.time);
+      sfx('splash',{vol:.55,x:p.x,z:p.z});
+      return true;
+    }
+    if(!p.tg?.mark&&G.Habitat&&!G.Habitat.clear(before,p))return true;
+  }
+  for(const a of C.wild())if(hitAnimal(p,a))return true;
+  return !!G.Phys?.hitAt(p.x,p.y,p.z,p.vx,p.vy,p.vz);
+}
+function updateProjectiles(dt){
+  const W=Game.W();
+  for(let i=proj.length-1;i>=0;i--){
+    const p=proj[i];
+    // A small target or a practice pot can fit between two 24 Hz frames.
+    const count=p.kind==='stone'?Math.max(1,Math.ceil(dt/.01)):1;
+    let done=false;
+    for(let n=0;n<count&&!done;n++)done=moveShot(p,dt/count,W);
+    if(!done&&p.kind==='stone'&&G.Marksman)G.Marksman.flying(p,dt);
     if (done && !p.hitA && p.kind === 'stone' && G.Loot && G.Loot.spill) { /* v18.12j a sling stone that lands on the ground or knocks into something cracks: most leave a stone to pick up again */ const gy = W.heightAt(p.x, p.z); if (!(W.water && gy < W.water.level)) { if (Math.random() < 0.7) { G.Loot.spill(p.x, gy, p.z, { [p.sk || 'stone']: 1 }); } else G.FX.burst(p.x, gy + 0.1, p.z, 8, { c: [0.7, 0.66, 0.58], sp: 1.4, up: 1.2, size: 0.07, g: 9 }); } }
     if (done && !p.hitA && G.Stalk) G.Stalk.thud(p); /* v42 */
     if (done) { proj.splice(i, 1); if (p.y < W.heightAt(p.x, p.z) + 0.3) G.FX.burst(p.x, W.heightAt(p.x, p.z) + 0.05, p.z, 5, { c: [0.75, 0.68, 0.55], sp: 0.8, up: 1 }); } }
@@ -461,7 +552,9 @@ function butcher(a) {
   for (const k in a.d.loot) { const v = a.d.loot[k]; const n = Array.isArray(v) ? v[0] + Math.floor(Math.random() * (v[1] - v[0] + 1)) : v; if (n > 0) loot[k] = n; }
   if (h.weapon && GEAR[h.weapon].butcher && loot.hide) loot.hide++;
   if (a.d.rare) { const p = a.d.rare[1] * (1 + h.sk.eye * 0.35) * (a.special ? 3 : 1); if (Math.random() < p || (a.special && a.d.big)) loot[a.d.rare[0]] = 1; }
-  for (const k in loot) Game.give(k, loot[k]);
+  G.Stones?.trim(a,loot);
+  for(const k in loot)Game.give(k,loot[k]);
+  G.Stones?.finish(loot);
   const rareK = Object.keys(loot).find(k => Game.ITEMS[k] && Game.ITEMS[k].rare); if (rareK) { G.UI.toast(`${Game.ITEMS[rareK].n} · 좀처럼 보기 힘든 것이에요 · 장비 탭에서 쓸 수 있어요`); sfx('levelup'); }
   sfx('butcher', { x: a.x, z: a.z }); a.st = 'gone'; Game.stat('butchered'); G.FX.burst(a.x, a.y + 0.3, a.z, 12, { c: [0.6, 0.35, 0.3], sp: 1, up: 1 });
   const EP = Game.EP(); if (EP.onButcher) EP.onButcher(a, Game.S(), Game); Game.checkStep();
@@ -505,7 +598,7 @@ function fishUpdate(dt, t) {
   if (f.st === 'lift' && f.t > f.liftDur) { const S = Game.S(), k = f.fish, h = C.hero(); Game.give(k, 1); h.fish[k] = (h.fish[k] || 0) + 1; Game.stat('fish'); Game.addXP(k === 'gfish' ? 20 : Math.round(3 + f.kg)); h.fishRec = h.fishRec || {};
     const rec = f.kg > (h.fishRec[k] || 0); if (rec) h.fishRec[k] = f.kg; fishEnd(!!G.Catch);
     if (Game.EP().onFish) Game.EP().onFish(k, S, Game); if (G.Catch) G.Catch.show(k, f.kg, rec && h.fish[k] > 1, h.fish[k] === 1, h.fishRec[k]); else G.UI.toast(`${Game.ITEMS[k].n}을(를) 낚았다!`); }
-  else if (f.st === 'snap' && f.t > 0.9) { fishEnd(); G.UI.toast('줄이 툭 끊어졌어요 · 줄이 빨개지면 잠깐 손을 놓아 주세요'); }
+  else if (f.st === 'snap' && f.t > 0.9) { fishEnd(); G.UI.status('lineSnap','줄이 툭 끊어졌어요','줄이 빨개지면 잠깐 손을 놓아요'); }
   else if (f.st === 'stop' && f.t > f.stopDur) fishEnd();
 }
 /* v51 a bite missed is not the end: the line stays in the water */

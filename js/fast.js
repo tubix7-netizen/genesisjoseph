@@ -27,7 +27,7 @@ function keep(worker){
     const url=el.src||el.href;
     if(url && url.startsWith(scope.href))urls.add(url);
   }
-  worker.postMessage({build:'58b',keep:[...urls]});
+  worker.postMessage({build:'58c',keep:[...urls]});
 }
 // An older worker can be ready while the new one is still installing.
 addEventListener('load', () => {

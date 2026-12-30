@@ -97,7 +97,7 @@ export function form(p){
   }else if(sp==='hippo'){
     Object.assign(n,{l:.143,y:.481,r0:.314,r1:.256,a:-.241,a1:-.183});
     Object.assign(h,{s:.213,l:.538,m:.18,w:.969,cheek:1.21,p:.278,k:1.3});Object.assign(eye,{r:.115,z:.749,y:.994,x:.788});
-    Object.assign(e,{l:.108,w:.055,dir:[.31,.94,-.251],x:.746,z:-.147,y:.727,tip:.73,round:1,face:[.32,-.13,1]});
+    Object.assign(e,{l:.124,w:.048,dir:[.378,.95,-.496],x:.781,z:-.143,y:.876,tip:.763,round:1,dark:1,face:[.441,-.13,1]});
     p.fr=[.184,.121,.092,.079,.084];p.hr=[.199,.127,.099,.084,.087];
     p.stz=.062;p.hkz=.038;p.fx=.294;p.hx=.287;
   }else if(sp==='baboon'){

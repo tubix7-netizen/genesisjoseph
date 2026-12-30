@@ -1,0 +1,129 @@
+/* The centre stays open. The light ring comes back to the four gold marks. */
+#slingSight {
+  --gold:#ffe49a;
+  --gate:22px;
+  position:fixed;
+  top:0;
+  left:0;
+  width:0;
+  height:0;
+  z-index:8;
+  pointer-events:none;
+  will-change:transform;
+  font-family:inherit;
+  font-variant-numeric:tabular-nums;
+}
+#slingSight[hidden],body:is(.busy,.cine,.photo,.grappling) #slingSight {display:none!important}
+#slingSight>span {
+  display:block;
+  position:absolute;
+  left:0;top:0;
+  box-sizing:border-box;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+}
+#slingSight .slScale {
+  width:calc(2 * var(--gate));height:calc(2 * var(--gate));
+  border:1px solid rgba(255,221,133,.71);
+  box-shadow:0 0 0 1px #341b0045;
+}
+.slScale i {
+  position:absolute;
+  left:calc(50% - 1px);
+  top:-4px;
+  height:7px;width:2px;
+  border-radius:2px;
+  transform-origin:50% calc(var(--gate) + 3px);
+  background:var(--gold);
+  box-shadow:0 0 2px #4f3218;
+}
+.slScale i:nth-child(2){transform:rotate(90deg)}
+.slScale i:nth-child(3){transform:rotate(180deg)}
+.slScale i:nth-child(4){transform:rotate(270deg)}
+#slingSight .slMoving {
+  border:1.8px solid #fffbea;
+  box-shadow:0 0 0 1px #3c241672,inset 0 0 2px #301e1296;
+}
+#slingSight .slPoint {width:4px;height:4px;background:white;box-shadow:0 0 2px #41200a}
+#slingSight[data-state=hit] .slMoving {
+  background:#ffe3911c;
+  border:2.7px solid #fff2ab;
+  box-shadow:0 0 0 1px #915418c4,0 0 10px #ffce6bda,inset 0 0 9px #ffd88188;
+}
+#slingSight[data-state=hit] i {height:11px;top:-6px;transform-origin:50% calc(var(--gate) + 5px);background:#fff}
+#slingSight[data-state=cancel] .slMoving {border-color:#ff9568;border-style:dashed}
+#slingSight:is([data-state=off],[data-state=cancel]) >span{opacity:.44}
+#slingSight[data-state=off]::after {
+  content:"";position:absolute;width:2px;height:calc(2 * var(--gate));
+  background:#fff6db;box-shadow:0 0 2px #4e2600;
+  transform:translate(-50%,-50%) rotate(45deg);
+}
+#slingLesson {
+  position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);
+  transform:translateX(-50%);padding:6px 28px;z-index:9;
+  background:linear-gradient(90deg,transparent,#231c12b8 16%,#231c12b8 84%,transparent);
+  width:max-content;max-width:min(62vw,295px);font:inherit;
+  font-size:12px;text-align:center;line-height:1.48;pointer-events:none;
+  color:#fff6de;text-shadow:0 1px 2px #20180b;word-break:keep-all;
+  animation:slIntro 4.6s ease both;
+}
+#slingLesson b {display:block;font-size:13px;color:#ffe297}
+body.learnSling:not(.busy) :is(#questBox,#clock,#hint,#compass,#popBox,#featCard,#toast,#silverPill,#helpC){visibility:hidden!important}
+@keyframes slIntro {0%,100%{opacity:0}8%,84%{opacity:1}}
+#slingCancel {
+  position:fixed;z-index:8;display:flex;flex-direction:column;
+  align-items:center;gap:7px;pointer-events:none;transform:translateX(-50%);
+}
+#slingCancel i {
+  width:6px;height:6px;transform:rotate(45deg);
+  border:solid #fff4de;border-width:0 2px 2px 0;filter:drop-shadow(0 1px 2px #29190b);
+}
+#slingCancel b {
+  position:relative;width:34px;height:34px;display:grid;place-items:center;
+  font-size:15px;color:#fff;background:#291c11a1;border:1px solid #fff1c580;
+  border-radius:50%;overflow:hidden;
+}
+#slingCancel em {position:absolute;inset:auto 0 0;height:var(--p,0%);background:#ff765865}
+#slingCancel.on b {background:#a03a2a;border-color:#ff7a6a;box-shadow:0 0 12px #ff6a5a87}
+#slingLesson[hidden],#slingCancel[hidden],body:is(.busy,.cine,.photo,.grappling) :is(#slingLesson,#slingCancel){display:none!important}
+/* Leave the movement controls, vitality meter and cancel gesture live.
+   The player's usual HUD and hotbar return with their previous state. */
+body.slingAim :is(#tgtBar,#lockRing,#questBox,#mapwrap,#stDot,#btnFocus,#compass,#clock,#silverPill,#arrival,#placeName,#popBox,#gains,#prompt,#helpC,#featCard,#hint,#toast,#tags,#starBtn,#tripBtn,#watchWild,#btnJump,#btnA,#btnGuard,#btnRun,#btnCrouch,#btnLock) {
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+body.slingAim #controls .stick {opacity:.46!important}
+body.slingAim #controls .stick:active {opacity:1!important}
+body.slingAim #controls .hot {
+  opacity:1!important;pointer-events:none!important;
+  position:absolute!important;inset:auto auto calc(env(safe-area-inset-bottom,0px) + 160px) max(14px,env(safe-area-inset-left,0px))!important;
+  width:auto!important;min-width:0!important;
+  transform:none!important;
+}
+body.slingAim #controls #hot button:not(#ammoBtn) {display:none!important}
+html body.slingAim #controls #hot #ammoBtn:not([hidden]){
+  display:flex!important;
+  visibility:visible!important;opacity:1!important;
+  pointer-events:auto!important;
+  color:#ffefc2;
+  gap:6px;
+  align-items:center;justify-content:center;
+  min-height:44px;min-width:78px;
+  border-radius:22px;
+  padding:0 12px;
+  background:radial-gradient(ellipse at 58% 22%,#443022a6 0%,#1e1a17c9 100%);
+  border:1px solid #f9d99796;
+}
+body.slingAim #ammoBtn::before{
+  content:"";width:9px;height:7px;border:1px solid #fff0bd;transform:rotate(-28deg);
+  box-shadow:inset -1px -2px #130d0d6e;
+  border-radius:52% 48% 39% 61%;background:#e5cf94;
+}
+body.slingAim #controls #btnAtk {border:1.5px solid #ffe49fbb;box-shadow:0 0 0 3px #2c1e1233}
+@media(min-aspect-ratio:1/1){
+  body.slingAim #controls .hot{
+    bottom:calc(env(safe-area-inset-bottom,0px) + 14px)!important;
+    left:calc(max(15px,env(safe-area-inset-left,0px)) + 150px)!important
+  }
+}

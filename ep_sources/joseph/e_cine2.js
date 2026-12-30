@@ -153,9 +153,18 @@ function cinPharaohDream(S, G) {
       cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
     { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
     { cam: [-35, hAt(-36, -171) + 1.6, -168.6], look: [-36.5, hAt(-36, -171) + 1.5, -171], dur: 5, n: '애굽의 점술가', t: '…바로여, 그 꿈은 저희 지혜로는…', e: 'fear', fn: () => emote('magician', 'bow', 3) },
-    { fn: () => { place('cupbearerC', px + 1.9, -169.7, 2.6); walkTo('cupbearerC', px + 1, -170.9, 1.4, () => { face('cupbearerC', px, pz); emote('cupbearerC', 'bow', 2); }); }, cam: [px + 3.2, ph, -168], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
-    { cam: [px - 2.4, ph, -168.1], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
-    { cam: [px + 1.6, ph + 0.9, pz + 2.6], look: [px, ph + 1.3, pz], dur: 5, fov: 0.6, fadeOut:.53, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
+    { fn: () => { place('cupbearerC',px+1.9,-169.7,-2.51);
+        walkTo('cupbearerC',px+1,-170.9,1.31,n=>{
+          n.homeFace=Math.atan2(px-n.x,pz-n.z);
+          n.emote={k:'bow',t:0,dur:1.84,amb:true};
+        }); },
+      actorId:'cupbearerC',address:'pharaoh',listeners:['pharaoh','magician','sage'],
+      cam:[px-.83,ph+.66,-173.467],cam2:[px-.318,ph+.51,-173.086],
+      look:[px+1.32,ph-.045,-170.46],look2:[px+1.04,ph+.116,-170.637],fov:.758,dur:6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
+    { actorId:'cupbearerC',address:'pharaoh',listeners:['pharaoh','magician','sage'],
+      cam:[px-.376,ph+.69,-171.99],cam2:[px-.252,ph+.624,-171.834],
+      look:[px+.996,ph+.296,-170.601],fov:.661,dur:10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
+    { address:'cupbearerC',listeners:['cupbearerC'],cam:[px-1.28,ph+.99,pz+2.134],look:[px,ph+.958,pz],dur:5, fov: 0.6, fadeOut:.53, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
     { hour: 6.6, fn:()=>{
         S.q.pharShow=0;G.teleport(bx+1.631,bz,-Math.PI/2);cpose('drawBasin',6.5,true);
         if(S.q.youngIn)place('youngP',bx+2.4,bz+2.75,-2.2);

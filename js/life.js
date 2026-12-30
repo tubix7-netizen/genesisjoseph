@@ -74,7 +74,7 @@ function giveUp(n, a) { appr.cur = null; const h = a.home; if (n.d.sched) { n.sc
 function schedules(S) {
   const ENT = Game.ENT, hr = S.time % 24;
   let departures = 0;
-  for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.walk?.yieldDoor || n.follow || n.talking || n._chat || n.pass || n._vil || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
+  for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.walk?.yieldDoor || n.follow || n.talking || n.exchange || n._chat || n.pass || n._vil || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
     const needed = Game.questNeed && Game.questNeed(id);
     const duty = needed && n.d.folk && n.d.folk.questShifts;
     if (needed && !duty) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
@@ -203,7 +203,7 @@ Cine.play = function (shots, done, opt) {
   // cross-fade a freshly staged play camera on top of the incoming black.
   if (Vl && (vf?.black || vf?.fadeIn) && Vl.solid) { Vl.drop(); vs=null; }
   if (G.Shot) G.Shot.reset();
-  // v17.7 P2: glide from the play camera into the first shot instead of cutting (opt.blendIn seconds, default 0.6; opt.cut or a black/title/fade-in first shot cuts as before; farther than 40 m is a cut)
+  // Glide from play only if the first setup has a short, unobstructed approach.
   { const f0 = shots.filter(Boolean)[0], CM = Game.CAM, bi = opt.blendIn === undefined ? 0.6 : opt.blendIn; Cine.enter = !opt.cut && !(G.Seam && G.Seam.recent()) && bi > 0 && f0 && !f0.black && !f0.title && !f0.fadeIn && !Cine.hold && Game.mode === 'play' && !Game.cineOn ? { x: CM.x, y: CM.y, z: CM.z, lx: CM.lx === undefined ? CM.tx : CM.lx, ly: CM.ly === undefined ? CM.ty : CM.ly, lz: CM.lz === undefined ? CM.tz : CM.lz, fov: CM.fov || 0.9, dur: bi } : null; }
   const first=Game.CAM;
   Cine.lastCam=[first.x,first.y,first.z];
@@ -211,7 +211,7 @@ Cine.play = function (shots, done, opt) {
   Cine.on = true; Game.cineOn = true; Cine.shots = shots.filter(Boolean); Cine.i = -1; Cine.done = done; Cine.opt = opt; Cine.T = 0;
   document.body.classList.add('cine'); { const cn = $('cine'); cn.classList.add('pre'); cn.hidden = false; void cn.offsetWidth; cn.classList.remove('pre'); } $('cineSkip').hidden = true; G.UI.hint && G.UI.hint(null); next();
   if (vs && Cine.on) { const en = Cine.enter, s0 = Cine.shots[0], val = v => typeof v === 'function' ? v(0) : v; let c = null, l = null; try { c = en && val(s0.cam); l = en && val(s0.look); } catch (e) { }
-    if (en && c && l && !Vl.moved(vs) && !Vl.held() && Math.hypot(en.x - c[0], en.y - c[1], en.z - c[2]) < 14 && Vl.turn(en, { x: c[0], y: c[1], z: c[2], lx: l[0], ly: l[1], lz: l[2] }) < 0.9) Vl.drop(); // near, and nobody has moved: the camera simply glides in
+    if (en && c && l && !Vl.moved(vs) && !Vl.held() && Math.hypot(en.x-c[0],en.y-c[1],en.z-c[2])<2.15 && Vl.turn(en,{x:c[0],y:c[1],z:c[2],lx:l[0],ly:l[1],lz:l[2]})<.48) Vl.drop(); // near, and nobody has moved: the camera simply glides in
     else { Cine.enter = null; Vl.show(s0.fadeIn || s0.black ? 0.4 : 0.5, true); } }
 };
 function finish() {
@@ -241,7 +241,7 @@ function applyGrade(sh) {
 function next() {
   askOff(); { const b = $('cineBox'); if (b) b.classList.remove('wait'); } Cine.i++; const sh = Cine.shots[Cine.i];
   if (!sh) { finish(); return; }
-  Cine.pending=true;
+  Cine.pending=true; Cine.rail=null; Cine.fw=0;
   if(sh.black||sh.fadeIn)setFade(1);
   Cine.t = 0; const prev = Cine.shots[Cine.i - 1], snap = walkSnap(prev);
   if (sh.fn) { try { sh.fn(Game.S(), Game); } catch (e) { console.error('cine fn', e); } } if (sh.at) Object.assign(sh, sh.at(Game.S(), Game)); if (sh.hour !== undefined) Game.S().time = Game.clockTo(Game.S(), sh.hour, sh.hour < 12);
@@ -294,12 +294,95 @@ function keepOutOfWalls(cc) { const W = Game.W(); if (!W || !W.near) return; con
   let c = inSolid(W, cc.x, cc.y, cc.z); if (!c || inSolid(W, cc.lx, cc.ly, cc.lz) === c) return; /* (a scene set inside that very tent or room is left as directed) */ const dx = cc.lx - cc.x, dy = cc.ly - cc.y, dz = cc.lz - cc.z, L = Math.hypot(dx, dy, dz) || 1;
   for (let d = 0.3; d < L * 0.85; d += 0.3) { const x = cc.x + dx / L * d, y = cc.y + dy / L * d, z = cc.z + dz / L * d; if (!inSolid(W, x, y, z)) { cc.x = x; cc.y = y; cc.z = z; return; } }
   cc.y = Math.max(cc.y, c.y1 + 0.6); }
-// v15: never lose the scene behind a wall — if something solid stands between the camera and what it looks at (and it is not the
-// building being looked at), slide the camera forward along its line of sight until the view is clear.
-function unblock(cc) { const W = Game.W(); if (!W || !W.ray) return; const dx = cc.lx - cc.x, dy = cc.ly - cc.y, dz = cc.lz - cc.z, L = Math.hypot(dx, dy, dz); if (L < 1) return;
-  const f = W.ray(cc.x, cc.y, cc.z, cc.lx, cc.ly, cc.lz); if (f >= 0.97 || L * (1 - f) < 6) return;
-  for (let d = Math.max(0.4, f * L + 0.4); d < L * 0.75; d += 0.4) { const x = cc.x + dx / L * d, y = cc.y + dy / L * d, z = cc.z + dz / L * d; if (y < W.heightAt(x, z) + 0.3) continue;
-    if (W.ray(x, y, z, cc.lx, cc.ly, cc.lz) >= 0.97) { cc.x = x; cc.y = y; cc.z = z; return; } } }
+// Before a take, try the complete camera move against the set. Keep ONE
+// offset for its duration. Moving forward to the first clear ray on every
+// frame caused metre-long jumps when a rooftop crossed the line of sight.
+function chooseRail(sh,a,b,l,m) {
+  const W=Game.W(), neutral={lift:0,advance:0};
+  if(!W||!W.near||sh.black||sh.inside||sh.pit)return neutral;
+  // Never call a live tracking camera with a future time. It can refer
+  // to actors which have not taken their next step yet.
+  const count=Math.min(40,Math.max(1,Math.ceil(Math.hypot(
+    a[0]-b[0],a[1]-b[1],a[2]-b[2])/.63)));
+  const samples=[];
+  for(let j=0;j<=count;j++){
+    const u=j/count,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,z=a[2]+(b[2]-a[2])*u;
+    const lx=l[0]+(m[0]-l[0])*u,ly=l[1]+(m[1]-l[1])*u,lz=l[2]+(m[2]-l[2])*u;
+    const L=Math.hypot(lx-x,ly-y,lz-z);
+    samples.push({x,y,z,lx,ly,lz,L});
+  }
+  const trees=W.canopies?.length?{canopies:W.canopies.filter(t=>
+    t.x>=Math.min(a[0],b[0])-t.r-5&&t.x<=Math.max(a[0],b[0])+t.r+5&&
+    t.z>=Math.min(a[2],b[2])-t.r-5&&t.z<=Math.max(a[2],b[2])+t.r+5)}:null;
+  const clear=(lift,advance)=>{
+    for(const s of samples){
+      const {lx,ly,lz,L}=s;
+      if(advance>L*.415)return false;
+      const f=advance/Math.max(.01,L);
+      const x=s.x+(lx-s.x)*f,y=s.y+(ly-s.y)*f+lift,z=s.z+(lz-s.z)*f;
+      const roof=inSolid(W,x,y,z);
+      if(roof){
+        if(roof!==inSolid(W,lx,ly,lz))return false;
+        continue; // shot inside the house in question
+      }
+      if(y<W.heightAt(x,z)+.31)return false;
+      if(trees&&inCanopy(trees,x,y,z))return false;
+      // In a panorama, buildings beyond the foreground are scenery.
+      // Do not zoom through a whole village in search of a clear ray.
+      if(L>6&&W.ray){
+        const hit=W.ray(x,y,z,lx,ly,lz);
+        if(hit<.97&&(1-hit)*L>5.85&&hit*L<Math.max(11,L*.36))return false;
+      }
+    }
+    return true;
+  };
+  if(clear(0,0))return neutral;
+  const vista=samples[0].L>11;
+  const lifts=vista?[.44,.94,1.6,2.46,3.55,5.3,7.6]:[.22,.45,.78,1.21];
+  const forward=[.38,.78,1.24,1.84,2.52,3.26,4.23];
+  for(let i=0;i<forward.length;i++){
+    if(i<lifts.length&&clear(lifts[i],0))return {lift:lifts[i],advance:0};
+    if(!vista&&clear(0,forward[i]))return {lift:0,advance:forward[i]};
+  }
+  if(vista)for(const d of forward)if(clear(0,d))return {lift:0,advance:d};
+  return neutral;
+}
+function onRail(cc,sh,a,b,l,m) {
+  const r=Cine.rail||(Cine.rail=chooseRail(sh,a,b,l,m));
+  if(r.advance){
+    const x=cc.lx-cc.x,y=cc.ly-cc.y,z=cc.lz-cc.z;
+    const t=Math.min(.415,r.advance/Math.max(.01,Math.hypot(x,y,z)));
+    cc.x+=x*t;cc.y+=y*t;cc.z+=z*t;
+  }
+  cc.y+=r.lift;
+  if(!sh.inside&&!sh.pit&&!sh.black){
+    keepOutOfTrees(cc);
+    keepOutOfWalls(cc);
+  }
+}
+// Smooth residual impulses from live actors and automatic framing. Start
+// on the new pose at every edit. Filter the direction separately from lens
+// position, so a tilt never dives through the target of a previous shot.
+function steadyTake(cc,dt){
+  const r=Cine.rail;
+  const x=cc.lx-cc.x,y=cc.ly-cc.y,z=cc.lz-cc.z,L=Math.hypot(x,y,z);
+  if(L<.01)return;
+  let u=x/L,v=y/L,w=z/L;
+  if(r.last&&dt>0){
+    const p=r.last,dx=cc.x-p.x,dy=cc.y-p.y,dz=cc.z-p.z;
+    const k=Math.min(-Math.expm1(-dt*20),8.8*dt/Math.max(.001,Math.hypot(dx,dy,dz)));
+    cc.x=p.x+dx*k;cc.y=p.y+dy*k;cc.z=p.z+dz*k;
+    const dot=Math.max(-1,Math.min(1,p.u*u+p.v*v+p.w*w));
+    const blend=Math.min(-Math.expm1(-dt*21),1.57*dt/Math.max(.001,Math.acos(dot)));
+    u=p.u+(u-p.u)*blend;v=p.v+(v-p.v)*blend;w=p.w+(w-p.w)*blend;
+    const d=Math.hypot(u,v,w)||1;
+    u/=d;v/=d;w/=d;
+    cc.lx=cc.x+L*u;cc.ly=cc.y+L*v;cc.lz=cc.z+L*w;
+    cc.fov=p.fov+(cc.fov-p.fov)*-Math.expm1(-dt*18);
+  }
+  const p=r.last||(r.last={});
+  p.x=cc.x;p.y=cc.y;p.z=cc.z;p.u=u;p.v=v;p.w=w;p.fov=cc.fov;
+}
 /* v49 a slope, a bank or a hump between the camera and what it looks at: the camera rises just enough to see over it (scenes set below the ground, in the pit or a cave, are left as directed) */
 function overLand(cc, sh, dt) { const W = Game.W(), EP = Game.EP && Game.EP(), S = Game.S(); if (!W || !W.heightAt || sh.inside || sh.pit) return; const h = (x, z) => { const f = EP && EP.floor ? EP.floor(x, z, S) : null; return f != null ? f : W.heightAt(x, z); };
   if (cc.ly < h(cc.lx, cc.lz) - 0.02 || cc.y < h(cc.x, cc.z) - 0.4) { Cine.ovK = 0; return; } const dx = cc.lx - cc.x, dz = cc.lz - cc.z, L = Math.hypot(dx, dz); let need = 0; const n = L < 6 ? 8 : 14, end = Math.max(0, 1 - 0.5 / Math.max(0.6, L));
@@ -313,10 +396,10 @@ function ndc(cc, p) { let fx = cc.lx - cc.x, fy = cc.ly - cc.y, fz = cc.lz - cc.
   let rx = fz, rz = -fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; const ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;
   const dx = p[0] - cc.x, dy = p[1] - cc.y, dz = p[2] - cc.z, d = dx * fx + dy * fy + dz * fz; if (d < 0.3) return null; const th = Math.tan((cc.fov || 0.9) / 2), asp = innerWidth / Math.max(1, innerHeight);
   return [(dx * rx + dz * rz) / d / (th * asp), (dx * ux + dy * uy + dz * uz) / d / th]; }
-function frameSpeaker(cc, sh) { if (!sh || !sh.n || !sh.t || sh.keepFrame) { Cine.fw = 0; return; } const p = speakerPos(sh.n); if (!p) return; const dist = Math.hypot(p[0] - cc.x, p[1] - cc.y, p[2] - cc.z); if (dist < 1.6 || dist > 14) return;
+function frameSpeaker(cc, sh,dt) { if (!sh || !sh.n || !sh.t || sh.keepFrame || sh.voiceOver || G.Dop) { Cine.fw = 0; return; } const p = speakerPos(sh.n); if (!p) return; const dist = Math.hypot(p[0] - cc.x, p[1] - cc.y, p[2] - cc.z); if (dist < 1.6 || dist > 14) return;
   const q = ndc(cc, p); if (!q) return; let need = 0; if (Math.abs(q[0]) > 0.9 || Math.abs(q[1]) > 0.9) { const lx = cc.lx, ly = cc.ly, lz = cc.lz;
     for (let w = 0.1; w <= 0.8; w += 0.1) { const c2 = { x: cc.x, y: cc.y, z: cc.z, lx: lx + (p[0] - lx) * w, ly: ly + (p[1] - ly) * w, lz: lz + (p[2] - lz) * w, fov: cc.fov }; const q2 = ndc(c2, p); if (q2 && Math.abs(q2[0]) < 0.72 && Math.abs(q2[1]) < 0.8) { need = w; break; } } if (!need) need = 0.8; }
-  Cine.fw = Cine.t < 0.08 ? need : (Cine.fw || 0) + (need - (Cine.fw || 0)) * Math.min(1, 1 / 15); const w = Cine.fw; if (w < 0.01) return;
+  Cine.fw = Cine.t < 0.08 ? need : (Cine.fw || 0) + (need - (Cine.fw || 0)) * -Math.expm1(-dt*3.8); const w = Cine.fw; if (w < 0.01) return;
   cc.lx += (p[0] - cc.lx) * w; cc.ly += (p[1] - cc.ly) * w; cc.lz += (p[2] - cc.lz) * w; }
 /* v16.8 acting: the emotion of the line being spoken (shot.e) goes to the speaker's body and face (motion.js ACTING). The
    others in the shot listen with a lighter share of a few feelings (grief and fear spread, tenderness and awe too). */
@@ -352,10 +435,24 @@ const stepFilm=Cine.update=function stepFilm(dt, again) {
   const cc = Game.cineCam || (Game.cineCam = {}); cc.x = c0[0] + (c1[0] - c0[0]) * e; cc.y = c0[1] + (c1[1] - c0[1]) * e; cc.z = c0[2] + (c1[2] - c0[2]) * e; cc.lx = l0[0] + (l1[0] - l0[0]) * e; cc.ly = l0[1] + (l1[1] - l0[1]) * e; cc.lz = l0[2] + (l1[2] - l0[2]) * e;
   cc.fov = sh.fov2 ? (sh.fov || 0.9) + (sh.fov2 - (sh.fov || 0.9)) * e : (sh.fov || 0.9);
   grammar(cc, sh, k, dur);
-  keepOutOfTrees(cc); if (!sh.inside) keepOutOfWalls(cc); unblock(cc); frameSpeaker(cc, sh); if (G.Dop) G.Dop.frame(cc, sh, dt); /* v35 js/dop.js */ overLand(cc, sh, dt);
-  if (Cine.enter) { const en = Cine.enter; if (Cine.T < 0.05 && Math.hypot(en.x - cc.x, en.y - cc.y, en.z - cc.z) > 40) Cine.enter = null; else if (Cine.T >= en.dur) Cine.enter = null; else { const u = Cine.T / en.dur, w = 1 - u * u * (3 - 2 * u); // (smoothstep weight of the play camera, fading out)
+  onRail(cc,sh,c0,c1,l0,l1);
+  frameSpeaker(cc, sh,dt);
+  if (G.Dop) G.Dop.frame(cc, sh, dt);
+  overLand(cc, sh, dt);
+  steadyTake(cc,dt);
+  if (Cine.enter) { const en = Cine.enter; if(!en.checked) {
+    en.checked=true;
+    const move=Math.hypot(en.x-cc.x,en.y-cc.y,en.z-cc.z);
+    const arc=G.Veil?.turn(en,cc)||0;
+    if(move>2.15||arc>.48||!Number.isFinite(move))en.dur=0;
+    else en.dur=Math.max(en.dur,move*.46,arc*1.52);
+  }
+  if (Cine.T >= en.dur) Cine.enter = null; else { const u = Cine.T / en.dur, w = 1 - u * u * (3 - 2 * u); // (smoothstep weight of the play camera, fading out)
     cc.x += (en.x - cc.x) * w; cc.y += (en.y - cc.y) * w; cc.z += (en.z - cc.z) * w; cc.lx += (en.lx - cc.lx) * w; cc.ly += (en.ly - cc.ly) * w; cc.lz += (en.lz - cc.lz) * w; cc.fov += (en.fov - cc.fov) * w; } }
-  if (sh.shake) { const a = (typeof sh.shake === 'number' ? sh.shake : 0.3) * (sh.shakeDecay ? Math.max(0, 1 - Cine.t / sh.shakeDecay) : 1); cc.x += (Math.random() - 0.5) * a * 0.3; cc.y += (Math.random() - 0.5) * a * 0.3; cc.lx += (Math.random() - 0.5) * a * 0.2; cc.ly += (Math.random() - 0.5) * a * 0.2; }
+  if (sh.shake) { const a = (typeof sh.shake === 'number' ? sh.shake : 0.3) * (sh.shakeDecay ? Math.max(0, 1 - Cine.t / sh.shakeDecay) : 1); // An impact has one direction and a decaying rebound, independent of frame rate.
+    const j=Cine.t*21.1,rise=Math.min(1,Cine.t*19);
+    const h=nz(j*.51,.33)*a*.127*rise,v=nz(j*.64,1.36)*a*.116*rise;
+    cc.x+=h;cc.y+=v;cc.lx+=.56*h;cc.ly+=.54*v; }
   if (sh.each) { try { sh.each(Cine.t, Game.S(), Game); } catch (e) { console.error('cine each', e); sh.each = null; } }
   /* v18.52 a spoken line always gets time to be read (about 9 letters a second, at least 2.4 s); the last line of a scene waits for a tap (▼),
      or 7 s more, so a scene never closes on a line nobody could finish reading */

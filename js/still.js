@@ -37,7 +37,7 @@ let q0 = '', q1 = '', go = 0, last = 0, still = 0, hp0 = 0;
 function tick(dt) { const on = Game.mode === 'play' && B.contains('film'); B.toggle('st', on); if (!on) return; const P = Game.P, s = Game.S(); if (!s) return;
   const q = $('qObj') ? $('qObj').textContent : ''; if (q !== q0) { q0 = q; T.hud = Math.max(T.hud, 9); } const hp = s.hero ? s.hero.hp : 0; if (hp < hp0 - 0.5) T.hud = Math.max(T.hud, 5); hp0 = hp;
   if (!UI.busy()) { T.hud -= dt; T.act -= dt; } go = P.spd > 0.4 ? Math.min(1, go + dt * 3) : Math.max(0, go - dt * 0.7); still = P.spd < 0.2 && !UI.busy() && !Game.cineOn ? still + dt : 0; if (still > 8 && still < 8.2) T.hud = Math.max(T.hud, 5); /* lost? standing for a while brings the task back */
-  if (T.hud <= 0 && !s.flags.stillTip && !UI.busy() && s.step !== 'p_dream' && G.UI.toast) { s.flags.stillTip = 1; UI.toast('길을 잃으면 화면 맨 위를 눌러요 · 할 일과 지도가 나타나요'); }
+  if (T.hud <= 0 && !s.flags.stillTip && !UI.busy() && s.step !== 'p_dream' && G.UI.toast) { s.flags.stillTip = 1; UI.status('hudPeek','','화면 맨 위를 누르면 할 일과 지도가 나타나요'); }
   if (foe() || P.ride || P.swim || P.climb || (s.q && s.q.riding) || (Game.CAM.aimK || 0) > 0.05 || (G.Combat && G.Combat.fish)) T.act = Math.max(T.act, 1.2);
   /* the music steps back while he simply walks the land: wind, birds and his own footsteps. A new task, a scene or danger brings it in again */
   { const quiet = !UI.busy() && !Game.cineOn && !foe() && (T.free = q === q1 ? (T.free || 0) + dt : 0) > 28; q1 = q; if (UI.busy() || Game.cineOn) T.free = 0; const r = quiet ? 0.22 : 1; if (G.Audio && G.Audio.roam !== r) { G.Audio.roam = r; G.Audio.applyVolume(); } }

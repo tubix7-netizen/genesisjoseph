@@ -62,8 +62,9 @@ const marks = document.createElement('div'); marks.id = 'senseMarks'; document.b
 F.press = function () { if (Game.mode !== 'play' || calm()) return; const S = Game.S();
   if (locked() && slingOut()) { F.aim = !F.aim; F.pref = F.aim; btn.classList.toggle('armed', F.aim); sfx('click');
     const sl = G.Sling && G.Sling.on; if (sl) { sl.focus = F.aim && mind() >= 6; } // v18.12 pressed while already holding 「쏘기」: it works right away
-    G.UI.toast(F.aim ? (mind() >= 6 ? '집중 조준 · 「쏘기」를 누르고 있으면 시간이 느려져요 (정신력 5/초)' : '정신력이 모자라요 · 음식을 먹고 쉬어요 · 기도하면 마음도 새로워져요') : '집중 조준을 껐어요'); return; }
-  if (!(V() && V().mindUse && V().mindUse(15))) { G.UI.toast('정신력이 모자라요 (15) · 음식·기도·모닥불·잠으로 채워요'); sfx('click', { pitch: 0.7 }); return; }
+    if (F.aim && mind() >= 6) G.UI.status('aimSlow','','「쏘기」를 누르고 있으면 시간이 느려져요');
+    else if (F.aim) G.UI.status('mindLow','정신력이 모자라요','먹거나 쉬면 다시 차요'); return; }
+  if (!(V() && V().mindUse && V().mindUse(15))) { G.UI.status('mindLow','정신력이 모자라요 (15)','먹거나 쉬면 다시 차요'); sfx('click', { pitch: 0.7 }); return; }
   fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('quest', { pitch: 1.3, vol: 0.5 });
   const goal = Game.target();
   const t = (goal?.wp || goal?.side) ? goal : Game.step()?.focusTarget?.(S, Game) || goal;

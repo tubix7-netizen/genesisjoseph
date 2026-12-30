@@ -83,14 +83,35 @@ function cinCup(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), [hx, hz
     { cam: [hx + 1.6, hh + 1.2, hz + 4], look: [hx + 0.4, hh + 0.8, hz + 3.2], dur: 9, n: '유다', t: '하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' }, /* v18.42 Judah's confession */
   ], () => { BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); next && next(); });
 }
+// When Judah offers to stay, his hand comes to his chest. The other
+// stays on his thigh. Between phrases the shot is allowed to rest.
+addPose('pleadFamily',false,(r,p,t)=>{
+  MP.kneelRest(r,p,t);
+  const u=GG.Cine.t,v=beatWindow(u,.521,1.667,4.69,6.363),b=sst(5.181,7.34,u),rise=sst(7.764,8.694,u);
+  bset(r,B.chest,.077+.16*b-.107*rise,-.121*v,.056*v);
+  bset(r,B.head,-.22+.487*b-.377*rise,-.04-.129*v,-.055*v);
+  handIK(r,'R',-.073,.639,.229,.94*v);
+  handIK(r,'L',.179,.222,.264,.82);
+},true);
 function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah');
   cine([
-    { fn: () => { const n = jd(); if (n) { G.npcTo('judah', hx + 0.4, hz + 3.2, Math.PI, false); n.act = 'kneelRest'; } }, cam: [hx - 1.6, hh + 1.3, hz + 2.2], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, music: 'j_mourn',
+    { fn:()=>{
+        BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act='kneelRest';});
+        if(jd())showAt('judah',hx+.441,hz+3.2,Math.PI+.173,{act:'kneelRest'});
+      },actorId:'judah',address:'hero',keepFrame:true,
+      cam:[hx+1.995,hh+1.331,hz+1.96],cam2:[hx+1.877,hh+1.267,hz+2.049],
+      look:[hx+.407,hh+.759,hz+3.163],fov:.717,dur:9, music: 'j_mourn',
       n: '유다', t: '내 주여, 청컨대 종으로 내 주의 귀에 한 말씀을 고하게 하소서. … 아비의 생명과 아이의 생명이 서로 결탁되었거늘,', ref: '창세기 44:18, 30', e: 'cry' },
-    { cam: [hx + 1.6, hh + 1.2, hz + 4], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '아이의 없음을 보고 죽으리니, 이같이 되면 종들이 주의 종 우리 아비의 흰 머리로 슬피 음부로 내려가게 함이니이다.', ref: '창세기 44:31', e: 'cry' },
-    { cam: [hx - 0.8, hh + 1.3, hz + 4.6], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
-    { cam: [hx + 0.9, hh + 1.7, hz + 1], look: [hx, hh + 1.6, hz], dur: 7, fov: 0.5, t: '스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
-  ], () => { const n = jd(); if (n) n.act = null; next && next(); });
+    { actorId:'judah',address:'hero',reaction:'hero',keepFrame:true,
+      cam:[hx+1.38,hh+1.462,hz+3.51],cam2:[hx+1.189,hh+1.493,hz+3.296],
+      look:[hx+.032,hh+1.394,hz+1.203],fov:.598,dur:9,n:'유다', t: '아이의 없음을 보고 죽으리니, 이같이 되면 종들이 주의 종 우리 아비의 흰 머리로 슬피 음부로 내려가게 함이니이다.', ref: '창세기 44:31', e: 'cry' },
+    { actorId:'judah',address:'hero',keepFrame:true,
+      fn:()=>{if(jd())jd().act='pleadFamily';},
+      cam:[hx+1.352,hh+1.118,hz+1.629],cam2:[hx+1.241,hh+1.023,hz+1.792],
+      look:[hx+.416,hh+.788,hz+3.192],fov:.689,dur:9,n:'유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
+    { fn:()=>{GG.Gaze?.at(G.P,jd(),6.4);},keepFrame:true,
+      cam:[hx+.634,hh+1.599,hz+2.726],look:[hx+.026,hh+1.481,hz+1.214],dur:7,fov:.56,t:'스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
+  ],()=>{BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act=null;}); next?.();});
 }
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   /* v18.58 when Joseph speaks the lens finds his real head (he weeps bent over, so a fixed height looked over the top of it or cut him off at the edge) */

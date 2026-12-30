@@ -8,7 +8,7 @@
 'use strict';
 (function (G) {
 const D = G.BEAST_DEF; if (!D || !G.AB || /[?&]beasts=0/.test(location.search)) return;
-const B = G.Beast = { V: 'b58h' }, R = G.R, AB = G.AB, PI = Math.PI, TAU = PI * 2, clamp = G.clamp, lerp = G.lerp, hyp = Math.hypot;
+const B = G.Beast = { V: 'b58i' }, R = G.R, AB = G.AB, PI = Math.PI, TAU = PI * 2, clamp = G.clamp, lerp = G.lerp, hyp = Math.hypot;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 for (const k in D) { const a = AB[k] = D[k].b.map(b => b.slice()); a.sp = k; a.meta = D[k];
   if(a[20]&&!D[k].bird&&!D[k].rep){
@@ -518,6 +518,12 @@ function quad(rig, st, t, def, m) {
   // standing and moving
   const TM = rig.tame, tw = TM ? sst(0, 1, TM.w) : 0, gr = st.graze && A < 0.4 && !TM, look = gr ? sst(0.62, 0.72, nz(t * 0.16 + sd, 4)) : 1, kg = rig.kg = lerp(rig.kg || 0, gr ? 1 - look : 0, Math.min(1, dt * 2.6)), g = rig.grass || (rig.grass = forage(def,m)), c2 = Math.cos(ph * TAU * 2), c1 = Math.sin(ph * TAU);
   const shift = (1 - A) * Math.sin(t * 0.35 + sd) * 0.01 * H, br = (1 - A) * Math.sin(t * 1.7 + sd) * 0.004 * H; body.oy = rig.off[1] = lift + br - A * H * (0.014 + 0.02 * wR) + A * H * (0.008 * c2 * (1 - wR) + 0.035 * Math.sin(ph * TAU - 0.6) * wR) - kg * .008 * H; body.p = R3[0] = tilt + A * (0.055 * Math.sin(ph * TAU + 0.9) * wR) + kg * .019; rig.off[0] = shift; R3[2] = A * (1 - wR) * c1 * 0.018;
+  const river=st.river?.deep&&def.sp==='hippo'?st.river:null;
+  if(river){
+    const r=river.deep;
+    body.oy=rig.off[1]-=H*.058*r*river.push;
+    body.p=R3[0]-=r*(.038*river.air+.061*river.push+.038*river.breath);
+  }
   const tuck = def.sp === 'hare' ? 1 - A : 0;
   body.oy = rig.off[1] -= H*(.081*tuck + .011*A);
   body.p = R3[0] -= .12*tuck;
@@ -559,7 +565,10 @@ function quad(rig, st, t, def, m) {
     // The long hind foot of the hare and the deep pads of the hippo
     // carry weight at the heel as well as at the toes.
     const padH=def.sp==='hippo'?.022:0;
-    return [f[2]+z, terrain+y*motion+rest*.02*H+adjust+padH*H];
+    const air=river?river.deep*river.air:0;
+    const reach=air*H*(i<2?.056:.148);
+    const fold=air*H*(i<2?.076:.105);
+    return [f[2]+z*(1-.75*air)-reach,terrain+y*motion*(1-.8*air)+rest*.02*H+adjust+padH*H+fold];
   });
   q.touch = oldContacts === undefined || u < .23 ? 0 : q.contacts & ~oldContacts;
   body.plant = false;
@@ -580,6 +589,16 @@ function quad(rig, st, t, def, m) {
     if (w) { const k = g * (1 - sst(0.86, 1, V.u)), c = Math.sin(V.u * 17), i = V.side > 0 ? 0 : 1; body.oy = rig.off[1] -= 0.05 * H * g; body.p = R3[0] += 0.06 * g; rig.off[2] = -0.07 * H * g; limb(rig, [0, def[2 + i][3], def[2 + i][4]], [0, def[7 + i][3], def[7 + i][4]], m.f[i], 2 + i, 7 + i, [m.f[i][2] + 0.07 * H + 0.2 * H * c * k, gy[i] + 0.12 * H * Math.max(0, Math.cos(V.u * 17)) * k], body); } }
   if (st.hit > 0) { const k = st.hit * st.hit, s = st.hitS || 1; rig.off[1] -= 0.1 * H * k; rig.off[0] += s * 0.05 * H * k; R3[2] -= s * 0.3 * k; R3[1] += s * 0.16 * k; say(1, -0.35 * k, -s * 0.5 * k); say(11, 0.2 * k, 0, s * 0.3 * k); } /* v51 the blow goes through the whole body */
   ear(wR * 0.7 * A + kg * 0.2 - al * 0.2 - tuck * .21, tuck*.085);
+  if(river){
+    const r=river.deep,air=r*river.air,breathe=r*river.breath;
+    say(1,-.083*r-.034*air-.062*breathe,.032*air*Math.sin(t*1.69+sd));
+    say(11,-.044*r-.083*breathe,0,.037*air*Math.sin(t*1.11+sd));
+    // Flick water off each ear in succession as the nostrils break the surface.
+    for(const s of [-1,1]){
+      const q=r*river.ears*Math.sin(t*30.17+s*.907);
+      say(s===-1?13:14,.356*q+.253*river.hidden,s*(.467*q+.342*river.hidden),s*.567*q);
+    }
+  }
   if(def[13]&&!/^(hippo|porcupine)$/.test(def.sp)){
     const turn=rig.earLook=lerp(rig.earLook||0,st.earTurn||0,-Math.expm1(-dt*15));
     say(13,-.142*Math.max(0,turn),-.38*turn,.096*turn);
@@ -659,7 +678,7 @@ function crawl(rig, st, t, def, m) {
     return settle(rig,'D',dt,8);
   }
   const M=rig.root,W=G.Game?.W?.();
-  const deep=croc&&M&&W?.water&&W.water.level-W.heightAt(M[12],M[14])>.35;
+  const deep=croc&&(st.river?st.river.deep>.89:M&&W?.water&&W.water.level-W.heightAt(M[12],M[14])>.35);
   const swim=rig.paddle=lerp(rig.paddle||0,deep?1:0,-Math.expm1(-dt*5));
   const wave=q.ph*TAU, beat=(rig.wake??sd)+dt*(1.48+.146*u);
   rig.wake=beat;
@@ -675,7 +694,7 @@ function crawl(rig, st, t, def, m) {
   const look=(1-A)*(nz(t*.195+sd,1)-.5)*(tort?.741:.438)+reach;
   const feed=(1-A)*((st.graze&&!croc)?.254:0);
   rig.dip=lerp(rig.dip||0,feed,-Math.expm1(-dt*3));
-  rig.set(1,-swim*.044+rig.dip+Math.sin(t*1.68+sd)*.019,look-sway*1.21);
+  rig.set(1,-swim*(.044+.034*(st.river?.breath||0))+rig.dip+Math.sin(t*1.68+sd)*.019,look-sway*1.21);
   rig.set(6,0,f*1.74*k*Math.sin(wave-.86)+(1-A)*.065*Math.sin(t*.72+sd)+swim*(.191+.053*A)*Math.sin(beat-1.01));
   rig.set(12,0,f*2.16*k*Math.sin(wave-1.824)+(1-A)*.109*Math.sin(t*.72+sd-1)+swim*(.26+.139*A)*Math.sin(beat-2.04));
   // Opposite fore and hind legs walk as pairs, or trail the body when

@@ -112,7 +112,21 @@ function height1(x, z) {
   // the empty pit at Dothan
   // v12: a cistern cut straight down into level ground (it used to be a sloped bowl, so the stone shaft showed above the slope)
   const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < 15) { const rim = padH(PIT.x, PIT.z); h = lerp(rim, h, smooth(7, 15, dp)); if (dp < PIT.wall + 2.4) h = lerp(rim - PIT.depth, h, smooth(PIT.wall + 0.95, PIT.wall + 2.4, dp)); } // the terrain grid is coarse: the cut is wide, and a ground collar (pitWell) covers its slope
-  const e = Math.max(Math.abs(x), Math.abs(z)); h += smooth(196, 236, e) * (22 + 10 * fbm(x * 0.02, z * 0.02, 2));
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  if(e>196){
+    // Break up the continuous rim of the plateau with gullies and
+    // alternating shoulders. Leave the pyramid precinct and roads intact.
+    const old=22+10*fbm(x*.02,z*.02,2);
+    const protect=1-(1-smooth(-153,-128,x))*(1-smooth(-94,-80,z));
+    const arid=1-smooth(-39,72,x),rough=fbm(x*.059-3,z*.059+7,4);
+    const cuts=fbm(x*.028+12,z*.028+14,4)*.787+rough*.213;
+    const rock=lerp(cuts,smooth(.341,.634,cuts),arid*.627);
+    const ridge=9.3+17.71*rock+2.8*(rough-.5)+6*(1-arid);
+    const opening=smooth(196,236,e);
+    const depth=smooth(196,240,e+Math.min(1,opening*3)*(rough-.53)*13);
+    const clear=protect*smooth(9,19,rd);
+    h+=lerp(opening*old,depth*ridge,clear);
+  }
   return h;
 }
 function padH(x, z) { const p = padAt(x, z); return p ? p.h : baseH(x, z); }
@@ -272,10 +286,7 @@ const ENVX = {
     for (let i = 0; i < 5; i++) { const q = 0.13 + r() * 0.12, a = 1.1 + i * 0.42 + r() * 0.2, d = 1.85 + r() * 0.2; g.sph(q, 6, 5, { m: M, at: [Math.cos(a) * d, 0.06, Math.sin(a) * d], s: [1.2, 0.7, 1], c: 0x8a7a64, flat: true }); } }, /* v51 the fallen stones lie by the wall: they stood between the camera and the boy */
   cistern(g, M, r) { g.cyl(1.5, 1.7, 0.4, 12, { m: M, at: [0, 0.18, 0], c: 0xa89880, flat: true, j: 0.08 }); g.cyl(1.1, 1.1, 0.05, 12, { m: M, at: [0, 0.38, 0], c: 0x1a1612, j: 0 }); },
   fort(g, M) { g.box(5, 7, 5, { m: M, at: [0, 3.5, 0], c: MUD, j: 0.03, taper: 0.92 }); for (let i = 0; i < 4; i++) for (const s of [1, -1]) { g.box(0.8, 0.7, 0.8, { m: M, at: [-1.8 + i * 1.2, 7.2, s * 2.1], c: 0xb48a5c }); g.box(0.8, 0.7, 0.8, { m: M, at: [s * 2.1, 7.2, -1.8 + i * 1.2], c: 0xb48a5c }); } g.box(1.2, 2, 0.1, { m: M, at: [0, 1, 2.52], c: 0x3a2618 }); },
-  felucca(g, M) { g.lathe([[0.05, -2.4], [0.5, -1.6], [0.7, 0], [0.5, 1.6], [0.05, 2.4]], 8, { m: M, at: [0, 0.3, 0], s: [1, 0.32, 1], rz: PI / 2, c: 0x8a6440 }); g.cyl(0.05, 0.06, 4.2, 5, { m: M, at: [0, 2.3, -0.4], c: WOOD });
-    /* v18.42 a broad square sail on a yard and a boom, and a steering oar at the stern (Middle Kingdom boats; the triangular lateen sail is a thousand years later) */
-    g.box(2.7, 2.5, 0.03, { m: M, at: [0, 2.55, -0.36], c: 0xf0e6cc, j: 0.02 }); for (const y of [3.82, 1.28]) g.cyl(0.045, 0.045, 3.1, 5, { m: M, at: [0, y, -0.36], rz: PI / 2, c: WOOD });
-    g.cyl(0.035, 0.03, 2.4, 5, { m: M, at: [0.42, 0.95, 2.05], rx: 0.95, c: WOOD }); g.box(0.04, 0.32, 0.5, { m: M, at: [0.42, 0.18, 2.95], c: WOOD }); },
+  felucca(g, M, r, afloat) { if(!afloat)GG.ReedBoats.fixed(g,M); },
   bales(g,M,r,burnt){ GG.CampProps.bales(g,M,r,burnt); },
   sheafField(g,M,r,n){
     for(let i=0;i<(n||10);i++){
@@ -500,7 +511,7 @@ function build(W, Game) {
   P('pyramid', -205, -175, { args: [30] }); P('pyramid', -178, -214, { args: [22] }); P('pyramid', -216, -122, { args: [18] });
   // the Nile: papyrus, palms, boats; fields along the banks
   for (let z = -205; z < 205; z += 7) { const s = r() < 0.5 ? -1 : 1; node('reeds', nileX(z) + s * (9.5 + r() * 2.5), z); if (r() < 0.22) P('datePalm', nileX(z) + s * (18 + r() * 8), z + r() * 3, { col: tree }); }
-  for (const [z, s] of [[-120, 1], [30, -1], [150, 1]]) P('felucca', nileX(z) + s * 3, z, { ry: 0.1, y: -0.3 });
+  GG.ReedBoats.place(W,P,nileX);
   for (let i = 0; i < 26; i++) { const z = -190 + i * 15 + r() * 6, s = r() < 0.5 ? -1 : 1, x = nileX(z) + s * (26 + r() * 22); if (!ok(x, z, 6)) continue; P('crops', x, z, { ry: r() * 0.4, args: [8 + r() * 6, 6 + r() * 4, r() < 0.5] }); }
   // decorative trees, rocks and shrubs across the land
   // v17.0 포아송 디스크: evenly scattered with a minimum gap (closer in green Canaan and by the Nile, wide apart in the desert)
@@ -1307,7 +1318,7 @@ function cinPlot(S, G, next) {
     { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 2.8, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
     { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
     { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 5.5, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
-    { cam: [PIT.x + 6, PIT.rim + 2.4, PIT.z + 6], cam2: [PIT.x + 4, PIT.rim + 3, PIT.z + 4], look: [PIT.x, PIT.floor + 1, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
+    { pit: true, cam: [PIT.x + 5.39, PIT.rim + 3.82, PIT.z + 5.39], cam2: [PIT.x + 3.16, PIT.rim + 5.03, PIT.z + 3.16], look: [PIT.x, PIT.rim -.47, PIT.z], look2: [PIT.x, PIT.rim -1.035, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
   ], next);
 }
 /* v18.13 the garment motif: three clothes carry the story — the coat torn off (37:23), the cloak left behind (39:12), the linen
@@ -1478,21 +1489,42 @@ function cinReveal(S, G, then) {
 // c1_market · sold again (창 37:36; 39:1)
 function cinMarket(S, G) {
   if (GG.Cine.hold) setTimeout(() => { GG.Cine.hold = false; }, 0); // the market scene ends the road-to-Egypt chain
-  const bx = SPOTS.block[0], bz = SPOTS.block[1] - 2, bh = hAt(bx, bz) + 0.9, mx = SPOTS.market[0], mz = SPOTS.market[1];
-  const crowd = [];
+  const bx = SPOTS.block[0], bz = SPOTS.block[1] - 2, bh = hAt(bx, bz) + 0.9;
+  // A passage through the spectators. Follow Potiphar through the gap,
+  // then hold on him as he looks up at Joseph. No one has to walk through
+  // the other onlookers or the baskets in the market.
+  const crowd = [], entrance=bx+.82, walkZ=bz+3.04;
+  const buyer=()=>{
+    const n=G.npc('potiphar');
+    return [n.x,n.y+1.27,n.z];
+  };
   cine([
     { fn: () => { S.q.caravanOn = 0; S.q.bound = 1; RT.car = null; G.teleport(bx + 0.6, bz + 0.5, 0); G.P.y = bh; cpose('bound', 0, true); place('auctioneer', bx - 1.3, bz + 0.2, 0.4);
-        place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx - 4 + i * 1.4, z: bz + 4 + (i % 3) * 0.9, face: Math.PI + (i - 3) * 0.12, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
+        place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx+[-4.36,-2.97,-1.91,-.68,2.31,3.48,4.54][i], z: bz+[4.25,4.9,4.16,5.04,5.56,4.07,5.21][i], face: Math.PI + (i - 3) * 0.19, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
       cam: [bx + 2, bh + 2, bz + 11], cam2: [bx + 1, bh + 1.4, bz + 8], look: [bx, bh + 1.2, bz], dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
     { cam: [bx - 3, bh + 0.8, bz + 3], look: [bx - 1.3, bh + 1.6, bz + 0.2], dur: 6, fn: () => emote('auctioneer', 'wave', 4), ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종이오!', '종이오! 좋은 종! 가나안에서 온 젊은 종이오!', 'shout') },
     { cam: [bx + 2.6, bh + 0.6, bz + 2.2], look: [bx + 0.6, bh + 1.3, bz + 0.5], dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
-    { fn: () => { place('potiphar', mx + 5, mz + 4.5, -2.2); walkTo('potiphar', bx + 1.2, bz + 3.4, 1.9, n => face('potiphar', bx, bz)); G.sfx('crowd'); },
-      cam: [bx - 2, bh + 1.4, bz + 1], look: [mx + 8, hAt(mx, mz) + 1.4, mz + 5], dur: 5 },
-    { cam: [bx + 2.8, bh + 0.4, bz + 4.2], look: [bx + 1.2, hAt(bx, bz) + 1.6, bz + 3.4], dur: 5, fn: () => G.sfx('coins') }, /* v18.72 (Potiphar's questions and Joseph's chosen answer were not in Scripture) */
+    { fn: () => {
+        place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
+        walkTo('potiphar',entrance,walkZ,1.52,n=>{
+          face('potiphar',G.P.x,G.P.z);
+          GG.Gaze?.at(n,'hero',5.5);
+        });
+        G.sfx('crowd');
+      }, who:'potiphar',cam:[bx-.91,bh+1.77,bz+1.06],cam2:[bx-.43,bh+.94,bz+.99],
+      look:buyer,fov:.75,dur:5 },
+    { cam:[bx+2.57,bh+.76,bz+1.6],cam2:[bx+2.27,bh+.72,bz+1.73],look:buyer,
+      who:'potiphar',dur:5,fov:.675,fn:()=>{
+        const n=G.npc('potiphar');
+        if(n.walk&&n.z>walkZ+.42)place('potiphar',entrance,walkZ,Math.PI);
+        face('potiphar',G.P.x,G.P.z);
+        GG.Gaze?.at(n,'hero',5);
+        G.sfx('coins');
+      } }, /* v18.72 (Potiphar's questions and Joseph's chosen answer were not in Scripture) */
     { cam: [bx + 8, bh + 5, bz + 12], cam2: [bx + 6, bh + 9, bz + 16], look: [bx, bh, bz], dur: 8, t: '요셉이 이끌려 애굽에 내려가매, 바로의 신하 시위대장 애굽 사람 보디발이 그를 그리로 데려간 이스마엘 사람의 손에서 그를 사니라.', ref: '창세기 39:1', fadeOut: 1.6 },
     { black: true, title: '1장 · 보디발의 집', sub: '창세기 39:1–20', cam: [bx, bh + 2, bz + 4], look: [bx, bh, bz], dur: 4,
-      fn: () => { crowd.forEach(id => G.removeNPC(id)); S.q.bound = 0; cpose(null); } },
+      fn: () => { crowd.forEach(id => G.removeNPC(id)); G.npc('potiphar').forceVis=undefined; S.q.bound = 0; cpose(null); } },
   ], () => fade(() => { G.teleport(SPOTS.pGate[0], SPOTS.pGate[1] - 5, Math.PI); S.time = GG.Game.clockTo(S, 16.4, 0); G.go('c2_arrive'); }, () => { GG.Game.musicOverride = null; }));
 }
 
@@ -1604,7 +1636,7 @@ function cinGrab(S, G) {
     { keepFrame: true, cam: [-24.3, h + 1.55, 43.7], cam2: [-24.15, h + 1.55, 43.6], look: [-22.26, h + 1.382, 42.35], fov: .823, dur: 4, e: 'fear', sfx: 'heart', ask: [{ t: '뿌리치기', fn: () => { G.sfx('rip'); GG.haptic && GG.haptic('thud'); } }] },
     { fn: () => { RT.pull = 0; S.q.robe = 1; G.setOutfit('josephFled'); cpose(null); G.sfx('whoosh', { vol: 0.8 }); steps.flee(); }, cut:true, keepFrame:true, cam:[-22.5,h+1.45,45.9], look:()=>[Math.max(-23.6,G.P.x+.35),h+1.15,42.3], fov:.9, min:1.864,dur:1.89, shake:.19,shakeDecay:.767,each:steps.out },
     Object.assign(garmentBeat(1, [W1[0] - 0.4, h + 1.0, W1[1]], [W1[0] - 1.7, h + 1.3, W1[1] + 2.4], '요셉이 자기 옷을 그 손에 버리고'), { dur: 3.18, min:3.124, each:steps.out, ref:'창세기 39:12', fn:()=>GG.Audio?.sfx('insight',{pitch:.84,vol:.7}) }),
-    { keepFrame: true, cam: () => [-25.4, yh + 1.5, G.P.z + 4.4], look: () => [G.P.x, G.P.y + 1.1, G.P.z], fov: 0.84, dur: 4, t: '도망하여 나가매', ref: '창세기 39:12', each:steps.dust, min:3.967 },
+    { keepFrame: true, cam: () => [-28.633, yh + 1.445, G.P.z + 4.28], look: () => [G.P.x, G.P.y + 1.1, G.P.z], fov: 0.84, dur: 4, t: '도망하여 나가매', ref: '창세기 39:12', each:steps.dust, min:3.967 },
     { each:steps.out,min:1.674, keepFrame: true, cam: [gx + 1.3, gh + 1.35, gz + 7.4], cam2: [gx + 1.0, gh + 1.45, gz + 6.6], look: [gx, gh + 1.35, gz + 4.2], fov: 0.66, dur: 4.6, e: 'sad', fadeOut: 0.8 },
   ], () => { RT.pull = 0; steps.stop(); cpose(null); S.q.robe = 1; if (S.outfit !== 'josephFled') G.setOutfit('josephFled'); G.go('c2_flee'); });
 }
@@ -1790,9 +1822,18 @@ function cinPharaohDream(S, G) {
       cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
     { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
     { cam: [-35, hAt(-36, -171) + 1.6, -168.6], look: [-36.5, hAt(-36, -171) + 1.5, -171], dur: 5, n: '애굽의 점술가', t: '…바로여, 그 꿈은 저희 지혜로는…', e: 'fear', fn: () => emote('magician', 'bow', 3) },
-    { fn: () => { place('cupbearerC', px + 1.9, -169.7, 2.6); walkTo('cupbearerC', px + 1, -170.9, 1.4, () => { face('cupbearerC', px, pz); emote('cupbearerC', 'bow', 2); }); }, cam: [px + 3.2, ph, -168], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
-    { cam: [px - 2.4, ph, -168.1], look: [px + 1, hAt(px, -170) + 1.5, -170.9], dur: 10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
-    { cam: [px + 1.6, ph + 0.9, pz + 2.6], look: [px, ph + 1.3, pz], dur: 5, fov: 0.6, fadeOut:.53, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
+    { fn: () => { place('cupbearerC',px+1.9,-169.7,-2.51);
+        walkTo('cupbearerC',px+1,-170.9,1.31,n=>{
+          n.homeFace=Math.atan2(px-n.x,pz-n.z);
+          n.emote={k:'bow',t:0,dur:1.84,amb:true};
+        }); },
+      actorId:'cupbearerC',address:'pharaoh',listeners:['pharaoh','magician','sage'],
+      cam:[px-.83,ph+.66,-173.467],cam2:[px-.318,ph+.51,-173.086],
+      look:[px+1.32,ph-.045,-170.46],look2:[px+1.04,ph+.116,-170.637],fov:.758,dur:6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
+    { actorId:'cupbearerC',address:'pharaoh',listeners:['pharaoh','magician','sage'],
+      cam:[px-.376,ph+.69,-171.99],cam2:[px-.252,ph+.624,-171.834],
+      look:[px+.996,ph+.296,-170.601],fov:.661,dur:10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
+    { address:'cupbearerC',listeners:['cupbearerC'],cam:[px-1.28,ph+.99,pz+2.134],look:[px,ph+.958,pz],dur:5, fov: 0.6, fadeOut:.53, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
     { hour: 6.6, fn:()=>{
         S.q.pharShow=0;G.teleport(bx+1.631,bz,-Math.PI/2);cpose('drawBasin',6.5,true);
         if(S.q.youngIn)place('youngP',bx+2.4,bz+2.75,-2.2);
@@ -2092,14 +2133,35 @@ function cinCup(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), [hx, hz
     { cam: [hx + 1.6, hh + 1.2, hz + 4], look: [hx + 0.4, hh + 0.8, hz + 3.2], dur: 9, n: '유다', t: '하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' }, /* v18.42 Judah's confession */
   ], () => { BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); next && next(); });
 }
+// When Judah offers to stay, his hand comes to his chest. The other
+// stays on his thigh. Between phrases the shot is allowed to rest.
+addPose('pleadFamily',false,(r,p,t)=>{
+  MP.kneelRest(r,p,t);
+  const u=GG.Cine.t,v=beatWindow(u,.521,1.667,4.69,6.363),b=sst(5.181,7.34,u),rise=sst(7.764,8.694,u);
+  bset(r,B.chest,.077+.16*b-.107*rise,-.121*v,.056*v);
+  bset(r,B.head,-.22+.487*b-.377*rise,-.04-.129*v,-.055*v);
+  handIK(r,'R',-.073,.639,.229,.94*v);
+  handIK(r,'L',.179,.222,.264,.82);
+},true);
 function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah');
   cine([
-    { fn: () => { const n = jd(); if (n) { G.npcTo('judah', hx + 0.4, hz + 3.2, Math.PI, false); n.act = 'kneelRest'; } }, cam: [hx - 1.6, hh + 1.3, hz + 2.2], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, music: 'j_mourn',
+    { fn:()=>{
+        BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act='kneelRest';});
+        if(jd())showAt('judah',hx+.441,hz+3.2,Math.PI+.173,{act:'kneelRest'});
+      },actorId:'judah',address:'hero',keepFrame:true,
+      cam:[hx+1.995,hh+1.331,hz+1.96],cam2:[hx+1.877,hh+1.267,hz+2.049],
+      look:[hx+.407,hh+.759,hz+3.163],fov:.717,dur:9, music: 'j_mourn',
       n: '유다', t: '내 주여, 청컨대 종으로 내 주의 귀에 한 말씀을 고하게 하소서. … 아비의 생명과 아이의 생명이 서로 결탁되었거늘,', ref: '창세기 44:18, 30', e: 'cry' },
-    { cam: [hx + 1.6, hh + 1.2, hz + 4], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '아이의 없음을 보고 죽으리니, 이같이 되면 종들이 주의 종 우리 아비의 흰 머리로 슬피 음부로 내려가게 함이니이다.', ref: '창세기 44:31', e: 'cry' },
-    { cam: [hx - 0.8, hh + 1.3, hz + 4.6], look: [hx + 0.4, hh + 1, hz + 3.2], dur: 9, n: '유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
-    { cam: [hx + 0.9, hh + 1.7, hz + 1], look: [hx, hh + 1.6, hz], dur: 7, fov: 0.5, t: '스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
-  ], () => { const n = jd(); if (n) n.act = null; next && next(); });
+    { actorId:'judah',address:'hero',reaction:'hero',keepFrame:true,
+      cam:[hx+1.38,hh+1.462,hz+3.51],cam2:[hx+1.189,hh+1.493,hz+3.296],
+      look:[hx+.032,hh+1.394,hz+1.203],fov:.598,dur:9,n:'유다', t: '아이의 없음을 보고 죽으리니, 이같이 되면 종들이 주의 종 우리 아비의 흰 머리로 슬피 음부로 내려가게 함이니이다.', ref: '창세기 44:31', e: 'cry' },
+    { actorId:'judah',address:'hero',keepFrame:true,
+      fn:()=>{if(jd())jd().act='pleadFamily';},
+      cam:[hx+1.352,hh+1.118,hz+1.629],cam2:[hx+1.241,hh+1.023,hz+1.792],
+      look:[hx+.416,hh+.788,hz+3.192],fov:.689,dur:9,n:'유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
+    { fn:()=>{GG.Gaze?.at(G.P,jd(),6.4);},keepFrame:true,
+      cam:[hx+.634,hh+1.599,hz+2.726],look:[hx+.026,hh+1.481,hz+1.214],dur:7,fov:.56,t:'스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
+  ],()=>{BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act=null;}); next?.();});
 }
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   /* v18.58 when Joseph speaks the lens finds his real head (he weeps bent over, so a fixed height looked over the top of it or cut him off at the edge) */
@@ -2762,12 +2824,21 @@ function quailSpawn(i) { const [x, z] = BIRD_AT[i % BIRD_AT.length]; for (let k 
 function slTick(dt, S) { const G = Gm(); if (S.flags.lentSling && !before(S, 'c1_pit')) { S.flags.lentSling = 0; const h = S.hero; if (h) { delete h.gear.sling; if (h.ranged === 'sling') h.ranged = h.gear.bow ? 'bow' : null; if (!h.ranged) h.mode = 'melee'; } } /* 구덩이에서 모든 것을 빼앗겨요 */
   if (S.step !== 'p_road' || !S.q.pr) return; const q = S.q.pr, P = G.P, quiet = !GG.UI.busy() && !GG.Cine.on && !G.cineOn;
   if (q.rescue === 'learn' && quiet) { const n = sherdsLeft().length, d = G.dist(...ROCKS_S); if (!n) { slingLearned(S, G); return; } if (GG.Stones && !GG.Stones.has()) G.give('stone', 6, true); if (S.hero.mode !== 'ranged' || G.hand() !== 'weapon') { if (!(P.emote || P.act)) slingGive(S, G); }
-    const on = !!(GG.Sling && GG.Sling.on), k = d > 14 ? 'far' : on ? (GG.Sling.on.r < 0.42 ? 'go' : 'spin') : 'hold'; if (k !== RT.slH) { RT.slH = k; GG.UI.hint({ far: '바위 앞으로 조금 더 다가가요', hold: `「쏘기」를 꾹 누르고 있으면 물매가 돌아요 · 질그릇 ${n}개`, spin: '그대로… 숨이 가라앉으면 고리가 작아져요', go: '지금! 손을 떼면 돌이 날아가요' }[k], 'slg' + k + n, 'sword'); }
+    if (!RT.slH && d <= 14 && !GG.Sling?.on && !S.flags.tips?.slingRelease) {
+      RT.slH = 'hold'; GG.UI.hint('「쏘기」를 꾹 눌러요', 'slgHold', 'sword');
+    }
     return; }
   if (RT.slH && q.rescue !== 'learn' && !q.hunt) { RT.slH = null; GG.UI.hint(null); }
   if (q.hunt === 'birds') { const L = quails(), dead = L.find(a => a.st === 'dead'), alive = L.filter(a => a.st !== 'dead'); if ((G.inv('fowl') || 0) > (q.f0 || 0)) { q.hunt = 'back'; GG.UI.hint(null); RT.slH = null; G.UI.quest(); G.save(true); setTimeout(() => GG.Life.bubble('shepBoy', '형! 여기예요! 불 피워 놨어요!', 3), 1200); return; }
     if (!alive.length && !dead) { if ((RT.qlT = (RT.qlT || 0) + dt) > 5) { RT.qlT = 0; q.bi = (q.bi || 0) + 1; quailSpawn(q.bi); G.UI.quest(); G.UI.toast('메추라기들이 조금 떨어진 풀밭에 다시 내려앉았어요'); } return; } RT.qlT = 0;
-    if (quiet) { const near = alive.reduce((m, a) => Math.min(m, Math.hypot(a.x - P.x, a.z - P.z)), 99), k = dead ? 'dress' : GG.Sling && GG.Sling.on ? 'aim' : near > 17 ? 'low' : P.crouch ? 'throw' : 'crouch'; if (k !== RT.slH) { RT.slH = k; GG.UI.hint({ dress: '쓰러진 메추라기 곁에서 「손질하기」', aim: '고리가 작아질 때까지 숨을 고르고, 손을 떼요', low: '새들이 놀라지 않게 천천히 다가가요', crouch: '몸을 낮추면 새들이 눈치채지 못해요', throw: '이만하면 가까워요 · 「쏘기」를 꾹 눌러 물매를 돌려요' }[k], 'slgB' + k); } } }
+    if (quiet && !GG.Sling?.on) {
+      if (dead && RT.slH !== 'dress') {
+        RT.slH = 'dress'; GG.UI.hint('메추라기 곁에서 「손질하기」', 'slgBdress');
+      } else if (!dead && !P.crouch && RT.slH !== 'crouch') {
+        RT.slH = 'crouch'; GG.UI.hint('몸을 낮추면 새들이 눈치채지 못해요', 'slgBcrouch');
+      }
+    }
+  }
   else if (q.hunt === 'track' && RT.slH !== 'tr') { RT.slH = 'tr'; GG.UI.hint('풀밭 쪽에 새 발자국이 나 있을 거예요', 'slgT'); } }
 function slDyn(list, S) { if (S.step !== 'p_road' || !S.q.pr) return; const q = S.q.pr; if (Gm().dist(...ROCKS_S) < 60 && (q.rescue === 'learn' || !q.rescue || q.rescue === 'search')) for (const s of sherds()) if (s.st === 'idle') list.push({ mesh: mk('sherd' + s.k, g => { const c = [0xb5673a, 0xc98a5a, 0x9a5a3a][s.k]; g.lathe([[0.09, 0], [0.17, 0.08], [0.2, 0.22], [0.14, 0.36], [0.1, 0.42], [0.13, 0.47], [0.1, 0.46], [0.08, 0.4]], 18, { c, j: 0.02, ds: true }); g.lathe([[0.203, 0.2], [0.2, 0.25]], 18, { c: 0xe8d8b8, j: 0 }); }), m: mat('sherd' + s.k, s.x, s.y + 0.29, s.z, s.k * 1.3), outline: true });
   if (q.hunt === 'track') { const [x, z] = BIRD_SIGN[q.hs || 0] || BIRD_SIGN[1]; list.push({ mesh: mk('birdfeet', g => { for (let i = 0; i < 9; i++) { const a = i * 0.34, bx = Math.sin(a * 0.5) * 0.4 + (i % 2) * 0.12, bz = -i * 0.3; for (const r of [-0.6, 0, 0.6, Math.PI]) g.box(0.018, 0.008, r === Math.PI ? 0.05 : 0.09, { at: [bx + Math.sin(r) * 0.045, 0.02, bz - Math.cos(r) * 0.045], ry: -r, c: 0x5a4430, j: 0 }); } g.surf((u, v) => [(u - 0.5) * 0.07 * Math.sin(v * Math.PI), 0.03 + 0.03 * v, 0.3 + v * 0.22], 4, 6, { ds: true, c: 0xc8a888, j: 0.05 }); }), m: mat('birdfeet', x, hAt(x, z), z, 2.3) }); } }
@@ -2928,7 +2999,9 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c
     if (i === 2) { p.emote = { k: 'reach', t: 0, dur: 1 }; setTimeout(() => serveCarry(S), 700); GG.Life.bubble('cook', '뜨거우니 조심해라. 무화과는 제일 위에 두었다.', 3); } if (i === 3) { p.emote = { k: 'pick', t: 0, dur: 1.2 }; G.sfx('gather'); S.time = Math.max(S.time, Math.floor(S.time / 24) * 24 + 19); say([T('해가 기울어 안채가 어둑해졌습니다. 등불을 켤 때예요.')]); }
     if (i === 4) { p.emote = { k: 'reach', t: 0, dur: 1.4 }; G.sfx('fire', { vol: 0.5 }); } GG.UI.quest(); setTimeout(() => G.checkStep(), 1500); } }]; });
 function cinTrust(S, G, next) { const hx = -28, hz = 41.6, hh = hAt(hx, hz); fade(() => { place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 42.6, Math.PI); S.time = GG.Game.clockTo(S, 9, 0); }, () => cine([
-    { cam: [hx + 4.4, hh + 2.1, hz + 5.6], cam2: [hx + 3, hh + 1.7, hz + 4], look: [hx, hh + 1.1, hz - 0.6], dur: 6.5, music: 'j_house', t: '아침마다 물을 긷고, 저녁마다 등불을 켰습니다. 그렇게 여러 날이 지났습니다.' },
+    { inside:true,keepFrame:true,fadeIn:.55,
+      cam:[hx+1.428,hh+1.818,hz+3.475],cam2:[hx+1.276,hh+1.597,hz+3.219],
+      look:[hx,hh+.957,hz-.169],fov:.887,dur:6.5, music: 'j_house', t: '아침마다 물을 긷고, 저녁마다 등불을 켰습니다. 그렇게 여러 날이 지났습니다.' },
     { shot: { type: 'MS', a: 'potiphar', b: 'hero' }, dur: 5, t: '요셉이 그 주인에게 은혜를 입어 섬기매', ref: '창세기 39:4' },
     { fn: () => cpose('bow', 4), shot: { type: 'MS', a: 'hero', b: 'potiphar', move: 'pushIn' }, dur: 6.5, t: '그가 요셉으로 가정 총무를 삼고 자기 소유를 다 그 손에 위임하니', ref: '창세기 39:4' },
     { fn: () => { cpose(null); G.setOutfit('josephSteward'); G.sfx('fanfare', { vol: 0.5 }); }, cam: [hx - 2.2, hh + 1.5, hz - 1.2], cam2: [hx - 1.5, hh + 1.5, hz - 0.6], look: [hx, hh + 1.3, hz + 1], dur: 4.5, fov: 0.62 } ], next)); }
@@ -3546,23 +3619,37 @@ function robe4(S, G, k) { const c = C4(S), P = G.P, h = hAt(P.x, P.z), f = P.fac
     cam: [P.x + Math.sin(f) * 1.6 + Math.cos(f) * 0.6, h + 1.5, P.z + Math.cos(f) * 1.6 - Math.sin(f) * 0.6], look: [P.x, h + (k === 'ring' ? 1.0 : 1.3), P.z], dur: 4.5, fov: 0.55, t: text, ref: '창세기 41:42' }], () => { c[k] = 1; GG.UI.quest(); G.checkStep(); }); }
 function cinParade4(S, G, next) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1, cx = SPOTS.court[0], cz = SPOTS.court[1], chh = hAt(cx, cz);
-  const road = [[-29, -138], [-28, -124], [-24, -100], [-22, -80], [-22, -66]];
-  const along = k => { const n = road.length - 1, f = clamp(k, 0, 0.999) * n, i = Math.floor(f), u = f - i; return [lerp(road[i][0], road[i + 1][0], u), lerp(road[i][1], road[i + 1][1], u), Math.atan2(road[i + 1][0] - road[i][0], road[i + 1][1] - road[i][1])]; };
+  // Leave room for the outer wheel and the pair to clear the city well.
+  const road = [[-30, -138], [-29.62, -124], [-25.616, -100], [-23.61, -80], [-22, -66]];
+  // The lens, the axle and both horses follow the same continuous
+  // road tangent. A change of street used to kick the camera sideways.
+  const along=k=>{
+    const n=road.length-1,f=clamp(k,0,.99999)*n,i=Math.floor(f),u=f-i;
+    const axis=j=>{
+      const a=road[i][j],b=road[i+1][j];
+      const m=i?(b-road[i-1][j])*.5:b-a;
+      const l=i<n-1?(road[i+2][j]-a)*.5:b-a;
+      const c=3*(b-a)-2*m-l,d=2*(a-b)+m+l;
+      return [a+u*(m+u*(c+u*d)),m+u*(2*c+3*u*d)];
+    };
+    const [x,dx]=axis(0),[z,dz]=axis(1);
+    return [x,z,Math.atan2(dx,dz),Math.hypot(dx,dz)*n];
+  };
   /* v50 the wagon itself was missing (scenes put it out of sight) and he glided through the air. Now it stands before the palace, he climbs on, takes the reins, and it goes at a walk between the people */
-  const CT = GG.Cart, K0 = 0.06, ksp = 0.031, [wx, wz, wf] = along(K0), wh = hAt(wx, wz), fx = Math.sin(wf), fz = Math.cos(wf), rx = -fz, rz = fx; let way = null;
+  const CT = GG.Cart, K0 = 0.06, ksp = 0.0276, [wx, wz, wf] = along(K0), wh = hAt(wx, wz), fx = Math.sin(wf), fz = Math.cos(wf), rx = -fz, rz = fx; let way = null;
   const at = (f, r, y) => [wx + fx * f + rx * r, wh + y, wz + fz * f + rz * r], show = () => { if (CT) CT.cineHide = false; };
-  const drive = (t0, t) => { const [x, z, f] = along(K0 + (t0 + t) * ksp), P = G.P; show(); if (CT) CT.film = 2.4; P.x = x; P.z = z; P.y = hAt(x, z); P.face += Math.atan2(Math.sin(f - P.face), Math.cos(f - P.face)) * 0.08; P.spd = 0; };
+  const drive = (t0, t) => { const [x,z,f,speed]=along(K0+(t0+t)*ksp),P=G.P; show(); if(CT)CT.film=speed*ksp; P.x = x; P.z = z; P.y = hAt(x, z); P.face=f; P.spd = 0; };
   const cAt = (t0, f, r, y) => t => { const [x, z, a] = along(K0 + (t0 + t) * ksp), s = Math.sin(a), c = Math.cos(a); return [x + s * f - c * r, hAt(x, z) + y, z + c * f + s * r]; };
   cine([
     { fn: () => { S.q.parade = 1; S.q.riding = 0; S.q.chariotOk = 1; if (S.flags.veh) S.flags.veh = 'chariot'; S.q.cartAt = { x: wx, z: wz, f: wf }; show(); G.teleport(wx - fx * 3.4, wz - fz * 3.4, wf); crowdLine(G, road, true); way = CT && CT.boardWay && CT.boardWay(S.q.cartAt); if (way) way.key = 'parade'; }, music: 'j_triumph', fadeIn: 1,
-      cam: at(0.9, 5.2, 1.9), cam2: at(0.5, 4.7, 1.7), look: t => at(lerp(-1.5, 0.1, clamp((t - 1.2) / 3, 0, 1)), 0, 1.25), dur: 5.4, fov: 0.72,
+      cam: at(0.9, 5.2, 1.9), cam2: at(0.5, innerWidth>innerHeight*1.91 ? 5.234 : 4.7, 1.7), look: t => at(lerp(-1.5, innerWidth>innerHeight*1.91 ? .772 : .1, clamp((t - 1.2) / 3, 0, 1)), 0, 1.25), dur: 5.4, fov: 0.72,
       each: t => { show(); const P = G.P; if (!way) return; if (t < 2.1) { const u = t / 2.1, e = u * u * (3 - 2 * u); P.x = lerp(wx - fx * 3.4, way.a[0], e); P.z = lerp(wz - fz * 3.4, way.a[1], e); P.y = hAt(P.x, P.z); P.face = wf; P.spd = 1.6 * Math.sin(Math.PI * u); P.phase = u * 9; } else { P.spd = 0; GG.Board.film(way, (t - 2.1) / 2.3); } },
       t: '자기에게 있는 버금 수레에 그를 태우매', ref: '창세기 41:43' },
-    { fn: () => { GG.Board && GG.Board.filmEnd(); G.teleport(wx, wz, wf); S.q.riding = 1; show(); }, cam: cAt(0, 5.2, 3.0, 1.7), cam2: cAt(0, 4.2, 3.4, 1.6), look: cAt(0, 0.2, 0, 1.55), dur: 7.5, fov: 0.74, sfx: 'cheerC', each: t => drive(0, t),
+    { fn: () => { GG.Board && GG.Board.filmEnd(); G.teleport(wx, wz, wf); S.q.riding = 1; show(); }, keepFrame:true,cam:cAt(0,6.74,1.91,2.64),cam2:cAt(0,6.35,1.633,2.361),look:cAt(0,1.42,0,1.225),dur:7.5,fov:.812, sfx: 'cheerC', each: t => drive(0, t),
       t: '무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
-    { cam: cAt(7.5, -5.4, -1.2, 2.5), look: cAt(7.5, 5, 0.6, 1.0), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
-    { cam: cAt(13.5, 1.5, 7.5, 1.3), look: cAt(13.5, 1.0, 0, 1.3), dur: 5, fov: 0.7, each: t => drive(13.5, t) },
-    { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -80], dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
+    { keepFrame:true,cam:cAt(7.5,-5.423,-.91,3.298),look:cAt(7.5,3.379,.26,1.012), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
+    { keepFrame:true,cam:cAt(13.5,1.186,2.421,1.651),cam2:cAt(13.5,1.341,2.254,1.695),look:cAt(13.5,.264,0,1.593),dur:5,fov:.707, each: t => drive(13.5, t) },
+    { keepFrame:true, cam:cAt(18.5,9.15,-1.94,5.92),cam2:cAt(18.5,5.08,-2.375,18.95),look:cAt(18.5,1.062,0,.728),fov:.86,dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
     { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
       cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
     { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, t: '그가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
@@ -3603,7 +3690,12 @@ const CH4 = {
   c4_robe: { ch: 5, obj: S => { const c = C4(S), r = ROBE4.find(q => !c[q[0]]); return r ? r[1] : '바로 앞에서'; },
     list: S => { const c = C4(S); return [{ t: '인장 반지', ok: !!c.ring }, { t: '세마포 옷', ok: !!c.linen }, { t: '금사슬', ok: !!c.chain }]; },
     target: () => ({ x: SPOTS.court[0], z: SPOTS.court[1] }), need: ['pharaoh'],
-    enter(S, G, re) { stage(S, G); if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
+    enter(S, G, re) {
+      stage(S, G);
+      // Warm the decorated pair before the long court scene. The wagon
+      // must be drawn with both horses on the first frame of the parade.
+      G.animalMesh('horse','plain',{royal:1});
+      if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
     check: S => { const c = C4(S); return !!(c.ring && c.linen && c.chain); }, done(S, G, next) { cinParade4(S, G, next); }, next: 'c4_wedding' },
   c4_wedding: { ch: 5, obj: '아스낫과의 혼인', target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
     enter(S, G) { wedStart(S, G); },
@@ -4211,7 +4303,8 @@ function cine8Return(S, G) { const [gx, gz] = G7GRAN, gh = hAt(gx, gz), dx = HX8
     { cam: [dx + 1.6, dh + 1.5, dz + 5.6], look: [dx, dh + 1.4, dz + 3], dur: 9, n: '형들', t: '내 주여, 우리가 전일에 내려와서 양식을 사가지고 객점에 이르러 자루를 풀어본즉 각인의 돈이 본수대로 자루 아구에 있기로 우리가 도로 가져왔고, 양식 살 다른 돈도 우리가 가지고 내려왔나이다. 우리의 돈을 우리 자루에 넣은 자는 누구인지 우리가 알지 못하나이다.', ref: '창세기 43:20–22', e: 'fear' },
     { cam: [dx + 1.2, dh + 1.6, dz + 2.4], look: [dx, dh + 1.5, dz + 0.6], dur: 9, n: '요셉의 청지기', t: '너희는 안심하라, 두려워 말라. 너희 하나님, 너희 아버지의 하나님이 재물을 너희 자루에 넣어 너희에게 주신 것이니라. 너희 돈은 내가 이미 받았느니라.', ref: '창세기 43:23', e: 'calm' },
     { fn: () => { showAt('simeon', dx + 12, dz + 1.6, -1.57); walkTo('simeon', dx + 7.6, dz + 3.4, 1.1); }, cam: [dx + 1, dh + 1.9, dz + 9.4], look: [dx + 6.4, dh + 1.1, dz + 2.8], dur: 8, t: '하고 시므온을 그들에게로 이끌어내고', ref: '창세기 43:23' },
-    { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, cam: [dx + 5, dh + 2, dz + 7.4], look: [dx, dh + 0.7, dz + 3], dur: 8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻게 하며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
+    { fn: () => { bros10().concat(['simeon']).forEach(id => { const n = G.npc(id); if (n) { n.walk = null; n.sit = true; } }); }, keepFrame:true,cam:[dx+1.577,dh+2.417,dz+8.351],
+      cam2:[dx+.816,dh+1.496,dz+7.487],look:[dx,dh+.683,dz+3.347],fov:.842,dur:8, t: '그들을 요셉의 집으로 인도하고 물을 주어 발을 씻게 하며 그 나귀에게 먹이를 주더라.', ref: '창세기 43:24' },
     { cam: [dx - 4, dh + 2.4, dz + 8], look: [dx, dh + 1, dz + 1], dur: 7, fadeOut: 1.2, t: '그들이 여기서 먹겠다 함을 들으므로 예물을 정돈하고 요셉이 오정에 오기를 기다리더니', ref: '창세기 43:25' },
   ], () => { hide(BRO11); showAt('steward2', 15, -138.6, -0.6); readyTables8(S); GG.UI.quest(); });
 }
@@ -4277,22 +4370,125 @@ S8.g4_cup = { ch: 8, obj: S => !C8(S).cupCmd ? '청지기에게 이르기 (창�
 function cine8Night(S, G) { const sx = HX8, sz = HZ8 - 3.6, h = hAt(sx, sz);
   cine([{ hour: 22, fn: () => { place('steward2', sx - 0.4, sz + 0.6, -1.57, { act: 'gather', vis: true }); G.teleport(HX8 + 8, HZ8 + 6, -2.4); }, cam: [sx - 8.4, h + 2.3, sz + 5.4], look: [sx - 3, h + 0.5, sz + 0.2], dur: 8, music: 'j_mourn', t: '그가 요셉의 명령대로 하고', ref: '창세기 44:2' }],
     () => { const n = G.npc('steward2'); if (n) n.act = null; C8(S).dawn = 1; G.checkStep(); }); }
+// 창 44:11–12. The steward reaches into the open mouth of the sack.
+// The cup changes anchors only when the left wrist is inside the folds.
+function silverBeat(){
+  const t=GG.Cine.shots[GG.Cine.i]?.found ? 8 : GG.Cine.t;
+  return {touch:sst(.55,1.84,t),raise:sst(2.314,4.135,t),look:sst(3.2,4.395,t),
+    present:sst(4.895,5.984,t),take:sst(1.912,2.239,t)};
+}
+addPose('seekSilver',false,(r,p,t)=>{
+  MP.kneelRest(r,p,t);
+  const q=silverBeat(),u=q.touch-q.raise;
+  bset(r,B.chest,.088+.451*u,-.122+.073*q.look,.048*u);
+  bset(r,B.head,.245+.161*u-.178*q.look,.146*q.present,-.071*u);
+  handIK(r,'R',-.153,.383,.462,.88*q.touch-.765*q.raise);
+  handIK(r,'L',.068-.096*q.present,.321+.366*q.raise+.08*q.present,
+    .511-.090*q.raise+.114*q.present,q.touch);
+  turnPalm(r,'L',1,q.touch);
+},true);
+addPose('seeSilver',false,(r,p,t)=>{
+  MP.kneelRest(r,p,t);
+  const q=silverBeat(),refuse=beatWindow(GG.Cine.t,3.65,4.31,5.925,7.6);
+  bset(r,B.chest,.179+.057*q.touch-.28*q.look,-.183*q.look,.027);
+  bset(r,B.head,.318-.24*q.raise+.135*q.present,.318*q.present,-.103*refuse);
+  handIK(r,'R',-.083,.592,.23,.95*refuse);
+  handIK(r,'L',.14,.262,.282,.91);
+},true);
+function silverFind8(list,G){
+  const n=G.npc('steward2');
+  if(!n||n.act!=='seekSilver')return;
+  const q=silverBeat(),w=handW(n,'L'),x=n.x-.476,z=n.z+.207,y=hAt(x,z);
+  const weave=mk('mouth8',(g,M,r)=>{
+    g.lathe([[.07,0],[.184,.016],[.214,.076],[.204,.215],[.164,.303],[.174,.395],
+       [.18,.42],[.164,.431],[.152,.42],[.147,.339],[.116,.214],[.002,.202]],
+       30,{c:0xc7a075,j:.032});
+    for(const a of [.071,.09,.27,.294,.382,.409]){
+      const u=a>.34 ? .177 : a>.22 ? .179 : .216;
+      g.cyl(u,u,.009,30,{at:[0,a,0],cap:false,c:a===.409?0xf4dbad:0x8e5936});
+    }
+    for(let i=0;i<36;i++){
+      const a=i*.6669*Math.PI,d=.119*Math.sqrt(i/36);
+      g.sph(.023,7,5,{at:[d*Math.cos(a),.265+r()*.036,d*Math.sin(a)],s:[1,.62,1.56],ry:a,c:0xdbb865});
+    }
+    for(let i=0;i<16;i++){
+      const a=.392699*i;
+      g.sph(.023,6,5,{at:[.162*Math.cos(a),.384,.162*Math.sin(a)],s:[.68,1.6,.63],c:0xd6ae80});
+    }
+  });
+  const cup=mk('finding8',g=>{
+    g.lathe([[.003,-.079],[.065,-.077],[.066,-.065],[.039,-.058],[.042,-.037],
+      [.08,-.027],[.112,.008],[.124,.058],[.123,.089],[.112,.089],[.109,.059],
+      [.095,.019],[.059,-.012],[.007,-.019]],36,{c:0xb0bdcf,j:.012});
+    for(const a of [.056,.069,.087])g.cyl(.125,.125,.005,36,{at:[0,a,0],cap:false,c:a===.069?0x94a8bf:0xf5f3df});
+    for(let i=0;i<18;i++){
+      const a=i*Math.PI/9;
+      g.sph(.011,6,6,{at:[.111*Math.sin(a),.023,.111*Math.cos(a)],s:[.73,2.33,.71],ry:a,rx:.34,c:0xede7d3});
+    }
+  });
+  list.push({mesh:weave,m:mat('mouth8',x,y,z,.47)});
+  const grab=w?q.take:0,tip=.056-.138*q.present;
+  const cx=lerp(x,(w?.[0]??x)-.084,grab),cy=lerp(y+.277,(w?.[1]??y)+.094,grab),
+    cz=lerp(z,(w?.[2]??z)+.021,grab);
+  list.push({mesh:cup,m:mat('finding8',cx,cy,cz,.205,-.184+q.raise*.462,tip),
+    emis:[.033+.045*q.raise,.041+.055*q.raise,.055+.064*q.raise]});
+}
+
+
 function cinCup8(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh = hAt(HX8, HZ8 + 4), gp = (x, dy, z) => [x, hAt(x, z) + dy, z]; /* (the road is on a slope: every lens stands on its own ground) */
   cine([
     { hour: 6, fn: () => { BRO11.forEach((id, i) => showAt(id, cx + (i % 6) * 1.6 - 4, cz + Math.floor(i / 6) * 1.8, 0.6)); hide(['steward2']); }, cam: gp(cx + 8, 3, cz - 8), look: gp(cx, 1.2, cz), dur: 6, music: 'j_mourn', t: '개동시에 사람들과 그 나귀를 보내니라.', ref: '창세기 44:3' },
-    { fn: () => { G.teleport(HX8, HZ8 - 1, 0); showAt('steward2', HX8 + 1.2, HZ8 + 0.6, -2.4); }, cam: [HX8 + 2.2, hh + 1.6, HZ8 + 2.4], look: [HX8 + 0.4, hh + 1.5, HZ8 - 0.4], dur: 6, fadeIn: 0.6, t: '그들이 성에서 나가 멀리 가기 전에 요셉이 청지기에게 이르되', ref: '창세기 44:4' },
-    { cam: [HX8 + 1.4, hh + 1.7, HZ8 + 0.6], look: [HX8, hh + 1.6, HZ8 - 1], dur: 10, fov: 0.55, n: '요셉', t: '일어나 그 사람들의 뒤를 따라 미칠 때에 그들에게 이르기를, 너희가 어찌하여 악으로 선을 갚느냐? 이것은 내 주인이 가지고 마시며 늘 점치는 데 쓰는 것이 아니냐? 너희가 이같이 하니 악하도다 하라.', ref: '창세기 44:4–5' },
-    { fn: () => showAt('steward2', cx - 3, cz - 4, 0.4), cam: gp(cx - 7, 2.4, cz - 8), look: gp(cx - 1, 1.2, cz), dur: 6, fadeIn: 0.6, t: '청지기가 그들에게 따라 미쳐 그대로 말하니', ref: '창세기 44:6' },
-    { cam: gp(cx - 4.6, 1.7, cz - 4.8), look: gp(cx - 1, 1.3, cz + 0.6), dur: 10, n: '형들', t: '우리 주여, 어찌 이렇게 말씀하시나이까? 이런 일은 종들이 결단코 아니하나이다. … 종들 중 뉘게서 발견되든지 그는 죽을 것이요, 우리는 우리 주의 종이 되리이다.', ref: '창세기 44:7–9', e: 'fear' },
-    { cam: gp(cx - 1.2, 1.7, cz - 1.4), look: gp(cx - 3, 1.5, cz - 4), dur: 7, n: '요셉의 청지기', t: '그러면 너희 말과 같이 하리라. 그것이 뉘게서든지 발견되면 그는 우리 종이 될 것이요, 너희에게는 책망이 없으리라.', ref: '창세기 44:10' },
-    { fn: () => { const n = G.npc('benjamin2'); if (n) n.act = 'kneelRest'; }, at: () => { const b = G.npc('benjamin2'); return b ? { look: [b.x, hAt(b.x, b.z) + 0.7, b.z], cam: gp(b.x + 2.4, 1.5, b.z - 2) } : null; }, cam: gp(cx + 4.4, 1.4, cz + 3.2), look: gp(cx + 2.4, 0.8, cz + 1.8), dur: 8, t: '그들이 각각 급히 자루를 땅에 내려놓고 각기 푸니, 그가 나이 많은 자에게서부터 시작하여 나이 적은 자에게까지 수탐하매 잔이 베냐민의 자루에서 발견된지라.', ref: '창세기 44:11–12' },
-    { fn: () => BRO11.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'weep', t: -i * 0.1, dur: 9, amb: true }; } }), cam: gp(cx - 3, 2.2, cz + 5), look: gp(cx, 1, cz + 0.6), dur: 6, t: '그들이 옷을 찢고 각기 짐을 나귀에 싣고 성으로 돌아오니라.', ref: '창세기 44:13' },
-    { fn: () => { G.teleport(HX8, HZ8 + 1.2, 0); hide(['steward2']); BRO11.forEach((id, i) => { const n = showAt(id, HX8 - 5 + (i % 6) * 2, HZ8 + 5 + Math.floor(i / 6) * 1.6, Math.PI); if (n) n.emote = { k: 'prostrate', t: -i * 0.08, dur: 14, amb: true }; }); },
-      cam: [HX8 + 5, hh + 2.4, HZ8 + 9], look: [HX8, hh + 0.6, HZ8 + 5], dur: 7, fadeIn: 0.8, t: '유다와 그 형제들이 요셉의 집에 이르니 요셉이 오히려 그곳에 있는지라. 그 앞 땅에 엎드리니', ref: '창세기 44:14' },
-    { cam: [HX8 + 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 7, fov: 0.55, n: '요셉', t: '너희가 어찌하여 이런 일을 행하였느냐? 나 같은 사람이 점 잘 칠 줄을 너희가 알지 못하느냐?', ref: '창세기 44:15', e: 'cold' },
-    { cam: [HX8 + 1.6, hh + 1.2, HZ8 + 4], look: [HX8 + 0.4, hh + 0.8, HZ8 + 3.2], dur: 10, n: '유다', t: '우리가 내 주께 무슨 말을 하오리이까 무슨 설명을 하오리이까 어떻게 우리의 정직을 나타내리이까? 하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' },
-    { cam: [HX8 - 1.2, hh + 1.7, HZ8 + 2.6], look: [HX8, hh + 1.6, HZ8 + 1.2], dur: 9, fov: 0.55, n: '요셉', t: '내가 결코 그리하지 아니하리라. 잔이 그 손에서 발견된 자만 나의 종이 되고, 너희는 평안히 너희 아버지께로 도로 올라갈 것이니라.', ref: '창세기 44:17', e: 'cold' },
-  ], () => { BRO11.forEach(id => { const n = G.npc(id); if (n) n.emote = null; }); next && next(); });
+    { fn: () => { G.teleport(HX8,HZ8-1,.614);showAt('steward2',HX8+1.2,HZ8+.6,-2.5); },
+      keepFrame:true, cam:[HX8-2.123,hh+1.867,HZ8+3.863],cam2:[HX8-1.944,hh+1.745,HZ8+3.559],
+      look:[HX8+.629,hh+1.18,HZ8-.161],fov:.966,dur:6, fadeIn: 0.6, t: '그들이 성에서 나가 멀리 가기 전에 요셉이 청지기에게 이르되', ref: '창세기 44:4' },
+    { address:'steward2',listeners:['steward2'],cam:[HX8-.606,hh+1.64,HZ8+.874],look:[HX8+.063,hh+1.397,HZ8-1],dur:10, fov: 0.55, n: '요셉', t: '일어나 그 사람들의 뒤를 따라 미칠 때에 그들에게 이르기를, 너희가 어찌하여 악으로 선을 갚느냐? 이것은 내 주인이 가지고 마시며 늘 점치는 데 쓰는 것이 아니냐? 너희가 이같이 하니 악하도다 하라.', ref: '창세기 44:4–5' },
+    { fn:()=>{
+      showAt('steward2',cx-3,cz-4,.436);
+      // The interruption travels down the line, starting at the near end.
+      BRO11.forEach((id,i)=>{const n=G.npc(id);if(n)n.homeFace=Math.atan2(cx-3-n.x,cz-4-n.z);});
+    }, cam: gp(cx - 7, 2.4, cz - 8), look: gp(cx - 1, 1.2, cz), dur: 6, fadeIn: 0.6, t: '청지기가 그들에게 따라 미쳐 그대로 말하니', ref: '창세기 44:6' },
+    { actorId:'levi',address:'steward2',listeners:['simeon','judah','steward2'],
+      cam:gp(cx-2.31,1.68,cz-3.1),look:gp(cx-.911,1.249,cz),fov:.738,dur:10, n: '형들', t: '우리 주여, 어찌 이렇게 말씀하시나이까? 이런 일은 종들이 결단코 아니하나이다. … 종들 중 뉘게서 발견되든지 그는 죽을 것이요, 우리는 우리 주의 종이 되리이다.', ref: '창세기 44:7–9', e: 'fear' },
+    { address:'levi',listeners:['levi','judah'],actorId:'steward2',
+      cam:gp(cx-1.12,1.721,cz-1.64),look:gp(cx-2.952,1.262,cz-4),fov:.709,dur:7, n: '요셉의 청지기', t: '그러면 너희 말과 같이 하리라. 그것이 뉘게서든지 발견되면 그는 우리 종이 될 것이요, 너희에게는 책망이 없으리라.', ref: '창세기 44:10' },
+    { fn:()=>{
+        const b=G.npc('benjamin2'); if(!b)return;
+        b.act='seeSilver';b.face=b.homeFace=1.045;
+        showAt('steward2',b.x+1.184,b.z-.031,-1.304,{act:'seekSilver'});
+        BRO11.forEach((id,i)=>{const n=G.npc(id);
+          if(n&&n!==b){n.homeFace=Math.atan2(b.x+.52-n.x,b.z-n.z);GG.Gaze?.at(n,b,8);}
+        });
+      },at:()=>{
+        const b=G.npc('benjamin2');if(!b)return null;
+        const tall=innerHeight>innerWidth,x=b.x+.582,z=b.z,h=hAt(x,z);
+        return {cam:[x-.161,h+1.36,z+(tall ? 3.572:2.096)],
+          cam2:[x-.189,h+1.053,z+(tall ? 3.367:1.691)],
+          // Start at standing eye level. Descend with Benjamin and
+          // the steward until the grain and the cup share the frame.
+          look:t=>[x,h+.525+(tall?.262:.516)*(1-smooth(.138,1.393,t)),z+.08],
+          look2:[x,h+.692,z+.1]};
+      },keepFrame:true,fov:.826,dur:8,t: '그들이 각각 급히 자루를 땅에 내려놓고 각기 푸니, 그가 나이 많은 자에게서부터 시작하여 나이 적은 자에게까지 수탐하매 잔이 베냐민의 자루에서 발견된지라.', ref: '창세기 44:11–12' },
+    { fn:()=>BRO11.forEach((id,i)=>{
+        const n=G.npc(id);if(!n||id==='benjamin2')return;
+        n.act=null;n.emote={k:'weep',t:-.164*i,dur:8.2,amb:true};
+      }),found:true,keepFrame:true,cam:gp(cx+3.379,1.589,cz-1.94),cam2:gp(cx+2.564,1.612,cz-1.436),
+      look:gp(cx+.785,1.219,cz+.022),look2:gp(cx+.805,1.318,cz+.068),fov:.754,dur:6, t: '그들이 옷을 찢고 각기 짐을 나귀에 싣고 성으로 돌아오니라.', ref: '창세기 44:13' },
+    { fn: () => { G.teleport(HX8, HZ8 + 1.2, .126);
+        const servant=G.npc('steward2');if(servant)servant.act=null;
+        hide(['steward2']); BRO11.forEach((id, i) => { const n = showAt(id, HX8 - 5 + (i % 6) * 2, HZ8 + 5 + Math.floor(i / 6) * 1.6, Math.PI); if (n) n.emote = { k: 'prostrate', t: -i * 0.08, dur: 14, amb: true }; }); },
+      keepFrame:true,cam:[HX8+.013,hh+3.165,HZ8+11.853],
+      cam2:[HX8+.126,hh+2.292,HZ8+10.931],look:[HX8,hh+.945,HZ8+4.721],
+      look2:[HX8,hh+.626,HZ8+4.361],fov:1.032,dur:7, fadeIn: 0.8, t: '유다와 그 형제들이 요셉의 집에 이르니 요셉이 오히려 그곳에 있는지라. 그 앞 땅에 엎드리니', ref: '창세기 44:14' },
+    { fn:()=>BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act='kneelRest';}),
+      address:'judah',cam:[HX8+1.2,hh+1.671,HZ8+2.655],look:[HX8+.027,hh+1.416,HZ8+1.2],dur:7, fov: 0.55, n: '요셉', t: '너희가 어찌하여 이런 일을 행하였느냐? 나 같은 사람이 점 잘 칠 줄을 너희가 알지 못하느냐?', ref: '창세기 44:15', e: 'cold' },
+    { fn:()=>{const n=G.npc('judah');if(n)n.emote=null;},actorId:'judah',address:'hero',
+      keepFrame:true,cam:[HX8+1.776,hh+1.219,HZ8+3.47],look:[HX8+.95,hh+.816,HZ8+5],fov:.701,dur:10, n: '유다', t: '우리가 내 주께 무슨 말을 하오리이까 무슨 설명을 하오리이까 어떻게 우리의 정직을 나타내리이까? 하나님이 종들의 죄악을 적발하셨으니 우리와 이 잔이 발견된 자가 다 내 주의 종이 되겠나이다.', ref: '창세기 44:16', e: 'cry' },
+    { address:'judah',cam:[HX8+.899,hh+1.511,HZ8+2.62],
+      look:[HX8+.033,hh+1.445,HZ8+1.2],dur:9, fov: 0.55, n: '요셉', t: '내가 결코 그리하지 아니하리라. 잔이 그 손에서 발견된 자만 나의 종이 되고, 너희는 평안히 너희 아버지께로 도로 올라갈 것이니라.', ref: '창세기 44:17', e: 'cold' },
+  ], () => {
+    BRO11.forEach(id=>{const n=G.npc(id);if(n){n.emote=null;n.act=null;}});
+    next?.();
+  });
 }
 
 // ------------------------------------------------------------------ 7장 · 넷째 마디 · 「나는 요셉이라」 (45:1–15) · redeclared: 45:9–13 added
@@ -4410,8 +4606,11 @@ function cine8Phar1(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); FIVE8.for
 function cine8Phar2(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).walkEnd = 1;
   cine([
     { fn: () => { G.teleport(cx + 1.4, cz - 1.6, Math.PI); place('jacob', cx, cz - 2.4, Math.PI, { vis: true }); }, cam: [cx + 4, ch + 2.4, cz + 3], look: [cx, ch + 1.5, cz - 4], dur: 8, music: 'j_finale', t: '요셉이 자기 아비 야곱을 인도하여 바로 앞에 서게 하니 야곱이 바로에게 축복하매', ref: '창세기 47:7' },
-    { cam: [cx + 1.6, ch + 1.6, cz - 4.2], look: [cx, ch + 1.5, cz - 2.4], dur: 6, n: '바로', t: '네 연세가 얼마뇨?', ref: '창세기 47:8' },
-    { cam: [cx - 1.2, ch + 1.6, cz - 1.2], look: [cx, ch + 1.5, cz - 2.4], dur: 10, n: '야곱', t: '내 나그네 길의 세월이 일백 삼십 년이니이다. 나의 연세가 얼마 못 되니 우리 조상의 나그네 길의 세월에 미치지 못하나 험악한 세월을 보내었나이다.', ref: '창세기 47:9', e: 'weary' },
+    { actorId:'pharaoh',address:'jacob',listeners:['jacob'],cam:[cx+1.69,ch+2.163,-174.695],look:PHAR8(),
+      fov:.678,dur:6,n:'바로', t: '네 연세가 얼마뇨?', ref: '창세기 47:8' },
+    { actorId:'jacob',address:'pharaoh',listeners:['pharaoh'],
+      cam:[cx+1.164,ch+1.532,cz-4.46],cam2:[cx+.99,ch+1.504,cz-4.268],
+      look:[cx+.039,ch+1.34,cz-2.493],fov:.731,dur:10,n:'야곱', t: '내 나그네 길의 세월이 일백 삼십 년이니이다. 나의 연세가 얼마 못 되니 우리 조상의 나그네 길의 세월에 미치지 못하나 험악한 세월을 보내었나이다.', ref: '창세기 47:9', e: 'weary' },
     { fn: () => { const j = G.npc('jacob'); if (j) j.act = 'raiseHands'; }, cam: [cx + 3, ch + 2, cz - 0.6], look: [cx, ch + 1.6, cz - 3.4], dur: 7, t: '야곱이 바로에게 축복하고 그 앞에서 나오니라.', ref: '창세기 47:10', fadeOut: 1 },
   ], () => { const j = G.npc('jacob'); if (j) j.act = null; FIVE8.concat(['jacob']).forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); placeGoshen(S); C8(S).phar2 = 1; G.checkStep(); });
 }
@@ -4505,6 +4704,7 @@ function ch8Dyn(list, S, G, t) { const st = S.step; if (!/^g(3|4|6|9|10)_/.test(
     const put = (key, x, z) => list.push({ mesh: dish, m: mat(key, x, hAt(x, z) + 0.46, z, 0), outline: false });
     put('dish8j', TAB8.j.x, TAB8.j.z); put('dish8e0', TAB8.e.x, TAB8.e.z - 0.6); put('dish8e1', TAB8.e.x, TAB8.e.z + 0.6);
     for (let i = 0; i < 11; i++) { const [x] = SEAT8(i), n = i === 10 && c.portion ? 5 : 1; for (let k = 0; k < n; k++) put('dish8b' + i + '_' + k, x + (k ? ((k % 2) ? -1 : 1) * Math.ceil(k / 2) * 0.24 : 0), TAB8.h.z + (k ? 0.18 : 0)); } }
+  if(st==='g4_cup'&&GG.Cine.on)silverFind8(list,G);
   if (st === 'g4_cup' && !c.dawn) { const sack = mk('sack8', g => { g.sph(0.3, 7, 5, { at: [0, 0.32, 0], s: [1, 1.25, 0.9], c: 0xc8b088 }); g.cyl(0.1, 0.14, 0.12, 6, { at: [0, 0.7, 0], c: 0xa8906a }); });
     for (let i = 0; i < 11; i++) { const x = HX8 - 8 + i * 0.7, z = HZ8 - 3.6; list.push({ mesh: sack, m: mat('sack8_' + i, x, hAt(x, z), z, i * 0.7), outline: true }); } }
   if (st === 'g6_wagons' || RT.wag8T) { const wag = mk('wag8', g => { g.box(1.6, 0.12, 2.6, { at: [0, 0.78, 0], c: 0x8a6a44 }); for (const sx of [-1, 1]) g.box(0.06, 0.36, 2.6, { at: [sx * 0.8, 1.0, 0], c: 0x7a5a38 }); g.box(1.6, 0.36, 0.06, { at: [0, 1.0, -1.3], c: 0x7a5a38 });
@@ -5614,7 +5814,9 @@ function coatScene(S, G) { const { x, z } = TELL, h = hAt(x, z), jx = x + 0.986,
       cam: [x + 0.4, h + 1.78, z - (tall ? 4.4 : 3.1)], cam2: [x + 0.36, h + 1.57, z - (tall ? 3.67 : 2.6)], look: [x + 0.55, h + 1.12, z + 0.2], fov: 0.84, dur: 6.6, fadeIn: 0.7, t: '요셉은 노년에 얻은 아들이므로 이스라엘이 여러 아들보다 그를 깊이 사랑하여', ref: '창세기 37:3', e: 'happy', fadeOut: 0.5 },
     { fn: () => { cpose('wearCoat',3.73,false); const jac=G.npc('jacob'); if(jac){jac.act=null;jac.atWork=false;} G.setOutfit('josephCoat'); G.sfx('insight', { vol: 0.4, pitch: 0.9 }); }, cam: [x + 1.7, h + 0.6, z - 1.7], cam2: [x + 1.35, h + 1.5, z - 1.2], look: [x, h + 0.55, z], look2: [x, h + 1.42, z], fov: tall ? 0.8 : 0.72, dur: 5.8, fadeIn: 0.7, t: '위하여 채색옷을 지었더니', ref: '창세기 37:3', e: 'happy' },
     { cam: [x + 0.4, h + 2.15, z + 11.6], cam2: [x + 0.51, h + 1.93, z + 10.6], look: [x + 0.5, h + 1.1, z], fov: 0.7, dur: 6, t: '그 형들이 아비가 형제들보다 그를 사랑함을 보고', ref: '창세기 37:4' },
-    { each:exchangeLooks('levi','simeon',.69,1.97), cam: [x - 0.94, h + 1.4, z + (tall ? 4.4 : 5.4)], cam2: [x + 1.42, h + 1.45, z + (tall ? 4.6 : 5.5)], look: [x - 0.4, h + 1.4, z + 8.6], look2: [x + 1.7, h + 1.4, z + 8.6], fov: tall ? 0.86 : 0.72, dur: 6.4, music: 'j_mourn', t: '그를 미워하여 그에게 언사가 불평하였더라.', ref: '창세기 37:4', fadeOut: 1 },
+    { each:exchangeLooks('levi','simeon',.69,1.97), keepFrame:true,
+      cam:[x-1.66,h+1.464,z+(tall?4.75:5.394)],cam2:[x-1.17,h+1.52,z+(tall?5.04:5.689)],
+      look:[x-1.276,h+1.259,z+7.902],look2:[x-1.251,h+1.314,z+7.94],fov:tall ? .877:.67, dur: 6.4, music: 'j_mourn', t: '그를 미워하여 그에게 언사가 불평하였더라.', ref: '창세기 37:4', fadeOut: 1 },
     { hour: 23.2, fn: () => { broFree(); G.npcShow('jacob', undefined); place('benjamin', nx - 6, nz + 7, 2.2, { vis: true }); G.teleport(nx, nz, NIGHT0.f); cpose('nightRest', 0, true); }, keepFrame: true, cam: [nx - 2.0, nh + 1.9, nz + 2.7], cam2: [nx - 1.5, nh + 1.15, nz + 1.5], look: [nx + 0.16, nh + 0.64, nz - 0.18], look2: [nx + 0.16, nh + 0.34, nz + 0.24], fov: tall ? 1.0 : 0.8, dur: 5.4, music: 'j_dream', fadeIn: 1.2, fadeOut: 1.6 }],
   () => { cpose(null); if (S.outfit !== 'josephCoat') G.setOutfit('josephCoat'); if (S.step === 'p_dream') dreamField(S, G); }, { cut: true }); }
 const NIGHT0 = { x: 174.2, z: 155.6, f: Math.PI + 0.71 }; // beside the camp fire
@@ -5669,7 +5871,9 @@ function fatherHears(S, G) { DR.ph = 6; GG.DW.wake(); S.time = 16.2; const { x, 
   const separate=partWays(true);
   cine([{ cam: [x - 1.5, h + 1.7, z - 1.7], cam2: [x - 1.1, h + 1.65, z - 1.2], look: [jx, h + 1.35, jz], fov: 0.8, dur: 4.6, fadeIn: 1.4, music: 'j_canaan', t: '그가 그 꿈으로 부형에게 고하매 아비가 그를 꾸짖고', ref: '창세기 37:10', e: 'solemn' },
     { cam: [x - 0.5, h + 1.45, z - 0.2], cam2: [x - 0.3, h + 1.5, z + 0.15], look: [jx, h + 1.42, jz], fov: 0.72, dur: 8, n: '야곱', t: '너의 꾼 꿈이 무엇이냐? 나와 네 모와 네 형제들이 참으로 가서 땅에 엎드려 네게 절하겠느냐?', ref: '창세기 37:10', e: 'solemn' },
-    { each:t=>{separate(t);leave(t);}, cam: [x - 2.4, h + 1.9, z + 1.0], cam2: [x - 2.0, h + 1.8, z + 1.6], look: [x - 0.4, h + 1.2, z + 7], fov: 0.8, dur: 5, t: '그 형들은 시기하되', ref: '창세기 37:11' },
+    { each:t=>{separate(t);leave(t);},keepFrame:true,
+      cam:[x-2.21,h+1.801,z+1.04],cam2:[x-3.47,h+2.57,z+3.12],
+      look:[x-.632,h+1.11,z+5.91],look2:[x-1.52,h+1.08,z+11.13],fov:.84, dur: 5, t: '그 형들은 시기하되', ref: '창세기 37:11' },
     { fn: () => { emote('jacob', 'think', 6); }, cam: [jx - 1.5, h + 1.4, jz - 2.5], cam2: [jx - 1.2, h + 1.45, jz - 2.0], look: [jx, h + 1.38, jz], fov: 0.72, dur: 5.5, t: '그 아비는 그 말을 마음에 두었더라.', ref: '창세기 37:11', e: 'tender', fadeOut: 1.4 },
     { black: true, dur: 3.4, title: '꿈꾸는 자', sub: '창세기 37–47장' }],
   () => dreamDone(S, G), { cut: true }); }
@@ -6270,6 +6474,7 @@ function ropeSeg(list, k, a, b, col) { const dx = b[0] - a[0], dy = b[1] - a[1],
   list.push({ mesh: mk('rope', g => g.cyl(0.022, 0.022, 1, 5, { base: true, c: col || 0x8a6a40 })), m: mat(k, a[0], a[1], a[2], ry, rx, 0, 1, L, 1) }); }
 const wpos = M => [M[12], M[13], M[14]];
 function dyn(list, S, G, t) {
+  GG.ReedBoats.draw(list,G,t,mk,mat);
   const P = G.P, W = G.W();
   if(GG.Cine.on&&P.cpose?.k==='drawBasin')basinTools(list,P);
   if(GG.Cine.on&&P.cpose?.k==='atDesk')reedPen(list,P);
@@ -6378,7 +6583,8 @@ function restAtCamp(list,S,game,t){
 function skinned(list, S, G, t) {
   dreamSkinned(list);
   restAtCamp(list,S,G,t);
-  if (S.q.riding && S.q.chariotOk) { const P = G.P, f = P.face, CT = GG.Cart, hv = CT && CT.hv ? Math.abs(CT.hv()) : P.spd, ex = CT && CT.sx ? CT.sx() : 0; HR.ph += hv * 0.016 * 1.6; /* v18.25b the horses run at their own pace, a little ahead of the wagon when the traces are taut */
+  if (S.q.riding && S.q.chariotOk) { const P = G.P, f = P.face, CT = GG.Cart, hv = CT && CT.hv ? Math.abs(CT.hv()) : P.spd, ex = CT && CT.sx ? CT.sx() : 0; const dt=HR.tick==null?0:clamp(t-HR.tick,0,.1); HR.tick=t;
+    HR.ph+=hv*dt*1.6; /* v18.25b the horses run at their own pace, a little ahead of the wagon when the traces are taut */
     const bk = CT && CT.beast ? CT.beast() : 'horse', RG = bk === 'horse' ? HR.rigs : (HR['r' + bk] || (HR['r' + bk] = [new Rig(AB[bk]), new Rig(AB[bk])])); /* v18.45 oxen pull the cart */
     RG.forEach((rig, i) => { const s = i ? 1 : -1, hx = P.x + Math.sin(f) * (2.6 + ex) + Math.cos(f) * s * 0.55, hz = P.z + Math.cos(f) * (2.6 + ex) - Math.sin(f) * s * 0.55;
       animAnimal(rig, { speed: hv * (bk === 'horse' ? 0.55 : 1.1), phase: HR.ph + i * 0.4, graze: false }, t); rig.update(m4trs(HR['M' + i] || (HR['M' + i] = m4()), hx, hAt(hx, hz), hz, f));
@@ -6610,7 +6816,8 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, stage8, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8,
+      cinJourney, cinPotiphar, cinTrust, cinBless, cinParade4, wedEnd, nile6, cry6, cinDepart, cinJudahPledge, cine8Return, weep8, cinMarvel, cine8Night, cine8Command, cine8Judah, cine8Phar1, cine8Phar2, cine8Ration })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)

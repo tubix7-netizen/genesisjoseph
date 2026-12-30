@@ -131,7 +131,9 @@ function coatScene(S, G) { const { x, z } = TELL, h = hAt(x, z), jx = x + 0.986,
       cam: [x + 0.4, h + 1.78, z - (tall ? 4.4 : 3.1)], cam2: [x + 0.36, h + 1.57, z - (tall ? 3.67 : 2.6)], look: [x + 0.55, h + 1.12, z + 0.2], fov: 0.84, dur: 6.6, fadeIn: 0.7, t: '요셉은 노년에 얻은 아들이므로 이스라엘이 여러 아들보다 그를 깊이 사랑하여', ref: '창세기 37:3', e: 'happy', fadeOut: 0.5 },
     { fn: () => { cpose('wearCoat',3.73,false); const jac=G.npc('jacob'); if(jac){jac.act=null;jac.atWork=false;} G.setOutfit('josephCoat'); G.sfx('insight', { vol: 0.4, pitch: 0.9 }); }, cam: [x + 1.7, h + 0.6, z - 1.7], cam2: [x + 1.35, h + 1.5, z - 1.2], look: [x, h + 0.55, z], look2: [x, h + 1.42, z], fov: tall ? 0.8 : 0.72, dur: 5.8, fadeIn: 0.7, t: '위하여 채색옷을 지었더니', ref: '창세기 37:3', e: 'happy' },
     { cam: [x + 0.4, h + 2.15, z + 11.6], cam2: [x + 0.51, h + 1.93, z + 10.6], look: [x + 0.5, h + 1.1, z], fov: 0.7, dur: 6, t: '그 형들이 아비가 형제들보다 그를 사랑함을 보고', ref: '창세기 37:4' },
-    { each:exchangeLooks('levi','simeon',.69,1.97), cam: [x - 0.94, h + 1.4, z + (tall ? 4.4 : 5.4)], cam2: [x + 1.42, h + 1.45, z + (tall ? 4.6 : 5.5)], look: [x - 0.4, h + 1.4, z + 8.6], look2: [x + 1.7, h + 1.4, z + 8.6], fov: tall ? 0.86 : 0.72, dur: 6.4, music: 'j_mourn', t: '그를 미워하여 그에게 언사가 불평하였더라.', ref: '창세기 37:4', fadeOut: 1 },
+    { each:exchangeLooks('levi','simeon',.69,1.97), keepFrame:true,
+      cam:[x-1.66,h+1.464,z+(tall?4.75:5.394)],cam2:[x-1.17,h+1.52,z+(tall?5.04:5.689)],
+      look:[x-1.276,h+1.259,z+7.902],look2:[x-1.251,h+1.314,z+7.94],fov:tall ? .877:.67, dur: 6.4, music: 'j_mourn', t: '그를 미워하여 그에게 언사가 불평하였더라.', ref: '창세기 37:4', fadeOut: 1 },
     { hour: 23.2, fn: () => { broFree(); G.npcShow('jacob', undefined); place('benjamin', nx - 6, nz + 7, 2.2, { vis: true }); G.teleport(nx, nz, NIGHT0.f); cpose('nightRest', 0, true); }, keepFrame: true, cam: [nx - 2.0, nh + 1.9, nz + 2.7], cam2: [nx - 1.5, nh + 1.15, nz + 1.5], look: [nx + 0.16, nh + 0.64, nz - 0.18], look2: [nx + 0.16, nh + 0.34, nz + 0.24], fov: tall ? 1.0 : 0.8, dur: 5.4, music: 'j_dream', fadeIn: 1.2, fadeOut: 1.6 }],
   () => { cpose(null); if (S.outfit !== 'josephCoat') G.setOutfit('josephCoat'); if (S.step === 'p_dream') dreamField(S, G); }, { cut: true }); }
 const NIGHT0 = { x: 174.2, z: 155.6, f: Math.PI + 0.71 }; // beside the camp fire
@@ -186,7 +188,9 @@ function fatherHears(S, G) { DR.ph = 6; GG.DW.wake(); S.time = 16.2; const { x, 
   const separate=partWays(true);
   cine([{ cam: [x - 1.5, h + 1.7, z - 1.7], cam2: [x - 1.1, h + 1.65, z - 1.2], look: [jx, h + 1.35, jz], fov: 0.8, dur: 4.6, fadeIn: 1.4, music: 'j_canaan', t: '그가 그 꿈으로 부형에게 고하매 아비가 그를 꾸짖고', ref: '창세기 37:10', e: 'solemn' },
     { cam: [x - 0.5, h + 1.45, z - 0.2], cam2: [x - 0.3, h + 1.5, z + 0.15], look: [jx, h + 1.42, jz], fov: 0.72, dur: 8, n: '야곱', t: '너의 꾼 꿈이 무엇이냐? 나와 네 모와 네 형제들이 참으로 가서 땅에 엎드려 네게 절하겠느냐?', ref: '창세기 37:10', e: 'solemn' },
-    { each:t=>{separate(t);leave(t);}, cam: [x - 2.4, h + 1.9, z + 1.0], cam2: [x - 2.0, h + 1.8, z + 1.6], look: [x - 0.4, h + 1.2, z + 7], fov: 0.8, dur: 5, t: '그 형들은 시기하되', ref: '창세기 37:11' },
+    { each:t=>{separate(t);leave(t);},keepFrame:true,
+      cam:[x-2.21,h+1.801,z+1.04],cam2:[x-3.47,h+2.57,z+3.12],
+      look:[x-.632,h+1.11,z+5.91],look2:[x-1.52,h+1.08,z+11.13],fov:.84, dur: 5, t: '그 형들은 시기하되', ref: '창세기 37:11' },
     { fn: () => { emote('jacob', 'think', 6); }, cam: [jx - 1.5, h + 1.4, jz - 2.5], cam2: [jx - 1.2, h + 1.45, jz - 2.0], look: [jx, h + 1.38, jz], fov: 0.72, dur: 5.5, t: '그 아비는 그 말을 마음에 두었더라.', ref: '창세기 37:11', e: 'tender', fadeOut: 1.4 },
     { black: true, dur: 3.4, title: '꿈꾸는 자', sub: '창세기 37–47장' }],
   () => dreamDone(S, G), { cut: true }); }

@@ -294,7 +294,43 @@ UI.short = function (s, max) { s = String(s || ''); if (!brief()) return s; s = 
 UI.toast = function (m, full) { const t = $('toast'), s = full ? UI.txt(m) : UI.short(UI.txt(m), 64); t.textContent = s; t.classList.toggle('two', s.length > 24); t.classList.add('show'); toastT = 2.6 + Math.min(2.2, Math.max(0, s.length - 30) * 0.05); }; // v18.13c up to two lines (was cut at 36 characters), longer ones stay a little longer
 /* v18.21 days matter little in this story: up to 30 days 「N일째」, then months, then years (the exact count is kept in the journal) */
 UI.dayLabel = d => d <= 30 ? `${d}일째` : d <= 360 ? `${Math.ceil(d / 30)}달째` : `${Math.ceil(d / 360)}해째`;
-UI.tipOnce = function (key, m, full) { const S = Game.S(); if (!S) return false; const f = S.flags.tips = S.flags.tips || {}; if (f[key]) return false; f[key] = 1; UI.toast(m, full); return true; }; // v18.13 help text shows once per save
+// A lesson belongs to the player. Remember it immediately, even if a
+// different slot is opened or the app closes before the next autosave.
+// Also keep the existing save flag for imports and storage-restricted views.
+const lessonBook = 'genesisLessons';
+const learned = new Set();
+function readBook(raw) {
+  try {
+    const old = JSON.parse(raw);
+    if (Array.isArray(old)) for (const k of old) if (typeof k === 'string') learned.add(k);
+  } catch (_) {}
+}
+try { readBook(localStorage.getItem(lessonBook)); } catch (_) {}
+addEventListener('storage',e=>{if(e.key===lessonBook)readBook(e.newValue)});
+const sameLesson = { jump:'gdjump', run:'gdrun', move:'gdwalk', gdW:'gdgoal' };
+UI.firstLesson = k => {
+  const S = Game.S();
+  if (!S || !k || Game.SET.help === 'off') return false;
+  const key = sameLesson[k] || k;
+  const tips = S.flags.tips ||= {};
+  const fresh = !tips[key] && !tips[k] && !learned.has(key);
+  tips[key] = 1;
+  if (!learned.has(key)) {
+    learned.add(key);
+    try { localStorage.setItem(lessonBook, JSON.stringify([...learned])); } catch (_) {}
+  }
+  return fresh;
+};
+// Keep the status itself available when a player needs to react.
+UI.status = (key, status, how) => {
+  if (UI.firstLesson(key)) UI.toast(status ? status + ' · ' + how : how);
+  else if (status) UI.toast(status);
+};
+UI.tipOnce = (key,m,full) => {
+  if (!UI.firstLesson(key)) return false;
+  UI.toast(m,full);
+  return true;
+};
 UI.gain = function (k, n) {
   G.Audio && G.Audio.sfx('pickup', { pitch: 0.95 + Math.random() * 0.15, gap: 0.08 });
   const it = Game.ITEMS[k]; if (!it) return; const box = $('gains');
@@ -695,23 +731,30 @@ UI.hud = function () { try { /* v18.34 the right-hand column follows the map and
     $('btnAtkL').textContent = rng ? '쏘기' : '공격'; }
   extraBtns(); UI.quest();
 };
-UI.rideBtn = function () { const P = Game.P; if (!G.Ride || UI.busy()) return; if (P.ride) { if (G.Ride.isHorse && G.Ride.isHorse() && Math.abs(G.Ride.H.v) > 1.6) { UI.toast('먼저 말을 세워요 · 「정지」를 눌러요'); return; } G.Ride.dismount(); } else G.Ride.call(); UI.hud(); };
+UI.rideBtn = function () { const P = Game.P; if (!G.Ride || UI.busy()) return; if (P.ride) { if (G.Ride.isHorse && G.Ride.isHorse() && Math.abs(G.Ride.H.v) > 1.6) { UI.status('brakeHorse','먼저 말을 세워요','「정지」를 눌러요'); return; } G.Ride.dismount(); } else G.Ride.call(); UI.hud(); };
 $('rideBtn').onclick = UI.rideBtn; $('gFood').onclick = () => { if (!UI.busy()) G.Surv && G.Surv.quickEat(); };
 $('gWarm').onclick = () => { const sv = G.Surv && G.Surv.get(); if (!sv) return; UI.toast(sv.warm > 70 ? '몸이 따뜻해요' : G.Surv.src ? `${G.Surv.src}에서 몸을 녹이는 중이에요` : '추워요 · 모닥불이나 장막, 집으로 가면 몸이 따뜻해져요'); };
 // feature unlock cards (queued, non-blocking)
 // v15: help popups close on a wall-clock deadline (a timer that does not depend on the frame loop or on UI.busy), shorter than
 // before (4.5s card, 6s hint), close on a tap, and a hint whose step has passed never lingers.
 const fq = []; let fcEnd = 0, fcHide = 0, hintEnd = 0, hintStep = null;
-UI.featCard = function (k, f) { fq.push(f); };
+UI.featCard = function (k, f) {
+  // Only the instructional cards are lessons. Discoveries (recipes,
+  // places, rewards) still belong to this playthrough.
+  if ((!f.kick || f.kick==='쓰는 법') && !UI.firstLesson('feature/'+k)) return;
+  fq.push(f);
+};
 function closeFeat() { const el = $('featCard'); el.classList.remove('show'); fcEnd = 0; clearTimeout(fcHide); fcHide = setTimeout(() => { if (!fcEnd) el.hidden = true; }, 450); }
-function featTick(dt) { const el = $('featCard'); if (fcEnd) return; if (!fq.length || UI.busy() || $('toast').classList.contains('show') || +getComputedStyle($('toast')).opacity > 0.03 /* v48 still fading */ || UI.titleWait || (UI.titleUp && UI.titleUp()) || (G.Cine && G.Cine.on) || (G.DLC && G.DLC.cur())) return; /* v18.61 Joseph's new-feature cards wait until he is back from a story */ { const pb = $('popBox'); if ((pb && pb.children.length) || $('helpC') || (Game.P && Game.P.swim)) return; } /* v18.42 one card at a time: not over a pop or a help card, not while swimming */
+function featTick(dt) { const el = $('featCard'); if (fcEnd) return; if (!fq.length || UI.busy() || G.Sling?.on || $('hint').classList.contains('show') || $('toast').classList.contains('show') || +getComputedStyle($('toast')).opacity > 0.03 /* v48 still fading */ || UI.titleWait || (UI.titleUp && UI.titleUp()) || (G.Cine && G.Cine.on) || (G.DLC && G.DLC.cur())) return; /* v18.61 Joseph's new-feature cards wait until he is back from a story */ { const pb = $('popBox'); if ((pb && pb.children.length) || $('helpC') || (Game.P && Game.P.swim)) return; } /* v18.42 one card at a time: not over a pop or a help card, not while swimming */
   const f = fq.shift(); const kk = document.querySelector('#featCard small'); if (kk) kk.textContent = f.kick || '새로 열린 기능'; $('fcIc').innerHTML = icon(f.ic || 'star', '#ffd98a'); $('fcT').textContent = f.n; { const t0 = UI.txt(f.d), m0 = t0.match(/^.*?[.!?요다](?=\s|$)/); $('fcD').textContent = UI.short(m0 ? m0[0] : t0, 30); } /* v18.34 no regex lookbehind (Safari before 16.4 could not read ui.js at all) */ clearTimeout(fcHide); el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); fcEnd = Date.now() + (brief() ? 3200 : 4500); G.Audio && G.Audio.sfx('quest', { pitch: 1.2 }); }
 $('featCard').style.pointerEvents = 'auto'; $('featCard').onclick = closeFeat; $('featCard').addEventListener('pointerdown', e => { e.stopPropagation(); closeFeat(); });
 // tutorial hints: a small non-blocking pill above the thumb controls (UI.hint(text, key) / UI.hint(null))
 let hintK = null;
 function closeHint() { const el = $('hint'); if (el) el.classList.remove('show'); hintEnd = 0; }
 UI.hint = function (text, key, ic) { const el = $('hint'); if (!el) return; if (!text) { if (hintK !== null) { closeHint(); hintK = null; } return; }
-  if (Game.SET.help === 'off') return; if (hintK === (key || text)) return; hintK = key || text; $('hintT').textContent = UI.short(UI.txt(text), 36); $('hintI').innerHTML = icon(ic || 'star', '#ffd98a'); el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); hintEnd = Date.now() + (brief() ? 4500 : 6000); hintStep = Game.S() && Game.S().step; G.Audio && G.Audio.sfx('click'); };
+  if (G.Sling?.on || hintK === (key || text) || !UI.firstLesson(key || text)) return false;
+  hintK = key || text; $('hintT').textContent = UI.short(UI.txt(text), 36); $('hintI').innerHTML = icon(ic || 'star', '#ffd98a'); el.hidden = false; const id = hintK;
+  requestAnimationFrame(() => { if (id === hintK && hintEnd) el.classList.add('show'); }); hintEnd = Date.now() + (brief() ? 4500 : 6000); hintStep = Game.S() && Game.S().step; G.Audio && G.Audio.sfx('click'); return true; };
 UI.holdHint = () => { if (hintEnd) hintEnd = Date.now() + 1500; }; /* v54 stays until it is done (js/guide.js) */
 setInterval(() => { const now = Date.now(); if (fcEnd && now > fcEnd) closeFeat();
   if (hintEnd && (now > hintEnd || (Game.S() && hintStep !== null && Game.S().step !== hintStep) || Game.mode !== 'play')) closeHint(); }, 200);

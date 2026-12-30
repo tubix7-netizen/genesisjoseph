@@ -117,23 +117,37 @@ function robe4(S, G, k) { const c = C4(S), P = G.P, h = hAt(P.x, P.z), f = P.fac
     cam: [P.x + Math.sin(f) * 1.6 + Math.cos(f) * 0.6, h + 1.5, P.z + Math.cos(f) * 1.6 - Math.sin(f) * 0.6], look: [P.x, h + (k === 'ring' ? 1.0 : 1.3), P.z], dur: 4.5, fov: 0.55, t: text, ref: '창세기 41:42' }], () => { c[k] = 1; GG.UI.quest(); G.checkStep(); }); }
 function cinParade4(S, G, next) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1, cx = SPOTS.court[0], cz = SPOTS.court[1], chh = hAt(cx, cz);
-  const road = [[-29, -138], [-28, -124], [-24, -100], [-22, -80], [-22, -66]];
-  const along = k => { const n = road.length - 1, f = clamp(k, 0, 0.999) * n, i = Math.floor(f), u = f - i; return [lerp(road[i][0], road[i + 1][0], u), lerp(road[i][1], road[i + 1][1], u), Math.atan2(road[i + 1][0] - road[i][0], road[i + 1][1] - road[i][1])]; };
+  // Leave room for the outer wheel and the pair to clear the city well.
+  const road = [[-30, -138], [-29.62, -124], [-25.616, -100], [-23.61, -80], [-22, -66]];
+  // The lens, the axle and both horses follow the same continuous
+  // road tangent. A change of street used to kick the camera sideways.
+  const along=k=>{
+    const n=road.length-1,f=clamp(k,0,.99999)*n,i=Math.floor(f),u=f-i;
+    const axis=j=>{
+      const a=road[i][j],b=road[i+1][j];
+      const m=i?(b-road[i-1][j])*.5:b-a;
+      const l=i<n-1?(road[i+2][j]-a)*.5:b-a;
+      const c=3*(b-a)-2*m-l,d=2*(a-b)+m+l;
+      return [a+u*(m+u*(c+u*d)),m+u*(2*c+3*u*d)];
+    };
+    const [x,dx]=axis(0),[z,dz]=axis(1);
+    return [x,z,Math.atan2(dx,dz),Math.hypot(dx,dz)*n];
+  };
   /* v50 the wagon itself was missing (scenes put it out of sight) and he glided through the air. Now it stands before the palace, he climbs on, takes the reins, and it goes at a walk between the people */
-  const CT = GG.Cart, K0 = 0.06, ksp = 0.031, [wx, wz, wf] = along(K0), wh = hAt(wx, wz), fx = Math.sin(wf), fz = Math.cos(wf), rx = -fz, rz = fx; let way = null;
+  const CT = GG.Cart, K0 = 0.06, ksp = 0.0276, [wx, wz, wf] = along(K0), wh = hAt(wx, wz), fx = Math.sin(wf), fz = Math.cos(wf), rx = -fz, rz = fx; let way = null;
   const at = (f, r, y) => [wx + fx * f + rx * r, wh + y, wz + fz * f + rz * r], show = () => { if (CT) CT.cineHide = false; };
-  const drive = (t0, t) => { const [x, z, f] = along(K0 + (t0 + t) * ksp), P = G.P; show(); if (CT) CT.film = 2.4; P.x = x; P.z = z; P.y = hAt(x, z); P.face += Math.atan2(Math.sin(f - P.face), Math.cos(f - P.face)) * 0.08; P.spd = 0; };
+  const drive = (t0, t) => { const [x,z,f,speed]=along(K0+(t0+t)*ksp),P=G.P; show(); if(CT)CT.film=speed*ksp; P.x = x; P.z = z; P.y = hAt(x, z); P.face=f; P.spd = 0; };
   const cAt = (t0, f, r, y) => t => { const [x, z, a] = along(K0 + (t0 + t) * ksp), s = Math.sin(a), c = Math.cos(a); return [x + s * f - c * r, hAt(x, z) + y, z + c * f + s * r]; };
   cine([
     { fn: () => { S.q.parade = 1; S.q.riding = 0; S.q.chariotOk = 1; if (S.flags.veh) S.flags.veh = 'chariot'; S.q.cartAt = { x: wx, z: wz, f: wf }; show(); G.teleport(wx - fx * 3.4, wz - fz * 3.4, wf); crowdLine(G, road, true); way = CT && CT.boardWay && CT.boardWay(S.q.cartAt); if (way) way.key = 'parade'; }, music: 'j_triumph', fadeIn: 1,
-      cam: at(0.9, 5.2, 1.9), cam2: at(0.5, 4.7, 1.7), look: t => at(lerp(-1.5, 0.1, clamp((t - 1.2) / 3, 0, 1)), 0, 1.25), dur: 5.4, fov: 0.72,
+      cam: at(0.9, 5.2, 1.9), cam2: at(0.5, innerWidth>innerHeight*1.91 ? 5.234 : 4.7, 1.7), look: t => at(lerp(-1.5, innerWidth>innerHeight*1.91 ? .772 : .1, clamp((t - 1.2) / 3, 0, 1)), 0, 1.25), dur: 5.4, fov: 0.72,
       each: t => { show(); const P = G.P; if (!way) return; if (t < 2.1) { const u = t / 2.1, e = u * u * (3 - 2 * u); P.x = lerp(wx - fx * 3.4, way.a[0], e); P.z = lerp(wz - fz * 3.4, way.a[1], e); P.y = hAt(P.x, P.z); P.face = wf; P.spd = 1.6 * Math.sin(Math.PI * u); P.phase = u * 9; } else { P.spd = 0; GG.Board.film(way, (t - 2.1) / 2.3); } },
       t: '자기에게 있는 버금 수레에 그를 태우매', ref: '창세기 41:43' },
-    { fn: () => { GG.Board && GG.Board.filmEnd(); G.teleport(wx, wz, wf); S.q.riding = 1; show(); }, cam: cAt(0, 5.2, 3.0, 1.7), cam2: cAt(0, 4.2, 3.4, 1.6), look: cAt(0, 0.2, 0, 1.55), dur: 7.5, fov: 0.74, sfx: 'cheerC', each: t => drive(0, t),
+    { fn: () => { GG.Board && GG.Board.filmEnd(); G.teleport(wx, wz, wf); S.q.riding = 1; show(); }, keepFrame:true,cam:cAt(0,6.74,1.91,2.64),cam2:cAt(0,6.35,1.633,2.361),look:cAt(0,1.42,0,1.225),dur:7.5,fov:.812, sfx: 'cheerC', each: t => drive(0, t),
       t: '무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
-    { cam: cAt(7.5, -5.4, -1.2, 2.5), look: cAt(7.5, 5, 0.6, 1.0), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
-    { cam: cAt(13.5, 1.5, 7.5, 1.3), look: cAt(13.5, 1.0, 0, 1.3), dur: 5, fov: 0.7, each: t => drive(13.5, t) },
-    { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -80], dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
+    { keepFrame:true,cam:cAt(7.5,-5.423,-.91,3.298),look:cAt(7.5,3.379,.26,1.012), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
+    { keepFrame:true,cam:cAt(13.5,1.186,2.421,1.651),cam2:cAt(13.5,1.341,2.254,1.695),look:cAt(13.5,.264,0,1.593),dur:5,fov:.707, each: t => drive(13.5, t) },
+    { keepFrame:true, cam:cAt(18.5,9.15,-1.94,5.92),cam2:cAt(18.5,5.08,-2.375,18.95),look:cAt(18.5,1.062,0,.728),fov:.86,dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
     { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
       cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
     { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, t: '그가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
@@ -174,7 +188,12 @@ const CH4 = {
   c4_robe: { ch: 5, obj: S => { const c = C4(S), r = ROBE4.find(q => !c[q[0]]); return r ? r[1] : '바로 앞에서'; },
     list: S => { const c = C4(S); return [{ t: '인장 반지', ok: !!c.ring }, { t: '세마포 옷', ok: !!c.linen }, { t: '금사슬', ok: !!c.chain }]; },
     target: () => ({ x: SPOTS.court[0], z: SPOTS.court[1] }), need: ['pharaoh'],
-    enter(S, G, re) { stage(S, G); if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
+    enter(S, G, re) {
+      stage(S, G);
+      // Warm the decorated pair before the long court scene. The wagon
+      // must be drawn with both horses on the first frame of the parade.
+      G.animalMesh('horse','plain',{royal:1});
+      if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
     check: S => { const c = C4(S); return !!(c.ring && c.linen && c.chain); }, done(S, G, next) { cinParade4(S, G, next); }, next: 'c4_wedding' },
   c4_wedding: { ch: 5, obj: '아스낫과의 혼인', target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
     enter(S, G) { wedStart(S, G); },

@@ -342,8 +342,14 @@ layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNrm;layout(location=
 layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 #endif
 uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
+uniform vec4 uBreeze;
+float waveTravel(vec3 w){
+  float phase=dot(w.xz,uBreeze.xy);
+  return .58*sin(uBreeze.z*1.9-.411*phase-.173*w.y)+.284*sin(uBreeze.z*3.1-.866*phase);
+}
 #ifdef SKIN
 uniform mat4 uBones[25];
+uniform float uSleeve;
 uniform vec4 uFaceContour,uFaceFeatures,uFaceEyes;
 uniform vec2 uCurl; // v30 the hands of the textured people: how far the fingers are closed (0 open … 1 a fist), and the size of the hand in this mesh
 vec2 crl(vec2 p,vec2 j,float a){float c=cos(a),s=sin(a);p-=j;return vec2(c*p.x+s*p.y,-s*p.x+c*p.y)+j;}
@@ -438,7 +444,26 @@ void main(){
       q.xy=crl(q.xy,vec2(0.221,0.743),a3);q.xy=crl(q.xy,vec2(0.239,0.776),a2);q.xy=crl(q.xy,vec2(0.243,0.822),a1);m=crl(m,vec2(0.0),a1+a2+a3);}
     p.xyz=vec3(((q.xy-wr)*uCurl.y+wr)*vec2(sd,1.0),q.z);n.xy=vec2(m.x*sd,m.y);}}
   int b0=bi&31;int b1=(bi>>5)&31;float bw=float((bi>>10)&255)/255.0;
-  mat4 B=uBones[b0]*(1.0-bw)+uBones[b1]*bw;p=B*p;n=mat3(B)*n;
+  mat4 B=uBones[b0]*(1.0-bw)+uBones[b1]*bw;
+  // When the arm is overhead, the two linear skin frames almost cancel.
+  // Build an intermediate shoulder frame on the OUTSIDE of the chest.
+  // Its direction stays continuous even as the elbow rolls past 180°.
+  int armBone=b0==1?b1:b0;
+  if(uSleeve>.5 && (b0==1||b1==1) && (armBone==3||armBone==5)){
+    mat3 spine=mat3(uBones[1]),arm=mat3(uBones[armBone]);
+    float sd=armBone==5?-1.0:1.0;
+    float raised=1.0-smoothstep(-.91,.37,dot(normalize(arm[1]),normalize(spine[1])));
+    vec3 Z=normalize(spine[2]+.68*arm[2]);
+    vec3 X=normalize(cross(spine[1]+arm[1]-sd*1.5*spine[0],Z));
+    vec3 Y=cross(Z,X);
+    mat3 arc=mat3(X,Y,Z)*length(spine[0]);
+    mat3 turn=(arc-(spine+arm)*.5)*(3.48*bw*(1.0-bw)*raised*smoothstep(1.20,1.355,aPos.y));
+    turn[1]*=mix(.33,1.,smoothstep(1.34,1.422,aPos.y));
+    vec3 pivot=sd<0.?vec3(-.1577,1.41,-.0191):vec3(.154,1.41,-.0187);
+    B[0].xyz+=turn[0];B[1].xyz+=turn[1];B[2].xyz+=turn[2];
+    B[3].xyz-=turn*pivot;
+  }
+  p=B*p;n=mat3(B)*n;
   if(bi>=262144){ // cloth and hair: weight 0..1 in the high bits
     float sy=float(bi>>18)/31.0,dl=length(uSway.xz);vec3 nn=normalize(n);
     vec3 o=uSway.xyz;o.xz*=dl>0.001?mix(0.06,1.0,smoothstep(-0.5,0.4,dot(nn.xz,uSway.xz/dl))):1.0; // the side that meets the wind lies against the legs
@@ -490,8 +515,8 @@ void main(){
     bool staple=sw<= -32.;
     float d=-sw-(staple?32.:26.),u=step(1.5,d),tip=d-u*2.;
     vCoat=vec4(u,tip,1.,staple?6.:5.);
-    float phase=dot(w.xz,vec2(.31,.23));
-    float sway=.58*sin(1.9*uTime+phase)+.42*sin(3.1*uTime+dot(w.xz,vec2(.83,.5)));
+    float phase=-dot(w.xz,uBreeze.xy);
+    float sway=waveTravel(w.xyz);
     float gust=(.0034+.0031*sway)*tip*tip*min(uWind,1.5)/max(.01,uFleece);
     if(uBrush.w>0.){
       // Compress the tips under the palm. Weight by distance to the palm
@@ -500,8 +525,8 @@ void main(){
       float press=uBrush.w*(1.-smoothstep(.033,.155,length(d)))*tip;
       w.xyz+=vec3(d.x*.086,-.0215,d.z*.128)*press;
     }
-    w.xz+=gust*vec2(.83,.39);
-    w.y+=gust*.386*cos(3.1*uTime+phase+aPos.z*18.);
+    w.xz+=gust*uBreeze.xy;
+    w.y+=gust*.386*cos(3.1*uBreeze.z+phase+aPos.z*18.);
   }
   else if(sw< -13.5){vCoat.w=-sw-6.0;}
   else if(sw< -12.0){ vCoat.w=7.0; }
@@ -524,7 +549,7 @@ void main(){
       // Crossed grain planes are fixed in the field, also in the shadow pass.
       vLeaf=vec3((vec2(cq.x,1.0-cq.y)*.986+.007+atlas)*vec2(.5,.25),kd-1.0);
     }else{
-    float hr=fract(sin(dot(aPos,vec3(12.99,78.23,37.72)))*4375.85),ro=(hr-0.5)*2.6+sin(uTime*1.35+hr*6.28+dot(w.xz,vec2(0.21,0.17)))*0.055*uWind;
+    float hr=fract(sin(dot(aPos,vec3(12.99,78.23,37.72)))*4375.85),ro=(hr-0.5)*2.6+(waveTravel(w.xyz)*.087+sin(uBreeze.z*3.36+hr*6.28)*.027)*min(2.1,uBreeze.w);
     float sz=sw;
 #ifdef INST
     sz*=iB.x;
@@ -538,7 +563,15 @@ void main(){
     }
   }
 #endif
-  if(sw>0.0){float ph=dot(w.xz,vec2(0.21,0.17));w.x+=sin(uTime*1.6+ph)*0.07*sw*uWind;w.z+=cos(uTime*1.25+ph*1.3)*0.05*sw*uWind;}
+  if(sw>0.0){
+    float phase=dot(w.xz,uBreeze.xy);
+    float arch=waveTravel(w.xyz),sway=sw*min(2.24,uBreeze.w);
+    float twist=sin(uBreeze.z*2.73-phase*.51+w.y*.56);
+    w.xz+=sway*(uBreeze.xy*(.036+.117*arch)+vec2(-uBreeze.y,uBreeze.x)*(.034*twist));
+#ifdef LEAF
+    w.y+=sway*(.031*twist-.015*arch);
+#endif
+  }
   vN=normalize(mat3(uModel)*n);
 #ifdef LEAF
   if(leafK>0.5){w.xyz+=leafO;vN=normalize(vN+normalize(leafO)*0.62);}
@@ -574,11 +607,22 @@ void main(){
 #endif
 }`;
 const WIND_BAND = `
+uniform vec4 uBreeze; // xz direction, integrated travel time, strength
 float wbN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
-float windBand(vec2 p,float t){vec2 d=vec2(0.905,0.425);float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
+// One slow shadow crosses earth, trees, people and blades without a
+// phase change. Soft edges do not shimmer on thin moving geometry.
+float cloudLight(vec2 p,float cover,float mobile){
+  if(cover<.01)return 1.;
+  vec2 a=(p-uBreeze.xy*uBreeze.z*1.425)*.0228;
+  float big=wbN(a+vec2(3.5,7.16));
+  float soft=mobile>.5?.5:wbN(a*2.342+5.17);
+  return 1.-smoothstep(.427,.704,big*.813+.187*soft)*cover*.542;
+}
+float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
 `;
 const FS_COMMON = `
 uniform vec3 uSunDir,uSunCol,uSkyAmb,uGndAmb,uFogCol,uCamPos;uniform float uFogDen,uShadowOn,uShadowTexel;
+uniform float uValley;
 uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m full-fog band, 0.7 = 74–119 m)  // v18.3 P10: x = how much the haze glows towards the sun, y = how fast the air thins with height (0, 0 = the old fog exactly)
 uniform highp sampler2DShadow uShadow;
 float shadowF(vec4 S){
@@ -607,7 +651,24 @@ vec3 fog(vec3 c,vec3 w){
   float hk=exp(-max(rv.y,0.0)*uFogX.y); // things above the eye stand in thinner air (a valley is hazier than a ridge)
   float f=1.0-exp(-d*uFogDen*hk);f=f*f*(3.0-2.0*f);f=max(f,smoothstep(105.0*uFogX.z,170.0*uFogX.z,d));
   float sc=pow(max(dot(rv/max(d,1e-3),uSunDir),0.0),5.0); // looking towards the sun the haze glows with its light
-  return mix(c,uFogCol+uSunCol*(uFogX.x*sc),clamp(f,0.0,1.0));}
+  vec3 haze=uFogCol+uSunCol*(uFogX.x*sc);
+  // The high edge of the playable hills used to turn solid white
+  // against the sky. Use the sky light on that side of the valley.
+  float shoulder=smoothstep(.012,.196,rv.y/max(1.,d))*uValley;
+  haze=mix(haze,haze*.298+uSkyAmb*vec3(.897,1.045,1.265),shoulder*.782);
+  float farEdge=170.*uFogX.z;
+  float fade=smoothstep(135.*uFogX.z,farEdge,d);
+  float form=.18*(1.-fade);
+#ifdef TERRAIN
+  // The high ground holds a little of its own colour longer than
+  // actors in the valley. Let the ridge cast a visible sunward face.
+  float height=smoothstep(7.,31.,rv.y);
+  float end=farEdge+62.*uValley;
+  float edge=1.-smoothstep(.721*end,end,d);
+  form+=height*edge*(.109+.157*fade);
+#endif
+  f*=1.-shoulder*form;
+  return mix(c,haze,clamp(f,0.0,1.0));}
 `;
 const FS_LIT = `
 in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;
@@ -652,6 +713,7 @@ out vec4 o;
 // bind space, including the undercoat, instead of across a whole haunch.
 #ifndef TEX
 uniform vec4 uPelt;
+uniform float uSurface;
 // The down on the breast is much shorter than a folded flight feather.
 // Coordinates stay attached to the skin when the wing spreads or is tucked.
 vec3 wildlifeSkin(vec3 colour,vec3 p,float part){
@@ -854,6 +916,15 @@ float hairSheen(vec3 p,float beard){
 #endif
 void main(){
   vec3 N=normalize(vN);float oa=1.0;
+#ifdef TERRAIN
+  // No texture, cloud or shadow samples beyond the object horizon.
+  if(length(vW-uCamPos)>168.7*uFogX.z){
+    float sun=.669*smoothstep(-.058,.212,dot(N,uSunDir))+.331*smoothstep(.15,.714,dot(N,uSunDir));
+    vec3 top=vC*(uSkyAmb*.855+uSunCol*sun*.78);
+    o=vec4(tone(fog(top,vW)),.843);
+    return;
+  }
+#endif
 #ifndef LEAF
   // Negative values are ordinary camera occlusion, with no gold edge.
   if(uGone<0.0){
@@ -1098,7 +1169,16 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float br=noise(vW.xz*0.13+7.0),st=noise(vec2(vW.x*1.7+vW.z*0.5,vW.z*0.55-vW.x*0.2)*1.6);
     col=mix(col,col*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,br)),0.75*green);
     col*=1.0+(st-0.5)*0.07*green*(0.35+0.65*detail);
-    col+=vec3(0.075,0.085,0.02)*windBand(vW.xz,uTime)*green;
+    float ribbon=windBand(vW.xz,uTime);
+    col+=vec3(0.075,0.085,0.02)*ribbon*green;
+    // On the gentle slopes, overlapping swaths carry the last visible
+    // blades into the field. Keep single strokes below the skyline.
+    float bed=smoothstep(.338,.661,br*.698+.302*n1);
+    float slopeLight=smoothstep(.03,.24,slope);
+    float grassMix=green*(.67+.33*slopeLight);
+    float cut=smoothstep(.523,.766,st*.785+.215*n1)*detail;
+    col*=1.+grassMix*((bed-.49)*.114+(cut-.28)*.089);
+    col+=ribbon*green*vec3(.039,.037,.011)*(.36+.64*bed);
   }
   float strata=sin(vW.y*2.1+3.5*n1+0.55*n2);
   vec3 stone=mix(uRock*vec3(0.79,0.83,0.89),uRock*vec3(1.14,1.08,0.99),smoothstep(-0.65,0.65,strata)*detail+0.5*(1.0-detail));
@@ -1211,6 +1291,12 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
   float ndl=dot(N,uSunDir);
   float sh=shadowF(vS);
+  float daylight=cloudLight(vW.xz,uCloudSh,uCloudLo);
+#ifdef SKIN
+  sh*=mix(1.,daylight,.754);
+#else
+  sh*=daylight;
+#endif
   vec3 amb=mix(uGndAmb,uSkyAmb,N.y*0.5+0.5);
   vec3 V=normalize(uCamPos-vW);
 #ifdef SKIN
@@ -1309,10 +1395,10 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   lit=clamp((tn+0.06)/1.06,0.0,1.0)*sh;
 #endif
 #endif
-  if(uCloudSh>0.01){float cn=noise(vW.xz*0.016+vec2(uTime*0.021,uTime*0.009))*0.65+(uCloudLo>0.5?0.175:noise(vW.xz*0.045-vec2(uTime*0.012,0.0))*0.35);lit*=1.0-smoothstep(0.5,0.78,cn)*uCloudSh*0.55;} // drifting cloud shadows on the ground
+
   float rim=pow(1.0-max(dot(N,V),0.0),4.0);
 #ifdef LEAF
-  if(leaf)col*=mix(0.80,1.18,lfS);
+  if(leaf)col*=mix(0.76,1.226,lfS);
   if(vLeaf.z>2.5&&vLeaf.z<4.5){
     col*=mix(.73,1.09,lfS); lit*=.69;
   }
@@ -1337,7 +1423,15 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
  // (a little sky in every shade: dark wool in the shade is deep blue-brown, never a black hole)
 #ifdef LEAF
-  if(leaf){float bk=pow(max(dot(-V,uSunDir),0.0),3.0);c+=col*vec3(1.1,1.2,0.45)*uSunCol*bk*(0.25+0.6*lfS);} // sun through the leaves
+  if(leaf){
+    float bk=pow(max(dot(-V,uSunDir),0.0),3.0);
+    c+=col*vec3(1.1,1.2,0.45)*uSunCol*bk*(0.25+0.6*lfS);
+    float fold=smoothstep(.582,.748,lfS);
+    float reach=1.-smoothstep(6.,29.,length(vW-uCamPos));
+    // A thin strip of sky on the folded side, sunlight on the pale back.
+    c+=reach*fold*(uSkyAmb*vec3(.037,.057,.042)+uSunCol*vec3(.17,.158,.061)*
+        (.55*sh*lit+.375*bk+.135*rim));
+  }
 #endif
 #endif
 #ifdef CONTACT
@@ -1355,6 +1449,18 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(uPtN>0)c+=col*ptL(vW,N,0.72);
 #endif
 #if defined(SKIN) && !defined(TEX)
+  if(vCoat.w>4.5&&vCoat.w<6.5){
+    float fringe=smoothstep(.18,.943,vCoat.y)*smoothstep(.37,.85,dot(-V,uSunDir));
+    c+=fringe*sh*uSunCol*(.149+.402*col);
+  }
+  if((uPelt.x==2.||uPelt.x==4.)&&vCoat.w>7.5&&vCoat.w<14.){
+    float wet=1.-smoothstep(.094,.463,vW.y-uSurface);
+    vec3 ref=reflect(-V,N);
+    float beads=noise(vCoat.zy*103.31);
+    c*=1.-wet*.281;
+    c+=wet*(.31+.69*beads)*(pow(max(.0,dot(ref,uSunDir)),69.)*.791*uSunCol*sh+
+       uSkyAmb*(.044+.174*pow(1.-clamp(dot(N,V),0.,1.),4.)));
+  }
   if(vCoat.w>6.5&&vCoat.w<7.5){
     vec3 envRef=reflect(-V,N);
     float glass=smoothstep(.0,.9,envRef.y)*.13+.052*pow(1.0-max(dot(N,V),0.0),2.0);
@@ -1388,7 +1494,7 @@ const FS_OUT = `in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;unifo
 const FS_DEPTH = `out vec4 o;
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;
-void main(){if(vLeaf.z>.5&&texture(uLeaf,vLeaf.xy).a<(vLeaf.z>2.5?.30:.45))discard;o=vec4(1.0);}
+void main(){if(vLeaf.z>.5&&texture(uLeaf,vLeaf.xy).a<(vLeaf.z>4.5?.315:vLeaf.z>3.5?.198:vLeaf.z>2.5?.304:.405))discard;o=vec4(1.0);}
 #else
 void main(){o=vec4(1.0);}
 #endif`;
@@ -1397,8 +1503,10 @@ void main(){o=vec4(1.0);}
 const VS_GRASS = `
 uniform highp sampler2D uNoise;
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aBlade;layout(location=2) in vec4 aRoot;layout(location=4) in vec4 iA;
-uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uWind,uGrassH;uniform vec4 uMap;uniform vec3 uPlayer,uCamPos;
-uniform sampler2D uHeight,uColTex;
+uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uGrassH;uniform vec4 uMap;uniform vec3 uCamPos;
+uniform sampler2D uHeight,uColTex,uPress;uniform vec4 uField;
+uniform float uCloudSh,uCloudLo;
+out float vSun;
 out vec3 vC;out vec3 vW;out vec4 vS;out float vY;out vec2 vBrush;
 ` + WIND_BAND + `
 void main(){
@@ -1411,7 +1519,12 @@ void main(){
   float sc=step(iA.z,dens*1.12)*fade*(0.55+0.5*iA.w)*min(1.0,dens*1.5)*patchy*uGrassH;
   float eye=length(vec3(base.x,h+0.3,base.y)-uCamPos);
   float nearK=1.0-smoothstep(2.6,8.5,eye);
-  float fine=step(uPatch,16.0);
+  float spike=1.-step(.5,aRoot.z);
+  float fine=max(spike,step(uPatch,16.0));
+  if(spike>.5){
+    float flower=smoothstep(.364,.652,wbN(base*.287+19.));
+    sc*=mix(.72,1.26,flower)*smoothstep(.022,.39,flower);
+  }
   sc*=mix(0.12,1.0,smoothstep(0.7,2.6,eye));
   if(sc<.008){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
   float ang=iA.z*61.0+iA.w*13.0,c=cos(ang),s=sin(ang);
@@ -1423,21 +1536,40 @@ void main(){
   vec2 off=mid+aBlade.xz*(1.0-.63*nearK*(1.0-fine))/32.0;
   vec3 p=vec3((off.x*c-off.y*s)*wd,y01*sc,(off.x*s+off.y*c)*wd);
   vBrush=vec2(aBlade.y,nearK);
-  float wv=sin(uTime*1.9+base.x*0.31+base.y*0.23)*0.6+sin(uTime*3.1+base.x*0.83+base.y*0.5)*0.25;
+  float t=uBreeze.z,flow=dot(base,uBreeze.xy);
+  float wv=sin(t*1.9-flow*.411)*.58+sin(t*3.1-flow*.866+aPos.x*.873)*.284;
   float band=windBand(base,uTime);
-  vec2 bend=vec2(0.83,0.39)*(0.12+wv*0.17+band*0.62)*uWind*y01*y01*sc;
-  vec2 aw=base-uPlayer.xz;float pd=length(aw);
-  if(pd<1.3&&pd>0.001)bend+=aw/pd*(1.3-pd)*0.55*y01*sc;
-  vec3 w=vec3(base.x+p.x+bend.x,h+p.y-length(bend)*0.3*y01-0.02,base.y+p.z+bend.y);
+  vSun=cloudLight(base,uCloudSh,uCloudLo);
+  vec2 bend=uBreeze.xy*(.12+wv*.17+band*.62)*min(2.36,uBreeze.w)*y01*y01*sc;
+  vec2 uvStep=(base-uField.xy)*uField.z;
+  vec2 press=vec2(0.);float sink=0.;
+  if(uField.w>.5&&min(uvStep.x,uvStep.y)>.0&&max(uvStep.x,uvStep.y)<1.){
+    vec3 tile=texture(uPress,uvStep).rgb;
+    float envelope=1.-smoothstep(.42,.495,max(abs(uvStep.x-.5),abs(uvStep.y-.5)));
+    press=(tile.xy*255.-128.)/126.*envelope;
+    sink=tile.z*envelope;
+  }
+  bend=bend*(1.-.75*sink)+press*(.63+.35*y01)*sc*y01;
+  float drop=sink*(.3+.385*y01);
+  float height=max(p.y*(1.-drop)-length(bend)*.27*y01,.055*p.y);
+  vec3 w=vec3(base.x+p.x+bend.x,h+height-.019,base.y+p.z+bend.y);
   vec3 gc=ct.rgb;
+  // Soft gaps between tufts and a cooler brush stroke at the root.
+  gc*=mix(vec3(.845,.87,.929),vec3(1.046,1.022,1.),smoothstep(.02,.773,y01));
   vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*1.5+vec3(0.05,0.035,0.0)*(iA.w-0.5);
   vC=mix(gc*0.99+vec3(0.075,0.085,0.02)*band,tip,smoothstep(0.05,1.0,y01));
+  vC*=1.-.138*sink+.033*(iA.w-.5);
+  if(spike>.5){
+    // A few pale seeds at the top of a darker stem.
+    vec3 straw=gc*vec3(1.185,1.041,.86)+vec3(.217,.118,.047);
+    vC=mix(vC*.88,straw,aRoot.w);
+  }
   vY=y01;vW=w;vS=uShadowVP*vec4(w.x,h+0.05,w.z,1.0);
   gl_Position=uVP*vec4(w,1.0);
 }`;
-const FS_GRASS = `in vec3 vC;in vec3 vW;in vec4 vS;in float vY;in vec2 vBrush;out vec4 o;` + FS_COMMON + `
+const FS_GRASS = `in float vSun;in vec3 vC;in vec3 vW;in vec4 vS;in float vY;in vec2 vBrush;out vec4 o;` + FS_COMMON + `
 void main(){
-  float sh=shadowF(vS);
+  float sh=shadowF(vS)*vSun;
   float lit=(0.72*smoothstep(-0.06,0.24,uSunDir.y)+0.28*smoothstep(0.3,0.85,uSunDir.y))*sh;
 #ifdef PAINT
   vec3 gv=pow(vC,vec3(1.26));lit=smoothstep(-0.04,0.30,uSunDir.y)*sh;
@@ -1450,15 +1582,15 @@ void main(){
 #endif
   // A fold and a hairline midrib. Fade to the single painted tone
   // as the leaf narrows to a pixel to avoid sparkling distant fields.
-  float span=fwidth(vBrush.x);
-  float fil=vBrush.y*(1.0-smoothstep(.18,.92,span));
+  float span=min(1.,fwidth(vBrush.x));
+  float fil=clamp(vBrush.y,0.,1.)*(1.0-smoothstep(.18,.92,span));
   float rib=1.0-smoothstep(.014,.119+span*.45,abs(vBrush.x));
   c*=1.0+fil*(.079*sign(vBrush.x)+.085*rib+.026*sin(vBrush.x*21.0+vY*2.0));
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
 #ifdef PAINT
-  o=vec4(tone(fog(c,vW)),0.90);
+  o=vec4(tone(fog(c,vW)),.778);
 #else
   o=vec4(tone(fog(c,vW)),1.0);
 #endif
@@ -1469,7 +1601,9 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
    Ocean Water"; Finch 2004, GPU Gems ch.1) plus fine ripples that fade with distance, Schlick's Fresnel with water's F0 ≈ 0.02,
    Beer–Lambert absorption through the water depth (red goes first, so deep water turns blue-green), sun caustics on a shallow bed,
    a light scattered through wave crests, a sharp sun glint and foam broken up along the shore. */
-const FS_WATER = `in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
+const FS_WATER = `uniform vec4 uPulses[7],uHull;
+uniform int uPulseCount;
+in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
 ` + NOISE + FS_COMMON + `
 void main(){
   vec2 uv=(vW.xz-uMap.xy)/uMap.z;float th=texture(uHeight,uv).r;float depth=uPool>0.5?uPool:uLevel-th; /* a pool: a fixed depth (uPool metres) over its tiled bed */
@@ -1491,6 +1625,25 @@ void main(){
   vec2 q=p*1.9+uTime*vec2(0.42,0.27);float e=0.05;
   float n0=noise(q),nx=noise(q+vec2(e,0.0)),nz=noise(q+vec2(0.0,e));g+=vec2(n0-nx,n0-nz)*(0.85/e)*0.05*fine;
 #endif
+  // Radial displacement at a foot, oar, breathing animal or float.
+  float ripple=0.0;
+  if(uPool<.5&&dist<38.){
+    for(int j=0;j<7;j++){
+      if(j>=uPulseCount)break;
+      vec4 q=uPulses[j];
+      vec2 r=p-q.xy;
+      if(max(abs(r.x),abs(r.y))>3.8)continue;
+      float d=length(r);
+      float radial=d-.117-1.87*q.z+.216*q.z*q.z;
+      float wave=radial+hs*.12;
+      float size=q.w*smoothstep(.0,.112,q.z)*(1.-smoothstep(26.,38.,dist));
+      float outer=1.-smoothstep(.012,.134,abs(wave));
+      float inner=1.-smoothstep(.003,.096,abs(wave+.257));
+      float crest=(outer+.422*inner)*size;
+      g+=r/(.071+d)*(.123*crest-.1*size*(1.-smoothstep(.014,.096,abs(wave+.122))));
+      ripple+=crest;
+    }
+  }
   vec3 N=normalize(vec3(-g.x,1.0,-g.y));
   float cv=max(dot(N,V),0.0);float F=0.055+0.945*pow(1.0-cv,4.2);
   vec3 R=reflect(-V,N);R.y=abs(R.y);
@@ -1505,7 +1658,41 @@ void main(){
 #endif
   bed+=uSunCol*sh*pow(ca,2.0)*1.5*(1.0-smoothstep(0.0,1.8,depth));
   vec3 body=uDeep*(uSkyAmb*0.85+uSunCol*0.3*sh);
-  vec3 c=mix(bed*T+body*(1.0-T),sky,F);
+  // A broken reflection of the adjacent vessel, in hull coordinates.
+  // Two projected silhouettes suffice. No colour-buffer copy on mobile.
+  float shade=0.;
+  if(uPool<.5&&dot(uHull.zw,uHull.zw)>.5){
+    vec2 f=uHull.zw,ri=vec2(f.y,-f.x),r=p-uHull.xy;
+    float dst=dot(r,r);
+    if(dst<145.){
+      vec2 b=vec2(dot(ri,r),dot(f,r));
+      float waterline=length(b*vec2(1.39,.4));
+      shade=1.-smoothstep(.823,1.32,waterline);
+      float cream=1.-smoothstep(.02,.146,abs(waterline-1.06+hs*.583));
+      ripple+=cream*.686;
+      vec3 ray=vec3(dot(ri,-V.xz),abs(V.y),dot(f,-V.xz));
+      vec2 warp=vec2(dot(ri,g),dot(f,g));
+      ray.xz+=warp*.354;
+      ray.y=max(.03,ray.y-.465*dot(warp,-ray.xz));
+      float along=clamp(-dot(b,ray.xz)/(.001+dot(ray.xz,ray.xz)),0.,12.);
+      float y0=along*ray.y;
+      vec2 shift=(b+along*ray.xz);
+      float h=length(shift*vec2(1.1,.392));
+      float board=(1.-smoothstep(.73,1.06,h))*(1.-smoothstep(.254,.62,y0+hs));
+      float t0=(-.38-b.y)/(abs(ray.z)<.01?.01:ray.z);
+      float edge=abs(b.x+ray.x*t0)+g.y*.39;
+      float yi=abs(t0*ray.y-2.738);
+      float sail=(1.-smoothstep(1.21,1.62,edge))*(1.-smoothstep(1.15,1.412,yi));
+      float spar=(1.-smoothstep(.018,.116,edge))*(1.-smoothstep(1.897,2.35,abs(t0*ray.y-2.16)));
+      float ragged=1.-smoothstep(6.,11.4,along);
+      vec3 timber=vec3(.44,.245,.117)*(uSkyAmb+uSunCol*.426);
+      vec3 linen=vec3(.98,.873,.729)*(uSkyAmb+uSunCol*.517);
+      sky=mix(sky,linen,ragged*sail*.72);
+      sky=mix(sky,timber,ragged*max(spar*.72,board*.893));
+      F=max(F,ragged*(.426*board+.234*sail));
+    }
+  }
+  vec3 c=mix((bed*T+body*(1.0-T))*(1.-shade*.337),sky,F);
   float shelf=(1.0-smoothstep(0.2,2.3,depth))*smoothstep(0.0,0.36,depth);
   c+=vec3(0.018,0.105,0.083)*shelf*uSunCol*sh;
   c+=uDeep*uSunCol*clamp(hs*7.0,0.0,1.0)*0.22*sh*(1.0-F);
@@ -1519,7 +1706,11 @@ void main(){
   float wash=0.17+0.065*sin(uTime*1.6+br*3.0);
   float lace=1.0-smoothstep(0.012,0.07+fwidth(depth),abs(depth-wash));
   float foam=bank*(0.22+0.78*lace)*smoothstep(0.14,0.69,br);
-  c=mix(c,vec3(0.95,0.96,0.94)*(uSkyAmb+uSunCol*0.7*sh),foam*0.7);
+  float crest=smoothstep(.138,.806,br+hs*.72);
+  float contact=clamp(ripple*(.234+.611*crest),0.,1.);
+  float glint=smoothstep(.105,.143,hs+.186*g.x)*crest;
+  c+=uSunCol*(.163*glint*sh)*(1.-smoothstep(19.,56.,dist));
+  c=mix(c,vec3(.88,.971,.976)*(uSkyAmb+uSunCol*.71*sh),max(foam*.7,contact*.78));
   float a=mix(0.3,0.95,1.0-T.g);a=clamp(a+F*0.5,0.0,0.97);a=max(a,foam*0.85);
   o=vec4(tone(fog(c,vW)),a);
 }`;
@@ -1693,6 +1884,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
   P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
   P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.rain = handOver(VS_RAIN, FS_RAIN);
+  if(G.Vista&&R.skyOn)P.hills=G.Vista.make(gl,handOver,FS_COMMON);
   R.fibreTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);
   { const {data,n}=G.Fleece?G.Fleece.tile():{n:1,data:new Uint8Array([128,128,128,255])};
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -1968,6 +2160,12 @@ R.grassInit = function (count, patch) {
   // A short repeated patch can carry more bend segments than the far
   // meadow. The coordinates stay locked to the world while the eye moves.
   const n=Math.ceil(count*.117),fine=g.fine=R.inst(R.mesh(R.fineBlades),n);
+  if(G.Vista){
+    const k=Math.ceil(count*.029);
+    const seed=g.seed=R.inst(R.mesh(G.Vista.oats()),k),a=rng(472);
+    seed.patch=15.9;
+    seed.set(Array.from({length:k},()=>[a()*seed.patch,a()*seed.patch,a(),a(),1,1,1,1]));
+  }
   fine.patch=11.7;
   fine.set(Array.from({length:n},()=>[r()*fine.patch,r()*fine.patch,r(),r(),1,1,1,1]));
 };
@@ -2039,7 +2237,13 @@ function setCommon(P, S) {
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
+  if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
+  if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
+  if(u.uBreeze){
+    if(S.breeze)gl.uniform4fv(u.uBreeze,S.breeze);
+    else gl.uniform4f(u.uBreeze,.905,.425,S.time||0,S.env.wind||1);
+  }
   if (u.uCloudLo) gl.uniform1f(u.uCloudLo, R.cloudLo ? 1 : 0); // v18.11 phones: one noise layer instead of two
   if (u.uCloudSh) gl.uniform1f(u.uCloudSh, R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2));
   if (u.uTime) gl.uniform1f(u.uTime, S.time);
@@ -2067,6 +2271,8 @@ const NO_FACE_WARP = [0, 0, 0, 0], ROCK0 = [0.6, 0.5, 0.42];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
   { const b = k.body; if (P.U.uBody) { if (b) { gl.uniform4f(P.U.uBody, b[0], b[1], b[2], b[3]); if (P.U.uPlain) gl.uniform1f(P.U.uPlain, b[3] > 0.75 ? 1 : 0); if (P.U.uBald) gl.uniform1f(P.U.uBald, b[6] || 0); gl.uniform2f(P.U.uHair, b[4], b[5]); } else { gl.uniform4f(P.U.uBody, 0, 0, 0, 0); if (P.U.uPlain) gl.uniform1f(P.U.uPlain, 0); if (P.U.uBald) gl.uniform1f(P.U.uBald, 0); gl.uniform2f(P.U.uHair, 0, 0); } } }
+  const sleeve=k.mesh.folkUV || 0;
+  if(P.sleeve!==sleeve)gl.uniform1f(P.U.uSleeve,P.sleeve=sleeve);
   if (P.U.uCurl) gl.uniform2f(P.U.uCurl, k.curl || 0, k.handK || 1);
   { const w = k.sway; if (w) { gl.uniform4f(P.U.uSway, w.x, w.y, w.z, w.f); gl.uniform1f(P.U.uSwirl, w.s); } else { gl.uniform4f(P.U.uSway, 0, 0, 0, 0); gl.uniform1f(P.U.uSwirl, 0); } }
   const warp = k.faceWarp;
@@ -2080,7 +2286,7 @@ function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setComm
   for (const k of S.skinned) { if (k.shadow === false || (k.bs && !visible(k.bs))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
 /* scene: {cam:[x,y,z], target:[x,y,z], fov, near, far, env:{...}, time, focus:[x,y,z], shadowOn,
    terrain:[mesh], statics:[mesh], insts:[inst], dyn:[{mesh, m, tint, emis, outline}], skinned:[{mesh, bones, outline, tint}],
-   grass:{on, center, player, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
+   grass:{on, center, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
 R.render = function (S, W, H) {
   const env = S.env;
   if (R.noiseTex) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, R.noiseTex); gl.activeTexture(gl.TEXTURE0); } // v26 (kept on unit 7)
@@ -2115,7 +2321,7 @@ R.render = function (S, W, H) {
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 4.0);
     gl.disable(gl.CULL_FACE);
     frustum(LVP);
-    const SV = { cam: S.cam, env, time: S.time, shadowOn: 0 };
+    const SV = { cam:S.cam, env, time:S.time, breeze:S.breeze, shadowOn:0 };
     // static + terrain
     let P = R.P.dLit; gl.useProgram(P.p); setCommonDepth(P, SV);
     for (const m of S.terrain) if (visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
@@ -2140,7 +2346,7 @@ R.render = function (S, W, H) {
     if (chk) { R.blitOk = true; if (gl.getError()) { gl.deleteTexture(R.shadowTex0); gl.deleteFramebuffer(R.shadowFB0); R.shadowTex0 = R.shadowFB0 = null; R.shadowValid = false; R.noSplit = true; } }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, R.shadowFB); gl.viewport(0, 0, R.shadowSize, R.shadowSize);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 4.0); gl.disable(gl.CULL_FACE); frustum(LVP);
-    const SV = { cam: S.cam, env, time: S.time, shadowOn: 0 }; const P = R.P.dLit; gl.useProgram(P.p); setCommonDepth(P, SV);
+    const SV = { cam:S.cam, env, time:S.time, breeze:S.breeze, shadowOn:0 }; const P = R.P.dLit; gl.useProgram(P.p); setCommonDepth(P, SV);
     shadowMovers(S, SV, P); gl.uniformMatrix4fv(P.U.uModel, false, IDM); shadowSkinned(S, SV);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -2169,7 +2375,8 @@ R.render = function (S, W, H) {
   for (const s of S.insts) if (s.n && !farOff(s, S.cam, R_FAR) && visible(s.bs)) { if (s.mesh.leaf) instLeaf++; else instDraw(s, false, S.cam); }
   /* v48 the ground after what stands on it: walls, trunks and rocks hide much of it */
   gl.enable(gl.CULL_FACE); P = R.P.terrain; gl.useProgram(P.p); setCommon(P, S); gl.uniform3fv(P.U.uRock, env.rock || ROCK0);
-  for (let i = 0, T = S.terrain; i < T.length; i++) { const m = T[i]; if (!farOff(m, S.cam, R_FAR) && visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); } }
+  const terrainFar=R_FAR+62*(S.air||0);
+  for (let i = 0, T = S.terrain; i < T.length; i++) { const m = T[i]; if (!farOff(m, S.cam, terrainFar) && visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); } }
   gl.disable(gl.CULL_FACE);
   // v29 leaves (cut out of their cards; with multisampling the cut edge is smoothed by coverage)
   if (R.a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -2242,12 +2449,19 @@ R.render = function (S, W, H) {
   if (S.grass && S.grass.on && R.grass) {
     const g = S.grass; P = R.P.grass; gl.useProgram(P.p); setCommon(P, S); gl.disable(gl.CULL_FACE);
     gl.uniform2f(P.U.uCenter, g.center[0], g.center[1]); gl.uniform1f(P.U.uPatch, R.grass.patch); gl.uniform4fv(P.U.uMap, g.map);
-    gl.uniform3fv(P.U.uPlayer, g.player); gl.uniform1f(P.U.uGrassH, g.h || 0.72);
+    if(G.Vista)G.Vista.bind(gl,P.U);else gl.uniform1i(P.U.uPress,11);
+    gl.uniform1f(P.U.uGrassH,g.h||.72);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.heightTex); gl.uniform1i(P.U.uHeight, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, g.colTex); gl.uniform1i(P.U.uColTex, 2);
     const grass=R.grass,fine=grass.fine,count=g.count||grass.n;
     gl.bindVertexArray(grass.vao);
     gl.drawArraysInstanced(gl.TRIANGLES,0,grass.mesh.count,count);
+    const seed=grass.seed;
+    if(seed&&count>grass.max*.323){
+      gl.uniform1f(P.U.uPatch,seed.patch);
+      gl.bindVertexArray(seed.vao);
+      gl.drawArraysInstanced(gl.TRIANGLES,0,seed.mesh.count,Math.min(seed.n,Math.round(seed.n*count/grass.max)));
+    }
     if(fine && count>grass.max*.42){
       gl.uniform2f(P.U.uCenter,g.center[0]*.65+S.cam[0]*.35,g.center[1]*.65+S.cam[2]*.35);
       gl.uniform1f(P.U.uPatch,fine.patch);
@@ -2258,6 +2472,7 @@ R.render = function (S, W, H) {
   }
   /* sky — v26: after every solid thing and before the see-through ones. It sits at the far depth and is depth-tested, so the GPU skips every pixel
      already covered by ground, walls, trees or people (it used to run its cloud maths over the whole screen first). Same picture. */
+  if(S.air>.001&&R.P.hills)G.Vista.draw(gl,R.P.hills,S,setCommon);
   P = R.P.sky; gl.useProgram(P.p); gl.depthMask(false);
   gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
   gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
@@ -2266,7 +2481,12 @@ R.render = function (S, W, H) {
   // water
   if (S.water && S.water.mesh) {
     const w = S.water; P = R.waterLite ? R.P.waterLite : R.P.water; gl.useProgram(P.p); setCommon(P, S);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    // Blend cover separately. With standard alpha an almost opaque river
+    // restored the ink mask over an animal two metres below the surface.
+    gl.enable(gl.BLEND);gl.blendColor(0,0,0,.807);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);gl.disable(gl.CULL_FACE);
+    G.RiverLife?.bind(gl,P.U);
     gl.uniform1f(P.U.uLevel, w.level); gl.uniform4fv(P.U.uMap, w.map); gl.uniform3fv(P.U.uShallow, w.shallow); gl.uniform3fv(P.U.uDeep, w.deep);
     gl.uniform3fv(P.U.uSkyTop, env.skyTop); gl.uniform3fv(P.U.uSkyHor, env.skyHor);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(P.U.uHeight, 1);
@@ -2340,6 +2560,10 @@ function warmUp(S) {
 function setCommonDepth(P, S) {
   const u = P.U; gl.uniformMatrix4fv(u.uVP, false, LVP); if (u.uModel) gl.uniformMatrix4fv(u.uModel, false, IDM);
   if (u.uTime) gl.uniform1f(u.uTime, S.time); if (u.uWind) gl.uniform1f(u.uWind, S.env.wind);
+  if(u.uBreeze){
+    if(S.breeze)gl.uniform4fv(u.uBreeze,S.breeze);
+    else gl.uniform4f(u.uBreeze,.905,.425,S.time||0,S.env.wind||1);
+  }
   if (u.uShadowVP) gl.uniformMatrix4fv(u.uShadowVP, false, LVP);
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); }
   if (u.uCamR) { gl.uniform3f(u.uCamR, LV[0], LV[4], LV[8]); gl.uniform3f(u.uCamU, LV[1], LV[5], LV[9]); }

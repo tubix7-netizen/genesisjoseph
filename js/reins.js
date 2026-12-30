@@ -59,7 +59,18 @@ function draw(list, dt) { const p = P();
 const TEAM = [make(), make()];
 function team(list, dt) { const s = S(), C = G.Cart; if (!s || !s.q || !s.q.chariotOk || !C || !C.beast) return; const ride = s.q.riding, p = P(), at = ride ? p : s.q.cartAt; if (!at) return; const d = near(at.x, at.z); if (d > 34) return; const bk = C.beast(), want = bk === 'horse' ? Game.animalMesh('horse', 'plain', { royal: 1 }) : Game.animalMesh(bk, 'plain'); if (!want || want.wait) return;
   const f = ride ? p.face : at.f, sn = Math.sin(f), cs = Math.cos(f); let i = 0; for (let j = 0, n = list.length; j < n && i < 2; j++) { const k = list[j]; if (k.mesh !== want) continue; const b = bind(bk); if (!b) return; app(k.bones, 0, 0, 0, 0, nb); if (hyp(nb[0] - at.x, nb[2] - at.z) > 5) continue; const q = TEAM[i++];
-    if (ride) { fist(p.rig, true, q.E[0]); fist(p.rig, false, q.E[1]); } else { const y = Game.W().heightAt(at.x, at.z) + 1.42; for (let h = 0; h < 2; h++) { const x = h ? -0.16 : 0.16; q.E[h][0] = at.x + cs * x + sn * 0.32; q.E[h][1] = y; q.E[h][2] = at.z - sn * x + cs * 0.32; } }
+    if (ride) { fist(p.rig, true, q.E[0]); fist(p.rig, false, q.E[1]); } else { const y = Game.W().heightAt(at.x, at.z) + 1.42; for (let h = 0; h < 2; h++) { const x = h ? -0.16 : 0.16; q.E[h][0] = at.x + cs * x + sn * 0.32; q.E[h][1] = y; q.E[h][2] = at.z - sn * x + cs * 0.32;
+        const board=p.board;
+        if(board&&!board.animal&&board.w>=1){
+          const phase=clamp(((board.pose||0)-(h?.782:.834))/.156,0,1);
+          if(phase>0){
+            const dst=q.grasp||(q.grasp=[0,0,0]);
+            fist(p.rig,!h,dst);
+            const k=phase*phase*(3-2*phase);
+            for(let a=0;a<3;a++)q.E[h][a]+=(dst[a]-q.E[h][a])*k;
+          }
+        }
+      } }
     if (lay(q, k.bones, bk, q.E, f, ride ? clamp(0.32 - (C.pulling && C.pulling() ? 0.3 : 0), 0, 1) : 0.4, i === 1 && ride ? 0.8 : 0, dt)) push(list, q, at.x, Game.W().heightAt(at.x, at.z), at.z, d); } }
 
 // =================================================================== 손: 고갯짓을 따라가고, 틀고, 당기고, 내주고

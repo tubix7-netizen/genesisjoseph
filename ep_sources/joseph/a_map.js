@@ -112,7 +112,21 @@ function height1(x, z) {
   // the empty pit at Dothan
   // v12: a cistern cut straight down into level ground (it used to be a sloped bowl, so the stone shaft showed above the slope)
   const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < 15) { const rim = padH(PIT.x, PIT.z); h = lerp(rim, h, smooth(7, 15, dp)); if (dp < PIT.wall + 2.4) h = lerp(rim - PIT.depth, h, smooth(PIT.wall + 0.95, PIT.wall + 2.4, dp)); } // the terrain grid is coarse: the cut is wide, and a ground collar (pitWell) covers its slope
-  const e = Math.max(Math.abs(x), Math.abs(z)); h += smooth(196, 236, e) * (22 + 10 * fbm(x * 0.02, z * 0.02, 2));
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  if(e>196){
+    // Break up the continuous rim of the plateau with gullies and
+    // alternating shoulders. Leave the pyramid precinct and roads intact.
+    const old=22+10*fbm(x*.02,z*.02,2);
+    const protect=1-(1-smooth(-153,-128,x))*(1-smooth(-94,-80,z));
+    const arid=1-smooth(-39,72,x),rough=fbm(x*.059-3,z*.059+7,4);
+    const cuts=fbm(x*.028+12,z*.028+14,4)*.787+rough*.213;
+    const rock=lerp(cuts,smooth(.341,.634,cuts),arid*.627);
+    const ridge=9.3+17.71*rock+2.8*(rough-.5)+6*(1-arid);
+    const opening=smooth(196,236,e);
+    const depth=smooth(196,240,e+Math.min(1,opening*3)*(rough-.53)*13);
+    const clear=protect*smooth(9,19,rd);
+    h+=lerp(opening*old,depth*ridge,clear);
+  }
   return h;
 }
 function padH(x, z) { const p = padAt(x, z); return p ? p.h : baseH(x, z); }

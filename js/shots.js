@@ -29,7 +29,23 @@ function who(id) {
   const n = Game.ENT.npcs[id]; if (!n) return null; const k = n.scale || 1, kid = n.d && n.d.look && n.d.look.kid, an = n.d && n.d.animal;
   const h = an ? 0.75 : n.sit ? 1.1 : kid ? 1.1 : 1.55, y = n.y + (n.d && n.d.dy || 0); /* v48 someone on a dais or a throne (d.dy) is that much higher: the camera was looking at Pharaoh's feet */ return { x: n.x, y, z: n.z, face: n.face || 0, eye: y + h * k, top: y + (an ? 1 : n.sit ? 1.35 : 1.8) * k };
 }
-const byName = nm => { if (!nm) return null; const EP = Game.EP && Game.EP(); if (EP && nm === EP.hero) return 'hero'; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.name === nm && !(n.d && n.d.animal)) return id; } return null; };
+// A court official and his earlier prison incarnation can share a name.
+// Resolve the physical actor in this scene, even in a remote cutaway.
+const byName=nm=>{
+  if(!nm)return null;
+  const ep=Game.EP?.(),shot=G.Cine?.on&&G.Cine.shots[G.Cine.i];
+  if(ep&&nm===ep.hero)return 'hero';
+  if(shot?.n===nm&&shot.actorId)return shot.actorId;
+  const c=Game.cineCam||Game.CAM;
+  let found=null,best=Infinity;
+  for(const id in Game.ENT.npcs){
+    const n=Game.ENT.npcs[id];
+    if(n.name!==nm||n.d?.animal)continue;
+    const score=(!n.vis||n.schedHidden?10000:0)+Math.hypot(n.x-(c?.lx??Game.P.x),n.z-(c?.lz??Game.P.z));
+    if(score<best){found=id;best=score;}
+  }
+  return found;
+};
 Shot.who = who; Shot.byName = byName;
 
 // ------------------------------------------------------------------ the 180° rule
