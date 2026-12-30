@@ -30,13 +30,16 @@ class Rig {
     this.world = []; for (let i = 0; i < n; i++) this.world.push(m4());
     this.bones = new Float32Array(Math.max(n, 1) * 16); this.L = m4();
   }
-  zero() { this.rot.fill(0); this.scl.fill(1); this.off[0] = this.off[1] = this.off[2] = 0; }
+  zero() { if (this.slide) this.slide.fill(0); this.rot.fill(0); this.scl.fill(1); this.off[0] = this.off[1] = this.off[2] = 0; }
   update(M) {
     const d = this.def, L = this.L, sc = this.scl, rot = this.rot, B = this.bones;
-    for (let i = 0; i < this.n; i++) {
+    for (let j = 0; j < this.n; j++) {
+      const i = d.order ? d.order[j] : j;
       const b = d[i], p = b[1];
       const tx = p < 0 ? b[2] + this.off[0] : b[2] - d[p][2], ty = p < 0 ? b[3] + this.off[1] : b[3] - d[p][3], tz = p < 0 ? b[4] + this.off[2] : b[4] - d[p][4];
-      m4trs(L, tx, ty, tz, rot[i * 3 + 1], rot[i * 3], rot[i * 3 + 2], sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2]);
+      // Optional local joint travel (the shoulder blades slide under the skin).
+      const k3 = i * 3, move = this.slide;
+      m4trs(L, tx, move ? ty + move[k3 + 1] : ty, move ? tz + move[k3 + 2] : tz, rot[i * 3 + 1], rot[i * 3], rot[i * 3 + 2], sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2]);
       const w = this.world[i], o = i * 16; m4mul(w, p < 0 ? M : this.world[p], L);
       for (let k = 0; k < 12; k++) B[o + k] = w[k];
       this.bones[o + 12] = w[12] - (w[0] * b[2] + w[4] * b[3] + w[8] * b[4]);
@@ -722,7 +725,13 @@ function animHuman(rig, st, t) { animPose(rig, st, t); inertia(rig, st, t); clot
 /* stride model: step length grows with speed (walk ~0.8 m, run ~1.5 m, sprint ~2 m) so the feet don't skate; returns the
    locomotion phase rate (rad/s, one step = PI) for a ground speed */
 const stepLen = sp => clamp(0.425 + 0.214 * sp, 0.5, 2.05);
-function stepRate(sp) { return sp > 0.02 ? sp / stepLen(sp) * PI : 0; }
+function stepRate(sp,length) { return sp > 0.02 ? sp / (length||stepLen(sp)) * PI : 0; }
+// Keep the same step length for the phase clock and the leg solver while
+// accelerating. Otherwise a speed change can move toe-off past the foot.
+function strideLength(speed,prev,dt) {
+  const target=stepLen(speed);
+  return prev?lerp(prev,target,-Math.expm1(-dt*11)):target;
+}
 /* inertialization: when the pose "mode" switches (start/stop an action, sit, kneel, carry, jump, land, talk), the pose
    that was on screen is kept as an offset that decays with a critically damped spring, so limbs ease into the new pose
    with momentum instead of snapping. Continuous motion (walk cycles, swings) is not filtered and keeps its timing. */
@@ -873,7 +882,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
      phase, high knee drive and heel kick, forward trunk lean, arms bent to ~90° pumping across the body. */
   const run = G.smooth(2.2, 4.6, sp);
   const R = lm.run = lerp(lm.run ?? run, run, -Math.expm1(-ldt * 16));
-  const W1 = 1 - R, stp = stepLen(sp), limpK = st.limp ? 0.55 : 1;
+  const W1 = 1 - R, stp = st.strideLength || stepLen(sp), limpK = st.limp ? 0.55 : 1;
   /* v14 transitions. START: from standing the first step is a real step — the stride is set so one foot pushes off and
      swings through first, with a small forward lean of anticipation. STOP: when the stick is released mid-stride the
      step is finished (the gait keeps running, smaller and smaller) until the feet come together under the body, instead
@@ -1397,7 +1406,7 @@ function prop(kind) {
     case 'jar': g.lathe([[0.05, 0], [0.16, 0.08], [0.19, 0.2], [0.15, 0.32], [0.07, 0.38], [0.08, 0.44]], 12, { c: 0xb5673a, at: [0, 0, 0] }); break;
     case 'jarHead': g.lathe([[0.05, 0], [0.16, 0.08], [0.19, 0.2], [0.15, 0.32], [0.07, 0.38], [0.08, 0.44]], 12, { c: 0xb5673a, at: [0, 0.18, 0] }); break;
     case 'basket': g.cyl(0.32, 0.24, 0.24, 12, { at: [0, 0.3, 0], c: 0xa57a3c }); for (let i = 0; i < 5; i++) g.sph(0.09, 6, 5, { at: [Math.cos(i * 1.3) * 0.15, 0.44, Math.sin(i * 1.3) * 0.15], c: 0xe0b070 }); break;
-    case 'sheaf': g.cyl(0.18, 0.24, 0.8, 8, { at: [0, 0.3, 0], rz: PI / 2, c: 0xe2b844 }); g.cyl(0.2, 0.2, 0.06, 8, { at: [0, 0.3, 0], rz: PI / 2, c: 0x8a5a2a }); break;
+    case 'sheaf': G.Botany.bundle(g,m4trs(m4(),.064,.3,0,0,0,PI/2,1.36,1.36,1.36),false,'both',true); break;
     case 'stew': g.cyl(0.13, 0.1, 0.1, 10, { at: [0, 0, 0.06], c: 0x6a4a3a }); g.cyl(0.12, 0.12, 0.01, 10, { at: [0, 0.05, 0.06], c: 0xb5402a, j: 0 }); break;
     case 'lamb': break;
     case 'stone': g.sph(0.2, 7, 5, { at: [0, 0.2, 0], s: [1.3, 0.8, 1], c: 0xa8a090, flat: true }); break;
@@ -1429,7 +1438,7 @@ env.opuntia = function (g, M, r) { // 백년초 선인장 (prickly pear)
 env.tumbleweed = function (g, M, r, s) { s = s || 1; for (let i = 0; i < 30; i++) { const a = r() * PI * 2, b = (r() - 0.5) * PI; g.cyl(0.006 * s, 0.01 * s, 0.6 * s * (0.6 + r() * 0.5), 3, { m: M, at: [0, 0.42 * s, 0], ry: a, rx: b, rz: r() * PI, c: [0xb8a070, 0xa08a5a, 0xc8b080][i % 3], j: 0.08, ol: 0.3 }); }
   for (let i = 0; i < 10; i++) g.sph(0.12 * s, 5, 3, { m: M, at: [(r() - 0.5) * 0.5 * s, 0.42 * s + (r() - 0.5) * 0.4 * s, (r() - 0.5) * 0.5 * s], c: 0xa89060, j: 0.1, ol: 0.2 });
 };
-env.dryGrass = function (g, M, r, col) { for (let i = 0; i < 9; i++) { const h = 0.25 + r() * 0.35, a = r() * PI * 2; g.cyl(0.0, 0.012, h, 3, { m: M, at: [(r() - 0.5) * 0.35, h / 2, (r() - 0.5) * 0.35], rz: Math.cos(a) * 0.35, rx: Math.sin(a) * 0.35, c: col || [0xd8c080, 0xc8b070, 0xb8a868][i % 3], sw: (x, y) => (y + h / 2) / h * 0.6 }); } };
+env.dryGrass = (g,M,r,c) => G.FieldPlants.group('dryGrass',g,M,r,c);
 env.outcrop = function (g, M, r, col) { const c = col || 0xb8a890, moss = col ? 0 : 0.6; for (let i = 0; i < 4; i++) { const s = i ? 0.75 + r() * 0.9 : 1.5 + r() * 0.6, a = i * 2.1 + r(), d = i ? 1.3 + r() * 0.7 : 0; boulder(g, M, r, { at: [Math.cos(a) * d, s * 0.3, Math.sin(a) * d], s: [s * 1.15, s * (0.72 + r() * 0.4), s], ry: r() * 6, c: [c, mixHex(c, 0xffffff, 0.08), mixHex(c, 0x3a3a5a, 0.12)][i % 3], moss }); } };
 env.datePalm = function (g, M, r) {
   const h = 8 + r() * 4, lean = (r() - 0.5) * 0.35; let x = 0, y = 0;
@@ -1456,10 +1465,10 @@ const LEAF_COOL = 0x1f5a50, LEAF_SUN = 0xcfd84a;
 function leafMass(g, M, r, o) { // o: c [x,y,z], R [rx,ry,rz], n tufts, size, cols, kind, top/bottom of the whole crown, mid of the whole crown
   const L = g.leaf || g, c = o.c, R = o.R, C = o.cols, n = o.n, lo = o.lo, hi = o.hi, mid = o.mid || c, off = r() * 6;
   const base = C[Math.floor(r() * C.length)], cool = o.cool === undefined ? 0.5 : o.cool, sun = o.sun === undefined ? 0.34 : o.sun;
-  if (!o.noCore) g.sph(1, G.treeLod ? 8 : 10, G.treeLod ? 5 : 7, { raw: true, m: M, at: c, s: [R[0] * 0.74, R[1] * 0.74, R[2] * 0.74], j: 0, sw: 0.3, c: (x, y) => mixHex(mixHex(base, LEAF_COOL, 0.62), base, clamp(y * 0.5 + 0.3, 0, 0.6)) });
-  for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + 0.5) / n, y0 = v * 0.96 + 0.04, a = off + i * 2.39996 + (r() - 0.5) * 0.5, q = Math.sqrt(Math.max(0, 1 - y0 * y0)), k = 0.80 + r() * 0.18;
+  if (!o.noCore) g.sph(1, G.treeLod ? 8 : 10, G.treeLod ? 5 : 7, { raw: true, m: M, at: c, s: [R[0] * 0.605, R[1] * 0.605, R[2] * 0.605], j: 0, sw: 0.3, c: (x, y) => mixHex(mixHex(base, LEAF_COOL, 0.62), base, clamp(y * 0.5 + 0.3, 0, 0.6)) });
+  for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + 0.5) / n, y0 = v * 0.96 + 0.04, a = off + i * 2.39996 + (r() - 0.5) * 0.5, q = Math.sqrt(Math.max(0, 1 - y0 * y0)), lump = r(), k = o.crown ? .617 + lump*.433 + .044*Math.sin(4*a+v*2) : .80 + lump*.18;
     const d = [Math.cos(a) * q, y0, Math.sin(a) * q], p = [c[0] + d[0] * R[0] * k, c[1] + d[1] * R[1] * k, c[2] + d[2] * R[2] * k];
-    const mx = p[0] - mid[0], my = (p[1] - mid[1]) * 1.3, mz = p[2] - mid[2], ml = Math.hypot(mx, my, mz) || 1, nn = [d[0] * 0.62 + mx / ml * 0.55, d[1] * 0.62 + my / ml * 0.55 + 0.12, d[2] * 0.62 + mz / ml * 0.55];
+    const mx = p[0] - mid[0], my = (p[1] - mid[1]) * 1.3, mz = p[2] - mid[2], ml = Math.hypot(mx, my, mz) || 1, nn = [d[0] * 0.62 + mx / ml * 0.55, d[1] * 0.62 + my / ml * 0.55 + (o.crown?.235:.12), d[2] * 0.62 + mz / ml * 0.55];
     const up = clamp((p[1] - lo) / Math.max(0.01, hi - lo), 0, 1) * 0.6 + clamp(y0 * 0.5 + 0.5, 0, 1) * 0.4, c0 = r() < 0.7 ? base : C[Math.floor(r() * C.length)];
     L.card(M, p, nn, o.size * (0.84 + r() * 0.36), mixHex(mixHex(c0, LEAF_COOL, cool * Math.pow(1 - up, 1.3)), LEAF_SUN, sun * up * up), o.kind || 0); }
 }
@@ -1467,16 +1476,17 @@ G.leafMass = leafMass;
 function limbTree(g, M, r, o) {
   const lod = G.treeLod ? 1 : 0, bark = o.bark || 0x6e5440, th = o.trunk, tr = o.tr, C = o.cols, n = o.limbs, barkD = mixHex(bark, 0x3a2f4a, 0.35);
   const lean = (r() - 0.5) * 0.22, la = r() * 6.28, bx = y => Math.cos(la) * lean * y * y / th, bz = y => Math.sin(la) * lean * y * y / th; // a gently bent trunk on a flared foot
-  g.surf((u, v) => { const y = -0.15 + v * (th + 0.15), a = -u * PI * 2, f = Math.max(0, y / th), fl = 1 + 1.15 * Math.pow(Math.max(0, 1 - f * 2.6), 2.2) * (1 + 0.45 * Math.cos(a * 3 + la * 2)), rr = tr * (1.02 - 0.42 * f) * fl; return [bx(Math.max(0, y)) + Math.cos(a) * rr, y, bz(Math.max(0, y)) + Math.sin(a) * rr]; }, lod ? 7 : 10, lod ? 5 : 7, { m: M, j: 0, cuv: (u, v) => mixHex(mixHex(barkD, bark, clamp(v * 1.5, 0, 1)), 0xe8c89a, 0.16 * (0.5 + 0.5 * Math.sin(u * PI * 2 * 5 + v * 3)) * v) });
+  g.surf((u, v) => { const y = -0.15 + v * (th + 0.15), a = u * PI * 2, f = Math.max(0, y / th), fl = 1 + 1.15 * Math.pow(Math.max(0, 1 - f * 2.6), 2.2) * (1 + 0.45 * Math.cos(a * 3 + la * 2)), rr = tr * (1.02 - 0.42 * f) * fl * (1 + .059 * Math.sin(a*5+f*6) + .03 * Math.sin(a*7-f*9)); return [bx(Math.max(0, y)) + Math.cos(a) * rr, y, bz(Math.max(0, y)) + Math.sin(a) * rr]; }, lod ? 10 : 16, lod ? 7 : 10, { m: M, b:-1, j: 0, cuv: (u, v) => mixHex(mixHex(barkD, bark, clamp(v * 1.5, 0, 1)), 0xe8c89a, 0.16 * (0.5 + 0.5 * Math.sin(u * PI * 2 * 5 + v * 3)) * v) });
+  G.Botany.roots(g,M,tr,barkD,la,lod);
   const mass = [], tx = bx(th), tz = bz(th); let lo = 1e9, hi = -1e9;
-  for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + r() * 0.6, el = o.spread * (0.7 + r() * 0.5), L = o.limb * (0.75 + r() * 0.4), y0 = th * (0.80 + r() * 0.12);
+  for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + r() * 0.6, el = o.spread * (0.764 + r() * 0.425), L = o.limb * (0.852 + r() * 0.433), y0 = th * (0.80 + r() * 0.12);
     const ex = tx + Math.cos(a) * Math.sin(el) * L, ey = y0 + Math.cos(el) * L, ez = tz + Math.sin(a) * Math.sin(el) * L;
-    const lm = m4mul(m4(), M, m4trs(m4(), bx(y0), y0, bz(y0), -a, 0, 0)); g.cyl(tr * 0.2, tr * 0.46, L, lod ? 5 : 6, { m: lm, at: [Math.sin(el) * L / 2, Math.cos(el) * L / 2, 0], rz: -el, c: mixHex(bark, barkD, 0.4), j: 0 });
-    const R0 = o.crown * (0.82 + r() * 0.34); mass.push({ c: [ex, ey + R0 * o.flat * 0.25, ez], R: [R0 * 1.12, R0 * o.flat * 1.02, R0 * 1.12] }); }
-  { const R0 = o.crown * (0.95 + r() * 0.2); mass.push({ c: [tx, th + o.limb * Math.cos(o.spread * 0.6) + R0 * o.flat * 0.62, tz], R: [R0 * 1.1, R0 * o.flat, R0 * 1.1] }); } // the crown's top
+    G.Botany.fork(g,M,[bx(y0),y0,bz(y0)],[ex,ey,ez],a,tr,o.crown,mixHex(bark,barkD,.347),C,o.kind||0,lod);
+    const R0 = o.crown * (.694 + r() * .386); mass.push({ c: [ex, ey + R0 * o.flat * 0.25, ez], R: [R0 * 1.096, R0 * o.flat * .93, R0 * 1.096] }); }
+  { const R0 = o.crown * (.855 + r() * .206); mass.push({ c: [tx, th + o.limb * Math.cos(o.spread * 0.6) + R0 * o.flat * 0.62, tz], R: [R0 * 1.1, R0 * o.flat, R0 * 1.1] }); } // the crown's top
   for (const m of mass) { lo = Math.min(lo, m.c[1] - m.R[1]); hi = Math.max(hi, m.c[1] + m.R[1]); }
   const mid = [tx, lo + (hi - lo) * 0.38, tz], nT = Math.round((lod ? 0.62 : 1) * (o.tufts || 22)), sz = o.crown * (o.tuft || 1.12) * (lod ? 1.2 : 1);
-  for (const m of mass) leafMass(g, M, r, Object.assign({ n: nT, size: sz, cols: C, kind: o.kind || 0, lo, hi, mid, cool: o.cool, sun: o.sun }, m));
+  for (const m of mass) leafMass(g, M, r, Object.assign({ n: nT, size: sz*(lod?.917:.823), cols: C, kind: o.kind||0, lo, hi, mid, cool: o.cool??.437, sun:o.sun, noCore:true, crown:true }, m));
 }
 /* v29 a rounded, chunky boulder: a ball cut by a few planes with worn edges — broad light faces, soft bevels, a mossy or dusty cap */
 const ROCK_DIR = [[0, 1, 0]]; for (let i = 0; i < 11; i++) { const y = 0.75 - i * 0.15, a = i * 2.39996, q = Math.sqrt(1 - y * y); ROCK_DIR.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
@@ -1494,26 +1504,16 @@ env.olive = function (g, M, r) { M = scaledM(M, 1.55); // v12: 4–5 m
 env.oak = function (g, M, r) { M = scaledM(M, 1.85 + r() * 0.35); // v12: a big terebinth/oak, 8–10 m
   limbTree(g, M, r, { trunk: 2.2, tr: 0.34, limbs: 5, spread: 0.75, limb: 2.0, crown: 1.5, flat: 0.78, tufts: 26, bark: 0x7a5a48, cols: [0x5c9a3c, 0x6cab42, 0x4f8c38, 0x78b248, 0x58963a] });
 };
-env.palm = function (g, M, r) {
-  const h = 9 + r() * 4, lean = (r() - 0.5) * 0.5; let x = 0, y = 0;
-  for (let i = 0; i < 6; i++) { const t = i / 6, nx = Math.sin(lean) * h * (t + 1 / 6) * (t + 1 / 6) * 0.6; g.cyl(0.17 - t * 0.04, 0.2 - t * 0.04, h / 6 + 0.05, 7, { m: M, at: [(x + nx) / 2, y + h / 12, 0], rz: -lean * (0.4 + t), c: i % 2 ? 0x8a6a48 : 0x7a5c3e, j: 0.03 }); x = nx; y += h / 6; }
-  for (let k = 0; k < 10; k++) {
-    const angle = k * PI / 5 + r()*0.18, length = 2.55 + r()*0.65;
-    g.surf((u,v) => {
-      const across = (2*u-1) * (0.015+0.42*Math.sin(PI*v)**0.8), reach = length*v;
-      return [x + Math.cos(angle)*reach - Math.sin(angle)*across,
-        y + 1.05*Math.sin(PI*v) - 0.58*v - 0.36*Math.abs(across) - 0.12*Math.sin(PI*v)*Math.abs(2*u-1)*Math.cos(PI*8*v),
-        Math.sin(angle)*reach + Math.cos(angle)*across];
-    }, 2, 8, { m:M, ds:true, sw:0.5, cuv:(u,v) => mixHex(k%2 ? 0x488453 : 0x63975a, 0xacc776, v*0.48+u*0.19) });
-  }
-  for (let k = 0; k < 4; k++) g.sph(0.1, 5, 4, { m: M, at: [x + Math.cos(k * 1.6) * 0.18, y - 0.25, Math.sin(k * 1.6) * 0.18], c: 0x8a4a20 });
-};
+env.palm = (g,M,r) => G.Botany.palm(g,M,r);
 env.acacia = function (g, M, r) { M = scaledM(M, 1.4); // v13: the umbrella thorn — a leaning trunk forking into a vase of thin limbs under a flat, layered crown
-  const bark = 0x6a5240; g.cyl(0.11, 0.18, 1.6, 7, { m: M, at: [0.06, 0.8, 0], rz: -0.08, c: bark, j: 0.05 });
-  for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + r() * 0.5, el = 0.55 + r() * 0.35, L = 1.6 + r() * 0.6, lm = m4mul(m4(), M, m4trs(m4(), 0.12, 1.55, 0, -a, 0, 0));
-    g.cyl(0.035, 0.07, L, 5, { m: lm, at: [Math.sin(el) * L / 2, Math.cos(el) * L / 2, 0], rz: -el, c: bark, j: 0.05 });
-    const ex = 0.12 + Math.cos(a) * Math.sin(el) * L, ez = Math.sin(a) * Math.sin(el) * L, ey = 1.55 + Math.cos(el) * L;
-    leafMass(g, M, r, { c: [ex, ey + 0.1, ez], R: [1.15, 0.3, 1.15], n: G.treeLod ? 11 : 16, size: 1.0, cols: [0x84a84a, 0x92b454, 0x769c44], kind: 3, lo: ey - 0.35, hi: ey + 0.45, mid: [0, ey - 1.1, 0], cool: 0.42, sun: 0.3 }); }
+  const bark=0x6a5240,lod=G.treeLod;
+  G.Botany.roots(g,M,.17,bark,2.261,lod);
+  G.Botany.branch(g,M,[[0,-.19,0,.244],[.019,.313,-.073,.153],[.052,.961,-.031,.123],[.12,1.55,0,.103]],bark,lod?8:12,lod?1:3);
+  for(let i=0;i<5;i++){
+    const a=i/5*PI*2+r()*.5,el=.55+r()*.35,L=1.6+r()*.6;
+    const ex=.12+Math.cos(a)*Math.sin(el)*L,ez=Math.sin(a)*Math.sin(el)*L,ey=1.55+Math.cos(el)*L;
+    G.Botany.fork(g,M,[.12,1.49,0],[ex,ey,ez],a,.164,1.019,bark,[0x84a84a,0x92b454,0x769c44],3,lod);
+    leafMass(g, M, r, { c: [ex, ey + 0.1, ez], R: [1.15, 0.3, 1.15], noCore:true, n: G.treeLod ? 11 : 16, size: 1.0, cols: [0x84a84a, 0x92b454, 0x769c44], kind: 3, lo: ey - 0.35, hi: ey + 0.45, mid: [0, ey - 1.1, 0], cool: 0.42, sun: 0.3 }); }
 };
 env.fig = function (g, M, r) { M = scaledM(M, 1.5);
   limbTree(g, M, r, { trunk: 1.1, tr: 0.18, limbs: 5, spread: 1.0, limb: 1.1, crown: 0.95, flat: 0.74, kind: 2, bark: 0xa49280, cols: [0x4f9c40, 0x5eaa46, 0x6cb44c, 0x449038] });
@@ -1538,12 +1538,8 @@ env.rockField = function (g, M, r, col) { // a weathered outcrop with scree arou
 env.cliff = function (g, M, r, col) {
   for (let i = 0; i < 6; i++) { const k = 2.5 + r() * 2; boulder(g, M, r, { at: [(r() - 0.5) * 6, r() * 2.5, (r() - 0.5) * 6], s: [k, k * (1.2 + r()), k], ry: r() * 6, c: col || [0xc2a27e, 0xb39272, 0xcfb08a][i % 3], nu: 16, nv: 10 }); }
 };
-env.reeds = function (g, M, r) {
-  for (let i = 0; i < 14; i++) { const x = (r() - 0.5) * 1.6, z = (r() - 0.5) * 1.6, h = 1.2 + r() * 1.2; g.cyl(0.0, 0.035, h, 3, { m: M, at: [x, h / 2, z], rz: (r() - 0.5) * 0.2, c: 0x6f9a3c, j: 0.1, sw: (xx, y) => (y + h / 2) / h }); if (r() < 0.4) g.sph(0.09, 5, 4, { m: M, at: [x, h, z], s: [1, 1.4, 1], c: 0x9a7a4a, sw: 1 }); }
-};
-env.flowers = function (g, M, r, col) {
-  for (let i = 0; i < 6; i++) { const x = (r() - 0.5) * 1.4, z = (r() - 0.5) * 1.4; g.cyl(0.008, 0.01, 0.25, 3, { m: M, at: [x, 0.12, z], c: 0x5f8a3a, sw: 0.5 }); g.sph(0.05, 5, 3, { m: M, at: [x, 0.26, z], s: [1, 0.5, 1], c: col || [0xd8343a, 0xf0e0f0, 0xe8c040][i % 3], j: 0, sw: 0.6 }); }
-};
+env.reeds = (g,M,r) => G.FieldPlants.group('reeds',g,M,r);
+env.flowers = (g,M,r,c) => G.FieldPlants.group('flowers',g,M,r,c);
 env.tent = function (g, M, r, col) { // bedouin goat-hair tent, ~6 x 4 (v18.34 raised 0.45 m: Joseph's head went through the roof)
   const c = col || 0x3e3532;
   for (const [x, z, h] of [[-2.6, -1.6, 2.45], [2.6, -1.6, 2.45], [-2.6, 1.6, 2.28], [2.6, 1.6, 2.28], [0, 0, 2.4], [-1.4, 1.8, 2.27], [1.4, 1.8, 2.27]]) g.cyl(0.05, 0.06, h, 5, { m: M, at: [x, h / 2, z], c: 0x7a5a3a });
@@ -1603,18 +1599,23 @@ env.well = function (g, M, r, o) { // v12: a well you believe in — stone cours
   o = o || {}; const rr = o.r || 1.2, n = Math.max(14, Math.round(rr * 13)), stoneC = [0xb8a68a, 0xa8967a, 0xc4b296, 0x9e8c70];
   for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const a = (i + (k % 2) * 0.5) / n * PI * 2, w = 2 * PI * (rr + 0.28) / n * 0.96;
     g.box(w, 0.26, 0.34, { m: M, at: [Math.cos(a) * (rr + 0.28), 0.14 + k * 0.26, Math.sin(a) * (rr + 0.28)], ry: -a + PI / 2, c: stoneC[(i * 3 + k) % 4], j: 0.06, flat: true }); }
-  g.cyl(rr + 0.5, rr + 0.5, 0.1, n, { m: M, at: [0, 0.83, 0], c: 0xcab89a, j: 0.04 }); g.cyl(rr + 0.08, rr + 0.08, 0.11, n, { m: M, at: [0, 0.83, 0], c: 0x2a2620, j: 0 });
-  g.cyl(rr, rr, 0.02, n, { m: M, at: [0, 0.35, 0], c: 0x1e3a44, j: 0 }); // dark water far down
+  if(o.basin) {
+    g.lathe([[rr+.48,.779],[rr+.51,.795],[rr+.508,.857],[rr+.49,.88],
+      [rr+.115,.88],[rr+.077,.866],[rr+.073,.814],[rr+.07,.73]],48,{m:M,c:0xcab89a,j:.025});
+    g.cyl(rr+.072,rr+.072,.028,48,{m:M,at:[0,.77,0],c:0x478084,j:.019});
+    for(const gap of [.171,.403])g.lathe([[rr+gap,.88],[rr+gap+.011,.882],[rr+gap+.026,.88]],
+      48,{m:M,c:0x947858,j:.022});
+  }else{
+    g.cyl(rr + 0.5, rr + 0.5, 0.1, n, { m: M, at: [0, 0.83, 0], c: 0xcab89a, j: 0.04 }); g.cyl(rr + 0.08, rr + 0.08, 0.11, n, { m: M, at: [0, 0.83, 0], c: 0x2a2620, j: 0 });
+    g.cyl(rr, rr, 0.02, n, { m: M, at: [0, 0.35, 0], c: 0x1e3a44, j: 0 }); // dark water far down
+  }
   if (o.posts !== false) { /* v18.42 no pulley (pulleys came a thousand years later): a short post on the lip, a rope and a leather bucket */
     g.cyl(0.07, 0.09, 0.9, 7, { m: M, at: [rr + 0.42, 1.25, 0.2], c: 0x6e5038, j: 0.04 });
     g.cyl(0.012, 0.012, 0.7, 4, { m: M, at: [rr + 0.2, 1.15, 0.2], rz: 1.1, c: 0xc8b088 }); // rope over the lip
     g.lathe([[0.1, 0], [0.15, 0.04], [0.16, 0.22], [0.14, 0.26]], 9, { m: M, at: [rr + 0.05, 0.89, -0.35], c: 0x7a5232, j: 0.03 }); }
   for (let i = 0; i < 4; i++) g.sph(0.14 + r() * 0.08, 5, 4, { m: M, at: [Math.cos(i * 1.7 + 0.4) * (rr + 0.8), 0.06, Math.sin(i * 1.7 + 0.4) * (rr + 0.8)], s: [1.3, 0.5, 1], c: stoneC[i % 4], flat: true });
 };
-env.trough = function (g, M, r) {
-  g.box(2.4, 0.5, 0.8, { m: M, at: [0, 0.25, 0], c: 0xa89a82, j: 0.06 });
-  g.box(2.1, 0.05, 0.55, { m: M, at: [0, 0.47, 0], c: 0x3a6a7a, j: 0 });
-};
+env.trough = (g,M,r,dry) => G.CampProps.trough(g,M,r||G.rng(55),dry);
 env.wallSeg = function (g, M, r, len, h, col) { // dry-stone wall along x
   const n = Math.max(1, Math.round(len / 0.7));
   for (let i = 0; i < n; i++) for (let k = 0; k < Math.round(h / 0.35); k++) g.box(0.65 + r() * 0.15, 0.36, 0.55 + r() * 0.1, { m: M, at: [-len / 2 + (i + 0.5) * len / n + (k % 2) * 0.12, 0.18 + k * 0.34, (r() - 0.5) * 0.08], ry: (r() - 0.5) * 0.2, c: col || [0xb9a88c, 0xa8977a, 0xc6b597][(i + k) % 3], j: 0.06 });
@@ -1625,10 +1626,14 @@ env.fence = function (g, M, r, len) {
   for (const y of [0.45, 0.9]) g.box(len, 0.07, 0.05, { m: M, at: [0, y, 0], c: 0x8a6a48 });
 };
 env.campfire = function (g, M, r) { /* v18.34 a fire you believe in: a ring of stones, a bed of ash, a teepee of sticks and glowing embers */
-  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; g.sph(0.17, 5, 4, { m: M, at: [Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55], s: [1, 0.75, 1.1], ry: a, c: [0x8a8278, 0x7a7268, 0x9a9286][i % 3], flat: true }); }
-  g.cyl(0.46, 0.5, 0.05, 10, { m: M, at: [0, 0.025, 0], c: 0x3a3430, j: 0.05 });
-  for (let i = 0; i < 3; i++) g.cyl(0.055, 0.065, 0.85, 5, { m: M, at: [0, 0.1, 0], ry: i * 1.05, rz: PI / 2, c: 0x4a3222 });
-  for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + 0.3; g.cyl(0.035, 0.05, 0.62, 5, { m: M, at: [Math.cos(a) * 0.14, 0.3, Math.sin(a) * 0.14], ry: -a, rz: 0.42, c: i % 2 ? 0x5a3c26 : 0x3e2a1a }); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; g.sph(0.17, 10, 6, { m: M, raw:true, at: [Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55], s: [1, 0.75, 1.1], ry: a, c: [0x8a8278, 0x7a7268, 0x9a9286][i % 3], j:.034 }); }
+  g.cyl(0.46, 0.5, 0.05, 17, { m: M, at: [0, 0.025, 0], c: 0x3a3430, j: 0.05 });
+  for(let i=0;i<3;i++)G.CampProps.log(g,M,[0,.08+.019*i,0],.059,.834,{ry:i*1.05,rz:PI/2,c:0x483123,light:0x703d26,sides:9});
+  for(let i=0;i<5;i++){
+    const a=i/5*PI*2+.3;
+    G.CampProps.log(g,M,[Math.cos(a)*.147,.3,Math.sin(a)*.147],.036,.622,
+      {ry:-a,rz:.414,c:i%2?0x5a3c26:0x3e2a1a,light:0x7d4b2a,base:1.382,sides:8});
+  }
   for (let i = 0; i < 6; i++) g.sph(0.06 + (i % 2) * 0.02, 5, 4, { m: M, at: [Math.cos(i * 2.4) * 0.18, 0.07, Math.sin(i * 2.4) * 0.18], c: i % 2 ? 0xff7a2a : 0xd8461a, j: 0 });
 };
 env.pillar = function (g, M) { g.box(0.6, 1.5, 0.45, { m: M, at: [0, 0.75, 0], c: 0xb8ac98, taper: 0.85, j: 0.06 }); };
@@ -1710,5 +1715,5 @@ env.stairway = function (g, M) { // dream ladder
 const cache = {};
 function meshOf(key, build) { if (!cache[key]) cache[key] = G.R.mesh(build()); return cache[key]; }
 
-Object.assign(G, { gaitFoot, gaitDuty, gaitHip, HB, HBK, HBI: B, AB, Rig, humanoid, animHuman, animPose, locoPose, actPose, inertia, clothSim, faceAnim, stepRate, stepLen, animal, animAnimal, prop, env, meshOf, shade, strand, crv });
+Object.assign(G, { gaitFoot, gaitDuty, gaitHip, HB, HBK, HBI: B, AB, Rig, humanoid, animHuman, animPose, locoPose, actPose, inertia, clothSim, faceAnim, stepRate, stepLen, strideLength, animal, animAnimal, prop, env, meshOf, shade, strand, crv });
 })(window.G);

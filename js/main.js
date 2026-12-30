@@ -83,6 +83,7 @@ const go = async d => {
   try {
     const models = G.Folk?.load();
     if (!playing) boot(d);
+    G.Audio?.prepare?.();
     await models;
   } finally { $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
 };

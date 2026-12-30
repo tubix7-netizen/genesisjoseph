@@ -96,7 +96,7 @@ function update(dt, S, G, t) {
   if (S.q.chain && !between(S, 'c3_cell', 'c3_keeper')) S.q.chain = 0; /* v18.70 the fetters are back for the first night and day (시 105:18); old saves that kept them on lose them */
   if (S.outfit === 'josephFettered' && !GG.Cine.on && !S.q.chain) G.setOutfit('josephPrisoner');
   if (S.q.bound && !between(S, 'p_approach', 'c1_market')) S.q.bound = 0; /* v46 never bound hands without a rope */
-  if (S.q.inPit && !between(S, 'p_approach', 'c1_market')) { S.q.inPit = 0; G.P.cpose = null; } /* and never held in a pit he has left */
+  if (S.q.inPit && !(st === 'p_dream' && GG.Cine.on) && !between(S, 'p_approach', 'c1_market')) { S.q.inPit = 0; G.P.cpose = null; } /* and never held in a pit he has left */
   if (S.q.bound && !P.cpose && !GG.Cine.on) P.cpose = { k: 'bound', t: 0, dur: 0, hold: true }; /* (fetters are on the feet: the hands stay free to carry water) */
   if (!S.q.bound && P.cpose && P.cpose.k === 'bound' && !GG.Cine.on) P.cpose = null;
   if (S.q.bound || S.q.chain) P.sprint = false;
@@ -161,6 +161,18 @@ function speedMul(S, P, mag) { if (S.q.riding && S.q.chariotOk) return P.sprint 
 function pose(pst, S, G) {
   const P = G.P;
   if (S.q.riding && S.q.chariotOk) { pst.act = 'charioteer'; pst.actT = 0; pst.speed = 0; pst.staff = false; pst.carry = null; return; }
+  if (S.step === 'p_dream' && GG.DW?.stage) {
+    pst.shiver=0; pst.emo=null; pst.ready=false;
+    if (GG.Cine.on) {
+      pst.talk=pst.listen=false;
+      pst.lip=0;
+      if (DR.ph===5) GG.Gaze?.at(P,[DF.x,DF.y+25-DR.celBow*7,DF.z-65],.12);
+      if (DR.ph===2) GG.Gaze?.at(P,[DF.x,DF.y+.65+DR.rise*1.42,DF.z],.12);
+    }
+  }
+  if (S.step==='p_dream' && (P.cpose?.k==='takeCoat' || P.cpose?.k==='wearCoat' || P.cpose?.k==='nightRest'||P.cpose?.k==='pitRise'||P.cpose?.k==='pitLook')) {
+    pst.act=null; pst.emo=null; pst.shiver=0;
+  }
   if (P.cpose && !pst.act) { pst.act = P.cpose.k; pst.actT = P.cpose.dur ? Math.min(1, P.cpose.t / P.cpose.dur) : (P.cpose.t % 2) / 2; }
 }
 function rootY(S, G) { return S.q.riding && S.q.chariotOk ? 0.46 : 0; }
@@ -179,6 +191,13 @@ function ropeSeg(list, k, a, b, col) { const dx = b[0] - a[0], dy = b[1] - a[1],
 const wpos = M => [M[12], M[13], M[14]];
 function dyn(list, S, G, t) {
   const P = G.P, W = G.W();
+  if(GG.Cine.on&&P.cpose?.k==='drawBasin')basinTools(list,P);
+  if(GG.Cine.on&&P.cpose?.k==='atDesk')reedPen(list,P);
+  if(GG.Cine.on&&RT.haul)hoistLine(list,P);
+  if (S.step==='p_dream' && P.cpose && GG.Cine.on) {
+    if(P.cpose.k==='takeCoat')coatProp(list,P);
+    if(P.cpose.k==='nightRest')restProp(list,P);
+  }
   /* v18.78 the water in Jacob's basin: empty until Joseph pours, then it rises */
   if (Math.hypot(P.x - 172.4, P.z - 149.9) < 70 && idx(S) <= ORDER.indexOf('c1_pit')) { const q = S.q.pr || {}, washed = q.wash || idx(S) > ORDER.indexOf('p_wake'), k = !washed ? 0 : q.washAt === undefined ? 1 : Math.min(1, (RT.t - q.washAt) / 1.8);
     if (k > 0) { const wy = 0.49 + 0.15 * k, wr = 0.4 + (wy - 0.47) / 0.21 * 0.12 - 0.006; list.push({ mesh: mk('basinWater', g => g.cyl(1, 1, 0.01, 20, { at: [0, 0, 0], c: 0x5f9cc4, j: 0 })), m: mat('basinWater', 172.4, hAt(172.4, 149.9) + wy, 149.9, 0, 0, 0, wr, 1, wr) }); } } /* (the water fills the open bowl from its bottom (y 0.47) up to just under the rim (0.68)) */
@@ -202,7 +221,7 @@ function dyn(list, S, G, t) {
   // v46 whoever stands with bound hands really has a rope round the wrists
   { const tie = (rig, id) => { if (!rig || !rig.world) return; const R = rig.world[HBI.handR], L = rig.world[HBI.handL]; if (!R || !L) return; const ring = mk('wristRope', g => { for (const y of [-0.012, 0.008, 0.028]) g.lathe([[0.034, y - 0.01], [0.049, y - 0.006], [0.049, y + 0.006], [0.034, y + 0.01]], 12, { c: y ? 0xa8854e : 0x8c6a38 }); });
       list.push({ mesh: ring, m: R, outline: true }, { mesh: ring, m: L, outline: true }); const a = wpos(R), b = wpos(L), mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.05, (a[2] + b[2]) / 2]; ropeSeg(list, id + 'a', a, mid); ropeSeg(list, id + 'b', mid, b); ropeSeg(list, id + 'c', mid, [mid[0], mid[1] - 0.24, mid[2]]); };
-    if (P.cpose && P.cpose.k === 'bound') tie(P.rig, 'wb'); for (const id of ['cupbearer', 'baker', 'simeon']) { const n = G.npc(id); if (n && n.vis && n.act === 'bound') tie(n.rig, 'wb' + id); } }
+    if (P.cpose && /^(bound|plea|riseBound)$/.test(P.cpose.k)) tie(P.rig, 'wb'); for (const id of ['cupbearer', 'baker', 'simeon']) { const n = G.npc(id); if (n && n.vis && n.act === 'bound') tie(n.rig, 'wb' + id); } }
   // the rope: last camel → Joseph's hands
   if (S.step === 'c1_caravan' && S.q.bound && RT.car) { const n = G.npc('camel3'); if (n && n.vis) { const a = [n.x - Math.sin(n.face) * 0.9, n.y + 1.2, n.z - Math.cos(n.face) * 0.9], h = wpos(P.rig.world[HBI.handR]), mid = [(a[0] + h[0]) / 2, Math.min(a[1], h[1]) - 0.35, (a[2] + h[2]) / 2];
     ropeSeg(list, 'r1', a, mid); ropeSeg(list, 'r2', mid, h); } }
@@ -237,7 +256,7 @@ function dyn(list, S, G, t) {
   if (RT.pull) { const n = G.npc('wife'), hw = n && n.rig.world[HBI.handL], cw = P.rig && P.rig.world[HBI.chest]; if (hw && cw) { const a1 = [hw[12], hw[13], hw[14]], sf = Math.sin(P.face), cf = Math.cos(P.face), b1 = [cw[12] - sf * 0.1, cw[13] + 0.2, cw[14] - cf * 0.1], dx = b1[0] - a1[0], dy = b1[1] - a1[1], dz = b1[2] - a1[2], L = Math.hypot(dx, dy, dz) || 1; list.push({ mesh: mk('cloakPull', g => { /* the cloak drawn tight between her hands and his shoulders */ g.surf((u, v) => { const q = (u - 0.5) * 2, w = 0.05 + 0.2 * v; return [q * w, v, -0.1 * Math.sin(v * Math.PI) * (0.5 + 0.5 * q * q) + 0.018 * Math.sin(q * 9 + v * 2) * (1 - v * 0.6)]; }, 14, 10, { c: 0xe8dcc0, ds: true, j: 0.02 }); }), m: mat('cloakPull', a1[0], a1[1], a1[2], Math.atan2(dx, dz), Math.acos(clamp(dy / L, -1, 1)), 0, 1, L, 1), outline: true }); } }
   if (S.q.robe && (S.step === 'c2_tempt3' || between(S, 'c2_flee', 'c2_flee'))) { const n = G.npc('wife'), rf = Math.floor(t * 5) % 4; if (n && n.vis) list.push({ mesh: mk('robeS' + rf, g => { const ph = rf * 1.57; /* v18.35b soft linen hanging from one fist: gathered at the hand, opening and rippling towards the hem */
       g.surf((u, v) => { const a = (u - 0.5) * 2, open = 1 - Math.exp(-v * 5), w = 0.04 + 0.2 * open + 0.05 * v, fold = Math.sin(a * 11 + 0.8 + v * 1.4 + ph * 0.25) * (0.012 + 0.05 * open) + Math.sin(a * 5 - v * 2) * 0.03 * open, sway = Math.sin(v * 2.6 + ph) * 0.04 * v * v; return [a * w + sway, -0.02 - v * (0.98 - 0.16 * a * a * open) + 0.03 * v * Math.sin(a * 9 + ph * 0.5), fold + sway * 0.6]; }, 34, 14, { c: (x, y) => y < -0.86 ? 0xb89a5a : 0xe2d2ae, ds: true, inner: 0.8, j: 0 });
-      g.sph(0.055, 7, 5, { at: [0, -0.01, 0], s: [1.3, 0.9, 1], c: 0xd8c8a0, j: 0 }); softGB(g);}), m: (() => { const hw = n.rig.world[HBI.handR], M = RT.robeM || (RT.robeM = m4()); const sf = Math.sin(n.face), cf = Math.cos(n.face); return GG.m4trs(M, hw[12] + sf * 0.12 - cf * 0.1, hw[13], hw[14] + cf * 0.12 + sf * 0.1, n.face + 0.5, 0, 0, 1, 1, 1); })(), outline: true }); }
+      g.sph(0.055, 7, 5, { at: [0, -0.01, 0], s: [1.3, 0.9, 1], c: 0xd8c8a0, j: 0 }); softGB(g);}), m: (() => { const hw = n.rig.world[HBI.handR], M = RT.robeM || (RT.robeM = m4()); const sf = Math.sin(n.face), cf = Math.cos(n.face); return GG.m4trs(M, hw[12] + sf * 0.067 - cf * 0.017, hw[13] - 0.043, hw[14] + cf * 0.067 + sf * 0.017, n.face + 0.5, 0, 0, 1, 1, 1); })(), outline: true }); }
   // days scratched on the wall
   if (between(S, 'c3_wait') && (S.q.wait || 0) >= 2 && before(S, 'c4_court')) list.push({ mesh: mk('marks', g => { for (let i = 0; i < 24; i++) g.box(0.02, 0.22, 0.01, { at: [(i % 12) * 0.07 + Math.floor((i % 12) / 4) * 0.04, Math.floor(i / 12) * 0.3, 0], rz: (i % 4 === 3) ? 0.9 : 0.05, c: 0x5a4a38 }); }), m: mat('marks', -21.47, hAt(-20.6, -6.4) + 1.2, -6.8, Math.PI / 2) });
   // grain piled before the granaries
@@ -247,8 +266,38 @@ function dyn(list, S, G, t) {
 }
 function band2(g) { for (let i = 0; i < 6; i++) g.box(0.2, 0.08, 0.02, { at: [-0.5 + i * 0.2, 0.92, 0.52], c: [0x2c5aa0, 0xb3472e, 0x2f8a77][i % 3] }); }
 const HR = { rigs: [new Rig(AB.horse), new Rig(AB.horse)], ph: 0 };
+// Live, resting pack animals at the two stopping places. Only build a
+// saddle and a skeleton once the player or a story camera gets close.
+function restAtCamp(list,S,game,t){
+  const C=game.CAM, P=game.P, h=S.time%24;
+  for(const a of campAnimals){
+    const d=Math.hypot(C.x-a.x,C.z-a.z);
+    if(d>52)continue;
+    if(!a.rig){
+      a.rig=new Rig(AB.camel);
+      a.M=m4trs(m4(),a.x,a.y,a.z,a.face);
+      a.rig.update(a.M);
+      a.sk={mesh:game.animalMesh('camel','plain',a.extra),bones:a.rig.bones,
+        bs:[a.x,a.y+.76,a.z,2.374],observed:a};
+      a.attend=0;
+    }
+    const dx=P.x-a.x,dz=P.z-a.z,k=clamp((6-Math.hypot(dx,dz))*.296,0,1);
+    const diff=Math.atan2(dx,dz)-a.face;
+    const dt=a.tick==null?.033:clamp(t-a.tick,0,.112);
+    a.tick=t;
+    const turn=Math.atan2(Math.sin(diff),Math.cos(diff));
+    a.sleep=k<.13&&(h>21.2+a.seed*.16||h<4.55-a.seed*.104);
+    a.attend+=(k*clamp(turn,-.69,.69)-a.attend)*-Math.expm1(-dt*2.86);
+    animAnimal(a.rig,{phase:0,speed:0,lie:true,seed:a.seed,sleep:a.sleep,attend:a.attend},t);
+    a.rig.update(a.M);
+    a.sk.outline=d<19;
+    a.sk.shadow=d<25;
+    list.push(a.sk);
+  }
+}
 function skinned(list, S, G, t) {
   dreamSkinned(list);
+  restAtCamp(list,S,G,t);
   if (S.q.riding && S.q.chariotOk) { const P = G.P, f = P.face, CT = GG.Cart, hv = CT && CT.hv ? Math.abs(CT.hv()) : P.spd, ex = CT && CT.sx ? CT.sx() : 0; HR.ph += hv * 0.016 * 1.6; /* v18.25b the horses run at their own pace, a little ahead of the wagon when the traces are taut */
     const bk = CT && CT.beast ? CT.beast() : 'horse', RG = bk === 'horse' ? HR.rigs : (HR['r' + bk] || (HR['r' + bk] = [new Rig(AB[bk]), new Rig(AB[bk])])); /* v18.45 oxen pull the cart */
     RG.forEach((rig, i) => { const s = i ? 1 : -1, hx = P.x + Math.sin(f) * (2.6 + ex) + Math.cos(f) * s * 0.55, hz = P.z + Math.cos(f) * (2.6 + ex) - Math.sin(f) * s * 0.55;
@@ -426,12 +475,40 @@ const OPENING = {
 };
 /* the morning by the fire, right after the dreams (v18.35 he begins out in the open) */
 function morningFire(S, G) {
-  const bx = 177.11, bz = 153.76, h = hAt(bx, bz), jx = 170.6, jz = 150.8, ff = Math.atan2(176 - bx, 153 - bz);
-  G.teleport(bx, bz, ff); cpose('stoolWarm', 0, true); S.time = 6.4; /* v23 on the log seat beside the fire */
-  cine([{ hour: 6.4, cam: [bx + 30, h + 26, bz + 34], cam2: [bx + 7, h + 4, bz + 7], look: [176, h + 1, 152], look2: [bx, h + 0.8, bz], dur: 7, fadeIn: 1.4, music: 'j_canaan', t: '그 형들이 세겜에 가서 아비의 양떼를 칠 때에', ref: '창세기 37:12' },
-    { cam: [bx + 2.6, h + 1.15, bz + 2.2], look: [176.6, h + 0.55, 153.4], dur: 4.6, fov: 0.72 },
-    { fn: () => { cpose(null); { const ux = jx - bx, uz = jz - bz, ul = Math.hypot(ux, uz); G.teleport(bx + ux / ul * 0.55, bz + uz / ul * 0.55); } G.P.face = Math.atan2(jx - bx, jz - bz); emote('jacob', 'wave', 2.6); }, cam: [bx - 0.7, h + 1.35, bz + 1.4], look: [jx, hAt(jx, jz) + 1.5, jz], dur: 4.6, fov: 0.62, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' }],
-  () => { GG.Game.musicOverride = null; const C = GG.Game.CAM, f = Math.atan2(jx - G.P.x, jz - G.P.z); G.P.face = f; if (C) { C.yaw = f + Math.PI; C.yv = 0; C.hold = 1; } /* v18.56 the first look: from behind Joseph, toward his father */ GG.UI.quest(); });
+  const bx = 177.11, bz = 153.76, h = hAt(bx, bz), jx = 170.6, jz = 150.8, ff = -1.023;
+  let beckoned=false;
+  G.teleport(bx, bz, ff); cpose('byFire', 0, true); S.time = 6.4; /* v23 on the log seat beside the fire */
+  cine([{ hour: 6.4, title:'야곱의 장막', sub:'헤브론 골짜기 · 창세기 37:1–14', cam: [bx + 30, h + 26, bz + 34], cam2: [bx + 7, h + 4, bz + 7], look: [176, h + 1, 152], look2: [bx, h + 0.8, bz], dur: 7, fadeIn: 1.4, music: 'j_canaan', t: '그 형들이 세겜에 가서 아비의 양떼를 칠 때에', ref: '창세기 37:12' },
+    {
+      cam:[bx-2.19,h+1.12,bz+2.25],cam2:[bx-1.344,h+1.142,bz+2.47],
+      look:[bx-.436,h+.785,bz-.167],look2:[bx-.325,h+.825,bz-.108],
+      keepFrame:true,dur:4.6,fov:.838
+    },
+    { fn: () => { cpose('riseFromFire',1.66,false); },
+      each:t=>{
+        const P=G.P,u=sst(.232,1.462,t);
+        // The log is next to the fire. Stand facing the open side, trace
+        // the rim, then turn toward Jacob before returning the controls.
+        const m=clamp((t-1.55)/2.106,0,1),v=sst(0,1,m);
+        const X=bx+Math.sin(ff)*.444*u,Z=bz+Math.cos(ff)*.444*u;
+        const a0=Math.atan2(X-176,Z-153),a=lerp(a0,-.474,v);
+        const rad=lerp(Math.hypot(X-176,Z-153),1.568,v);
+        P.x=176+Math.sin(a)*rad;P.z=153+Math.cos(a)*rad;
+        P.y=P.airTop=hAt(P.x,P.z);
+        P.spd=P.travelSpeed=6*m*(1-m)*Math.hypot(rad*(a0+.474),.316)/2.106;
+        P.face=lerp(lerp(ff,a-Math.PI*.5+.105,sst(1.371,2.031,t)),
+          Math.atan2(jx-P.x,jz-P.z),sst(3.006,3.84,t));
+        if(t>2.481&&!beckoned){beckoned=true;emote('jacob','wave',2.112);}
+      },
+      cam:t=>{
+        const k=sst(.643,3.224,t);
+        return [bx-1.344+1.172*k,h+1.142+.437*sst(.196,2.579,t),bz+2.47+.847*k];
+      },
+      look:t=>{
+        const a=sst(.322,1.591,t),k=sst(1.96,2.982,t);
+        return [lerp(G.P.x-.186,jx,k),lerp(h+.825+.15*a,hAt(jx,jz)+1.224,k),lerp(G.P.z-.069,jz,k)];
+      },keepFrame:true,dur:4.6,fov:.838,fov2:.649, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' }],
+  () => { cpose(null);G.P.spd=G.P.travelSpeed=0;GG.Game.musicOverride = null; const C = GG.Game.CAM, f = Math.atan2(jx - G.P.x, jz - G.P.z); G.P.face = f; if (C) { C.yaw = f + Math.PI; C.yv = 0; C.hold = 1; } /* v18.56 the first look: from behind Joseph, toward his father */ GG.UI.quest(); });
 }
 
 // ------------------------------------------------------------------ REGISTER
@@ -443,7 +520,7 @@ G.EP.joseph = {
   chapters: [{ t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36' }, { t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', same: 1 } /* v46 the pit and the road to Egypt belong to the prologue; the inner numbers stay, so old saves go on */, { t: '1장 · 보디발의 집', r: '창 39:1–20' }, { t: '2장 · 왕의 옥', r: '창 39:20–41:14' },
     { t: '3장 · 바로의 꿈', r: '창 41:14–45' }, { t: '4장 · 일곱 해 풍년', r: '창 41:46–52' }, { t: '5장 · 일곱 해 흉년', r: '창 41:53–42:9' }, { t: '6장 · 형제들', r: '창 42:9–45:15' }, { t: '7장 · 고센 땅', r: '창 45:16–47:26' }, { t: '에필로그 · 고센의 이스라엘', r: '창 47:27' }],
   spec: { size: SIZE, cell: 2, seed: 37, height, color, water: { level: -0.35, shallow: [0.36, 0.62, 0.56], deep: [0.14, 0.32, 0.36] } },
-  build, npcs, pens, fields, sites, specials, shops, stations, spots: SPOTS, steps, talk, chatter, envx: ENVX, quests: QUESTS,
+  build, npcs, pens, fields, sites, specials, shops, stations, spots: SPOTS, tents: tentLots, steps, talk, chatter, envx: ENVX, quests: QUESTS,
   outfits: Object.assign({ default: LOOK.josephCoat }, ...['josephCoat', 'josephPlain', 'josephSlave', 'josephServant', 'josephSteward', 'josephFled', 'josephPrisoner', 'josephFettered', 'josephShaved', 'josephVizier'].map(k => ({ [k]: LOOK[k] })), { prisoner: LOOK.josephPrisoner }, WARD_LOOKS),
   start: { step: 'p_dream', x: 177.11, z: 153.76, face: -2.2, /* v18.35 by the fire, out in the open */ time: 6.4, silver: 0, inv: {}, tools: {}, outfit: 'josephCoat' },
   recipes: ['bread', 'bbread', 'linen', 'brick', 'grain', 'grainW', 'hay', 'torch'],

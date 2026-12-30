@@ -90,6 +90,9 @@ let quad = null;
 V.init = function () { if (gl && !gl.isContextLost()) return !dead; if (dead) return false; try { cv = V.canvas = V.canvas || document.createElement('canvas'); if (!cv._h) { cv._h = 1; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; dead = true; }); }
     gl = V.gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }); if (!gl) { dead = true; return false; }
     pr = prog(VS, FS); ps = prog(VD, FD); pq = prog(VQ, FQ); po = prog(VO, FO); fx = null; pp = null; SZ = G.PERF && G.PERF.mobile ? 1024 : 1536;
+    // Particles share the backdrop shader. Reserve unit 2 even with no
+    // room panorama, since unit 0 will hold a depth comparison sampler.
+    gl.useProgram(pq); gl.uniform1i(pq.u('uRm'), 2);
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SZ, SZ); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); sh = { t, f };
     quad = gl.createVertexArray(); gl.bindVertexArray(quad); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return true; } catch (e) { console.warn(e); dead = true; return false; } };

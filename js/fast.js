@@ -6,10 +6,33 @@
 (function () {
 const h0 = Math.hypot, sqrt = Math.sqrt;
 Math.hypot = function hypot(a, b, c) { const n = arguments.length; return n === 2 ? sqrt(a * a + b * b) : n === 3 ? sqrt(a * a + b * b + c * c) : h0.apply(Math, arguments); };
+if (typeof document === 'undefined') return; // importScripts needs only the identical distance calculation
 const d = window.HTMLElement && Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
 if (d && d.set && d.configurable) Object.defineProperty(HTMLElement.prototype, 'hidden', { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { if (typeof v !== 'boolean' || this.hasAttribute('hidden') !== v || (v && this.getAttribute('hidden') !== '')) d.set.call(this, v); } });
 const sw = navigator.serviceWorker; if (!sw || !/^https?:$/.test(location.protocol)) return;
-if (/[?&]sw=0\b/.test(location.search)) { sw.getRegistrations().then(L => L.forEach(r => r.unregister())).catch(() => { }); if (window.caches) caches.keys().then(K => K.forEach(k => /^yaksok-/.test(k) && caches.delete(k))).catch(() => { }); return; }
-addEventListener('load', () => setTimeout(() => sw.register('sw.js').then(() => sw.ready).then(r => { // what this first visit has already loaded is kept too
-  const L = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin)); if (r.active) r.active.postMessage({ keep: L }); }).catch(() => { }), 6000));
+const scope = new URL('./',location.href);
+if (/[?&]sw=0\b/.test(location.search)) {
+  sw.getRegistrations().then(L=>L.forEach(r=>{if(r.scope===scope.href)r.unregister();})).catch(()=>{});
+  if(window.caches)caches.delete('yaksok-58@'+scope.pathname).catch(()=>{});
+  return;
+}
+performance.setResourceTimingBufferSize?.(1500);
+let lastWorker;
+function keep(worker){
+  if(!worker||worker===lastWorker)return;
+  lastWorker=worker;
+  const urls = new Set();
+  for(const e of performance.getEntriesByType('resource'))if(e.name.startsWith(scope.href))urls.add(e.name);
+  for(const el of document.querySelectorAll('script[src],link[rel=stylesheet],img[src]')){
+    const url=el.src||el.href;
+    if(url && url.startsWith(scope.href))urls.add(url);
+  }
+  worker.postMessage({build:'58a',keep:[...urls]});
+}
+// An older worker can be ready while the new one is still installing.
+addEventListener('load', () => {
+  sw.addEventListener('controllerchange',()=>keep(sw.controller));
+  setTimeout(()=>sw.register('sw.js',{updateViaCache:'none'}).then(()=>sw.ready)
+    .then(r=>keep(r.active)).catch(()=>{}),1000);
+});
 })();

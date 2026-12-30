@@ -1,0 +1,142 @@
+/* 여정 지도 · keep the canvas in normal flow so both pointer and touch coordinates
+   are measured against the same extent after the register opens. */
+#bigmap .fmGlyph{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+#bigmap .bm:not(.fmOn) :is(#fmFind,#fmPlan,#fmFit,#fmPanel,#fmBrief,#fmCard){display:none}
+#bigmap .bm:not(.fmOn) #fmTools{display:contents}
+#bigmap .fmOn{box-sizing:border-box;max-width:1240px;max-height:1010px;isolation:isolate}
+#bigmap .fmOn :where(#fmPanel,#fmTools,#fmCard,.bm-foot,#fmBrief) button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;
+  min-height:38px;min-width:36px;padding:6px 10px;
+  font:700 13px/1.26 var(--sans);border-radius:5px;
+  color:var(--ink-map);background:#fff2cd69;border:1px solid #9c682d90;
+  cursor:pointer;touch-action:manipulation;white-space:nowrap;box-shadow:none;
+}
+#bigmap .fmOn :where(#fmPanel,#fmCard,#fmTools,.bm-foot,#fmBrief) button:hover{background:#ffefc4c9}
+#bigmap .fmOn .bm-head{padding-block:16px 7px}
+#bigmap .fmOn .bm-head h3{margin-inline-end:6px}
+#bigmap .fmOn .bm-head span{line-height:1.34}
+#bigmap #fmTools{display:flex;align-items:center;padding:0 11px 8px;gap:6px}
+#bigmap #fmTools #qmChips{padding:0;min-width:0;flex:1}
+#bigmap .fmOn #fmTools #qmChips button{font-size:13px;padding:5px 8px}
+#bigmap #fmTools #fmFind{background:#60351e;color:#ffecca;border-color:#60351e}
+#bigmap #fmTools :is(#fmFind,#fmPlan)[aria-expanded=true],#bigmap #fmTools #fmFind.fmActive{background:#214e50;color:#fff0ce}
+#bigmap #fmTools #fmPlan{color:#702614}
+#bigmap .fmOn .bm-foot{padding-block:6px 16px}
+#bigmap .fmOn .bm-foot button{font-size:13px;min-height:42px;padding:6px 9px}
+#bigmap .fmOn .bm-foot #bmMe,#bigmap .fmOn .bm-foot #bmGo{color:#fff1c8;background:#52301d}
+#bigmap .fmOn .bm-foot :is(#bmZi,#bmZo){font:700 20px/1 var(--sans);min-width:42px;padding:6px}
+#bigmap .fmOn #bmClr{color:#852d1d}
+#bigmap #bmC:active{cursor:grabbing}
+#bigmap #fmBrief{flex:none;order:1;display:flex;justify-content:center;gap:8px;align-items:center;color:#734626;min-height:27px;padding:4px 9px 0;font:600 12.5px/1.3 var(--sans)}
+#bigmap #fmBrief span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bigmap #fmBrief button{color:#2c504e;font-size:12px;min-height:26px;padding:2px 8px}
+#bigmap #fmBrief .fmGlyph{width:13px;height:13px}
+#bigmap #fmPanel{
+  position:absolute;z-index:5;display:flex;flex-direction:column;
+  inset:auto 0 8px;height:min(77%,580px);overflow:hidden;min-height:0;min-width:0;
+  background:linear-gradient(130deg,#f8e2b7,#f2d298);
+  box-shadow:0 -4px 24px #3f221c61;border-block:1px solid #995830;padding:8px 12px;
+  font:600 14px/1.38 var(--sans);color:#53331c;touch-action:pan-y;
+}
+#bigmap .fmRow{display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:8px}
+#bigmap .fmRow h4{margin:0;font:700 21px/1.3 var(--serif);color:var(--ink-map)}
+#bigmap :is(#fmFold,#fmCard .fmInfo button,#fmNote [data-do=cancel]){padding:0;border:0;background:transparent}
+#bigmap .fmOn :is(#fmSearch label,#fmNote input){
+  display:flex;align-items:center;gap:7px;background:#fff5dcad;
+  color:#553424;border:1px solid #ad834e;border-radius:5px;padding:5px 10px;
+  height:40px;width:100%;font:500 16px/1.2 var(--sans);margin:4px 0;touch-action:manipulation
+}
+#bigmap .fmOn :is(#fmQuery,#fmNote input){cursor:text;user-select:text;-webkit-user-select:text}
+#bigmap #fmQuery{padding:0;width:100%;min-width:0;border:0;background:transparent;color:inherit;outline:none;font:inherit}
+#bigmap :is(#fmQuery,#fmName,#fmMemo)::placeholder{color:#846246;opacity:1}
+#bigmap #fmSearch label:focus-within,#bigmap #fmNote input:focus{outline:2px solid #1d6b6b}
+#bigmap #fmCats{display:flex;flex-wrap:wrap;gap:5px;padding-block:6px 2px}
+#bigmap #fmCats button{min-height:33px;padding:3px 8px;font-size:12.5px}
+#bigmap #fmPanel #fmCats button[aria-pressed=true],#bigmap #fmCard #fmTypes button[aria-pressed=true]{background:#265554;border-color:#265554;color:#fff1d2}
+#bigmap #fmStat{padding:9px 0 6px;color:#744526;letter-spacing:.02em;font-size:12.5px}
+#bigmap #fmItems{
+  flex:1;overflow:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#96643885 transparent;
+  border-block:1px solid #84542b63;min-height:0;
+}
+#bigmap #fmItems p{margin:15px 0;line-height:1.7;font-weight:500;word-break:keep-all}
+#bigmap #fmItems .fmPlace{
+  display:flex;justify-content:flex-start;width:100%;gap:10px;touch-action:pan-y;
+  padding:9px 3px;border:0;border-radius:0;border-bottom:1px solid #83512238;
+  text-align:left;background:transparent;min-height:54px;font-size:14px;white-space:normal;
+}
+#bigmap #fmItems .fmPlace:last-child{border-bottom:0}
+#bigmap #fmItems .fmPlace:is(:hover,[aria-pressed=true]){background:#fff2cdce}
+#bigmap :is(.fmPlace,.fmInfo) i{
+  display:grid;place-items:center;width:31px;height:31px;border-radius:50%;flex:none;
+  background:var(--fmInk,#8c3325);color:#fff4d7;font:700 14px/1 var(--sans);
+  box-shadow:0 0 0 1px #fff0cc,0 0 0 2px #7a4f29a8;
+}
+#bigmap .fmPlace span{flex:1;min-width:0;overflow-wrap:anywhere}
+#bigmap .fmPlace :is(small,em){font:600 12px/1.38 var(--sans);color:#724526}
+#bigmap .fmPlace small{display:block;margin-top:2px}
+#bigmap .fmPlace em{flex:none;font-variant-numeric:tabular-nums}
+#bigmap #fmEnd{display:flex;gap:5px;padding:8px 0 4px;align-items:center;justify-content:center;font-size:12.5px;color:#774726}
+#bigmap .fmStop{display:flex;border-bottom:1px solid #83512238;align-items:center}
+#bigmap #fmItems .fmStop .fmPlace{flex:1;min-width:0;border:0}
+#bigmap #fmItems .fmStep{display:flex;gap:3px}
+#bigmap #fmItems .fmStep button{padding:3px;min-width:31px}
+#bigmap #fmCard{
+  flex:none;order:1;background:#f9e5b7;box-shadow:0 -2px 10px #6a381e52;
+  padding:9px 12px 7px;color:#452516;z-index:2;max-height:60%;overflow:auto;
+  font:600 13px/1.44 var(--sans);touch-action:pan-y;
+}
+#bigmap #fmCard .fmInfo{display:flex;gap:10px;align-items:center}
+#bigmap #fmCard .fmInfo>div{flex:1;min-width:0}
+#bigmap #fmCard .fmInfo strong{display:block;font:700 17px/1.4 var(--serif);overflow-wrap:anywhere}
+#bigmap #fmCard .fmInfo small{display:block;color:#855027;font-size:12px}
+#bigmap #fmCard .fmInfo span{display:block;overflow-wrap:anywhere;word-break:keep-all}
+#bigmap #fmCard .fmAct,#bigmap #fmTypes{display:flex;gap:5px;margin-top:7px}
+#bigmap #fmCard .fmAct button{flex:1;min-width:0;padding:5px 7px}
+#bigmap #fmCard .fmAct .primary{background:#753322;border-color:#643322;color:#fff3d3}
+#bigmap #fmCard .fmAct .fmGlyph{width:15px;height:15px}
+#bigmap #fmCard #fmTypes button{flex:1;min-width:0;padding:5px}
+#bigmap #fmCard .fmRow h4{font-size:19px}
+#bigmap :is(.fmOn #qmCard[hidden],.fmOn [hidden]){display:none!important}
+@media(min-width:910px) and (min-height:570px){
+  #bigmap .fmOn{--register:clamp(278px,26vw,324px)}
+  #bigmap .fmOn.fmHasPanel{padding-left:var(--register)}
+  #bigmap .fmOn .bm-head{padding-inline:17px}
+  #bigmap .fmOn #fmTools{padding-inline:17px}
+  #bigmap .fmOn .bm-head span{white-space:pre-line;margin-left:5px;font-size:13px}
+  #bigmap .fmOn #fmPanel{
+    inset:12px auto 11px 0;height:auto;width:var(--register);padding:8px 13px;
+    background:linear-gradient(90deg,#bc84482b 0%,#ebba6910 20%,#fff1c63d 93%,#b06a1e38);
+    box-shadow:none;border-block:0;border-right:1px solid #97643791;
+  }
+  #bigmap #fmCard .fmInfo{gap:13px}
+  #bigmap #fmCard:has(.fmInfo){display:flex;align-items:center;gap:14px;padding:12px 16px}
+  #bigmap #fmCard .fmInfo{flex:1;min-width:0}
+  #bigmap #fmCard .fmAct{flex:none;margin:0}
+  #bigmap #fmCard .fmAct button{min-height:42px;flex:auto;padding:6px 11px}
+  #bigmap #fmCard #fmNote{max-width:560px;margin:auto}
+  #bigmap #fmCard #fmNote .fmAct{margin-top:6px}
+}
+@media(max-width:383px){
+  #bigmap .fmOn .bm-foot{padding-inline:1px;gap:3px}
+  #bigmap .fmOn .bm-foot button{padding:5px 7px;min-width:36px}
+  #bigmap .fmOn .bm-foot #fmFit .fmGlyph,#bigmap .fmOn #fmCard .fmAct .fmGlyph{display:none}
+  #bigmap #fmCard .fmAct button{font-size:12px;padding-inline:4px}
+  #bigmap #fmTools{padding-inline:6px;gap:4px}
+  #bigmap #fmTools button{padding-inline:6px;font-size:12px}
+  #bigmap .fmOn .bm-head h3{margin-inline-end:0;font-size:24px}
+}
+@media(max-height:569px) and (min-aspect-ratio:1/1){
+  #bigmap .fmOn .bm-head{padding-block:11px 4px}
+  #bigmap .fmOn .bm-head h3{font-size:25px}
+  #bigmap .fmOn .bm-head span{visibility:hidden}
+  #bigmap .fmOn #fmTools{position:absolute;inset:12px 64px auto 105px;overflow:hidden;z-index:1}
+  #bigmap .fmOn #fmTools #qmChips{position:static;justify-content:start}
+  #bigmap .fmOn #fmPanel{width:min(56%,370px);inset:9px auto 8px 0;height:auto;overflow:auto;display:block}
+  #bigmap .fmOn #fmBrief{display:none}
+  #bigmap .fmOn #fmCard{position:absolute;right:9px;width:min(55%,360px);bottom:60px;padding:6px 9px}
+  #bigmap .fmOn .bm-foot{padding-block:5px 12px}
+}
+
+#bigmap .fmOn *{box-sizing:border-box}
+body:has(#bigmap:not([hidden])) :is(#featCard,#popBox,#gains){visibility:hidden!important}

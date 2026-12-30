@@ -23,17 +23,17 @@ const stance = () => Game.mode === 'play' && !cine() && !P.ride && !P.indoor && 
 const WX = 0.905, WZ = 0.425; St.wind = [WX, WZ];
 const blow = () => (G.Weather && G.Weather.cur ? G.Weather.cur.wind : 0.8);
 /* 0..1 how much of him the animal can smell: it must stand downwind of him, in a widening plume */
-St.scent = function (a) { const dx = a.x - P.x, dz = a.z - P.z, d = hyp(dx, dz) || 1, w = blow(), R0 = clamp(13 + w * 6, 12, 27), c = (dx * WX + dz * WZ) / d; if (d > R0 || c < 0.55) return 0; return clamp((c - 0.55) / 0.35, 0, 1) * (1 - d / R0) * (G.Weather && G.Weather.cur.rain > 0.3 ? 0.5 : 1); };
+St.scent = function (a) { const dx = a.x - P.x, dz = a.z - P.z, d = hyp(dx, dz) || 1, w = blow(), R0 = clamp(13 + w * 6, 12, 27), c = (dx * WX + dz * WZ) / d; if (d > R0 || c < 0.55 || w<.04) return 0; return (a.blind?.118:1)*clamp((c - 0.55) / 0.35, 0, 1) * (1 - d / R0) * (G.Weather && G.Weather.cur.rain > 0.3 ? 0.5 : 1); };
 /* low and beside leaves he is hard to see */
 St.cover = function () { if (!P.crouch) return 0; const W = Game.W(); if (W && W.shrubs) for (const s of W.shrubs) { if (Math.abs(s.x - P.x) > 5 || Math.abs(s.z - P.z) > 5) continue; if (hyp(s.x - P.x, s.z - P.z) < s.r + 0.9) return 1; } return 0; };
 let cov = 0, smelt = 0;
 const sense0 = C.sense; C.sense = function (a, dist, dt, night) { const b = a.alert || 0; sense0.apply(this, arguments); let g = a.alert - b; if (cov && g > 0 && dist > 3) a.alert = b + g * 0.35;
-  if (dist < 28 && !P.ride && a.d.beh !== 'fly' && !cine()) { const s = St.scent(a); if (s > 0.04) { a.alert = clamp(a.alert + s * 1.15 * dt, 0, 1.6); if (alive(a) && St.prey(a)) smelt = Math.max(smelt, s); } }
+  if (dist < 28 && !P.ride && a.d.beh !== 'fly' && !cine()) { const s = St.scent(a); if (s > 0.04) { G.Habitat.notice(a,s*1.15); a.alert = clamp(a.alert + s * 1.15 * dt, 0, 1.6); if (alive(a) && St.prey(a)) smelt = Math.max(smelt, s); } }
   if (G.Sling && G.Sling.on && !G.Sling.on.bow && dist < 13) a.alert = clamp(a.alert + 0.22 * (1 - dist / 13) * dt, 0, 1.6); /* the whirring cord */
   return a.alert; };
 
 // =================================================================== 발자국
-const FOOT = { hare: 'hare', hyrax: 'hare', mongoose: 'paw', partridge: 'bird', dove: 'bird', goose: 'bird', ibis: 'bird', heron: 'bird', stork: 'bird', flamingo: 'bird', pelican: 'bird', vulture: 'bird', ostrich: 'bird', wolf: 'paw', jackal: 'paw', fox: 'paw', lion: 'paw', bear: 'paw', hyena: 'paw', leopard: 'paw', cheetah: 'paw', wildcat: 'paw', porcupine: 'paw', baboon: 'paw', monitor: 'paw', wildass: 'round', hippo: 'round' };
+const FOOT = { hare: 'hare', hyrax: 'hare', mongoose: 'paw', partridge: 'bird', dove: 'bird', goose: 'web', ibis: 'bird', heron: 'bird', stork: 'bird', flamingo: 'web', pelican: 'web', vulture: 'bird', ostrich: 'two', wolf: 'paw', jackal: 'paw', fox: 'paw', lion: 'paw', bear: 'paw', hyena: 'paw', leopard: 'paw', cheetah: 'paw', wildcat: 'paw', porcupine: 'paw', baboon: 'paw', monitor: 'paw', wildass: 'round', hippo: 'round' };
 const SIZE = { gazelle: 0.9, deer: 1.05, ibex: 1.1, oryx: 1.25, addax: 1.25, wildass: 1.25, boar: 1.05, lion: 1.7, bear: 1.9, hippo: 2, ostrich: 1.8, wolf: 1.15, jackal: 0.9, fox: 0.75, dove: 0.5, partridge: 0.6 };
 const NO = { croc: 1, tortoise: 1 }, MAX = 420;
 const MESH = {};
@@ -42,9 +42,11 @@ function mesh(k) { if (MESH[k]) return MESH[k]; const g = new GB(2);
   const foot = (x, z) => { if (k === 'hoof') { ov(x - 0.027, z, 0.021, 0.055, -0.14); ov(x + 0.027, z, 0.021, 0.055, 0.14); } else if (k === 'round') { ov(x, z, 0.055, 0.062); }
     else if (k === 'paw') { ov(x, z - 0.02, 0.042, 0.034); for (const [a, b] of [[-0.044, 0.026], [-0.016, 0.046], [0.016, 0.046], [0.044, 0.026]]) ov(x + a, z + b, 0.013, 0.018); }
     else if (k === 'bird') { ov(x, z + 0.035, 0.008, 0.05); ov(x - 0.028, z + 0.025, 0.008, 0.043, -0.6); ov(x + 0.028, z + 0.025, 0.008, 0.043, 0.6); ov(x, z - 0.03, 0.007, 0.022); }
+    else if (k === 'two') { ov(x-.007,z,.024,.074,.02); ov(x+.031,z,.012,.044,.37); }
+    else if (k === 'web') { ov(x,z,.047,.045,0); for(let i=-1;i<=1;i++)ov(x+i*.036,z+.017,.012,.062,-i*.71); }
     else if (k === 'drag') { ov(x, z, 0.03, 0.17, 0.12); ov(x + 0.05, z + 0.1, 0.018, 0.09, -0.1); } };
   if (k === 'hare') { ov(-0.05, 0.16, 0.022, 0.06); ov(0.05, 0.16, 0.022, 0.06); ov(-0.012, -0.03, 0.018, 0.026); ov(0.014, -0.14, 0.018, 0.026); }
-  else if (k === 'bird') { foot(-0.045, -0.14); foot(0.045, 0.14); } else if (k === 'drag') foot(0, 0); else { foot(-0.085, -0.3); foot(0.085, -0.16); foot(-0.085, 0.2); foot(0.085, 0.34); }
+  else if (k === 'bird' || k === 'two' || k === 'web') { foot(-0.045, -0.14); foot(0.045, 0.14); } else if (k === 'drag') foot(0, 0); else { foot(-0.085, -0.3); foot(0.085, -0.16); foot(-0.085, 0.2); foot(0.085, 0.34); }
   return MESH[k] = R.mesh(g); }
 const okAt = (x, z) => { const W = Game.W(); return !!W && !(W.water && W.heightAt(x, z) < W.water.level + 0.04); };
 function press(a, x, z, f, age) { if (!okAt(x, z)) return; const L = St.prints; if (L.length >= MAX) L.splice(0, L.length - MAX + 1); L.push({ x, z, f, a: a.id, sp: a.sp, n: a.name, k: FOOT[a.sp] || 'hoof', s: (SIZE[a.sp] || 1) * (a.scale || 1), t: St.T - (age || 0), hurt: a.hurtT ? 1 : 0, i: (a.pn = (a.pn || 0) + 1) }); }
@@ -67,8 +69,8 @@ if (G.Contact && G.Contact.flats) { const f0 = G.Contact.flats; G.Contact.flats 
 
 // =================================================================== 발자국 살피기
 const jong = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c % 28 ? a : b); };
-St.read = function (q) { St.ref = q.a; St.from = q.i; St.wave = 0; St.eye = 13; St.seen = St.seen || {}; St.seen[q.a] = St.T; };
-const words = q => { const age = St.T - q.t, k = { hoof: '둘로 갈라진 굽', round: '둥근 굽', paw: '발가락이 또렷한 발', bird: '가는 새 발', hare: '길게 뻗은 뒷발' }[q.k] || '발'; return { a: `${k} 자국이에요. ${jong(q.n, '이', '가')} 지나갔어요.`, b: q.hurt ? '한쪽 발을 끌었어요. 멀리 가지 못했을 거예요.' : age < 25 ? '흙 모서리가 아직 서 있어요. 방금이에요.' : age < 70 ? '흙이 조금 말랐어요. 얼마 되지 않았어요.' : '바람이 모서리를 지웠어요. 한참 되었어요.' }; };
+St.read = function (q, clue) { G.TrailBook?.track(q,clue); St.ref = q.a; St.from = q.i; St.wave = 0; St.eye = 13; St.seen = St.seen || {}; St.seen[q.a] = St.T; };
+const words = q => { const age = St.T - q.t, k = { hoof: '둘로 갈라진 굽', round: '둥근 굽', paw: '발가락이 또렷한 발', bird: '가는 새 발', two: '길이가 다른 두 발가락', web: '넓은 물갈퀴', hare: '길게 뻗은 뒷발' }[q.k] || '발'; return { a: `${k} 자국이에요. ${jong(q.n, '이', '가')} 지나갔어요.`, b: q.hurt ? '한쪽 발을 끌었어요. 멀리 가지 못했을 거예요.' : age < 25 ? '흙 모서리가 아직 서 있어요. 방금이에요.' : age < 70 ? '흙이 조금 말랐어요. 얼마 되지 않았어요.' : '바람이 모서리를 지웠어요. 한참 되었어요.' }; };
 /* v45 he kneels where he is and the world goes on: the camera and the stick stay with the player, a step ends it */
 function kneelRead(q) { const w = words(q), F = S().flags, n = F.stRead = (F.stRead || 0) + 1; P.face = Math.atan2(q.x - P.x, q.z - P.z); P.vx = P.vz = 0; sfx('rustle', { vol: 0.4 }); St.read(q); P.emote = { k: 'gather', t: 0, dur: n < 3 ? 3 : 2 }; G.UI.toast(w.a + ' ' + w.b); }
 const ctx0 = C.context; C.context = function () { const out = ctx0.apply(this, arguments); for (const o of out) if (/^carcass:/.test(o.key || '')) { const a = C.wild().find(b => 'carcass:' + b.id === o.key); if (a) { delete o.anim; delete o.fn; delete o.prop; o.use = () => (St.choose ? St.choose(a) : dress(a)); } }

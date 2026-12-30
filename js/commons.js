@@ -30,12 +30,14 @@ function build(k, n) { const g = new G.GB(31 + n * 7 + k.length), C = (rt, rb, h
 const mesh = (k, n) => MESH[k + n] || (MESH[k + n] = build(k, n));
 // ------------------------------------------------------------------ 자리
 let PL = null;
-const crowded = (x, z) => (G.PROPLOG || []).some(p => Math.abs(p[1] - x) < 1.5 && Math.abs(p[2] - z) < 1.5) || (EP.stations || []).some(q => hyp(q.x - x, q.z - z) < 2.1) || (G.Storage && G.Storage.list || []).some(q => hyp(q.x - x, q.z - z) < 1.9);
+const crowded = (x, z, props) => props.some(p => Math.abs(p[1] - x) < 1.5 && Math.abs(p[2] - z) < 1.5) || (EP.stations || []).some(q => hyp(q.x - x, q.z - z) < 2.1) || (G.Storage && G.Storage.list || []).some(q => hyp(q.x - x, q.z - z) < 1.9);
 let PW = null; Co.sites = []; /* the bases of js/basecamp.js: { id, n, x, z, at: [x, z, facing], when, fac, isFolk(n) } */
 function row(v, x0, z0, a) { const W = Game.W(), L = { v, x: x0, z: z0, a, on: v.when, it: [] }, c = Math.cos(a), s = -Math.sin(a); KIND.forEach((k, i) => { const u = (i - 1.5) * 1.62, x = x0 + c * u, z = z0 + s * u, y = W.heightAt(x, z); L.it.push({ k, x, z, y, m: G.m4trs(G.m4(), x, y - 0.02, z, a, 0, 0, 1, 1, 1), col: W.addCol({ x, z, w: k === 'water' ? 1.35 : 1.35, d: 0.75, a, h: 1 }) }); }); return L; }
 const DX = [[0, 0], [2.6, 0], [-2.6, 0], [1.3, 0], [-1.3, 0], [0, 1.4], [1.5, 1.3], [-1.5, 1.3]];
 function places() { const W = Game.W(); if (PL && PW === W) return PL; if (!W) return []; PW = W; PL = []; for (const v of EP.villages || []) { const s = v.spots || {}, c = s.well || s.hub || [v.x, v.z, 2]; let best = null, bs = 1e9; const wet = W.water ? W.water.level + 0.35 : -99;
-    for (let r = 4.6; r < 12; r += 1.1) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = c[0] + Math.sin(a) * r, z = c[1] + Math.cos(a) * r, y = W.heightAt(x, z); if (y < wet) continue; let ok = true, sl = 0; for (const [dx, dz] of DX) { if (Game.solidAt(x + dx, z + dz, 0.55) || crowded(x + dx, z + dz)) { ok = false; break; } sl = Math.max(sl, Math.abs(W.heightAt(x + dx, z + dz) - y)); } if (!ok || sl > 0.45) continue; const rd = EP.roadD ? EP.roadD(x, z) : 9, q = r + sl * 8 + (rd < 2.2 ? 5 : 0); if (q < bs) { bs = q; best = { x, z }; } }
+    // Maximum reach is 12 (search) + 2.6 (side stall) + 1.5 (clearance).
+    const props = (G.PROPLOG || []).filter(p => Math.abs(p[1]-c[0]) < 16.2 && Math.abs(p[2]-c[1]) < 16.2);
+    for (let r = 4.6; r < 12; r += 1.1) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = c[0] + Math.sin(a) * r, z = c[1] + Math.cos(a) * r, y = W.heightAt(x, z); if (y < wet) continue; let ok = true, sl = 0; for (const [dx, dz] of DX) { if (Game.solidAt(x + dx, z + dz, 0.55) || crowded(x + dx, z + dz, props)) { ok = false; break; } sl = Math.max(sl, Math.abs(W.heightAt(x + dx, z + dz) - y)); } if (!ok || sl > 0.45) continue; const rd = EP.roadD ? EP.roadD(x, z) : 9, q = r + sl * 8 + (rd < 2.2 ? 5 : 0); if (q < bs) { bs = q; best = { x, z }; } }
     if (best) PL.push(row(v, best.x, best.z, 0)); }
   for (const v of Co.sites) PL.push(row(v, v.at[0], v.at[1], v.at[2])); return PL; }
 Co.places = places; const here = L => { const s = S(); return s && s.ep === 'joseph' && (!L.on || L.on(s, Game)); }, lv5 = (v, k) => { const l = level(v, k); return l < 9 ? 0 : l < 32 ? 1 : l < 56 ? 2 : l < 80 ? 3 : 4; };

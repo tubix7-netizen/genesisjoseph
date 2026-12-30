@@ -24,7 +24,7 @@ const hAt = (x, z) => Game.W().heightAt(x, z), hour = () => S().time % 24, night
 const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });
 const after = s => !!s && s.step === 'j_end' && !!(s.q && s.q.goshen);
 const GO = [78, 56];
-const bp = (name, fb) => { const b = (S().bld || []).find(q => q.name === name); return b ? [b.x, b.z] : [GO[0] + fb[0], GO[1] + fb[1]]; };
+const bp = (name, fb) => { const b = (S().bld || []).find(q => q.pre && q.name === name); return b ? [b.x, b.z] : [GO[0] + fb[0], GO[1] + fb[1]]; };
 const PEN = () => bp('고센 양 우리', [-14, -10]), GOATS = () => bp('고센 염소 우리', [14, -12]), FIRE = () => bp('고센 모닥불', [0, 1]), OVEN = () => bp('고센 화덕', [-3, -6]);
 const TENT = { jacob: () => bp('야곱의 장막', [-6, -3]), reuben: () => bp('르우벤의 장막', [4, -6]), judah: () => bp('유다의 장막', [9, 2]), levi: () => bp('레위의 장막', [-9, 6]), benjamin2: () => bp('베냐민의 장막', [2, 9]) };
 const TRACK = [[-8, -14], [-1, -19], [7, -23], [14, -27], [19, -31], [22, -35]].map(([x, z]) => [GO[0] + x, GO[1] + z]), ROCK = [GO[0] + 24, GO[1] - 37];
@@ -173,11 +173,9 @@ function pitCamp() { const p = PITM, h = hAt(p[0], p[1]); cine([{ hour: 20.4, fn
 // ------------------------------------------------------------------ ⑨ 세라의 검은 염소털 장막 (tentq.js 위에) · 털 빗기 다섯 번 → 한 번, 실 잣기
 if (QS.tq_tent) { const q0 = QS.tq_tent; const SERAH = [GO[0] - 14.5, GO[1] + 1.5];
   q0.obj = [{ t: '고센 염소 우리에서 염소 털 빗기', ok: () => ((S().flags.tq || {}).comb | 0) >= 5 }, { t: '세라와 실 잣기', ok: () => (F('tq').s | 0) >= 1 }].concat(q0.obj.slice(1));
-  q0.loc = s => ((S().flags.tq || {}).comb | 0) < 5 ? { x: GO[0] + 14, z: GO[1] - 12 } : (F('tq').s | 0) < 1 ? { x: SERAH[0], z: SERAH[1] + 1.6 } : null;
+  q0.loc = s => ((S().flags.tq || {}).comb | 0) < 5 ? { x: GOATS()[0], z: GOATS()[1] } : (F('tq').s | 0) < 1 ? { x: SERAH[0], z: SERAH[1] + 1.6 } : null;
   q0.done = q0.done.concat([T('세라가 다 짠 장막을 개어 요셉의 짐 위에 얹어 주었어요.')]); }
 function tqSpin() { mg('rhythm', { title: '실 잣기', hint: '세라가 가락을 돌리면, 털 뭉치에서 실을 길게 뽑아요. 줄에 닿을 때 당겨요.', need: 6 }, () => { F('tq').s = 1; G.UI.quest(); say([{ n: '세라', t: '삼촌 손이 참 빨라요! 이제 나뭇가지랑 가죽만 있으면 짤 수 있어요.', e: 'happy' }]); }); }
-/* the comb goes once (one rhythm game fills the five handfuls) */
-{ const i = Game.CTX.findIndex(f => /tqComb/.test(String(f))); if (i >= 0) { const f0 = Game.CTX[i]; Game.CTX[i] = function (s) { const r = f0.apply(this, arguments); if (!r) return r; return r.map(a => a.key === 'tqComb' ? Object.assign({}, a, { label: '염소 털 빗기', use: () => G.UI.minigame('rhythm', { title: '염소 털 빗기', hint: '빗이 털끝에 닿을 때 눌러요. 살살, 엉킨 데는 천천히. 염소 다섯 마리를 차례로 빗어요.', need: 8 }, ok => { if (!ok) { toast('털이 엉켰어요 · 다시 살살'); return; } s.flags.tq = s.flags.tq || {}; s.flags.tq.comb = 5; P().emote = { k: 'pet', t: 0, dur: 1.2 }; sfx('goat', { soft: 1 }); G.UI.quest(); pop('염소털을 다 모았어요', '세라에게 가져가 실을 자아요', 'star'); }) }) : a); }; } }
 
 // ------------------------------------------------------------------ the actions (A)
 Game.CTX.push(function (s) { const p = P(); if (!s || !after(s) || p.ride || p.act || Game.cineOn || G.UI.busy()) return null; const act0 = (s.side && s.side.act) || {}, out = [];

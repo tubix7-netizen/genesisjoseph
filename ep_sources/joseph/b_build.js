@@ -8,7 +8,7 @@ G.WADE = []; G.wade = (W, x, z, w, d) => { G.WADE.push({ x, z, w, d, y: W.height
 const ENVX = {
   egWall(g, M, r, len, h, col) { h = h || 3; const c = col || WHITE; g.box(len, h, 0.7, { m: M, at: [0, h / 2, 0], c, j: 0.02 }); g.box(len + 0.1, 0.18, 0.86, { m: M, at: [0, h + 0.06, 0], c: 0xd8c8a8, j: 0.02 }); },
   mudWall(g, M, r, len, h) { h = h || 2.4; const n = Math.max(1, Math.round(len / 2)); for (let i = 0; i < n; i++) g.box(len / n + 0.02, h, 0.6, { m: M, at: [-len / 2 + (i + 0.5) * len / n, h / 2, 0], c: [0xc49a6c, 0xbc9264, 0xcaa274][i % 3], j: 0.03 }); },
-  tileFloor(g, M, r, w, d, a, b, t) { t = t || 1.5; const nx = Math.max(1, Math.round(w / t)), nz = Math.max(1, Math.round(d / t)), tw = w / nx, td = d / nz; for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) g.box(tw - 0.03, 0.05, td - 0.03, { m: M, at: [-w / 2 + (i + 0.5) * tw, 0.03, -d / 2 + (k + 0.5) * td], c: (i + k) % 2 ? (a || 0xe8dcc4) : (b || 0xcdbb98), j: 0.015 }); g.box(w, 0.03, d, { m: M, at: [0, 0.012, 0], c: 0x9a8a6a, j: 0 }); },
+  tileFloor(g, M, r, w, d, a, b, t) { t = t || 1.5; const nx = Math.max(1, Math.round(w / t)), nz = Math.max(1, Math.round(d / t)), tw = w / nx, td = d / nz; for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) g.box(tw - 0.026, 0.039, td - 0.026, { m: M, at: [-w / 2 + (i + 0.5) * tw, -0.0065, -d / 2 + (k + 0.5) * td], c: (i + k) % 2 ? (a || 0xe8dcc4) : (b || 0xcdbb98), j: 0.015 }); g.box(w, 0.03, d, { m: M, at: [0, -0.009, 0], c: 0x9a8a6a, j: 0 }); },
   pillarEg(g, M, r, h) { h = h || 4; g.cyl(0.42, 0.46, 0.22, 12, { m: M, at: [0, 0.11, 0], c: 0xcdbb98, j: 0 }); g.cyl(0.3, 0.34, h - 0.3, 12, { m: M, at: [0, (h - 0.3) / 2, 0], c: SAND, j: 0.02 }); g.cyl(0.46, 0.3, 0.5, 12, { m: M, at: [0, h - 0.45, 0], c: TURQ }); for (const y of [0.3, 0.5, 0.7]) g.cyl(0.33, 0.33, 0.14, 12, { m: M, at: [0, h * y, 0], c: y === 0.5 ? LAPIS : OCHRE, j: 0 }); },
   brickTower(g, M, r, w, d, h) { g.box(w, h, d, { m: M, at: [0, h / 2, 0], c: 0xd8c8a8, j: 0.03 }); g.box(w + 0.3, 0.4, d + 0.3, { m: M, at: [0, h + 0.2, 0], c: 0xc4b08a }); for (const s of [1, -1]) g.box(w + 0.02, 0.35, 0.02, { m: M, at: [0, h * 0.72, s * (d / 2 + 0.01)], c: 0x2c5aa0, j: 0 }); for (let i = 0; i < Math.floor(w / 0.7); i++) g.box(0.36, 0.3, d + 0.36, { m: M, at: [-w / 2 + 0.35 + i * 0.7, h + 0.55, 0], c: 0xc4b08a, j: 0 }); }, /* v18.55 */
   slab(g, M, r, w, d, y) { g.box(w, 0.32, d, { m: M, at: [0, y + 0.16, 0], c: 0xe6dcc4, j: 0.02 }); g.box(w, 0.03, d, { m: M, at: [0, y - 0.015, 0], c: 0x27477e, j: 0 }); for (let i = 0; i < 260; i++) g.box(0.13, 0.02, 0.13, { m: M, at: [(r() - 0.5) * w, y - 0.04, (r() - 0.5) * d], ry: 0.78, c: 0xf0d070, j: 0 }); g.box(w + 0.3, 0.14, d + 0.3, { m: M, at: [0, y + 0.36, 0], c: 0xc8a050, j: 0 }); },
@@ -21,7 +21,7 @@ const ENVX = {
     for (const s of [1, -1]) g.box(0.6, h, d, { m: M, at: [s * (w / 2 - 0.3), h / 2, 0], c: WHITE, j: 0.02 });
     for (let i = 0; i < n; i++) { const x = colR ? colR[0] + i * (colR[1] - colR[0]) / (n - 1) : -w / 2 + 1.2 + i * (w - 2.4) / (n - 1); g.cyl(0.3, 0.34, h - 0.3, 10, { m: M, at: [x, (h - 0.3) / 2, d / 2 - 0.5], c: SAND, j: 0.02 }); g.cyl(0.46, 0.3, 0.5, 10, { m: M, at: [x, h - 0.45, d / 2 - 0.5], c: TURQ }); g.cyl(0.32, 0.32, 0.16, 10, { m: M, at: [x, h * 0.7, d / 2 - 0.5], c: OCHRE }); }
     g.box(w + 0.6, 0.35, d + 0.4, { m: M, at: [0, h + 0.1, 0], c: 0xe6dcc4, j: 0.02 }); band(g, M, w + 0.6, h + 0.1, 0, d / 2 + 0.21);
-    g.box(w - 1.4, 0.06, d - 1.4, { m: M, at: [0, 0.04, -0.2], c: (x, y, z) => (Math.floor(x * 0.8) + Math.floor(z * 0.8)) % 2 ? 0xd8c8a4 : 0xcab890, j: 0 }); },
+    g.box(w - 1.4, 0.06, d - 1.4, { m: M, at: [0, colR ? -.034 : -.02, -0.2], c: (x, y, z) => (Math.floor(x * 0.8) + Math.floor(z * 0.8)) % 2 ? 0xd8c8a4 : 0xcab890, j: 0 }); },
   pavilion(g, M, r, w, d, h, col) { h = h || 2.6; for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [0, d / 2], [0, -d / 2]]) g.cyl(0.12, 0.14, h, 6, { m: M, at: [x, h / 2, z], c: WOOD });
     g.box(w + 0.6, 0.18, d + 0.6, { m: M, at: [0, h + 0.05, 0], c: col || 0xc8b48a, j: 0.04 }); for (let i = 0; i < 7; i++) g.cyl(0.05, 0.05, d + 0.8, 4, { m: M, at: [-w / 2 + i * w / 6, h + 0.18, 0], rx: PI / 2, c: 0x9a7a4a }); },
   /* v48 the oven with an open mouth: bread is slapped on its inner wall (the same shape as in js/labor.js, which lights and fills it) */
@@ -42,7 +42,7 @@ const ENVX = {
     g.box(5.15, h, 0.5, { m: M, at: [-3.45, h / 2, 0.5], c: WHITE, j: 0.02 }); g.box(5.1, h, 0.5, { m: M, at: [3.5, h / 2, 0.5], c: WHITE, j: 0.02 }); g.box(1.95, h - 2.5, 0.5, { m: M, at: [0.05, 2.5 + (h - 2.5) / 2, 0.5], c: WHITE, j: 0.02 });
     for (const s of [-1, 1]) g.box(0.2, 2.5, 0.62, { m: M, at: [0.05 + s * 1.02, 1.25, 0.5], c: OCHRE }); g.box(2.3, 0.22, 0.64, { m: M, at: [0.05, 2.6, 0.5], c: TURQ }); band(g, M, 12, h - 0.6, 0, 0.77);
     g.box(13.9, 0.35, 11, { m: M, at: [0, h + 0.1, 0], c: 0xe6dcc4, j: 0.02 });
-    g.box(12.1, 0.06, 4.3, { m: M, at: [0, 0.04, 2.8], c: (x, y, z) => (Math.floor(x * 0.8) + Math.floor(z * 0.8)) % 2 ? 0xd8c8a4 : 0xcab890, j: 0 }); g.box(12.1, 0.06, 5.2, { m: M, at: [0, 0.04, -2.3], c: 0xb8a282, j: 0.01 }); },
+    g.box(12.1, 0.06, 4.3, { m: M, at: [0, -.034, 2.8], c: (x, y, z) => (Math.floor(x * 0.8) + Math.floor(z * 0.8)) % 2 ? 0xd8c8a4 : 0xcab890, j: 0 }); g.box(12.1, 0.06, 5.2, { m: M, at: [0, -.034, -2.3], c: 0xb8a282, j: 0.01 }); },
   bedBig(g, M) { g.box(2.5, 0.34, 2.1, { m: M, at: [0, 0.3, 0], c: 0x7a5232 }); g.box(2.4, 0.16, 2.0, { m: M, at: [0, 0.54, 0], c: LINEN, j: 0.01 }); for (const s of [-1, 1]) g.box(1.0, 0.14, 0.5, { m: M, at: [s * 0.58, 0.68, -0.68], c: 0xf0e8d8 }); g.box(2.42, 0.06, 1.1, { m: M, at: [0, 0.64, 0.42], c: LAPIS });
     g.box(2.7, 1.3, 0.1, { m: M, at: [0, 0.75, -1.08], c: 0x6a4428 }); g.box(2.3, 0.3, 0.04, { m: M, at: [0, 1.2, -1.02], c: GOLD }); for (const [x, z] of [[-1.2, -1], [1.2, -1], [-1.2, 1], [1.2, 1]]) { g.cyl(0.05, 0.07, 2.3, 8, { m: M, at: [x, 1.15, z], c: GOLD }); g.box(0.16, 0.2, 0.16, { m: M, at: [x, 0.08, z], c: 0x4a3020 }); }
     g.box(2.6, 0.06, 2.2, { m: M, at: [0, 2.3, 0], c: 0xe8dfca }); for (const s of [-1, 1]) g.box(0.03, 1.5, 2.1, { m: M, at: [s * 1.24, 1.55, 0], c: 0xefe7d6 }); },
@@ -68,7 +68,7 @@ const ENVX = {
     for (let i = 0; i <= n; i++) g.box(0.4, h, d, { m: M, at: [-W2 / 2 + i * w, h / 2, 0], c: 0xb0a080, j: 0.03 });
     for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) { if (i === doorCell && k >= 2 && k <= 5) continue; g.cyl(0.035, 0.035, h - 0.2, 4, { m: M, at: [-W2 / 2 + i * w + 0.5 + k * (w - 1) / 8, (h - 0.2) / 2, d / 2 - 0.1], c: 0x4a3a2a, j: 0 }); }
     for (let i = 0; i < n; i++) if (i !== doorCell) g.box(w - 0.4, 0.12, 0.12, { m: M, at: [-W2 / 2 + (i + 0.5) * w, 1.9, d / 2 - 0.1], c: 0x4a3a2a }); },
-  straw(g, M, r) { g.box(1.8, 0.1, 0.8, { m: M, at: [0, 0.05, 0], c: 0xc8b070, j: 0.1 }); },
+  straw(g,M,r){ GG.CampProps.straw(g,M,r); },
   dais(g, M, r, w, d, h) { g.box(w, h, d, { m: M, at: [0, h / 2, 0], c: SAND, j: 0.02 }); for (let i = 0; i < 3; i++) g.box(w * 0.5, h / 3, 0.4, { m: M, at: [0, h / 6 + i * h / 3 - 0.02, d / 2 + 0.6 - i * 0.4], c: 0xd8c49a }); band(g, M, w, h - 0.2, 0, d / 2 + 0.02); },
   throne(g, M) { g.box(1.2, 0.42, 0.74, { m: M, at: [0, 0.21, -0.13], c: GOLD }); g.box(1.2, 1.5, 0.15, { m: M, at: [0, 1.0, -0.45], c: GOLD }); for (const s of [1, -1]) g.box(0.12, 0.45, 0.9, { m: M, at: [s * 0.55, 0.7, 0], c: LAPIS });
     for (const [x, z] of [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.4], [1.5, 1.4]]) g.cyl(0.08, 0.08, 3.6, 6, { m: M, at: [x, 1.8, z], c: GOLD }); g.box(3.4, 0.12, 2.9, { m: M, at: [0, 3.6, 0.1], c: (x) => Math.floor((x + 2) * 3) % 2 ? LAPIS : WHITE }); },
@@ -88,15 +88,14 @@ const ENVX = {
     /* v18.42 a broad square sail on a yard and a boom, and a steering oar at the stern (Middle Kingdom boats; the triangular lateen sail is a thousand years later) */
     g.box(2.7, 2.5, 0.03, { m: M, at: [0, 2.55, -0.36], c: 0xf0e6cc, j: 0.02 }); for (const y of [3.82, 1.28]) g.cyl(0.045, 0.045, 3.1, 5, { m: M, at: [0, y, -0.36], rz: PI / 2, c: WOOD });
     g.cyl(0.035, 0.03, 2.4, 5, { m: M, at: [0.42, 0.95, 2.05], rx: 0.95, c: WOOD }); g.box(0.04, 0.32, 0.5, { m: M, at: [0.42, 0.18, 2.95], c: WOOD }); },
-  camelSit(g, M) { g.sph(0.6, 9, 7, { m: M, at: [0, 0.55, 0], s: [0.75, 0.6, 1.4], c: 0xc9a46c }); g.sph(0.35, 8, 6, { m: M, at: [0, 1.05, -0.05], c: 0xc9a46c }); g.cyl(0.1, 0.14, 0.9, 6, { m: M, at: [0, 1.0, 0.9], rx: 0.45, c: 0xc9a46c }); g.sph(0.14, 7, 5, { m: M, at: [0, 1.38, 1.12], s: [0.8, 0.8, 1.5], c: 0xc9a46c }); g.box(0.9, 0.3, 0.9, { m: M, at: [0, 1.25, 0], c: 0xb3472e }); },
-  bales(g, M, r, burnt) { /* v50 bundles of straw tied twice, stalks sticking out at the ends (they were plain boxes) */
-    const C = burnt ? [0x2c2620, 0x3a322a, 0x4a3e32] : [0xd2ac5a, 0xc29a48, 0xe0c070], tie = burnt ? 0x1c1814 : 0x7a5a2a;
-    [[-0.62, 0.27, 0.05, 0.08], [0.0, 0.26, -0.03, -0.06], [0.62, 0.27, 0.04, 0.05], [-0.31, 0.71, 0, -0.05], [0.33, 0.7, 0.02, 0.1], [0.02, 1.12, 0, 0.03]].forEach(([x, y, z, a], b) => { const L = 0.52, ca = Math.cos(a), sa = Math.sin(a), R0 = 0.29 + r() * 0.03;
-      g.surf((u, v) => { const an = u * 6.2832, k = v * 2 - 1, w = R0 * (1 - 0.13 * Math.exp(-Math.pow((Math.abs(k) - 0.42) * 9, 2))) * (1 + 0.05 * Math.sin(an * 13 + b * 2)) * (Math.abs(k) > 0.98 ? 0.94 : 1), lz = k * L; return [x + Math.cos(an) * w * ca + lz * sa, y + Math.sin(an) * w * 0.94, z - Math.cos(an) * w * sa + lz * ca]; }, 40, 14, { m: M, c: (px, py, pz, n) => C[Math.abs(Math.floor(px * 31 + py * 43)) % 3], j: 0.14 });
-      for (const e of [-1, 1]) { for (let i = 0; i < 44; i++) { const q = i * 2.4, rr = R0 * 0.94 * Math.sqrt((i + 0.5) / 44), ox = Math.cos(q) * rr, oy = Math.sin(q) * rr * 0.94, l = 0.08 + r() * 0.1; g.box(0.019, 0.019, l, { m: M, at: [x + ox * ca + e * (L + l * 0.3) * sa, y + oy, z - ox * sa + e * (L + l * 0.3) * ca], ry: a + (r() - 0.5) * 0.4, c: C[i % 3], j: 0.1 }); }
-        g.tor && g.tor(R0 * 0.885, 0.018, 20, 5, { m: M, at: [x + e * 0.42 * L * sa, y, z + e * 0.42 * L * ca], ry: a, s: [1, 0.94, 1], c: tie, j: 0 }); } });
-    if (!burnt) for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 0.7 + r() * 0.6; g.box(0.02, 0.015, 0.2 + r() * 0.16, { m: M, at: [Math.cos(a) * d * 1.25, 0.015, Math.sin(a) * d], ry: r() * 3, c: C[i % 3], j: 0.1 }); } },
-  sheafField(g, M, r, n) { for (let i = 0; i < (n || 10); i++) { const x = (r() - 0.5) * 9, z = (r() - 0.5) * 6; g.cyl(0.16, 0.24, 0.9, 7, { m: M, at: [x, 0.45, z], c: 0xe2b844, j: 0.06 }); g.cyl(0.25, 0.25, 0.06, 7, { m: M, at: [x, 0.5, z], c: 0x9a6a2a }); } },
+  bales(g,M,r,burnt){ GG.CampProps.bales(g,M,r,burnt); },
+  sheafField(g,M,r,n){
+    for(let i=0;i<(n||10);i++){
+      const x=(r()-.5)*9,z=(r()-.5)*6;
+      GG.CampProps.smallSheaf(g,GG.m4mul(GG.m4(),M,GG.m4trs(GG.m4(),x,0,z,i*.336,0,0,1,1,1)),GG.rng(711+i));
+    }
+  },
+  ledgerDesk(g,M){ ENVX.tableEg(g,M); tableScroll(g,M); },
   tableEg(g, M) { g.box(1.8, 0.08, 0.8, { m: M, at: [0, 0.8, 0], c: 0x8a6440 }); for (const [x, z] of [[-0.8, -0.3], [0.8, -0.3], [-0.8, 0.3], [0.8, 0.3]]) g.cyl(0.04, 0.04, 0.8, 5, { m: M, at: [x, 0.4, z], c: 0x6a4a30 }); },
   couch(g, M) { g.box(2.0, 0.45, 0.8, { m: M, at: [0, 0.32, 0], c: 0x8a6440 }); g.box(2.0, 0.12, 0.8, { m: M, at: [0, 0.6, 0], c: LINEN }); g.box(0.2, 0.5, 0.8, { m: M, at: [-0.95, 0.75, 0], c: 0x8a6440 }); },
   seatEg(g, M) { g.box(0.6, 0.45, 0.55, { m: M, at: [0, 0.22, 0], c: 0x8a6440 }); g.box(0.6, 0.5, 0.08, { m: M, at: [0, 0.65, -0.24], c: 0x8a6440 }); },
@@ -112,6 +111,11 @@ const ENVX = {
 function tentHeb(g, M, r, col) { G.env.tent(g, M, r, col); }
 
 // ------------------------------------------------------------------ BUILD
+const campAnimals=[
+  [SPOTS.caravanNight[0]-4,SPOTS.caravanNight[1]+2,.8,OCHRE],
+  [SPOTS.caravanNight[0]+5,SPOTS.caravanNight[1]+3,-1.2,LAPIS],
+  [10,118,2.4,TURQ],[13,114,2,OCHRE]
+].map(([x,z,face,saddle],i)=>({x,z,face,extra:{saddle},sp:'camel',seed:1.27+i*2.63}));
 function build(W, Game) {
   const r = rng(91); W.nodes = []; let nid = 0;
   const node = (type, x, z, s) => { if (waterDist(x, z) < 4 && type !== 'reeds') return; const id = 'n' + (nid++), ry = r() * 6, sc = s || (0.85 + r() * 0.3); if (type === 'reeds' && roadD(x, z) < 4.5) return; /* v18.42 no reeds on the ferry roads (the same random numbers and ids are used up, so nothing else moves) */ W.nodes.push({ id, type, x, y: W.heightAt(x, z), z, ry, s: sc }); };
@@ -151,7 +155,13 @@ function build(W, Game) {
     if (typeof fn === 'string' && ROOFED[fn] && W.addRoof) { const [w, d, h] = ROOFED[fn]((o && o.args) || []); W.addRoof({ x, z, w, d, a: (o && o.ry) || 0, y: res.y + h, k: fn }); }
     return res; };
   /* v18.35 pens: a real fence (you can jump over it, not walk through it) with a gate that swings open */
-  const penF = (cx, cz, w, d, side) => { const hw = w / 2, hd = d / 2, G2 = 1.1, seg = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.2) return; P('fence', (x0 + x1) / 2, (z0 + z1) / 2, { ry: x0 === x1 ? PI / 2 : 0, args: [L] }); };
+  G.GATES=[]; // A fresh world owns its gate colliders, including the stable.
+  W.markers.basins=[];
+  function basin(id,x,z,ry=0){
+    const box=P('trough',x,z,{ry,args:[true],col:{w:2.4,d:.8,h:.54}});
+    W.markers.basins.push({id,x,z,y:box?.y??W.heightAt(x,z),ry});
+  }
+  const penF = (cx, cz, w, d, side) => { const hw = w / 2, hd = d / 2, G2 = 1.1, seg = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.2) return; P(GG.CampProps.rails, (x0 + x1) / 2, (z0 + z1) / 2, { ry: x0 === x1 ? PI / 2 : 0, args: [L], kind:'fence', col:{w:L,d:.3,h:1.35,a:x0===x1?PI/2:0} }); };
     if (side === 'n') { seg(cx - hw, cz - hd, cx - G2, cz - hd); seg(cx + G2, cz - hd, cx + hw, cz - hd); } else seg(cx - hw, cz - hd, cx + hw, cz - hd);
     if (side === 's') { seg(cx - hw, cz + hd, cx - G2, cz + hd); seg(cx + G2, cz + hd, cx + hw, cz + hd); } else seg(cx - hw, cz + hd, cx + hw, cz + hd);
     if (side === 'w') { seg(cx - hw, cz - hd, cx - hw, cz - G2); seg(cx - hw, cz + G2, cx - hw, cz + hd); } else seg(cx - hw, cz - hd, cx - hw, cz + hd);
@@ -174,8 +184,10 @@ function build(W, Game) {
       g.box(1.7, 0.06, 0.6, { m: M, at: [0.05, 0.07, -0.05], c: 0x6a5a4a, j: 0.04 }); g.sph(0.2, 8, 6, { m: M, at: [0.78, 0.12, 0], s: [1, 0.45, 1.2], c: 0xd8c8a8 }); }, mx, mz, { ry: -2.24, col: null }); }
   P('tent', 163, 162, { ry: 0.9, args: [0x5a4636], col: { w: 5.8, d: 3.8, h: 2.2, cam: true, a: 0.9 } });
   P('tent', 189, 141, { ry: -1.1, args: [0x3e342e], col: { w: 5.8, d: 3.8, h: 2.2, cam: true, a: -1.1 } });
-  P('campfire', 176, 153, { col: { r: 0.8, h: 0.5 } }); /* v23 */ P('logSeat', 177.11, 153.76, { ry: 0.6 }); P('logSeat', 174.7, 154.05, { ry: -0.9 }); P('fireWood', 177.4, 151.6, { ry: 0.3, col: { r: 0.4, h: 0.4 } }); P('sheepskinRug', 175.0, 151.8, { ry: 0.5 }); P('waterSkin', 180.2, 155.4, { ry: 0.4, s: 1.25 }); P('quern', 166.2, 150.6, { ry: 0.3 }); P('loomUp', 158.4, 156.2, { ry: 0.5, col: { w: 1.4, d: 0.4, h: 2, a: 0.9 } }); P('herbRack', 186.6, 154.6, { ry: -0.6, col: { w: 1.8, d: 0.3, h: 1.6, a: -0.6 } }); P('sacks', 179, 147); P('pots', 188.3, 157.3, { ry: -0.5 }); // v18.13 the camp's pots stand together beside Joseph's tent, not in the middle
+  P('campfire', 176, 153, { col: { r: 0.8, h: 0.5 } }); /* v23 */ P('logSeat', 177.11, 153.76, { ry: 0.6 }); P('logSeat', 175.75, 151.57, { ry: -0.9 }); P('fireWood', 178.33, 151.57, { ry: 0.3, col: { r: 0.4, h: 0.4 } }); P('sheepskinRug', 175.0, 151.8, { ry: 0.5 }); P('waterSkin', 180.2, 155.4, { ry: 0.4, s: 1.25 }); P('quern', 166.2, 150.6, { ry: 0.3 }); P('loomUp', 158.4, 156.2, { ry: 0.5, col: { w: 1.4, d: 0.4, h: 2, a: 0.9 } }); P('herbRack', 186.6, 154.6, { ry: -0.6, col: { w: 1.8, d: 0.3, h: 1.6, a: -0.6 } }); P('sacks', 179, 147); P('pots', 188.3, 157.3, { ry: -0.5 }); // v18.13 the camp's pots stand together beside Joseph's tent, not in the middle
   P('well', 160, 150, { col: { r: 1.7, h: 1 } }); penF(192, 171, 12, 9, 'n');
+  P(GG.CampProps.hayrack,188.15,174.62,{col:{w:2.25,d:.788,h:.933}});
+  basin('hebFlock',195.83,174.62);
   for (const [x, z] of [[156, 140], [196, 150], [165, 172], [190, 130]]) P('olive', x, z, { s: 1.1, col: tree });
   P('oak', 148, 156, { s: 1.5, col: tree }); // 마므레의 상수리나무 (창 35:27)
   P('crops', 160, 128, { args: [10, 6, true] }); P('crops', 196, 124, { args: [8, 6, true] });
@@ -192,15 +204,22 @@ function build(W, Game) {
   P('pitWell', PIT.x, PIT.z, { y: PIT.floor }); W.markers.pit = PIT; if (W.addAvoid) W.addAvoid({ x: PIT.x, z: PIT.z, r: PIT.wall + 0.7, k: 'pit' }); // nobody strolls across the pit
   P('cistern', 146, -128); P('cistern', 178, -162); P('cistern', 140, -160);
   penF(148, -175, 14, 10, 's');
+  P(GG.CampProps.hayrack,152.473,-179.09,{ry:PI,col:{w:2.25,d:.788,h:.933}});
+  basin('dotFlock',143.681,-179.12,PI);
   // Gilead / caravan road: acacias
   for (let i = 0; i < 6; i++) P('acacia', 205 + i * 5, -146 + (r() - 0.5) * 12, { col: tree });
   // ================= DESERT
-  P('campfire', SPOTS.caravanNight[0], SPOTS.caravanNight[1]); P('bales', SPOTS.caravanNight[0] + 3, SPOTS.caravanNight[1] - 2); P('camelSit', SPOTS.caravanNight[0] - 4, SPOTS.caravanNight[1] + 2, { ry: 0.8 }); P('camelSit', SPOTS.caravanNight[0] + 5, SPOTS.caravanNight[1] + 3, { ry: -1.2 });
+  for(const a of campAnimals){
+    a.rig=null;
+    a.y=W.heightAt(a.x,a.z);
+    W.addCol({x:a.x,z:a.z,w:.846,d:2.02,a:a.face,h:1.08});
+  }
+  P('campfire', SPOTS.caravanNight[0], SPOTS.caravanNight[1]); P('bales', SPOTS.caravanNight[0] + 3, SPOTS.caravanNight[1] - 2);
   P('fort', 34, 78, { ry: 0.3, col: { w: 5, d: 5, h: 7, cam: true, a: 0.3 } });  // 애굽 국경의 망루
   // ================= EGYPT · market
   P('dais', SPOTS.block[0], SPOTS.block[1] - 2, { args: [4, 3, 0.9], col: { w: 4, d: 3, h: 0.9 } });
   [[2, 124, 0xb3472e], [-18, 124, 0x2c5aa0], [4, 110, 0x3e8a66], [-20, 110, 0xd9a73a]].forEach(([x, z, c], i) => P('stallM', x, z, { ry: i * 0.5 + 0.3, args: [c], col: { w: 2.6, d: 2.2, h: 2.2, a: i * 0.5 + 0.3 } }));
-  P('palmRow', -24, 132, { args: [4] }); P('palmRow', 8, 132, { args: [3] }); P('jars', -2, 126, { args: [5] }); P('bales', -15, 106); P('camelSit', 10, 118, { ry: 2.4 }); P('camelSit', 13, 114, { ry: 2.0 });
+  P('palmRow', -24, 132, { args: [4] }); P('palmRow', 8, 132, { args: [3] }); P('jars', -2, 126, { args: [5] }); P('bales', -15, 106);
   // ================= POTIPHAR'S HOUSE (captain of the guard)
   { const x0 = -50, x1 = -6, z0 = 26, z1 = 70, gx = -28;
     wallL(x0, z0, x1, z0); wallL(x0, z0, x0, z1); wallL(x1, z0, x1, 50.5); wallL(x1, 53.5, x1, z1); wallL(x0, z1, gx - 2, z1); wallL(gx + 2, z1, x1, z1);
@@ -228,7 +247,7 @@ function build(W, Game) {
        the west wing a serving pantry (door to the hall); the hall in the middle stays open to the yard */
     wallL(-24.6, 37.6, -24.6, 41.2, 4); wallL(-24.6, 43.4, -24.6, 46.6, 4); P('lintel', -24.6, 42.3, { ry: PI / 2, args: [2.2, 2.7, 4], col: null }); P('lintel', -36.6, 42.5, { ry: PI / 2, args: [2.4, 2.7, 4], col: null }); wallL(-24.6, 46.6, -15, 46.6, 4); // 비서실 (door from the lobby)
     wallL(-36.6, 37.6, -36.6, 41.3, 4); wallL(-36.6, 43.7, -36.6, 46.6, 4); wallL(-41, 46.6, -36.6, 46.6, 4); // 시중 방
-    P('seatEg', -28, 39.4, { args: [], ry: -1.776, col: { r: 0.45, h: 1 } }); P('tableEg', -22, 40.4, { col: { w: 1.8, d: 0.8, h: 0.9 } }); P('shelves', -16, 41, { ry: -PI / 2, args: ['figs'] }); W.addCol({ x: -16, z: 41, w: 0.6, d: 2.2, h: 2 }); P('couch', -35, 35.4, { ry: PI / 2, col: { w: 2, d: 0.8, h: 0.8, a: PI / 2 } }); P('jars', -38.5, 39, { args: [3], col: { w: 1.9, d: 0.5, h: 1 } });
+    P('seatEg', -28, 39.4, { args: [], ry: -1.776, col: { r: 0.45, h: 1 } }); P('ledgerDesk', -22, 40.4, { col: { w: 1.8, d: 0.8, h: 0.9 } }); P('shelves', -16, 41, { ry: -PI / 2, args: ['figs'] }); W.addCol({ x: -16, z: 41, w: 0.6, d: 2.2, h: 2 }); P('couch', -35, 35.4, { ry: PI / 2, col: { w: 2, d: 0.8, h: 0.8, a: PI / 2 } }); P('jars', -38.5, 39, { args: [3], col: { w: 1.9, d: 0.5, h: 1 } });
     P('pavilion', -45.5, 52, { args: [7, 15, 2.6] }); for (let i = 0; i < 4; i++) { P('straw', -47.6, 46 + i * 3.4, { ry: PI / 2 }); P('straw', -45.4, 46 + i * 3.4, { ry: PI / 2 }); }   // 종들의 숙소
     P('plainRoof', -10.5, 45, { args: [6.8, 9.8, 2.6, 0xd8c8a4], col: null }); if (W.addRoof) W.addRoof({ x: -10.5, z: 45, w: 6, d: 9, y: W.heightAt(-10.5, 45) + 2.6, k: 'kitchen' }); wallL(-13.5, 40.5, -7.5, 40.5, 2.6); wallL(-7.5, 40.5, -7.5, 49.5, 2.6); wallL(-13.5, 40.5, -13.5, 49.5, 2.6); wallL(-13.5, 49.5, -11.9, 49.5, 2.6); wallL(-8.9, 49.5, -7.5, 49.5, 2.6); wallL(-15, 46.6, -13.5, 46.6, 4); /* v18.39 a wide door on the yard; the old west door opened into a slit between two walls */ P('tannur', TANNUR.x, TANNUR.z, { col: { r: 0.42, h: 0.75 } }); P('quern', SPOTS.quern[0], SPOTS.quern[1], { ry: PI / 2, col: { w: 0.6, d: 1.1, h: 0.45 } }); P('jars', -8.6, 47.8, { ry: PI / 2, args: [3], col: { w: 0.6, d: 1.9, h: 1 } }); P('tableEg', -9.2, 45.4, { ry: PI / 2, col: { w: 0.85, d: 1.8, h: 0.9 } });  // 부엌
     P('well', SPOTS.well[0], SPOTS.well[1], { col: { r: 1.7, h: 1 } });
@@ -239,7 +258,7 @@ function build(W, Game) {
     P('loomX', SPOTS.loom[0], SPOTS.loom[1], { ry: PI / 2, col: { w: 2, d: 0.5, h: 2.2, a: PI / 2 } }); P('jars', -38, 67.5, { args: [3] }); P('dovecote', -47, 38.5);
     // fields and the cattle yard outside the east door
     penF(9, 76, 10, 11, 'w');
-    P('shaduf', 16, 52, { ry: -PI / 2 }); P('trough', 9, 72, { col: { w: 2.4, d: 0.8, h: 0.6 } }); }
+    P('shaduf', 16, 52, { ry: -PI / 2 }); basin('pcattle',9,72); }
   // ================= THE KING'S PRISON (in the house of the captain of the guard, 창 40:3)
   { const x0 = -45, x1 = -15, z0 = -10, z1 = 14, gx = -30;
     wallL(x0, z0, x1, z0, 3.4, 'prisonWall'); wallL(x0, z0, x0, z1, 3.4, 'prisonWall'); wallL(x1, z0, x1, z1, 3.4, 'prisonWall'); wallL(x0, z1, gx - 1.6, z1, 3.4, 'prisonWall'); wallL(gx + 1.6, z1, x1, z1, 3.4, 'prisonWall');
@@ -249,7 +268,7 @@ function build(W, Game) {
     for (const x of [-41, -35.5, -30, -24.5]) P('straw', x, -8.8);
     W.addCol({ x: -19, z: -9.85, w: 5.9, d: 0.5, h: 2.9, cam: true }); W.addCol({ x: -21.75, z: -7.6, w: 0.5, d: 4.4, h: 2.9, cam: true }); W.addCol({ x: -16.25, z: -7.6, w: 0.5, d: 4.4, h: 2.9, cam: true });
     if (W.addRoof) W.addRoof({ x: -19, z: -7.6, w: 5.3, d: 4.2, y: W.heightAt(-19, -7.6) + 2.8, k: 'jcell' }); P('straw', -20.2, -8.6); P('egHouse', -20, 8.6, { ry: PI, args: [{ w: 6, d: 4.4, h: 2.8 }], col: { w: 6, d: 4.4, h: 3, a: PI, cam: true } });
-    P('tableEg', SPOTS.yard[0] - 2, SPOTS.yard[1] + 4, { col: { w: 1.8, d: 0.8, h: 0.9 } }); P('well', SPOTS.basin[0], SPOTS.basin[1], { args: [{ r: 0.8, posts: false }], col: { r: 1.2, h: 1 } }); P('jars', -43, 12.5, { args: [3] }); P('brazier', -26, 9); P('brazier', -34, 9); }
+    P('tableEg', SPOTS.yard[0] - 2, SPOTS.yard[1] + 4, { col: { w: 1.8, d: 0.8, h: 0.9 } }); P('well', SPOTS.basin[0], SPOTS.basin[1], { args: [{ r: 0.8, posts: false, basin: true }], col: { r: 1.2, h: 1 } }); P('jars', -43, 12.5, { args: [3] }); P('brazier', -26, 9); P('brazier', -34, 9); }
   // ================= THE ROYAL CITY
   const city = [[-40, -60], [-30, -58], [-12, -58], [-2, -62], [-42, -72], [-6, -74], [-40, -86], [-30, -88], [-12, -88], [-2, -84], [-46, -98], [-34, -104]];
   city.forEach(([x, z], i) => P('egHouse', x, z, { ry: (i % 4) * PI / 2 + (r() - 0.5) * 0.1, args: [{ w: 6 + (i % 3), d: 5, h: 2.8 + (i % 2) * 1.2, awning: i % 3 === 0 ? OCHRE : null }], col: { w: 6 + (i % 3), d: 5, h: 3.4 + (i % 2) * 1.2, a: (i % 4) * PI / 2, cam: true } }));
@@ -416,20 +435,9 @@ Object.assign(ENVX, {
     for (let i = 0; i < 5; i++) { g.cyl(0.03, 0.035, 0.07, 6, { m: M, at: [-0.46 + i * 0.21, 0.46, -0.12], c: 0x2a1a10 }); g.cyl(0.03, 0.035, 0.05, 6, { m: M, at: [-0.36 + i * 0.21, 0.45, 0.12], c: 0xf0e8d0 }); }
     for (let i = 0; i < 4; i++) g.box(0.12, 0.01, 0.02, { m: M, at: [0.42, 0.44, -0.15 + i * 0.05], c: i % 2 ? 0x3a2a1a : 0xf0e0c0 }); },
   /* v23 camp furniture by the morning fire (the opening: Joseph sits on the log instead of crouching on the bare ground) */
-  logSeat(g, M, r) { // a sawn oak round, bark on the sides and growth rings on the top, a folded fleece over it
-    g.cyl(0.215, 0.235, 0.44, 12, { m: M, at: [0, 0.22, 0], c: (x, y, z) => (Math.floor(Math.atan2(z, x) * 5 + y * 9) % 3 ? 0x5a3e28 : 0x4a3220), j: 0.05 });
-    for (let i = 0; i < 4; i++) g.cyl(0.2 - i * 0.05, 0.2 - i * 0.05, 0.008, 12, { m: M, at: [0, 0.441 + i * 0.002, 0], c: i % 2 ? 0xb88a5a : 0xcca070, j: 0 });
-    /* v29 a stuffed wool cushion with woven bands (the ragged fleece read as snow on the log) */
-    g.sph(0.25, 18, 9, { m: M, at: [0, 0.475, 0], s: [1, 0.24, 0.94], c: (x, y, z) => { const b = Math.floor((x + 0.3) * 16) % 6; return b === 0 ? 0x8a3a2c : b === 2 ? 0xc8963c : b === 4 ? 0x3f5a78 : 0xc9ac80; }, j: 0.02 }); },
-  fireWood(g, M, r) { // split logs stacked crosswise, a hatchet in the top one
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - (k > 1 ? 1 : 0); i++) { const ln = 0.62 + r() * 0.12; g.cyl(0.055, 0.06, ln, 6, { m: M, at: k % 2 ? [-0.14 + i * 0.13, 0.06 + k * 0.105, 0] : [0, 0.06 + k * 0.105, -0.14 + i * 0.13], rz: k % 2 ? 0 : PI / 2, rx: k % 2 ? PI / 2 : 0, c: [0x6a4a2e, 0x5a3e26, 0x7a5636][(i + k) % 3], j: 0.06, flat: true });
-      g.cyl(0.05, 0.05, 0.01, 6, { m: M, at: k % 2 ? [-0.14 + i * 0.13, 0.06 + k * 0.105, ln / 2] : [ln / 2, 0.06 + k * 0.105, -0.14 + i * 0.13], rz: k % 2 ? 0 : PI / 2, rx: k % 2 ? PI / 2 : 0, c: 0xc89a66, j: 0 }); }
-    g.cyl(0.014, 0.016, 0.42, 5, { m: M, at: [0.1, 0.42, 0.05], rz: -0.9, c: 0x8a6a48 }); g.box(0.1, 0.07, 0.015, { m: M, at: [-0.06, 0.53, 0.05], rz: -0.9, c: 0x9a9a98, j: 0 }); },
-  cookTripod(g, M, r) { // three poles lashed at the top, a blackened clay pot hanging over the fire on a cord
-    for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3 + 0.4; g.cyl(0.022, 0.028, 1.45, 5, { m: M, at: [Math.cos(a) * 0.34, 0.68, Math.sin(a) * 0.34], ry: -a, rz: 0.24, c: 0x6a4c30 }); }
-    g.cyl(0.035, 0.035, 0.08, 6, { m: M, at: [0, 1.38, 0], c: 0xb8a070 }); g.cyl(0.006, 0.006, 0.66, 3, { m: M, at: [0, 1.05, 0], c: 0x8a7a5a });
-    g.lathe([[0.06, 0.52], [0.15, 0.56], [0.18, 0.64], [0.16, 0.72], [0.11, 0.76], [0.12, 0.79]], 12, { m: M, c: (x, y) => y < 0.62 ? 0x2a2420 : 0x6a4434, j: 0.04 });
-    g.cyl(0.115, 0.115, 0.012, 12, { m: M, at: [0, 0.79, 0], c: 0x9a8a5a, j: 0 }); },
+  logSeat(g,M){ GG.CampProps.seat(g,M); },
+  fireWood(g,M,r){ GG.CampProps.woodpile(g,M,r); },
+  cookTripod(g,M){ GG.CampProps.tripod(g,M,.767); },
   sheepskinRug(g, M, r) { // v29 a woven sleeping mat: bands of madder, ochre and blue with a fringe at each end
     g.surf((u, v) => [(u - 0.5) * 1.5, 0.028 + 0.014 * Math.sin(u * 9) * Math.sin(v * 5), (v - 0.5) * 0.86], 30, 6, { m: M, flip: true, c: (x, y, z) => { const t = Math.abs(x) / 0.75, b = Math.floor(t * 9.99); return [0xb98f5a, 0xb98f5a, 0x9a4030, 0xd8b070, 0x3f5a78, 0xd8b070, 0x9a4030, 0xb98f5a, 0x6a3428, 0xd8b070][b]; }, j: 0.03 });
     for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = (Math.floor(i / 2) - 6) * 0.066; g.box(0.09, 0.012, 0.022, { m: M, at: [s * 0.785, 0.02, z], c: 0xe0c896, j: 0.05 }); } },

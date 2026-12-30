@@ -98,6 +98,54 @@ def check(page):
     page.wait_for_selector("#bmC")
     page.keyboard.press("Escape")
     assert page.evaluate("bigmap.hidden && !G.UI.busy()")
+    # Notes and an ordered two-stop route survive a real reload of this slot.
+    page.evaluate("""() => {
+        G.MapFog.markName('서쪽 마을','seen',true);
+        G.UI.bigMap(); redraw();
+    }""")
+    page.click("#fmFind")
+    page.click("[data-cat=home]")
+    page.locator("#fmItems .fmPlace").first.click()
+    assert "노크" in page.inner_text("#fmCard")
+    page.click("[data-do=go]")
+    first = page.evaluate("G.Game.S().wp.n")
+    page.click("#fmFind")
+    page.click("[data-cat=world]")
+    page.fill("#fmQuery", "베틀")
+    page.locator("#fmItems .fmPlace").first.click()
+    page.click("[data-do=append]")
+    page.click("[data-do=note]")
+    page.fill("#fmName", "베틀 <한낮>")
+    page.fill("#fmMemo", "실을 가져오기")
+    page.click("#fmNote [type=submit]")
+    assert page.text_content("#fmCard strong") == "베틀 <한낮>"
+    page.click("#fmPlan")
+    page.click("[data-up]")
+    assert page.evaluate("G.Game.S().wp.n") == "베틀"
+    assert page.evaluate("G.Game.S().wp.stops[0].n") == first
+    page.click("[data-fit]")
+    for w, h in [(320, 568), (844, 390), (1240, 768), (390, 844)]:
+        page.set_viewport_size({"width": w, "height": h})
+        page.evaluate("redraw()")
+        for selector in ("#bmX", "#fmPlan", "#bmMe", "#bmC"):
+            r = page.locator(selector).bounding_box()
+            assert r["x"] >= 0 and r["x"] + r["width"] <= w + 1, (w, h, selector, r)
+            assert r["y"] >= 0 and r["y"] + r["height"] <= h + 1, (w, h, selector, r)
+    page.click("#bmX")
+    page.reload()
+    page.wait_for_selector("#eps:not(.wait) [data-view=cont]")
+    page.click("[data-view=cont]")
+    page.click("[data-go]")
+    page.wait_for_function("G.Game.mode==='play' && !G.UI.busy()")
+    assert page.evaluate("G.Game.S().flags.mapPins[0].note") == "실을 가져오기"
+    assert page.evaluate("G.Game.S().wp.n") == "베틀"
+    page.evaluate("""() => {
+      const g=G.Game, p=g.S().wp;
+      g.teleport(p.x,p.z,0); g.target();
+    }""")
+    assert page.evaluate("G.Game.S().wp.n") == first
+    assert page.evaluate("!G.Game.S().wp.stops")
+
     assert not errors, errors
 
 
@@ -112,4 +160,4 @@ if __name__ == "__main__":
         check(page)
         browser.close()
         server.shutdown()
-    print("Opening, slots, road save, map markers, pan, pinch and quest card passed.")
+    print("Opening, slots, road save, map markers, pan, pinch quest card, route, notes and resume passed.")

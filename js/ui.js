@@ -144,6 +144,7 @@ function stick(zone, el, cb) {
   addEventListener('touchstart', e => { if (st.id !== null && e.touches.length === 1 && !zone.contains(e.target)) release(); }, true); // our finger is gone if this is the only one
   STICKS.push(release);
 }
+UI.stick = stick;
 UI.releaseSticks = () => STICKS.forEach(f => f());
 addEventListener('blur', () => UI.releaseSticks()); document.addEventListener('visibilitychange', () => { if (document.hidden) UI.releaseSticks(); });
 stick($('zoneL'), $('stickL'), (x, y) => { Game.INPUT.mx = x; Game.INPUT.my = y; });
@@ -261,10 +262,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
   const up = e => { if (e.pointerId === did) did = null; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up); }
 // v15: the page itself must never zoom (pinch, double-tap, iOS gestures); if a zoom sneaks in anyway, snap it back
-{ const stop = e => e.preventDefault();
+{ const stop = e => {if(e.cancelable)e.preventDefault();};
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, stop, { passive: false });
-  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-  let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (t - lastTap < 350 && !(e.target && e.target.closest && e.target.closest('button,#dialog,#narr,#questBox,#minimap,#qSide,.slotAsk'))) e.preventDefault(); lastTap = t; /* v18.34 never swallow a button tap */ }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.cancelable && e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (e.cancelable && t - lastTap < 350 && !(e.target && e.target.closest && e.target.closest('button,#dialog,#narr,#questBox,#minimap,#qSide,.slotAsk'))) e.preventDefault(); lastTap = t; /* v18.34 never swallow a button tap */ }, { passive: false });
   document.addEventListener('dblclick', stop, { passive: false });
   const vp = document.querySelector('meta[name=viewport]'); let fixing = false;
   const unzoom = () => { if (fixing || !window.visualViewport || visualViewport.scale <= 1.02 || !vp) return; fixing = true; const c = vp.content; vp.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; scrollTo(0, 0); setTimeout(() => { vp.content = c; fixing = false; UI.resize(); }, 120); };
@@ -441,6 +442,7 @@ function renderMenu(tab, body) {
     const SET = Game.SET;
     body.innerHTML = `<div class="set"><span>도움말 표시</span><div class="seg"><button data-hl="brief" class="${(SET.help || 'brief') === 'brief' ? 'on' : ''}">간단히</button><button data-hl="on" class="${SET.help === 'on' ? 'on' : ''}">자세히</button><button data-hl="off" class="${SET.help === 'off' ? 'on' : ''}">끄기</button></div></div>
       <div class="set"><span>조작 모드</span><div class="seg">${[['auto', '자동'], ['touch', '모바일'], ['desk', '데스크탑']].map(q => `<button data-in="${q[0]}" class="${(SET.input || 'auto') === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>
+      ${G.Pad?.connected?`<div class="emo-note">패드 · 왼쪽 스틱 이동 / 오른쪽 시선 · A 행동·요리 · B 앉기·뒤로 · X 공격 · Y 점프<br>왼쪽 스틱 누르기 달리기 · 오른쪽 스틱 누르기 멀리 보기 · LB/RB 배율 · 보기 단추 지도 · 메뉴 단추 가방</div>`:''}
       <div class="set"><span>카메라 감도</span><input type="range" id="sSens" min="0.4" max="2" step="0.1" value="${SET.sens}"></div>
       <div class="set"><span>카메라 거리</span><input type="range" id="sDist" min="0.7" max="1.5" step="0.05" value="${SET.dist}"></div>
       <div class="set"><span>음악</span><input type="range" id="sMus" min="0" max="1" step="0.05" value="${SET.music === undefined ? 0.6 : SET.music}"></div>
@@ -452,6 +454,7 @@ function renderMenu(tab, body) {
       <div class="set"><span>시점</span><div class="seg"><button data-v="shoulder" class="${SET.view !== 'classic' ? 'on' : ''}">어깨 너머</button><button data-v="classic" class="${SET.view === 'classic' ? 'on' : ''}">일반 3인칭</button></div></div>
       <div class="set"><span>어깨 방향</span><div class="seg"><button data-sd="right" class="${SET.side !== 'left' ? 'on' : ''}">오른쪽</button><button data-sd="left" class="${SET.side === 'left' ? 'on' : ''}">왼쪽</button></div></div>
       <div class="set"><span>카메라 자동 따라가기</span><div class="seg"><button data-a="1" class="${SET.autoCam ? 'on' : ''}">켜기</button><button data-a="0" class="${SET.autoCam ? '' : 'on'}">끄기</button></div></div>
+      <div class="set"><span>승마 중 장애물 피하기</span><div class="seg"><button data-reins="on" class="${SET.reins !== 'off' ? 'on' : ''}">켜기</button><button data-reins="off" class="${SET.reins === 'off' ? 'on' : ''}">끄기</button></div></div>
       <div class="set"><span>고정 시야</span><div class="seg"><button data-fx="1" class="${SET.fixView ? 'on' : ''}">켜기</button><button data-fx="0" class="${SET.fixView ? '' : 'on'}">끄기</button></div></div>
       <div class="set"><span>카메라 위아래 반전</span><div class="seg"><button data-i="0" class="${SET.invert ? '' : 'on'}">기본</button><button data-i="1" class="${SET.invert ? 'on' : ''}">반전</button></div></div>
       <div class="set"><span>주민이 먼저 말 걸기</span><div class="seg">${[['often', '자주'], ['some', '가끔'], ['off', '끄기']].map(q => `<button data-ch="${q[0]}" class="${(SET.chatty || 'some') === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>
@@ -474,6 +477,7 @@ function renderMenu(tab, body) {
       if (b.dataset.au) { SET.auto = b.dataset.au; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.v) { SET.view = b.dataset.v; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.sd) { SET.side = b.dataset.sd; Game.saveSettings(); renderMenu('set', body); }
+      if (b.dataset.reins) { SET.reins=b.dataset.reins;Game.saveSettings();renderMenu('set',body); }
       if (b.dataset.fx) { SET.fixView = b.dataset.fx === '1'; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.a) { SET.autoCam = b.dataset.a === '1'; Game.saveSettings(); renderMenu('set', body); }
       if (b.dataset.i) { SET.invert = b.dataset.i === '1'; Game.saveSettings(); renderMenu('set', body); }
@@ -508,12 +512,16 @@ UI.pen = function (id) {
     const S = Game.S(), h = Game.herd(id); const list = h.list; const groups = {};
     list.forEach(a => { const k = a[0] + ':' + a[1]; groups[k] = groups[k] || { f: 0, m: 0, y: 0 }; if (a[3] < 4) groups[k].y++; else if (a[2]) groups[k].m++; else groups[k].f++; });
     const sheep = list.some(a => a[0] === 'sheep'), goats = list.some(a => a[0] === 'goat' || a[0] === 'cow');
+    const adults=list.filter(a=>a[0]==='sheep'&&a[3]>=4);
+    const ready=h.wool&&adults.some(a=>!a[4]),cut=adults.filter(a=>a[4]).length;
+    const woolHint=ready?'털이 충분히 자랐어요':!adults.length?'어린 양이 더 자라야 해요':
+      cut?`${cut}마리의 털이 ${h.woolDays?'절반쯤 자랐어요':'다시 자라고 있어요'} · 구유를 채워 주세요`:'이틀 동안 기분 좋게 지내면 깎을 수 있어요';
     body.innerHTML = `<div class="row"><div class="t"><b>${list.length}마리 · 기분 ${h.joy}%</b><div class="bar"><i style="width:${h.joy}%"></i></div><span>물구유 ${h.trough}/12 · ${p.pasture === false ? `꼴 ${h.hay}` : '풀밭에서 풀을 뜯어요'}${h.rods ? ` · 가지 ${h.rods}일` : ''}</span></div></div>
       <div class="grid">${Object.keys(groups).map(k => { const [sp, pat] = k.split(':'); const g = groups[k]; return `<div class="card">${icon('wool', pat === 'plain' ? (sp === 'goat' ? '#3a302a' : '#f0eadc') : pat === 'black' ? '#3a302a' : pat === 'brown' ? '#8a5a3a' : '#c8b8a0')}<div class="t"><b>${esc(Game.PATN[pat] || pat)} ${esc(Game.SPN[sp])}</b><span>암 ${g.f} · 수 ${g.m}${g.y ? ` · 새끼 ${g.y}` : ''}</span></div></div>`; }).join('') || '<div class="card"><div class="t"><span>아직 가축이 없어요</span></div></div>'}</div>
       <div class="sec">돌보기</div>
       <div class="row"><div class="t"><b>구유에 물 채우기</b><span>매일 물을 마셔야 기분이 좋아져요 · 항아리 물 ${S.water}</span></div><button class="sbtn pri" data-a="water" ${S.water > 0 && h.trough < 12 ? '' : 'disabled'}>채우기</button></div>
       ${p.pasture === false ? `<div class="row"><div class="t"><b>꼴 주기</b><span>가진 꼴 ${Game.inv('hay')}</span></div><button class="sbtn pri" data-a="hay" ${Game.inv('hay') ? '' : 'disabled'}>주기</button></div>` : ''}
-      ${sheep ? `<div class="row"><div class="t"><b>양털 깎기</b><span>${h.wool ? '털이 충분히 자랐어요' : '이틀 동안 기분 좋게 지내면 털이 자라요'}${Game.tool('shears') ? '' : ' · 양털 가위 필요'}</span></div><button class="sbtn pri" data-a="shear" ${h.wool && Game.tool('shears') ? '' : 'disabled'}>깎기</button></div>` : ''}
+      ${sheep ? `<div class="row"><div class="t"><b>양털 깎기</b><span>${woolHint}${Game.tool('shears') ? '' : ' · 양털 가위 필요'}</span></div><button class="sbtn pri" data-a="shear" ${ready && Game.tool('shears') ? '' : 'disabled'}>깎기</button></div>` : ''}
       ${goats ? `<div class="row"><div class="t"><b>젖 짜기</b><span>${h.milk ? '오늘 젖을 짤 수 있어요' : '기분 좋게 하루를 보내면 젖을 짤 수 있어요'}</span></div><button class="sbtn pri" data-a="milk" ${h.milk ? '' : 'disabled'}>짜기</button></div>` : ''}
       ${Game.EP().rods && p.rods ? `<div class="row"><div class="t"><b>껍질 벗긴 가지 세우기</b><span>물 마시러 온 튼튼한 양과 염소 앞에 세워요 (창 30:38) · 가진 가지 ${Game.inv('rod')}</span></div><button class="sbtn pri" data-a="rods" ${Game.inv('rod') >= 2 ? '' : 'disabled'}>세우기</button></div>` : ''}`;
     body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; Game.penAction(id, b.dataset.a); render(null, body); };
@@ -743,6 +751,7 @@ function drawMap(tg) {
     if (!navOn && !foot) { mm.save(); mm.setLineDash([7, 6]); mm.lineDashOffset = -t * 18; mm.strokeStyle = tg.side ? 'rgba(120,200,255,.9)' : 'rgba(255,214,90,.9)'; mm.lineWidth = 3.5; mm.beginPath(); mm.moveTo(R, R); const cl = Math.min(1, (R - 12) / (d0 || 1)); mm.lineTo(R + dx0 * cl, R + dz0 * cl); mm.stroke(); mm.restore(); }
     if (d0 <= R - 12) { const pr = 10 + 5 * (0.5 + 0.5 * Math.sin(t * 4)); mm.strokeStyle = tg.side ? 'rgba(120,200,255,.75)' : 'rgba(255,214,90,.75)'; mm.lineWidth = 3; mm.beginPath(); mm.arc(R + dx0, R + dz0, pr, 0, 7); mm.stroke(); } }
   if (tg) { let dx = (tg.x - P.x) * k, dz = (tg.z - P.z) * k; const d = Math.hypot(dx, dz); if (d > R - 12) { dx *= (R - 12) / d; dz *= (R - 12) / d; } mm.fillStyle = tg.side ? '#7cc8ff' : '#ffd24a'; mm.strokeStyle = tg.side ? '#10283a' : '#3a2a10'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(R + dx, R + dz - 9); mm.lineTo(R + dx + 7, R + dz); mm.lineTo(R + dx, R + dz + 9); mm.lineTo(R + dx - 7, R + dz); mm.closePath(); mm.fill(); mm.stroke(); }
+  if (G.FieldMap) G.FieldMap.mini(mm,P,k,R);
   if (UI.miniExtra) try { UI.miniExtra(mm, P, k, R); } catch (e) { console.warn(e); } // v30 the next story and the people with something to ask
   const fa = Math.atan2(-Math.cos(Game.CAM.yaw), -Math.sin(Game.CAM.yaw)); mm.fillStyle = 'rgba(255,255,255,.18)'; mm.beginPath(); mm.moveTo(R, R); mm.arc(R, R, 44, fa - 0.55, fa + 0.55); mm.closePath(); mm.fill();
   mm.translate(R, R); mm.rotate(Math.PI - P.face); mm.fillStyle = '#fff'; mm.strokeStyle = '#14213d'; mm.lineWidth = 2.5; mm.beginPath(); mm.moveTo(0, -11); mm.lineTo(8, 8); mm.lineTo(0, 4); mm.lineTo(-8, 8); mm.closePath(); mm.stroke(); mm.fill();
@@ -757,21 +766,21 @@ function drawMap(tg) {
 let bigImg = null; const BM = { on: false, cx: 0, cz: 0, k: 2, ptr: new Map(), moved: 0, hits: [] };
 function zoomMap(next, dx = 0, dy = 0) {
   // Keep the spot under the fingers (or the wheel) stationary.
-  const k = clamp(next, BM.floor || .6, 14);
+  const k = clamp(next, BM.floor || .6, 28);
   BM.cx += dx * (1 / BM.k - 1 / k); BM.cz += dy * (1 / BM.k - 1 / k); BM.k = k;
 }
 UI.bigMap = function () {
   if (UI.busy() || Game.mode !== 'play') return; if (!bigImg) bigImg = G.Atlas.build(Game.W(), Game.EP()); const P = Game.P; BM.on = true; BM.cx = P.x; BM.cz = P.z; const cv = $('bmC');
-  $('bigmap').hidden = false; busyFlags.map = true; const r = cv.getBoundingClientRect(); BM.hits = []; BM.k = Math.max(.6, Math.min(r.width, r.height) / 190); $('bmClr').hidden = !Game.S().wp; if (UI.mapHead) { const hs = document.querySelector('#bigmap .bm-head span'); if (hs) hs.textContent = UI.mapHead(); } G.Audio && G.Audio.sfx('page', { vol: 0.6 });
+  $('bigmap').hidden = false; busyFlags.map = true; if (G.FieldMap) G.FieldMap.open(BM,zoomMap); const r = cv.getBoundingClientRect(); BM.hits = []; BM.k = Math.max(.6, Math.min(r.width, r.height) / 190); $('bmClr').hidden = !Game.S().wp; if (UI.mapHead) { const hs = document.querySelector('#bigmap .bm-head span'); if (hs) hs.textContent = UI.mapHead(); } G.Audio && G.Audio.sfx('page', { vol: 0.6 });
 };
 UI.mapCenter = (x, z) => { BM.cx = x; BM.cz = z; if (BM.k < 2.4) BM.k = 2.4; };
-function closeBig() { BM.on = false; $('bigmap').hidden = true; busyFlags.map = false; BM.ptr.clear(); BM.hits = []; }
+function closeBig() { if (G.FieldMap) G.FieldMap.close(); BM.on = false; $('bigmap').hidden = true; busyFlags.map = false; BM.ptr.clear(); BM.hits = []; }
 $('minimap').addEventListener('click', () => UI.bigMap());
-$('bmX').onclick = closeBig; $('bmMe').onclick = () => { BM.cx = Game.P.x; BM.cz = Game.P.z; };
+$('bmX').onclick = closeBig; $('bmMe').onclick = () => { if (G.FieldMap) G.FieldMap.here(); BM.cx = Game.P.x; BM.cz = Game.P.z; };
 $('bmZi').onclick = () => { zoomMap(BM.k * 1.4); }; $('bmZo').onclick = () => { zoomMap(BM.k / 1.4); };
-$('bmClr').onclick = () => { Game.S().wp = null; $('bmClr').hidden = true; UI.toast('표시를 지웠어요'); };
+$('bmClr').onclick = () => { if(G.FieldMap && G.FieldMap.active) return G.FieldMap.clear(); Game.S().wp = null; $('bmClr').hidden = true; UI.toast('표시를 지웠어요'); };
 { const cv = $('bmC');
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); BM.ptr.set(e.pointerId, [e.clientX, e.clientY]); BM.moved = BM.ptr.size > 1 ? 99 : 0; });
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); BM.downAt=performance.now(); BM.ptr.set(e.pointerId, [e.clientX, e.clientY]); BM.moved = BM.ptr.size > 1 ? 99 : 0; });
   cv.addEventListener('pointermove', e => { const p = BM.ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1];
     if (BM.ptr.size === 1) { BM.cx -= dx / BM.k; BM.cz -= dy / BM.k; BM.moved += Math.abs(dx) + Math.abs(dy); }
     if (BM.ptr.size === 2) {
@@ -785,6 +794,7 @@ $('bmClr').onclick = () => { Game.S().wp = null; $('bmClr').hidden = true; UI.to
   const up = e => { const had = BM.ptr.has(e.pointerId); BM.ptr.delete(e.pointerId); if (!had || BM.moved > 8 || e.type !== 'pointerup') return;
     const r = cv.getBoundingClientRect(), wx = BM.cx + (e.clientX - r.left - r.width / 2) / BM.k, wz = BM.cz + (e.clientY - r.top - r.height / 2) / BM.k; const S = Game.S();
     const tx = e.clientX - r.left, ty = e.clientY - r.top;
+    if (G.FieldMap && G.FieldMap.active && G.FieldMap.tap(tx,ty,wx,wz,performance.now()-BM.downAt>470)) return;
     if (UI.mapTap && UI.mapTap(tx, ty)) return;
     const label = BM.hits.find(({b}) => tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]);
     if (!label && Math.max(Math.abs(wx), Math.abs(wz)) > Game.W().half) return;
@@ -796,6 +806,7 @@ $('bmClr').onclick = () => { Game.S().wp = null; $('bmClr').hidden = true; UI.to
     }
     S.wp = pl ? { x: pl.x, z: pl.z, n: pl.n } : { x: wx, z: wz, n: '표시한 곳' }; $('bmClr').hidden = false; UI.toast(`${S.wp.n}을(를) 표시했어요 · 나침반이 길을 알려 줘요`); G.Audio && G.Audio.sfx('click'); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomMap(BM.k * (e.deltaY > 0 ? 0.88 : 1.14), e.clientX - r.left - r.width/2, e.clientY - r.top - r.height/2); }, { passive: false }); }
 function drawBig() {
   const cv = $('bmC'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Game.W(), S = Game.S(), P = Game.P, EP = Game.EP(); if (!r.width) return;
@@ -813,7 +824,9 @@ function drawBig() {
   const boxes = [[px-12,py-12,px+12,py+12],[w-70,0,w,71],[0,0,111,39],[0,h-45,116,h]];
   c.textAlign = 'center'; c.textBaseline = 'middle';
   // wells, shops & fires
-  if (k > 1.2) for (const st of EP.stations || []) { if (st.on && !st.on(S, Game)) continue; const col = st.type === 'well' ? '#63c3e6' : st.type === 'shop' ? '#e5b552' : st.type === 'fire' ? '#ff8a4a' : st.type === 'bed' ? '#c8a0f0' : null; if (!col) continue;
+  const fm = G.FieldMap && G.FieldMap.active ? G.FieldMap : null;
+  if(fm)fm.under(c,sx,sz,k,w,h);
+  if (!fm && k > 1.2) for (const st of EP.stations || []) { if (st.on && !st.on(S, Game)) continue; const col = st.type === 'well' ? '#63c3e6' : st.type === 'shop' ? '#e5b552' : st.type === 'fire' ? '#ff8a4a' : st.type === 'bed' ? '#c8a0f0' : null; if (!col) continue;
     c.fillStyle = col; c.beginPath(); c.arc(sx(st.x), sz(st.z), 3, 0, 7); c.fill(); }
   if (UI.mapExtra) try { UI.mapExtra(c, sx, sz, k, w, h, boxes); } catch (e) { console.warn(e); }
   // own buildings & mounts
@@ -824,7 +837,9 @@ function drawBig() {
   const tg = Game.curTarget; if (tg) { const x = sx(tg.x), y = sz(tg.z); c.fillStyle = tg.wp ? '#ff7a6a' : tg.side ? '#7cc8ff' : '#ffd24a'; c.strokeStyle = '#3a2a10'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 7, y); c.lineTo(x, y + 9); c.lineTo(x - 7, y); c.closePath(); c.fill(); c.stroke(); }
   if (S.wp && !(tg && tg.wp)) { c.fillStyle = '#ff7a6a'; c.beginPath(); c.arc(sx(S.wp.x), sz(S.wp.z), 5, 0, 7); c.fill(); }
   if (UI.mapMarks) try { UI.mapMarks(c, sx, sz, k, w, h, boxes); } catch (e) { console.warn(e); }
+  if(fm)fm.icons(c,sx,sz,k,w,h,boxes);
   BM.hits = G.Atlas.places(c,EP,S,sx,sz,k,w,h,boxes);
+  if(fm)fm.over(c,sx,sz,k,w,h,boxes);
   // hero
   c.save(); c.translate(sx(P.x), sz(P.z)); c.rotate(Math.PI - P.face); c.fillStyle = '#fff'; c.strokeStyle = '#14213d'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 8); c.lineTo(0, 4); c.lineTo(-8, 8); c.closePath(); c.stroke(); c.fill(); c.restore();
   G.Atlas.furniture(c,k,w,h);
@@ -887,7 +902,7 @@ UI.frame = function (dt) {
   else sv.hidden = true;
   // compass
   const tg = Game.curTarget; const cp = $('compass');
-  if (tg && !UI.busy()) { const dx = tg.x - P.x, dz = tg.z - P.z, vw = G.FootPath && G.FootPath.via; const rel = Math.atan2(vw ? vw.x - P.x : dx, vw ? vw.z - P.z : dz) /* v18.42 round the wall, through the door */ - Math.atan2(-Math.sin(Game.CAM.yaw), -Math.cos(Game.CAM.yaw)); cp.hidden = false; cp.classList.toggle('side', !!tg.side); $('cArrow').style.transform = `rotate(${-rel}rad)`; { const e = $('cDist'), v = Math.round(Math.hypot(dx, dz)) + 'm'; if (e.textContent !== String(v)) e.textContent = v; } }
+  if (tg && !UI.busy()) { const dx = tg.x - P.x, dz = tg.z - P.z, vw = G.FootPath && G.FootPath.via; const rel = Math.atan2(vw ? vw.x - P.x : dx, vw ? vw.z - P.z : dz) /* v18.42 round the wall, through the door */ - Math.atan2(-Math.sin(Game.CAM.yaw), -Math.cos(Game.CAM.yaw)); cp.hidden = false; cp.classList.toggle('side', !!tg.side); $('cArrow').style.transform = `rotate(${-rel}rad)`; { const e = $('cDist'), v = ((tg.wp && S.wp && S.wp.stops && S.wp.stops.length) ? '① · ' : '') + Math.round(Math.hypot(dx, dz)) + 'm'; if (e.textContent !== String(v)) e.textContent = v; } }
   else cp.hidden = true;
   document.body.classList.toggle('dlgcam', Game.dlgW > 0.3); // dialogue close-up: clear the frame
   // name tags

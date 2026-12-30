@@ -83,13 +83,14 @@ function leaf(g) {
     b(gap,y,t*0.06,gap*2,0.115,0.052,0x5a371e);
     for (const x of [0.11,1.45]) g.cyl(0.025,0.028,0.04,6,{at:[x,y,t*0.09],rx:pi/2,c:0xb28544});
   }
+  b(1.29,1.16,-0.067,0.15,0.18,0.045,0x815328);
   b(1.29,1.16,0.067,0.14,0.18,0.044,0x463421);
   g.surf((u,v)=>[(0.075+0.016*Math.cos(v*2*pi))*Math.cos(u*2*pi)+1.29,
     (0.075+0.016*Math.cos(v*2*pi))*Math.sin(u*2*pi)+1.11,0.107+0.016*Math.sin(v*2*pi)],12,5,{ds:true,c:0xbb8740});
 }
 const build=E.build;
 E.build=function(W) {
-  rooms.length=0; active=null; building=W;
+  rooms.length=0; active=pending=arrival=null; building=W;
   try { build.apply(this,arguments); } finally { building=null; }
   for (const r of rooms) {
     r.solid=W.near(r.x,r.z).find(c=>c.t==='b' && Math.hypot(c.x-r.x,c.z-r.z)<0.05 && Math.abs(c.hw-r.hw)<0.05 && Math.abs(c.hd-r.hd)<0.05);
@@ -128,32 +129,65 @@ function bind(r,h) {
   for(const c of r.walls)c.on=true;
   r.solid.on=false;
 }
-function shut() {
-  if (!active) return;
-  const {r}=active;
-  for (const {n,walk,step} of active.yielding){
+function returnToStreet(a){
+  for(const {n,walk,step} of a.yielding){
     if(n.walk && n.walk!==step)continue;
     if(walk)n.walk=walk;
     else n.schedSlot=-1;
   }
+}
+function shut() {
+  if (!active) return;
+  const {r}=active;
+  returnToStreet(active);
   if(r.walls){ for(const c of r.walls)c.on=false; r.roof.on=false; }
-  r.solid.on=true; r.closing=true; active=null;
+  r.solid.on=true; r.closing=true;
+  if(active.s===state() || active.entered)H.dropHost();
+  active=null;
 }
 function find(d) { return d && rooms.find(q=>q.solid && Math.hypot(q.dx-d.x,q.dz-d.z)<0.24); }
-if (G.Motion) {
-  const latch = G.Motion.POSES.latch = (rig, progress) => {
-    const u = Math.sin(pi * Math.pow(progress,0.78)), B=G.HBI;
-    rig.set(B.uArmR, -1.16*u, -0.16*u, 0.12*u);
-    rig.set(B.fArmR, -0.25-0.44*u, -0.12*u, 0);
-    rig.rot[B.chest*3] += 0.11*u;
-    rig.rot[B.chest*3+1] -= 0.14*u;
+D.threshold=function(d) {
+  const r=find(d);
+  return r && {x:r.dx,z:r.dz,floor:r.floor,a:r.a,run:r.run,w:r.hw,height:r.h,depth:r.hd,angle:r.angle,solid:r.solid.on};
+};
+const ease=(a,b,t)=>{ const k=G.clamp((t-a)/(b-a),0,1);return k*k*(3-2*k); };
+const pulse=(t,c,w)=>ease(0,1,1-Math.abs(t-c)/w);
+if(G.Motion) {
+  const poses=G.Motion.POSES, B=G.HBI;
+  const reach=(rig,x,y,z,k)=>G.Human?.reach(rig,'R','w',[x,y,z],k,[.86,-.65,-.34]);
+  poses.tapDoor=(rig,u)=>{
+    const raised=ease(.02,.29,u)*(1-ease(.67,.994,u));
+    const tap=pulse(u,.352,.094)+pulse(u,.57,.1);
+    rig.set(B.chest,.025+.06*raised+.046*tap,-.086*raised,0);
+    rig.set(B.head,-.117*raised+.024*tap,.125*ease(.54,.9,u),0);
+    reach(rig,-.144,1.284+.052*raised-.032*tap,.277+.137*tap,raised);
   };
-  latch.up = true;
+  poses.latch=(rig,u)=>{
+    const k=ease(0,.29,u)*(1-ease(.49,.86,u));
+    rig.set(B.chest,.028+.135*k,-.08*k,0); rig.set(B.head,.126*k);
+    reach(rig,-.172,1.038-.047*k,.359+.122*ease(.32,.64,u),k);
+  };
+  poses.tapDoor.up=poses.latch.up=true;
+  poses.inviteIn=(rig)=>{
+    const hand=active?.palm;
+    if(!hand)return;
+    const {x,y,z,k,w,t}=hand;
+    rig.set(B.chest,.073*k,-.125*k,-.05*w); rig.set(B.head,.11*k,.163*k,.03*w);
+    reach(rig,x,y,z,k);
+    // Two short steps back from the moving edge. Keep the planted foot
+    // in place while the other foot slides past it.
+    for(const sign of [-1,1]){
+      const prog=ease(sign===1 ? .02 : .39,sign===1 ? .57 : .95,t);
+      const up=Math.sin(prog*pi), off=prog-w;
+      G.Human?.plant(rig,sign===1?'L':'R',[.13*sign+.326*off,.076+.083*up,-.684*off],1);
+    }
+  };
 }
 // People who have stopped right in front of their house make room for a
 // visitor. A passing walk must not replace the actor's saved address.
-function makeRoom(r) {
+function makeRoom(r,a) {
   for (const n of Object.values(game.ENT.npcs)) {
+    if(a.yielding.some(q=>q.n===n))continue;
     if (!n.vis || !n.d.folk || n.d.fixed || n.talking || n._chat || n.sleep || n.pass || n.follow || n.schedHidden || n._inCart) continue;
     if (Math.hypot(n.x-r.dx,n.z-r.dz)>2) continue;
     const [u,v]=local(r,n.x,n.z);
@@ -169,22 +203,113 @@ function makeRoom(r) {
       // Even people waiting for a quest can take one step aside.
       n.walk.yieldDoor=true;
       if(previous)pos[n.id]=previous;else delete pos[n.id];
-      active.yielding.push({n,walk,step:n.walk});
+      a.yielding.push({n,walk,step:n.walk});
       break;
     }
   }
 }
-D.open=function(d,h,greet) {
-  const r=find(d), p=player();
-  if (!r) return false;
-  if (active || p.ride || p.act || Math.hypot(p.x-d.fx,p.z-d.fz)>3) return true;
-  if (Math.abs(p.y-r.floor)>1.6) return false;
-  r.closing=false; h.inPlace=true;
-  active={r,h,greet,yielding:[]}; makeRoom(r); sound(0.89);
-  if (!state().hand && Math.hypot(p.x-d.x,p.z-d.z)<1.3) p.emote={k:'latch',t:0,dur:0.82};
-  G.UI.toast('문이 열려요 · 앞으로 걸어 들어가세요');
-  return true;
+// The only operation that can release the outside collider lives here.
+// Opening is a local, cancellable visit, never a persistent permission.
+let pending=null,arrival=null;
+D.prepare=function(d) {
+  const r=find(d);
+  if(!r || active || pending || arrival?.r===r)return;
+  if(arrival)returnToStreet(arrival);
+  arrival={r,yielding:[]};
+  makeRoom(r,arrival);
 };
+D.visit=()=>active?.h;
+D.pending=()=>!!pending;
+function cancel() {
+  if(pending && player().emote?.k==='tapDoor')G.Acts?.stop();
+  if(pending) returnToStreet(pending);
+  pending=null;
+}
+D.pendingAction=()=>({
+  d:-2,label:'기다리기 취소',x:pending.d.x,z:pending.d.z,y:1.2,
+  noMagnet:true,key:'hWait',use:()=>{if(pending && pending.t>.7)cancel();}
+});
+function openDoor(a) {
+  const {r,h,v}=a;
+  r.closing=false; h.inPlace=true;
+  active=Object.assign(a,{time:0,entered:false});
+  makeRoom(r,a);
+  if(h.kind==='private'){
+    active.host=H.placeHost(v,h,world(r,.535,r.hd-.476));
+    if(!active.host){ shut(); return; }
+    const n=active.host;
+    n.atWork=true; n.act='inviteIn'; n.face=n.homeFace=r.a;
+    if(n.rig)n.rig.cut=1;
+    hostStep(active);
+  }else{
+    player().emote={k:'latch',t:0,dur:.667};
+    if(!v.open && !v.mine)H.placeHost(v,h);
+  }
+}
+D.request=function(v,d,h,greet) {
+  const p=player(), r=find(d), s=state();
+  if (!r || active || pending || !v || v.id!==h.v || H.door(v,h.i)!==d ||
+      p.ride || p.swim || p.carry || p.act || p.atk || p.climb || game.cineOn || !p.grounded ||
+      s.flags.inHouse || v.when && !v.when(s) || Math.abs(p.y-r.floor)>1.58) return;
+  const [u,z]=local(r,p.x,p.z);
+  if(z<r.hd+.18 || z>r.hd+.82 || Math.abs(u)>.6)return;
+  const a={r,v,d,h,greet,t:0,s,step:s.step,ox:p.x,oz:p.z,
+    yielding:arrival?.r===r ? arrival.yielding : []};
+  if(arrival?.r===r)arrival=null;
+  h.kind=H.describe(v,h.i).kind;
+  if(h.kind!=='private'){openDoor(a);return;}
+  pending=a;
+  p.emote={k:'tapDoor',t:0,dur:1.08};
+};
+function answerDoor(dt,s){
+  const a=pending,p=player();
+  if(a.s!==s || a.step!==s.step || game.cineOn || game.mode!=='play' ||
+    p.act || p.atk || p.climb || !p.grounded || p.ride || p.swim ||
+    Math.hypot(p.x-a.ox,p.z-a.oz)>.46 || Math.abs(p.y-a.r.floor)>1.58 ||
+    a.v.when && !a.v.when(s) || (a.t>.12 && a.t<.88 && p.emote?.k!=='tapDoor')){
+    cancel();return;
+  }
+  if(G.UI.busy())return;
+  const from=a.t, t=a.t+=dt, {v,h,r}=a;
+  for(const hit of [.38,.616])if(from<hit && t>=hit){
+    game.sfx('knuckle',{vol:.74,pitch:hit<.5 ? .94 : 1.065,x:r.dx,z:r.dz});
+    G.haptic?.('tap');
+  }
+  if(t<.96)return;
+  if(from<.96 && H.mayEnter(v,h.i))game.sfx('step',{surf:'stone',vol:.38,x:r.x,z:r.z});
+  if(t>=1.26 && !a.answer){
+    a.answer=H.answer(v,h.i);
+    if(a.answer.no){G.UI.toast(a.answer.no);cancel();return;}
+    const line=a.answer.elder?'어서 오시게.':a.answer.fem?'네, 들어오세요.':'잠깐만요. 문 열어 드릴게요.';
+    G.UI.toast(a.answer.name+'  “'+line+'”');
+  }
+  if(t<1.89)return;
+  const again=H.answer(v,h.i);
+  if(again.no || again.name!==a.answer.name){
+    G.UI.toast(again.no || '집 안이 조용해졌어요.');cancel();return;
+  }
+  h.guest=again;
+  pending=null;
+  openDoor(a);
+}
+function hostStep(a){
+  const n=a.host,r=a.r;
+  if(!n)return;
+  const t=a.time/1.34,w=ease(.09,.9,t);
+  // Door-local offsets, in metres. The handle travels on a circle about the hinge.
+  const u=.535+.326*w, d=.476+.684*w;
+  [n.x,n.z]=world(r,u,r.hd-d); n.col.x=n.x; n.col.z=n.z;
+  const q=r.angle*r.angle*(3-2*r.angle)*swing;
+  const k=ease(0,.18,t)*(1-ease(.352,.54,t));
+  a.palm={k,w,t,x:-gap+1.29*Math.cos(q)-.067*Math.sin(q)-u,
+    y:1.02,z:d-1.29*Math.sin(q)-.067*Math.cos(q),};
+  if(t>=1){
+    n.act=null; n.atWork=false; n.noTalkNow=false; n.d.noTag=false;
+    n.homeFace=r.a-.41;
+    G.Gaze?.at(n,'hero',2.35);
+    a.host=null;
+  }
+}
 D.point=function(h,x,z) {
   if (!h || !h.inPlace || !active) return null;
   const r=active.r;
@@ -194,8 +319,28 @@ D.matrix=h=>h && h.inPlace && active && active.r.inside;
 D.floor=h=>h && h.inPlace && active ? active.r.floor : null;
 D.outside=()=>!!active && !active.entered;
 D.close=()=>{ if (active && !active.entered) { sound(0.76); shut(); } };
+// On load the street schedule starts at each person's home address.
+// Reserve the visitor's saved space before the first physics step. The
+// resident who answered has a separate interior rig until the door shuts.
+function restoreStreet(r){
+  for(const n of Object.values(game.ENT.npcs)){
+    if(!n.d.folk||n.d.fixed||n.follow||n.pass||n._inCart)continue;
+    const [u,v]=local(r,n.x,n.z);
+    if(Math.abs(u)>r.hw+.32||v < -r.hd-.32||v>r.hd+1.02)continue;
+    if(v>r.hd-.2&&Math.abs(u)>1.04)continue;
+    const side=u<0?-1:1;
+    for(const edge of [1.59*side,-1.59*side,2.4*side,-2.4*side]){
+      const [x,z]=world(r,edge,r.hd+.94);
+      if(game.solidAt(x,z,.43))continue;
+      // Only the live pose changes. Keep the saved job, address and route.
+      n.x=n.col.x=x;n.z=n.col.z=z;n.y=game.W().heightAt(x,z);
+      if(n.rig)n.rig.cut=1;
+      break;
+    }
+  }
+}
 D.restore=function(s) {
-  shut();
+  cancel();shut();
   const h=s.flags.inHouse;
   if(!h || !h.inPlace) return;
   const v=H.allV().find(v=>v.id===h.v);
@@ -210,10 +355,19 @@ D.restore=function(s) {
     if(!r && Number.isFinite(h.x+h.z)) game.teleport(h.x,h.z,h.f);
     s.flags.inHouse=null; return;
   }
-  h.i=index;
-  active={r,h,entered:true,yielding:[]}; r.closing=false; r.angle=1; bind(r,h);
-  player().y=r.floor; if(!game.preview) makeRoom(r);
-  if(!game.preview && !v.mine && !v.open && !h.lockReq) H.restoreHost(v,h.i);
+  h.i=index;h.kind=H.describe(v,index).kind;
+  active={r,h,v,s,entered:true,yielding:[],time:2}; r.closing=false; r.angle=1; bind(r,h);
+  player().y=r.floor;
+  if(!game.preview){
+    restoreStreet(r);
+    makeRoom(r,active);
+    if(!v.mine&&!v.open&&!h.lockReq){
+      if(h.kind==='private'){
+        active.host=H.placeHost(v,h,world(r,.861,r.hd-1.16));
+        hostStep(active);
+      }else H.restoreHost(v,h.i);
+    }
+  }
 };
 const start=game.start;
 game.start=function(id) {
@@ -239,20 +393,28 @@ E.floor=function(x,z) {
 const update=E.update;
 E.update=function(dt,s) {
   const res=update.apply(this,arguments);
+  if(arrival && !player().magnet?.a.post){returnToStreet(arrival);arrival=null;}
+  if(pending)answerDoor(dt,s);
   if(!active || game.mode!=='play')return res;
   const a=active, {r,h}=a, p=player(), [u,v]=local(r,p.x,p.z), depth=r.hd-v;
-  r.angle=Math.min(1,r.angle+dt/0.68);
+  const delay=h.kind==='private' ? .253 : .157;
+  a.time+=dt;
+  if(a.time>=delay && a.time-dt<delay)sound(.9);
+  r.angle=Math.min(1,r.angle+Math.max(0,Math.min(dt,a.time-delay))/.72);
+  if(a.host)hostStep(a);
   if (r.angle>=0.68 && r.solid.on) bind(r,h);
   if(!a.entered) {
-    if(Math.hypot(u,depth)>4 || p.ride || p.climb || Math.abs(p.y-r.floor)>1.6 || game.cineOn) D.close();
+    if(Math.hypot(u,depth)>4 || a.s!==s || a.step!==s.step || (h.kind==='private' && H.night()) || p.ride || p.climb || Math.abs(p.y-r.floor)>1.6 || game.cineOn) D.close();
     else if(depth>0.02 && Math.abs(u)<gap && !r.solid.on){
       a.entered=true; s.flags.inHouse=h; a.greet();
     }
   } else if (s.flags.inHouse!==h || depth < -Math.max(0.42,r.run-0.02) || Math.abs(u)>r.hw+0.5 || v < -r.hd-0.45 || p.y>=r.y+r.h-0.15) {
     const leave=s.flags.inHouse===h;
-    shut(); H.dropHost();
-    if(leave && h.lockReq && depth<0 && depth>-2 && !G.UI.busy()){ H.lockUp(); }
-    else if(leave){ s.flags.inHouse=null; sound(0.76); }
+    shut();
+    if(leave){
+      s.flags.inHouse=null; sound(.76);
+      if(h.lockReq && depth<0 && depth>-2)H.seal(h);
+    }
   }
   return res;
 };

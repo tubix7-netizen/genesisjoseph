@@ -9,20 +9,50 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const SETV = () => (G.Game && G.Game.SET) || { music: 0.6, sfx: 0.8 };
 
+// Asking for the default device can block the very first input for several
+// frames. During the loading card create an unconnected, suspended context.
+// No source, transport, or sound is started until a real user gesture.
+let standby = null;
+const openDevice = () => new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
+function ambienceBuffers(ac) {
+  const noise = ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
+  const verb = ac.createConvolver();
+  verb.buffer = impulse(2.4,2.6,ac);
+  const nd = noise.getChannelData(0);
+  for (let i=0; i<nd.length; i++) nd[i]=Math.random()*2-1;
+  return {ac,verb,noise};
+}
+Au.prepare = function () {
+  if (ctx || standby || document.hidden || !window.AudioContext) return;
+  const vol = SETV();
+  if (!vol.music && !vol.sfx) return;
+  let ac;
+  try {
+    ac = openDevice();
+    if (ac.state==='running') ac.suspend().catch(()=>{});
+    standby = ambienceBuffers(ac);
+  } catch (_) { if (ac) ac.close().catch(()=>{}); }
+};
 Au.init = function () {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => { }); return; }
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch (e) { ctx = null; return; }
+  if (ctx) { if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => { }); return; }
+  let ready = standby;
+  standby = null;
+  try {
+    if (!ready || ready.ac.state === 'closed') ready = ambienceBuffers(openDevice());
+    ctx = ready.ac;
+    if (ctx.state !== 'running') ctx.resume().catch(()=>{});
+  } catch (e) { ctx = null; return; }
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
   master = ctx.createGain(); master.gain.value = 0.9; const dl = ctx.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 20000; dl.Q.value = 0.3; master.connect(dl); dl.connect(comp); comp.connect(ctx.destination);
   /* v52 a hard knock: the world goes dull for a breath */ Au.dull = (k, s) => { const t = ctx.currentTime, f = dl.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000 - 19300 * Math.min(1, k), t); f.setValueAtTime(20000 - 19300 * Math.min(1, k), t + s * 0.35); f.exponentialRampToValueAtTime(20000, t + s); };
   musicBus = ctx.createGain(); sfxBus = ctx.createGain(); ambBus = ctx.createGain();
   musicBus.connect(master); sfxBus.connect(master); ambBus.connect(master);
   // reverb (generated impulse)
-  const verb = ctx.createConvolver(); verb.buffer = impulse(2.4, 2.6); const vOut = ctx.createGain(); vOut.gain.value = 0.32; verb.connect(vOut); vOut.connect(master);
+  const verb = ready.verb; const vOut = ctx.createGain(); vOut.gain.value = 0.32; verb.connect(vOut); vOut.connect(master);
   verbSend = ctx.createGain(); verbSend.gain.value = 1; verbSend.connect(verb);
   const mv = ctx.createGain(); mv.gain.value = 0.55; musicBus.connect(mv); mv.connect(verbSend);
   const sv = ctx.createGain(); sv.gain.value = 0.18; sfxBus.connect(sv); sv.connect(verbSend);
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  noiseBuf = ready.noise;
   Au.applyVolume(); Au.on = true;
   sched = setInterval(tick, 60);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => { }); else ctx.resume().catch(() => { }); });
@@ -33,7 +63,7 @@ Au.applyVolume = function () { if (!ctx) return; const s = SETV(); musicBus.gain
 // lower the music a little (kept for episodes that duck under a scene)
 Au.core = () => ctx && Au.on ? { ctx, bus: sfxBus, verb: verbSend, noise: noiseBuf } : null; /* v18.49 for js/voice.js */
 Au.duck = function (on) { if (ducked === !!on) return; ducked = !!on; Au.applyVolume(); };
-function impulse(sec, decay) { const sr = ctx.sampleRate, n = Math.floor(sr * sec), b = ctx.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.35; d[i] = lp * Math.pow(1 - i / n, decay); } } return b; }
+function impulse(sec, decay, ac) { const sr = ac.sampleRate, n = Math.floor(sr * sec), b = ac.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.35; d[i] = lp * Math.pow(1 - i / n, decay); } } return b; }
 
 // ------------------------------------------------------------------ instruments
 // Karplus–Strong plucked string, rendered once per pitch. tone: 0 = oud (darker, longer), 1 = lyre/kinnor (bright), 2 = low bass
@@ -274,6 +304,15 @@ const SFX = {
   die: (d, t, p) => { osc(d, t, 'sine', 200 * p, 60, 0.6, 0.35); },
   butcher: (d, t) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.14, 'bandpass', 1200 + i * 200, 2, 0.1, 0.25); osc(d, t, 'sine', 160, 90, 0.2, 0.25); },
   levelup: (d, t) => { [0, 4, 7, 12, 16].forEach((s, i) => bell(d, t + i * 0.08, 72 + s, 1.1)); },
+  dreamStrings: (d,t,p,o) => {
+    const notes=o.notes||[62];
+    notes.forEach((m,i)=>{
+      const at=t+i*(o.gapNote||.19);
+      pluck(d,at,m,.64,1,(i%3-1)*.21);
+      bell(d,at+.032,m+12,.32);
+    });
+    if(notes.length>2)pad(d,t+.04,[50,57,62,66],Math.min(5,notes.length*.41+1),.57,true);
+  },
   insight: (d, t) => { [0, 7, 12, 19].forEach((s, i) => bell(d, t + i * 0.12, 67 + s, 1)); pad(d, t, [55, 62, 67], 2.2, 1.6, true); },
   quest: (d, t) => { const n = [62, 66, 69, 74]; n.forEach((m, i) => pluck(d, t + i * 0.11, m, 1.0, 1)); drum(d, t, 'dum', 0.8); drum(d, t + 0.44, 'dum', 0.6); },
   fail: (d, t) => { pluck(d, t, 52, 0.8, 0); pluck(d, t + 0.18, 51, 0.8, 0); },
@@ -303,6 +342,12 @@ const SFX = {
   clap: (d, t, p) => { nz(d, t, 'bandpass', 1400 * p, 1.4, 0.06, 0.5, 900, 0.002); nz(d, t + 0.004, 'highpass', 2600, 0.7, 0.04, 0.25); },
   hoof: (d, t, p) => { /* v18.35 a hard clop on packed earth, not a thud */ nz(d, t, 'bandpass', 2300 * p, 7, 0.03, 0.46); osc(d, t, 'triangle', 820 * p, 380 * p, 0.05, 0.3); nz(d, t + 0.014, 'bandpass', 1050 * p, 5, 0.03, 0.2); },
   // ---- story sounds (요셉 편)
+  knuckle: (d,t,p)=>{
+    // A short tap and two hollow wood resonances. The caller owns both beats.
+    nz(d,t,'bandpass',1460*p,1.75,.038,.47,460*p);
+    osc(d,t,'sine',218*p,167*p,.115,.52);
+    osc(d,t+.002,'triangle',374*p,293*p,.071,.11);
+  },
   thud: (d, t, p) => { osc(d, t, 'sine', 95 * p, 38, 0.5, 0.95); nz(d, t, 'lowpass', 520, 0.8, 0.45, 0.7, 120); nz(d, t + 0.02, 'bandpass', 1400, 1, 0.25, 0.25, 500); },
   rope: (d, t) => { for (let i = 0; i < 4; i++) nz(d, t + i * 0.16, 'bandpass', 700 + Math.random() * 500, 6, 0.14, 0.12, 400); },
   chain: (d, t, p) => { for (let i = 0; i < 6; i++) { const k = t + i * 0.045 + Math.random() * 0.03; osc(d, k, 'square', (2400 + Math.random() * 1800) * p, 1800 * p, 0.05, 0.035); osc(d, k, 'sine', (3800 + Math.random() * 900) * p, 3600 * p, 0.12, 0.05); } nz(d, t, 'highpass', 4000, 0.7, 0.2, 0.08); },

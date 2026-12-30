@@ -156,7 +156,11 @@ class GB {
         let c = base; if (P.cols) c = hexRGB(P.cols[t / 3 + k]); else if (tc) c = tc; else if (fn) c = hexRGB(fn(x, y, z, wx, wy, wz));
         const swv = olv !== null ? olv : typeof sw === 'function' ? sw(x, y, z) : sw;
         const kk = (1 + jj) * (1 - (P.dk ? P.dk[t / 9 | 0] : dk));
-        this._v(wx, wy, wz, ox, oy, oz, clamp(c[0] * kk, 0, 1), clamp(c[1] * kk, 0, 1), clamp(c[2] * kk, 0, 1), swv, bf ? bf(wx, wy, wz) : b);
+        // Rigid props can use the two unused joint and sway channels
+        // for local coordinates, with no change to the vertex stride.
+        const uv=o.fibre?o.fibre(x,y,z):null;
+        this._v(wx, wy, wz, ox, oy, oz, clamp(c[0] * kk, 0, 1), clamp(c[1] * kk, 0, 1), clamp(c[2] * kk, 0, 1),
+          uv ? -8-uv[1] : swv, uv ? -uv[0]*8-uv[2] : bf ? bf(wx, wy, wz) : b);
       }
     }
     return this;
@@ -339,7 +343,7 @@ layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 #endif
 uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
 #ifdef SKIN
-uniform mat4 uBones[20];
+uniform mat4 uBones[25];
 uniform vec4 uFaceContour,uFaceFeatures,uFaceEyes;
 uniform vec2 uCurl; // v30 the hands of the textured people: how far the fingers are closed (0 open … 1 a fist), and the size of the hand in this mesh
 vec2 crl(vec2 p,vec2 j,float a){float c=cos(a),s=sin(a);p-=j;return vec2(c*p.x+s*p.y,-s*p.x+c*p.y)+j;}
@@ -397,7 +401,7 @@ void sculptFace(inout vec3 p,inout vec3 n){
 }
 #endif
 #ifdef TEX
-layout(location=6) in vec2 aUV;out vec2 vUV;out vec3 vBP; // v19 GLB 캐릭터: 텍스처 좌표 (assets/heroes, js/heroasset.js) · v24 vBP: the bind-pose position (the face is drawn on in these metres)
+layout(location=6) in vec2 aUV;out vec2 vUV;out vec3 vBP;out float vLoose; // v19 GLB 캐릭터: 텍스처 좌표 (assets/heroes, js/heroasset.js) · v24 vBP: the bind-pose position (the face is drawn on in these metres)
 #endif
 #ifdef OUTLINE
 uniform float uOutline,uHull,uPxK;uniform vec3 uCamPos;
@@ -409,13 +413,19 @@ uniform vec3 uSunDir,uCamPos;
 #endif
 #endif
 out vec3 vN;out vec3 vC;out vec3 vW;out vec4 vS;out float vSoft;
+#if !defined(SKIN) && !defined(TERRAIN)
+out vec2 vGrowth;
+#endif
+#if defined(SKIN) && !defined(TEX) && !defined(OUTLINE) && !defined(DEPTH)
+out vec4 vCoat;out vec3 vComb;uniform float uFleece;uniform vec4 uBrush;flat out float vNap;
+#endif
 void main(){
   vec4 p=vec4(aPos,1.0);vec3 n=aNrm;
 #ifdef OUTLINE
   if(uHull>0.5)n=aCol.rgb; // v30 the textured people carry an unbroken direction for their ink line
 #endif
 #ifdef TEX
-  vUV=aUV;vBP=aPos;
+  vUV=aUV;vBP=aPos;vLoose=step(aCol.a,-1.5);
 #endif
 #ifdef SKIN
   float ab=aBone<0.0?-aBone-1.0:aBone;int flg=aBone<0.0?1:0,bi=int(ab+0.5); // a negative code marks the hair and the satchel (js/heroasset.js)
@@ -440,13 +450,80 @@ void main(){
 #endif
   vec4 w=uModel*p;
   float sw=aCol.a;vSoft=0.0;
+#ifndef SKIN
+  vSoft=min(0.0,aBone); // -1 bark, -2 date palm
+#ifndef TERRAIN
+  float mode=floor(aBone*.125+.5);
+  vGrowth=vec2(-sw-8.,mode*8.-aBone);
+  if(aBone< -28.)vSoft=mode;
+#endif
+#endif
 #ifdef SKIN
-  vSoft=clamp(sw*2.0,0.0,1.0);sw=0.0;
+  vSoft=clamp(sw*2.0,0.0,1.0);
+#if !defined(TEX) && !defined(OUTLINE) && !defined(DEPTH)
+  vComb=aNrm;
+  vNap=float(gl_InstanceID)*.2;
+  if(gl_InstanceID>0 && sw< -1.5 && sw>=-5.0){
+    // Short down in the gap between the guard hairs. Keep the root on its
+    // own skinned surface, including when the head turns to graze.
+    float nap=sw< -4.5?.024:sw< -3.5?.013:sw< -2.5?.021:.003;
+    vec3 flow=vec3(.14*sin(aPos.y*uFleece*47.0),-.31,-.31)*vNap;
+    if(sw== -3.){
+      vec3 q=aPos*uFleece;
+      nap=.035+.007*sin(q.z*49.+q.y*21.)+.005*cos(q.x*39.+q.z*13.);
+      flow=vec3(q.x*.67,-.619,-.271)*vNap;
+    }
+    if(sw== -3.&&uBrush.w>0.){
+      float press=uBrush.w*(1.-smoothstep(.034,.157,distance(w.xyz,uBrush.xyz)));
+      nap*=1.-.43*press;
+    }
+    w.xyz+=mat3(uModel)*mat3(B)*(aNrm+flow)*nap*vNap/max(.01,uFleece);
+  }
+  vCoat=vec4(aPos*(uFleece>.01?uFleece:1.0),max(0.0,-sw-1.0)*step(0.01,uFleece));
+  if(sw< -63.5){
+    float pair=-sw-64.;
+    vCoat=vec4(floor(pair/32.)/16.,mod(pair,32.)/16.,0.,40.);
+  }
+  else if(sw<= -26. && sw>= -35.){
+    // A gust rolls over the loose ends in step with the pasture.
+    // The root and every weighted joint stay attached to the same skin.
+    bool staple=sw<= -32.;
+    float d=-sw-(staple?32.:26.),u=step(1.5,d),tip=d-u*2.;
+    vCoat=vec4(u,tip,1.,staple?6.:5.);
+    float phase=dot(w.xz,vec2(.31,.23));
+    float sway=.58*sin(1.9*uTime+phase)+.42*sin(3.1*uTime+dot(w.xz,vec2(.83,.5)));
+    float gust=(.0034+.0031*sway)*tip*tip*min(uWind,1.5)/max(.01,uFleece);
+    if(uBrush.w>0.){
+      // Compress the tips under the palm. Weight by distance to the palm
+      // on this animal only. The roots stay put as it lifts away.
+      vec3 d=w.xyz-uBrush.xyz;
+      float press=uBrush.w*(1.-smoothstep(.033,.155,length(d)))*tip;
+      w.xyz+=vec3(d.x*.086,-.0215,d.z*.128)*press;
+    }
+    w.xz+=gust*vec2(.83,.39);
+    w.y+=gust*.386*cos(3.1*uTime+phase+aPos.z*18.);
+  }
+  else if(sw< -13.5){vCoat.w=-sw-6.0;}
+  else if(sw< -12.0){ vCoat.w=7.0; }
+  else if(sw< -7.0){
+    float d=-sw-8.0,u=step(1.5,d);
+    vCoat=vec4(u,d-u*2.0,0.0,6.0);
+  }
+#endif
+  sw=0.0;
 #endif
 #ifdef LEAF
   vLeaf=vec3(0.0);vec3 leafO=vec3(0.0);float leafK=0.0;
-  if(aBone>1.5){ // a leaf card: open it towards the eye (or, in the shadow map, towards the sun), each at its own roll
+  if(aBone>=64.0){ // palm frond. 32 u intervals and 96 v intervals
+    float q=aBone-64.0,x=floor(q/128.0);
+    vLeaf=vec3((vec2(x/32.0,(q-x*128.0)/96.0)*.985+vec2(1.0075,3.0075))*vec2(.5,.25),5.0);
+  }else if(aBone>1.5){ // a leaf card: open it towards the eye (or, in the shadow map, towards the sun), each at its own roll
     float q0=aBone-2.0,kd=floor(q0*0.25+0.01),q1=q0-kd*4.0;vec2 cq=vec2(mod(q1+0.01,2.0),floor(q1*0.5+0.01));cq.x=floor(cq.x+0.02);
+    vec2 atlas=vec2(mod(kd,2.0),floor(kd*.5+.01));
+    if(kd>3.5&&kd<5.5){
+      // Crossed grain planes are fixed in the field, also in the shadow pass.
+      vLeaf=vec3((vec2(cq.x,1.0-cq.y)*.986+.007+atlas)*vec2(.5,.25),kd-1.0);
+    }else{
     float hr=fract(sin(dot(aPos,vec3(12.99,78.23,37.72)))*4375.85),ro=(hr-0.5)*2.6+sin(uTime*1.35+hr*6.28+dot(w.xz,vec2(0.21,0.17)))*0.055*uWind;
     float sz=sw;
 #ifdef INST
@@ -456,8 +533,9 @@ void main(){
     sz*=smoothstep(0.35,1.0,length(w.xyz-uCamPos)/max(sw,0.4)); // a tuft right in front of the eye shrinks away instead of filling the picture
 #endif
     vec2 k=cq-0.5;k=vec2(cos(ro)*k.x-sin(ro)*k.y,sin(ro)*k.x+cos(ro)*k.y);
-    leafO=(uCamR*k.x+uCamU*k.y)*sz;leafK=1.0;vLeaf=vec3((cq*0.96+0.02+vec2(mod(kd,2.0),floor(kd*0.5+0.01)))*0.5,1.0);
+    leafO=(uCamR*k.x+uCamU*k.y)*sz;leafK=1.0;vLeaf=vec3((cq*.985+.0075+atlas)*vec2(.5,.25),kd>3.5?2.0:1.0);
     sw=0.6;
+    }
   }
 #endif
   if(sw>0.0){float ph=dot(w.xz,vec2(0.21,0.17));w.x+=sin(uTime*1.6+ph)*0.07*sw*uWind;w.z+=cos(uTime*1.25+ph*1.3)*0.05*sw*uWind;}
@@ -466,7 +544,7 @@ void main(){
   if(leafK>0.5){w.xyz+=leafO;vN=normalize(vN+normalize(leafO)*0.62);}
 #endif
 #ifdef OUTLINE
-  float d=length(w.xyz-uCamPos);float ow=aCol.a<0.0?1.0+aCol.a:1.0;
+  float d=length(w.xyz-uCamPos);float ow=aCol.a< -1.5?0.33:aCol.a<0.0?1.0+aCol.a:1.0;
 #ifdef SKIN
   ow*=aCol.a>0.3?0.55:1.0; // v17.0 외곽선: skin (face, neck, hands) gets a thinner line than cloth and hair
 #endif
@@ -533,6 +611,15 @@ vec3 fog(vec3 c,vec3 w){
 `;
 const FS_LIT = `
 in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;
+#if !defined(SKIN) && !defined(TERRAIN)
+in vec2 vGrowth;
+#endif
+#ifdef SKIN
+uniform highp sampler2D uFibre;
+#ifndef TEX
+in vec4 vCoat;in vec3 vComb;uniform float uCoverage;flat in float vNap;
+#endif
+#endif
 #ifdef CONTACT
 uniform vec3 uFootL,uFootR;
 float contact(vec3 foot){
@@ -553,26 +640,323 @@ uniform mediump sampler2DArray uMask;uniform float uRe;uniform vec3 uRcSkin,uRcH
 /* v24 얼굴: the painted brows are wiped and drawn again per person (uFx0: height, thickness, tilt (+ = inner ends up: worried;
    - = down: stern), arch), with eye colour, lashes, age lines, the corners of the mouth and freckles (uFx1: smile, age, lashes,
    freckles). Emotions in a scene move the brows and the mouth (js/folk.js). Coordinates: the Joseph mesh's bind pose, metres. */
-in vec3 vBP;uniform float uPlain,uClean;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
+in vec3 vBP;in float vLoose;uniform float uPlain,uClean;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h);}
 float line(vec2 p,vec2 a,vec2 b,float w,float px){return 1.0-smoothstep(w*0.5-px,w*0.5+px,sdSeg(p,a,b));}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 #endif
 out vec4 o;
 ` + NOISE + WIND_BAND + FS_COMMON + `
+#ifdef SKIN
+// A rosette is only a few pixels wide in the field. Resolve pigment in
+// bind space, including the undercoat, instead of across a whole haunch.
+#ifndef TEX
+uniform vec4 uPelt;
+// The down on the breast is much shorter than a folded flight feather.
+// Coordinates stay attached to the skin when the wing spreads or is tucked.
+vec3 wildlifeSkin(vec3 colour,vec3 p,float part){
+  float kind=uPelt.x;
+  if(kind==4.0){
+    // Follow the transverse folds on the neck and the elbows. Use skin
+    // coordinates for the pink orbital rims, pores and cheek stippling.
+    vec3 q=vec3(abs(p.x),p.yz);
+    vec2 uv=vec2(q.z-.41*q.x,q.y-.42*q.x);
+    float pixel=length(fwidth(uv)), detail=1.-smoothstep(.003,.02,pixel);
+    float mottles=noise(uv*14.2)-.5, pits=noise(uv*86.3);
+    float neck=smoothstep(.537,.651,q.z)*(1.-smoothstep(.781,.842,q.z))*smoothstep(.21,.459,q.y)*(1.-smoothstep(.751,.913,q.y));
+    float rolls=q.z-.128*q.y+.057*sin(5.21*q.y+.48)+.018*mottles+.004*noise(uv*44.);
+    float stripe=abs(fract(11.5*rolls)-.5);
+    float fold=1.-smoothstep(.04,.215,stripe);
+    float joint=abs(fract((q.y+.012*mottles+.015*sin(21.*q.z))*21.)-.5);
+    float cuff=(1.-smoothstep(.075,.266,joint))*(1.-smoothstep(.234,.319,q.y));
+    float ring=length((q.yz-uPelt.yz)*vec2(1.,.849));
+    float cheek=(1.-smoothstep(.02,.115,ring))*smoothstep(.085,.157,q.x);
+    float nostril=smoothstep(1.109,1.378,q.z)*smoothstep(.45,.64,q.y);
+    float skin=clamp(.68*cheek+.586*nostril+.194*neck+.171*mottles,0.,1.);
+    colour=mix(colour,colour*vec3(1.19,.842,.796),skin);
+    float line=1.-smoothstep(.002,.007,abs(ring-.044+.004*mottles));
+    float spot=smoothstep(.739,.862,pits)*(.27+.69*smoothstep(.17,.377,mottles));
+    return colour*(.997+.093*mottles+detail*(.08*(pits-.5)+.135*spot-.073*cuff
+      -.143*line*cheek+.032*neck*cos(72.26*rolls)-.106*neck*fold));
+  }
+  if(kind<20.0){
+    if(kind==1.0&&part>8.5){
+      // Hexagonal scutes over the dome, with a separate band at its rim.
+      vec2 a=vec2(p.x,p.z*.822)*(2.18+.51*(1.29-p.y));
+      vec2 s=vec2(1.732,1.0);
+      vec2 r=mod(a+.5*s,s)-.5*s,r2=mod(a,s)-.5*s;
+      vec2 g=abs(dot(r,r)<dot(r2,r2)?r:r2);
+      float u=max(g.y,dot(g,vec2(.866,.50)))*2.0;
+      float ridge=1.0-smoothstep(.914,.999,u);
+      float scratch=noise(a*9.0)-.5;
+      float ring=cos(38.0*u+scratch*4.2+noise(a*3.51)*4.7);
+      colour*=mix(.447,1.0,ridge)*(.995+.065*ring+.176*scratch);
+      colour+=vec3(.148,.112,.052)*(1.0-smoothstep(.06,.56,u))*ridge;
+      return colour;
+    }
+    vec2 a=vec2(p.z+.32*p.x,mix(p.x,p.y,abs(vComb.x)));
+    a+=vec2(.017,.023)*noise(a*19.0);
+    if(kind==2.0 || kind==3.0){
+      float scaleBand=sin(9.4*p.z+3.2*p.x+2.6*noise(p.yz*4.0));
+      colour*=1.0-.22*smoothstep(.15,.989,scaleBand);
+    }
+    a*=kind==2.0?vec2(6.,9.):vec2(15.,17.);
+    a.x+=.37*mod(floor(a.y),2.);
+    vec2 b=fract(a)-.5;
+    float d=kind==2.0?max(abs(b.x),abs(b.y)):length(b);
+    float mask=1.0-smoothstep(.383,.507,d);
+    float v=clamp(1.-length(fwidth(a))*.951,0.0,1.0);
+    return colour*(1.+v*(.242*mask-.16));
+  }
+  vec2 eye=uPelt.yz;
+  float h=uPelt.w;
+  vec2 a=vec2(p.z, p.y+.15*p.z-.23*abs(p.x));
+  float down=1.-smoothstep(8.,9.,part);
+  float neck=smoothstep(1.0,1.17,p.y);
+  vec2 fibres=texture(uFibre,vec2(a.y*4.,a.x*2.73)).rg;
+  a*=mix(vec2(6.4,14.9),vec2(10.4,21.7),down)*(1.+neck*.44);
+  if(part>9.5)a=vec2(p.z*4.4,p.x*8.3);
+  a+=.21*vec2(noise(a*.48),noise(a*1.06));
+  a.x+=.37*mod(floor(a.y),3.);
+  vec2 r=fract(a)-.5;
+  float rib=abs(r.y+.048*sin(r.x*4.));
+  float taper=smoothstep(.14,.473,rib);
+  float d=.20-r.x-.43*taper;
+  float tip=1.-smoothstep(.018,.135,abs(d));
+  float vane=(1.-smoothstep(.016,.098,rib))+.336*cos((r.x-rib*.61)*54.);
+  float fine=clamp(1.-length(fwidth(a))*1.67,0.,1.)*(1.-.64*neck);
+  colour*=1.+fine*(.069*vane-.068*tip-.046*taper+.015)+.21*(fibres.r-.5);
+  if(down>.5) {
+    vec2 eyeAt=(p.yz-eye)/h;
+    float radial=length(eyeAt);
+    if(kind==21.0){
+      float ring=1.-smoothstep(.69,1.06,length(eyeAt*vec2(1.16,1.)));
+      colour=mix(colour,vec3(.274,.16,.118),.79*ring);
+      float bar=1.-smoothstep(.118,.304,abs(eyeAt.x+1.79));
+      colour*=1.-.22*bar;
+    }
+    if(kind==20.0){
+      float cheek=length(eyeAt-vec2(-.732,.255));
+      colour=mix(colour,vec3(.894,.823,.714),.85*(1.-smoothstep(.661,.816,cheek)));
+      colour*=1.-.72*(1.-smoothstep(.048,.188,abs(cheek-.912)));
+    }
+    if(kind==22.0){
+      float brow=abs(eyeAt.x-.159-.071*eyeAt.y);
+      colour*=1.-.73*(1.-smoothstep(.157,.355,brow))*(1.-smoothstep(.05,.95,eyeAt.y));
+    }
+  }
+  if(kind==23.0&&part>8.5&&part<9.5){
+    float stripe=abs(abs(p.z+.41*p.y-.246)-.058);
+    colour*=1.-.47*(1.-smoothstep(.012,.034,stripe));
+  }
+  return colour;
+}
+vec3 patternedCoat(vec3 col,vec3 p,float brush){
+  float id=uPelt.x;
+  vec2 eye=uPelt.yz;
+  float width=max(.06,uPelt.w);
+  float limb=1.0-smoothstep(.44,.69,p.y);
+  float head=smoothstep(eye.y-width*.981,eye.y-.17*width,p.z);
+  if(id>=1.0&&id<3.5){
+    vec2 a=vec2(p.z+.039*sin(p.y*12.0),p.y-.49*abs(p.x)-.057*sin(p.z*5.0));
+    a+=vec2(.029,.028)*vec2(noise(a*12.2),noise(a*14.0+17.0));
+    a.y-=.65*max(.53-p.y,0.0);
+    a.x+=.83*max(.0,p.z-eye.y+width);
+    vec2 b=(a+.009*brush)*(id<1.5?14.6:id<2.5?17.3:10.4);
+    b.x+=.37*mod(floor(b.y),2.0);
+    vec4 t=texelFetch(uNoise,ivec2(mod(floor(b),256.0)),0);
+    vec2 r=fract(b)-.5-.326*(t.xy-.5);
+    r.x+=.25*r.y*(t.z-.5);
+    float d=length(r*vec2(1.0,.793+.321*t.w))+.038*(brush-.5);
+    d+=.026*sin((r.x+1.213*r.y)*21.0+8.7*t.y);
+    float px=clamp(fwidth(a.y)*8.2,.017,.118);
+    float radius=(id<1.5?.31:id<2.5?.213:.228)*(.717+.464*t.z);
+    radius*=1.0-.34*max(head,limb);
+    float spot=1.0-smoothstep(radius-px,radius+px,d);
+    float mask=1.0-.33*smoothstep(.45,.75,-vComb.y);
+    spot*=mask*(1.0-smoothstep(eye.y+.045*width,eye.y+.503*width,p.z));
+    if(id<1.5){
+      float ring=1.0-.78*(1.0-smoothstep(radius*.38,radius*.677,d))*(1.0-max(limb,head));
+      float nick=smoothstep(-.03,.058,abs(r.x+(t.w-.5)*r.y*1.59)-.054);
+      spot*=ring*mix(.379+.621*nick,1.0,max(limb,head));
+    }
+    if(id>2.5)col=mix(col,vec3(.96,.847,.716),spot*.76*(1.0-limb)*(1.0-head));
+    else col=mix(col,vec3(.156,.105,.08),spot*.837);
+  }
+  if(head>.04){
+    // Paler brow, a shadow where the lid sits and narrower stripes under
+    // the eye. The dark marks are kept off the round of the cheek.
+    vec2 d=(p.yz-eye)/width;
+    float oc=length(d*vec2(1.28,.97));
+    float rim=1.0-smoothstep(.038,.257,oc);
+    col*=1.0+head*(.10*(1.0-smoothstep(.11,.29,abs(oc-.329)))-.394*rim);
+    if(id==9.0 || id==1.0 || id==2.0 || id==14.0){
+      // The lifted arc above the eye and the pale inner corner are visible
+      // at an angle as well as head-on. Small follicles beside the nose.
+      float brow=d.x-.167+.162*d.y;
+      float bar=(1.0-smoothstep(.017,.103,abs(brow)))*(1.0-smoothstep(.05,.215,abs(d.y)));
+      float under=1.0-smoothstep(.061,.212,length((d-vec2(-.124,.088))*vec2(1.3,.892)));
+      col=mix(col,vec3(.903,.815,.66),.47*(bar+under));
+      float nose=smoothstep(.42,.761,d.y)*(1.0-smoothstep(.35,.63,dot(d.xy,vec2(-1.0,-.08))));
+      float dotD=length(fract(vec2(d.y*8.7,d.x*12.0)+d.y*vec2(0,3.3))-.5);
+      col*=1.0-.63*nose*(1.0-smoothstep(.062,.173,dotD))*smoothstep(.124,.4,abs(p.x)/width);
+    }
+    if(id==10.0){
+      col=mix(col,vec3(.893,.795,.679),.37*(1.0-smoothstep(.025,.144,abs(oc-.341))));
+      col*=1.0-.64*smoothstep(1.145,1.522,d.x);
+    }
+    if(id==2.0 || id==5.0 || id==6.0 || id==7.0){
+      float x=d.y,y=d.x;
+      float delta=abs(y+x*(id==2.0?.96:.73)+.044+.048*brush);
+      float f=smoothstep(-.08,.067,x)*(1.0-smoothstep(.60,.881,x));
+      float stripe=1.0-smoothstep(.044,.107,delta);
+      if(id==7.0)stripe=1.0-smoothstep(.113,.213,delta);
+      col=mix(col,vec3(.86,.766,.611),.65*f*(1.0-smoothstep(.085,.213,abs(y+x*.85-.11))));
+      col*=1.0-stripe*f*(id==5.0?.49:id==6.0?.535:.713);
+    }
+  }
+  if(id==4.0){
+    float warp=noise(p.zy*vec2(12.0,6.0)+p.x);
+    float rump=1.0-smoothstep(-.47,-.14,p.z);
+    float l=p.z*45.0+1.91*warp+.724*sin(p.y*13.0+3.0*p.z)+mix(11.1,-23.0,rump)*p.y;
+    float sw=sin(l)+.447*sin(l*1.47+.49)+.46*(brush-.5);
+    float skirt=(1.0-smoothstep(.55,.71,abs(p.z)))*(1.0-smoothstep(.704,.92,p.y));
+    float shank=(1.0-smoothstep(.29,.491,p.y))*smoothstep(.043,.21,p.y);
+    float bars=sin(61.0*p.y+4.7*p.z+warp*1.61);
+    float ribs=smoothstep(.28,.95,sw)*(.53+.46*warp);
+    col*=1.0-.52*mix(ribs,smoothstep(.36,.99,bars)*.83,shank)*skirt*smoothstep(.04,.171,p.y);
+  }
+  if(id==5.0){
+    float s=.638+.052*sin(p.z*4.0);
+    float band=1.0-smoothstep(.021,.054,abs(p.y-s));
+    col*=1.0-.56*band*(1.0-smoothstep(.33,.55,abs(p.z)));
+  }
+  return col;
+}
+#endif
+// A comb that follows the latitude of the existing curls. Two widths of
+// strands, with mipmapped glints that fade out in wider shots.
+float hairSheen(vec3 p,float beard){
+  vec3 q=p-vec3(0.0,1.668,-.016);
+  float az=atan(q.x,q.z),e=q.y+beard*.102,h=e*22.0;
+  float curl=.044*sin(az*4.0+h)+.027*sin(az*9.0-h*.75)+.021*sin(az*3.0-2.0*h);
+  float angle=az+curl+.39*h*beard;
+  float radial=length(q.xz),f=angle*1.1140846;
+  float strand=texture(uFibre,vec2(f,e*4.3)).b-.502;
+  float clump=texture(uFibre,vec2(f*.428571,e*2.48)).b-.502;
+  float wave=.023*sin(angle*8.0+.8)+.014*sin(az*4.0+h);
+  float line=e-.061+wave;
+  float glint=exp(-line*line*1200.0)*(.7+.3*sin(az*3.0+h*.5));
+  float tone=.985+.62*strand+.38*clump+.078*sin(angle*16.0+h*.4);
+  tone+=glint*(.30+strand*.49+.13*sin(angle*36.0));
+  return mix(1.03,tone,smoothstep(.014,.074,radial));
+}
+#endif
 void main(){
   vec3 N=normalize(vN);float oa=1.0;
 #ifndef LEAF
+  // Negative values are ordinary camera occlusion, with no gold edge.
+  if(uGone<0.0){
+    float n=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+    if(n < -uGone) discard;
+  }
   float gnE=0.0;if(uGone>0.0){vec3 gq=mod(floor(vW*90.0),64.0);float gn=fract(sin(dot(gq,vec3(12.9898,78.233,37.719)))*4375.85);if(gn<uGone)discard;gnE=1.0-smoothstep(0.0,0.3,gn-uGone);} // (v50 a thing of a dream goes to light, grain by grain)
 #endif
 #ifdef LEAF
   bool leaf=vLeaf.z>0.5;float lfS=0.5;
-  if(leaf){vec4 lt=texture(uLeaf,vLeaf.xy);oa=clamp((lt.a-0.42)/max(fwidth(lt.a),0.001)+0.5,0.0,1.0);if(oa<mix(0.5,0.03,uA2C))discard;lfS=clamp(lt.r/max(lt.a,0.05),0.0,1.0);}
-  else if(!gl_FrontFacing)N=-N;
+  if(leaf){
+    vec4 lt=texture(uLeaf,vLeaf.xy);
+    if(vLeaf.z>4.5&&!gl_FrontFacing)N=-N;
+    float cut=vLeaf.z<2.5?.405:vLeaf.z<3.5?.304:vLeaf.z<4.5?.198:.315;
+    oa=clamp((lt.a-cut)/max(fwidth(lt.a),.055)+.5,0.0,1.0);
+    if(oa<mix(.5,.035,uA2C))discard;
+    lfS=clamp(lt.r/max(lt.a,0.05),0.0,1.0);
+  }
+  else if(!gl_FrontFacing&&vSoft> -2.5)N=-N;
 #else
   if(!gl_FrontFacing&&uBlade<0.5)N=-N; // (v50 a blade of dream grass is lit from above on both its sides)
 #endif
   vec3 col=vC;float faceAge=0.0,skinM=0.0;
+#if defined(SKIN) && !defined(TEX)
+  if(vCoat.w<.01&&vSoft>.438&&vSoft<.491&&vCoat.y>1.24){
+    col*=hairSheen(vCoat.xyz,1.0-smoothstep(1.56,1.65,vCoat.y));
+  }
+  if(vNap>.0 && (vCoat.w<.98||vCoat.w>4.5))discard;
+  if(vCoat.w>39.5){
+    // Woven saddle rug. The channels follow the drape even over a hump.
+    vec2 st=vCoat.xy;
+    vec2 a=vec2(1.-st.x,.5-abs(st.y-.5));
+    float d=min(a.x,a.y*.776),px=max(.0006,fwidth(d));
+    float show=1.-smoothstep(.012,.05,px);
+    vec3 flax=vec3(.938,.793,.517),ink=mix(vec3(.128,.084,.061),col,.346);
+    vec3 band=mix(col,ink,1.-smoothstep(.127-px,.127+px,d));
+    float stripe=1.-smoothstep(.005,.011+px,min(abs(d-.03),abs(d-.105)));
+    band=mix(band,flax,stripe*show);
+    vec2 m=vec2(st.y*7.,st.x*9.);
+    float repeatX=abs(fract((a.x<a.y*.776?m.x:m.y)+.5)-.5);
+    float arrow=repeatX*.055+abs(d-.066);
+    float diamonds=1.-smoothstep(.020,.025+px,arrow);
+    band=mix(band,mix(flax,col,.364),diamonds*show);
+    float centre=abs(st.y-.5)*.77+abs(st.x-.672);
+    float motif=min(abs(centre-.141),abs(centre-.099));
+    band=mix(band,ink,(1.-smoothstep(.006,.014+px,motif))*show);
+    band=mix(band,flax,show*(1.-smoothstep(.003,.006+px,min(abs(centre-.127),abs(centre-.052)))));
+    float grain=.05*cos(816.*st.y)*sin(617.*st.x)+.03*cos(734.*st.x);
+    col=band*(1.+grain*(1.-smoothstep(.001,.008,px))+.03*sin(st.x*112.));
+  }
+  else if(vCoat.w>7.5){ col=wildlifeSkin(col,vCoat.xyz,vCoat.w); }
+
+  else if(vCoat.w>4.5){
+    // Loose locks are open on both sides. Light falls on the skin beneath,
+    // rather than turning black as the ribbon rotates across the sightline.
+    N=normalize(vN);
+    if(vCoat.w>5.5&&vCoat.w<6.5){
+      vec4 hair=texture(uFibre,clamp(vCoat.xy,0.007,0.993));
+      oa=smoothstep(0.18,0.69,hair.a);
+      if(vCoat.z>.5){
+        // Crimped staples. A soft core fans out into separate fibres.
+        vec2 st=vCoat.xy;
+        vec2 clip=vec2(st.x+.091*sin(14.*st.y+3.*st.x)+.043*sin(32.*st.y),st.y);
+        vec3 fil=texture(uFibre,clip*vec2(.27,.322)).rgb;
+        float edge=abs(2.*clip.x-1.)+.56*st.y+.34*st.y*st.y;
+        float lock=1.-smoothstep(.52,1.,edge+(fil.g-.5)*1.46);
+        float openTip=1.-smoothstep(.41,.86,st.y-.41*(fil.b-.5));
+        oa=max(oa,lock*openTip);
+        oa*=1.-smoothstep(.68,.96,max(abs(st.x-.5)*2.,st.y));
+        col*=.953+.749*(fil.g-.5)+.275*(fil.b-.5)+.067*lock;
+      }
+      if(oa<mix(0.46,0.08,uCoverage*(1.-vCoat.z)))discard;
+      col*=1.+(hair.b-.5)*(.3-.253*vCoat.z);
+    }
+  }else if(vCoat.w>.01){
+    // Triplanar in the rest pose. Up the spine, down on the legs, outward
+    // from the neck. Mipmaps resolve the fine curls into the same base dye.
+    vec3 p=vCoat.xyz;
+    vec3 a=vComb*vComb; a*=a; a/=max(.0001,a.x+a.y+a.z);
+    float slope=mix(.16,.77,smoothstep(.20,.69,p.y))*(1.0-.79*smoothstep(.44,.66,p.z));
+    float fleece=1.0-smoothstep(.15,.69,abs(vCoat.w-2.0));
+    float spread=mix(2.59,2.24,smoothstep(1.0,2.0,vCoat.w));
+    if(fleece>.5){
+      spread=1.725;
+      slope=.273;
+      p+=.0061*sin(26.7*p.yzx+14.6*p.zxy);
+    }
+    vec2 side=vec2(p.z-p.y*slope,p.y+p.z*slope)*spread;
+    vec3 h=texture(uFibre,side).rgb*a.x
+      +texture(uFibre,vec2(p.x+.04*p.z,p.z)*spread).rgb*a.y
+      +texture(uFibre,vec2(p.x,p.y+.21*p.x)*spread).rgb*a.z;
+    float grain=mix(h.x,h.z,smoothstep(2.7,4.0,vCoat.w));
+    if(uPelt.x>.01)col=patternedCoat(col,p,grain);
+    float relief=mix(grain-.502,(h.y-.502)*1.28+.28*(h.x-.502),fleece);
+    if(vNap>0.0){
+      float mask=mix(h.r,h.g,fleece)*.63+.37*h.b;
+      float cover=.435+.211*vNap;
+      if(mask<cover)discard;
+      col*=1.0+clamp((mask-.49)*.77-.054,-.11,.23);
+    }
+    col*=max(.54,1.0+relief*.68*clamp(vCoat.w,0.0,1.0));
+  }
+#endif
 #ifdef TEX
   col=texture(uTex,vUV).rgb; // v19: the painted texture replaces the vertex colour (same cel shading below)
   vec3 painted=col;
@@ -629,10 +1013,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float bl=fr*(1.0-smoothstep(0.35,1.0,length((f-vec2(0.066,1.594))/vec2(0.03,0.017))));s0=mix(s0,s0*vec3(1.02,0.85,0.83),bl*(0.14+0.4*max(uFx1.z,0.0))*(1.0-faceAge)); // a little colour in the cheeks
     s0=mix(s0,s0*vec3(1.0,0.9,0.88),(1.0-smoothstep(0.006,0.014,length(f-vec2(0.0,1.603))))*fr*0.5);
     col=mix(col,s0,sk*(1.0-art)*(1.0-0.12*lim));
-    float az=atan(vBP.x,vBP.z+0.016),el=(vBP.y-1.668)/max(0.05,length(vBP-vec3(0.0,1.668,-0.016)));
-    float zz=0.045*(abs(fract(az*2.6+0.2)*2.0-1.0)-0.5)+0.02*sin(az*17.0),band=smoothstep(0.43,0.47,el+zz)*(1.0-smoothstep(0.54,0.59,el-zz*1.6)); // the painted ring of light on the hair
-    vec3 h0=hc*(0.93+0.14*smoothstep(0.02,0.3,L))*mix(0.78,1.06,smoothstep(1.5,1.72,vBP.y));
-    h0+=(hc*0.35+vec3(0.055,0.05,0.05))*band*0.7;
+    vec3 h0=hc*(.93+.14*smoothstep(.02,.3,L))*mix(.78,1.06,smoothstep(1.5,1.72,vBP.y));
+    if(hr>.001||vLoose>.5)h0*=hairSheen(vBP,0.0);
+    if(vLoose>.5){N=normalize(vN);hr=1.0;h0*=1.03;}
     col=mix(col,h0,hr);
   }
   if(uFx>0.5&&vBP.z>0.03&&vBP.y>1.535&&vBP.y<1.7&&abs(vBP.x)<0.1){
@@ -760,6 +1143,72 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   }
 #endif
 #endif
+#if !defined(SKIN) && !defined(TERRAIN)
+  if(vSoft < -3.5){
+    // Coordinates travel with the prop, including a log which has been
+    // split and thrown. Fade the fine work before its pitch is sub-pixel.
+    vec2 uv=vGrowth;
+    if(vSoft > -4.5){
+      vec2 d=uv+vec2(.135,-.075);
+      float a=length(d),p=atan(d.y,d.x);
+      float q=a*(1.0+.024*sin(4.*p)+.012*sin(7.*p+.58)+.012*cos(3.*p));
+      float detail=1.-smoothstep(.032,.215,length(fwidth(uv)));
+      float growth=q*10.2+noise(d*3.4)*.472;
+      float width=max(.035,fwidth(growth));
+      float ring=abs(fract(growth)-.5);
+      float band=1.-smoothstep(.016,.052+width,ring);
+      float split=(1.-smoothstep(.0,.026+width*.21,abs(sin(p*2.0+a*.24))))*smoothstep(.52,1.04,a);
+      col*=.995-.122*smoothstep(.886,1.018,length(uv))+.084*sin(q*18.)+
+          detail*(.08-.256*band-.412*split+.124*(noise(d*18.)-.5));
+    }else if(vSoft < -7.5){
+      // Broken, hollow tips across the pressed end of the sheaf.
+      vec2 local=uv*53.;
+      float nearStraw=1.-smoothstep(.316,1.385,length(fwidth(local)));
+      vec2 cell=floor(local),q=fract(local)-.5;
+      float rand=noise(cell*3.61);
+      q+=.42*vec2(rand-.5,noise(cell.yx*3.81)-.5);
+      float r=length(q);
+      float stem=smoothstep(.093,.21,r)*(1.-smoothstep(.24,.41,r));
+      col*=.961+.265*(noise(uv*18.)-.5)+nearStraw*(.54*(rand-.5)+.198*stem-.294*(1.-smoothstep(.04,.18,r)));
+    }else{
+      float k=1.-smoothstep(.005,.043,length(fwidth(uv)));
+      if(k>.002){
+        float c=1.;
+        if(vSoft > -5.5){
+          float h=uv.x+.007*sin(uv.y*14.+uv.x*7.)+.024*noise(uv*vec2(13.,3.1));
+          float furrow=noise(vec2(h*62.,uv.y*5.1));
+          c=.928+.224*furrow+.177*(noise(vec2(h*141.,uv.y*12.))-.5)-.241*(1.-smoothstep(.18,.343,furrow));
+        }else if(vSoft > -6.5){
+          float j=uv.x+.007*sin(7.*uv.y+uv.x*31.)+.005*noise(uv*9.);
+          float s=j*94.,h=noise(vec2(floor(s),uv.y*4.7));
+          float vein=1.-smoothstep(.002,.19+max(.01,fwidth(s)),abs(fract(s)-.5));
+          c=1.02+.346*(h-.5)+.092*cos(35.*uv.y+h*14.)-.153*vein;
+        }else{
+          float a=sin(uv.x*525.),b=sin(uv.y*476.);
+          c=1.+.086*(a+b)+.073*sign(a*b)*cos(uv.x*266.-uv.y*238.);
+        }
+        col*=mix(1.,c,k);
+      }
+    }
+  }
+  if(vSoft<-.5&&vSoft> -2.5){
+    // Trunk fibres follow the growth rings. No extra colour ramps.
+    float nearBark=1.0-smoothstep(.014,.085,length(fwidth(vW)));
+    if(nearBark>.0){
+      vec2 w=N.xz*N.xz;w/=max(.001,w.x+w.y);
+      float y=vW.y,d=noise(vW.xz*3.1+y*.17);
+      vec2 b=vW.xz+vec2(.043*sin(y*3.0+d*4.0),.033*sin(y*4.0-d*5.0));
+      float ax=dot(w,vec2(noise(vec2(b.y*23.0,y*1.7)),noise(vec2(b.x*23.0,y*1.7))));
+      float grain=dot(w,vec2(noise(vec2(b.y*94.0,y*11.0)),noise(vec2(b.x*94.0,y*11.0))));
+      float k=1.0+.26*(d-.5)+.27*(grain-.5)+.23*(ax-.5)-.23*(1.0-smoothstep(.13,.26,ax));
+      if(vSoft< -1.5){
+        float f=fract(y*6.2+.28*ax+.08*sin(vW.x*12.0));
+        k*=.84+.26*smoothstep(.0,.28,f)+.13*(1.0-smoothstep(.0,.16,f))-.23*smoothstep(.77,.99,f);
+      }
+      col*=mix(1.0,k,nearBark);
+    }
+  }
+#endif
   float ndl=dot(N,uSunDir);
   float sh=shadowF(vS);
   vec3 amb=mix(uGndAmb,uSkyAmb,N.y*0.5+0.5);
@@ -864,11 +1313,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   float rim=pow(1.0-max(dot(N,V),0.0),4.0);
 #ifdef LEAF
   if(leaf)col*=mix(0.80,1.18,lfS);
+  if(vLeaf.z>2.5&&vLeaf.z<4.5){
+    col*=mix(.73,1.09,lfS); lit*=.69;
+  }
 #ifdef PAINT
-  if(leaf){float hv=noise(vW.xz*0.11+19.0),hs=noise(vW.xz*0.9+vW.y*0.7);float gl=dot(col,vec3(0.34)); // each tree its own green: olive-silver, warm oak, deep shade
+  if(leaf&&vLeaf.z<1.5){float hv=noise(vW.xz*0.11+19.0),hs=noise(vW.xz*0.9+vW.y*0.7);float gl=dot(col,vec3(0.34)); // each tree its own green: olive-silver, warm oak, deep shade
     col=mix(col,mix(vec3(0.40,0.52,0.30),vec3(0.58,0.60,0.26),hv)*(0.35+1.25*gl),0.55);col*=mix(vec3(0.86,0.95,1.02),vec3(1.10,1.05,0.86),smoothstep(0.45,0.58,hs));}
 #elif defined(REAL)
-  if(leaf)col=mix(col,vec3(0.50,0.49,0.30)*(0.45+0.9*dot(col,vec3(0.34))),0.48)*0.86; // olive and dust, not lime
+  if(leaf&&vLeaf.z<1.5)col=mix(col,vec3(0.50,0.49,0.30)*(0.45+0.9*dot(col,vec3(0.34))),0.48)*0.86; // olive and dust, not lime
 #endif
 #endif
 #ifdef PAINT
@@ -902,6 +1354,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #else
   if(uPtN>0)c+=col*ptL(vW,N,0.72);
 #endif
+#if defined(SKIN) && !defined(TEX)
+  if(vCoat.w>6.5&&vCoat.w<7.5){
+    vec3 envRef=reflect(-V,N);
+    float glass=smoothstep(.0,.9,envRef.y)*.13+.052*pow(1.0-max(dot(N,V),0.0),2.0);
+    c+=uSkyAmb*glass+uSunCol*pow(max(dot(envRef,uSunDir),0.0),44.0)*.13*sh;
+    c+=vec3(.045,.023,.009)*smoothstep(.16,.94,-envRef.y);
+  }
+#endif
   c=c*uTint+uEmis;
 #ifndef LEAF
   c+=vec3(1.0,0.74,0.32)*gnE*1.3;
@@ -909,9 +1369,17 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   o=vec4(tone(fog(c,vW)),oa);
 #ifndef LEAF
   if(uBlade>0.5)o.a=0.90;
+#ifdef TEX
+  if(vLoose>.5)o.a=.83;
+#endif
+#endif
+#if defined(PAINT) && defined(SKIN) && !defined(TEX)
+  // Use the same ink exclusion as soft grass. A one-pixel outline would
+  // otherwise turn every individual hair into a dark wire.
+  if(vCoat.w>.45&&vCoat.w<6.5) o.a=min(oa,vCoat.w>4.5?.824:.894);
 #endif
 #if defined(PAINT)&&defined(LEAF)
-  if(leaf)o.a=min(oa,0.97); // (js/post.js draws a paler line round leaves, and none round blades of grass)
+  if(leaf)o.a=(uA2C>.5?oa:min(oa,vLeaf.z>2.5?.89:.97)); // (js/post.js draws a paler line round leaves, and none round blades of grass)
 #endif
 }`;
 const FS_OUT = `in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;uniform vec3 uLineCol;out vec4 o;` + FS_COMMON + `void main(){vec3 lc=mix(uLineCol,vC*0.3,0.5);
@@ -920,7 +1388,7 @@ const FS_OUT = `in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;unifo
 const FS_DEPTH = `out vec4 o;
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;
-void main(){if(vLeaf.z>0.5&&texture(uLeaf,vLeaf.xy).a<0.45)discard;o=vec4(1.0);}
+void main(){if(vLeaf.z>.5&&texture(uLeaf,vLeaf.xy).a<(vLeaf.z>2.5?.30:.45))discard;o=vec4(1.0);}
 #else
 void main(){o=vec4(1.0);}
 #endif`;
@@ -928,10 +1396,10 @@ void main(){o=vec4(1.0);}
    (it used to be dark tufts standing on a pale floor). Farther tufts are wider so the field stays closed, and bands of wind run through. */
 const VS_GRASS = `
 uniform highp sampler2D uNoise;
-layout(location=0) in vec3 aPos;layout(location=4) in vec4 iA;
+layout(location=0) in vec3 aPos;layout(location=1) in vec3 aBlade;layout(location=2) in vec4 aRoot;layout(location=4) in vec4 iA;
 uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uWind,uGrassH;uniform vec4 uMap;uniform vec3 uPlayer,uCamPos;
 uniform sampler2D uHeight,uColTex;
-out vec3 vC;out vec3 vW;out vec4 vS;out float vY;
+out vec3 vC;out vec3 vW;out vec4 vS;out float vY;out vec2 vBrush;
 ` + WIND_BAND + `
 void main(){
   vec2 base=iA.xy+uPatch*floor((uCenter-iA.xy)/uPatch+0.5);
@@ -941,10 +1409,20 @@ void main(){
   float fade=1.0-smoothstep(uPatch*0.30,uPatch*0.49,dl);
   float patchy=0.62+0.62*wbN(base*0.21+11.0);
   float sc=step(iA.z,dens*1.12)*fade*(0.55+0.5*iA.w)*min(1.0,dens*1.5)*patchy*uGrassH;
-  sc*=mix(0.12,1.0,smoothstep(0.7,2.6,length(vec3(base.x,h+0.3,base.y)-uCamPos))); // v29 blades right in front of the eye lie low instead of hiding the hero
-  float ang=iA.z*61.0+iA.w*13.0;float c=cos(ang),s=sin(ang),wd=(0.85+0.4*sc)*(1.0+dl*0.075);
+  float eye=length(vec3(base.x,h+0.3,base.y)-uCamPos);
+  float nearK=1.0-smoothstep(2.6,8.5,eye);
+  float fine=step(uPatch,16.0);
+  sc*=mix(0.12,1.0,smoothstep(0.7,2.6,eye));
+  if(sc<.008){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
+  float ang=iA.z*61.0+iA.w*13.0,c=cos(ang),s=sin(ang);
+  float wd=(.85+.4*sc)*(1.0+dl*mix(.075,.021,fine));
   float y01=aPos.y;
-  vec3 p=vec3((aPos.x*c-aPos.z*s)*wd,aPos.y*sc,(aPos.x*s+aPos.z*c)*wd);
+  // Recover sub-centimetre offsets from snorm8. A shortened blade
+  // near the lens also bends less, leaving its foot in the same place.
+  vec2 mid=mix(aPos.xz,aRoot.xy,(1.0-smoothstep(0.0,.4,sc))*.87);
+  vec2 off=mid+aBlade.xz*(1.0-.63*nearK*(1.0-fine))/32.0;
+  vec3 p=vec3((off.x*c-off.y*s)*wd,y01*sc,(off.x*s+off.y*c)*wd);
+  vBrush=vec2(aBlade.y,nearK);
   float wv=sin(uTime*1.9+base.x*0.31+base.y*0.23)*0.6+sin(uTime*3.1+base.x*0.83+base.y*0.5)*0.25;
   float band=windBand(base,uTime);
   vec2 bend=vec2(0.83,0.39)*(0.12+wv*0.17+band*0.62)*uWind*y01*y01*sc;
@@ -957,7 +1435,7 @@ void main(){
   vY=y01;vW=w;vS=uShadowVP*vec4(w.x,h+0.05,w.z,1.0);
   gl_Position=uVP*vec4(w,1.0);
 }`;
-const FS_GRASS = `in vec3 vC;in vec3 vW;in vec4 vS;in float vY;out vec4 o;` + FS_COMMON + `
+const FS_GRASS = `in vec3 vC;in vec3 vW;in vec4 vS;in float vY;in vec2 vBrush;out vec4 o;` + FS_COMMON + `
 void main(){
   float sh=shadowF(vS);
   float lit=(0.72*smoothstep(-0.06,0.24,uSunDir.y)+0.28*smoothstep(0.3,0.85,uSunDir.y))*sh;
@@ -970,6 +1448,12 @@ void main(){
 #else
   vec3 c=vC*(uSkyAmb*mix(vec3(0.93,1.02,1.20),vec3(1.0),lit)+uSunCol*lit);
 #endif
+  // A fold and a hairline midrib. Fade to the single painted tone
+  // as the leaf narrows to a pixel to avoid sparkling distant fields.
+  float span=fwidth(vBrush.x);
+  float fil=vBrush.y*(1.0-smoothstep(.18,.92,span));
+  float rib=1.0-smoothstep(.014,.119+span*.45,abs(vBrush.x));
+  c*=1.0+fil*(.079*sign(vBrush.x)+.085*rib+.026*sin(vBrush.x*21.0+vY*2.0));
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
@@ -1209,6 +1693,13 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
   P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
   P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.rain = handOver(VS_RAIN, FS_RAIN);
+  R.fibreTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);
+  { const {data,n}=G.Fleece?G.Fleece.tile():{n:1,data:new Uint8Array([128,128,128,255])};
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  }
   R.leafTex = leafAtlas(); for (const k in P) ready(P[k]);
   /* v26 noise table for the shaders' noise() (terrain grain, cloud shadows, sky, water): texel (x, y) = the random values at the lattice corners
      (x, y), (x+1, y), (x, y+1), (x+1, y+1), wrapping at 256. It sits on texture unit 7 for good (nothing else uses that unit). */
@@ -1219,29 +1710,47 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
     for (const k in P) if (P[k].U.uNoise) { gl.useProgram(P[k].p); gl.uniform1i(P[k].U.uNoise, 7); } gl.useProgram(null); }
   // fullscreen tri
   R.fs = R.mesh(new Float32Array([-1, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 3, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, -1, 3, 0, 0, 0, 0, 1, 1, 1, 0, 0]));
-  // grass blade
-  const blade = [];
-  const bp = (x, y, z) => blade.push(x, y, z, 0, 1, 0, 1, 1, 1, 0, 0);
-  for (let k = 0; k < 5; k++) { // v29 five slim, curved blades to a tuft
-    const a = k * 2.4 + 0.4, ca = Math.cos(a), sa = Math.sin(a), sp = 0.05 + (k % 3) * 0.055, ox = Math.cos(a * 1.7 + 1) * sp, oz = Math.sin(a * 1.7 + 1) * sp, bw = 0.021 + (k % 2) * 0.006, h = 1 - ((k * 3) % 5) * 0.11, lean = 0.10 + (k % 3) * 0.07;
-    const P = (u, y) => [ox + ca * u + Math.sin(a + 1) * lean * y * y, y * h, oz + sa * u - Math.cos(a + 1) * lean * y * y];
-    const A = P(-bw, 0), Bv = P(bw, 0), Cv = P(bw * 0.72, 0.52), D = P(-bw * 0.72, 0.52), E = P(0, 1);
-    bp(...A); bp(...Bv); bp(...Cv); bp(...A); bp(...Cv); bp(...D); bp(...D); bp(...Cv); bp(...E);
+  // A shared blade stores its lateral offset and side in the normal slot.
+  // Narrow the ribbon, but keep the tip, root and centreline fixed.
+  function meadowBlades(fine){
+    const data=[],r=rng(411);
+    for(let k=0;k<(fine?6:5);k++){
+      const a=k*2.39996+.4,sp=.045+(k%3)*.045;
+      const rootX=Math.cos(a*1.7+1)*sp,rootZ=Math.sin(a*1.7+1)*sp;
+      const width=fine?.0035+r()*.004:.021+(k%2)*.006;
+      const height=fine?.53+.45*r():1-((k*3)%5)*.11;
+      const lean=fine?.034+.201*r():.094+(k%3)*.063;
+      const curl=(r()-.5)*.17,sections=fine?4:2;
+      const vertex=(side,t)=>{
+        const f=width*side*Math.sqrt(Math.max(0,1-t*t))*(1-.25*t);
+        const twist=a+.498*t,dx=f*Math.cos(twist),dz=f*Math.sin(twist);
+        const x=rootX+Math.sin(a+1)*lean*t*t+curl*t*(1-t);
+        const z=rootZ-Math.cos(a+1)*lean*t*t-curl*t*(1-t);
+        return [x,t*height,z,dx*32,side,dz*32,rootX,rootZ,1,0,0];
+      };
+      for(let j=0;j<sections;j++){
+        const t=j/sections,u=(j+1)/sections;
+        const l=vertex(-1,t),b=vertex(1,t);
+        if(j===sections-1)data.push(...l,...b,...vertex(0,1));
+        else {
+          const c=vertex(1,u),d=vertex(-1,u);data.push(...l,...b,...c,...l,...c,...d);
+        }
+      }
+    }
+    return new Float32Array(data);
   }
-  R.bladeData = new Float32Array(blade);
+  R.bladeData=meadowBlades(false);R.fineBlades=meadowBlades(true);
+
   R.shadowSize = 0; R.setShadow(2048);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
   glUp();
   return true;
 };
-/* v29 the leaf atlas: four painted clusters (broad · slender · lobed · fine), drawn once with a 2D canvas. Red = how light each leaf is, alpha = its shape. */
+/* Broad, narrow, lobed and feathery sprays, grain, straw, the golden
+   olive and the comb of a date palm. The red channel carries light. */
 function leafAtlas() {
-  const N = 512, C = N / 2, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), r = rng(4242);
-  const KIND = [{ n: 210, l: 0.105, w: 0.60, R: 0.36 }, { n: 270, l: 0.115, w: 0.27, R: 0.35 }, { n: 130, l: 0.15, w: 0.72, R: 0.34 }, { n: 340, l: 0.075, w: 0.34, R: 0.37 }];
-  KIND.forEach((k, i) => { const cx = (i % 2 + 0.5) * C, cy = ((i >> 1) + 0.5) * C;
-    for (let j = 0; j < k.n; j++) { const t = j / k.n, a = r() * Math.PI * 2, d = Math.sqrt(1 - t * 0.98) * (0.72 + 0.28 * r()) * k.R * (1 + 0.13 * Math.sin(a * 5 + i * 2)), px = cx + Math.cos(a) * d * C, py = cy + Math.sin(a) * d * C;
-      const rot = a + (r() - 0.5) * 1.7, L = k.l * C * (0.75 + r() * 0.5), W = L * k.w, up = -Math.sin(a) * d / k.R, v = Math.round(255 * clamp(0.5 + 0.2 * up * -1 + (t - 0.5) * 0.28 + (r() - 0.5) * 0.34, 0.08, 1));
-      x.save(); x.translate(px, py); x.rotate(rot); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.moveTo(-L * 0.55, 0); x.bezierCurveTo(-L * 0.3, -W * 0.75, L * 0.25, -W * 0.7, L * 0.62, 0); x.bezierCurveTo(L * 0.25, W * 0.7, -L * 0.3, W * 0.75, -L * 0.55, 0); x.fill(); x.restore(); } });
+  const N=896, cv=document.createElement('canvas');
+  cv.width=N;cv.height=2*N;G.Botany.atlas(cv.getContext('2d'),N/2);
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
@@ -1399,7 +1908,7 @@ R.updateMesh = function (m, src) {
   const data = src instanceof Float32Array ? src : src instanceof GB ? src.d : new Float32Array(src.d);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, pack(data), gl.DYNAMIC_DRAW); m.count = data.length / 11; if (src instanceof GB) m.bs = src.bounds();
 };
-R.free = function (m) { if (!m) return; m.freed = true; gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); if (m.ibuf) gl.deleteBuffer(m.ibuf); if (m.far) { gl.deleteVertexArray(m.far.vao); gl.deleteBuffer(m.far.ibuf); } if (m.ibufS) gl.deleteBuffer(m.ibufS); if (m.vaoS) gl.deleteVertexArray(m.vaoS); if (m.ibufL) gl.deleteBuffer(m.ibufL); if (m.vaoL) gl.deleteVertexArray(m.vaoL); if (m.lodMesh) R.free(m.lodMesh); if (m.lbuf) gl.deleteBuffer(m.lbuf); if (m.lvao) gl.deleteVertexArray(m.lvao); };
+R.free = function (m) { if (!m) return; m.freed = true; if(m.coat)G.Fleece.free(m); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); if (m.ibuf) gl.deleteBuffer(m.ibuf); if (m.far) { gl.deleteVertexArray(m.far.vao); gl.deleteBuffer(m.far.ibuf); } if (m.ibufS) gl.deleteBuffer(m.ibufS); if (m.vaoS) gl.deleteVertexArray(m.vaoS); if (m.ibufL) gl.deleteBuffer(m.ibufL); if (m.vaoL) gl.deleteVertexArray(m.vaoL); if (m.lodMesh) R.free(m.lodMesh); if (m.own && m.own === m.mesh) R.free(m.own); if (m.lbuf) gl.deleteBuffer(m.lbuf); if (m.lvao) gl.deleteVertexArray(m.lvao); };
 // instanced: mesh + instance buffer (8 floats: x,y,z,rotY, scale, r,g,b)
 function instVao(mesh, ib) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -1417,7 +1926,7 @@ function instDraw(s, shadow, cam, farArg) {
   let n = s.n, vao = s.vao;
   if (n > 8 && s.data && R.noInstCull !== true && R.noInstCull !== (shadow ? 'shadow' : 'main')) { // R.noInstCull = true / 'shadow' / 'main' switches it off (for comparing)
     const d = s.data, o = s.cdata || (s.cdata = new Float32Array(d.length)), bs = s.mesh.bs, br = (bs ? bs[3] + Math.hypot(bs[0], bs[2]) : 4), by = bs ? bs[1] : 0;
-    n = 0; let n2 = 0; const lodD = !shadow && cam && s.lodMesh && R.lodDist && !R.noLod ? R.lodDist : 0, lodD2 = lodD * lodD, o2 = lodD ? (s.cdata2 || (s.cdata2 = new Float32Array(d.length))) : null; const far = farArg || (!shadow && cam && R.farK < 1 ? R_FAR : 0); // v18.6: with a shortened draw distance (phones) instances wholly beyond it (all fog) are skipped
+    n = 0; let n2 = 0; const lodD = !shadow && cam && s.lodMesh && R.lodDist && !R.noLod ? (s.lodDist || R.lodDist) : 0, lodD2 = lodD * lodD, o2 = lodD ? (s.cdata2 || (s.cdata2 = new Float32Array(d.length))) : null; const far = farArg || s.cullDist || (!shadow && cam && R.farK < 1 ? R_FAR : 0); // v18.6: with a shortened draw distance (phones) instances wholly beyond it (all fog) are skipped
     for (let i = 0, N = s.n; i < N; i++) {
       const b = i * 8, sc = d[b + 4] || 1, x = d[b], y = d[b + 1] + by * sc, z = d[b + 2], r = br * sc + 1.5; const dx = cam ? x - cam[0] : 0, dz = cam ? z - cam[2] : 0;
       const distance2 = dx * dx + dz * dz;
@@ -1456,6 +1965,11 @@ R.grassInit = function (count, patch) {
   for (let i = 0; i < count; i++) arr.push([r() * patch, r() * patch, r(), r(), 1, 1, 1, 1]);
   // iA = (x, z, rnd, rnd) packed into first 4 floats
   g.set(arr.map(a => [a[0], a[1], a[2], a[3], 1, 1, 1, 1])); g.patch = patch; R.grass = g;
+  // A short repeated patch can carry more bend segments than the far
+  // meadow. The coordinates stay locked to the world while the eye moves.
+  const n=Math.ceil(count*.117),fine=g.fine=R.inst(R.mesh(R.fineBlades),n);
+  fine.patch=11.7;
+  fine.set(Array.from({length:n},()=>[r()*fine.patch,r()*fine.patch,r(),r(),1,1,1,1]));
 };
 R.tex = function (w, h, data, fmt) {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -1523,6 +2037,8 @@ function setCommon(P, S) {
   if (u.uPtN) { gl.uniform1i(u.uPtN, S.ptN || 0); if (S.ptN) { gl.uniform4fv(u.uPt, S.pt); gl.uniform3fv(u.uPtC, S.ptC); } }
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
+  if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
+  if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
   if (u.uCloudLo) gl.uniform1f(u.uCloudLo, R.cloudLo ? 1 : 0); // v18.11 phones: one noise layer instead of two
   if (u.uCloudSh) gl.uniform1f(u.uCloudSh, R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2));
@@ -1659,19 +2175,34 @@ R.render = function (S, W, H) {
   if (R.a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   P = R.P.leaf; gl.useProgram(P.p); setCommon(P, S);
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (m.leaf) drawStatic(m, R.farK < 1 ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0); }
-  if (dynLeaf) for (const d of S.dyn) { if (!d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); if (d.tint) gl.uniform3fv(P.U.uTint, d.tint); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); }
+  if(dynLeaf) for(const d of S.dyn){
+    if(!d.mesh.leaf || !visible(d.mesh.bs,d.m))continue;
+    gl.uniformMatrix4fv(P.U.uModel,false,d.m);
+    if(d.tint)gl.uniform3fv(P.U.uTint,d.tint);
+    if(d.emis)gl.uniform3fv(P.U.uEmis,d.emis);
+    gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh);
+    if(d.tint)gl.uniform3f(P.U.uTint,1,1,1);
+    if(d.emis)gl.uniform3f(P.U.uEmis,0,0,0);
+  }
   if (instLeaf) { P = R.P.instLeaf; gl.useProgram(P.p); setCommon(P, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !farOff(s, S.cam, R_FAR) && visible(s.bs)) instDraw(s, false, S.cam); }
   if (R.a2c) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   gl.enable(gl.CULL_FACE);
   // skinned
   P = R.P.skin; gl.useProgram(P.p); setCommon(P, S);
-  for (const k of S.skinned) { k.cull = !!(k.bs && !visible(k.bs)); k.mm = k.mesh.far && k.bs && Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]) * S.fov > 8 * k.mesh.bs[3] ? k.mesh.far : k.mesh; }
+  for (const k of S.skinned) { k.cull = k.sight>.982 || !!(k.bs && !visible(k.bs)); k.mm = k.mesh.far && k.bs && Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]) * S.fov > 8 * k.mesh.bs[3] ? k.mesh.far : k.mesh; }
   let nTex = 0;
   for (const k of S.skinned) {
     if (k.cull) continue; if (k.tex) { nTex++; continue; } skinBones(P, k);
     if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
-    if (k.gone && P.U.uGone) gl.uniform1f(P.U.uGone, k.gone);
-    gl.bindVertexArray(k.mm.vao); R.draw(k.mm); if (k.gone && P.U.uGone) gl.uniform1f(P.U.uGone, 0);
+    if ((k.sight || k.gone) && P.U.uGone) gl.uniform1f(P.U.uGone, k.sight ? -k.sight : k.gone);
+    const hide = k.mesh.coat || k.mesh.hide;
+    gl.uniform1f(P.U.uFleece,hide?1/hide.H:0);
+    if(hide) gl.uniform4fv(P.U.uPelt,hide.dye);
+    if(k.brush)gl.uniform4fv(P.U.uBrush,k.brush);
+    gl.bindVertexArray(k.mm.vao);
+    if(k.mesh.coat) G.Fleece.draw(k,S); else R.draw(k.mm);
+    if(k.brush)gl.uniform4f(P.U.uBrush,0,0,0,0);
+    if ((k.gone || k.sight) && P.U.uGone) gl.uniform1f(P.U.uGone, 0);
     if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
   }
   if (nTex) { // v19 textured GLB characters: the same cel shading, colour from their texture (unit 3)
@@ -1687,7 +2218,14 @@ R.render = function (S, W, H) {
       if (rc) { gl.uniform3fv(P.U.uRcSkin, rc.skin); gl.uniform3fv(P.U.uRcHair, rc.hair); gl.uniform3fv(P.U.uRcCoatA, rc.coatA); gl.uniform3fv(P.U.uRcCoatB, rc.coatB);
         gl.uniform3fv(P.U.uRcCloth, rc.cloth); gl.uniform3fv(P.U.uRcLeath, rc.leath); gl.uniform3fv(P.U.uRcRosy, rc.rosy); gl.uniform4fv(P.U.uRcK, rc.k); }
       if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
+      if (k.sight && P.U.uGone)gl.uniform1f(P.U.uGone,-k.sight);
       gl.bindVertexArray(k.mesh.vao); R.draw(k.mesh);
+      if(k.mesh.locks&&!(k.body&&(k.body[4]>.43||k.body[6]>.1))&&k.bs&&
+        Math.hypot(k.bs[0]-S.cam[0],k.bs[1]-S.cam[1]+.62,k.bs[2]-S.cam[2])*S.fov<2.65){
+        gl.disable(gl.CULL_FACE);gl.bindVertexArray(k.mesh.locks.vao);
+        R.draw(k.mesh.locks);gl.enable(gl.CULL_FACE);
+      }
+      if (k.sight && P.U.uGone)gl.uniform1f(P.U.uGone,0);
       if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
     }
     gl.activeTexture(gl.TEXTURE0);
@@ -1695,7 +2233,7 @@ R.render = function (S, W, H) {
   // outlines (back faces)
   if (!REAL) { gl.cullFace(gl.FRONT); const lnK = 2 * Math.tan(S.fov / 2) / H;
   P = R.P.outSkin; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.0058); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, [0.27, 0.18, 0.15]); // v16.7 야숨: a finer, warmer line round the characters
-  for (const k of S.skinned) { if (!k.outline || k.cull) continue; if (k.bs) { const d = Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]); if (0.0058 * Math.min(4, Math.max(0.7, d * 0.045)) < d * lnK * 0.2) continue; } const mo = k.meshO || k.mm; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
+  for (const k of S.skinned) { if (!k.outline || k.cull || k.sight>.046) continue; if (k.bs) { const d = Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]); if (0.0058 * Math.min(4, Math.max(0.7, d * 0.045)) < d * lnK * 0.2) continue; } const mo = k.meshO || k.mm; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
   P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
   for (const d of S.dyn) { if (!d.outline || d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.outline) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
@@ -1707,7 +2245,16 @@ R.render = function (S, W, H) {
     gl.uniform3fv(P.U.uPlayer, g.player); gl.uniform1f(P.U.uGrassH, g.h || 0.72);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.heightTex); gl.uniform1i(P.U.uHeight, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, g.colTex); gl.uniform1i(P.U.uColTex, 2);
-    gl.bindVertexArray(R.grass.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 45, g.count || R.grass.n); gl.enable(gl.CULL_FACE);
+    const grass=R.grass,fine=grass.fine,count=g.count||grass.n;
+    gl.bindVertexArray(grass.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,grass.mesh.count,count);
+    if(fine && count>grass.max*.42){
+      gl.uniform2f(P.U.uCenter,g.center[0]*.65+S.cam[0]*.35,g.center[1]*.65+S.cam[2]*.35);
+      gl.uniform1f(P.U.uPatch,fine.patch);
+      gl.bindVertexArray(fine.vao);
+      gl.drawArraysInstanced(gl.TRIANGLES,0,fine.mesh.count,Math.min(fine.n,Math.round(fine.n*count/grass.max)));
+    }
+    gl.enable(gl.CULL_FACE);
   }
   /* sky — v26: after every solid thing and before the see-through ones. It sits at the far depth and is depth-tested, so the GPU skips every pixel
      already covered by ground, walls, trees or people (it used to run its cloud maths over the whole screen first). Same picture. */

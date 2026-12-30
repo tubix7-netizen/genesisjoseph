@@ -64,12 +64,38 @@ function relief(W, rand) {
       dunes.moveTo(x,y-.8*s); dunes.lineTo(x+2*s,y+.25);
     }
   }
-  stroke(c,hills,'#57361768',.43); stroke(c,trees,'#3645209c',.55);
-  stroke(c,dunes,'#99511e6e',.5); stroke(c,water,'#f2efcdb5',.45);
-  return canvas;
+  return {canvas,hills,trees,dunes,water};
+}
+// Trace the bank and 1.8 m elevation bands on the same triangulated surface
+// as the terrain. Drawing in map coordinates keeps the close view crisp.
+function contours(W){
+  const contours=new Path2D(),shore=new Path2D();
+  const L=W.water?.level??-1000,N=W.N,dx=W.cell,H=W.h;
+  const cross=(x,y,h,x2,y2,h2,t)=>{const a=(t-h)/(h2-h);return [x+(x2-x)*a,y+(y2-y)*a];};
+  function cut(a,b,c,t,d){
+    const pts=[];
+    for(const [i,j] of [[a,b],[b,c],[c,a]]){
+      if((H[i]>t)===(H[j]>t))continue;
+      pts.push(cross(i%N,Math.floor(i/N),H[i],j%N,Math.floor(j/N),H[j],t));
+    }
+    if(pts.length===2){
+      d.moveTo(pts[0][0]*dx-W.half,pts[0][1]*dx-W.half);
+      d.lineTo(pts[1][0]*dx-W.half,pts[1][1]*dx-W.half);
+    }
+  }
+  for(let j=1;j<N;j++)for(let i=1;i<N;i++){
+    const a=(j-1)*N+i-1,b=a+1,c=a+N,d=c+1;
+    const lo=Math.min(H[a],H[b],H[c],H[d]),hi=Math.max(H[a],H[b],H[c],H[d]);
+    if(hi-lo<.003)continue;
+    if(lo<=L&&hi>L){cut(a,b,c,L,shore);cut(c,b,d,L,shore);}
+    for(let t=Math.ceil(Math.max(L+.35,lo)/1.8)*1.8;t<hi;t+=1.8){
+      cut(a,b,c,t,contours);cut(c,b,d,t,contours);
+    }
+  }
+  return {contours,shore};
 }
 A.build = function (W, ep) {
-  const rand = G.rng(3719), base = relief(W,rand);
+  const rand = G.rng(3719), rel = relief(W,rand);
   const roads = new Path2D(), walls = new Path2D();
   for (const road of ep.roads || []) {
     road.forEach(([x,z],i) => { if (i) roads.lineTo(x,z); else roads.moveTo(x,z); });
@@ -88,7 +114,7 @@ A.build = function (W, ep) {
     f.fillStyle = i%3 ? '#5a2e0e18' : '#fff8e133';
     f.fillRect(rand()*144,rand()*144,i%7 ? 1 : 2 + rand()*6,.45 + rand()*.7);
   }
-  return {base, roads, walls, flecks};
+  return {base:rel.canvas,rel, roads, walls, flecks,...contours(W)};
 };
 A.draw = function (a,c,W,sx,sz,k,w,h) {
   c.save();
@@ -97,8 +123,17 @@ A.draw = function (a,c,W,sx,sz,k,w,h) {
   c.drawImage(a.base,x,y,l,l);
   c.save(); c.translate(sx(0),sz(0)); c.scale(k,k);
   c.lineCap = c.lineJoin = 'round';
+  const r=a.rel, w0=Math.min(.55, .14+.84/k);
+  stroke(c,a.shore,'#396457a5',.14+.61/k);
+  if(k>2.15)stroke(c,a.contours,'#8e491d54',.056+.61/k);
+  stroke(c,r.hills,'#57361768',w0);stroke(c,r.trees,'#3645209c',w0);
+  stroke(c,r.dunes,'#99511e82',w0);stroke(c,r.water,'#f2efcdb5',w0);
   stroke(c,a.roads,'#93572dc9', 1.45+1.4/k);
   stroke(c,a.roads,'#ffe9af', 1.45+.15/k);
+  if(k>5){
+    c.setLineDash([.46,.32]);stroke(c,a.roads,'#ae765439',.085);c.setLineDash([]);
+    c.save();c.translate(.28,.31);c.fillStyle='#522f194b';c.fill(a.walls);c.restore();
+  }
   c.fillStyle='#926138bf'; c.fill(a.walls);
   stroke(c,a.walls,'#58361ecc', .18+.55/k);
   c.restore();

@@ -63,8 +63,11 @@ void main(){
     float cv=max(max((zc*2.0-l-r),(zc*2.0-u-d)),0.0)/m; // only on the nearer side: the line belongs to the thing in front
     float gap=cv*z,sil=smoothstep(0.05,0.16,gap)*smoothstep(6.0,16.0,cv/pxa);
     float grn=clamp((c.g-max(c.r*0.98,c.b))*5.0,0.0,1.0);
-    float grass=step(0.85,sky)*(1.0-step(0.94,sky)),leaf=step(0.94,sky)*(1.0-step(0.985,sky)); // (marked in js/core.js)
+    // A hair or a leaf can cover just one MSAA sample in front of sky.
+    // A partial sample must not pick up the full ink of a solid surface.
+    float grass=1.0-step(0.963,sky),leaf=step(0.963,sky)*(1.0-step(0.985,sky)); // (marked in js/core.js)
     sil=mix(sil,smoothstep(0.25,1.6,gap)*smoothstep(8.0,22.0,cv/pxa)*0.42,max(leaf,grn*0.7));
+    sil*=1.0-.73*smoothstep(.019,.116,c.g-max(c.r*.967,c.b));
     float k=sil*(1.0-grass)*(1.0-smoothstep(26.0,60.0,z))*uPj2;
     c=mix(c,c*vec3(0.40,0.30,0.30)+vec3(0.020,0.008,0.012),k*0.80);
   }

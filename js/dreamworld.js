@@ -3,7 +3,7 @@
    · 들어가기: 특정한 곳(가나안 장막 · 옥(관원장 이야기 때) · 바로의 궁 · 벧엘 언덕 · 총리의 집 · 나루 · 피라미드 …)에서 빈손이고 수레·말을 타지 않았을 때
      미니맵 아래 「꿈의 세계」 단추가 켜져요. 꿈에서는 그 자리에 「현실 세계」 단추가 있고, 누르면 방금 들어온 자리로 나가요.
    · 꿈에서는 도구를 못 들고, 탈것도 없고, 동행은 못 따라와요. 시간도 흐르지 않아요.
-   · 꿈 안에서는 저장되지 않아요. 들어가기 직전에 저장하므로, 꿈에서 게임을 끄면 들어오기 전 자리에서 이어져요.
+   · 꿈에서는 별지도에 새로 밝힌 빛만 기억해요. 다시 불러오면 꿈에 들어가기 직전 자리에서 이어져요.
    · 이야기가 끝나면 천사들에게 부탁을 받을 수 있어요. */
 'use strict';
 (function (G) {
@@ -23,6 +23,14 @@ const ISL = [ /* x, z, half width, half depth, height, kind */
   { k: 'hub', x: 0, z: 8, a: 19, b: 17, h: 0.95 }, { k: 'nile', x: -64, z: 9, a: 23, b: 30, h: 0.75 }, { k: 'vine', x: 0, z: -72, a: 19, b: 18, h: 1.05 }, { k: 'sheaf', x: 74, z: -4, a: 21, b: 21, h: 1.2 },
   { k: 'ladder', x: 4, z: 92, a: 16, b: 15, h: 2.4 }, { k: 'lake', x: -24, z: 45, a: 9, b: 8, h: 0.6 },
   ...[[31, -34, 7], [-33, -44, 8], [38, 32, 6], [-30, 78, 7], [46, 72, 9], [-24, -104, 8], [30, -100, 9], [70, -52, 8], [-104, -44, 10], [-108, 46, 9], [112, 34, 10], [-66, -78, 7], [108, -72, 9]].map(([x, z, r], i) => ({ k: 'isle', x, z, a: r, b: r * (0.8 + (i % 3) * 0.12), h: 0.7 + (i % 4) * 0.35 }))].map((o, i) => Object.assign(o, { p: i * 1.7 }));
+// The outer ring of islands has a gentler shore. Keep all existing islands
+// first, in their original seed order, so the story landmarks stay put.
+const OUTER = {olive:[-139,-112],lyre:[-151,9],spring:[-116,116],moon:[139,102],stars:[153,-27],rain:[85,-135],dawn:[0,152]};
+for (const [name,[x,z]] of Object.entries(OUTER)){
+  const r=name==='dawn'?20:name==='spring'?14:12;
+  ISL.push({k:'isle',x,z,a:r,b:r*.9,h:name==='rain'?2.8:1.13,p:1.7*ISL.length});
+}
+DW.islands=ISL;DW.gardens=OUTER;
 const LV = 0, DEEP = -0.15; DW.level = Y + LV;
 const rim = (o, a) => 1 + 0.1 * Math.sin(a * 3 + o.p) + 0.055 * Math.sin(a * 5 - o.p * 2) + 0.03 * Math.sin(a * 9 + o.p * 3), topOf = (o, x, z) => { const u = (x - o.x) / o.a, v = (z - o.z) / o.b, d = Math.hypot(u, v); if (d > 1.35) return -1; const q = d / rim(o, Math.atan2(v, u)), k = smooth(1.08, 0.5, q); return -0.55 + (o.h + 0.55) * k + 0.1 * k * Math.sin(x * 0.5 + o.p) * Math.cos(z * 0.43); };
 const isle = (x, z) => { let h = -1; for (const o of ISL) { if (Math.abs(x - o.x) > o.a * 1.35 || Math.abs(z - o.z) > o.b * 1.35) continue; h = Math.max(h, topOf(o, x, z)); } return h; };
@@ -45,7 +53,12 @@ function build() { if (built) return; built = true; const R = G.R, low = LOW(); 
     g.surf((u, v) => { const a = -u * 6.2832, q = Math.pow(v, 0.8) * 1.16, r = q * rim(o, Math.atan2(Math.sin(a), Math.cos(a))), x = o.x + Math.cos(a) * r * o.a, z = o.z + Math.sin(a) * r * o.b; return [X + x, Y + Math.max(-0.06, H(x, z)), Z + z]; }, big ? 64 : 34, big ? 22 : 12, { j: 0, c: (x, y, z) => { const h = y - Y, n = fb((x - X) * 0.09, (z - Z) * 0.09, 3); let c = mix(C[0], C[1], clamp(n * 1.5 - 0.2, 0, 1)); c = mix(0xd9cfe8, c, smooth(0.05, 0.34, h)); return h < 0.03 ? mix(0x8f9ac8, c, 0.5) : c; } });
     /* the meadow */
     const wheat = o.k === 'sheaf'; if (wheat) for (let i = 0, n = Math.round(o.a * o.b * (low ? 2.4 : 4)); i < n; i++) { const a = rn() * 6.2832, q = Math.sqrt(rn()) * 1.02, x = o.x + Math.cos(a) * q * o.a, z = o.z + Math.sin(a) * q * o.b, h = H(x, z); if (h < 0.12) continue; const tall = 0.75 + rn() * 0.4, lx = (rn() - 0.5) * 0.3, lz = (rn() - 0.5) * 0.3;
-      for (let k = 0; k < 3; k++) { const px = X + x + (rn() - 0.5) * 0.4, pz = Z + z + (rn() - 0.5) * 0.4, t = tall * (0.75 + rn() * 0.5); blade(bg, px, Y + h - 0.03, pz, rn() * 3.14, 0.024, t, lx, lz, mix(C[0], C[1], 0.55), mix(C[1], C[2], 0.45 + rn() * 0.5)); if (k < 2) bg.sph(0.026, 5, 4, { at: [px + lx, Y + h + t, pz + lz], s: [1, 3.8, 1], c: k ? 0xffdf8c : 0xf2bd58, j: 0.04, sw: 0.6 }); } }
+      for(let k=0;k<3;k++){
+        const px=X+x+(rn()-.5)*.4,pz=Z+z+(rn()-.5)*.4,t=tall*(.75+rn()*.5);
+        G.Botany.stalk(bg,px,Y+h-.03,pz,rn()*3.14,t,lx,lz,mix(C[0],C[1],.55),mix(C[1],C[2],.45+rn()*.5),k<2?(k?0xffdf8c:0xf2bd58):null,.59,.277);
+      }
+      G.Botany.spray(bg,null,[X+x,Y+h-.028,Z+z],[X+x+lx,Y+h+tall*.68,Z+z+lz],.38,a,C[1],.43,5);
+    }
     /* small flowers that keep a little light of their own */
     if (!wheat) for (let i = 0, m = Math.round(o.a * o.b * 0.2); i < m; i++) { const a = rn() * 6.2832, q = Math.sqrt(rn()) * 0.95, x = o.x + Math.cos(a) * q * o.a, z = o.z + Math.sin(a) * q * o.b, h = H(x, z); if (h < 0.18 || fb(x * 0.2 + 9, z * 0.2, 2) < 0.42) continue; const t = 0.28 + rn() * 0.2, c = [0xfff4d2, 0xffd2e6, 0xd4e6ff][(i + oi) % 3]; blade(bg, X + x, Y + h, Z + z, 0, 0.012, t, 0, 0, C[1], C[2]); for (let k = 0; k < 5; k++) { const b = k * 1.2566; bg.sph(0.045, 5, 3, { at: [X + x + Math.cos(b) * 0.05, Y + h + t, Z + z + Math.sin(b) * 0.05], s: [1.2, 0.5, 1.2], c, j: 0, sw: 0.6 }); } }
     /* reeds along the dream Nile */
@@ -54,7 +67,7 @@ function build() { if (built) return; built = true; const R = G.R, low = LOW(); 
     for (let i = 0; i < (big ? 9 : 4); i++) { const a = rn() * 6.2832, q = 0.93 + rn() * 0.12, x = o.x + Math.cos(a) * q * o.a * rim(o, a), z = o.z + Math.sin(a) * q * o.b * rim(o, a), s = 0.25 + rn() * 0.55; if (o.k === 'nile' && x < -78) continue; G.boulder ? G.boulder(g, null, rn, { at: [X + x, Y + Math.max(-0.1, H(x, z)) + s * 0.15, Z + z], s: [s * 1.3, s * 0.7, s], ry: a, c: 0x9a98c4, nu: 9, nv: 6 }) : 0; }
     return { mesh: R.mesh(g), blades: bg.count ? R.mesh(bg) : null, o }; });
   /* the same grass as in the waking world, sown over the dream (js/core.js VS_GRASS) */
-  { const N = 320, W2 = 330, H2 = new Float32Array(N * N), T = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) / N * W2 - W2 / 2, z = (j + 0.5) / N * W2 - W2 / 2, k = j * N + i; let h = -1, o = null; for (const q of ISL) { if (Math.abs(x - q.x) > q.a * 1.35 || Math.abs(z - q.z) > q.b * 1.35) continue; const t = topOf(q, x, z); if (t > h) { h = t; o = q; } } H2[k] = Y + Math.max(h, -0.5); if (!o) continue; const C = PAL[o.k], n = fb(x * 0.09, z * 0.09, 3), c = mix(mix(C[0], C[1], clamp(n * 1.7 - 0.1, 0, 1)), C[2], 0.12 + 0.3 * smooth(0.5, 0.75, fb(x * 0.05 + 7, z * 0.05, 2))); T[k * 4] = (c >> 16 & 255) * 0.8; T[k * 4 + 1] = (c >> 8 & 255) * 0.8; T[k * 4 + 2] = (c & 255) * 0.8; T[k * 4 + 3] = o.k === 'sheaf' ? 0 : Math.round(255 * smooth(0.08, 0.32, h) * (0.55 + 0.45 * smooth(0.3, 0.55, fb(x * 0.14 + 3, z * 0.14, 2)))); }
+  { const N = 384, W2 = 382, H2 = new Float32Array(N * N), T = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) / N * W2 - W2 / 2, z = (j + 0.5) / N * W2 - W2 / 2, k = j * N + i; let h = -1, o = null; for (const q of ISL) { if (Math.abs(x - q.x) > q.a * 1.35 || Math.abs(z - q.z) > q.b * 1.35) continue; const t = topOf(q, x, z); if (t > h) { h = t; o = q; } } H2[k] = Y + Math.max(h, -0.5); if (!o) continue; const C = PAL[o.k], n = fb(x * 0.09, z * 0.09, 3), c = mix(mix(C[0], C[1], clamp(n * 1.7 - 0.1, 0, 1)), C[2], 0.12 + 0.3 * smooth(0.5, 0.75, fb(x * 0.05 + 7, z * 0.05, 2))); T[k * 4] = (c >> 16 & 255) * 0.8; T[k * 4 + 1] = (c >> 8 & 255) * 0.8; T[k * 4 + 2] = (c & 255) * 0.8; T[k * 4 + 3] = o.k === 'sheaf' ? 0 : Math.round(255 * smooth(0.08, 0.32, h) * (0.55 + 0.45 * smooth(0.3, 0.55, fb(x * 0.14 + 3, z * 0.14, 2)))); }
     GRASS = { map: [X - W2 / 2, Z - W2 / 2, W2, 0], heightTex: R.tex(N, N, H2, 'r16f'), colTex: R.tex(N, N, T) }; }
   TREES = [treeMesh('olive', DREAMY[0], 21), treeMesh('oak', DREAMY[1], 34), treeMesh('fig', DREAMY[2], 47)];
   WATT = TAT.map(([x, z, k, s], i) => { const y = Y + hh(x, z) - 0.06, q = s * (k === 1 ? 0.8 : 1.1); return { k, m: G.m4trs(G.m4(), X + x, y, Z + z, i * 2.4, 0, 0, q, q, q), r: G.m4trs(G.m4(), X + x, 2 * (Y + LV) - y, Z + z, i * 2.4, 0, 0, q, -q, q) }; });
@@ -78,6 +91,7 @@ const PORTALS = [
   { id: 'prison', x: -30, z: -2, r: 24, zone: 'vine', when: () => { const s = S(); return s.step === 'c3_dreams' && !!s.q.dreamGo; }, story: 1 },
 ];
 function portal() { const p = P(); for (const q of PORTALS) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r && q.when()) return q; return null; }
+DW.blocked=blocked; DW.changing=()=>blooming;
 function blocked() { const s = S(), p = P(); if ((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside())) return '동굴 안에서는 꿈에 들어갈 수 없어요'; /* v18.57 */ if (s.q && s.q.riding) return '수레에서 내려야 꿈에 들어갈 수 있어요'; if (p.ride) return '탈것에서 내려야 꿈에 들어갈 수 있어요'; if (Game.hand() || p.carry || (G.Phys && G.Phys.held)) return '빈손이어야 꿈에 들어갈 수 있어요'; return ''; }
 /* v50 falling asleep and waking: the world itself ripples, turns slowly and comes apart into light (js/post.js uWarp), stars drift past, and the other
    world gathers out of the ripples. Slower than before on purpose; nothing flashes. */
@@ -122,8 +136,8 @@ function people(on) { if (DEAD) on = false; if (on) { const s = S(); for (const 
     if (after('j_end') && !Game.npc('dRachel')) { const [x, z] = DW.zone('lake'); Game.spawnNPC({ id: 'dRachel', name: '꿈속의 어머니', look: { skin: 0xe2ab7c, top: 0xd8c8e8, bottom: 0xc0b0d8, trim: 0xf0e0f0, long: true, fem: true, hair: 0x2a1810, hairStyle: 'long', barefoot: true }, x, z, face: 0.5, talkR: 3 }); } }
   else { for (const a of ANGELS) if (Game.npc(a.id)) Game.removeNPC(a.id); if (Game.npc('dRachel')) Game.removeNPC('dRachel'); } }
 function sync() { const on = DW.on(); document.body.classList.toggle('dreamOn', on); const mm = document.getElementById('mapwrap'); if (mm && on) mm.style.visibility = 'hidden'; else if (mm && DW._mm) mm.style.visibility = ''; DW._mm = on; EP.noGrass = on || EP.noGrass && !!((G.Caves && G.Caves.inside()) || (G.Cave && G.Cave.inside()) || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy())); }
-DW.enter = function (zone, po, o) { const s = S(), p = P(); if (DW.on() || blooming) return; if (!(po && po.story)) Game.save(true); Game.save(true); const f = p.follow ? p.follow.slice() : []; f.forEach(n => { if (!(EP.family && EP.family[n.id])) return; }); Game.sendHome && Game.sendHome(true);
-  DW.bloom(() => { build(); s.flags.dream = { x: p.x, z: p.z, f: p.face, h: s.hand || null, t: s.time, zone, then: (o && o.then) || null }; if (G.Climate) { G.Climate.wet = 0; G.Climate.cold = false; G.Climate.hot = 0; } /* v18.41 dry and comfortable in a dream */ s.hand = null; people(true); const [x, z] = DW.zone(zone); Game.teleport(x, z + 6, PI); p.y = p.airTop = DW.h(x, z + 6); p.vy = 0; if (Game.CAM) { Game.CAM.yaw = 0; Game.CAM.cDist = undefined; } Game.snapCam && Game.snapCam(); sync(); }, () => { Game.musicOverride = 'j_dream'; if (po && po.story) { if (o && o.after) o.after(); return; } pop(ZN[zone] || '꿈의 세계', '꿈에서는 빈손이고 저장되지 않아요 · 「현실 세계」로 나가요', 'star'); if (G.UI.help) G.UI.help('dreamW', '꿈의 세계', '도구도 탈것도 없이 걸어요 · 시간이 흐르지 않아요 · 언제든 「현실 세계」로 나가요'); if (o && o.after) o.after(); }); };
+DW.enter = function (zone, po, o) { const s = S(), p = P(); if (DW.on() || blooming) return; Game.save(true); const f = p.follow ? p.follow.slice() : []; f.forEach(n => { if (!(EP.family && EP.family[n.id])) return; }); Game.sendHome && Game.sendHome(true);
+  DW.bloom(() => { build(); s.flags.dream = { x: p.x, z: p.z, f: p.face, h: s.hand || null, t: s.time, zone, then: (o && o.then) || null }; if (G.Climate) { G.Climate.wet = 0; G.Climate.cold = false; G.Climate.hot = 0; } /* v18.41 dry and comfortable in a dream */ s.hand = null; people(true); const [x, z] = DW.zone(zone), mark = po && po.arrival || [0, 6, PI]; Game.teleport(x + mark[0], z + mark[1], mark[2]); p.y = p.airTop = DW.h(p.x, p.z); p.vy = 0; if (Game.CAM) { Game.CAM.yaw = 0; Game.CAM.cDist = undefined; } Game.snapCam && Game.snapCam(); sync(); }, () => { Game.musicOverride = 'j_dream'; if (po && po.story) { if (o && o.after) o.after(); return; } pop(ZN[zone] || '꿈의 세계', '별지도로 섬을 찾아보세요 · 현실 세계로 돌아갈 수 있어요', 'star'); if (G.UI.help) G.UI.help('dreamW', '꿈의 세계', '도구도 탈것도 없이 걸어요 · 시간이 흐르지 않아요 · 언제든 「현실 세계」로 나가요'); if (o && o.after) o.after(); }); };
 /* v29 in and out at once, behind a black screen, for a dream that belongs to the story */
 DW.play = function (st, x, z, f) { const s = S(), p = P(); if (!s.flags.dream) { Game.save(true); s.flags.dream = { x: p.x, z: p.z, f: p.face, h: s.hand || null, t: s.time, zone: null, then: null }; } s.hand = null; DW.stage = st; Game.teleport(x, z, f); p.y = p.airTop = DW.h(x, z); p.vy = 0; if (Game.CAM) Game.CAM.cDist = undefined; Game.snapCam && Game.snapCam(); sync(); };
 DW.wake = function () { const s = S(), p = P(), d = s.flags.dream; DW.stage = null; if (d) { s.flags.dream = null; s.hand = d.h; s.time = d.t; Game.teleport(d.x, d.z, d.f); p.airTop = p.y; p.vy = 0; if (Game.CAM) Game.CAM.cDist = undefined; Game.snapCam && Game.snapCam(); } Game.musicOverride = null; sync(); };
@@ -131,7 +145,7 @@ DW.exit = function (cb, quiet) { const s = S(), p = P(), d = s.flags.dream; if (
 // ------------------------------------------------------------------ hooks into the world
 const fl0 = EP.floor; EP.floor = function (x, z, s) { if (x > 1500) return DW.h(x, z); return fl0 ? fl0.apply(this, arguments) : null; };
 const wa0 = EP.waterAt; EP.waterAt = function (x, z, s) { if (x > 1500) { const b = DW.h(x, z); return { bed: b, level: !DW.stage && inWater(x, z) ? DW.level : b - 2 }; } return wa0 ? wa0.apply(this, arguments) : null; };
-const bd0 = EP.bounds; EP.bounds = function (p, s) { if (p.x > 1500) { if (DW.stage) { const st = DW.stage; if (st.bounds) st.bounds(p); else { const dx = p.x - X, dz = p.z - Z, d = Math.hypot(dx, dz); if (d > st.r) { p.x = X + dx / d * st.r; p.z = Z + dz / d * st.r; } } return; } p.x = clamp(p.x, X - 146, X + 146); p.z = clamp(p.z, Z - 146, Z + 146); return; } return bd0 ? bd0.apply(this, arguments) : undefined; };
+const bd0 = EP.bounds; EP.bounds = function (p, s) { if (p.x > 1500) { if (DW.stage) { const st = DW.stage; if (st.bounds) st.bounds(p); else { const dx = p.x - X, dz = p.z - Z, d = Math.hypot(dx, dz); if (d > st.r) { p.x = X + dx / d * st.r; p.z = Z + dz / d * st.r; } } return; } p.x = clamp(p.x, X - 182, X + 182); p.z = clamp(p.z, Z - 182, Z + 182); return; } return bd0 ? bd0.apply(this, arguments) : undefined; };
 const hl0 = EP.handLock; EP.handLock = function (s) { if (s && s.flags && s.flags.dream) return true; return hl0 ? hl0.apply(this, arguments) : false; };
 const cw0 = EP.calmWeather; EP.calmWeather = function (s) { return !!(s.flags && s.flags.dream) || (cw0 ? cw0.apply(this, arguments) : false); };
 const q0 = EP.quiet; EP.quiet = function (s) { return !!(s.flags && s.flags.dream) || (q0 ? q0.apply(this, arguments) : false); };

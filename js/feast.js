@@ -57,8 +57,8 @@ const p0 = AI.plan; AI.plan = function (v, f, s) { const L = p0.apply(this, argu
     return out.sort((p, q) => p[0] - q[0]); } catch (e) { console.error('feast plan', e); return L; } };
 // ------------------------------------------------------------------ the morning notice
 let tellDay = -1;
-function notice(s) { const f = today(s); if (!f || tellDay === s.day) return; const h = s.time % 24; if (h > H1) return; tellDay = s.day; const v = (EP.villages || []).find(x => x.id === f.v); if (!v) return; const R = REASON[f.why];
-  setTimeout(() => { if (G.UI.busy() || (G.Cine && G.Cine.on)) { tellDay = -1; return; } pop(`오늘 저녁 ${v.n}에서 ${R.n}!`, `${R.d} · 오후 4시 반부터`, 'star'); }, 2500); }
+function notice(s) { if(s.flags?.dream)return; const f = today(s); if (!f || tellDay === s.day) return; const h = s.time % 24; if (h > H1) return; tellDay = s.day; const v = (EP.villages || []).find(x => x.id === f.v); if (!v) return; const R = REASON[f.why];
+  setTimeout(() => { if (G.UI.busy() || s!==S() || s.flags?.dream || (G.Cine && G.Cine.on)) { tellDay = -1; return; } pop(`오늘 저녁 ${v.n}에서 ${R.n}!`, `${R.d} · 오후 4시 반부터`, 'star'); }, 2500); }
 // ------------------------------------------------------------------ Joseph at the feast
 const ate = () => { const s = S(); return (s.flags.feastAte || -1) === s.day; };
 Game.CTX.push(function (s) { const p = P(); if (Game.cineOn || p.act || (s.q && s.q.riding)) return null; const f = today(s); if (!f) return null; const v = (EP.villages || []).find(x => x.id === f.v); if (!v || !isOn(s, v)) return null;

@@ -26,7 +26,7 @@ function swing(s, a, b, dt) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (
 /* q: the rope, M: the animal's bones, sp, ends: two points in the world, f: which way the animal faces, slack 0..1 */
 function lay(q, M, sp, ends, f, slack, loop, dt) { const b = bind(sp); if (!b) return false; const L = [Math.cos(f), -Math.sin(f)]; app(M, b.head * 16, 0, b.base[1], b.base[2], nb); app(M, b.skull * 16, 0, b.poll[1], b.poll[2], np); const dx = np[0] - nb[0], dy = np[1] - nb[1], dz = np[2] - nb[2], dd = dx * dx + dy * dy + dz * dz || 1;
   for (let s = 0; s < 2; s++) { const sg = s ? -1 : 1, A = app(M, b.skull * 16, b.bit[0] * sg, b.bit[1], b.bit[2], q.A[s]), E = ends[s], d = hyp(A[0] - E[0], A[1] - E[1], A[2] - E[2]), sag = d * lerp(0.035, 0.16, slack), w = q.sw[s]; swing(w, A, E, dt);
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), k = 4 * t * (1 - t), p = PT[s * N + i], bul = 0.05 * k * sg; p[0] = lerp(A[0], E[0], t) + w.o[0] * k + L[0] * bul; p[1] = lerp(A[1], E[1], t) - sag * k + w.o[1] * k; p[2] = lerp(A[2], E[2], t) + w.o[2] * k + L[1] * bul;
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), k = 4 * t * (1 - t), p = PT[s * N + i], bul = (.067+.059*slack) * k * sg; p[0] = lerp(A[0], E[0], t) + w.o[0] * k + L[0] * bul; p[1] = lerp(A[1], E[1], t) - sag * k + w.o[1] * k; p[2] = lerp(A[2], E[2], t) + w.o[2] * k + L[1] * bul;
       if (i > 0 && i < N - 1) { /* it lies on the neck, never in it */ const u = clamp(((p[0] - nb[0]) * dx + (p[1] - nb[1]) * dy + (p[2] - nb[2]) * dz) / dd, 0, 1), cx = nb[0] + dx * u, cy = nb[1] + dy * u, cz = nb[2] + dz * u, rr = b.nr * lerp(1.25, 0.8, u) + 0.012; let ex = p[0] - cx, ey = p[1] - cy, ez = p[2] - cz; const side = ex * L[0] + ez * L[1]; let e = hyp(ex, ey, ez); if (e < rr) { if (side * sg < 0.03) { ex += L[0] * (0.05 * sg - side); ez += L[1] * (0.05 * sg - side); e = hyp(ex, ey, ez) || 1; } p[0] = cx + ex / e * rr; p[1] = cy + ey / e * rr; p[2] = cz + ez / e * rr; } } }
     for (let i = 0; i < N; i++) knot(q.bones, s * N + i, PT[s * N + i], PT[s * N + Math.max(0, i - 1)], PT[s * N + Math.min(N - 1, i + 1)]); }
   { const a = ends[0], e = ends[1], w = q.sw[2]; swing(w, a, e, dt); for (let i = 0; i < NL; i++) { const t = i / (NL - 1), k = 4 * t * (1 - t), p = PT[N * 2 + i]; p[0] = lerp(a[0], e[0], t) + (w.o[0] + Math.sin(f) * 0.05) * k * loop; p[1] = lerp(a[1], e[1], t) - 0.13 * k * loop + w.o[1] * k; p[2] = lerp(a[2], e[2], t) + (w.o[2] + Math.cos(f) * 0.05) * k * loop; }
@@ -35,12 +35,23 @@ function lay(q, M, sp, ends, f, slack, loop, dt) { const b = bind(sp); if (!b) r
 function push(list, q, x, y, z, d) { const sk = q.sk || (q.sk = { mesh: rope(), bones: q.bones, bs: [0, 0, 0, 3] }); sk.mesh = rope(); sk.outline = d < 14; sk.bs[0] = x; sk.bs[1] = y + 1; sk.bs[2] = z; list.push(sk); }
 /* the fist closes a little below the wrist */
 const fist = (rig, left, out) => app(rig.world[left ? HBI.handL : HBI.handR], 0, 0, -0.062, 0.026, out);
-const hooks = (r, sp, q) => { const M = r.rig.bones, b = bind(sp), y = Rd.spec(r.m || { sp }).seatY - 0.05, z = 0.15 * b.H; app(M, 0, 0.035, y, z, q.E[0]); app(M, 0, -0.035, y, z, q.E[1]); };
+const hooks = (r, sp, q) => { const M = r.rig.bones, b = bind(sp), y = Rd.spec(r.m || { sp }).seatY+.028,z=.102*b.H;
+  app(M,0,.076*b.H,y,z,q.E[0]);app(M,0,-.076*b.H,y,z,q.E[1]); };
 let last = 0; const near = (x, z) => hyp(x - Game.CAM.x, z - Game.CAM.z);
 const sk0 = Rd.skinned; Rd.skinned = function (list) { const n0 = performance.now() / 1000, dt = Math.min(0.25, n0 - last); last = n0; sk0.apply(this, arguments); try { draw(list, dt); } catch (e) { if (!Rn.err) { Rn.err = 1; console.error('reins', e); } } };
 function draw(list, dt) { const p = P();
   for (const r of Rd.list) { if (!r.vis || !r.mesh || r.mesh.wait) continue; const d = near(r.x, r.z); if (d > 34 || d < 0.6) continue; const q = r.rein || (r.rein = make()), on = r === p.ride && Game.mode === 'play' && !(G.Saddle && G.Saddle.k > 0.4); let k = 0;
-    if (on) { fist(p.rig, true, q.E[0]); fist(p.rig, false, q.E[1]); k = clamp(0.62 - Rn.pull * 0.6 - Math.abs(Rn.turn) * 0.22, 0, 1); } else { hooks(r, r.m.sp, q); k = 0.55; }
+    if(p.board&&p.board.animal===r.m.id){
+      hooks(r,r.m.sp,q);
+      const a=clamp(((p.board.pose||0)-.488)*2.46,0,1),w=a*a*(3-2*a);
+      const end=q.grasp||(q.grasp=[0,0,0]);
+      for(let j=0;j<2;j++){
+        fist(p.rig,!j,end);
+        for(let i=0;i<3;i++)q.E[j][i]+=(end[i]-q.E[j][i])*w;
+      }
+      k=.55+w*.07;
+    }
+    else if (on) { fist(p.rig, true, q.E[0]); fist(p.rig, false, q.E[1]); k = clamp(0.62 - Rn.pull * 0.6 - Math.abs(Rn.turn) * 0.22, 0, 1); } else { hooks(r, r.m.sp, q); k = .27; }
     if (lay(q, r.rig.bones, r.m.sp, q.E, r.face, k, on ? 1 : 0.35, dt)) push(list, q, r.x, r.y, r.z, d); }
   for (const [id, m] of Rd.npcM) { const n = Game.ENT.npcs[id]; if (!n || !n.vis || !n.near || !m.sit || m.mesh.wait) continue; const d = near(n.x, n.z); if (d > 26) continue; const q = m.rein || (m.rein = make()); fist(n.rig, true, q.E[0]); fist(n.rig, false, q.E[1]); if (lay(q, m.rig.bones, m.sp, q.E, n.face, 0.6, 1, dt)) push(list, q, n.x, n.y - n.seatY, n.z, d); }
   team(list, dt); }

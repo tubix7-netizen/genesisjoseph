@@ -48,14 +48,25 @@ function pinPosition(x,y,r,boxes,w,h) {
 UI.mapMarks = function (c, sx, sz, k, w, h, boxes = []) {
   view = { sx, sz, k, w, h }; pins = [];
   const list = fresh().slice().sort((a,b) => (b.k==='main')-(a.k==='main') || (b.k==='act')-(a.k==='act') || a.dist-b.dist);
-  const lab = [];
+  const lab = [], clusters = new Map(), group = k<3.7 && G.FieldMap?.cluster();
+  if (G.FieldMap && G.FieldMap.quiet()) { chips(list); return; }
+  if(group) for(const o of list){
+    if(o.k!=='new'||o.id===QM.sel||QM.isGoal(o))continue;
+    const u=sx(o.x),v=sz(o.z);
+    if(u<0||v<0||u>w||v>h)continue;
+    const near=[...clusters.keys()].find(n=>clusters.get(n)&&hyp(u-sx(n.x),v-sz(n.z))<52);
+    if(near){clusters.set(near,clusters.get(near)+1);clusters.set(o,0);}
+    else clusters.set(o,1);
+  }
   for (const o of list) {
+    const num=clusters.get(o);
+    if(num===0)continue;
     const u=sx(o.x), v=sz(o.z);
     if (u<0 || v<0 || u>w || v>h) continue;
     const on=QM.isGoal(o), se=QM.sel===o.id;
     const r=o.k==='main' ? 14 : on || se ? 13 : 10.5, col=o.k==='main' ? GOLD : BLUE;
     const [x,y]=pinPosition(u,v,r,boxes,w,h);
-    pins.push([o,x,y]);
+    pins.push([o,x,y,num]);
     c.save(); c.globalAlpha = o.wait && !se ? 0.64 : 1;
     if (x!==u || y!==v) {
       c.beginPath(); c.moveTo(u,v); c.lineTo(x,y);
@@ -70,11 +81,13 @@ UI.mapMarks = function (c, sx, sz, k, w, h, boxes = []) {
     c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.stroke();
     c.fillStyle='#28211c'; c.font='900 '+Math.round(r*1.45)+'px sans-serif';
     c.textAlign='center'; c.textBaseline='middle';
-    c.fillText(o.k==='main' ? '★' : o.k==='act' ? (o.ok ? '?' : '•') : '!',x,y+1); c.restore();
+    if(num>1)c.font='bold 13px sans-serif';
+    c.fillText(num>1?String(num):o.k==='main' ? '★' : o.k==='act' ? (o.ok ? '?' : '•') : '!',x,y+1); c.restore();
     boxes.push([x-r,y-r,x+r,y+r]); lab.push([o,x,y,r,on||se]);
   }
   c.save(); c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
   for (const [o,x,y,r,hi] of lab.sort((a,b)=>b[4]-a[4])) {
+    if (clusters.get(o)>1) continue;
     if (!hi && o.k!=='main' && k<2.2) continue;
     c.font='700 '+(hi || o.k==='main' ? 14 : 12.5)+'px "IBM Plex Sans KR",sans-serif';
     const tw=Math.min(c.measureText(o.t).width/2+4,w/2-5), lx=Math.max(tw+4,Math.min(w-tw-4,x));
@@ -89,7 +102,7 @@ UI.mapMarks = function (c, sx, sz, k, w, h, boxes = []) {
   }
   c.restore(); chips(list);
 };
-UI.mapTap = function (x, y) { let b = null, bd = 26; for (const p of pins) { const d = hyp(p[1] - x, p[2] - y) - (p[0].k === 'main' ? 2 : 0); if (d < bd) { bd = d; b = p[0]; } } if (b) { open(b); return true; } if (QM.sel) { close(); return true; } return false; };
+UI.mapTap = function (x, y) { let b = null, bd = 26; for (const p of pins) { const d = hyp(p[1] - x, p[2] - y) - (p[0].k === 'main' ? 2 : 0); if (d < bd) { bd = d; b = p; } } if (b) { if(b[3]>1){UI.mapCenter(b[0].x,b[0].z);G.FieldMap.expand();return true;} open(b[0]); return true; } if (QM.sel) { close(); return true; } return false; };
 
 const css = document.createElement('style'); css.textContent = `
 #bigmap .bm{position:relative}
@@ -102,8 +115,9 @@ const css = document.createElement('style'); css.textContent = `
 const bm = document.querySelector('#bigmap .bm'), chipBox = document.createElement('div'), card = document.createElement('div'); chipBox.id = 'qmChips'; card.id = 'qmCard'; card.hidden = true; if (bm) { bm.insertBefore(chipBox, $('bmC')); bm.appendChild(card); }
 let chipK = ''; function chips(list) { const n = [list.filter(o => o.k === 'main').length, list.filter(o => o.k === 'act').length, list.filter(o => o.k === 'new').length], key = n.join(); if (key === chipK) return; chipK = key; chipBox.innerHTML = (n[0] ? '<button data-c="main"><i>★</i>이야기</button>' : '') + (n[1] ? `<button class="s" data-c="act"><i>•</i>맡은 부탁 ${n[1]}</button>` : '') + (n[2] ? `<button class="s" data-c="new"><i>!</i>부탁 ${n[2]}</button>` : ''); }
 chipBox.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, l = QM.list().filter(o => o.k === k).sort((a, b) => (!!a.wait - !!b.wait) || a.dist - b.dist); if (!l.length) return; const i = QM.sel && l.some(o => o.id === QM.sel) ? (l.findIndex(o => o.id === QM.sel) + 1) % l.length : 0; open(l[i], true); };
-function open(o, go) { QM.sel = o.id; const on = QM.isGoal(o); card.className = o.k === 'main' ? '' : 's'; card.innerHTML = `<div><small>${o.k === 'main' ? '이야기' + (o.ref ? ' · ' + esc(o.ref) : '') : o.k === 'act' ? '맡은 부탁' : '부탁'}${o.who ? ' · ' + esc(o.who) : ''} · ${Math.round(o.dist)}걸음</small><b>${esc(o.t)}</b><span>${esc(o.d)}${o.wait ? `${o.d ? '<br>' : ''}지금 이야기를 마치고 쉴 때 맡을 수 있어요` : ''}</span></div><button ${on || o.wait ? 'disabled' : ''}>${on ? '지금 목표' : o.wait ? '나중에' : '여기로 안내'}</button>`; card.hidden = false; if (go && UI.mapCenter) UI.mapCenter(o.x, o.z); sfx('click'); }
+function open(o, go) { if(G.FieldMap) G.FieldMap.quest(); QM.sel = o.id; const on = QM.isGoal(o); card.className = o.k === 'main' ? '' : 's'; card.innerHTML = `<div><small>${o.k === 'main' ? '이야기' + (o.ref ? ' · ' + esc(o.ref) : '') : o.k === 'act' ? '맡은 부탁' : '부탁'}${o.who ? ' · ' + esc(o.who) : ''} · ${Math.round(o.dist)}걸음</small><b>${esc(o.t)}</b><span>${esc(o.d)}${o.wait ? `${o.d ? '<br>' : ''}지금 이야기를 마치고 쉴 때 맡을 수 있어요` : ''}</span></div><button ${on || o.wait ? 'disabled' : ''}>${on ? '지금 목표' : o.wait ? '나중에' : '여기로 안내'}</button>`; card.hidden = false; if (go && UI.mapCenter) UI.mapCenter(o.x, o.z); sfx('click'); }
 function close() { QM.sel = null; card.hidden = true; }
+QM.close=close; QM.open=open;
 card.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const id = QM.sel; QM.pick(id); listT = 0; const o = QM.list().find(a => a.id === id); if (o) open(o); };
 { const b0 = UI.bigMap; UI.bigMap = function () { listT = 0; chipK = ''; close(); return b0.apply(this, arguments); }; const h0 = UI.mapHead; UI.mapHead = function () { const b = h0 && h0.apply(this, arguments); return b || '표시를 누르면 무슨 일인지 보여요'; }; }
 
@@ -114,6 +128,7 @@ const q0 = UI.quest; UI.quest = function () { const r = q0.apply(this, arguments
 
 // ------------------------------------------------------------------ the way on foot: found a little each frame, drawn on both maps
 let goalAt = null, job = null, jobFor = null, nextT = 0, wpWas = null;
+QM.refresh = function(){ job=jobFor=goalAt=QM.path=null; nextT=0; };
 const off = P => { const a = QM.path; let bd = 1e9; for (let i = 0; i < a.length - 1; i++) { const [ax, az] = a[i], dx = a[i + 1][0] - ax, dz = a[i + 1][1] - az, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((P.x - ax) * dx + (P.z - az) * dz) / l)); bd = Math.min(bd, hyp(P.x - ax - dx * t, P.z - az - dz * t)); } return bd; };
 const away = () => { const f = (o, k) => !!(G[o] && G[o][k] && G[o][k]()); return f('Cave', 'inside') || f('Caves', 'inside') || f('Homes', 'inside') || f('DW', 'on') || Game.P.x > 1000; };
 QM.tick = function () { const s = S(), P = Game.P; if (!s || !J || !J.wayG || Game.mode !== 'play') return; const map = !$('bigmap').hidden; const wk = s.wp ? s.wp.q || 'p' : ''; if (wk !== wpWas) { wpWas = wk; UI.quest(); }

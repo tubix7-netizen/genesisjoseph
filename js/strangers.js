@@ -36,7 +36,20 @@ const M = {
   wall: r => mesh('sgwall' + r, g => { for (let y = 0; y < r; y++) for (let i = 0; i < 11; i++) brick(g, 0.02 * sin(i * 3 + y), 0.09 + y * 0.18, -2.5 + i * 0.5 + (y % 2 ? 0.12 : -0.12), i * 3 + y * 5); }),
   gap: () => mesh('sgwallgap', g => { for (let y = 0; y < 6; y++) for (let i = 0; i < 11; i++) { if (Math.abs(i - 5) < 3.2 - (5 - y) * 0.35 && !(y === 0 && i % 3 === 0)) continue; brick(g, 0.02 * sin(i * 3 + y), 0.09 + y * 0.18, -2.5 + i * 0.5 + (y % 2 ? 0.12 : -0.12), i * 3 + y * 5); } for (let i = 0; i < 12; i++) brick(g, (i % 2 ? 1 : -1) * (0.45 + (i * 7 % 5) * 0.16), 0.08 + 0.1 * (i % 3 === 0), -1.3 + (i * 5 % 12) * 0.22, i, i * 1.3); }),
   pile: () => mesh('sgpile', g => { for (let i = 0; i < 15; i++) brick(g, (i % 3 - 1) * 0.27, 0.09 + Math.floor(i / 6) * 0.18, (Math.floor(i / 3) % 2 - 0.5) * 0.5, i); }),
-  fig: () => mesh('sgfig', g => env(g, 'fig')), flowers: () => mesh('sgflower', g => { for (let i = 0; i < 6; i++) { const a = i * 1.05; const m = G.m4(); G.m4trs(m, cos(a) * 0.9, 0, sin(a) * 0.7, a, 0, 0, 1, 1, 1); if (G.env.flowers) G.env.flowers(g, m, G.rng(i + 3)); } }),
+  fig: () => mesh('sgfig', g => env(g, 'fig')), flowers: () => {
+    const d=hyp(P().x-38,P().z+36);
+    if(d<34&&!MS.sgflower&&!MS.bedPending&&G.Details?.enabled){
+      MS.bedPending=G.Details.ask('flowers',{far:false},w=>{
+        MS.bedPending=false;
+        if(w)MS.sgflower=G.R.meshWelded(w,w.bs);
+      });
+    }
+    if(d<14){
+      if(MS.sgflower)return MS.sgflower;
+      if(!MS.bedPending)return MS.sgflower=G.R.mesh(G.FieldPlants.flowerBed(false));
+    }
+    return MS.sgFar || (MS.sgFar=G.R.mesh(G.FieldPlants.flowerBed(true)));
+  },
   tannur: () => mesh('sgtannur', g => env(g, 'tannur')), jars: () => mesh('sgjars', g => env(g, 'jars', [5])), rug: () => mesh('sgrug', g => env(g, 'rugEg', [2.6, 1.8])), hut: () => mesh('sghut', g => env(g, 'booth')),
   prints: () => mesh('sgprint', g => { for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1; g.cyl(0.055, 0.055, 0.012, 12, { at: [s * 0.09, 0.012, i * 0.34], s: [0.8, 1, 1.5], c: 0x7a5c3c, j: 0.03, ol: 0 }); for (let k = 0; k < 4; k++) g.cyl(0.014, 0.014, 0.012, 7, { at: [s * 0.09 + (k - 1.5) * 0.026, 0.012, i * 0.34 + 0.105 - Math.abs(k - 1.2) * 0.008], c: 0x7a5c3c, ol: 0 }); } }),
   easel: d => mesh('sgeasel' + d, g => { for (const s of [-1, 1]) g.cyl(0.025, 0.035, 1.7, 8, { at: [s * 0.36, 0.84, 0.06], rz: s * 0.07, c: 0x7a5636 }); g.cyl(0.025, 0.03, 1.6, 8, { at: [0, 0.78, 0.36], rx: -0.34, c: 0x6a4a30 }); g.box(0.86, 1.02, 0.045, { at: [0, 1.22, -0.02], c: 0x8a6440, j: 0.03 }); const z = -0.05, B = (x, y, r, c, s) => g.sph(r, 22, 14, { at: [x, y, z], s: [(s && s[0]) || 1, (s && s[1]) || 1, 0.06], c, j: 0 }); g.box(0.76, 0.92, 0.02, { at: [0, 1.22, -0.045], c: 0xf0e2c0, j: 0.02 });

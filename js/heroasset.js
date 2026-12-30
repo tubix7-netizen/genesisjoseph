@@ -74,22 +74,29 @@ function maskAt(img) { if (MASK) return MASK; const w = 256, h = 768, c = docume
 /* v30 a shaven head. It used to be a shell laid over the pressed curls: its rim stood off the forehead like a swimming cap, and it took the light
    differently. Now the head itself has a crown: the skin of the brow, the temples and the nape is measured, the surface is carried on from there over
    the top (a height over the skull for every direction, relaxed until it is smooth), and every point of the hair is moved onto it and becomes skin. */
-H.shaven = function (a) {
-  if (a.bald !== undefined) return a.bald; const sr = a.src; if (!sr) return null; const M = maskAt(sr.img), d0 = sr.d, idx = sr.idx, nv = d0.length / 11, d = new Float32Array(d0), uv = new Float32Array(sr.uv), PI = Math.PI;
+H.crownGeometry = function (sr, M) {
+  const d0 = sr.d, idx = sr.idx, nv = d0.length / 11, d = new Float32Array(d0), uv = new Float32Array(sr.uv), PI = Math.PI;
   const C = [0, 1.668, -0.016], S = [0.121, 0.142, 0.125], NA = 96, NT = 64, G0 = new Float32Array(NA * NT).fill(NaN), HD = new Uint8Array(nv), HR = new Uint8Array(nv);
   const mk = (i, c) => M.d[(Math.min(M.h - 1, Math.max(0, Math.floor(uv[i * 2 + 1] * M.h))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(uv[i * 2] * M.w)))) * 4 + c];
   let plain = -1, pb = 9; for (let i = 0; i < nv; i++) { const b = i * 11, code = d[b + 10] < 0 ? -d[b + 10] - 1 : d[b + 10], bn = code % 32; HD[i] = bn === 2 || bn === 15 || bn === 16 ? 1 : 0; HR[i] = HD[i] && d[b + 10] < 0 && d[b + 1] > 1.5 ? 1 : 0;
     if (HD[i] && !HR[i] && mk(i, 0) > 240) { const e = Math.hypot(d[b], d[b + 1] - 1.69, d[b + 2] - 0.11); if (e < pb) { pb = e; plain = i; } } }
-  if (plain < 0) return a.bald = null;
+  if (plain < 0) return null;
   // direction from the middle of the skull → [round the head 0..NA, down from the crown 0..NT, height over the skull in metres]
   const dir = (x, y, z) => { const qx = (x - C[0]) / S[0], qy = (y - C[1]) / S[1], qz = (z - C[2]) / S[2], l = Math.hypot(qx, qy, qz) || 1, k = Math.hypot(qx * S[0], qy * S[1], qz * S[2]); return [((Math.atan2(qx, qz) / (2 * PI) + 1) % 1) * NA, Math.acos(Math.max(-1, Math.min(1, qy / l))) / PI * NT, k * (1 - 1 / l)]; };
   const put = (x, y, z) => { if (Math.abs(x) > 0.094 && y > 1.565 && y < 1.7 && z < 0.03 && z > -0.075) return; /* (not the ear: the skull runs on beneath it) */ const [u, v, h] = dir(x, y, z), k = Math.min(NT - 1, v | 0) * NA + (u | 0) % NA, hh = Math.max(-0.02, Math.min(0.0095, h)); if (!(G0[k] >= hh)) G0[k] = hh; };
   for (let t = 0; t < idx.length; t += 3) { const A = idx[t] * 11, B = idx[t + 1] * 11, D = idx[t + 2] * 11, hr = HR[idx[t]] + HR[idx[t + 1]] + HR[idx[t + 2]]; if (!HD[idx[t]] || hr === 3 || Math.min(d[A + 1], d[B + 1], d[D + 1]) < 1.44) continue;
     const n = hr ? 2 : 8; for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const u = i / n, v = j / n, w = 1 - u - v, s = [0, 1, 2].map(k => d[A + k] * w + d[B + k] * u + d[D + k] * v); if (!hr || (i === n && !HR[idx[t + 1]]) || (j === n && !HR[idx[t + 2]]) || (w === 1 && !HR[idx[t]])) put(...s); } }
   const want = (u, v) => { const az = u / NA * 2 * PI, th = v / NT * PI, c = Math.cos(az), top = 1 - Math.min(1, th / 0.95), side = c > 0 ? 0.007 * c - 0.010 * (1 - c) : -0.010 * (1 + c) + 0.001 * -c; return side * (1 - top * top) - 0.019 * top * top; };
-  const known = new Uint8Array(NA * NT), F = new Float32Array(NA * NT); for (let k = 0; k < NA * NT; k++) { const v = k / NA | 0; known[k] = G0[k] === G0[k] && v > NT * 0.3 ? 1 : 0; F[k] = known[k] ? G0[k] : want(k % NA, v); }
+  // The shape target and latitude weights are invariant over all passes.
+  const target = new Float64Array(NA * NT), latitude = new Float64Array(NT);
+  for (let v = 0; v < NT; v++) {
+    const sv = Math.sin((v + 0.5) / NT * PI);
+    latitude[v] = Math.min(1, 0.25 / (sv * sv + 0.02));
+    for (let u = 0; u < NA; u++) target[v * NA + u] = want(u, v);
+  }
+  const known = new Uint8Array(NA * NT), F = new Float32Array(NA * NT); for (let k = 0; k < NA * NT; k++) { const v = k / NA | 0; known[k] = G0[k] === G0[k] && v > NT * 0.3 ? 1 : 0; F[k] = known[k] ? G0[k] : target[k]; }
   for (let r = 0; r < 260; r++) for (let v = 0; v < NT; v++) for (let u = 0; u < NA; u++) { const k = v * NA + u; if (known[k] && r < 220) continue; // (in the last rounds the skin's own little steps are smoothed out too)
-    const up = v ? k - NA : v * NA + (u + NA / 2) % NA, dn = v < NT - 1 ? k + NA : k, l = v * NA + (u + NA - 1) % NA, q = v * NA + (u + 1) % NA, sv = Math.sin((v + 0.5) / NT * PI), wa = Math.min(1, 0.25 / (sv * sv + 0.02)); F[k] += ((F[up] + F[dn] + (F[l] + F[q]) * wa) / (2 + 2 * wa) - F[k]) * (known[k] ? 0.12 : 0.97); if (!known[k]) F[k] += (want(u, v) - F[k]) * 0.012; }
+    const up = v ? k - NA : v * NA + (u + NA / 2) % NA, dn = v < NT - 1 ? k + NA : k, l = v * NA + (u + NA - 1) % NA, q = v * NA + (u + 1) % NA, wa = latitude[v]; F[k] += ((F[up] + F[dn] + (F[l] + F[q]) * wa) / (2 + 2 * wa) - F[k]) * (known[k] ? 0.12 : 0.97); if (!known[k]) F[k] += (target[k] - F[k]) * 0.012; }
   const at = (u, v) => { u = ((u - 0.5) % NA + NA) % NA; v = Math.max(0, Math.min(NT - 1.001, v - 0.5)); const a0 = u | 0, b0 = v | 0, fu = u - a0, fv = v - b0, a1 = (a0 + 1) % NA; return (F[b0 * NA + a0] * (1 - fu) + F[b0 * NA + a1] * fu) * (1 - fv) + (F[(b0 + 1) * NA + a0] * (1 - fu) + F[(b0 + 1) * NA + a1] * fu) * fv; };
   const on = (u, v, sink) => { const az = u / NA * 2 * PI, th = v / NT * PI, st = Math.sin(th), q = [st * Math.sin(az) * S[0], Math.cos(th) * S[1], st * Math.cos(az) * S[2]], k = Math.hypot(...q), h = 1 + (at(u, v) - sink) / k; return [C[0] + q[0] * h, C[1] + q[1] * h, C[2] + q[2] * h]; };
   const nor = (x, y, z) => { const [u, v] = dir(x, y, z), e = 1.6, vv = Math.max(1.2, Math.min(NT - 1.2, v)), eu = e / Math.max(0.15, Math.sin(vv / NT * PI)), a1 = on(u + eu, vv, 0), a0 = on(u - eu, vv, 0), b1 = on(u, vv + e, 0), b0 = on(u, vv - e, 0), p = [0, 1, 2].map(k => a1[k] - a0[k]), q = [0, 1, 2].map(k => b1[k] - b0[k]);
@@ -105,7 +112,32 @@ H.shaven = function (a) {
   const keep = [], ex = new Map(), exD = [], exU = [], twin = i => { let k = ex.get(i); if (k === undefined) { ex.set(i, k = nv + ex.size); for (let q = 0; q < 11; q++) exD.push(d[i * 11 + q]); exU.push(pu, pv); } return k; }; // (a triangle that is half hair takes one plain colour: its skin corners get a twin)
   for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]]; if (v.every(i => HR[i])) { const [p, q, r] = v.map(i => [d[i * 11], d[i * 11 + 1], d[i * 11 + 2]]), e = [0, 1, 2].map(k => q[k] - p[k]), f = [0, 1, 2].map(k => r[k] - p[k]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (m[0] * (p[0] - C[0]) + m[1] * (p[1] - C[1]) + m[2] * (p[2] - C[2]) <= 1e-12) continue; } keep.push(...(v.some(i => HR[i]) ? v.map(i => HR[i] ? i : twin(i)) : v)); } // the undersides of the curls are gone
   const D2 = new Float32Array(d.length + exD.length), U2 = new Float32Array(uv.length + exU.length); D2.set(d); D2.set(exD, d.length); U2.set(uv); U2.set(exU, uv.length);
-  const m = G.R.meshTex(D2, U2, Uint16Array.from(keep)); m.hull = 1; m.folkUV = 1; return a.bald = m;
+  return {d: D2, uv: U2, idx: Uint16Array.from(keep)};
+};
+H.prepareCrown = a => {
+  if (!a || !a.src || a.bald !== undefined || a.crown || a.preparing || !G.Details?.enabled) return;
+  const {d, uv, idx, img} = a.src;
+  a.preparing = G.Details.ask('crown', {d, uv, idx, mask: maskAt(img)}, result => {
+    a.preparing = false;
+    if (a.bald === undefined && result) a.crown = result;
+  });
+};
+H.shaven = function (a) {
+  if (a.bald !== undefined) return a.bald;
+  if (!a.src) return null;
+  // On a direct load into the city, use the first available resolution
+  // for a moment while the other two are still being computed.
+  if (a.preparing) {
+    const {lo, lo2, hi} = G.Folk;
+    const alt = [lo, lo2, hi].find(b => b && (b.crown || b.bald));
+    return alt ? H.shaven(alt) : null;
+  }
+  const q = a.crown || H.crownGeometry(a.src, maskAt(a.src.img));
+  a.crown = null;
+  if (!q) return a.bald = null;
+  const m = G.R.meshTex(q.d, q.uv, q.idx);
+  m.hull = 1; m.folkUV = 1;
+  return a.bald = m;
 };
 function swayWeights(d, pos, uv, bone, idx, img) {
   const M = maskAt(img), nv = bone.length, id = new Int32Array(nv), seen = new Map(), W = []; let n = 0; const FL = [];
@@ -136,8 +168,8 @@ H.sway = function (o, x, y, z, face, dt, wind) {
   o.f += ((0.003 + 0.004 * (wind || 1) + Math.min(0.016, sp * 0.0024)) - o.f) * Math.min(1, dt * 5); return o;
 };
 /* v30 how closed the hands are: open while he prays, waves, begs or offers something; a loose hand at rest; closing with the pace of the run; a fist round a tool */
-const OPEN = new Set(['pray', 'wave', 'clap', 'present', 'reach', 'beg', 'raiseHands', 'prostrate', 'warmHands', 'pet', 'point', 'bless', 'crossArms', 'smoothMat', 'kneelPray', 'weep', 'laugh', 'stretch', 'lie', 'sleep']), GRIP = new Set(['swingStaffGuard', 'swing', 'thrust', 'sling', 'hoe', 'chop', 'mine', 'climb', 'push', 'shakeMat', 'grab', 'fish', 'shoot', 'flute']);
-H.curl = function (now, act, sp, hold, talk, dt) { const want = act ? OPEN.has(act) ? 0.08 : GRIP.has(act) ? 1 : 0.4 : hold ? 0.95 : talk ? 0.22 : 0.34 + 0.6 * G.clamp((sp - 1.8) / 2.2, 0, 1); return now === undefined ? want : now + (want - now) * Math.min(1, dt * 9); };
+const OPEN = new Set(['dreamPetition', 'pray', 'wave', 'clap', 'present', 'reach', 'beg', 'raiseHands', 'prostrate', 'warmHands', 'pet', 'point', 'bless', 'crossArms', 'smoothMat', 'kneelPray', 'weep', 'laugh', 'stretch', 'lie', 'sleep']), GRIP = new Set(['swingStaffGuard', 'swing', 'thrust', 'sling', 'hoe', 'chop', 'mine', 'climb', 'push', 'shakeMat', 'grab', 'fish', 'shoot', 'flute']);
+H.curl = function (now, act, sp, hold, talk, dt) { const want = act ? OPEN.has(act) ? 0.08 : (act==='tapDoor' || act==='latch' || GRIP.has(act)) ? 1 : 0.4 : hold ? 0.95 : talk ? 0.22 : 0.34 + 0.6 * G.clamp((sp - 1.8) / 2.2, 0, 1); return now === undefined ? want : now + (want - now) * Math.min(1, dt * 9); };
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
 function prepareJoseph(asset, data, uv, indices, img) {
@@ -156,6 +188,7 @@ function prepareJoseph(asset, data, uv, indices, img) {
     data[i + 2] = z + (data[i + 2] - z) * scale;
   }
   asset.playerMesh = G.R.meshTex(data, uv, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
+  if(G.Fleece&&asset.cpu.fl) asset.mesh.locks=asset.playerMesh.locks=G.Fleece.hair(data,uv,indices);
   asset.makeCloth = () => makeClothAtlas(img, asset.cpu.pos, uv, indices, asset.src && asset.src.img);
 }
 

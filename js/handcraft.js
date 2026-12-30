@@ -74,6 +74,7 @@ function tent(g, m, r, dye, family) {
   // A floor chest, folded blankets and a low table. The original chest is the base.
   for (const dx of [-0.19,0.19]) plank(g,m,1.5+dx,0.16,-0.59,0.044,0.31,0.032,bark);
   for (let i=0;i<3;i++) g.box(0.65,0.083,0.51,{m,at:[1.5,0.34+i*0.083,-0.89],ry:(i-1)*0.09,c:[linen,dye,flax][i]});
+  const tentFrame=m; m=at(m,.416,0,-.019);
   for (const xx of [-0.6,0.6]) for (const zz of [-0.235,0.235]) plank(g,m,xx,0.183,0.71+zz,0.09,0.28,0.09,oak);
   plank(g,m,0,0.335,0.71,1.47,0.086,0.7,oak);
   if (family === 'jacob') {
@@ -94,6 +95,7 @@ function tent(g, m, r, dye, family) {
       g.cyl(0.148,0.148,0.058,9,{m:roll,rx:PI/2,c:flax,cap:false});
     }
   }
+  m=tentFrame;
   jug(g,at(m,2.055,0,1.13,-0.33,1.18),linen);
   if (family === 'jacob') jug(g,at(m,1.68,0,0.81,0.57,0.77),dye);
   g.sph(0.33,8,5,{m,at:[-1.22,0.16,0.84],ry:-0.28,s:[1.42,0.47,0.85],c:dye});
@@ -220,7 +222,7 @@ function lilies(g,m,r,w,d) {
 
 function furnish(W) {
   const put = (fn,x,z,ry,s,...args) => W.place(fn,x,z,{ry,s,args,detail:true,col:null});
-  // Canaan. Only the four solid tents get furniture. The open sleeping tent keeps its floor.
+  // Canaan. These four tents have working tables or bedrolls. The open sleeping tent keeps its floor.
   put(tent,168,146,0.25,1.3,madder,'jacob');
   put(tent,163,162,0.9,1,indigo,'wool');
   put(tent,189,141,-1.1,1,reed,'baker');

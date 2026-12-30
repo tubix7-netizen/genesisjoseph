@@ -36,7 +36,7 @@ UI.turn = (fn, max) => { const t0 = performance.now(), up = id => { const e = do
   if (ok()) return fn(); const iv = setInterval(() => { if (ok()) { clearInterval(iv); fn(); } else if (performance.now() - t0 > (max || 9000)) clearInterval(iv); }, 120); };
 { const d0 = UI.dayCard; UI.dayCard = function (...a) { UI.turn(() => { d0.apply(UI, a); }); }; }
 UI.titleUp = skip => BIG.some(id => id !== skip && !!UI.bigOf(id));
-const scene = () => (G.Cine && G.Cine.on) || Game.cineOn || (G.Opening && G.Opening.on), covered = () => scene() || document.body.classList.contains('misOn');
+const scene = () => G.Scout?.on || (G.Cine && G.Cine.on) || Game.cineOn || (G.Opening && G.Opening.on), covered = () => scene() || document.body.classList.contains('misOn');
 UI.pop = function (t, sub, ic) { q.push([t, sub, ic]); if (!busy) next(); };
 const mapOpen = () => { const m = document.getElementById('bigmap'); return !!(m && !m.hidden && m.offsetParent !== null); };
 const featUp = () => { const f = document.getElementById('featCard'); return !!(f && !f.hidden && f.classList.contains('show')); };

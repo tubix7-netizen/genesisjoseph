@@ -130,15 +130,46 @@ function cinSendOff(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh 
       t: '「나는 하나님이라 네 아비의 하나님이니 애굽으로 내려가기를 두려워 말라. 내가 거기서 너로 큰 민족을 이루게 하리라. 내가 너와 함께 애굽으로 내려가겠고 정녕 너를 인도하여 다시 올라올 것이며」', ref: '창세기 46:3–4' },
   ], () => { S.q.heb2 = 0; S.q.broShow = 0; S.q.famShow = 0; const n = G.npc('jacob'); if (n) n.act = null; BRO11.forEach(id => { const n2 = G.npc(id); if (n2) n2.forceVis = undefined; }); next && next(); });
 }
-function goshenCamp(S) { const Bd = GG.Build; if (S.flags.gvil || !Bd || !Bd.prebuild) return; S.flags.gvil = 1; const [x0, z0] = GOSHEN;
-  const put = (k, dx, dz, ry, name) => { for (let t = 0; t < 12; t++) { const a = t * 2.4, r = t ? 1.5 + t * 0.8 : 0, x = x0 + dx + Math.sin(a) * r, z = z0 + dz + Math.cos(a) * r; if (!Bd.check(k, x, z, ry, 1, true)) { Bd.prebuild(S, k, x, z, ry, name); return; } } };
-  put('tent', -6, -3, 0.4, '야곱의 장막'); put('tent', 4, -6, -0.3, '르우벤의 장막'); put('tent', 9, 2, -1.2, '유다의 장막'); put('tent', -9, 6, 1.1, '레위의 장막'); put('tent', 2, 9, 2.6, '베냐민의 장막');
-  put('campfire', 0, 1, 0, '고센 모닥불'); put('pen', -14, -10, 0.2, '고센 양 우리'); put('pen', 14, -12, -0.4, '고센 염소 우리'); put('well', 6, -1, 0, '고센 우물'); put('altar', -2, 14, 0, '고센 돌 제단'); put('oven', -3, -6, 0, '고센 화덕'); }
+function goshenCamp(S) {
+  const Bd=GG.Build;
+  if(!Bd?.prebuild || S.flags.gvil && S.flags.folds)return;
+  const [x0,z0]=GOSHEN;
+  function put(k,dx,dz,ry,name){
+    const existing=(S.bld||[]).find(b=>b.pre&&b.name===name);
+    if(existing)return existing;
+    const fold=k==='pen',count=fold?61:12;
+    for(let t=0;t<count;t++){
+      const a=t*2.4,r=t?(fold?.927*Math.sqrt(t):1.5+t*.8):0;
+      const x=x0+dx+Math.sin(a)*r,z=z0+dz+Math.cos(a)*r;
+      // Neither a player building nor the shepherd can be boxed in.
+      if(fold && Math.hypot(GG.Game.P.x-x,GG.Game.P.z-z)<7.9)continue;
+      const angle=fold&&t>28 ? (t%2 ? 0:-Math.PI/2):ry;
+      if(Bd.check(k,x,z,angle,1,true))continue;
+      const q=Bd.prebuild(S,k,x,z,angle,name);
+      if(fold)GG.Game.refreshAnimals('bp_'+q.id);
+      return q;
+    }
+  }
+  const settled=S.flags.gvil;
+  S.flags.gvil=1;
+  if(!settled){
+    put('tent',-6,-3,.4,'야곱의 장막'); put('tent',4,-6,-.3,'르우벤의 장막');
+    put('tent',9,2,-1.2,'유다의 장막'); put('tent',-9,6,1.1,'레위의 장막');
+    put('tent',2,9,2.6,'베냐민의 장막'); put('campfire',0,1,0,'고센 모닥불');
+  }
+  // Also repair an older camp where a steep field had rejected a fold.
+  const sheep=put('pen',-17,-7,.2,'고센 양 우리');
+  const goats=put('pen',16,-12,-.4,'고센 염소 우리');
+  S.flags.folds=sheep&&goats?1:0;
+  if(!settled){
+    put('well',6,-1,0,'고센 우물'); put('altar',-2,14,0,'고센 돌 제단'); put('oven',-3,-6,0,'고센 화덕');
+  }
+}
 const GPOS = { jacob: [-5, -1, 0.6], reuben: [4.5, -3.6, -0.6], simeon: [6, -4.4, -1], levi: [-7.6, 4.4, 1.6], judah: [7.6, 1.4, -1.5], dan: [-2.4, -8, 0.2], naphtali: [-0.6, -8.6, 0.1], gad: [-12, -7, 0.8], asher: [-11, -4.6, 1.2],
   issachar: [11, -9, -0.5], zebulun: [12.4, -7.4, -0.9], benjamin2: [2.2, 7, 2.8] };
 function placeGoshen(S) { const [x0, z0] = GOSHEN; for (const id in GPOS) { const [dx, dz, f] = GPOS[id]; const n = Gm().npc(id); if (!n) continue; Gm().npcTo(id, x0 + dx, z0 + dz, f, false); n.walk = null; n.sit = id === 'jacob'; n.act = null; n.emote = null; n.forceVis = undefined;
   if (id !== 'jacob' && id !== 'benjamin2') n.wander = { r: 3, cx: x0 + dx, cz: z0 + dz, tx: null, wait: 2 }; }
-  if (!RT.gSheep) { RT.gSheep = 1; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 6 + (i % 3) * 3; GG.Game.spawnNPC({ id: 'gsheep' + i, name: '고센의 양', animal: i % 4 === 3 ? 'goat' : 'sheep', pattern: i % 5 === 2 ? 'black' : 'plain', x: x0 - 14 + Math.cos(a) * r * 0.5, z: z0 - 18 + Math.sin(a) * r * 0.5, wander: 5, noTalk: true, noTag: true }); } } }
+  if (!RT.gSheep) { RT.gSheep = 1; for (let i = 0; i < (S.flags.folds?4:9); i++) { const a = i * 0.7, r = 6 + (i % 3) * 3; GG.Game.spawnNPC({ id: 'gsheep' + i, name: '고센의 양', animal: i % 4 === 3 ? 'goat' : 'sheep', pattern: i % 5 === 2 ? 'black' : 'plain', x: x0 - 14 + Math.cos(a) * r * 0.5, z: z0 - 18 + Math.sin(a) * r * 0.5, wander: 5, noTalk: true, noTag: true }); } } }
 function cinReunion(S, G, next) { const [x0, z0] = GOSHEN, gh = GH();
   cine([
     { hour: 16, fn: () => { S.q.goshen = 1; S.q.broShow = 1; goshenCamp(S); BRO11.forEach((id, i) => showAt(id, x0 - 8 + (i % 6) * 2.4, z0 + 10 + Math.floor(i / 6) * 2, Math.PI)); place('jacob', x0, z0 + 6, Math.PI); npcSet('jacob', { look: LOOK.jacob }); G.teleport(x0, z0 - 6, 0); },
@@ -300,4 +331,8 @@ if (GG.Life) GG.Life.talk = function (id) { if (id === 'glamb') { const S = Gm()
 // keep the Goshen camp (fixed records) and the family in place after loading
 const RT_G = { t: 0 };
 function goshenTick(dt, S) { if (!S || !S.q || !S.q.goshen || idx(S) < ORDER.indexOf('g8_pharaoh')) return; if ((RT_G.t -= dt) > 0) return; RT_G.t = 2;
-  if (!S.flags.gvil) goshenCamp(S); if (!RT.gPlaced && !(GG.Cine && GG.Cine.on)) { RT.gPlaced = 1; placeGoshen(S); } }
+  if ((!S.flags.gvil || !S.flags.folds) && !(RT.retryFolds>0)) {
+    goshenCamp(S);
+    RT.retryFolds=10;
+  }else if(RT.retryFolds>0)RT.retryFolds--;
+  if (!RT.gPlaced && !(GG.Cine && GG.Cine.on)) { RT.gPlaced = 1; placeGoshen(S); } }

@@ -92,6 +92,18 @@ M.stand = function (rig, st, t, A) {
 
 // =================================================================== 2. 자세
 const pose = (n, up, fn) => { fn.up = !!up; P[n] = fn; }, CH = [0.6, -1, 0.1];
+// Small, reversible idle beats leave the hands free when a visitor speaks.
+pose('lookAround',true,(r,p,t)=>{
+  const v=sst(.04,.36,p)*(1-sst(.61,.98,p)),w=Math.sin(t*.95);
+  add(r,B.head,-.035,.38+.036*w,-.025,v);
+  add(r,B.chest,.018,.073,0,sst(.2,.51,p)*(1-sst(.72,1,p)));
+});
+pose('settleCuff',true,(r,p,t)=>{
+  const k=sst(.05,.37,p)*(1-sst(.76,1,p)), j=sst(.18,.48,p)*(1-sst(.61,.91,p));
+  add(r,B.head,.22,.1,.065,k);
+  reach(r,'L','c',[.015,1.045,.26],k,[1,-1,-.2]);
+  reach(r,'R','c',[.064+.025*Math.sin(p*18),1.082,.242],j,[.66,-1,-.4]);
+});
 /* 잠: 옆으로 누워 무릎을 접고, 아래쪽 손은 뺨 밑에, 위쪽 손은 가슴 앞 바닥에. 예전에는 널빤지처럼 뻣뻣하게 떠 있었다. */
 const R1 = new Float64Array(9), R2 = new Float64Array(9);
 function recline(rig, roll, h, x) { const R = mul(eul(R1, -PI / 2 + (x || 0), 0, 0), eul(R2, 0, roll, 0)), a = angles(R, -PI / 2, 0, roll); set(rig, B.pelvis, a[0], a[1], a[2]); rig.off[1] = h - rig.def[B.pelvis][3]; }

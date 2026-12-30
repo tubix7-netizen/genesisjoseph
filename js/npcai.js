@@ -46,7 +46,7 @@ const ROUT = AI.ROUT = {
   watch: [[1, 'gate:wander:3'], [3.6, 'hub:wander:6'], [6.4, 'home'], [15, 'home:wake'], [15.6, 'market:wander:2'], [18, 'eat'], [19.4, 'gate:wander:3'], [22, 'hub:wander:6']],
   baker: [[2.4, 'work:act:gather'], [9, 'market:wander:2'], [10.4, 'home'], [17, 'home:wake'], [17.6, 'fire:sit'], [19.6, 'home']],
 };
-const nightRole = f => { if (f.age === 'kid' || f.age === 'old' || f.role === 'merchant' || f.role === 'child' || f.role === 'elder') return null; const k = hash(f.id + 'night'); return k < 0.1 ? 'watch' : k < 0.18 ? 'baker' : null; };
+const nightRole = f => { if (f.role === 'baker' || f.age === 'kid' || f.age === 'old' || f.role === 'merchant' || f.role === 'child' || f.role === 'elder') return null; const k = hash(f.id + 'night'); return k < 0.1 ? 'watch' : k < 0.18 ? 'baker' : null; };
 AI.nightRole = nightRole;
 const OUTDOOR = new Set(['work', 'well', 'market', 'gate', 'fire', 'fold', 'pasture', 'play', 'shade', 'hunt', 'visit', 'eat']);
 function spotPos(v, name, f, S, k) {

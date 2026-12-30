@@ -36,7 +36,7 @@ const CACHE = new Map();
     if (CACHE.size > 800) CACHE.clear(); CACHE.set(f.id, { k: key, v, p }); return p; }; }
 function shape(v, f, s, rows, wet) { const out = rows.map(r => r.slice()), merch = !!f.stall || f.role === 'merchant', well = spot(v, 'well'), sh = shadeOf(v);
   /* 1) the market only with an errand */
-  out.forEach((r, i) => { const m = r[4]; if (merch || m === 'hide' || !nearMkt(v, r[1], r[2])) return; const k = hash(f.id + s.day + 'mk' + i), h = r[0];
+  out.forEach((r, i) => { const m = r[4]; if (merch || r[5] === 'work' || m === 'hide' || !nearMkt(v, r[1], r[2])) return; const k = hash(f.id + s.day + 'mk' + i), h = r[0];
     if (k < 0.28) { r[5] = 'errand'; return; }
     let q = null, why = null, mode = 'sit';
     if (h >= 11 && h < 15.5 && sh.length) { q = around(sh[Math.floor(hash(f.id + 'sh') * sh.length)], f, 'mk' + i, 1.6); why = 'shade'; }

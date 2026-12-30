@@ -28,9 +28,12 @@ const MD = {
   booth(g, M, r) { env().booth(g, M, r); },
   tent(g, M, r) { env().tent(g, M, r, 0x4a3e38); },
   house(g, M, r) { g.box(6.3, 1.4, 5.3, { m: M, at: [0, -0.6, 0], c: 0xa89070, j: 0.04 }); env().house(g, M, r, { w: 6, d: 5, h: 2.8, c: 0xcfb48c, awning: 0x8a3a2a, stair: true }); },
-  pen(g, M, r) { const W2 = 6, D2 = 4.5, gate = 1.4; env().wallSeg(g, at(M, 0, 0, -D2), r, 12, 1.1); env().wallSeg(g, at(M, -W2, 0, 0, PI / 2), r, 9, 1.1); env().wallSeg(g, at(M, W2, 0, 0, PI / 2), r, 9, 1.1);
+  pen(g, M, r, dry=false) { const W2 = 6, D2 = 4.5, gate = 1.4; env().wallSeg(g, at(M, 0, 0, -D2), r, 12, 1.1); env().wallSeg(g, at(M, -W2, 0, 0, PI / 2), r, 9, 1.1); env().wallSeg(g, at(M, W2, 0, 0, PI / 2), r, 9, 1.1);
     env().wallSeg(g, at(M, -(W2 + gate) / 2, 0, D2), r, W2 - gate, 1.1); env().wallSeg(g, at(M, (W2 + gate) / 2, 0, D2), r, W2 - gate, 1.1);
-    for (const s of [1, -1]) g.cyl(0.09, 0.1, 1.5, 6, { m: M, at: [gate * s, 0.75, D2], c: 0x6a4a30 }); env().trough(g, at(M, -3, 0, -3.4), r); g.lathe([[0.7, 0], [0.6, 0.4], [0.3, 0.7], [0.05, 0.85]], 9, { m: M, at: [3.6, 0, -3.2], c: 0xd8c070, j: 0.06 }); },
+    for (const s of [1, -1]) g.cyl(0.09, 0.1, 1.5, 6, { m: M, at: [gate * s, 0.75, D2], c: 0x6a4a30 });
+    G.CampProps.trough(g, at(M, -3, 0, -3.4), r, dry);
+    G.CampProps.hayrack(g, at(M,3.6,0,-3.17), r);
+  },
   stable(g, M, r) { for (const [x, z, h] of [[-3, -1.9, 2.6], [3, -1.9, 2.6], [-3, 1.9, 2.2], [3, 1.9, 2.2], [0, 1.9, 2.2]]) g.cyl(0.08, 0.1, h, 6, { m: M, at: [x, h / 2, z], c: 0x6a4a30 });
     g.box(6.5, 0.12, 4.4, { m: M, at: [0, 2.45, 0], rx: 0.1, c: 0xc8b070, j: 0.06 }); for (let i = 0; i < 8; i++) g.box(6.6, 0.08, 0.5, { m: M, at: [0, 2.53, -2 + i * 0.56], rx: 0.1, c: [0xb8a060, 0xd0b878][i % 2], j: 0.06 });
     env().wallSeg(g, at(M, 0, 0, -2.05), r, 6.2, 1.8, 0xb8a080); g.box(4.4, 0.5, 0.6, { m: M, at: [0, 0.55, -1.5], c: 0x7a5a3a }); g.box(4.2, 0.08, 0.45, { m: M, at: [0, 0.8, -1.5], c: 0xd8c070, j: 0.1 });
@@ -79,8 +82,50 @@ function groundY(k, x, z, ry) { const bp = bps()[k], W = Game.W(); let lo = 1e9,
   for (const [u, v] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) { const h = W.heightAt(x + u * bp.w / 2 * ca + v * bp.d / 2 * sa, z - u * bp.w / 2 * sa + v * bp.d / 2 * ca); lo = Math.min(lo, h); sum += h; n++; }
   return Math.min(sum / n, lo + 0.25); }
 
+// A family fold is a fixed story record. A pen built by the player is
+// never a source of free stock, even if it has the same name.
+const familyFold=b=>b.pre && b.k==='pen' && (b.name==='고센 양 우리'||b.name==='고센 염소 우리');
+function foldMesh(){
+  if(!meshes.fold||meshes.fold.freed){
+    const g=new GB(254);
+    MD.pen(g,m4(),rng(39),true);
+    meshes.fold=R.mesh(g);
+  }
+  return meshes.fold;
+}
+function bindFold(b,id,h,W){
+  if(!h.familySettled){
+    h.familySettled=1;
+    if(!h.list.length&&!h.happyDays&&!h.woolDays){
+      const goat=b.name==='고센 염소 우리',sp=goat?'goat':'sheep';
+      h.list=['plain',goat?'brown':'plain','plain',goat?'plain':'black','brown']
+        .map((pat,i)=>[sp,pat,i===2?1:0,[14,12,16,8,1][i]]);
+      h.trough=Math.max(9,h.trough||0);
+    }
+  }
+  function fixture(dx,dz,w,d,height){
+    const [x,z]=loc(b,dx,dz);
+    const col=W.addCol({x,z,a:b.ry,y0:b.y-.5,y1:b.y+height,w,d});
+    b._cols.push(col);
+    return {x,z,y:b.y,col,bld:b.id};
+  }
+  (G.GATES??=[]).push({...fixture(0,4.5,2.8,.32,1.14),a:b.ry,width:2.78,open:0,want:0});
+  (W.markers.basins??=[]).push({...fixture(-3,-3.4,2.39,.771,.5),id,ry:b.ry});
+  fixture(3.6,-3.17,2.25,.79,.94);
+}
+function dropFixtures(W,id){
+  const keep=a=>{
+    if(!a.bld||id&&a.bld!==id)return true;
+    a.col.on=false;
+    return false;
+  };
+  if(G.GATES)G.GATES=G.GATES.filter(keep);
+  if(W.markers.basins)W.markers.basins=W.markers.basins.filter(keep);
+}
+
 // ------------------------------------------------------------------ world attachment (pens, fields, stations, colliders)
 Bd.attach = function (S, W) {
+  dropFixtures(W);
   const EP = Game.EP(); EP.pens = (EP.pens || []).filter(p => !p.bld); EP.fields = (EP.fields || []).filter(f => !f.bld); EP.stations = (EP.stations || []).filter(s => !s.bld);
   for (const b of bld(S)) attachOne(b, S, W);
 };
@@ -90,12 +135,14 @@ function attachOne(b, S, W) {
   for (const c of bp.col || []) { const [cx, cz] = loc(b, c.dx || 0, c.dz || 0); const sc = Object.assign({}, c, { x: cx, z: cz }); if (sc.w) sc.w *= ks; if (sc.d) sc.d *= ks; if (sc.r) sc.r *= ks; if (sc.h) sc.h *= ks; b._cols.push(W.addCol(Object.assign({ x: cx, z: cz, a: b.ry, y0: b.y - 0.5, y1: b.y + (sc.h || 2) }, sc))); }
   (bp.st || []).forEach((s, i) => { const [sx, sz] = loc(b, s.dx || 0, s.dz || 0); const st = Object.assign({ id: 'bs_' + b.id + '_' + i, x: sx, z: sz, bld: b.id }, s);
     if (s.pray) Object.assign(st, { type: 'custom', action: () => pray(b) }); EP.stations.push(st); });
-  if (bp.pen) { const [gx, gz] = loc(b, 0, bp.d / 2 + 0.9); const id = 'bp_' + b.id;
+  if (bp.pen) { const [gx, gz] = familyFold(b)?loc(b,1.87,4.76):loc(b, 0, bp.d / 2 + 0.9); const id = 'bp_' + b.id;
     EP.pens.push({ id, n: b.name || '내 우리', x: b.x, z: b.z, w: bp.pen.w, d: bp.pen.d, ry: b.ry, gx, gz, owner: 'home', cap: bp.pen.cap, trough0: 0, bld: b.id });
-    if (!S.herds[id]) S.herds[id] = { list: [], trough: 0, hay: 0, rods: 0, joy: 0, woolDays: 0, milk: false, wool: false }; }
+    if (!S.herds[id]) S.herds[id] = { list: [], trough: 0, hay: 0, rods: 0, joy: 0, woolDays: 0, milk: false, wool: false };
+    if(familyFold(b))bindFold(b,id,S.herds[id],W);
+  }
   if (bp.field) EP.fields.push({ id: 'bf_' + b.id, x: b.x, z: b.z, cols: bp.field.cols, rows: bp.field.rows, ry: b.ry, bld: b.id });
 }
-function detachOne(b) { const EP = Game.EP(); for (const c of b._cols || []) c.on = false; b._cols = [];
+function detachOne(b) { if(familyFold(b))dropFixtures(Game.W(),b.id); const EP = Game.EP(); for (const c of b._cols || []) c.on = false; b._cols = [];
   EP.pens = EP.pens.filter(p => p.bld !== b.id); EP.fields = EP.fields.filter(f => f.bld !== b.id); EP.stations = EP.stations.filter(s => s.bld !== b.id); }
 function pray(b) {
   const S = Game.S();
@@ -176,7 +223,7 @@ Game.CTX.push(function () { const pl = Bd.placing; if (!pl || Game.P.act) return
 let frameMesh = null; const ghostM = m4(), frameM = m4();
 Bd.dyn = function (list, S) {
   const P = Game.P;
-  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120) continue; list.push(b.d || (b.d = { mesh: meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
+  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120) continue; list.push(b.d || (b.d = { mesh: familyFold(b)?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
   const pl = Bd.placing; if (pl) { const y = groundY(pl.k, pl.x, pl.z, pl.ry), ks = SIZES[pl.size][0]; m4trs(ghostM, pl.x, y + 0.02, pl.z, pl.ry, 0, 0, ks, ks, ks);
     list.push({ mesh: meshOf(pl.k), m: ghostM, tint: pl.msg ? [1.5, 0.55, 0.5] : [0.7, 1.45, 0.75], emis: pl.msg ? [0.25, 0.02, 0] : [0.02, 0.2, 0.05], shadow: false, outline: true }); }
 };

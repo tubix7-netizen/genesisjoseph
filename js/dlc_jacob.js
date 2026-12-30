@@ -206,12 +206,13 @@ function herdInit() { HERD.length = 0; let k = 0; const add = (kind, pat, grp, n
   add('sheep', 'plain', 'lamb', 1, { s: 0.42 }); add('camel', 'plain', 'cam0', 1, { lieAlways: 1 }); add('camel', 'plain', 'cam1', 1, { lieAlways: 1 }); add('jackal', 'plain', 'dog', 1, { s: 0.9 }); add('goat', 'brown', 'kidg', 2, { s: 0.75 });
   for (const a of HERD) { const ar = grpArea(a.grp) || [0, 0, 1], an = Math.random() * 6.283, r = Math.sqrt(Math.random()) * ar[2]; a.x = ar[0] + Math.cos(an) * r; a.z = ar[1] + Math.sin(an) * r; }
   hInit = true; }
-function herdTick(dt) { const h = S().time % 24, night = h > 20.5 || h < 5.5, nv = flockVis(), c = ch(), T0 = TY(), y = c === 3 && T0 ? T0.y : 0, k = T0 ? T0.k | 0 : 0;
+function herdTick(dt) { const h = S().time % 24, nv = flockVis(), c = ch(), T0 = TY(), y = c === 3 && T0 ? T0.y : 0, k = T0 ? T0.k | 0 : 0;
   const ewe = y === 2, hot = y === 3 && k !== 1, follow = y === 3 && k === 1; /* v18.82 the ewe in labour · lying down in the noon heat · following him to the shade */
   for (const a of HERD) { a.vis = a.grp !== 'flock' || a.i < nv; if (!a.vis) continue; if (a.inF && y !== 7) a.inF = false;
     const ar = a.inF ? [FOLD[0], FOLD[1] - 0.8, 2.6] : grpArea(a.grp); if (!ar) { a.vis = false; a.hid = 1; continue; }
     if (a.hid) { a.hid = 0; a.x = ar[0]; a.z = ar[1]; a.tx = null; } /* (a lamb just born is there, not walking in from afar) */
     if (ewe && a.grp === 'flock' && a.i === 0) { a.x = EWE[0]; a.z = EWE[1]; a.f = 1.2; a.lie = true; a.sp = 0; a.graze = false; continue; }
+    const offset=(a.k*.381966%1)*.54,night=h>20.5+offset||h<5.5-offset;
     const stand = a.grp === 'lamb' && T0 && T0.lamb === 2;
     const far = Math.hypot(a.x - ar[0], a.z - ar[1]) > ar[2] + 1.5, lie = !stand && (a.lieAlways || (night && a.kind !== 'jackal' && a.kind !== 'donkey') || (c === 0 && /^w/.test(a.grp)) || (hot && a.grp === 'flock') || a.grp === 'lamb');
     if (lie && !far) { a.lie = true; a.sp = 0; a.graze = false; continue; } a.lie = false;

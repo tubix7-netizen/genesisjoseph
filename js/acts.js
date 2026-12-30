@@ -36,9 +36,19 @@ Ac.play = function (k, o) {
   if (P.ride) return no('탈것에서 내린 뒤에 할 수 있어요');
   if (P.swim) return no('물속에서는 할 수 없어요');
   if (P.act || P.atk || (P.dodgeT > 0)) return false;
-  if (k === 'pet') { const a = nearestAnimal(2.6); if (!a) return no('가까이에 쓰다듬을 동물이 없어요 · 양이나 나귀 곁으로 가 보세요'); P.face = Math.atan2(a.x - P.x, a.z - P.z); P.petTarget = a; }
+  if (k === 'pet') {
+    const a=o.friend||nearestAnimal(2.6);
+    if (!a) return no('가까이에 쓰다듬을 동물이 없어요 · 양이나 나귀 곁으로 가 보세요');
+    if (a.pen&&/^(sheep|goat)$/.test(a.sp)) {
+      if(!G.Flock.nearHand(P,a))return no('울타리 안에서 동물 곁으로 가 보세요');
+      if(!o.friend){Game.useAction(G.Flock.greet(P,a,o));return true;}
+      if(Math.hypot(P.x-a.x,P.z-a.z)>1.09)return no('조금 더 가까이 다가가세요');
+    }
+    P.face=Math.atan2(a.x-P.x,a.z-P.z);P.petTarget=a;
+  }
   if (k === 'warmHands') { const f = nearestFire(6); if (f) P.face = Math.atan2(f.x - P.x, f.z - P.z); }
   P.emote = k === 'lie' && !o.now ? { k: 'sitg', t: 0, dur: 0, slept: false, then: 'lie', at: 1.9 } : { k, t: 0, dur: d[1].dur || 0, slept: false }; P.resting = !!d[1].rest; P.vx *= 0.3; P.vz *= 0.3; /* v18.65 lying down: he sits first, then lies back slowly */
+  if(k==='pet'&&o.groom)P.emote.groom=true;
   if (k === 'flute') tune = { i: 0, next: 0.25, song: rnd(SONGS) }; else tune = null;
   if (P.resting && !tipRest && !o.quiet) { tipRest = true; UI.toast('쉬는 중 · 기력이 빨리 차고 배가 덜 고파요'); }
   if (!o.quiet) react(k); label();
@@ -53,7 +63,15 @@ Ac.toggle = k => { const P = Game.P; if (P.emote && P.emote.k === k) Ac.stop(); 
 Ac.update = function (dt) {
   const P = Game.P, e = P.emote; if (!e) return;
   if (P.act || P.atk || P.ride || P.swim || Game.cineOn || Game.mode !== 'play' || !P.grounded || P.carry || P.sit || P.kneel || P.sleeping) { Ac.stop(); return; }
-  e.t += dt; if (e.dur && e.t >= e.dur) { Ac.stop(); return; }
+  e.t += dt;
+  if(e.groom&&e.t>=2.08&&!e.gathered&&P.petTarget&&e.brush){
+    e.gathered=true;
+    Game.EP().combGoat?.(P.petTarget,true);
+  }
+  if (e.dur && e.t >= e.dur) {
+    if(e.k==='pet'&&P.petTarget?.pen)P.farewell={a:P.petTarget,t:1.517};
+    Ac.stop();return;
+  }
   if (e.then && e.t >= e.at) { P.emote = { k: e.then, t: 0, dur: 0, slept: false }; return; }
   if (e.k === 'clap' || e.k === 'dance2') { e.ct = (e.ct || 0) - dt; if (e.ct <= 0) { e.ct = e.k === 'clap' ? 0.334 : 0.507; sfx('clap', { pitch: 0.9 + Math.random() * 0.2, vol: 0.55 }); } }
   if (e.k === 'flute' && tune) { tune.next -= dt; if (tune.next <= 0) { const n = tune.song[tune.i % tune.song.length]; tune.i++; if (n[0]) sfx('ney', { note: n[0], dur: n[1] * 0.42 * 0.95, gap: 0.01 }); tune.next = n[1] * 0.42; if (tune.i % tune.song.length === 0) tune.next += 0.9; }
@@ -61,8 +79,12 @@ Ac.update = function (dt) {
     if (Math.random() < dt * 0.6) for (const a of Game.ENT.animals) { if (Math.hypot(a.x - P.x, a.z - P.z) < 14 && Math.random() < 0.3) { a.tx = P.x + (Math.random() - 0.5) * 3; a.tz = P.z + (Math.random() - 0.5) * 3; a.wait = -1; } } }
   if (e.k === 'pet' && !e.done && e.t > 0.9) { e.done = true; const a = P.petTarget; if (a) { const sp = a.sp || (a.m && a.m.sp) || (a.d && a.d.animal) || 'sheep';
       sfx({ goat: 'goat', camel: 'camel', horse: 'nicker', donkey: 'snort', cow: 'moo', ox: 'moo' }[sp] || 'bleat', { pitch: a.lamb ? 1.4 : 1, soft: 1, pos: 1 }); /* v18.52 a content little sound of its own kind */
-      G.FX.burst(a.x, (a.y || P.y) + 1.0, a.z, 8, { c: [1, 0.62, 0.7], sp: 0.5, up: 1.1, size: 0.16, g: -0.2 });
-      const S = Game.S(); S.flags.petted = (S.flags.petted || 0) + 1; if (S.flags.petted === 1 || S.flags.petted % 10 === 0) UI.toast(rnd(['기분이 좋은지 꼬리를 흔들어요', '포근한 털이 따뜻해요', '고개를 비비며 따라와요'])); } }
+      if(!a.pen)G.FX.burst(a.x, (a.y || P.y) + 1.0, a.z, 8, { c: [1, 0.62, 0.7], sp: 0.5, up: 1.1, size: 0.16, g: -0.2 });
+      const S=Game.S();
+      S.flags.petted=(S.flags.petted||0)+1;
+      if(!a.pen&&(S.flags.petted===1||S.flags.petted%10===0))UI.toast('천천히 손을 따라와요');
+    }
+  }
   /* v18.67 lying down is rest only: sleep is by a fire, in a tent or in a bed (sleepsys.js) */
 };
 
@@ -70,14 +92,30 @@ Ac.update = function (dt) {
 let ambT = 5;
 Ac.ambient = function (dt) {
   ambT -= dt; if (ambT > 0) return; ambT = 3.5 + Math.random() * 5; const P = Game.P;
-  if (Game.mode !== 'play' || Game.cineOn) return;
+  if (Game.mode !== 'play' || Game.cineOn || G.DW?.stage) return;
   const c = Object.values(Game.ENT.npcs).filter(n => n.vis && n.near && !n.d.animal && !n.d.court && !n.walk && !n.talking && !n.sit && !n.d.sit && !n.emote && !n.act && !n.pass && !n.follow && !n.sleep && !n.schedHidden && !n.d.kneel
     && (!n.wander || n.wander.wait > 0) && Math.hypot(n.x - P.x, n.z - P.z) < 40);
   if (!c.length) return; const n = rnd(c), kid = !!(n.d.look && n.d.look.kid) || !!(n.d.folk && n.d.folk.age === 'kid');
-  const k = kid ? rnd(['dance', 'cheer', 'wave', 'laugh', 'dance2']) : rnd(['crossArms', 'think', 'laugh', 'stretch', 'point', 'clap', 'crossArms', 'stretch']);
+  const k = kid ? rnd(['lookAround', 'wave', 'lookAround', 'laugh']) : rnd(['crossArms', 'think', 'lookAround', 'settleCuff', 'settleCuff', 'lookAround']);
   const dur = 2.5 + Math.random() * 2.5; n.emote = { k, t: 0, dur, amb: true, idle: true }; if (n.wander) n.wander.wait = Math.max(n.wander.wait, dur);
 };
 // ------------------------------------------------------------------ helpers
+// A greeting beside an animal. Keep the general pen command at its centre.
+Game.CTX.push(s=>{
+  const p=Game.P;
+  if(Game.cineOn||p.ride||p.swim||p.climb||p.emote||p.act||p.carry||p.atk||!p.grounded)return;
+  let chosen,score=2.25;
+  const fx=Math.sin(p.face),fz=Math.cos(p.face);
+  for(const a of Game.ENT.animals){
+    if(!a.pen||!a.near||a.lie||a.rising||a.flee||!(a.sp==='sheep'||a.sp==='goat'))continue;
+    const dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz);
+    if(d>2.18)continue;
+    const dot=(fx*dx+fz*dz)/Math.max(.001,d);
+    if(dot<.486||d+(1-dot)*1.68>=score||!G.Flock.nearHand(p,a))continue;
+    chosen=a;score=d+(1-dot)*1.68;
+  }
+  return chosen?[G.Flock.greet(p,chosen,{})]:null;
+});
 function nearestAnimal(r) {
   const P = Game.P; let best = null, bd = r;
   const consider = (a, x, z) => { const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; best = a; } };

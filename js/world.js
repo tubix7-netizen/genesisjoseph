@@ -103,7 +103,9 @@ class World {
     if (o.y === undefined && fn === 'pyramid') { const rad = ((o.args && o.args[0]) || 20) * 0.7 * (o.s || 1); let lo = y; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; for (const f of [1, 0.6]) lo = Math.min(lo, this.heightAt(x + Math.cos(a) * rad * f, z + Math.sin(a) * rad * f)); } y = lo; }
     const M = m4trs(m4(), x, y, z, o.ry || 0, 0, 0, o.s || 1, o.s || 1, o.s || 1);
     const g = o.gb || this.gb(x, z, o.detail); const r = rng(o.seed || ((x * 73856093) ^ (z * 19349663)));
-    (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
+    if (!(typeof fn === 'string' && G.FieldPlants.place(this,fn,x,z,o,r))) {
+      (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
+    }
     const kind = o.kind || (typeof fn === 'string' ? fn : null);
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
@@ -119,6 +121,7 @@ class World {
     for (const map of [this.chunks, this.dchunks]) for (const [k, g] of map) { const L = g.leaf; if (!L || !L.count) continue; const bs = L.bounds(), q = L.takeBlocks(), m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.leaf = true; m.leafR = L.leafR || 2; m.shadow = true; if (map === this.dchunks) m.cullDist = 75; this.statics.push(m); if (map === this.dchunks || !(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; }
     for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
     for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
+    G.FieldPlants.finish(this);
     this.chunks.clear(); this.dchunks.clear();
   }
   // ------------------------------------------------ collision (circles & oriented boxes)

@@ -3,18 +3,51 @@
    stands in his own dream and does what he says he did: the vine grows by his side, he presses the grapes, the birds come down to the basket on his head.
    Nothing is said that is not in Genesis 40–41. DN holds how far each thing has come (0–1); the films move it and dreamDyn draws it. */
 const DREAM = { x: DWX, z: DWZ - 72 };
-const DN = { fat: 0, grow: 0, bloom: 0, ripe: 0, pick: 0, juice: 0, give: 0, birds: 0, eat: 0, ears: 0, lean: 0, take: 0, wind: 0, swallow: 0 };
+const DN = { fat: 0, grow: 0, bloom: 0, ripe: 0, pick: 0, juice: 0, serve: 0, birds: 0, eat: 0, ears: 0, lean: 0, take: 0, wind: 0, swallow: 0 };
 const DH = {}; // where the hands of the men of the dream are, read back from their rigs
 const dcine = (L, end) => cine(L.map(q => Object.assign({ keepFrame: true }, q)), end); // these pictures are composed by hand
 const dk = (t, a, b) => softK((t - a) / (b - a));
 // ---- poses (js/human.js inverse kinematics: metres of the body as it stands)
 { const PO = GG.Motion._.P, HU = GG.Human, rch = (rig, sd, p, k, pole) => HU.reach(rig, sd, 'w', p, k, pole), mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
-  /* the grapes are taken from the branch, pressed in the closed hand over the cup, and the cup is held out */
-  PO.dreamCup = (rig, st, t) => { const u = DN.pick, br = Math.sin(t * 1.7) * 0.008, sq = DN.juice > 0 && DN.juice < 1 ? 0.5 + 0.5 * Math.sin(t * 5) : 0, g = DN.give, up = Math.sin(clamp(u / 0.5, 0, 1) * Math.PI), over = dk(u, 0.45, 0.8), cup = mix3([0.13, 1.06 + br, 0.34], [0.1, 1.2 + br, 0.58], g), r = mix3(mix3([-0.22, 0.98, 0.2], [-0.3, 1.74, 0.42], up), [0.06, 1.34 + br - sq * 0.015, 0.36], over);
-    rig.set(B.pelvis, 0, 0, 0); rig.set(B.chest, 0.05 + 0.12 * g, -0.12 * up, 0); rig.set(B.head, 0.16 * over - 0.28 * up - 0.14 * g, -0.2 * up, 0); rch(rig, 'L', cup, 1); rch(rig, 'R', mix3(r, [-0.02, 1.16 + br, 0.56], g), 1); };
+  // Left hand holds the stem. The right plucks, squeezes, then supports
+  // the foot of the goblet. The baker and king use independent hand poses.
+  PO.dreamCup = (r,st,t) => {
+    const u=DN.pick,g=DN.serve,br=.005*Math.sin(1.73*t);
+    const high=beatWindow(u,.018,.402,.505,.925),over=dk(u,.524,.949);
+    const closing=DN.juice>0&&DN.juice<.998?.5-.5*Math.cos(t*6.22):0;
+    const support=dk(DN.juice,.843,1), lift=beatWindow(g,.23,2.541,3.976,5.487);
+    const bow=beatWindow(g,3.538,5.46,5.779,7.33),release=dk(g,3.775,5.598);
+    const close=support*(1-release);
+    r.set(B.pelvis,0,0,0);
+    r.set(B.chest,.037-.072*high+.104*lift+.234*bow+br,-.084*high,.037*high);
+    r.set(B.head,.082+.196*over-.414*high-.114*lift+.175*bow,-.12*high,0);
+    const cup=[.096-.042*lift,1.073+.083*lift+br,.289+.143*lift];
+    const resting=[-.189,.93+br,.173], reach=[-.192,1.945,.207];
+    const crush=[.048,1.484+br-.035*closing,.33];
+    const under=[-.021,.968+.064*lift+br,.34+.137*lift];
+    const right=mix3(mix3(mix3(resting,reach,high),crush,over),under,support);
+    right[0]-=.232*Math.sin(Math.PI*support);
+    const pole=[.743,-1,-.498];
+    rch(r,'L',cup,1-release,pole);
+    rch(r,'R',right,(1-release)*dk(u,0,.165),pole);
+    turnPalm(r,'R',-1,close);
+  };
+  PO.dreamCup.up=true;
+  PO.dreamReceive=(r,st,t)=>{
+    const g=DN.serve,br=.006*Math.sin(1.49*t);
+    const take=dk(g,.923,2.83),draw=dk(g,4.17,6.421),lift=dk(g,5.03,6.726);
+    const weight=take*(1-draw);
+    r.set(B.pelvis,0,0,0);
+    r.set(B.chest,.018+.091*weight+br,.033*draw,0);
+    r.set(B.head,.04+.157*dk(g,.48,2.29)+.079*draw+br,0,0);
+    rch(r,'R',[-.05,1.027+.177*lift+br,.454-.124*draw],take,[.59,-1,-.537]);
+    rch(r,'L',[.053,1.138+.126*lift+br,.399-.128*draw],take,[.61,-1,-.539]);
+    turnPalm(r,'R',-1,take);
+  };
+  PO.dreamReceive.up=true;
   /* three baskets on the head: the back straight, one hand up to steady them */
   PO.dreamLoad = (rig, st, t) => { const sw = Math.sin(t * 1.1) * 0.02, e = DN.birds; rig.set(B.pelvis, 0, 0, sw * 0.5); rig.set(B.chest, -0.02, 0, sw); rig.set(B.head, 0.02, 0, -sw); rch(rig, 'R', [-0.2, 1.9, 0.06], 1, [1, -0.2, -0.3]); rch(rig, 'L', mix3([0.24, 0.92, 0.16], [0.42 + Math.sin(t * 9) * 0.1, 1.86 + Math.sin(t * 7) * 0.08, 0.2], dk(e, 0.45, 0.8)), 1); };
-  if (GG.Motion.HOLD_IK_OFF) { GG.Motion.HOLD_IK_OFF.add('dreamCup'); GG.Motion.HOLD_IK_OFF.add('dreamLoad'); } }
+  if (GG.Motion.HOLD_IK_OFF) { GG.Motion.HOLD_IK_OFF.add('dreamCup'); GG.Motion.HOLD_IK_OFF.add('dreamReceive'); GG.Motion.HOLD_IK_OFF.add('dreamLoad'); } }
 // ---- the vine
 const VBR = [[-1, 0.12, -0.34], [0.08, 0.3, 0.2], [1, -0.06, 0.42]]; // three branches: which way, how high, how far forward
 const vineAt = (b, u) => { const [dx, dy, dz] = VBR[b], s = Math.sin(u * 2.6 + b) * 0.07; return [dx * u * 1.45 + s, 1.32 + (0.62 + dy) * Math.sin(u * 1.9) + u * 0.16, dz * u + Math.cos(u * 3 + b) * 0.08]; };
@@ -52,9 +85,39 @@ function dreamDyn(list, S, G, t) {
   if (fx === 'vine') { const g = DN.grow, tk = 0.12 + 0.88 * dk(g, 0, 0.42), wd = 0.45 + 0.55 * dk(g, 0, 0.5), sway = Math.sin(t * 0.9) * 0.012; list.push({ mesh: vineWood(), m: mat('dvT', x, h, z, 0, 0, sway, wd, tk, wd) });
     const top = h + 1.32 * tk; for (let b = 0; b < 3; b++) { const k = dk(g, 0.3 + b * 0.1, 0.72 + b * 0.1), o = vineAt(b, 0), Mx2 = [x + o[0] * wd, top - 0.0, z + o[2] * wd]; if (k <= 0.01) continue; list.push({ mesh: vineArm(b), m: mat('dvA' + b, Mx2[0], Mx2[1], Mx2[2], 0, 0, sway, k, k, k) }); const lk = dk(g, 0.45 + b * 0.1, 1) ; if (lk > 0.01) list.push({ mesh: vineLeaves(b), m: mat('dvL' + b, Mx2[0], Mx2[1], Mx2[2], 0, 0, sway * 1.6, k, k * (0.6 + 0.4 * lk), k) }); }
     for (let i = 0; i < 6; i++) { const p = clusterAt(i), q = i * 0.05, bl = dk(DN.bloom, q, 0.55 + q) * (1 - dk(DN.ripe, q, 0.25 + q)), gr = dk(DN.ripe, 0.1 + q, 0.6 + q), rp = DN.ripe > 0.52 + q, at = [x + p[0], h + p[1], z + p[2]], sw = Math.sin(t * 1.1 + i) * 0.05; if (bl > 0.01) list.push({ mesh: vineBloom(), m: mat('dvB' + i, at[0], at[1], at[2], 0, sw, 0, bl), emis: [0.3, 0.28, 0.16] });
-      const gone = i === DN.took ? DN.take : 0; if (gr > 0.01 && gone < 0.98) list.push({ mesh: grapeC(rp ? 1 : 0), m: mat('dvG' + i, at[0], at[1], at[2], i, sw, 0, gr * (0.75 + 0.35 * dk(DN.ripe, 0.4 + q, 0.8 + q)) * (1 - gone)), emis: rp ? [0.05, 0.015, 0.07] : [0.03, 0.05, 0.01] }); }
-    const n = G.npc('cupbearer'), L = n && n.act === 'dreamCup' && handW(n, 'L'), R1 = L && handW(n, 'R'); if (L) { const f = n.face, fx2 = Math.sin(f), fz2 = Math.cos(f), cx = L[0] + fx2 * 0.075 - fz2 * 0.03, cz = L[2] + fz2 * 0.075 + fx2 * 0.03, cy = L[1] - 0.115; DH.cup = [cx, cy + 0.2, cz]; list.push({ mesh: gobletM(), m: mat('dcup', cx, cy, cz, f, 0, 0, 1.25), emis: [0.16, 0.11, 0.03] }); const w = DN.juice; if (w > 0.02) list.push({ mesh: wineM(), m: mat('dwine', cx, cy + (0.13 + 0.055 * w) * 1.25, cz, 0, 0, 0, (0.72 + 0.28 * w) * 1.22) });
-      if (DN.take > 0.9 && w < 1 && R1) { const s = 0.8 - 0.3 * w; list.push({ mesh: grapeC(1), m: mat('dheld', R1[0] + fx2 * 0.05, R1[1] + 0.02, R1[2] + fz2 * 0.05, t * 0.3, 0.25, 0, s) }); DH.hand = [R1[0] + fx2 * 0.05, R1[1] - 0.12, R1[2] + fz2 * 0.05]; } } }
+      const gone = i === DN.took && DN.take>.001 ? 1 : 0; if (gr > 0.01 && gone < 0.98) list.push({ mesh: grapeC(rp ? 1 : 0), m: mat('dvG' + i, at[0], at[1], at[2], i, sw, 0, gr * (0.75 + 0.35 * dk(DN.ripe, 0.4 + q, 0.8 + q)) * (1 - gone)), emis: rp ? [0.05, 0.015, 0.07] : [0.03, 0.05, 0.01] }); }
+    const n=G.npc('cupbearer'),L=n&&n.act==='dreamCup'&&handW(n,'L'),R1=L&&handW(n,'R');
+    if(L){
+      const f=n.face,fx2=Math.sin(f),fz2=Math.cos(f);
+      const ruler=G.npc('pharaoh'),other=ruler?.act==='dreamReceive'&&handW(ruler,'L');
+      const handOver=other?dk(DN.serve,3.038,3.712):0;
+      const offer=dk(DN.serve,1.04,2.672);
+      const settle=dk(DN.serve,4.245,6.478);
+      const cx=lerp(L[0]+fx2*(.087+.041*offer)-fz2*.039,other?other[0]-.128+.011*settle:0,handOver);
+      const cz=lerp(L[2]+fz2*.087+fx2*.041,other?other[2]-.049:0,handOver);
+      const cy=lerp(L[1]-.072+.018*offer,other?other[1]-.058-.016*settle:0,handOver);
+      DH.cup=[cx,cy+.215,cz];
+      list.push({mesh:gobletM(),m:mat('dcup',cx,cy,cz,f,0,0,1.25),emis:[.16,.11,.03]});
+      const w=DN.juice;
+      if(w>.02)list.push({mesh:wineM(),m:mat('dwine',cx,cy+(.13+.055*w)*1.25,cz,0,0,0,(.72+.28*w)*1.22)});
+      if(DN.take>.001&&w<.976&&R1){
+        const p=clusterAt(5),u=DN.take;
+        const s=lerp(1.1,.766,dk(DN.pick,.464,.994))*(1-.405*w)*(1-dk(w,.717,.976));
+        const grip=[lerp(x+p[0],R1[0]+fx2*.064,u),lerp(h+p[1],R1[1]+.016,u),lerp(z+p[2],R1[2]+fz2*.064,u)];
+        list.push({mesh:grapeC(1),m:mat('dheld',...grip,5-.66*w,.058*u,0,s)});
+        if(w>.032&&w<.883){
+          const stream=mk('dJuice',g=>g.sph(1,9,8,{c:0x852246,j:0}));
+          const liquid=cy+(.13+.055*w)*1.25;
+          for(let i=0;i<3;i++){
+            const k=(t*1.92+i/3)%1, vol=Math.sin(k*Math.PI)**.37;
+            const r=(.009+.0017*Math.sin(t*6.22))*vol;
+            list.push({mesh:stream,m:mat('dJuice'+i,
+              lerp(grip[0],cx,k),lerp(grip[1]-.26*s,liquid,k*k),lerp(grip[2],cz,k),0,0,0,r,r*(1.27+1.88*k),r)});
+          }
+        }
+      }
+    }
+  }
   if (fx === 'sheaves') { for (let i = 0; i < 12; i++) { const center = i === 11, a = i / 11 * Math.PI * 2, R0 = center ? 0 : 2.2, sx = x + Math.cos(a) * R0, sz = z + Math.sin(a) * R0;
       const bow = center ? 0 : (RT.dreamK || 0) * 0.55, ry = Math.atan2(x - sx, z - sz);
       list.push({ mesh: mk('sheaf', g => { g.cyl(0.18, 0.26, 1.0, 8, { base: true, c: 0xe2b844, j: 0.06 }); g.cyl(0.27, 0.27, 0.07, 8, { at: [0, 0.55, 0], c: 0xb88a2a }); for (let q = 0; q < 8; q++) g.cyl(0.02, 0.03, 0.4, 3, { at: [Math.cos(q) * 0.12, 1.12, Math.sin(q) * 0.12], rx: Math.sin(q) * 0.3, rz: Math.cos(q) * 0.3, c: 0xf0d060 }); }),
@@ -66,35 +129,113 @@ function dreamSkinned(list) { for (const c of RT.cows) if (!c.off && c.gone < 0.
   if (RT.dreamFx === 'baskets' && DN.birds > 0 && FLOCK.length) { const m = Gm().animalMesh('dove', 'plain'); for (const b of FLOCK) list.push({ mesh: m, bones: b.rig.bones, outline: true, tint: [0.34, 0.3, 0.36] }); } }
 /* on his throne he sits; by the river of his dream he stands (창 41:17) */
 const kingUp = on => { const p = Gm().npc('pharaoh'); if (p) p.d.sit = !on; };
-const dreamReset = o => Object.assign(DN, { grow: 0, bloom: 0, ripe: 0, pick: 0, take: 0, took: 3, juice: 0, give: 0, birds: 0, eat: 0, ears: 0, lean: 0, wind: 0, swallow: 0 }, o || {});
+const dreamReset = o => Object.assign(DN, { grow: 0, bloom: 0, ripe: 0, pick: 0, take: 0, took: 5, juice: 0, serve: 0, birds: 0, eat: 0, ears: 0, lean: 0, wind: 0, swallow: 0 }, o || {});
 const motes = (x, y, z, n, c, r, o) => { for (let i = 0; i < n; i++) Gm().FX.burst(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r * 0.7, z + (Math.random() - 0.5) * r, 1, Object.assign({ c, sp: 0.12, up: 0.3, g: -0.06, life: 2, size: 0.05, a: 0.9 }, o || {})); };
 /* the men of the dream go back to the cell when it is over */
 const cellAgain = () => { place('cupbearer', CELL[3][0] - 1.1, CELL[3][1] - 0.2, 0); place('baker', CELL[3][0] + 1.1, CELL[3][1] - 0.4, 0); if (Gm().S().step === 'c3_dreams') return; const p = Gm().npc('pharaoh'); if (p) p.forceVis = undefined; };
-function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), P = G.P, CU = [x + 1.5, z + 1.5], face0 = Math.atan2(-1.5, -1.2); P.face = Math.atan2(x - P.x, z - P.z); dreamReset({ grow: 0.02 }); G.teleport(x - 4.6, z + 4.6, 2.35); const cb = '술 맡은 관원장';
-  const ph = [x + 3.6, z + 2.9]; GG.DW.look('night'); GG.DW.look('vine', 26);
-  dcine([
-    { fn: () => { RT.dreamFx = 'vine'; place('cupbearer', x + 2.3, z + 3.0, Math.atan2(-2.3, -3.0)); }, cam: [x + 3.9, h + 1.75, z + 7.6], cam2: [x + 2.9, h + 1.6, z + 6.2], look: [x + 0.9, h + 1.15, z], fov: 0.8, dur: 7.5, fadeIn: 1.4, music: 'j_dream', t: '「내가 꿈에 보니 내 앞에 포도나무가 있는데」', ref: '창세기 40:9', each: t => { DN.grow = 0.12 + 0.32 * dk(t, 0.6, 7.5); if (Math.random() < 0.4) motes(x, h + 0.5, z, 1, [1, 0.92, 0.72], 1.6); } },
-    { cam: [x - 2.9, h + 0.75, z + 4.2], cam2: [x - 2.2, h + 1.35, z + 3.7], look: [x, h + 1.2, z], look2: [x + 0.1, h + 1.75, z], fov: 0.8, dur: 7.5, t: '「그 나무에 세 가지가 있고」', ref: '창세기 40:10', each: t => { DN.grow = 0.44 + 0.56 * dk(t, 0, 6.6); } },
-    { cam: [x + 0.4, h + 2.0, z + 2.0], cam2: [x + 1.0, h + 1.95, z + 1.75], look: () => { const p = clusterAt(3); return [x + p[0] + 0.05, h + p[1] - 0.05, z + p[2]]; }, fov: 0.62, dur: 9, t: '「싹이 나서 꽃이 피고 포도송이가 익었고」', ref: '창세기 40:10', sfx: 'insight', each: t => { DN.grow = 1; DN.bloom = dk(t, 0, 3.4); DN.ripe = dk(t, 3.6, 9); if (t < 4.4 && Math.random() < 0.5) motes(x + 0.3, h + 2, z + 0.4, 1, [1, 0.96, 0.86], 1.6, { up: 0.12, size: 0.035 }); } },
-    { fn: () => { DN.bloom = 1; DN.ripe = 1; DN.took = 3; const p = clusterAt(3); place('cupbearer', x + p[0] + 0.28, z + p[2] + 0.46, Math.atan2(-0.02, -0.46), { act: 'dreamCup' }); DN.pick = 0.02; }, cam: [x + 3.0, h + 1.7, z + 0.1], cam2: [x + 2.7, h + 1.62, z + 0.0], look: () => [x + 0.5, h + 1.5, z + 0.5], fov: 0.84, dur: 8.5, t: '「내 손에 바로의 잔이 있기로 내가 포도를 따서」', ref: '창세기 40:11', each: t => { DN.pick = 0.02 + 0.98 * dk(t, 0.6, 5.2); DN.take = t > 2.5 ? 1 : 0; if (t > 2.5 && !DN._rs) { DN._rs = 1; G.sfx('rustle', { vol: 0.6 }); } if (t < 1) DN._rs = 0; DN.juice = 0.02 * (t > 5.4 ? 1 : 0); } },
-    { cam: () => { const c = DH.cup || [x, h + 1.3, z]; return [c[0] + 0.72, c[1] + 0.34, c[2] + 0.42]; }, look: () => { const c = DH.cup || [x, h + 1.3, z]; return [c[0] - 0.02, c[1] + 0.03, c[2]]; }, fov: 0.58, dur: 7.5, t: '「그 즙을 바로의 잔에 짜서」', ref: '창세기 40:11', sfx: 'pour', each: t => { DN.pick = 1; DN.take = 1; DN.juice = 0.02 + 0.96 * dk(t, 0.4, 7); const a = DH.hand, c = DH.cup; if (a && c && t > 0.3 && t < 7 && Math.random() < 0.75) G.FX.burst(lerp(a[0], c[0], 0.85), a[1], lerp(a[2], c[2], 0.85), 1, { c: [0.5, 0.1, 0.3], sp: 0.015, up: 0.01, g: 5, life: 0.26, size: 0.03, spread: 0.02 }); } },
-    { fn: () => { DN.juice = 1; place('cupbearer', ph[0] - 0.95, ph[1], Math.PI / 2, { act: 'dreamCup' }); kingUp(1); place('pharaoh', ph[0] + 0.12, ph[1], -Math.PI / 2, { act: 'present', vis: true, dy: 0.001 }); }, cam: [ph[0] - 0.3, h + 1.55, ph[1] + 3.1], cam2: [ph[0] - 0.2, h + 1.5, ph[1] + 2.5], look: [ph[0] - 0.4, h + 1.3, ph[1]], fov: 0.72, dur: 7.5, t: '「그 잔을 바로의 손에 드렸노라」', ref: '창세기 40:11', each: t => { DN.pick = 1; DN.give = dk(t, 0.4, 2.8); if (Math.random() < 0.3) motes(ph[0] - 0.4, h + 1.4, ph[1], 1, [1, 0.88, 0.6], 1.4); } },
-    { fn: () => { RT.godRay = 0.01; const p = G.npc('pharaoh'); if (p) p.forceVis = false; place('cupbearer', x + 60, z, 0); G.teleport(x - 0.9, z + 2.6, Math.PI - 0.3); cpose('pray', 0, true); G.sfx('insight', { pitch: 0.6 }); }, cam: [x - 3.4, h + 1.0, z + 6.6], cam2: [x - 3.0, h + 1.5, z + 6.0], look: [x - 0.2, h + 1.6, z], look2: [x, h + 2.5, z], fov: 0.86, dur: 7, t: '「해석은 하나님께 있지 아니하니이까」', ref: '창세기 40:8', e: 'solemn', each: t => { RT.godRay = Math.min(1, t / 4); } },
-    { cam: [x + 0.2, h + 1.6, z + 5.4], cam2: [x + 0.2, h + 1.75, z + 4.2], look: [x, h + 1.8, z], fov: 0.86, dur: 8.5, t: '「세 가지는 사흘이라」', ref: '창세기 40:12', e: 'solemn', each: t => { GG.DW.dawn = Math.pow(Math.max(0, Math.sin(clamp((t - 0.3) / 7.8, 0, 0.999) * 3 % 1 * Math.PI)), 0.8) * 0.9; const b = Math.min(2, Math.floor(clamp((t - 0.3) / 7.8, 0, 0.999) * 3)); const p = vineAt(b, 0.5 + Math.random() * 0.5); if (Math.random() < 0.7) motes(x + p[0], h + p[1], z + p[2], 1, [1, 0.9, 0.55], 0.3, { size: 0.07 }); } },
-  ], () => { RT.dreamFx = null; RT.godRay = 0; GG.DW.dawn = 0; cpose(null); dreamReset(); S.q.dreamGo = null; S.q.cupSeen = 1; GG.DW.exit(() => cupTell(S, G)); cellAgain(); const p = G.npc('pharaoh'); if (p) { (kingUp(0), place('pharaoh', p.d.x, p.d.z, 0, { sit: true })); p.forceVis = undefined; } });
+// Joseph is already at the edge of the dream. Begin the walk while the
+// cup or basket fills the frame. A skipped close-up passes on its actual
+// elapsed time, so the first visible step still starts from the last mark.
+function prayerApproach(p,x,z,face,duration){
+  const walk=followThrough(p,x,z,0,duration,face);
+  let elapsed=0,last=0,continuation,praying=false;
+  p.spd=p.travelSpeed=0;
+  return {
+    // Track the actual stride in the reverse shot. Looking past his
+    // shoulder lined the baskets up with his own head on narrow screens.
+    frame:{
+      cam:()=>[p.x+2.8,p.y+1.124,p.z+.12],cam2:()=>[p.x+1.308,p.y+1.438,p.z-1.289],
+      look:()=>[p.x,p.y+1.06,p.z-.079],look2:()=>[p.x,p.y+1.417,p.z-.086],
+      fov:.79
+    },
+    begin(t){elapsed=Math.max(0,t);walk(elapsed);},
+    arrive(t){
+      last=t;
+      const at=elapsed+t;
+      walk(at);
+      if(!praying&&at>=duration+.069){
+        cpose('dreamPetition',1.81,true);
+        praying=true;
+      }
+    },
+    onward(t){
+      if(continuation==null)continuation=last;
+      this.arrive(continuation+t);
+    },
+    end(){p.spd=p.travelSpeed=0;cpose(null);}
+  };
 }
-function basketVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), bx = x, bz = z + 0.6; dreamReset(); G.teleport(x - 5, z + 5, 2.4); GG.DW.look('night'); GG.DW.look('dread', 18); const hd = () => DH.top || [bx, h + 2.9, bz];
+// The camera follows a single physical cup. Leave time to feel the weight
+// change between the hands. Reading slowly or skipping retains the completed
+// fraction of each walk in the following shot.
+function vineDelivery(G,x,z,ph) {
+  const cluster=clusterAt(5),tx=x+cluster[0]-.194,tz=z+cluster[2]+.309;
+  const fx=ph[0]-.95, fz=ph[1], entry=2.3, heading=Math.PI+.479;
+  let n,begin,carry,elapsed=0,travel=0,before=0,leg=-1,arrival;
+  function nearVine(shot,t){
+    if(shot!==leg){before=elapsed;leg=shot;}
+    elapsed=before+t;
+    begin(elapsed);
+  }
+  function step(t) {
+    travel=clamp(t,0,3.186);
+    carry(travel);
+    DN.serve=Math.max(0,t-3.186);
+  }
+  return {
+    start(){
+      n=place('cupbearer',x+entry,z+3,Math.atan2(-entry,-3),{act:'dreamCup'});
+      n.atWork=true;
+      begin=actorPath(n,[[0,n.x,n.z,0,0],[2.6,tx,tz,0,0]],
+        t=>lerp(heading,Math.PI,dk(t,1.67,2.552)));
+      carry=actorPath(n,[[0,tx,tz,0,0],[.56,tx,tz,0,0],[2.73,fx,fz,0,0],[3.186,fx,fz,0,0]],
+        t=>Math.PI-2.47*dk(t,.026,.792)+.8992*dk(t,2.371,3.18));
+    },
+    nearVine,
+    press(t){if(t<4.281)nearVine(4,t);else step(t-4.281);},
+    introduce(){
+      DN.pick=DN.take=DN.juice=1;arrival=travel;
+      kingUp(1);
+      place('pharaoh',ph[0]+.12,ph[1],-Math.PI/2,{act:'dreamReceive',vis:true,dy:.001});
+    },
+    offer(t){step(arrival+t);},
+    camera(){
+      // A gentle dolly along the line of travel, independent of the
+      // steward's pivot. Following his facing would spin the camera.
+      const c=DH.cup||[tx,n.y+1.174,tz],a=Math.PI-.458*dk(travel,0,3.18);
+      return [c[0]-1.271*Math.cos(a)+.472*Math.sin(a),
+        c[1]+.271,c[2]+1.271*Math.sin(a)+.472*Math.cos(a)];
+    },
+    end(){if(n){n.atWork=false;n.cineSpeed=0;} DH.cup=null;}
+  };
+}
+function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), P = G.P; dreamReset({ grow: .02 });
+  const approach=prayerApproach(P,x-.9,z+2.6,Math.PI-.3,3.837);
+  const ph = [x + 3.6, z + 2.9], pour=vineDelivery(G,x,z,ph); GG.DW.look('night'); GG.DW.look('vine', 26);
+  dcine([
+    { fn: () => { RT.dreamFx = 'vine'; pour.start(); }, cam: [x + 3.9, h + 1.75, z + 7.6], cam2: [x + 2.9, h + 1.6, z + 6.2], look: [x + 0.9, h + 1.15, z], fov: 0.8, dur: 7.5, fadeIn: 1.4, music: 'j_dream', t: '「내가 꿈에 보니 내 앞에 포도나무가 있는데」', ref: '창세기 40:9', each: t => { DN.grow = 0.12 + 0.32 * dk(t, 0.6, 7.5); if (Math.random() < 0.4) motes(x, h + 0.5, z, 1, [1, 0.92, 0.72], 1.6); } },
+    { cam: [x - 2.9, h + 0.75, z + 4.2], cam2: [x - 2.2, h + 1.35, z + 3.7], look: [x, h + 1.2, z], look2: [x + 0.1, h + 1.75, z], fov: 0.8, dur: 7.5, t: '「그 나무에 세 가지가 있고」', ref: '창세기 40:10', each: t => { pour.nearVine(1,t); DN.grow = 0.44 + 0.56 * dk(t, 0, 6.6); } },
+    { cam: [x + 2.17, h + 2.05, z - .966], cam2: [x + 2.67, h + 1.84, z - .294], look: () => { const p = clusterAt(5); return [x + p[0], h + p[1] - .107, z + p[2]]; }, fov: .49, dur: 9, t: '「싹이 나서 꽃이 피고 포도송이가 익었고」', ref: '창세기 40:10', sfx: 'insight', each: t => { pour.nearVine(2,t); DN.grow = 1; DN.bloom = dk(t, 0, 3.4); DN.ripe = dk(t, 3.6, 9); if (t < 4.4 && Math.random() < 0.5) motes(x + 0.3, h + 2, z + 0.4, 1, [1, 0.96, 0.86], 1.6, { up: 0.12, size: 0.035 }); } },
+    { fn: () => { DN.bloom = 1; DN.ripe = 1; DN.took = 5; DN.pick = .02; }, cam: [x+3.3,h+1.544,z-.553], cam2: [x+2.964,h+1.576,z-.513], look: [x+1.22,h+1.421,z+.677], fov: .763, dur: 8.5, t: '「내 손에 바로의 잔이 있기로 내가 포도를 따서」', ref: '창세기 40:11', each: t => { pour.nearVine(3,t); DN.pick = 0.02 + 0.98 * dk(t, 0.6, 5.2); DN.take = dk(DN.pick,.405,.502); if (t > 2.69 && !DN._rs) { DN._rs = 1; G.sfx('rustle', { vol: 0.6 }); } if (t < 1) DN._rs = 0; DN.juice = 0.02 * (t > 5.4 ? 1 : 0); } },
+    { cam: pour.camera, look: () => { const c=DH.cup||[x,h+1.3,z]; return [c[0],c[1]+.022,c[2]]; }, fov: .517, dur: 7.5, t: '「그 즙을 바로의 잔에 짜서」', ref: '창세기 40:11', sfx: 'pour', each: t => { DN.pick = DN.take = 1; DN.juice = .02 + .98 * dk(t,.207,4.21); pour.press(t);  } },
+    { fn: pour.introduce, cam: [ph[0]-.46,h+1.446,ph[1]+3.542], cam2: [ph[0]-.416,h+1.337,ph[1]+3.042], look: [ph[0]-.386,h+1.246,ph[1]], fov: .72, dur: 7.5, t: '「그 잔을 바로의 손에 드렸노라」', ref: '창세기 40:11', each: t => { approach.begin(t-4.99); pour.offer(t); if (Math.random() < 0.3) motes(ph[0] - 0.4, h + 1.4, ph[1], 1, [1, 0.88, 0.6], 1.4); } },
+    { fn: () => { pour.end(); RT.godRay = 0.01; const p = G.npc('pharaoh'); if (p) p.forceVis = false; place('cupbearer', x + 60, z, 0); G.sfx('insight', { pitch: 0.6 }); }, ...approach.frame, dur: 7, t: '「해석은 하나님께 있지 아니하니이까」', ref: '창세기 40:8', e: 'solemn', each: t => { approach.arrive(t); RT.godRay = Math.min(1, t / 4); } },
+    { cam: [x + 0.2, h + 1.6, z + 5.4], cam2: [x + 0.2, h + 1.75, z + 4.2], look: [x, h + 1.8, z], fov: 0.86, dur: 8.5, t: '「세 가지는 사흘이라」', ref: '창세기 40:12', e: 'solemn', each: t => { approach.onward(t); GG.DW.dawn = Math.pow(Math.max(0, Math.sin(clamp((t - 0.3) / 7.8, 0, 0.999) * 3 % 1 * Math.PI)), 0.8) * 0.9; const b = Math.min(2, Math.floor(clamp((t - 0.3) / 7.8, 0, 0.999) * 3)); const p = vineAt(b, 0.5 + Math.random() * 0.5); if (Math.random() < 0.7) motes(x + p[0], h + p[1], z + p[2], 1, [1, 0.9, 0.55], 0.3, { size: 0.07 }); } },
+  ], () => { RT.dreamFx = null; RT.godRay = 0; GG.DW.dawn = 0; approach.end(); pour.end(); dreamReset(); S.q.dreamGo = null; S.q.cupSeen = 1; GG.DW.exit(() => cupTell(S, G)); cellAgain(); const p = G.npc('pharaoh'); if (p) { (kingUp(0), place('pharaoh', p.d.x, p.d.z, 0, { sit: true })); p.forceVis = undefined; } });
+}
+function basketVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), bx = x, bz = z + 0.6; dreamReset(); GG.DW.look('night'); GG.DW.look('dread', 18); const hd = () => DH.top || [bx, h + 2.9, bz];
+  const approach=prayerApproach(G.P,x-1.9,z+3.3,2.6,3.472);
   dcine([
     { fn: () => { RT.dreamFx = 'baskets'; place('baker', bx, bz, 0.25, { act: 'dreamLoad' }); }, cam: [x + 2.4, h + 1.35, z + 6.4], cam2: [x + 1.6, h + 1.4, z + 4.9], look: [bx, h + 1.65, bz], fov: 0.8, dur: 7.5, fadeIn: 1.4, music: 'j_dread', t: '「나도 꿈에 보니 흰 떡 세 광주리가 내 머리에 있고」', ref: '창세기 40:16' },
     { cam: () => { const c = hd(); return [c[0] + 1.35, c[1] + 0.75, c[2] + 1.45]; }, cam2: () => { const c = hd(); return [c[0] + 1.0, c[1] + 0.62, c[2] + 1.2]; }, look: () => { const c = hd(); return [c[0], c[1] - 0.16, c[2]]; }, fov: 0.62, dur: 7.5, t: '「그 윗광주리에 바로를 위하여 만든 각종 구운 식물이 있는데」', ref: '창세기 40:17', each: t => { DN.birds = 0.1 * dk(t, 4, 7.5); } },
     { cam: [x - 2.5, h + 1.0, z + 4.3], cam2: [x - 1.9, h + 1.2, z + 3.5], look: () => { const c = hd(); return [c[0], c[1] - 0.25, c[2]]; }, fov: 0.84, dur: 7, sfx: 'flap', t: '「새들이 내 머리의 광주리에서」', ref: '창세기 40:17', each: t => { DN.birds = 0.1 + 0.7 * dk(t, 0, 6.5); if (Math.random() < 0.05) G.sfx('flap', { vol: 0.4, pitch: 0.8 + Math.random() * 0.4 }); } },
-    { cam: () => { const c = hd(); return [c[0] - 1.15, c[1] + 0.5, c[2] + 1.05]; }, look: () => { const c = hd(); return [c[0], c[1] + 0.02, c[2]]; }, fov: 0.62, dur: 8, t: '「그것을 먹더라」', ref: '창세기 40:17', each: t => { DN.birds = 0.8 + 0.2 * dk(t, 0, 2); DN.eat = dk(t, 0.6, 8); const c = hd(); if (Math.random() < 0.5) G.FX.burst(c[0] + (Math.random() - 0.5) * 0.4, c[1] + 0.05, c[2] + (Math.random() - 0.5) * 0.4, 2, { c: [0.9, 0.7, 0.4], sp: 0.7, up: 0.7, g: 5, life: 0.6, size: 0.025 }); } },
-    { fn: () => { DN.birds = 1; DN.eat = 1; G.teleport(x - 1.9, z + 3.3, 2.6); cpose('pray', 0, true); G.sfx('insight', { pitch: 0.45 }); }, cam: [x - 4.4, h + 1.4, z + 6.8], cam2: [x - 3.8, h + 1.5, z + 6.0], look: [x - 0.7, h + 1.5, z + 1.4], fov: 0.82, dur: 8.5, t: '「세 광주리는 사흘이라」', ref: '창세기 40:18', e: 'solemn', each: t => { RT.godRay = Math.min(0.35, t / 9); } },
-  ], () => { RT.dreamFx = null; RT.godRay = 0; cpose(null); dreamReset(); GG.DW.look('night'); S.q.dreamGo = null; S.q.bakeSeen = 1; GG.DW.exit(() => bakerTell(S, G)); cellAgain(); });
+    { cam: () => { const c = hd(); return [c[0] - 1.15, c[1] + 0.5, c[2] + 1.05]; }, look: () => { const c = hd(); return [c[0], c[1] + 0.02, c[2]]; }, fov: 0.62, dur: 8, t: '「그것을 먹더라」', ref: '창세기 40:17', each: t => { approach.begin(t-5.828); DN.birds = 0.8 + 0.2 * dk(t, 0, 2); DN.eat = dk(t, 0.6, 8); const c = hd(); if (Math.random() < 0.5) G.FX.burst(c[0] + (Math.random() - 0.5) * 0.4, c[1] + 0.05, c[2] + (Math.random() - 0.5) * 0.4, 2, { c: [0.9, 0.7, 0.4], sp: 0.7, up: 0.7, g: 5, life: 0.6, size: 0.025 }); } },
+    { fn: () => { DN.birds = 1; DN.eat = 1; G.sfx('insight', { pitch: 0.45 }); }, ...approach.frame, dur: 8.5, t: '「세 광주리는 사흘이라」', ref: '창세기 40:18', e: 'solemn', each: t => { approach.arrive(t); RT.godRay = Math.min(0.35, t / 9); } },
+  ], () => { RT.dreamFx = null; RT.godRay = 0; approach.end(); dreamReset(); GG.DW.look('night'); S.q.dreamGo = null; S.q.bakeSeen = 1; GG.DW.exit(() => bakerTell(S, G)); cellAgain(); });
 }
 
 /* the story goes straight from the telling into the dream (the 「꿈의 세계」 button stays for a game that was closed in between) */
-function intoDream(S, G, k) { S.q.dreamGo = k; G.UI.quest(); if (GG.DW.enter) GG.DW.enter('vine', { story: 1 }); }
+function intoDream(S, G, k) { S.q.dreamGo = k; G.UI.quest(); if (GG.DW.enter) GG.DW.enter('vine', { story: 1, arrival: [-4.48,4.48,Math.PI*.75] }); }
 // ------------------------------------------------------------------ PHARAOH'S DREAM: two dreams, one after the other (창 41:4–5, 21–22)
 const VX = x => DWX - 70 + (x + 78), VZ = z => DWZ + 10 + (z + 204);
 const VISION = [{ id: 'cows', x: DWX - 73, z: DWZ + 15 }, { id: 'ears', x: DWX - 62.6, z: DWZ + 3.4 }];

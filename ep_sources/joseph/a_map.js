@@ -30,6 +30,10 @@ const SIZE = 480;
 const nileX = z => -92 + 13 * Math.sin(z / 74) + 5 * Math.sin(z / 23 + 1);
 const brookZ = x => 84 + 4 * Math.sin(x / 9);                        // 헤브론 북쪽 마른 시내(와디)
 const FORDS = [-60, 100];
+const tentLots=[
+  [168,146,.25,1.3,'jacob'], [163,162,.9,1,'loom'], [189,141,-1.1,1,'bread'],
+  [184,158,-2.24,1,'bed'], [151,-156,.6,1,'brothers']
+];
 const PIT = { x: 168, z: -140, r: 3.0, wall: 2.35, depth: 4.4 };       // 도단의 빈 구덩이 (창 37:24)
 const ROADS = [
   /* v18.67 the road winds through the hill country (Hebron → Shechem ≈ 320 m, Shechem → Dothan ≈ 190 m): Joseph walks it day by day */
@@ -73,7 +77,26 @@ const LEVEL = [[-51, -5, 26, 70, 4, 7], [-45.5, -14.5, -10.5, 14.5, 4.8, 6], [-5
 const inLevel = (x, z, m) => LEVEL.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m);
 /* v50 the mouth of every cave stands on level ground (sand had drifted right through the opening) : [x, z, side it opens to] */
 for (const [x, z, o] of [[-201.5, 0, 1], [96, -60, -1], [-206, 128, 1], [-118, 168, -1], [-200, -90, 1], [-14, 190, -1]]) LEVEL.push([o > 0 ? x - 4.4 : x - 3, o > 0 ? x + 3 : x + 4.4, z - 2.4, z + 2.4, height1(x + o * 1.5, z), 6]);
-function height(x, z) { let h = height1(x, z); for (const q of LEVEL) { const dx = Math.max(q[0] - x, 0, x - q[1]), dz = Math.max(q[2] - z, 0, z - q[3]), d = Math.hypot(dx, dz); if (d < q[5]) h = lerp(h, q[4], 1 - smooth(0, q[5], d)); } return h; }
+// The rail and its two posts must share a foundation. Taper the shelf
+// back to the hillside outside each gate, clear of nearby tents and wells.
+for(const [x,z,w,d,h,fall] of [
+  [192,171,12,9,height1(190,169),8],
+  [148,-175,14,10,height1(148,-175),7],
+  [9,76,10,11,height1(9,76),5]
+])LEVEL.push([x-w/2-.82,x+w/2+.82,z-d/2-.82,z+d/2+.82,h,fall]);
+// Keep the two stone folds level. These local terraces do not alter the
+// global town pads used to assign addresses in older saves.
+const goshenYards=[[61,49,.2],[94,44,-.4]].map(([x,z,a])=>[x,z,Math.cos(a),Math.sin(a),height1(x,z)]);
+function yardGround(x,z,h){
+  if(x<44||x>111||z<27||z>66)return h;
+  for(const [cx,cz,ca,sa,y] of goshenYards){
+    const dx=x-cx,dz=z-cz,U=Math.abs(dx*ca-dz*sa),V=Math.abs(dx*sa+dz*ca);
+    const d=Math.hypot(Math.max(0,U-7.021),Math.max(0,V-6.718));
+    if(d<7.55)h=lerp(y,h,smooth(0,7.55,d));
+  }
+  return h;
+}
+function height(x, z) { let h = height1(x, z); for (const q of LEVEL) { const dx = Math.max(q[0] - x, 0, x - q[1]), dz = Math.max(q[2] - z, 0, z - q[3]), d = Math.hypot(dx, dz); if (d < q[5]) h = lerp(h, q[4], 1 - smooth(0, q[5], d)); } return yardGround(x,z,h); }
 function height1(x, z) {
   let h = baseH(x, z);
   for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 12) h = lerp(h, p.h, 1 - smooth(p.r, p.r + 12, d)); }
@@ -133,6 +156,18 @@ function color1(x, z, h, ny) {
   const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = dp < PIT.wall + 0.6 ? [0.42, 0.355, 0.285] : [0.55, 0.47, 0.38]; dens = 0; }
   { const db = Math.hypot(x - SPOTS.restBed[0], z - SPOTS.restBed[1]); if (db < 2.8) dens *= smooth(1.7, 2.8, db); } /* v18.42 trampled ground round the first night's straw bed: no grass through Joseph's body */
   const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 196) { const k = smooth(196, 225, e); c = c.map((v, i) => lerp(v, C > 0.5 ? [0.58, 0.56, 0.48][i] : [0.78, 0.64, 0.46][i], k)); }
+  // Feet have worn the grass away under the tents and the small mats.
+  if (x>144 && x<196 && (z>135 && z<169 || z>-163 && z<-149)) {
+    for(const [tx,tz,ry,scale] of tentLots) {
+      const dx=x-tx, dz=z-tz;
+      if(Math.abs(dx)>6 || Math.abs(dz)>6)continue;
+      const u=Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))/scale;
+      const v=Math.abs(dz*Math.cos(ry)+dx*Math.sin(ry)-.183)/scale;
+      dens*=smooth(.06,1.31,Math.max(u-3.12,v-2.78));
+    }
+    dens*=smooth(1.92,2.87,Math.hypot(x-164.381,z-158.542));
+    dens*=smooth(1.96,2.94,Math.hypot(x-179.673,z-153.278));
+  }
   if (LAND === 'famine') dens *= 0.35;
   return [c[0], c[1], c[2], dens];
 }

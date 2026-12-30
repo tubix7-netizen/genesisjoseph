@@ -41,9 +41,20 @@ const NEW = {
   south: [['s_fish', '어부 메투', 'fisher', 0, 1, { prop: 'fishrod', persona: '남쪽 마을 어부. 말이 느리지만 마음이 따뜻하다.' }], ['s_bak', '빵 굽는 여인 타위', 'baker', 1, 3, { persona: '보리빵과 대추야자 과자를 굽는 여인.' }],
     ['s_brk', '벽돌공 카이', 'brickmaker', 0, 4, { work: 'brick', persona: '물이 빠지면 벽돌을 찍어 집을 고쳐 주는 일꾼.' }], ['s_wash', '빨래하는 여인 바케트', 'washer', 1, 5, { persona: '빨래하며 마을 소식을 다 듣는 여인.' }], ['s_kid2', '아이 타호', 'child', 0, 0, { age: 'kid', persona: '앙쿠의 막내아들. 개구쟁이.' }]],
 };
+// Keep the baker visible when a quest needs her. She still kneads her
+// morning and afternoon batches and rests at the shade between them.
+const bakeShifts = G.BakeYard && [
+  [4.8, ...G.BakeYard.work, 'act:gather', 'work'],
+  [8.5, -18.061, -59.378, Math.PI, null, 'work'],
+  [12, -18.488, -58.672, -1.937, 'sit', 'shade'],
+  [13, ...G.BakeYard.work, 'act:gather', 'work'],
+  [16.5, -18.061, -59.378, Math.PI, null, 'work'],
+  [19, -18.488, -58.672, -1.937, 'sit', 'shade']
+];
 for (const v of EP.villages || []) { const L = NEW[v.id]; if (!L) continue;
   L.forEach(([id, name, role, fem, home, o], i) => { if (v.folk.some(f => f.id === id)) return; const kid = o && o.age === 'kid', b = base(v, !!fem, kid);
     const f = Object.assign({ id, name, role, home, look: tw(b, { skin: SK[Math.floor(hash(id) * SK.length)], bottom: CL[Math.floor(hash(id + 'c') * CL.length)], top: fem ? CL[Math.floor(hash(id + 't') * CL.length)] : b.top }) }, o || {});
+    if (id === 'ct_bak') f.questShifts = bakeShifts;
     AI.addFolk(EP, v, f); }); }
 // spots the new jobs need: the riverbank (found at world build), a gate, shade
 const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { const wl = W.water ? W.water.level : -99;
@@ -54,6 +65,12 @@ const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments)
 
 // ------------------------------------------------------------------ jobs follow the Nile's seasons
 const plan0 = AI.plan; AI.plan = function (v, f, s) { const rows = plan0.apply(this, arguments); if (!['city', 'west', 'south'].includes(v.id)) return rows; const se = season();
+  if (f.id === 'ct_bak' && G.BakeYard) {
+    // Persona has already nudged the start times to suit her. Preserve
+    // that variation and change only the two shifts in the baker routine.
+    return rows.map((r, j) => j === 0 || j === 3
+      ? [r[0], ...G.BakeYard.work, 'act:gather', 'work'] : r);
+  }
   if (f.role !== 'farmer') return rows;
   return rows.map((r, i) => { const m = r[4]; if (!m || !m.startsWith('act:')) return r;
     if (se === 0) { const sp = v.spots.river || v.spots.hub, alt = i % 2 ? ['act:fish', sp] : ['act:mine', v.spots.brick || v.spots.hub]; return [r[0], +(alt[1][0] + (hash(f.id + i) - 0.5) * 2).toFixed(2), +(alt[1][1] + (hash(f.id + 'z' + i) - 0.5) * 2).toFixed(2), r[3], alt[0]]; } // flood: fish or make bricks

@@ -337,10 +337,11 @@ pose('flute', true, (rig, p, t) => { // 갈대 피리: both hands at the lips, f
   const sw = Math.sin(t * 1.9);
   set(rig, B.uArmL, -1.05, 0, -0.42); set(rig, B.fArmL, -1.95, 0.35); set(rig, B.uArmR, -1.2, 0, 0.32); set(rig, B.fArmR, -1.85, -0.3);
   set(rig, B.head, 0.12 + sw * 0.04, sw * 0.06, sw * 0.05); add(rig, B.chest, 0.05, 0, sw * 0.04, 1); rig.faceM = 0.12; });
-pose('pet', false, (rig, p, t) => { // crouch and stroke an animal
+pose('pet', false, (rig, p, t, st) => { // crouch and stroke an animal
   const k = sst(0, 0.2, p) * (1 - sst(0.85, 1, p)), st2 = Math.sin(t * 5);
-  rig.off[1] = -0.3 * k; set(rig, B.thighL, -0.95 * k, 0, 0.15); set(rig, B.shinL, 1.72 * k); set(rig, B.thighR, -0.55 * k, 0, -0.15); set(rig, B.shinR, 1.66 * k); /* v18.34 shins 1.35/1.15 left the feet 9/16 cm in the ground */
-  set(rig, B.chest, 0.5 * k); set(rig, B.head, 0.3 * k); set(rig, B.uArmR, (-1.0 + 0.15 * st2) * k, 0, 0.1); set(rig, B.fArmR, -0.35 * k); set(rig, B.uArmL, -0.4 * k, 0, -0.1); set(rig, B.fArmL, -0.8 * k);
+  const low=st?.petting?.lamb;
+  rig.off[1] = -(low?.518:.3)*k; set(rig, B.thighL, -0.95 * k, 0, 0.15); set(rig, B.shinL, 1.72 * k); set(rig, B.thighR, -0.55 * k, 0, -0.15); set(rig, B.shinR, 1.66 * k); /* v18.34 shins 1.35/1.15 left the feet 9/16 cm in the ground */
+  set(rig, B.chest, (low?.672:.5)*k); set(rig, B.head, 0.3 * k); set(rig, B.uArmR, (-1.0 + 0.15 * st2) * k, 0, 0.1); set(rig, B.fArmR, -0.35 * k); set(rig, B.uArmL, -0.4 * k, 0, -0.1); set(rig, B.fArmL, -0.8 * k);
   rig.faceM = 0.3; });
 pose('dance2', false, (rig, p, t) => { // circle dance: clap high, step-hop
   const b = Math.sin(t * 6.2), c = Math.abs(Math.sin(t * 6.2));
@@ -429,7 +430,7 @@ function convo(rig, st, t, A, dt) {
     const rest = phase >= 1 && hashf(slot + 0.37) < 0.22;
     rig.gk = lerp(rig.gk ?? 1, st.gest ?? 1, -Math.expm1(-dt * 8));
     const e = sst(0, 0.22, q) * (1 - sst(0.68, 1, q)) * (rest ? 0.12 : 1) * (0.7 + 0.3 * hashf(slot + 5.1)) * rig.gk;
-    if (free) GEST[Math.floor(hashf(slot) * GEST.length)](rig, e, elapsed);
+    if (free) GEST[Math.floor(hashf(slot) * GEST.length)](rig, e * (st.emo ? .54 : .78), elapsed);
     add(rig, B.head, Math.sin(elapsed * 3.1) * 0.03, Math.sin(elapsed * 0.8) * 0.065, 0, 1);
   } else {
     const phase = elapsed / (3.6 + hashf(sd) * 1.8), slot = Math.floor(phase) + sd, q = phase % 1;
@@ -437,7 +438,7 @@ function convo(rig, st, t, A, dt) {
     rig.nod = 0.115 * sst(nod - 0.045, nod, q) * (1 - sst(nod, nod + 0.09, q));
     const e = sst(0, 0.18, q) * (1 - sst(0.78, 1, q));
     add(rig, B.head, 0.025, 0, 0.04 * Math.sin(t * 0.4 + sd), e);
-    if (free && G.Human) G.Human.listen(rig, hashf(slot), e);
+    if (free && G.Human) G.Human.listen(rig, hashf(slot), e * (st.emo ? .37 : .66));
   }
   if (st.lookDn) add(rig, B.head, st.lookDn, 0, 0, 1); /* v18.58 talking with a child (or someone seated): look down at them */
 }
@@ -703,7 +704,7 @@ function actFace(rig, st, t) { const face = rig.emF; if (!face || rig.n < 17) re
 /* Lying down ↔ standing doesn't just blend: the body goes THROUGH a kneel (프롬프트 4장 sit-to-stand — trunk forward, weight over
    the feet, then hips and knees extend), over 1.6 s. This only builds that path as the target pose; every other change of
    posture (sit, kneel, bow, beg…) is smoothed by the inertializer below instead of the old timed crossfade. */
-const LOW = new Set(['sleep', 'lie', 'prostrate', 'fallen', 'sitHug', 'sitFeet', 'sitLean', 'sitg', 'bound', 'kneelRest']);
+const LOW = new Set(['sleep', 'lie', 'prostrate', 'fallen', 'pitRise', 'pitLook', 'sitHug', 'sitFeet', 'sitLean', 'sitg', 'kneelRest']);
 const KNEELY = new Set(['kneel', 'kneelPray', 'beg', 'weep', 'pray', 'tearClothes', 'gather', 'pick', 'squat', 'plant', 'water']);
 const FAST = /^(knock|stagger|swing|thrust|shoot|sling|cast|dodge|hit|charioteer|climb)/;
 function postureKey(st) { if (st.sleep) return 'sleep'; if (st.ride) return 'ride'; if (st.kneel) return 'kneel'; if (st.sit) return 'sit';
@@ -724,7 +725,9 @@ function postureChoreo(rig, st, t) {
     const old = pt.k;
     pt.daily = free && (REST.has(old) || REST.has(k)) &&
       (!LOW.has(old) || REST.has(old)) && (!LOW.has(k) || REST.has(k)) && old !== 'ride';
-    const throughKnees = LOW.has(old) !== LOW.has(k) && old !== 'ride' && k !== 'ride' && !(st.act && FAST.test(st.act));
+    // Bound hands leave the knees free. pitStand already provides the
+    // rise from the ground and must not detour through another kneel.
+    const throughKnees = k !== 'pitStand' && LOW.has(old) !== LOW.has(k) && old !== 'ride' && k !== 'ride' && !(st.act && FAST.test(st.act));
     if ((pt.daily || throughKnees) && rig.shown) {
       pt.snap.set(rig.shown);
       for (let c = 0; c < 3; c++) pt.so[c] = rig.shownO[c];

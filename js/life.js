@@ -75,8 +75,10 @@ function schedules(S) {
   const ENT = Game.ENT, hr = S.time % 24;
   let departures = 0;
   for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.walk?.yieldDoor || n.follow || n.talking || n._chat || n.pass || n._vil || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
-    if (Game.questNeed && Game.questNeed(id)) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
-    const list = typeof sc === 'function' ? sc(S, Game) : sc; if (!list || !list.length) continue;
+    const needed = Game.questNeed && Game.questNeed(id);
+    const duty = needed && n.d.folk && n.d.folk.questShifts;
+    if (needed && !duty) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
+    const list = duty || (typeof sc === 'function' ? sc(S, Game) : sc); if (!list || !list.length) continue;
     let k = list.length - 1; for (let i = 0; i < list.length; i++) if (hr >= list[i][0]) k = i; // last slot whose hour has passed (wraps from previous day)
     const key = list[k]._k || (list[k]._k = list[k].join(',')); /* v18.40 no new string per person per frame */ if (n.schedSlot === k && n.schedKey === key) continue;
     // Stagger simultaneous departures after a time jump or a change of weather.
@@ -242,7 +244,7 @@ function next() {
   if (sh.sfx) { const [nm, o] = Array.isArray(sh.sfx) ? sh.sfx : [sh.sfx, {}]; sfx(nm, o); }
   if (sh.shake && (typeof sh.shake !== 'number' || sh.shake >= 0.4)) G.haptic && G.haptic('thud');
   $('cineN').textContent = sh.n || ''; $('cineN').hidden = !sh.n; $('cineT').textContent = sh.t || ''; $('cineR').textContent = sh.ref || ''; $('cineBox').hidden = !sh.t;
-  Cine.speaker = sh.t ? (sh.n || '') : undefined;
+  Cine.speaker = sh.voiceOver ? '' : sh.t ? (sh.n || '') : undefined;
   if (G.Actor && G.Actor.start) G.Actor.start(sh.n, sh.t, sh.ref, sh.e);
   if (G.Dub && G.Dub.line) { if (sh.t) G.Dub.line(sh.n, sh.t); else G.Dub.stop && G.Dub.stop(); }
   if (Cine.onShot && sh.t && sh.n) { try { Cine.onShot(sh); } catch (e) { } } /* v18.49 js/voice.js */

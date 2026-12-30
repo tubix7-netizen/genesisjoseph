@@ -17,7 +17,7 @@ const TB = new Float32Array(NJ).fill(0.4), BR = new Float32Array(NJ).fill(0.075)
 const tb = (n, t, b) => { TB[B[n]] = t; if (b) BR[B[n]] = b; };
 tb('pelvis', 0.44, 0.05); tb('chest', 0.4, 0.05); tb('head', 0.4, 0.06); tb('uArmL', 0.42); tb('uArmR', 0.42); tb('fArmL', 0.48); tb('fArmR', 0.48); tb('handL', 0.54, 0.12); tb('handR', 0.54, 0.12);
 tb('thighL', 0.38, 0.1); tb('thighR', 0.38, 0.1); tb('shinL', 0.4, 0.14); tb('shinR', 0.4, 0.14); tb('footL', 0.36, 0.3); tb('footR', 0.36, 0.3);
-const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|bound|kneelRest|kneelPray|beg|weep|pray|tearClothes|gather|pick|squat|plant|water|mourn|harvest|dig|skin)/;
+const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|kneelRest|kneelPray|beg|weep|pray|tearClothes|gather|pick|squat|plant|water|mourn|harvest|dig|skin)/;
 const FAST = /^(knock|stagger|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap|skin)$/;
 const SLOWF = { sad: 1.3, weary: 1.4, tired: 1.4, tender: 1.2, pray: 1.25, solemn: 1.25, calm: 1.1, cry: 1.15, angry: 0.8, shout: 0.75, urgent: 0.75, startle: 0.42, surprise: 0.5, fear: 0.7, laugh: 0.8 };
 const LEG = new Uint8Array(NJ); for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) LEG[B[n]] = 1; // (a walking leg is already moved by the gait and held by legCap)
@@ -28,13 +28,28 @@ const QA = new Float64Array(9), QC = new Float64Array(9), QM = new Float64Array(
 /* the turn that takes pose q (at o) to pose p, as an axis times an angle */
 function rv(p, q, o, out) { if (p[o] === q[o] && p[o + 1] === q[o + 1] && p[o + 2] === q[o + 2]) { out[0] = out[1] = out[2] = 0; return 0; }
   const A = H.eul(QA, p[o], p[o + 1], p[o + 2]), C = H.eul(QC, q[o], q[o + 1], q[o + 2]), m = QM; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m[i * 3 + j] = A[i * 3] * C[j * 3] + A[i * 3 + 1] * C[j * 3 + 1] + A[i * 3 + 2] * C[j * 3 + 2];
-  const x = m[7] - m[5], y = m[2] - m[6], z = m[3] - m[1], s = Math.hypot(x, y, z) / 2, c = clamp((m[0] + m[4] + m[8] - 1) / 2, -1, 1), th = Math.atan2(s, c); if (s < 1e-6) { out[0] = out[1] = out[2] = 0; if (c < 0) out[0] = PI; return c < 0 ? PI : 0; }
+  const x = m[7] - m[5], y = m[2] - m[6], z = m[3] - m[1], s = Math.hypot(x, y, z) / 2, c = clamp((m[0] + m[4] + m[8] - 1) / 2, -1, 1), th = Math.atan2(s, c); if (s < 1e-6) {
+    out[0]=out[1]=out[2]=0;
+    if(c>=0)return 0;
+    // At a half turn the skew vanishes. Recover the real axis from R+I,
+    // starting from the largest diagonal so division is well conditioned.
+    const a=m[0]>=m[4]&&m[0]>=m[8]?0:m[4]>=m[8]?1:2;
+    const b=(a+1)%3,d=(a+2)%3;
+    out[a]=Math.sqrt((1+m[a*4])*.5);
+    out[b]=(m[a*3+b]+m[b*3+a])/(4*out[a]);
+    out[d]=(m[a*3+d]+m[d*3+a])/(4*out[a]);
+    const k=(x*out[0]+y*out[1]+z*out[2]<0?-th:th)/Math.hypot(out[0],out[1],out[2]);
+    out[0]*=k;out[1]*=k;out[2]*=k;
+    return th;
+  }
   const k = th / (2 * s); out[0] = x * k; out[1] = y * k; out[2] = z * k; return th; }
 const LA = new Float64Array(3), LB = new Float64Array(3); const legRv = (r, o, z, q, out) => { for (let i = 0; i < 3; i++) { LA[i] = r[o + i]; LB[i] = z[q + i]; } return rv(LA, LB, 0, out); };
 function turn(r, ref, o, x, y, z) { const th = Math.hypot(x, y, z); if (th < 1e-5) return; const c = Math.cos(th), s = Math.sin(th), k = 1 - c; x /= th; y /= th; z /= th;
   QA[0] = c + x * x * k; QA[1] = x * y * k - z * s; QA[2] = x * z * k + y * s; QA[3] = y * x * k + z * s; QA[4] = c + y * y * k; QA[5] = y * z * k - x * s; QA[6] = z * x * k - y * s; QA[7] = z * y * k + x * s; QA[8] = c + z * z * k;
   const a = H.angles(H.mul(QA, H.eul(QC, r[o], r[o + 1], r[o + 2]), QM), ref[o], ref[o + 1], ref[o + 2]); r[o] = a[0]; r[o + 1] = a[1]; r[o + 2] = a[2]; }
 
+X.delta=rv;
+X.rotate=turn;
 /* a camera that jumped more than a stride in one frame is a cut */
 let cutF = -9, fr = 0, lt = -1; const CP = [0, 0, 0];
 function clock() { const g = G.Game, C = g && g.CAM; if (!C) return; const q = C.x + C.y * 3.1 + C.z * 7.7 + C.tx * 0.3; if (q === lt) return; lt = q; fr++; if (Math.hypot(C.x - CP[0], C.y - CP[1], C.z - CP[2]) > 1.1) cutF = fr; CP[0] = C.x; CP[1] = C.y; CP[2] = C.z; }
@@ -48,7 +63,7 @@ const quint = (x, v, T, u) => { const s = u / T, s3 = s * s * s, vt = v * T; ret
 M.inertialize = function (rig, st, t, choreo) {
   const n = rig.n * 3, z = rig.mz || (rig.mz = mk(n, t)), r = rig.rot, nj = Math.min(NJ, rig.n); let dt = t - z.t; z.t = t; if (!(dt > 0)) dt = 1 / 60; else if (dt > 0.25) dt = 0.25; clock();
   const key = keyOf(st), lm = rig.lm || {}, mode = lm.mode || '', far = dt > 0.026 ? dt * 60 : 1;
-  const cut = rig.cut || !z.on || (key !== z.key && fr - cutF <= 2 && (G.Game && G.Game.cineOn)); rig.cut = 0; z.fresh = cut;
+  const cut = !z.on || (!rig.continuous && (rig.cut || (key !== z.key && fr-cutF<=2 && G.Game?.cineOn))); rig.cut = 0; z.fresh = cut;
   // The shared sit/rise curve already starts at the last displayed pose.
   // Filtering each joint again breaks the timing between hips and knees.
   if (cut || choreo && rig.pt && rig.pt.daily) { z.on = true; z.u.fill(9); z.vel.fill(0); z.rvel.fill(0); z.prev.set(r.subarray(0, n)); z.raw.set(z.prev); for (let c = 0; c < 3; c++) { z.po[c] = z.ro[c] = rig.off[c]; z.pv[c] = 0; } }
@@ -59,7 +74,7 @@ M.inertialize = function (rig, st, t, choreo) {
     else if (!!st.air !== z.air) all = st.air ? 0.4 : 0.5;
     else if (mode !== z.mode && mode && z.mode) legs = mode === 'stop' ? 0.7 : mode === 'turn' ? 0.6 : mode === 'move' && z.mode === 'rest' ? 0.62 : 0;
     const bd = rig.body || {}, who = cb ? 1 : (bd.old ? 1.22 : bd.kid ? 0.86 : 1) * (st.emo && SLOWF[st.emo] || 1), inFight = FAST.test(key);
-    const own = key === z.key && (/^(dodge|stagger|knock)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
+    const own = key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
     for (let j = 0; j < nj; j++) { if (SKIP(j)) continue; const o = j * 3, a = rv(r, z.raw, o, V), br = BR[j] * far, ex = Math.hypot(V[0] - z.rvel[o] * dt, V[1] - z.rvel[o + 1] * dt, V[2] - z.rvel[o + 2] * dt);
       const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
       if (jump) { V[0] = V[1] = V[2] = 0; } else { z.rvel[o] = V[0] / dt; z.rvel[o + 1] = V[1] / dt; z.rvel[o + 2] = V[2] / dt; } if (all) z.rvel[o] = z.rvel[o + 1] = z.rvel[o + 2] = 0;
@@ -80,7 +95,7 @@ M.inertialize = function (rig, st, t, choreo) {
 };
 /* 받침: an arm does not move alone. The trunk turns with the arm that goes forward, leans away from a raised one, and gives as the arm speeds up; the head stays level */
 function brace(rig, st, dt, z, cut) { if (rig.n < 17) return; const b = z.b || (z.b = [0, 0, 0, 0, 0, 0]), r = rig.rot, L = B.uArmL * 3, R = B.uArmR * 3; let y = 0, l = 0, p = 0;
-  if (!/^(sleep|lie|fallen|prostrate|climb|ride|swing|thrust|sling|shoot|dodge)/.test(z.key) && !st.swim) { const sp = clamp(1 - (st.speed || 0) / 2, 0, 1), f = a => clamp(-a, -0.6, 1.8); y = (f(r[R]) - f(r[L])) * 0.055 * sp; l = (clamp(r[L + 2], -0.3, 1.6) + clamp(r[R + 2], -1.6, 0.3)) * -0.05 * sp; p = clamp((z.vel[L] + z.vel[R]) * 0.011, -0.07, 0.07) * sp; }
+  if (!/^(sleep|lie|fallen|prostrate|climb|ride|getOn|swing|thrust|sling|shoot|dodge)/.test(z.key) && !st.swim) { const sp = clamp(1 - (st.speed || 0) / 2, 0, 1), f = a => clamp(-a, -0.6, 1.8); y = (f(r[R]) - f(r[L])) * 0.055 * sp; l = (clamp(r[L + 2], -0.3, 1.6) + clamp(r[R + 2], -1.6, 0.3)) * -0.05 * sp; p = clamp((z.vel[L] + z.vel[R]) * 0.011, -0.07, 0.07) * sp; }
   const T = [y, l, p], w = 7.5, e = Math.exp(-w * dt); for (let i = 0; i < 3; i++) { if (cut) { b[i] = T[i]; b[i + 3] = 0; } const d = b[i] - T[i], j = b[i + 3] + w * d; b[i] = T[i] + (d + j * dt) * e; b[i + 3] = (b[i + 3] - w * j * dt) * e; }
   const c = B.chest * 3, h = B.head * 3; r[c + 1] += b[0]; r[c + 2] += b[1]; r[c] += b[2]; r[h + 1] -= b[0] * 0.8; r[h + 2] -= b[1] * 0.8; r[h] -= b[2] * 0.6; }
 

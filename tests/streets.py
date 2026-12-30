@@ -46,14 +46,26 @@ def check(page, port):
     assert start[2] == 'house' and not any(start[3:])
     blocked = run("stepFrames(24,-0.7)")
     assert blocked[1] > -140 and not blocked[3]
-    run("G.Game.ctx().use()")
-    assert run("stepFrames(25)")[4]
+    run("G.Game.pressAction()")
+    assert run("stepFrames(46)")[4]
     step = run("stepFrames(36,-0.65)")
     print("in room", step, flush=True)
     assert step[1] < -140 and step[3] and not any(step[4:])
     assert run("G.Game.S().flags.inHouse.inPlace")
     assert run("""()=>{const s=G.Game.S(); G.Game.save(true);const q=JSON.parse(localStorage.getItem('genesisSave_joseph'));
         return q.flags.inHouse.inPlace && Math.abs(q.player.z-G.Game.P.z)<.01;}""")
+    def reload_room(guest=False):
+        result = run("""guest=>{
+          const g=G.Game,p=g.P,H=G.Homes,old=g.S().flags.inHouse;
+          const x=p.x,z=p.z;
+          g.save(true);g.start('joseph',false);stepFrames(6);
+          const h=g.S().flags.inHouse;
+          return [H.inside(),!!h?.inPlace,h?.v===old.v,h?.i===old.i,
+            Math.hypot(p.x-x,p.z-z)<.17,!guest||!!g.npc('hHost')];
+        }""",guest)
+        print("resume guest" if guest else "resume own",result,flush=True)
+        assert all(result),result
+    reload_room()
     assert run("""()=>{const h=G.Game.S().flags.inHouse;
       return [[-2.5,1.9,'hBed'],[2.4,2,'hChest'],[2.9,-2,'hJar']].every(([x,z,k])=>{
         const [a,b]=G.Homes.point(h,x,z);
@@ -63,30 +75,43 @@ def check(page, port):
     outside = run("stepFrames(55,0.75)")
     print("on street", outside, flush=True)
     assert outside[1] > -140 and not any(outside[3:])
-    # Preserve the game's night rule and ensure a rotated guest room works too.
-    assert run("atHouse('west',1); G.Game.S().time=21.1; stepFrames(1); /밤/.test(G.Game.ctx()?.label)")
-    guest = run("""()=>{G.Game.S().time=11; const v=G.Homes.allV().find(v=>v.id==='west');
-      for (let i=0;i<v.homes.length;i++){
-        if(!G.Homes.mayEnter(v,i))continue;
-        const d=G.Homes.door(v,i);
-        if(!d || atHouse('west',i)[2]!=='house')continue;
-        G.Homes.enter(v,i);stepFrames(25);return [i,stepFrames(39,-0.68)];
-      }}""")
+    # Private homes require a fresh answer on every visit, even if called
+    # from the entry API. No answer at night. Cancel when the visitor leaves.
+    assert run("""()=>{
+      const g=G.Game,H=G.Homes,D=H.doors,v=H.allV().find(v=>v.id==='west'),s=g.S();
+      const i=v.homes.findIndex((_,i)=>H.describe(v,i).kind==='private');
+      s.time=21.2; atHouse('west',i);
+      if(!g.ctx()?.label.includes('두드리기'))return false;
+      H.enter(v,i);stepFrames(25);
+      if(!D.pending() || !D.threshold(H.door(v,i)).solid)return false;
+      stepFrames(95);
+      if(D.pending() || D.outside() || !D.threshold(H.door(v,i)).solid)return false;
+      s.time=19.1; H.enter(v,i);stepFrames(35);
+      if(!D.pending())return false;
+      stepFrames(35,1);stepFrames(68);
+      return !D.pending() && !D.outside() && !H.inside() && !g.npc('hHost');}""")
+    guest = run("""()=>{
+      const g=G.Game,H=G.Homes,s=g.S(),v=H.allV().find(v=>v.id==='west');s.time=19.1;
+      const i=v.homes.findIndex((_,j)=>H.describe(v,j).kind==='private');
+      atHouse('west',i);g.pressAction();stepFrames(39);
+      if(H.doors.outside() || !H.doors.pending())return;
+      stepFrames(92);
+      if(!g.npc('hHost')?.vis || H.inside() || !H.doors.outside())return;
+      return [i,stepFrames(39,-.68)];
+    }""")
     print("guest", guest, flush=True)
     assert guest and guest[1][3] and run("!!G.Game.npc('hHost')")
-    # The doorway can see the street. An outdoor owner must not also
-    # appear at the indoor host position, including after a schedule change.
+    reload_room(True)
+    # A family member can welcome the player even if the owner is working.
+    # When the host is that owner, never draw a duplicate in the doorway.
     assert run("""()=>{const g=G.Game,H=G.Homes,h=g.S().flags.inHouse;
-      const v=H.allV().find(v=>v.id===h.v), host=g.npc('hHost'),owner=g.npc(H.ownerOf(v,h.i)?.id);
-      if(!owner)return false;
-      const {x,z,vis,schedHidden}=owner,d=H.door(v,h.i);
-      Object.assign(owner,{x:d.fx,z:d.fz,vis:true,schedHidden:false});
-      const hidden=!host.d.show();
-      owner.schedHidden=true;
-      const inside=host.d.show();
-      Object.assign(owner,{x,z,vis,schedHidden});
-      return hidden && inside;}""")
-    run("gotoPoint(-22,-71);stepFrames(6)")
+      const v=H.allV().find(v=>v.id===h.v), n=g.npc('hHost'),o=g.npc(H.ownerOf(v,h.i)?.id);
+      if (!o || !h.guest?.own)return n.name!==o?.name;
+      const {vis,schedHidden}=o;
+      Object.assign(o,{vis:true,schedHidden:false});
+      const hidden=!n.d.show();o.schedHidden=true;
+      const inside=n.d.show();Object.assign(o,{vis,schedHidden});return hidden && inside;}""")
+    run("G.Game.S().time=11;gotoPoint(-22,-71);stepFrames(6)")
     assert run("!G.Homes.inside() && !G.Game.npc('hHost')")
     assert run("""()=>{const sp=G.Game.EP().specials.find(v=>v.id==='lore_lotus'), s=G.Game.S();
       const fresh=sp.label(s);(s.flags.lore||={}).lotus=1;
@@ -148,26 +173,45 @@ def check(page, port):
       if(!G.Life.avail(s,'twDawn') || g.npc('twNef').vis || !g.npc('twGuest').vis)return false;
       G.Life.accept('twDawn');playBeat('twDawn',0);skipShots();
       return s.side.done.twDawn===s.day && !G.Life.avail(s,'twDawn');}""")
+    # A neighbour crossing the landing must not take over a deliberate
+    # opening gesture. A turn away from the latch still selects the neighbour.
+    crowd = run("""()=>{
+      const g=G.Game,H=G.Homes,s=g.S(),p=g.P,v=H.allV().find(v=>v.id==='west');
+      s.time=19.1;atHouse('west',3);
+      const d=H.door(v,3);
+      // A deterministic close pass at the same side as the west boatman.
+      const crossing=()=>[{d:.34-.6,x:p.x+.34*Math.cos(d.a),z:p.z-.34*Math.sin(d.a),
+                           npc:'visitor',key:'npc:visitor',label:'말하기'}];
+      g.CTX.push(crossing);
+      const at=face=>{for(let i=0;i<8;i++){p.face=face;stepFrames(1)}return g.ctx()?.key};
+      const result=[at(d.a+Math.PI/2),at(d.a+Math.PI)];
+      g.CTX.pop();return result;
+    }""")
+    print('visitor next to door',crowd,flush=True)
+    assert crowd == ['npc:visitor','house'], crowd
+    # Check every real threshold. Visit shared spaces after dark. For
+    # private addresses wait for an adult's reply at the evening meal.
     doors = run("""()=>{
-      const g=G.Game, H=G.Homes, s=g.S(), ep=g.EP(), w=g.W(), blocked=[];
+      const g=G.Game,H=G.Homes,D=H.doors,s=g.S(),w=g.W(),blocked=[];
       let count=0;
       for(const v of H.allV())for(let i=0;i<v.homes.length;i++){
-        const d=H.door(v,i), h={v:v.id,i,L:H.layoutOf(v,i),t:v.mine?'mine':'bake'};
-        const key=v.id+':'+i; count++;
-        if (!d){blocked.push([key,'open']);continue;}
-        g.teleport(d.fx,d.fz,d.a+Math.PI);
-        if (!H.doors.open(d,h,()=>{}) || !H.doors.outside()){blocked.push([key,'open']);continue;}
-        for(let j=0;j<6;j++)ep.update(.1,s,g,j*.1);
-        const dx=Math.sin(d.a),dz=Math.cos(d.a),pt={x:d.fx,z:d.fz};
-        for(let j=0;j<32;j++)w.move(pt,-dx*.05,-dz*.05,.38,g.P.y);
-        if(pt.hit && Object.values(g.ENT.npcs).some(n=>n.col===pt.hit)){
-          // The household needs actual animation frames to step out of the way.
-          stepFrames(42);pt.x=d.fx;pt.z=d.fz;pt.hit=null;
-          for(let j=0;j<32;j++)w.move(pt,-dx*.05,-dz*.05,.38,g.P.y);
-        }
-        const [x,z]=H.point(h,0,0);
-        if((d.x-pt.x)*dx+(d.z-pt.z)*dz<.25 || w.roofAt(x,z,H.doors.floor(h))?.k!=='home')blocked.push([key,(d.x-pt.x)*dx+(d.z-pt.z)*dz,pt.hit?.x,pt.hit?.z,pt.hit?.w,pt.hit?.r,Object.values(g.ENT.npcs).find(n=>n.col===pt.hit)?.id]);
-        H.doors.close();
+        const {kind,k}=H.describe(v,i), priv=kind==='private';
+        const d=H.door(v,i);count++;
+        if(!d || !D.threshold(d)){blocked.push([k,'address']);continue;}
+        s.time=priv ? 19.1 : 22.2;
+        atHouse(v.id,i);stepFrames(8);
+        if(g.ctx()?.key!=='house'){blocked.push([k,g.ctx()?.key]);continue;}
+        g.pressAction();stepFrames(25);
+        if(priv && (!D.threshold(d).solid || D.outside()))blocked.push([k,'early release']);
+        if(!priv && D.pending())blocked.push([k,'public knock']);
+        stepFrames(priv ? 132 : 72);
+        if(!D.outside() || D.threshold(d).solid){blocked.push([k,'closed']);D.close();continue;}
+        const h=D.visit(), [x,z]=H.point(h,0,0);
+        if(w.roofAt(x,z,D.floor(h))?.k!=='home')blocked.push([k,'roof']);
+        stepFrames(40,-.72);
+        if(s.flags.inHouse!==h || !h.inPlace)blocked.push([k,'walk in']);
+        stepFrames(54,.94);stepFrames(6);
+        if(H.inside() || g.npc('hHost') || !D.threshold(d).solid)blocked.push([k,'walk out']);
       }
       return [count,blocked];
     }""")

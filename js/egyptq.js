@@ -115,7 +115,7 @@ function grainLine() { const go = () => ask('곡식을 누구에게 먼저 나�
     () => say([T('요셉은 기침하는 노인을 맨 앞에 세웠어요. 그 뒤로 아이를 안은 여인들, 그리고 장정들이 섰어요.'), { n: '남쪽 마을 노인', t: '나리… 이 늙은이를 먼저 챙겨 주시다니요.', e: 'cry' }], () => { E('grain').s = 6; G.UI.quest(); pop('세 마을을 다 돌았어요', '도성 곳간 서기 크눔호텝에게 돌아가요', 'star'); }), () => go()); go(); }
 
 // ------------------------------------------------------------------ ⑤ 헤티의 낚시 · ⑥ 이네트의 땔감 · ⑦ 사부의 돌 깨기
-const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = [-10.5, -54.6], BOULDER = [-2.2, -73.6], SABUK = [-9.7, -72.6];
+const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-2.2, -73.6], SABUK = [-9.7, -72.6];
 if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, {
     offer: ['총리님, 나일 고기 맛을 아시오? 직접 낚은 고기는 더 달다오.', '낚시는 낚싯대보다 기다림이오. 미끼를 캐고, 새벽 강에 서서, 물때를 기다리지. 내가 다 보여 드리리다.'],
     start(s) { if (q0.start) q0.start(s); E('fish').s = 0; walkWith('ct_fish', true); },
@@ -131,7 +131,7 @@ if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, {
     start(s) { if (q0.start) q0.start(s); E('axe').s = 0; },
     obj: [{ t: '손도끼 만들기 (가지 2 · 돌 3 · 모닥불 곁)', ok: s => !!s.tools.axe }].concat(stageObj('axe', [['벨 나무 고르기 (도성 밖 마른 아카시아)', 1], ['그 나무를 손도끼로 베기', 2], ['이네트 화덕 곁에서 장작 쪼개기', 3], ['볕에 널어 반나절 말리기', 5]])),
     loc: s => { const k = E('axe').s | 0; if (!S().tools.axe) return null; return k <= 1 ? { x: DEADT[0], z: DEADT[1] } : k <= 4 ? { x: INETO[0], z: INETO[1] } : 'npc:ct_bak'; },
-    take: undefined, prog: () => ['손도끼가 있으면 도성 밖 마른 아카시아로 가 보세요. 이 집에서 나가 동쪽이에요.', '그 나무예요. 마른 나무가 잘 타요.', '통나무를 화덕 곁으로 가져와 쪼개 주세요.', '장작을 볕에 널어 반나절 말려야 연기가 안 나요.', '거의 말랐어요. 조금만 더요.', '바싹 말랐어요!'][Math.min(5, E('axe').s | 0)],
+    take: undefined, prog: () => ['손도끼가 있으면 도성 밖 마른 아카시아로 가 보세요. 빵마당을 나서서 동쪽이에요.', '그 나무예요. 마른 나무가 잘 타요.', '통나무를 화덕 곁으로 가져와 쪼개 주세요.', '장작을 볕에 널어 반나절 말려야 연기가 안 나요.', '거의 말랐어요. 조금만 더요.', '바싹 말랐어요!'][Math.min(5, E('axe').s | 0)],
     done: ['바싹 마른 장작이네요! 연기 하나 없이 활활 타요. 갓 구운 빵 드세요, 총리님.'], reward: q0.reward }); }
 function axePick() { const go = () => ask('어느 나무를 벨까?', ['죽어서 마른 아카시아', ''], [['열매가 달린 무화과나무', '이웃이 열매를 따 먹는 나무예요. 베면 안 돼요.'], ['물가의 푸른 버드나무', '물을 머금은 나무는 연기만 나고 잘 안 타요.']],
     () => { E('axe').s = 1; G.UI.quest(); toast('마른 아카시아예요 · 손도끼로 베어요'); }, () => go()); go(); }
@@ -279,7 +279,7 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (within(FORD, 80)) { const wl = (Game.W().water || { level: 0 }).level; if (g('grain') >= 1) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FORD[0] - 1.6, Math.max(hAt(FORD[0] - 1.6, FORD[1]), wl + 0.12), FORD[1], Math.PI / 2, 0, 0, 1, 1, 1); list.push({ mesh: MS.plank, m, outline: true }); } else if (on('dl_grain')) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FORD[0] - 2.4, wl - 0.05, FORD[1] + 0.6, 0.3, 0, 0, 1, 1, 1); list.push({ mesh: MS.plankB, m, outline: true }); } } /* (broken in the water before · laid level to the bank after) */
     if (within(FIELD, 70)) { put(list, MS.wheat, FIELD[0] + 2.5, FIELD[1] - 3, 0.1); put(list, (g('hunt') >= 5 || !(on('e_hunt') || (S().side.done || {}).e_hunt !== undefined)) ? MS.fence : (g('hunt') >= 1 || on('e_hunt') ? MS.fenceB : MS.fence), FENCE[0] - 0.5, FENCE[1] + 2.4, 0); }
     if (within(BOULDER)) put(list, MS.rock, BOULDER[0], BOULDER[1], 0.3); if (g('ham') >= 3 && within(SABUK)) put(list, MS.slab, SABUK[0], SABUK[1], 0.2);
-    if (within(DEADT, 80) && !(g('axe') >= 2)) put(list, MS.dead, DEADT[0], DEADT[1], 0.4); if (g('axe') >= 4 && within(INETO)) put(list, MS.logs, INETO[0] + 1.2, INETO[1] + 0.4, 0.3);
+    if (within(DEADT, 80) && !(g('axe') >= 2)) put(list, MS.dead, DEADT[0], DEADT[1], 0.4); if (g('axe') >= 4 && within(INETO)) put(list, MS.logs, INETO[0] - .375, INETO[1] + .123, 0.3);
     if (eq.keti && eq.keti.wheel && within(DADAT)) put(list, MS.wheel, DADAT[0] + 1.2, DADAT[1] - 0.8, 0.6);
     if (LOAD && p.carry === 'head') { const w = p.rig && p.rig.world && G.HBI && p.rig.world[G.HBI.head], hp = w && isFinite(w[13]) && Math.hypot(w[12] - p.x, w[14] - p.z) < 1.5 ? [w[12], w[13] + 0.44, w[14]] : [p.x, p.y + 2.2, p.z], m = MP[mk] || (MP[mk] = G.m4()); mk++;
       G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, LOAD === 'pots' ? 0.7 : 0.8, LOAD === 'pots' ? 0.7 : 0.8, LOAD === 'pots' ? 0.7 : 0.8); list.push({ mesh: LOAD === 'pots' ? MS.pots : MS.slab, m, outline: true }); }

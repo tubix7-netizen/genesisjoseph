@@ -20,13 +20,25 @@ Bd.film = function (o, u) { if (!Bd.ok) return; if (!P.board || P.board.key !== 
 Bd.filmEnd = function () { if (P.board) { P.board = null; P.act = null; P.actT = 0; } };
 Bd.update = function (dt) { const k = P.board, C = Game.CAM; dt = Math.min(dt, 0.05); P.vx = P.vz = P.vy = 0; P.grounded = true; P.swim = false;
   if (k.up && k.w < 1) { /* a few steps to the place where he climbs on */ const dx = k.a[0] - P.x, dz = k.a[1] - P.z, d = Math.hypot(dx, dz); k.wt = (k.wt || 0) + dt;
-    if (d > 0.06 && k.wt < 2.4) { const v = Math.min(1.9, d / dt, 0.7 + d * 2.4), f = Math.atan2(dx, dz); P.act = null; P.x += dx / d * v * dt; P.z += dz / d * v * dt; P.y = P.airTop = gy(P.x, P.z); P.face += dA(P.face, d > 0.35 ? f : k.f0) * Math.min(1, dt * 9); P.spd = v; P.phase += v * dt * 3.4; if ((k.sd = (k.sd || 0) + v * dt) > 0.62) { k.sd = 0; Game.sfx('step', { vol: 0.35 }); } return; }
+    if (d > 0.06 && k.wt < 2.4) { const v = Math.min(1.9, d / dt, 0.7 + d * 2.4), f = Math.atan2(dx, dz); P.act = null; P.x += dx / d * v * dt; P.z += dz / d * v * dt; P.y = P.airTop = gy(P.x, P.z); P.face += cl(dA(P.face, d > .35 ? f : k.f0)*-Math.expm1(-dt*10),-7.8*dt,7.8*dt); P.spd = v; P.phase += v * dt * 3.4; if ((k.sd = (k.sd || 0) + v * dt) > 0.62) { k.sd = 0; Game.sfx('step', { vol: 0.35 }); } return; }
+    // Settle into the near-side grip even if he started beside the
+    // saddle facing away from it. The climb starts from this exact angle.
+    const turn=dA(P.face,k.f0);
+    if(k.kind==='ride'&&Math.abs(turn)>.045&&k.wt<2.96){
+      P.face+=cl(turn,-7.1*dt,7.1*dt);
+      P.spd=0;P.act=null;return;
+    }
     P.spd = 0; k.w = 1; P.act = 'getOn'; P.actT = 0; k.a = [P.x, P.z]; k.y0 = gy(P.x, P.z); }
-  k.t += dt / k.dur; const t = cl(k.t, 0, 1), u = k.up ? t : 1 - t; P.spd = 0; P.act = 'getOn'; P.actT = 0.5;
+  k.t += dt / k.dur; const t = cl(k.t, 0, 1), raw = k.up ? t : 1-t;
+  // The camel bends before Joseph crosses the saddle, then rises with him.
+  const u=k.pose=k.kneel?cl((raw-(k.up?.169:0))/(k.up?.515:.649),0,1):raw; P.spd = 0; P.act = 'getOn'; P.actT = 0.5;
   /* the body: first the knee, then the push, then it settles (down: the reverse, a little quicker at the end) */
-  const m = k.kind === 'ride' ? ss(0.3, 0.92, u) : ss(0.26, 0.9, u), v = k.kind === 'ride' ? ss(0.16, 0.72, u) : ss(0.2, 0.74, u), top = k.kind === 'ride' ? 0.1 * Math.sin(Math.PI * ss(0.45, 1, u)) : 0;
-  P.x = lerp(k.a[0], k.b[0], m); P.z = lerp(k.a[1], k.b[1], m); P.y = P.airTop = lerp(k.y0, gy(k.b[0], k.b[1]), m); k.lift = k.h * v + top;
-  P.face = k.f0 + dA(k.f0, k.f1) * (k.kind === 'ride' ? ss(0.4, 0.95, u) : ss(0.55, 1, u));
+  const span=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1]);
+  const stepIn=k.animal?cl(1-.532/Math.max(.45,span),0,.68)*ss(0,.364,u):0;
+  const m = k.kind === 'ride' ? stepIn+(1-stepIn)*ss(.318,.916,u) : ss(0.26, 0.9, u), v = k.kind === 'ride' ? ss(0.16, 0.72, u) : ss(0.2, 0.74, u), top = k.kind === 'ride' ? 0.1 * Math.sin(Math.PI * ss(0.45, 1, u)) : 0;
+  P.x = lerp(k.a[0], k.b[0], m); P.z = lerp(k.a[1], k.b[1], m); P.y = P.airTop = lerp(k.y0, gy(k.b[0], k.b[1]), m); k.v=v;k.top=top;
+  k.lift = (k.h+(k.dy||0)) * v + top;
+  P.face = k.f0 + dA(k.f0, k.f1) * (k.kind === 'ride' ? ss(0.251, 0.805, u) : ss(0.55, 1, u));
   if (C) C.yaw += dA(C.yaw, k.f1 + Math.PI) * Math.min(1, dt * 1.6);
   const cue = (n, at, s, o) => { if (!k['c' + n] && t > at) { k['c' + n] = 1; Game.sfx(s, o); } };
   if (k.up) { cue(1, 0.3, 'step', { surf: 'wood', vol: 0.6 }); cue(2, 0.78, k.kind === 'ride' ? 'hoof' : 'step', { surf: 'wood', vol: 0.5, pitch: 0.8 }); } else { cue(1, 0.25, 'step', { surf: 'wood', vol: 0.45 }); cue(2, 0.8, 'step', { vol: 0.8, pitch: 0.85 }); }
@@ -37,15 +49,46 @@ if (G.Cine && G.Cine.play) { const c0 = G.Cine.play; G.Cine.play = function () {
 
 // ------------------------------------------------------------------ the body itself (feet and hands are placed in the world, the joints follow)
 const { B, P: PO } = G.Motion._, V = (k, x, y, z) => { /* world → standing on his root */ const c = Math.cos(P.face), s = Math.sin(P.face), dx = x - P.x, dz = z - P.z; return [dx * c - dz * s, y - (P.y + k.lift), dx * s + dz * c]; };
-const fn = (rig, p, t) => { const k = P.board, r = rig; if (!k || k.w < 1) return; const u = k.up ? cl(k.t, 0, 1) : 1 - cl(k.t, 0, 1), set = G.Motion._.set;
+const fn = (rig, p, t) => { const k = P.board, r = rig; if (!k || k.w < 1) return; const u = k.pose??(k.up ? cl(k.t, 0, 1) : 1 - cl(k.t, 0, 1)), set = G.Motion._.set;
   const dx = k.b[0] - k.a[0], dz = k.b[1] - k.a[1], D = Math.hypot(dx, dz) || 1, ux = dx / D, uz = dz / D, fx = Math.sin(P.face), fz = Math.cos(P.face), rx = -Math.cos(P.face), rz = Math.sin(P.face), yb = gy(k.b[0], k.b[1]), eb = Math.min(D, 0.55);
   const lean = Math.sin(Math.PI * ss(0, 1, u)); r.off[1] = -0.16 * Math.sin(Math.PI * ss(0.05, 0.6, u)) - (k.kind === 'seat' ? 0.74 * ss(0.72, 1, u) : 0.02);
   set(r, B.pelvis, 0.12 * lean); set(r, B.chest, 0.34 * lean); set(r, B.head, -0.2 * lean);
   const side = (sg, w) => [rx * sg * w, rz * sg * w]; /* sg +1 = his right */
   const foot = (R, a0, a1, arc) => { const s = side(R ? 1 : -1, 0.1), e = ss(a0, a1, u), gx = k.a[0] + s[0] - ux * 0.02, gz = k.a[1] + s[1] - uz * 0.02, tx = k.b[0] + s[0], tz = k.b[1] + s[1]; return V(k, lerp(gx, tx, e), lerp(k.y0, yb + k.h, ss(a0, (a0 + a1) / 2, u)) + arc * Math.sin(Math.PI * e) + 0.09, lerp(gz, tz, e)); };
-  if (k.kind === 'ride') { /* astride: the near foot pushes off, the far leg swings over the croup */ const nearR = k.side > 0, e = ss(0.34, 0.86, u), g = ss(0.86, 1, u);
-    const w = x => { const o = x ? B.thighR : B.thighL, sh = x ? B.shinR : B.shinL, sg = x ? 1 : -1, far = x !== nearR; if (far) { set(r, o, lerp(0.05, -1.2, ss(0.55, 1, u)) + 0.75 * Math.sin(Math.PI * e), 0, -sg * (1.15 * Math.sin(Math.PI * e) + 0.42 * g)); set(r, sh, 0.25 + 1.05 * Math.sin(Math.PI * e) + 0.95 * g); } else { set(r, o, lerp(0.05, -1.2, ss(0.7, 1, u)), 0, -sg * 0.42 * g); set(r, sh, 0.2 + 0.55 * Math.sin(Math.PI * ss(0, 0.5, u)) + 0.95 * g); } }; w(true); w(false);
-    const hx = k.b[0] + Math.sin(k.f1) * 0.32, hz = k.b[1] + Math.cos(k.f1) * 0.32, q = V(k, hx, yb + k.h + 0.92, hz), kk = ss(0, 0.2, u) * (1 - ss(0.88, 1, u) * 0.5); H.reach(r, 'L', 'w', [q[0] + 0.07, q[1], q[2]], kk); H.reach(r, 'R', 'w', [-(q[0] - 0.07), q[1], q[2]].map((v, i) => i ? v : q[0] - 0.07), kk); return; }
+  if (k.kind === 'ride') { /* astride: the near foot pushes off, the far leg swings over the croup */ const nearR = k.side < 0, e = ss(.317,.931,u), g = ss(.628,.979,u);
+    for(const right of [false,true]){
+      const th=right?B.thighR:B.thighL,sh=right?B.shinR:B.shinL,sg=right?-1:1;
+      if(right!==nearR){
+        const lift=Math.sin(Math.PI*e);
+        set(r,th,lerp(.048,-1.22,g)+.662*lift,sg*(.05*g+.368*lift),sg*(1.242*lift+.52*g));
+        set(r,sh,.176+.569*lift+.874*g,0,-sg*.1*g);
+      }else{
+        const hold=ss(.096,.593,u);
+        set(r,th,lerp(.04,-1.22,hold),sg*.05*hold,sg*.52*ss(.207,.721,u));
+        set(r,sh,.203+.847*hold+.44*Math.sin(Math.PI*hold),0,-sg*.1*hold);
+      }
+    }
+    if(u<.359){
+      const side=nearR?'L':'R';
+      const stride=D-Math.min(D,.637);
+      const aim=V(k,k.a[0]+ux*stride*ss(.034,.254,u)-Math.sin(k.f1)*.109,
+             k.y0+.078+.055*Math.sin(Math.PI*ss(.023,.26,u)),k.a[1]+uz*stride*ss(.034,.254,u)-Math.cos(k.f1)*.109);
+      H.plant(r,side,aim,1-ss(.206,.359,u));
+    }
+    const grip=1-ss(.279,.556,u),across=k.side*(.118+.109*grip);
+    const hx=k.b[0]+Math.sin(k.f1)*.195+Math.cos(k.f1)*across,
+          hz=k.b[1]+Math.cos(k.f1)*.195-Math.sin(k.f1)*across;
+    const q=V(k,hx,yb+k.h+(k.dy||0)+.941-.136*grip,hz),hold=ss(.036,.307,u);
+    const reins=ss(.561,.949,u);
+    if(u>.534&&G.Reins)G.Reins.pose(r,B,p,t,0);
+    else for(const s of [1,-1]){
+      set(r,s===1?B.uArmL:B.uArmR,.06,0,s*.11);
+      set(r,s===1?B.fArmL:B.fArmR,-.128,0,0);
+    }
+    for(const sg of [1,-1]){
+      const at=[lerp(q[0]+sg*.126,sg*.165,reins),lerp(q[1],1.177,reins),lerp(q[2],.398,reins)];
+      H.reach(r,sg>0?'L':'R','w',at,hold*(1-ss(.735,1,u)));
+    } return; }
   const sit = k.kind === 'seat' ? ss(0.72, 1, u) : 0;
   H.plant(r, 'R', foot(true, 0.04, 0.32, 0.14), 1 - sit); H.plant(r, 'L', foot(false, 0.52, 0.84, 0.12), 1 - sit);
   if (sit > 0) { const m = (b, x, z) => { const o = b * 3; r.rot[o] = lerp(r.rot[o], x, sit); r.rot[o + 2] = lerp(r.rot[o + 2], z, sit); }; m(B.thighL, -1.45, 0.45); m(B.thighR, -1.45, -0.45); m(B.shinL, 2.2, 0); m(B.shinR, 2.2, 0); }

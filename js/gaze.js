@@ -8,8 +8,8 @@
 (function (G) {
 const Game = G.Game, M = G.Motion, B = G.HBI; if (!Game || !M || !B || /[?&]gaze=0\b/.test(location.search)) return;
 const Z = G.Gaze = {}, { clamp, lerp, angDiff } = G, PI = Math.PI, R = Math.random, hyp = Math.hypot;
-const BLOCK = /^(prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
-const HANDS = /^(cr_|harvest|gather|plant|pick|grind|knead|weave|hammer|chop|saw|sweep|wash|water|cook|stir|write|carve|dig|hoe|milk|spin|eat|pour)/;
+const BLOCK = /^(dreamPetition|dreamCup|dreamReceive|dreamLoad|wheatTie|nightRest|drawBasin|receiveFather|receiveSon|seized|onHisFeet|leadLeft|leadRight|ropeRise|hauler|pitStand|pitRise|pitLook|riseFromFire|cordTie|liftWheat|prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
+const HANDS = /^(pet|shear|cr_|harvest|gather|plant|pick|grind|knead|weave|hammer|chop|saw|sweep|wash|water|cook|stir|write|carve|dig|hoe|milk|spin|eat|pour)/;
 const get = rig => rig.gz || (rig.gz = { on: false, w: 0, yaw: 0, pit: 0, vy: 0, vp: 0, chest: 0, vc: 0, x: 0, y: 0, z: 0, next: R() * 2, bl: 0 });
 
 // ------------------------------------------------------------------ 몸: 고개와 가슴을 대상 쪽으로
@@ -73,6 +73,21 @@ Z.npc = function (n, dist, dt, t) { if (!n.rig || !n.rig.rot || n.d.animal) retu
 
 Z.hero = function (st, dt, t) { const p = Game.P; if (!p.rig) return; const z = get(p.rig); z.k = undefined; if (z.ft > 0) { z.ft -= dt; aim(z, z.f); return; }
   if (p.act || p.ride && !Game.cineOn || p.atk || p.sleeping || p.climb) { z.on = false; return; }
+  // Watch the shoulder as the animal settles, even if someone walks past.
+  if(p.farewell){
+    p.farewell.t-=dt;
+    if(p.farewell.t<=0||p.spd>.35||p.act||p.emote||p.ride||Game.cineOn)p.farewell=null;
+  }
+  const friend=p.magnet?.a.penFriend||(p.emote?.k==='pet'&&p.petTarget)||p.farewell?.a;
+  if(!Game.cineOn&&friend?.pen){
+    const m=friend.rig?.world?.[1],hand=p.emote?.brush;
+    const w=hand?.x!=null ? .762 : 0;
+    z.x=lerp(m?.[12]??friend.x,hand?.x??friend.x,w);
+    z.z=lerp(m?.[14]??friend.z,hand?.z??friend.z,w);
+    z.y=(hand?.y??m?.[13]??friend.y)-.058;
+    z.on=true;z.k=1;
+    return;
+  }
   const s = spk(t); if (s && s !== 'hero') { aim(z, s); return; } if (s === 'hero' || (Game.cineOn && !s)) { const n = Game.dlgNpc && Game.dlgNpc.talking ? Game.dlgNpc : s ? near(p, 9) : null; if (n) { aim(z, n); return; } z.on = false; return; }
   if (Game.cineOn) { z.on = false; return; }
   const lock = G.Lock && G.Lock.target, c = lock || p.gazeC;

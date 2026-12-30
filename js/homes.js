@@ -76,11 +76,16 @@ Ho.houseKey = houseKey; Ho.ownerOf = (v, i) => ownerOf(v, i); Ho.allV = () => al
 // ------------------------------------------------------------------ going in and out
 const cur = () => S().flags.inHouse || null;
 function ownerOf(v, i) { return (v.folk || []).find(f => (f.home || 0) === i); }
-const GREET = { kid: ['우와, {you}이다! 들어와요!', '엄마! 손님 왔어요!'], old: ['허허, 누추한 집에 귀한 손님이 오셨구먼.', '어서 오게, 앉게나.'], woman: ['어머, 어서 오세요! 물이라도 드릴게요.', '들어오세요, 집이 좁아도 시원해요.'], man: ['어서 오시오! 편히 쉬다 가시오.', '이런 영광이! 들어오시오.'] };
-// ------------------------------------------------------------------ the doorway (v18.21: no door leaf to open or shut — that walked Joseph into walls)
-/* The doorway is found from the house collider nearest the home spot: the painted door is the middle of the collider's +z face.
-   You stand in front of it and press A: 「들어가기」 when someone is home, 「문 두드리기」 when nobody is (then you may not go in —
-   God sees what no one else does). */
+// One classification for door prompts, answers, addresses, signs and map.
+// A family oven is private. A baker's workshop is open to visitors.
+const OPEN_TYPES = new Set(['shop','loom','potter','senet','school','healer','keep']);
+Ho.describe = function(v,i) {
+  const t=typeOf(v,i), bakery=t==='bake' && v.folk?.some(f=>(f.home||0)===i && f.role==='baker');
+  const open=!!(v.open || OPEN_TYPES.has(t) || bakery);
+  const kind=v.mine ? 'mine' : open ? 'public' : 'private';
+  const title=v.mine || v.open ? v.n : open ? (bakery ? '빵집' : TYPE[t].n) : whoOf(v,i);
+  return {kind,title,t,k:houseKey(v,i)};
+};
 const DOORS = {};
 function doorOf(v, i) { const k = houseKey(v, i); if (DOORS[k] !== undefined) return DOORS[k]; const W = Game.W(), hm = v.homes[i]; let best = null, bd = 1e9;
   const seen = new Set(); for (const ox of [-5, 0, 5]) for (const oz of [-5, 0, 5]) for (const c of W.near(hm[0] + ox, hm[1] + oz)) seen.add(c); // the house may stand a few steps from the home spot
@@ -95,74 +100,115 @@ function famHome(v, i) { if (v.mine) return null; const k = houseKey(v, i), h = 
    A woman on her own (or only women) does not let a visitor in; with a child at home, or her husband back, she does. A child alone doesn't open the door either. */
 const FAMG = { 할머니: 'woman', 할아버지: 'man', 어머니: 'woman', 맏딸: 'woman', 아들: 'kid' };
 function household(v, i, d) { const out = [], k = houseKey(v, i), h = S().time % 24, ow = ownerOf(v, i), real = d && ownerNearReal(v, i, d);
-  if (real && ow) { const pr = G.Persona && G.Persona.of(ow.id); out.push({ who: ow.name, g: ow.age === 'kid' || (pr && pr.age === 'kid') ? 'kid' : (pr ? pr.fem : /어머니|아내|딸|할머니|여인|아주머니/.test(ow.name)) ? 'woman' : 'man' }); }
+  if (real?.home && ow) { const pr = G.Persona && G.Persona.of(ow.id); out.push({ who: ow.name, g: ow.age === 'kid' || (pr && pr.age === 'kid') ? 'kid' : (pr ? pr.fem : /어머니|아내|딸|할머니|여인|아주머니/.test(ow.name)) ? 'woman' : 'man' }); }
   const fm = famHome(v, i); if (fm) out.push({ who: fm, g: FAMG[fm] || 'woman' });
   if (h >= 7 && h < 19.5 && hash(k + 'kids') < 0.55) out.push({ who: '아이들', g: 'kid' });
-  if (h >= 17.5 && hash(k + 'man') < 0.75 && !out.some(o => o.g === 'man')) out.push({ who: '바깥양반', g: 'man' });
+  // Every household has a supper window, including addresses without a
+  // scheduled street actor. Before dawn an empty home still stays closed.
+  if (h>=17.5 && h<21 && (h>=18.75 || hash(k+'man')<.75) && !out.some(o=>o.g==='man')) out.push({ who: '바깥양반', g: 'man' });
   return out; }
-function mayEnter(v, i, d) { if (v.mine || v.open) return true; const L = household(v, i, d); if (!L.length) return false; if (L.some(o => o.g === 'man')) return true; return L.some(o => o.g === 'kid') && L.some(o => o.g === 'woman'); }
+function mayEnter(v, i, d) {
+  if (Ho.describe(v,i).kind!=='private') return true;
+  if (!d || isNightH()) return false; const L = household(v, i, d); if (!L.length) return false; if (L.some(o => o.g === 'man')) return true; return L.some(o => o.g === 'kid') && L.some(o => o.g === 'woman'); }
 Ho.household = (v, i) => household(v, i, doorOf(v, i)); Ho.mayEnter = (v, i) => mayEnter(v, i, doorOf(v, i));
-function knockAlone(v, i, d) { const L = household(v, i, d), ow = ownerOf(v, i), nm = ow ? ow.name.split(' ').pop() : '', kid = L.length && L.every(o => o.g === 'kid'), who = L[0] ? (L[0].who === '아이들' ? '아이' : L[0].who.indexOf(' ') > 0 ? L[0].who : (nm ? `${nm}네 ${L[0].who}` : `이웃집 ${L[0].who}`)) : '집 안에서';
-  sfx('thud', { vol: 0.6, pitch: 1.4 }); setTimeout(() => sfx('thud', { vol: 0.6, pitch: 1.5 }), 180);
-  setTimeout(() => { if (G.UI.busy()) return; G.UI.say([{ n: who, t: kid ? rndOf(['엄마 아빠 지금 안 계세요! 이따가 오세요~', '어른들 나가셨어요. 문 열면 안 된다고 했어요!']) : rndOf(['(문 안에서) 어머, 총리님이세요? 지금은 저 혼자라서요… 바깥양반이 돌아오면 다시 들러 주세요.', '(문 안에서) 집에 남자 어른이 없어서요. 다음에 꼭 들러 주세요, 총리님.']) },
-    { n: '요셉', t: kid ? '그래, 문 꼭 닫고 있으렴. 다음에 올게.' : '알겠어요. 다음에 식구들 계실 때 들를게요.', e: 'tender' }]); }, 450); }
 function ownerNear(v, i, d) { if (v.mine || v.open) return { home: true, me: true }; const f0 = ownerNearReal(v, i, d); if (f0) return f0; const fm = famHome(v, i); return fm ? { home: true, fam: fm } : null; }
 function ownerNearReal(v, i, d) { const ow = ownerOf(v, i), n = ow && Game.ENT.npcs[ow.id]; if (!n || !n.vis && !n.schedHidden) return null; const hm = v.homes[i];
   if (n.schedHidden && Math.hypot(n.x - hm[0], n.z - hm[1]) < 6.5) return { n, home: true }; /* v18.34 (gone in through the door, which is a few steps from the middle) */ if (n.vis && !n.schedHidden && Math.hypot(n.x - d.x, n.z - d.z) < 9) return { n, home: false }; return null; }
 /* v18.34 at night (9 pm – 6 am) nobody opens the door to a visitor, not even for the vizier: you may knock, but you stay outside */
 const isNightH = () => { const h = S().time % 24; return h >= 21 || h < 6; };
 Ho.night = isNightH;
-function knockNight(who) { sfx('thud', { vol: 0.45, pitch: 1.4 }); setTimeout(() => sfx('thud', { vol: 0.45, pitch: 1.5 }), 200); setTimeout(() => pop('밤이 깊었어요', `${who === '빈집' ? '' : who + ' 식구들이 잠들었어요 · '}남의 집엔 날이 밝으면 찾아가요`, 'house'), 450); }
-function knock() { sfx('thud', { vol: 0.6, pitch: 1.4 }); setTimeout(() => sfx('thud', { vol: 0.6, pitch: 1.5 }), 180); setTimeout(() => pop('아무도 없어요', '주인이 없을 땐 들어가지 않아요', 'house'), 450); }
-/* v18.35 a knock, a voice from inside, and then your choice */
-function knockIn(v, i, d) { if (G.UI.busy()) return; if (!mayEnter(v, i, d)) { knockAlone(v, i, d); return; } const ow = ownerOf(v, i), real = d && ownerNearReal(v, i, d), fm = !real && famHome(v, i), nm = ow ? ow.name.split(' ').pop() : '', who = real ? ow.name : fm ? (nm ? `${nm}네 ${fm}` : `이웃집 ${fm}`) : '집 안에서'; const P0 = P(); P0.face = Math.atan2(d.x - P0.x, d.z - P0.z); sfx('thud', { vol: 0.6, pitch: 1.4 }); setTimeout(() => sfx('thud', { vol: 0.6, pitch: 1.5 }), 180); setTimeout(() => sfx('thud', { vol: 0.6, pitch: 1.45 }), 360);
-  let tries = 0; const ask = () => { if (G.UI.busy()) { if (tries++ < 40) setTimeout(ask, 150); return; } /* v18.42 the first knock sometimes got no answer: a help card or a toast was up at that moment — now the voice waits for it */
-    G.UI.say([{ n: who, t: rndOf(['네~ 누구세요? …어머, 들어오세요~', '문 열려 있어요! 들어오세요~', '오신 분 누구세요? 어서 들어오세요~']), choices: [{ t: '들어가기', then: () => setTimeout(() => Ho.enter(v, i), 30) }, { t: '돌아가기' }] }]); };
-  setTimeout(ask, 620); }
-const rndOf = a => a[Math.floor(Math.random() * a.length)];
 function nearDoor() { const s = S(), p = P(); let best = null, bd = 1e9; for (const v of allV()) { if (v.when && !v.when(s)) continue; if (Math.hypot(v.x - p.x, v.z - p.z) > v.r + 12) continue;
     v.homes.forEach((hm, i) => { const d = doorOf(v, i); if (!d) return; const dd = Math.hypot(d.fx - p.x, d.fz - p.z); if (dd < bd) { bd = dd; best = [v, i, d]; } }); }
   return best && bd <= 2.3 ? best.concat([bd]) : null; }
 Ho.door = (v, i) => doorOf(v, i); // (for checking)
 Ho.setDoor = (k, d) => { DOORS[k] = d; }; /* v18.24 city.js knows the exact painted door of the houses it registers */
-Ho.enter = function (v, i) { const s = S(), p = P(), t = typeOf(v, i), ow = ownerOf(v, i), d = doorOf(v, i);
-  if (!v.mine && !v.open && isNightH()) { knockNight(whoOf(v, i)); return; }
-  if (d && !ownerNear(v, i, d)) { knock(); return; }
-  if (!mayEnter(v, i, d)) { knockAlone(v, i, d); return; }
-  const visit = { v: v.id, i, t, x: d ? d.fx : p.x, z: d ? d.fz : p.z, f: d ? d.a : p.face + Math.PI, ow: ow ? ow.name : null, age: ow ? ow.age : null, L: Ho.layoutOf ? Ho.layoutOf(v, i) : 'plain' };
-  const greet = () => {
-    const sayLater = line => setTimeout(() => { if (cur() === visit && !UI_busy()) G.UI.say([line]); }, 900);
-    const pr = ow && G.Persona && G.Persona.of(ow.id), g = !ow ? null : ow.age === 'kid' ? 'kid' : ow.age === 'old' ? 'old' : pr && pr.fem ? 'woman' : 'man';
-    if (v.mine) { pop('요셉의 집', '잠자리 · 개인 창고', 'house'); return; } if (v.open) { pop(v.n, '간수들이 쉬고 일지를 적는 곳이에요', 'house'); return; } const o = d && ownerNearReal(v, i, d), fm = !o && famHome(v, i), nm = ow ? ow.name.split(' ').pop() : '';
-    if (!(G.UI.help && G.UI.help('house', '집 안', '그 집의 일 거들기 · 물 · 여자 혼자 있는 집엔 들어가지 않아요'))) pop(`${nm ? nm + '네 집' : '빈집'}`, TYPE[t].n, 'house');
-    placeHost(v, i, ow, fm); if (fm) sayLater({ n: nm ? `${nm}네 ${fm}` : `이웃집 ${fm}`, t: nm ? `어서 오세요, 총리님! ${nm}${jo(nm)} 일하러 나갔어요. 편히 계세요.` : '어서 오세요, 총리님! 누추하지만 편히 계세요.' });
-    else if (ow) sayLater({ n: ow.name, t: GREET[g][Math.floor(Math.random() * 2)].replace('{you}', '총리님') });
-  };
-  if (Ho.doors && Ho.doors.open(d, visit, greet)) return;
-  G.UI.fade(() => { s.flags.inHouse = visit;
-    Game.teleport(IX, IZ - RD / 2 + 1.9, 0); p.y = IY; sfx('door', { vol: 0.5 }); }, greet); };
-/* v18.35 whoever is home is really there, in the room */
+function doorAction(v,i,d,bd) {
+  const {kind,t,title}=Ho.describe(v,i), priv=kind==='private', r=Ho.doors?.threshold(d);
+  if(!r || Math.abs(P().y-r.floor)>1.58)return null;
+  const u=priv ? -.067 : .245, out=.566;
+  const si=Math.sin(r.a), co=Math.cos(r.a);
+  // The landing must be reached from the street, never a roof or the side wall.
+  if((P().x-r.x)*si+(P().z-r.z)*co<.17)return null;
+  const post={x:r.x+u*co+out*si,z:r.z-u*si+out*co,face:r.a+Math.PI};
+  // Looking straight at the latch from the landing is intentional. A
+  // passer-by shouldn't steal the button. Turning to them restores talk.
+  const dx=r.x-P().x,dz=r.z-P().z;
+  const aim=(Math.sin(P().face)*dx+Math.cos(P().face)*dz)/(Math.hypot(dx,dz)||1);
+  const focus=G.clamp((1.21-bd)/.89,0,1)*G.clamp((aim-.668)/.241,0,1);
+  const away=G.clamp((.56-aim)*1.92,0,1);
+  return {d:bd-.93-.86*focus+.45*away,label:(priv?'문 두드리기 · ':'문 열기 · ')+title,
+    x:r.x,z:r.z,yAbs:r.floor+1.26, key:'house',approach:out,post,noMagnet:true,prepare:()=>Ho.doors.prepare(d),
+    use:()=>{
+      const s=S();
+      if(cur() || G.UI.busy() || v.when && !v.when(s))return;
+      const ow=ownerOf(v,i), visit={v:v.id,i,t,kind,x:d.fx,z:d.fz,f:d.a,
+        ow:ow?.name||null,age:ow?.age||null,L:Ho.layoutOf ? Ho.layoutOf(v,i) : 'plain'};
+      Ho.doors.request(v,d,visit,()=>{
+        if(v.mine) pop('요셉의 집','잠자리 · 개인 창고','house');
+        else if(kind==='public') pop(title,TYPE[t]?.act?.label || v.n,'house');
+        else pop(title,TYPE[t].n,'house');
+      });
+    }};
+}
+// This public entry point follows exactly the same approach and consent flow as A.
+Ho.enter=function(v,i) {
+  const d=doorOf(v,i), p=P();
+  if(!d || cur() || Ho.doors?.outside() || Ho.doors?.pending() || Game.cineOn ||
+    G.UI.busy() || p.act || p.climb || p.ride || p.swim || v.when && !v.when(S()))return;
+  const dist=Math.hypot(p.x-d.fx,p.z-d.fz);
+  if(dist<=2.3)Game.useAction(doorAction(v,i,d,dist));
+};
 Ho.point = (h,x,z) => Ho.doors?.point(h,x,z) || [IX+x, IZ+z];
-Ho.restoreHost = (v,i) => placeHost(v,i,ownerOf(v,i),ownerNearReal(v,i,doorOf(v,i)) ? null : famHome(v,i));
-const HOSTLOOK = () => (EP.villages || []).reduce((a, v) => a.concat(v.folk || []), []).filter(f => f.look && f.age !== 'kid');
-function placeHost(v, i, ow, fm) { dropHost(); const L = HOSTLOOK(), f = ow && ow.look ? ow : L[Math.floor(hash(houseKey(v, i) + 'look') * L.length)]; if (!f) return; const h = cur(), [x,z] = Ho.point(h,1.9,1.1);
-  // An open doorway can show the street and the host's place at the same
-  // time. The street actor takes priority while they are outside.
-  const show = () => {
-    if (!h?.inPlace || !ow) return true;
-    const actor = Game.npc(ow.id);
-    return !actor?.vis || actor.schedHidden || (!!fm && Math.hypot(actor.x-x, actor.z-z) > 12);
-  };
-  const n = Game.spawnNPC({ id: 'hHost', show, name: fm ? (ow ? `${ow.name.split(' ').pop()}네 ${fm}` : `이웃집 ${fm}`) : ow ? ow.name : '집주인', look: f.look, x, z, face: (h && h.inPlace ? h.f : Math.PI) + 0.5, scale: ow && ow.age === 'kid' ? 0.6 : 1, noTag: false, chat: ['편히 쉬다 가세요.', '물 한 잔 드세요.', '총리님이 오시다니, 이웃들이 부러워하겠어요.'] }); if (n) { n.y = Ho.doors?.floor(h) ?? IY; n.dyHost = 1; n.vis = n.col.on = show(); } }
+const HOSTLOOK=()=>(EP.villages||[]).flatMap(v=>v.folk||[]).filter(f=>f.look && f.age!=='kid');
+Ho.answer=function(v,i) {
+  const L=Ho.household(v,i);
+  if(!Ho.mayEnter(v,i)){
+    if(isNightH())return {no:'밤이 깊어 대답이 없어요. 아침에 다시 와 보세요.'};
+    if(!L.length)return {no:'안에서 아무 소리도 들리지 않아요.'};
+    if(L.every(o=>o.g==='kid'))return {no:'“어른들이 오시면 다시 와 주세요.”'};
+    return {no:'“지금은 손님을 맞기 어려워요. 저녁 일곱 시쯤 다시 오세요.”'};
+  }
+  const host=L.find(o=>o.g!=='kid'), ow=ownerOf(v,i);
+  if(!host)return {no:'안에서 대답이 없어요.'};
+  const ofOwner=ow && ow.name===host.who;
+  const name=ofOwner ? ow.name : (ow ? ow.name.split(' ').pop()+'네 ' : '이웃집 ')+host.who;
+  return {name,own:!!ofOwner,fem:host.g==='woman',elder:/할머|할아/.test(host.who)};
+};
+Ho.restoreHost=(v,i)=>Ho.placeHost(v,cur());
+Ho.placeHost=function(v,h,post) {
+  if(!h || v.mine || v.open)return;
+  dropHost();
+  const ow=ownerOf(v,h.i), guest=h.guest;
+  const adult=HOSTLOOK(), visible=f=>f && Game.npc(f.id)?.vis && !Game.npc(f.id)?.schedHidden;
+  const suitable=(f)=> f.id!==ow?.id && (!guest || !!G.Persona?.of(f.id)?.fem===guest.fem);
+  const matches=adult.filter(suitable), older=matches.filter(f=>f.age==='old');
+  const pool=guest?.elder && older.length ? older : matches.length ? matches : adult;
+  const real=ow?.look && !visible(ow) && (!guest || guest.own);
+  const f=real ? ow : pool[Math.floor(hash(houseKey(v,h.i)+'inside')*pool.length)];
+  if(!f)return;
+  const [x,z]=post || Ho.point(h,1.9,1.1);
+  const name=guest?.name || (real ? ow.name : h.kind==='public' ? '일손을 돕는 이' : '집주인');
+  const n=Game.spawnNPC({id:'hHost',name,look:f.look,x,z,face:h.inPlace ? h.f : Math.PI,
+    fixed:true,noTag:!!post,scale:1,show:()=>!real || !visible(ow),
+    chat:h.kind==='public'?['필요한 것이 있으면 둘러보세요.','안쪽에 자리가 있어요.']:
+      ['편히 쉬다 가세요.','목이 마르시면 저기 물항아리가 있어요.','식구들이 오면 들르셨다고 전할게요.']});
+  if(n) { n.y=Ho.doors?.floor(h) ?? IY; n.dyHost=1; n.vis=n.col.on=true; n.noTalkNow=!!post; }
+  return n;
+};
 function dropHost() { if (Game.ENT && Game.ENT.npcs.hHost) Game.removeNPC('hHost'); }
 Ho.dropHost = dropHost;
-const jo = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'; };
-Ho.leave = function () { const h = cur(); if (!h) return; if (h.lockReq) { Ho.lockUp(); return; } // asked to lock up: the little scene plays on the way out
+Ho.leave = function () { const h = cur(); if (!h) return; if (h.lockReq) { Ho.lockUp(); return; } // Old remote-room saves keep their original exit.
+  if(h.inPlace){G.UI.toast('열린 문으로 걸어 나가세요.');return;}
   G.UI.fade(() => { dropHost(); S().flags.inHouse = null; Game.teleport(h.x, h.z, h.f); if (Game.CAM) { Game.CAM.yaw = h.f + Math.PI; Game.CAM.cDist = undefined; } sfx('door', { vol: 0.5, pitch: 0.9 }); }, () => { }); };
 Ho.inside = () => !!cur();
 /* 문단속 — a little scene: Joseph steps out, pulls the door shut, slides the outer bar across (click), tests it once, and the
    family's thanks follow. The camera watches from the side of the doorway. */
 Ho.lockUp = function () { const h = cur(); if (!h || UI_busy()) return; const v = allV().find(q => q.id === h.v), d = v ? doorOf(v, h.i) : null, p = P(); if (!v || !d) { h.lockReq = 0; Ho.leave(); return; }
+  if(h.inPlace){
+    h.lockReady=true;
+    G.UI.toast('문밖으로 걸어 나가면 빗장을 걸어요.');
+    return;
+  }
   const push = dur => Object.assign(p, { act: 'push', actT: 0, actDur: dur, actHits: 1, actFn: null, actProp: null, fired: false, actRepeat: false }); // hands forward on the door
   G.UI.setBusy('lockup', true); const ox = Math.sin(d.a), oz = Math.cos(d.a), sx = Math.cos(d.a), sz = -Math.sin(d.a), at = (t, f) => setTimeout(f, t);
   G.UI.fade(() => { dropHost(); S().flags.inHouse = null; Game.teleport(d.x + ox * 0.6, d.z + oz * 0.6, d.a + Math.PI);
@@ -172,10 +218,16 @@ Ho.lockUp = function () { const h = cur(); if (!h || UI_busy()) return; const v 
     at(2150, () => { push(0.4); sfx('thud', { vol: 0.35, pitch: 1.3 }); });
     at(2900, () => { Game.cineCam = null; G.UI.setBusy('lockup', false); const s = S(), H = s.hero; if (H) H.mind = Math.min(H.mindMax || 100, (H.mind || 0) + 5);
       pop('문단속 끝!', `${h.ow ? h.ow.split(' ').pop() + '네가' : '주인이'} 고마워해요 · 정신력 +5`, 'star'); }); }); };
+Ho.seal=function(h) {
+  const hero=S().hero;
+  if(hero)hero.mind=Math.min(hero.mindMax||100,(hero.mind||0)+5);
+  sfx('click',{pitch:.58,vol:.7});
+  pop('문단속 끝', (h.ow ? h.ow.split(' ').pop()+'네' : '집주인')+'의 부탁을 지켰어요 · 정신력 +5','star');
+};
 const UI_busy = () => G.UI.busy() || Game.cineOn;
 // B: 「문단속」 at the room's door when the family asked you to
 Ho.lockCtx = function () { const s = S(), p = P(); if (!s || p.ride || p.act || p.climb || Game.cineOn || (G.Phys && G.Phys.held) || G.UI.busy()) return null; const h = cur();
-  if (!h || !h.lockReq) return null; const [x,z] = Ho.point(h,0,-RD/2+0.2); if (Math.hypot(x-p.x,z-p.z) > 1.9) return null; return { label: '문단속', fn: () => Ho.lockUp() }; };
+  if (!h || !h.lockReq || h.lockReady) return null; const [x,z] = Ho.point(h,0,-RD/2+0.2); if (Math.hypot(x-p.x,z-p.z) > 1.9) return null; return { label: '문단속', fn: () => Ho.lockUp() }; };
 if (G.Combat) { const atk0 = G.Combat.attack; G.Combat.attack = function () { const c = Ho.lockCtx(); if (c) { c.fn(); G.UI.hud(); return; } return atk0.apply(this, arguments); }; }
 { const hud0 = G.UI.hud; G.UI.hud = function () { const r = hud0.apply(this, arguments); try { const c = Game.mode === 'play' && Ho.lockCtx(), b = document.getElementById('btnAtk'); if (c && b) { b.hidden = false; document.getElementById('btnAtkL').textContent = c.label; } } catch (e) { } return r; }; }
 
@@ -183,15 +235,17 @@ if (G.Combat) { const atk0 = G.Combat.attack; G.Combat.attack = function () { co
 Game.CTX.push(function (s) { const p = P(); if (p.ride || p.swim || p.act || p.climb || Game.cineOn || (G.Phys && G.Phys.held) || (s.q && s.q.riding)) return null;
   const h = cur(); if (!h && ((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside()) || (G.DW && G.DW.on && G.DW.on()) || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy()))) return null; /* v18.58 a cave (or a far land, or a dream) lies over the map: the doors of the village below are not here */
   if (!h) { // outside: the nearest house door
-    const nd = nearDoor(); if (!nd) return null; const [v, i, d, bd] = nd, who = whoOf(v, i);
-    if (Ho.doors?.outside()) return [{d: bd-0.6,label:'문 닫기',x:d.x,z:d.z,y:1.3,use:Ho.doors.close,key:'hShut',noMagnet:true}];
-    if (v.open) return [{ d: bd - 0.6, label: `문 열기 · ${v.n}`, x: d.fx, z: d.fz, y: 1.3, use: () => Ho.enter(v, i), key: 'house', noMagnet: true }]; if (!v.mine && isNightH()) return [{ d: bd - 0.6, label: `문 두드리기 · ${who} (밤)`, x: d.fx, z: d.fz, y: 1.3, noMagnet: true, use: () => knockNight(who), key: 'hDoor' }];
-    if (!ownerNear(v, i, d)) return [{ d: bd - 0.6, label: `문 두드리기 · ${who}`, x: d.fx, z: d.fz, y: 1.3, noMagnet: true, use: knock, key: 'hDoor' }];
-    if (v.mine) return [{ d: bd - 0.6, label: '문 열기 · 내 집', x: d.fx, z: d.fz, y: 1.3, use: () => Ho.enter(v, i), key: 'house', noMagnet: true }];
-    return [{ d: bd - 0.6, label: `문 두드리기 · ${who}`, x: d.fx, z: d.fz, y: 1.3, use: () => knockIn(v, i, d), key: 'house', noMagnet: true }]; }
+    if(Ho.doors?.pending())return [Ho.doors.pendingAction()];
+    const nd=nearDoor(); if(!nd)return null;
+    const [v,i,d,bd]=nd;
+    if(Ho.doors?.outside())return [{d:bd-.65,label:'문 닫기',x:d.x,z:d.z,y:1.3,
+      use:Ho.doors.close,key:'hShut',noMagnet:true}];
+    const entry=doorAction(v,i,d,bd);
+    return entry ? [entry] : null;
+  }
   // inside
   const L = (x, z) => Ho.point(h, x, z), out = [], add = (x, z, r, c) => { const [wx, wz] = L(x, z), d = Math.hypot(wx - p.x, wz - p.z); if (d < r) out.push(Object.assign({ d: d - 0.4, x: wx, z: wz, y: 1.2, noMagnet: true }, c)); };
-  if (!h.inPlace || h.lockReq) add(0, -RD / 2 + 0.2, 1.6, { label: h.lockReq ? '문단속하고 나가기' : '밖으로 나가기', use: Ho.leave, key: 'hLeave' });
+  if (!h.inPlace || h.lockReq && !h.lockReady) add(0, -RD / 2 + 0.2, 1.6, { label: h.lockReq ? '문단속하고 나가기' : '밖으로 나가기', use: Ho.leave, key: 'hLeave' });
   if (h.t === 'mine') { add(-2.5, 1.9, 1.8, { label: '잠자기', key: 'hBed', use: () => G.UI.sleepAsk() }); add(2.4, 2.0, 1.7, { label: '개인 창고 열기', key: 'hChest', use: () => G.Storage && G.Storage.open() });
     add(2.9, -2.0, 1.7, { label: '물항아리에서 물 마시기', key: 'hJar', use: () => { const H = s.hero, cap = (G.Vitals && G.Vitals.cap) || (H && H.stamMax) || 140; p.stam = Math.min(cap, p.stam + 30); if ((Game.tool('jar') || Game.tool('bigjar')) && s.water < s.jarMax) s.water = s.jarMax; if (G.Acts) G.Acts.play('drink', { quiet: true }); pop('꿀꺽!', '기력 +30', 'drop'); G.UI.hud(); } }); return out; }
   const rest = s.flags.hRest || -99, abs = s.day * 24 + s.time % 24;
@@ -228,11 +282,12 @@ const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(thi
    the attack button reads 「문단속」 and plays a short scene (Ho.lockUp); leaving the plain way still reminds you to lock it. */
 let ownT = 0;
 function ownerWatch(s) { const h = cur(), p = P();
+  if(h && h.kind==='public')return;
   if (h && h.t !== 'mine' && h.t !== 'keep' && !h.nightOut && isNightH() && !G.UI.busy() && !Game.cineOn) { h.nightOut = 1;
     if (h.lockReq) { G.UI.say([{ n: '', t: '(어느새 밤이 깊었다. 식구들이 돌아오기 전에 문단속을 하고 나가야지.)' }], () => setTimeout(() => Ho.lockUp(), 60)); return; } /* v18.34 the owner is out: no one to say good night */
     const v = allV().find(q => q.id === h.v), d = v && doorOf(v, h.i), real = v && d && ownerNearReal(v, h.i, d), nm = real ? h.ow : h.ow ? h.ow.split(' ').pop() + '네 식구' : '집주인';
     G.UI.say([{ n: nm, t: '어느새 밤이 깊었네요, 총리님. 저희도 이제 잠자리에 들어야겠어요.' }, { n: nm, t: '오늘 와 주셔서 고마웠어요. 조심히 들어가세요!' }], () => { h.lockReq = 0; Ho.leave(); }); return; }
-  if (h && h.ow && !h.asked) { const v = allV().find(q => q.id === h.v), d = v && doorOf(v, h.i); if (!v || !d) return;
+  if (h && h.ow && !h.asked && !h.nightOut) { const v = allV().find(q => q.id === h.v), d = v && doorOf(v, h.i); if (!v || !d) return;
     if (ownerNear(v, h.i, d)) return; if (G.UI.busy() || Game.cineOn) return; h.asked = 1; h.lockReq = 1;
     G.UI.say([{ n: h.ow, t: '총리님, 저는 잠깐 일 보러 나가 봐야 해요. 편히 계시다 가세요!' }, { n: h.ow, t: '나가실 때 문단속만 부탁드려요!' }],
       () => pop('문단속 부탁', '나갈 때 문 앞에서 B키 「문단속」', 'house')); return; }
