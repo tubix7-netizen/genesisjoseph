@@ -294,10 +294,10 @@ function paint(ctx,w,h,c,cx,cz,k,mini){
     dot(X(x),Z(z),r*k,'#90ab98');dot(X(x),Z(z),r*k-1,'#2d5858');
   }
   if(c.jump){
-    const pl=cs.course(),pos=cs.platform(P.x-t.x,P.z-t.z,.02);
+    const pl=cs.course(),landing=cs.nextStone();
     for(let i=0;i<pl.length;i++){
       const [x,z,size,,rest]=pl[i],q=size*k;
-      const next=i===pos+1&&P.y>=t.y;
+      const next=i===landing;
       ctx.fillStyle=next?'#ffdb77':rest?'#93af7c':'#c7a679';
       ctx.strokeStyle='#2f221b';ctx.lineWidth=mini?1.5:1;
       ctx.fillRect(X(x)-q*.5,Z(z)-q*.5,q,q);
@@ -313,7 +313,7 @@ function paint(ctx,w,h,c,cx,cz,k,mini){
   }
   // Follow the passage all the way to the door. Nothing is written to the
   // player's surface waypoint or their planned journey.
-  if(here && (!mini||pin||here.side) && (!c.jump || P.y<c.st.y+.26)){
+  if(here && (!mini||pin||here.side) && !cs.onStones()){
     const pts=A.path(here.x,here.z);
     if(pts.length){
       ctx.save();ctx.setLineDash(mini?[3,7]:[3,5]);ctx.beginPath();

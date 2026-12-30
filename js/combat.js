@@ -76,9 +76,11 @@ Game.addXP = function (n) {
   const need = 40 + h.lvl * 25;
   if (h.xp >= need) { h.xp -= need; h.lvl++; h.hpMax += 8; h.stamMax += 5; h.hp = h.hpMax; Game.P.stam = h.stamMax; sfx('levelup'); G.UI.toast(`몸이 단단해졌다 · 체력 Lv ${h.lvl} (최대 체력 ${h.hpMax})`); G.UI.hud(); }
 };
-Game.insight = function (n, why) {
+Game.insight = function (n, why, quiet=false) {
   const S = Game.S(); if (!S || !S.hero || !n) return; S.hero.ip += n; S.hero.insight += n; sfx('insight');
-  G.UI.toast(`깨달음 +${n}${why ? ' · ' + why : ''} (메뉴 → 깨달음에서 쓸 수 있어요)`); G.UI.hud();
+  if (!quiet) G.UI.toast(`깨달음 +${n}${why ? ' · ' + why : ''}` +
+    (G.UI.firstLesson('findInsight') ? ' · 메뉴 → 깨달음' : ''));
+  G.UI.hud();
 };
 C.learn = function (k) { const h = C.hero(); if (h.ip < 1 || h.sk[k] >= 5) return false; h.ip--; h.sk[k]++; sfx('insight'); G.UI.hud(); return true; };
 C.heal = function (n) { const h = C.hero(); h.hp = Math.min(h.hpMax, h.hp + n); G.UI.hud(); };

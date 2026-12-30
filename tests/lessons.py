@@ -28,6 +28,16 @@ def check(p,port):
           gotoPoint(139,91);stepFrames(20);
           Object.assign(window,{g,s,U,T,L,C});
         }""")
+        assert run("""()=>{
+          const out=[],start=s.hero.ip;
+          for(let i=0;i<2;i++){
+            g.insight(1,'관찰');
+            out.push(toast.textContent.includes('메뉴 → 깨달음'));
+            if(!toast.textContent.includes('깨달음 +1'))throw Error('missing reward');
+          }
+          g.insight(1,'발자취',true);
+          return [...out,s.hero.ip-start];
+        }""")==[first,False,3]
         page=run("""()=>{
           const book=document.createElement('div');T.render(book);
           const first=!!book.querySelector('.folioHelp');
@@ -92,7 +102,7 @@ def check(p,port):
             assert run("!!document.getElementById('mgT')")
             p.locator('#mgBtn').tap()
             p.wait_for_function("complete===1")
-        print('quiet visits',visit,'map, nature, fishing, staff, film, action',flush=True)
+        print('quiet visits',visit,'insight, map, nature, fishing, staff, film, action',flush=True)
     assert not errors,errors[:4]
 
 

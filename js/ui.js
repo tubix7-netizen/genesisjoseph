@@ -770,19 +770,46 @@ UI.hud = function () { try { /* v18.34 the right-hand column follows the map and
 UI.rideBtn = function () { const P = Game.P; if (!G.Ride || UI.busy()) return; if (P.ride) { if (G.Ride.isHorse && G.Ride.isHorse() && Math.abs(G.Ride.H.v) > 1.6) { UI.status('brakeHorse','먼저 말을 세워요','「정지」를 눌러요'); return; } G.Ride.dismount(); } else G.Ride.call(); UI.hud(); };
 $('rideBtn').onclick = UI.rideBtn; $('gFood').onclick = () => { if (!UI.busy()) G.Surv && G.Surv.quickEat(); };
 $('gWarm').onclick = () => { const sv = G.Surv && G.Surv.get(); if (!sv) return; UI.toast(sv.warm > 70 ? '몸이 따뜻해요' : G.Surv.src ? `${G.Surv.src}에서 몸을 녹이는 중이에요` : '추워요 · 모닥불이나 장막, 집으로 가면 몸이 따뜻해져요'); };
-// feature unlock cards (queued, non-blocking)
-// v15: help popups close on a wall-clock deadline (a timer that does not depend on the frame loop or on UI.busy), shorter than
-// before (4.5s card, 6s hint), close on a tap, and a hint whose step has passed never lingers.
-const fq = []; let fcEnd = 0, fcHide = 0, hintEnd = 0, hintStep = null;
-UI.featCard = function (k, f) {
-  // Only the instructional cards are lessons. Discoveries (recipes,
-  // places, rewards) still belong to this playthrough.
-  if ((!f.kick || f.kick==='쓰는 법' || f.kick==='새로 열린 기능') && !UI.firstLesson('feature/'+k)) return;
-  fq.push(f);
+// A surface discovery can wait until the player returns. It must not
+// displace the next foothold or outlive the save that earned it.
+UI.noticeArea = () => {
+  const f=Game.S()?.flags;
+  return f?.caveIn || (f?.cave ? 'sage' : f?.dream ? 'dream' : '');
 };
-function closeFeat() { const el = $('featCard'); el.classList.remove('show'); fcEnd = 0; clearTimeout(fcHide); fcHide = setTimeout(() => { if (!fcEnd) el.hidden = true; }, 450); }
-function featTick(dt) { const el = $('featCard'); if (fcEnd) return; if (!fq.length || UI.busy() || G.Sling?.on || $('hint').classList.contains('show') || $('toast').classList.contains('show') || +getComputedStyle($('toast')).opacity > 0.03 /* v48 still fading */ || UI.titleWait || (UI.titleUp && UI.titleUp()) || (G.Cine && G.Cine.on) || (G.DLC && G.DLC.cur())) return; /* v18.61 Joseph's new-feature cards wait until he is back from a story */ { const pb = $('popBox'); if ((pb && pb.children.length) || $('helpC') || (Game.P && Game.P.swim)) return; } /* v18.42 one card at a time: not over a pop or a help card, not while swimming */
-  const f = fq.shift(); const kk = document.querySelector('#featCard small'); if (kk) kk.textContent = f.kick || '새로 열린 기능'; $('fcIc').innerHTML = icon(f.ic || 'star', '#ffd98a'); $('fcT').textContent = f.n; { const t0 = UI.txt(f.d), m0 = t0.match(/^.*?[.!?요다](?=\s|$)/); $('fcD').textContent = UI.short(m0 ? m0[0] : t0, 30); } /* v18.34 no regex lookbehind (Safari before 16.4 could not read ui.js at all) */ clearTimeout(fcHide); el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); fcEnd = Date.now() + (brief() ? 3200 : 4500); G.Audio && G.Audio.sfx('quest', { pitch: 1.2 }); }
+UI.noticeHere = entry => {
+  const area=UI.noticeArea();
+  return entry.owner===Game.S() && (!area || area===entry.area);
+};
+UI.noticeIndex = list => {
+  for(let i=list.length-1;i>=0;i--)if(list[i].owner!==Game.S())list.splice(i,1);
+  return list.findIndex(UI.noticeHere);
+};
+UI.handsBusy = () => !!(G.Sling?.on || G.Struggle?.current || G.Labor?.on || G.Combat?.fish ||
+  Game.P?.leap || Game.P?.balance>0 || Game.P?.climb || document.body.classList.contains('savoring'));
+
+// Feature unlocks wait behind actions. A queued lesson only counts once
+// its card can actually be read.
+const fq = []; let fcEnd = 0, fcHide = 0, hintEnd = 0, hintStep = null, shownFeat=null;
+UI.featCard = function (k, f) {
+  const lesson=(!f.kick || f.kick==='쓰는 법' || f.kick==='새로 열린 기능') ? 'feature/'+k : null;
+  if(lesson && (Game.SET.help==='off' || UI.seenLesson(lesson) || fq.some(m=>m.owner===Game.S()&&m.lesson===lesson)))return;
+  fq.push({f,lesson,owner:Game.S(),area:UI.noticeArea()});
+};
+function closeFeat() { shownFeat=null;const el = $('featCard'); el.classList.remove('show'); fcEnd = 0; clearTimeout(fcHide); fcHide = setTimeout(() => { if (!fcEnd) el.hidden = true; }, 450); }
+function featTick(dt) {
+  const el = $('featCard');
+  if (fcEnd) {
+    if (shownFeat && (!UI.noticeHere(shownFeat) || UI.handsBusy())) closeFeat();
+    return;
+  }
+  if (!fq.length || UI.busy() || UI.handsBusy() || $('hint').classList.contains('show') || $('toast').classList.contains('show') || +getComputedStyle($('toast')).opacity > 0.03 /* v48 still fading */ || UI.titleWait || (UI.titleUp && UI.titleUp()) || (G.Cine && G.Cine.on) || (G.DLC && G.DLC.cur())) return; /* v18.61 Joseph's new-feature cards wait until he is back from a story */ { const pb = $('popBox'); if ((pb && pb.children.length) || $('helpC') || (Game.P && Game.P.swim)) return; } /* v18.42 one card at a time: not over a pop or a help card, not while swimming */
+  const i=UI.noticeIndex(fq);
+  if(i<0)return;
+  const item=fq.splice(i,1)[0];
+  if(item.lesson&&!UI.firstLesson(item.lesson))return;
+  shownFeat=item;
+  const f=item.f;
+  const kk = document.querySelector('#featCard small'); if (kk) kk.textContent = f.kick || '새로 열린 기능'; $('fcIc').innerHTML = icon(f.ic || 'star', '#ffd98a'); $('fcT').textContent = f.n; { const t0 = UI.txt(f.d), m0 = t0.match(/^.*?[.!?요다](?=\s|$)/); $('fcD').textContent = UI.short(m0 ? m0[0] : t0, 30); } /* v18.34 no regex lookbehind (Safari before 16.4 could not read ui.js at all) */ clearTimeout(fcHide); el.hidden = false; requestAnimationFrame(() => {if(shownFeat===item)el.classList.add('show');}); fcEnd = Date.now() + (brief() ? 3200 : 4500); G.Audio && G.Audio.sfx('quest', { pitch: 1.2 }); }
 $('featCard').style.pointerEvents = 'auto'; $('featCard').onclick = closeFeat; $('featCard').addEventListener('pointerdown', e => { e.stopPropagation(); closeFeat(); });
 // tutorial hints: a small non-blocking pill above the thumb controls (UI.hint(text, key) / UI.hint(null))
 let hintK = null;
@@ -995,7 +1022,9 @@ UI.frame = function (dt) {
   else sv.hidden = true;
   // compass
   const tg = Game.curTarget; const cp = $('compass');
-  if (tg && !UI.busy()) { const dx = tg.x - P.x, dz = tg.z - P.z, vw = G.FootPath && G.FootPath.via; const rel = Math.atan2(vw ? vw.x - P.x : dx, vw ? vw.z - P.z : dz) /* v18.42 round the wall, through the door */ - Math.atan2(-Math.sin(Game.CAM.yaw), -Math.cos(Game.CAM.yaw)); cp.hidden = false; cp.classList.toggle('side', !!tg.side); $('cArrow').style.transform = `rotate(${-rel}rad)`; { const e = $('cDist'), v = ((tg.wp && S.wp && S.wp.stops && S.wp.stops.length) ? '① · ' : '') + Math.round(Math.hypot(dx, dz)) + 'm'; if (e.textContent !== String(v)) e.textContent = v; } }
+  // The default destination underground is the exit, directly below
+  // the course. Keep a player's own pin visible while climbing.
+  if (tg && !UI.busy() && (tg.cavern || !G.Caves?.onStones?.())) { const dx = tg.x - P.x, dz = tg.z - P.z, vw = G.FootPath && G.FootPath.via; const rel = Math.atan2(vw ? vw.x - P.x : dx, vw ? vw.z - P.z : dz) /* v18.42 round the wall, through the door */ - Math.atan2(-Math.sin(Game.CAM.yaw), -Math.cos(Game.CAM.yaw)); cp.hidden = false; cp.classList.toggle('side', !!tg.side); $('cArrow').style.transform = `rotate(${-rel}rad)`; { const e = $('cDist'), v = ((tg.wp && S.wp && S.wp.stops && S.wp.stops.length) ? '① · ' : '') + Math.round(Math.hypot(dx, dz)) + 'm'; if (e.textContent !== String(v)) e.textContent = v; } }
   else cp.hidden = true;
   document.body.classList.toggle('dlgcam', Game.dlgW > 0.3); // dialogue close-up: clear the frame
   // name tags

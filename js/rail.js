@@ -15,6 +15,12 @@ function anchor() { const mw = document.getElementById('mapwrap'); if (!mw || !s
 const NOTES = ['popBox', 'featCard', 'toast', 'hint']; function clear(y, e, left) { const h = e.offsetHeight, l = e.getBoundingClientRect().left; for (const id of NOTES) { const n = document.getElementById(id); if (!n || n.hidden || !(id === 'popBox' ? n.children.length : n.classList.contains('show'))) continue; const r = n.getBoundingClientRect(); if (r.height && r.right > l - 4 && r.top < y + h && r.bottom > y) y = r.bottom + GAP; } return y; }
 let sig = '', last = 0; G.Rail = G.Rail || { box: null };
 function lay(force) { const els = ORDER.map($), vis = els.map(e => shown(e)); /* (no layout reads here: this runs every frame) */
+  // Wide layouts center the compass at the top. Treating it as a
+  // right-column item pushed it down over the actor and the next ledge.
+  if(innerWidth>innerHeight && els[0]){
+    vis[0]=false;
+    if(els[0].style.top)els[0].style.top='';
+  }
   const tst = document.getElementById('toast'), tOn = !!(tst && shown(tst) && tst.classList.contains('show'));
   const s = vis.map((v, i) => v ? (els[i].id + (els[i].textContent || '').length) : '').join('|') + '|' + innerWidth + 'x' + innerHeight + '|t' + (tOn ? tst.className + tst.textContent.length : 0) + '|p' + ((document.getElementById('popBox') || {}).childElementCount | 0);
   const now = performance.now(); if (!force && s === sig && now - last < 600) return; sig = s; last = now;

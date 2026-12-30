@@ -91,6 +91,7 @@ BOOT = r"""()=>{
       if(!steer && j>0)assert(travel*fps<16,['lens snapped in flight',i,fps,j,travel]);
       const v=p.pst.flight;
       if(v?.touch)hits++;
+      if(p.leap)assert(c.nextStone()===i&&c.onStones(),['midair map jumped backwards',i,c.nextStone()]);
       if(p.grounded&&j>0)break;
       assert(!!v && (!lead || lead===v.lead),['changed legs in the air',i,j]);
       lead=v.lead;
@@ -110,6 +111,14 @@ BOOT = r"""()=>{
     }
     assert(hits===1&&first-lowest>.024,['weight transfer',fps,i,hits,first-lowest]);
     assert(air>2&&p.grounded&&Math.abs(p.y-room.st.y-t[3])<.03&&Math.hypot(p.x-X,p.z-Z)<.45,['missed stone',i,fps]);
+    assert(c.onStones()&&document.getElementById('compass').hidden,'exit arrow on the course');
+    assert(c.nextStone()===(i===20?-1:i+1),'map destination after landing');
+    if(i===13){
+      const pts=c.focusSteps(),end=stones[16],dest=pts?.at(-1);
+      assert(dest && Math.hypot(dest[0]-room.st.x-end[0],dest[1]-room.st.z-end[1],dest[2]-room.st.y-end[3])<.01,
+        'focus did not reach the third landing');
+      assert(pts.every(pt=>pt[2]>=p.y-.01),'focus fell down the shaft');
+    }
     return t[3];
   }
   function run(fps,steer){
@@ -126,6 +135,11 @@ BOOT = r"""()=>{
     bmZi.click();bmMe.click();tick(3);
     G.CaveAtlas.tap(room.st.x,room.st.z);
     assert(g.target()?.cavern && JSON.stringify(s.wp)===original,'overwrote surface navigation');
+    if(room.jump&&c.onStones()){
+      bmX.click();tick(8);
+      assert(!document.getElementById('compass').hidden&&g.target().cavern,'lost a manual pin');
+      u.bigMap();tick(3);
+    }
     cvDoor.click();tick(24);
     assert(!G.CaveAtlas.isOpen()&&!u.busy(),'map still open');
     assert(Math.abs(p.z-room.st.z-room.exit[1])<1.8,'missed exit');
@@ -316,6 +330,40 @@ def check(page, port):
     }""")
     assert state==[3,3,True],state
     assert not errors,errors[:4]
+    # Trigger a surface announcement immediately before a crossing. It must
+    # leave room for an actual underground reward, then wait for daylight.
+    page.reload()
+    page.wait_for_selector('#eps:not(.wait) button')
+    assert run("G.Game.hasSave('joseph',1)&&!G.Game.hasSave('joseph',2)")
+    run('G.Game.setSlot(2)')
+    run(BOOT)
+    run("""()=>{
+      quick();approach('jump');u.titleWait=true;
+      u.pop('꿈 앨범에 새 그림','지상에서 받은 소식','star');
+      u.help('outsideTest','밖에서','지상에서 하는 일');
+      u.featCard('outsideLesson',{n:'지상에서 쓸 도구',d:'야외 도구입니다.'});
+      use('cvInjump',55);
+      u.titleWait=false;tick(12);
+      // This separate milestone timer used to notice all seven pictures
+      // after the scene changed, even with no outstanding dream cards.
+      const s=stat();s.flags.trail={};
+      G.Trail.check();
+      check(!Object.keys(s.flags.trail).length,'achievement fired underground');
+      u.pop('동굴 지도 조각','조각 1/5','star');
+    }""")
+    page.wait_for_function("document.getElementById('popBox').textContent.includes('조각 1/5')")
+    page.wait_for_timeout(3030)
+    surface=run("""()=>{
+      tick(4);const msg=document.getElementById('popBox').textContent;
+      return [msg.includes('지상'),msg.includes('오늘 저녁'),u.seenLesson('outsideTest'),
+              u.seenLesson('feature/outsideLesson'),stat().flags.feastNotice===stat().day,
+              !!stat().flags.trail.album];
+    }""")
+    assert not any(surface),surface
+    run('exitMap()')
+    page.wait_for_function("document.getElementById('popBox').textContent.includes('지상에서 받은 소식')")
+    assert not errors,errors[:4]
+    print("No surface notices underground. Manual pins stayed visible.",flush=True)
     print("PASS Six caves, 84 jumps, 13,080 views and legacy save recovery",flush=True)
 
 
@@ -327,5 +375,6 @@ if __name__=='__main__':
         page=browser.new_page(viewport={'width':420,'height':751},has_touch=True,is_mobile=True,locale='ko-KR',service_workers='block')
         page.set_default_timeout(44000)
         check(page,server.server_port)
+        page.close()
         browser.close()
         server.shutdown()

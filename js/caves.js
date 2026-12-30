@@ -309,6 +309,48 @@ function remember(c, p) {
   if (Math.abs(p.y-c.st.y-(i<0?0:PILL[i][3]))>.1) return;
   lastFoot={c,x,z,i};
 }
+// The in-world glint, map and focus button follow the same landing.
+// The space between pillars has no floor at the height of a jump.
+Cs.onStones = () => {
+  const c=cur(),p=P();
+  return !!(c?.jump && (p.leap || p.climb || p.y>c.st.y+.26));
+};
+Cs.nextStone = () => {
+  const c=cur(),p=P();
+  if(!c?.jump || p.climb)return -1;
+  if(p.leap)return p.leap.next;
+  const i=lastFoot?.c===c ? lastFoot.i+1 : 0;
+  return i<PILL.length ? i : -1;
+};
+Cs.focusSteps = () => {
+  const c=cur(),p=P();
+  if(!c?.jump || G.CaveAtlas?.mark() || p.climb || (!p.grounded && !p.leap))return;
+  const i=Cs.nextStone(),t=c.st,top=PILL[PILL.length-1];
+  let x=p.x-t.x,z=p.z-t.z,y=p.y-t.y;
+  if(i===0 && (S().flags.cvLoot_jump || Math.hypot(x-PILL[0][0],z-PILL[0][1])>4.3))return;
+  const pts=[];
+  // Store a height for every mote, including those above a gap. Leave
+  // the view of the whole route to the map and show just three landings.
+  const span=(a,b,h,lift)=>{
+    const n=Math.max(4,Math.ceil(Math.hypot(a-x,b-z)/.41));
+    for(let j=1;j<=n;j++){
+      const u=j/n;
+      pts.push([t.x+x+(a-x)*u,t.z+z+(b-z)*u,t.y+y+(h-y)*u+lift*4*u*(1-u)]);
+    }
+    x=a;z=b;y=h;
+  };
+  if(i<0){
+    if(Math.abs(y-top[3])>.2)return;
+    const rope=!!S().flags.cvLoot_jump;
+    span(top[0]-(rope?0:.7),top[1]-(rope?1.4:0),top[3]+(rope?.04:.47),.08);
+  } else {
+    for(let j=i;j<Math.min(i+3,PILL.length);j++) {
+      const [a,b,,h]=PILL[j];
+      span(a,b,h,j===i && p.leap ? .16 : .71);
+    }
+  }
+  return pts;
+};
 Cs.savePosition = record => {
   const c=current(); if(!c)return;
   const p=P();remember(c,p);
@@ -593,8 +635,8 @@ const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, ar
   (c.braz || []).forEach(([x, z], i) => { const f = 1 + Math.sin(t * 11 + i) * 0.1; G.m4trs(FM[i], c.st.x + x, c.st.y + 1.72, c.st.z + z, t + i, 0, 0, f, f * 1.1, f); list.push({ mesh: fire, m: FM[i], emis: [1.5, 0.75, 0.25] }); });
   if(STG[c.id].moss){
     list.push({mesh:STG[c.id].moss,m:MOSSM,emis:[.265,.199,.094]});
-    const next=P().leap?.next??(lastFoot?.c===c?lastFoot.i+1:0);
-    if(!P().climb)G.Rockwork.guide(list,c,PILL,next,t);
+    const next=Cs.nextStone();
+    if(next>=0)G.Rockwork.guide(list,c,PILL,next,t);
   }
   if (c.glowM) list.push({ mesh: c.glowM, m: MOSSM, emis: c.glowE });
   const L=c.loot;

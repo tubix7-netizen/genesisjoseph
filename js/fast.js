@@ -13,7 +13,9 @@ const sw = navigator.serviceWorker; if (!sw || !/^https?:$/.test(location.protoc
 const scope = new URL('./',location.href);
 if (/[?&]sw=0\b/.test(location.search)) {
   sw.getRegistrations().then(L=>L.forEach(r=>{if(r.scope===scope.href)r.unregister();})).catch(()=>{});
-  if(window.caches)caches.delete('yaksok-58@'+scope.pathname).catch(()=>{});
+  const key='yaksok-58@'+scope.pathname;
+  if(window.caches)caches.delete(key).catch(()=>{});
+  try { indexedDB.deleteDatabase(key); } catch (_) {}
   return;
 }
 performance.setResourceTimingBufferSize?.(1500);
@@ -23,11 +25,14 @@ function keep(worker){
   lastWorker=worker;
   const urls = new Set();
   for(const e of performance.getEntriesByType('resource'))if(e.name.startsWith(scope.href))urls.add(e.name);
-  for(const el of document.querySelectorAll('script[src],link[rel=stylesheet],img[src]')){
+  const required=[];
+  for(const el of document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=preload],link[rel=manifest],link[rel=icon],link[rel=apple-touch-icon],img[src]')){
     const url=el.src||el.href;
-    if(url && url.startsWith(scope.href))urls.add(url);
+    if(!url || !url.startsWith(scope.href))continue;
+    urls.add(url);
+    if(el.tagName==='SCRIPT' || el.rel==='preload' || el.rel==='stylesheet')required.push(url);
   }
-  worker.postMessage({build:'58f',keep:[...urls]});
+  worker.postMessage({build:'58g',keep:[...urls],required});
 }
 // An older worker can be ready while the new one is still installing.
 addEventListener('load', () => {

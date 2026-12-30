@@ -20,7 +20,7 @@ const sh0 = UI.shop; UI.shop = function (id) { try { const sh = Game.EP().shops[
 let recent = [];
 const sv0 = Game.silver; Game.silver = function (n) { if (n > 0) { const m = E.boost(n); recent.push([n, m, performance.now()]); if (recent.length > 8) recent.shift(); return sv0.call(this, m); } return sv0.apply(this, arguments); };
 const fix = t => { if (typeof t !== 'string' || !recent.length) return t; const now = performance.now(); recent = recent.filter(r => now - r[2] < 4000); for (const [n, m] of recent) t = t.replace(new RegExp('은 ' + n + '(?![0-9])', 'g'), '은 ' + m); return t; };
-{ const po0 = UI.pop; if (po0) UI.pop = function (t, sub, ic) { return po0.call(this, fix(t), fix(sub), ic); }; const to0 = UI.toast; UI.toast = function (t, ...a) { return to0.call(this, fix(t), ...a); }; }
+{ const po0 = UI.pop; if (po0) UI.pop = function (t, sub, ...a) { return po0.call(this, fix(t), fix(sub), ...a); }; const to0 = UI.toast; UI.toast = function (t, ...a) { return to0.call(this, fix(t), ...a); }; }
 // ------------------------------------------------------------------ new things to buy
 Object.assign(Game.ITEMS, {
   honeycake: { n: '꿀 대추 과자', cat: 'food', p: 10, ic: 'bread', c: '#c8862a', stam: 100, hp: 25 },

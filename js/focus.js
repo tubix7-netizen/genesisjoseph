@@ -66,6 +66,12 @@ F.press = function () { if (Game.mode !== 'play' || calm()) return; const S = Ga
     else if (F.aim) G.UI.status('mindLow','정신력이 모자라요','먹거나 쉬면 다시 차요'); return; }
   if (!(V() && V().mindUse && V().mindUse(15))) { G.UI.status('mindLow','정신력이 모자라요 (15)','먹거나 쉬면 다시 차요'); sfx('click', { pitch: 0.7 }); return; }
   fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('quest', { pitch: 1.3, vol: 0.5 });
+  const steps=G.Caves?.focusSteps?.();
+  if(steps?.length){
+    F.trail={pts:steps,head:0,t:0,side:false,stones:true};
+    G.UI.tagReveal=2.4;
+    return;
+  }
   const goal = Game.target();
   const t = (Game.inCave() || goal?.wp || goal?.side) ? goal : Game.step()?.focusTarget?.(S, Game) || goal;
   let said = '';
@@ -85,6 +91,21 @@ F.aimOn = () => F.aim && mind() >= 6;
 F.off = function () { F.aim = false; F.pref = false; btn.classList.remove('armed'); }; // v18.12 one shot per 집중 (called by sling.js after the stone is loosed)
 
 // ------------------------------------------------------------------ per frame
+// Release the same number of sparks on a 24 Hz phone and a 120 Hz display.
+// A raised stone path supplies its own elevation over the open shaft.
+function lightSteps(tr,dt) {
+  const from=Math.floor(tr.head);
+  tr.head=Math.min(tr.pts.length,tr.head+dt*26);
+  for(let i=from;i<Math.floor(tr.head);i++){
+    const [x,z,y]=tr.pts[i];
+    const accent=i===tr.pts.length-1 || i%4===2;
+    G.FX.burst(x,y+.151,z,1,{c:accent?[1,.926,.648]:[1,.746,.301],sp:.025,up:.059,
+      g:-.02,life:1.82,size:accent?.182:.128,a:accent?.936:.853,drag:3,spread:.031});
+    if(accent)G.FX.burst(x,y+.19,z,1,{c:[1,.956,.762],sp:.114,up:.29,g:.07,
+      life:1.13,size:.087,a:.72,spread:.081});
+  }
+  if(tr.head>=tr.pts.length)F.trail=null;
+}
 F.update = function (dt) { const S = Game.S(), P = Game.P, W = Game.W(), CAM = Game.CAM; if (!S || !W) return;
   btn.hidden = Game.mode !== 'play'; const lk = locked(); if (!lk && F.aim) { F.aim = false; btn.classList.remove('armed'); }
   else if (lk && slingOut() && F.pref && !F.aim && mind() >= 6) { F.aim = true; btn.classList.add('armed'); } // v18.12 stays armed for the next target (it used to switch off every time the target changed or fell)
@@ -101,7 +122,8 @@ F.update = function (dt) { const S = Game.S(), P = Game.P, W = Game.W(), CAM = G
   { const q = aiming && G.Lock ? G.Lock.point() : G.Lock && G.Lock.pick, d = q ? Math.hypot(q.x - P.x, q.z - P.z) : 8, k = Math.max(0, Math.min(1, (d - 5) / 17)), z = (1 - 0.24 * k * k * (3 - 2 * k)) * (1 - 0.1 * Math.min(1, (sl ? sl.t : 0) / 1.2)); CAM.aimZ = (CAM.aimZ || 1) + (z - (CAM.aimZ || 1)) * Math.min(1, dt * 3); } // v16.8 any aim → over the shoulder
   CAM.aimK = (CAM.aimK || 0) + (want - (CAM.aimK || 0)) * Math.min(1, dt * (want > (CAM.aimK || 0) ? 5 : 4)); CAM.aimAt = aiming && G.Lock ? G.Lock.point() : null; document.body.classList.toggle('aiming', CAM.aimK > 0.5);
   // light along the way
-  const tr = F.trail; if (tr) { tr.t += dt; const prev = Math.floor(tr.head); tr.head = Math.min(tr.pts.length - 1, tr.head + dt * 55);
+  const tr = F.trail; if(tr?.stones) lightSteps(tr,dt);
+  else if (tr) { tr.t += dt; const prev = Math.floor(tr.head); tr.head = Math.min(tr.pts.length - 1, tr.head + dt * 55);
     for (let i = prev; i < Math.floor(tr.head); i++) { const [x, z] = tr.pts[i], fy = Game.EP().floor ? Game.EP().floor(x, z, Game.S()) : null, y = (fy !== null && fy !== undefined ? fy : W.heightAt(x, z)) + 0.22; G.FX.burst(x, y, z, 2, { c: tr.side ? [0.45, 0.78, 1] : [1, 0.88, 0.4], sp: 0.03, up: 0.1, g: -0.03, life: 3.2, size: 0.34, a: 1, drag: 3, spread: 0.06 });
       if (i % 3 === 0) G.FX.burst(x, y + 0.05, z, 1, { c: tr.side ? [0.8, 0.94, 1] : [1, 0.96, 0.75], sp: 0.08, up: 0.35, g: -0.1, life: 1.4, size: 0.1, a: 0.8, spread: 0.3 }); }
     if (tr.head < tr.pts.length - 1) { const [x, z] = tr.pts[Math.floor(tr.head)], fy2 = Game.EP().floor ? Game.EP().floor(x, z, Game.S()) : null; G.FX.burst(x, (fy2 !== null && fy2 !== undefined ? fy2 : W.heightAt(x, z)) + 0.3, z, 2, { c: tr.side ? [0.7, 0.9, 1] : [1, 0.95, 0.7], sp: 0.5, up: 0.8, g: 0.5, life: 0.6, size: 0.14 }); }

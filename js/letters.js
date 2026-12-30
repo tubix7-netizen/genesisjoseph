@@ -9,7 +9,11 @@
 (function (G) {
 const Game = G.Game, EP = G.EP && G.EP.joseph; if (!EP || !G.UI) return;
 const S = () => Game.S(), P = () => Game.P, rnd = a => a[Math.floor(Math.random() * a.length)], sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-const pop = (t, s, i) => G.UI.pop ? G.UI.pop(t, s, i) : G.UI.toast(s ? t + ' · ' + s : t);
+const notify = (title,L,got) => {
+  const sub=L.from+(got?' · '+got:'');
+  if(G.UI.pop)G.UI.pop(title,sub,'scroll',{key:'findLetters',text:'메뉴 → 편지'});
+  else G.UI.toast(title+' · '+sub);
+};
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const jj = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28; }; /* v18.34 받침 */
 const chap = s => { const st = s.step || 'c2'; return st[0] === 'j' || st[0] === 'g' ? 7 : (+st[1] || 2); } /* v18.34 g1–g8 are chapters 7–8 (they read as chapter 1) */;
@@ -38,23 +42,30 @@ function compose(n, lv, s) { const t = title(s), r = roleOf(n), fill = x => x.re
 // ------------------------------------------------------------------ the post: queue, the running child, the box
 Lt.send = function (from, text, gift, kind) { const b = box(); b.wait.push({ from, text, gift: gift || null, kind: kind || 'letter', day: S().day }); };
 function giveGift(g) { if (!g) return ''; const [k, n] = g; if (k === '$') { Game.silver(n); return `은 ${n}`; } if (!Game.ITEMS[k]) return ''; Game.give(k, n, true); G.UI.gain && G.UI.gain(k, n); return `${Game.ITEMS[k].n} ${n}`; }
-function file(L, quiet) { const b = box(), got = giveGift(L.gift); b.list.unshift({ from: L.from, text: L.text, day: L.day, gift: got, kind: L.kind, read: !quiet }); if (b.list.length > 40) b.list.length = 40; return got; }
+// A messenger can be on the road when the player saves or goes underground.
+// Keep the letter in the save queue until it is delivered, including its gift.
+function file(L, quiet) {
+  const b=box(),i=b.wait.indexOf(L);
+  if(i<0)return '';
+  b.wait.splice(i,1);
+  const got=giveGift(L.gift);
+  b.list.unshift({ from: L.from, text: L.text, day: L.day, gift: got, kind: L.kind, read: !quiet }); if (b.list.length > 40) b.list.length = 40; return got; }
 let runner = null; let tick = 0;
 const kidLook = () => { for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.d.folk && n.d.folk.age === 'kid' && n.d.look) return n.d.look; } return undefined; };
 const away = () => (G.Cave && G.Cave.inside && G.Cave.inside()) || (G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy());
 function dispatch(L) { const p = P(), W = Game.W(); let x = p.x, z = p.z;
   for (const da of [Math.PI, 2.4, -2.4, 1.6, -1.6]) { const a = p.face + da, tx = p.x + Math.sin(a) * 13, tz = p.z + Math.cos(a) * 13; if (!Game.solidAt(tx, tz, 0.5) && !(W.water && W.heightAt(tx, tz) < W.water.level - 0.3)) { x = tx; z = tz; break; } }
-  if (x === p.x) { const got = file(L, true); pop('편지가 왔어요', `${L.from}${got ? ' · ' + got : ''} · 메뉴 → 편지`, 'scroll'); return; }
+  if (x === p.x) { const got = file(L, true); notify('편지가 왔어요',L,got); return; }
   const id = 'mailkid'; if (Game.ENT.npcs[id]) Game.removeNPC(id);
   const n = Game.spawnNPC({ id, name: '심부름하는 아이', look: kidLook(), x, z, face: 0, scale: 0.6, noBond: true, noTalk: true, walkSp: 3.2 });
   runner = { n, L, t: 40, rt: 0 }; G.Life.bubble(id, rnd([`${title(S())}~! 편지 왔어요!`, `${title(S())}! 잠깐만요~!`, '헥헥, 편지 심부름이에요!']), 2.4); sfx('blip', { pitch: 1.4 }); }
 function runTick(dt) { const r = runner; if (!r) return; const p = P(), n = Game.ENT.npcs[r.n.id || 'mailkid']; r.t -= dt;
-  if (!n) { runner = null; return; } const d = Math.hypot(n.x - p.x, n.z - p.z);
-  if (r.t <= 0 || away() || (G.Cine && G.Cine.on)) { const got = file(r.L, true); Game.removeNPC('mailkid'); runner = null; pop('편지가 왔어요', `${r.L.from}${got ? ' · ' + got : ''} · 메뉴 → 편지`, 'scroll'); return; }
+  if (!n || n!==r.n || box().wait[0]!==r.L) { runner = null; return; } const d = Math.hypot(n.x - p.x, n.z - p.z);
+  if (r.t <= 0 || away() || (G.Cine && G.Cine.on)) { const got = file(r.L, true); Game.removeNPC('mailkid'); runner = null; notify('편지가 왔어요',r.L,got); return; }
   if (d < 1.9 && !G.UI.busy() && !(G.Combat && G.Combat.fish)) { /* v18.34 not in the middle of a fish fight */ n.walk = null; n.face = Math.atan2(p.x - n.x, p.z - n.z); runner = null; const L = r.L, got = file(L, false);
     const head = L.kind === 'invite' ? '잔치 초대장이에요!' : L.kind === 'kiin' ? '동굴의 할아버지가 보내셨어요! …손에서 이상한 냄새가 나요.' : `${L.from}께서 보내셨어요!`;
     G.UI.say([{ n: '심부름하는 아이', t: head }, { n: `✉ ${L.from}의 편지`, t: L.text.replace(/\n/g, ' ') }].concat(got ? [{ n: '', t: `(편지와 함께 온 선물 · ${got})` }] : []), () => {
-      G.Life.bubble('mailkid', rnd(['그럼 이만~!', '또 심부름 올게요!', '안녕히 계세요!']), 2); Game.npcWalk('mailkid', n.x + (n.x - p.x) * 6, n.z + (n.z - p.z) * 6, () => Game.removeNPC('mailkid'), 3.2); setTimeout(() => { if (Game.ENT.npcs.mailkid) Game.removeNPC('mailkid'); }, 9000); });
+      G.Life.bubble('mailkid', rnd(['그럼 이만~!', '또 심부름 올게요!', '안녕히 계세요!']), 2); Game.npcWalk('mailkid', n.x + (n.x - p.x) * 6, n.z + (n.z - p.z) * 6, () => { if(Game.ENT.npcs.mailkid===n) Game.removeNPC('mailkid'); }, 3.2); setTimeout(() => { if (Game.ENT.npcs.mailkid===n) Game.removeNPC('mailkid'); }, 9000); });
     sfx('page'); return; }
   if ((r.rt -= dt) <= 0) { r.rt = 0.6; Game.npcWalk('mailkid', p.x, p.z, null, 3.2); } }
 /* the morning post: who writes today */
@@ -68,9 +79,18 @@ function morning(s) { const b = box(); if (b.last === s.day) return; const h = s
   for (const id in (s.bond || {})) { const n = Game.ENT.npcs[id]; if (!n || n.d.animal || n.d.noBond || !n.d.folk || (G.Cast && G.Cast.of(id)) || n.x > 112) continue; const lv = G.Bond.level(id).i; if (lv < 1 || (b.cool[id] || -9) > s.day - 3) continue; for (let i = 0; i < lv; i++) pool.push([n, lv]); }
   if (!pool.length) return; const [n, lv] = rnd(pool); b.cool[n.id] = s.day; const c = compose(n, lv, s); Lt.send(n.name, c.text, c.gift, 'letter'); }
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; const s = S(); if (Game.mode !== 'play' || !s || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60;
-  try { runTick(d); if ((tick -= d) > 0) return r; tick = 2.5; if (chap(s) < 2) return r; morning(s); const b = box();
-    if (!runner && b.wait.length && !G.UI.busy() && !Game.cineOn && !(G.Cine && G.Cine.on) && !(s.q && s.q.riding && P().spd > 2) && P().spd < 5) { if (away()) { if (b.wait[0].day < s.day - 1) { const L = b.wait.shift(), got = file(L, true); pop('편지가 와 있어요', `${L.from}${got ? ' · ' + got : ''} · 메뉴 → 편지`, 'scroll'); } }
-      else if (Math.random() < 0.4) dispatch(b.wait.shift()); } } catch (e) { console.error('letters', e); } return r; };
+  try {
+    if(Game.inCave() || s.flags.dream){
+      if(runner){
+        if(Game.ENT.npcs.mailkid===runner.n)Game.removeNPC('mailkid');
+        runner=null;
+      }
+      return r;
+    }
+    if(G.UI.handsBusy?.())return r;
+    runTick(d); if ((tick -= d) > 0) return r; tick = 2.5; if (chap(s) < 2) return r; morning(s); const b = box();
+    if (!runner && b.wait.length && !G.UI.busy() && !Game.cineOn && !(G.Cine && G.Cine.on) && !(s.q && s.q.riding && P().spd > 2) && P().spd < 5) { if (away()) { if (b.wait[0].day < s.day - 1) { const L = b.wait[0], got = file(L, true); notify('편지가 와 있어요',L,got); } }
+      else if (Math.random() < 0.4) dispatch(b.wait[0]); } } catch (e) { console.error('letters', e); } return r; };
 const ol0 = EP.onLoad; EP.onLoad = function () { runner = null; return ol0 ? ol0.apply(this, arguments) : undefined; };
 function render(body) { const b = box(), L = b.list;
   body.innerHTML = `<div class="sec">받은 편지 · ${L.length}</div><div class="ltNote">옛 애굽에는 우체통이 없었어요. 서기관이 파피루스나 깨진 도기 조각(오스트라콘)에 글을 써 주면, 심부름꾼이나 길 가는 사람이 전해 주었어요.</div>

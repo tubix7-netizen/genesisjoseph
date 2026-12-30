@@ -39,8 +39,10 @@ const GROUPS = [
     { id: 'byblos3', n: '그발과 세 번 교역', h: '곡식 자루를 백향목으로 바꿔 와요', v: s => fl(s).byTradeN || 0, max: 3 }] },
   { t: '꿈', list: [
     { id: 'album', n: '꿈 앨범 일곱 장', h: '이야기를 따라가면 그림이 하나씩 열려요', v: s => cnt(fl(s).dreamsTold), max: 7 },
-    { id: 'verse', n: '약속의 집 일곱 채', h: '꿈의 세계 돌 고리 둘레 · 문 두드리기', v: s => cnt(fl(s).dVerse), max: 7, on: () => false /* v36 the dream land is only for the dreams the Bible tells */ },
-    { id: 'shard', n: '별빛 조각 일곱', h: '꿈의 세계에서 천사의 부탁을 받아요', v: s => cnt(fl(s).dShards), max: 7, on: () => false }] }];
+    // The old seven houses and loose shards no longer exist. Include
+    // discoveries from both opening dreams and return visits to the islands.
+    { id: 'dreamLights', n: '꿈터의 여섯 빛', h: '꿈 앨범의 꿈속 산책에서 지나친 빛도 찾을 수 있어요', v: s => G.NightGarden?.count(s) || 0, max: 6, quiet: true },
+    { id: 'dreamDawn', n: '새벽의 섬', h: '여섯 빛을 모은 뒤 꽃 한가운데서 아침을 맞아요', v: s => G.NightGarden?.seen('dawn',s) ? 1 : 0, max: 1, quiet: true }] }];
 
 const val = (g, s) => { try { return Math.max(0, Math.min(g.max, Math.floor(+g.v(s) || 0))); } catch (e) { return 0; } };
 const shown = (x, s) => { try { return !x.on || !!x.on(s); } catch (e) { return false; } };
@@ -57,7 +59,7 @@ function render(body) {
     h += `<div class="trG">${esc(gr.t)}</div>`;
     for (const g of L) { const v = val(g, s), ok = v >= g.max;
       h += `<div class="trRow${ok ? ' ok' : ''}"><div class="trT"><b>${ok ? '✓ ' : ''}${esc(g.n)}</b><span>${esc(g.h)}</span></div><div class="trN">${g.max > 1 ? v + '/' + g.max : ok ? '이룸' : '—'}</div><i style="width:${Math.round(v / g.max * 100)}%"></i></div>`; } }
-  if (sm.total && sm.done >= sm.total) h += `<div class="trRow ok"><div class="trT"><b>✓ 발자취를 모두 채웠어요</b><span>「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」 · 창세기 50:20</span></div></div>`;
+  if (sm.total && sm.done >= sm.total && GROUPS.every(gr=>shown(gr,s) && gr.list.every(g=>shown(g,s)))) h += `<div class="trRow ok"><div class="trT"><b>✓ 발자취를 모두 채웠어요</b><span>「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」 · 창세기 50:20</span></div></div>`;
   else h += `<div class="trRow"><div class="trT"><span>한 묶음을 다 이루면 깨달음 1을 얻어요.</span></div></div>`;
   if (G.Chapters) { try { h += G.Chapters.html(); } catch (e) { } }
   body.innerHTML = h; if (G.Chapters) G.Chapters.bind(body);
@@ -68,13 +70,16 @@ function render(body) {
 /* a goal reached: one notice (never in a scene, a talk or a panel; the first look at an old save marks what is already done without a row of notices) */
 Tr.check = function () {
   const s = S(); if (!s || Game.mode !== 'play' || !s.flags) return;
-  if ((G.Cine && G.Cine.on) || Game.cineOn || (G.UI.busy && G.UI.busy())) return;
+  // The timer also runs underground and in dreams. Recheck progress
+  // outdoors so neither an award nor its narration interrupts a jump.
+  if (Game.inCave() || s.flags.dream || G.Cine?.on || Game.cineOn ||
+      G.UI.busy?.() || G.UI.handsBusy?.() || G.UI.cardUp?.()) return;
   const first = !s.flags.trail, T = s.flags.trail || (s.flags.trail = {});
-  for (const g of all(s)) { if (T[g.id] || val(g, s) < g.max) continue; T[g.id] = 1; if (first) continue;
-    if (G.UI.pop) G.UI.pop('발자취 · ' + g.n, '메뉴 → 발자취', 'star'); if (G.Audio) G.Audio.sfx('insight', { vol: 0.4 }); if (G.UI.quest) G.UI.quest(); return; }
+  for (const g of all(s)) { if (T[g.id] || val(g, s) < g.max) continue; T[g.id] = 1; if (first || g.quiet) continue;
+    if (G.UI.pop) G.UI.pop('발자취 · ' + g.n, '', 'star', {key:'findTrail',text:'메뉴 → 발자취'}); if (G.Audio) G.Audio.sfx('insight', { vol: 0.4 }); if (G.UI.quest) G.UI.quest(); return; }
   /* a whole group done → 깨달음 1 (once); all of them → a closing card (once). An old save that already had a group done gets its reward too. */
   for (let i = 0; i < GROUPS.length; i++) { const gr = GROUPS[i], k = '_g' + i; if (T[k] || !shown(gr, s)) continue; const L = gr.list.filter(g => shown(g, s)); if (L.length < gr.list.length || !L.every(g => val(g, s) >= g.max)) continue;
-    T[k] = 1; if (Game.insight) Game.insight(1, '발자취 · ' + gr.t); if (G.UI.pop) G.UI.pop('발자취 「' + gr.t + '」을 다 이뤘어요', '깨달음 +1', 'star'); return; }
+    T[k] = 1; if (Game.insight) Game.insight(1, '발자취 · ' + gr.t, true); if (G.UI.pop) G.UI.pop('발자취 「' + gr.t + '」을 다 이뤘어요', '깨달음 +1', 'star'); return; }
   if (!T._all && GROUPS.every((gr, i) => T['_g' + i])) { T._all = 1; if (G.UI.quest) G.UI.quest();
     if (G.UI.narr) G.UI.narr([{ kick: '발자취', title: '걸어온 길을 모두 채웠어요', t: '구덩이에서 궁까지, 요셉이 걸은 길 어디에도 하나님이 계시지 않은 곳은 없었습니다. 「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」', ref: '창세기 50:20' }]); }
 };
