@@ -92,6 +92,8 @@ EP.build = function (W, G2) {
   const pads = [[-22, -74, 30], [-140, -40, 22], [-145, 128, 22], [-28, 53, 31]]; let n = 0;
   for (const c of W.cols) { if (c.t !== 'b' || !c.cam || c.y1 - c.y0 < 2.6 || c.y1 - c.y0 > 5 || c.w * c.d < 20 || c.w * c.d > 70 || Math.min(c.w, c.d) < 3) continue;
     if (!pads.some(([x, z, r]) => Math.hypot(c.x - x, c.z - z) < r + 6)) continue; if (n++ % 3) continue;
+    const edge=G.Homes?.doors?.ladderAnchor?.(c);
+    if(edge){ladder(...edge);continue;}
     const [lx, lz] = [-c.hw + 0.7, c.hd + 0.12], x = c.x + lx * c.ca + lz * c.sa, z = c.z - lx * c.sa + lz * c.ca; ladder(x, z, Math.atan2(c.sa, c.ca), c.y1); }
 };
 // free climbing only while Joseph is free (the prologue road, and as vizier); ladders always work

@@ -40,7 +40,16 @@ def check(page, port):
     page.goto(f"http://127.0.0.1:{port}/?sw=0&post=0")
     page.wait_for_selector("#eps:not(.wait) [data-start]")
     run = page.evaluate
-    assert run("document.querySelector('.t-ink').naturalWidth===2021")
+    assert run("""async()=>{
+      const mark=document.querySelector('.t-ink'),title=document.querySelector('#title');
+      await mark.decode();
+      const glyphs=title.querySelectorAll('.t-script > *');
+      return mark.naturalWidth===2021 && glyphs.length===4 &&
+        title.querySelector('h1').getAttribute('aria-label')==='약속의 길' &&
+        !title.querySelector('.t-seal') && !title.querySelector('#tNote').textContent.trim() &&
+        !title.textContent.includes('세로로 들고') &&
+        [...glyphs].every(n=>getComputedStyle(n).clipPath!=='none');
+    }""")
     start = run(BOOT)
     print("threshold", start, flush=True)
     assert start[2] == 'house' and not any(start[3:])

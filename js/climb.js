@@ -16,7 +16,7 @@ G.climbTopAt = function (W, x, z, y) { // highest walkable top under the feet (w
   let best = -Infinity;
   for (const c of W.near(x, z)) { if (!c.on || c.t !== 'b' || c.noTop) continue; if (c.y1 > y + 0.45 || c.y1 < y - 1.2) continue; if (Math.min(c.hw, c.hd) < 0.22) continue;
     const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd && c.y1 > best) best = c.y1; }
-  for (const r of W.roofs || []) { const top = r.y + 0.28; if (top > y + 0.45 || top < y - 1.2) continue; const dx = x - r.x, dz = z - r.z, lx = dx * r.ca - dz * r.sa, lz = dx * r.sa + dz * r.ca; if (Math.abs(lx) <= r.hw + 0.2 && Math.abs(lz) <= r.hd + 0.2 && top > best) best = top; }
+  for (const r of W.roofs || []) { const top = r.top ?? r.y + 0.28; if (top > y + 0.45 || top < y - 1.2) continue; const dx = x - r.x, dz = z - r.z, lx = dx * r.ca - dz * r.sa, lz = dx * r.sa + dz * r.ca; if (Math.abs(lx) <= r.hw + 0.2 && Math.abs(lz) <= r.hd + 0.2 && top > best) best = top; }
   return best;
 };
 function climbable(c) { return c && c.on && c.t === 'b' && !c.noClimb && (c.y1 - c.y0) >= 1.1 && (c.y1 - c.y0) <= 7.5; }
@@ -54,12 +54,88 @@ Cl.ladderAt = function (x, z) { const W = Game.W(); for (const l of W.ladders ||
 Cl.useLadder = function (l) { const P = Game.P, W = Game.W(); const top = l.y0 + l.h, onTop = P.y > top - 0.6;
   const c = { x: l.x, z: l.z, y0: l.y0, y1: top, t: 'b', hw: 0.4, hd: 0.1, ca: Math.cos(l.a), sa: Math.sin(l.a), on: true };
   P.climb = { c, ladder: true, nx: Math.sin(l.a), nz: Math.cos(l.a), lx: l.x + Math.sin(l.a) * 0.42, lz: l.z + Math.cos(l.a) * 0.42, t: 0, ph: 0, mantle: 0 };
-  P.face = l.a + PI; P.x = P.climb.lx; P.z = P.climb.lz; P.vx = P.vz = P.vy = 0; P.grounded = false; if (onTop) P.y = top - 1.5; sfx('step', { surf: 'wood' }); };
+  const k=P.climb;
+  const dest=onTop?[k.lx-1.26*k.nx,P.y,k.lz-1.26*k.nz]:[k.lx,l.y0,k.lz];
+  const dist=Math.hypot(dest[0]-P.x,dest[2]-P.z);
+  k.approach={x:P.x,y:P.y,z:P.z,dest,time:Math.max(.152,dist*.42)};
+  if(onTop){
+    k.m0=[k.lx,top-1.04,k.lz];k.m1=dest;
+    k.down=true;k.mantle=1;
+  }
+  P.face = l.a + PI;
+  P.vx = P.vz = P.vy = P.spd = P.travelSpeed = 0;
+  P.grounded = P.sprint = false;
+  sfx('step', { surf:'wood' });
+};
 // interaction: ladders are used with A
 Game.CTX.push(function (S, G2) { const P = Game.P, W = Game.W(); if (!W || P.climb || P.ride || (S.q && S.q.riding)) return null; const out = [];
   for (const l of W.ladders || []) { const d = Math.hypot(l.x - P.x, l.z - P.z); const top = l.y0 + l.h; if (d < 1.8 && Math.abs(P.y - l.y0) < 1) out.push({ d: d - 0.3, label: '사다리 오르기', x: l.x, z: l.z, y: 1.2, use: () => Cl.useLadder(l), key: 'ladder', noMagnet: true });
     else if (Math.abs(P.y - top) < 0.8) { const tx = l.x - Math.sin(l.a) * 0.6, tz = l.z - Math.cos(l.a) * 0.6; const dd = Math.hypot(tx - P.x, tz - P.z); if (dd < 1.6) out.push({ d: dd - 0.3, label: '사다리 내려가기', x: tx, z: tz, y: 0.6, use: () => Cl.useLadder(l), key: 'ladderDown', noMagnet: true }); } }
   return out; });
+
+// The rungs of the wooden ladders are spaced .34 m apart. Drive the
+// alternating grips by actual distance, so stopping or reversing is safe.
+const step=.34,blend=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+const between=(a,b,x)=>blend((x-a)/(b-a));
+const rail=(y,h)=>(y-(h+.5)*.5)*.08;
+const phase=(v,offset)=>((v/step+offset)%2+2)%2;
+const contact=(y,f)=>y+step*(1-f+2*between(1,2,f));
+
+Cl.ladderPose=function(r,k) {
+  const B=G.HBI,H=G.Human,p=Game.P,c=k.c,h=c.y1-c.y0;
+  const u=k.mantle||0,top=k.m1?.[1]??c.y1;
+  const base=u?k.m0[1]:p.y,y=base-c.y0,dy=p.y-base;
+  const z=.42+(p.x-k.lx)*k.nx+(p.z-k.lz)*k.nz;
+  const footL=phase(y,0),footR=phase(y,1);
+  const side=contact(y,footL)>=contact(y,footR)?1:-1;
+  const lean=between(.01,.43,u)*(1-between(.54,.965,u));
+  const stand=between(.67,1,u),hold=1-stand;
+  const sway=.028*Math.sin(PI*y/step)*(1-between(0,.44,u));
+  const turn=side*.128*lean;
+  r.off[0]=sway+side*.052*lean;
+  r.off[1]=-.064*hold-.154*lean;
+  r.off[2]=(rail(y+.8,h)+.036)*(1-between(.09,.62,u))-.09*lean;
+  r.set(B.pelvis,.069*hold+.19*lean,-turn,-sway);
+  r.set(B.chest,.049+.176*hold+.498*lean,turn*1.74,sway-side*.088*lean);
+  r.set(B.head,-.047-.39*hold-.03*lean,side*.065*lean,-sway*.44);
+  for(let i=0;i<2;i++){
+    const s=i?-1:1,leg=i?'R':'L',first=side===s;
+    const arm=i?B.uArmR:B.uArmL,elbow=i?B.fArmR:B.fArmL;
+    // One palm bears the load on the rail while the other hand counterbalances.
+    const grab=phase(y,i?0:1),lift=4*Math.max(0,grab-1)*(2-grab);
+    const level=Math.min(h+(first?.34:.416),contact(y,grab)+1.466);
+    const release=between(first?.155:.345,first?.552:.703,u);
+    const sweep=between(.21,.54,u)*(1-between(.61,1,u));
+    r.set(arm,.09+(first?.22:-.74)*sweep,s*.072,s*(.119+(first?.49:.22)*sweep));
+    r.set(elbow,-.168-.63*sweep,-s*.156,0);
+    r.set(i?B.handR:B.handL,-.112+.198*sweep,0,0);
+    if(release<1){
+      const reach=z+rail(level,h)-.062-.058*lift;
+      H.reach(r,leg,'w',[s*(.26+.026*lift),level-y-dy,reach],1-release,[.73,-.78,-.66]);
+    }
+    const f=i?footR:footL;
+    const rung=contact(y,f);
+    const arc=4*Math.max(0,f-1)*(2-f);
+    let height=rung-y-dy+.1+.039*arc;
+    let forward=z+rail(rung,h)-.103-.083*arc;
+    let toe=.127+.175*arc;
+    if(u){
+      // Lift the leading knee over the lip, then bring the trailing heel
+      // through. Both feet follow the real roof, including the taller sill.
+      const w=between(first?.068:.166,first?.602:.812,u);
+      const shift=between(first?.22:.448,first?.6:.89,u);
+      const ankle=first?.693:.882;
+      const end=lerp(ankle,.84,between(.783,1,u));
+      const clear=4*w*(1-w);
+      const over=between(first?.282:.463,first?.482:.659,u)*(1-between(first?.482:.659,first?.66:.851,u));
+      height=lerp(height,top-p.y+.075,w)+.123*clear+.111*over;
+      forward=lerp(forward,z+end,shift)-.079*clear;
+      toe=toe*(1-w)+.148*clear;
+    }
+    if(i)k.rightToe=toe;else k.leftToe=toe;
+    H.plant(r,leg,[s*(.109+.048*lean),height,forward],1,[s*.216,.82*lean,1]);
+  }
+};
 
 // ------------------------------------------------------------------ per frame while climbing (replaces walking)
 Cl.update = function (dt) {
@@ -87,6 +163,29 @@ Cl.update = function (dt) {
     if(P.y<=k.y0+.016){P.y=k.y0;Cl.release(P,0,true);sfx('step',{surf:'stone'});}
     return;
   }
+  if(k.approach){
+    const a=k.approach,u=blend(k.t/a.time);
+    P.x=lerp(a.x,a.dest[0],u);P.z=lerp(a.z,a.dest[2],u);
+    P.y=lerp(a.y,a.dest[1],u);
+    if(u>=1)k.approach=null;
+    return;
+  }
+  if(k.ladder && k.mantle>0){
+    const was=k.mantle;
+    k.mantle=clamp(was+(k.down?-dt:dt)/.82,0,1);
+    const u=k.mantle,advance=between(.129,1,u);
+    P.x=lerp(k.m0[0],k.m1[0],advance);
+    P.z=lerp(k.m0[2],k.m1[2],advance);
+    P.y=lerp(k.m0[1],k.m1[1],between(0,.63,u));
+    if(was<.49 && u>=.49)sfx('step',{surf:'stone',vol:.78});
+    if(u<=0){
+      k.down=false;k.hanging=true;
+    }else if(u>=1){
+      P.climb=null;P.grounded=P.onTop=true;P.vy=P.jumpBuf=0;
+      P.climbCool=.4;P.airTop=P.y;
+    }
+    return;
+  }
   if (k.mantle > 0) { // hauling over the top
     k.mantle += dt / 0.5; const e = clamp(k.mantle, 0, 1), ee = e * e * (3 - 2 * e); P.y = lerp(k.m0[1], k.m1[1], Math.min(1, ee * 1.6)); P.x = lerp(k.m0[0], k.m1[0], ee); P.z = lerp(k.m0[2], k.m1[2], ee);
     if (k.mantle >= 1) { P.climb = null; P.grounded = true; P.vy = 0; P.climbCool = 0.4; P.onTop = true; P.jumpBuf = 0; } return; }
@@ -100,7 +199,8 @@ Cl.update = function (dt) {
   if (P.jumpBuf > 0 && IN.my > 0.6) { P.jumpBuf = 0; Cl.release(P, 2.5); P.vy = 4; return; }
   // lunge
   if (P.jumpBuf > 0 && !k.ladder) { P.jumpBuf = 0; if (P.stam > 12) { V && V.spend(14); k.lunge = 0.28; sfx('whoosh', { vol: 0.5 }); } }
-  let vy = up * (k.ladder ? 1.6 : tired ? 0 : 1.05); if (k.lunge > 0) { k.lunge -= dt; vy = 4.2; }
+  if(up)k.hanging=false;
+  let vy = up * (k.ladder ? 1.36 : tired ? 0 : 1.05); if (k.lunge > 0) { k.lunge -= dt; vy = 4.2; }
   P.y += vy * dt; k.ph += (Math.abs(vy) + Math.abs(side) * 1.1) * dt * (k.ladder ? 3.4 : 4.2);
   // sideways along the face (the face's tangent, from the climber's point of view: right = stick right)
   if (side && !k.ladder) { const tx = -k.nz, tz = k.nx; P.x -= tx * side * 0.95 * dt; P.z -= tz * side * 0.95 * dt; snap(P); }
@@ -108,9 +208,9 @@ Cl.update = function (dt) {
   if (P.y <= ground + 0.02 && up < 0) { P.y = ground; Cl.release(P, 0, true); return; }
   if (P.y < ground) P.y = ground;
   // reached the top: mantle onto it (or step off a ladder on to whatever is up there)
-  const top = c.y1; if (P.y + 1.05 >= top && up >= 0 && vy >= 0) {
+  const top = c.y1; if (!k.hanging && P.y + 1.05 >= top && up >= 0 && vy >= 0) {
     const inw = k.ladder ? 0.9 : 0.55; const m1x = P.x - k.nx * (0.36 + inw), m1z = P.z - k.nz * (0.36 + inw); const stand = G.climbTopAt(W, m1x, m1z, top + 0.2);
-    if (stand > -Infinity && Math.abs(stand - top) < 0.6) { k.mantle = 0.001; k.m0 = [P.x, P.y, P.z]; k.m1 = [m1x, stand, m1z]; sfx('step', { surf: 'stone' }); return; }
+    if (stand > -Infinity && Math.abs(stand - top) < 0.6) { k.mantle = 0.001; k.m0 = [P.x, P.y, P.z]; k.m1 = [m1x, stand, m1z]; if(!k.ladder)sfx('step', { surf: 'stone' }); return; }
     P.y = Math.min(P.y, top - 1.05); // nothing to stand on (a thin edge): stay hanging at the top
   }
   P.spd = 0; P.vx = P.vz = 0; P.climbPh = k.ph; P.climbMove = !!moving;
@@ -126,7 +226,7 @@ Cl.rope = (x,z,nx,nz,y1,y0) => {
   p.sprint=false;sfx('cloth',{vol:.5});
 };
 Cl.release = function (P, push, landed) { const k = P.climb; if (!k) return; P.climb = null; P.climbCool = 0.6; P.grounded = !!landed; P.vy = landed ? 0 : -0.5;
-  if(k.rope&&landed){P.climbMove=false;return;}
+  if((k.rope||k.ladder)&&landed){P.climbMove=false;P.airTop=P.y;return;}
   P.x += k.nx * (0.25 + (push || 0) * 0.2); P.z += k.nz * (0.25 + (push || 0) * 0.2); if (push) { P.vx = k.nx * push; P.vz = k.nz * push; } };
 Cl.frame = function (dt) { const P = Game.P; if (P.climbCool > 0) P.climbCool -= dt; };
 })(window.G);

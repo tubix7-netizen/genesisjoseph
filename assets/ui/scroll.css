@@ -19,19 +19,39 @@
   filter:drop-shadow(0 2px 0 rgba(67,22,9,.45)) drop-shadow(0 5px 12px rgba(54,15,6,.44));
   padding:0;
 }
-.t-ink { display:block; width:100%; height:auto; animation:ink-reveal 1.15s .12s cubic-bezier(.28,.45,.24,1) both; }
-@keyframes ink-reveal { from{clip-path:inset(0 100% 0 -10%)} to{clip-path:inset(-20% -10% -10% -10%)} }
-#title .t-seal {
-  position:absolute; right:10%; top:21%; border:1.5px solid #faaf79; border-radius:3px 5px 2px 4px;
-  background:#af3022; color:#ffe3ba; font:400 .17em/.87 var(--brush); width:.82em;
-  box-shadow:0 0 0 2px #a23222; padding:.06em 0 .15em; word-break:break-all;
-  transform:rotate(7deg); animation:tIn .35s 1s ease-out backwards;
+/* The original brush mark is a single transparent sheet. Space the four
+   glyphs optically across its clear gutters, keeping their original ink
+   and one continuous reveal. Account for the light tail on the right. */
+.t-script { display:block; position:relative; animation:ink-reveal 1.15s .12s cubic-bezier(.28,.45,.24,1) both; }
+.t-ink { display:block; width:100%; height:auto; }
+@supports (clip-path:polygon(0 0,100% 0,0 100%)) {
+  .t-script { margin-left:3%; width:94.8%; }
+  .t-script span {
+    position:absolute; inset:0;
+    background:url("promise-mark.webp?v=57a") 0 0/100% 100% no-repeat;
+  }
+  .t-ink {
+    clip-path:polygon(0 0,29.4% 0,29.4% 33%,28.5% 39.7%,25.52% 48.85%,23.6% 52.7%,23.2% 100%,0 100%);
+  }
+  .t-sok {
+    clip-path:polygon(29.4% 0,43.5% 0,43.5% 54.5%,40.85% 61%,40.85% 100%,23.2% 100%,23.6% 52.7%,25.52% 48.85%,28.5% 39.7%,29.4% 33%);
+    transform:translateX(2.35%);
+  }
+  .t-ui {
+    clip-path:polygon(43.5% 0,57% 0,57% 42%,54.25% 59%,54.25% 100%,40.85% 100%,40.85% 61%,43.5% 54.5%);
+    transform:translateX(4.04%);
+  }
+  .t-gil {
+    clip-path:polygon(57% 0,100% 0,100% 100%,54.25% 100%,54.25% 59%,57% 42%);
+    transform:translateX(3.65%);
+  }
 }
-#title .t-verse { font:400 clamp(22px,6.6vw,30px)/1.1 var(--brush); letter-spacing:.035em; margin-top:6px; }
-#title .t-verse small { font:600 11px/1.4 var(--sans); letter-spacing:.16em; }
-#title .ep h2 { font:400 clamp(22px,6.6vw,30px)/1.1 var(--brush); letter-spacing:.025em; margin:3px 0 10px; opacity:1; }
+@keyframes ink-reveal { from{clip-path:inset(0 100% 0 -10%)} to{clip-path:inset(-20% -10% -10% -10%)} }
+#title .t-verse { font:400 clamp(22px,6.6vw,30px)/1.1 var(--brush); letter-spacing:.012em; word-spacing:-.02em; margin-top:7px; }
+#title .t-verse small { font:600 11px/1.4 var(--sans); letter-spacing:.085em; word-spacing:.025em; }
+#title .ep h2 { font:400 clamp(22px,6.6vw,30px)/1.1 var(--brush); letter-spacing:.01em; margin:3px 0 10px; opacity:1; }
 #title .ep small { color:#ffe0a0; font-size:11px; font-weight:600; }
-#title .ep .b .btn { position:relative; isolation:isolate; font-family:var(--serif); text-indent:.14em; letter-spacing:.14em; }
+#title .ep .b .btn { position:relative; isolation:isolate; font-family:var(--serif); text-indent:.078em; letter-spacing:.078em; }
 #title .ep .b .btn:first-child {
   width:min(284px,85%); background:none; box-shadow:none; color:#fff3da;
   font-size:21px; font-weight:700; padding:14px 18px; text-shadow:0 2px 3px #521505;
@@ -46,7 +66,7 @@
   background:repeating-linear-gradient(-1deg,transparent 0 2px,#fedba80b 3px,transparent 4px 7px);
 }
 #title .ep .b .btn:first-child:active::before { filter:brightness(1.2); }
-#title .ep .b .btn.sec { color:#fff1d6; background:none; min-height:44px; border:0; padding:6px 0; font-size:15.5px; font-weight:400; letter-spacing:.08em; }
+#title .ep .b .btn.sec { color:#fff1d6; background:none; min-height:44px; border:0; padding:6px 0; font-size:15.5px; font-weight:400; letter-spacing:.045em; }
 #title .t-wrap:has(.slots) .ep>small, #title .t-wrap:has(.slots) .ep>h2 { display:none; }
 #title .t-wrap:has(.slots) .eps { padding-top:8px; min-height:0; overflow-y:auto; touch-action:pan-y; }
 #title .slots { padding:3px; }
@@ -67,7 +87,7 @@
   #title .slot .sl { padding:5px 12px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  #title .t-ink,#title .t-seal,#title .t-kick,#title .t-verse,#title .eps { animation:none; }
+  #title .t-script,#title .t-kick,#title .t-verse,#title .eps { animation:none; }
 }
 
 /* A rolled sheet over wooden spindles. The rollers stay outside the touch surface. */

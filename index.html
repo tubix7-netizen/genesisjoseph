@@ -315,11 +315,11 @@ body.cine #hud,body.cine #controls,body.cine #tags,body.cine #prompt,body.cine #
 #tVeil{position:absolute;inset:0;background:#0d0608;pointer-events:none}
 .t-wrap{position:relative;width:100%;max-width:420px;min-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;box-sizing:border-box}
 @keyframes tIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.t-kick{font-size:12px;letter-spacing:.42em;color:#ffe9c4;font-weight:700;padding-left:.42em;text-shadow:0 1px 8px rgba(40,8,4,.8);animation:tIn 1.2s .5s ease-out both}
+.t-kick{font-size:12px;letter-spacing:.14em;word-spacing:.17em;color:#ffe9c4;font-weight:700;text-shadow:0 1px 8px rgba(40,8,4,.8);animation:tIn 1.2s .5s ease-out both}
 .t-verse{margin:12px 0 0;font-family:var(--serif);font-size:16px;letter-spacing:.1em;color:#fff1d6;text-shadow:0 1px 8px rgba(40,8,4,.85);animation:tIn 1.2s .9s ease-out both}.t-verse small{display:block;margin-top:5px;font:600 11.5px/1 var(--sans,inherit);letter-spacing:.2em;opacity:.8}
 .t-sub{font-size:13px;letter-spacing:.24em;color:var(--gold-hi);font-weight:700;padding-left:.24em;margin-top:12px;text-shadow:0 1px 6px rgba(0,0,0,.55)}.t-orn{display:none}
 .eps{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-top:auto;padding-top:20px;animation:tIn 1s 1.1s ease-out both}
-.eps.one .ep small{letter-spacing:.2em}.eps.one .ep h2{margin-bottom:8px;font-size:16px;letter-spacing:.06em}
+.eps.one .ep small{letter-spacing:.095em}.eps.one .ep h2{margin-bottom:8px;font-size:16px;letter-spacing:.06em}
 .ep{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:0;background:none;border:0;min-width:0;width:100%}
 .ep small{font-size:12px;letter-spacing:.14em;color:var(--sand);font-weight:600;opacity:.8}
 .ep h2{margin:0 0 12px;font-family:var(--serif);font-size:17px;font-weight:400;color:var(--sand);opacity:.9}
@@ -338,7 +338,8 @@ body.cine #hud,body.cine #controls,body.cine #tags,body.cine #prompt,body.cine #
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #8f6b22}
 .btn.ghost{background:transparent;color:var(--sand);border:1px solid var(--line);box-shadow:none}
 .eps.wait .b{opacity:.4;pointer-events:none}
-.t-note{font-size:12.5px;color:#ffeccb;opacity:.62;line-height:1.6;max-width:300px;margin-top:6px}
+.t-note:empty{display:none}
+.t-note{position:absolute;bottom:0;font-size:12.5px;color:#ffeccb;opacity:.62;line-height:1.6;max-width:300px;margin-top:6px}
 @media (min-aspect-ratio:1/1){#title{background:linear-gradient(90deg,rgba(16,5,8,.72),rgba(16,5,8,.42) 34%,rgba(16,5,8,0) 62%),linear-gradient(180deg,rgba(16,5,8,0) 60%,rgba(16,5,8,.5));justify-items:start;padding:calc(env(safe-area-inset-top,0px) + 7vh) 20px 5vh calc(env(safe-area-inset-left,0px) + 6vw)}.t-wrap h1{width:min(400px,40vw,74vh)}}
 @media (max-height:440px){#title{padding-top:14px;padding-bottom:10px}.t-kick,.t-note,.ep small,.ep h2{display:none}.t-wrap h1{margin:0;width:min(270px,36vw)}.t-verse{font-size:14px;margin-top:4px}.t-verse small{display:inline;margin-left:8px}.eps{padding-top:6px}.ep .b{gap:0}.ep .b .btn{min-height:44px;padding-top:7px!important;padding-bottom:7px!important;font-size:17px!important}}
 
@@ -544,12 +545,17 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
   <div id="tVeil" aria-hidden="true"></div>
   <div class="t-wrap">
     <div class="t-kick">창세기 오픈월드 모험</div>
-    <h1 aria-label="약속의 길"><img class="t-ink" src="assets/ui/promise-mark.webp?v=57a" alt="약속의 길" width="2021" height="778" draggable="false"><span class="t-seal" aria-hidden="true">요셉</span></h1>
+    <h1 aria-label="약속의 길">
+      <span class="t-script" aria-hidden="true">
+        <img class="t-ink" src="assets/ui/promise-mark.webp?v=57a" alt="" width="2021" height="778" draggable="false">
+        <span class="t-sok"></span><span class="t-ui"></span><span class="t-gil"></span>
+      </span>
+    </h1>
     <p class="t-verse">꿈 꾸는 자가 오는도다<small>창세기 37:19</small></p>
     <div class="t-sub" id="tSub" hidden>애굽의 총리 · 사브낫바네아</div>
     <div class="t-orn"></div>
     <div class="eps" id="eps"></div>
-    <div class="t-note" id="tNote">휴대폰은 세로로 들고 플레이하세요</div>
+    <div class="t-note" id="tNote" role="status"></div>
   </div>
 </div>
 <div class="overlay" id="rotate" hidden><div class="rot">
@@ -566,13 +572,13 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div id="fader"></div>
 <div id="loadErr" hidden>이 기기에서는 3D 그래픽(WebGL2)을 사용할 수 없어요. 최신 브라우저에서 다시 열어 주세요.</div>
 
-<link rel="stylesheet" href="assets/ui/scroll.css?v=57a">
+<link rel="stylesheet" href="assets/ui/scroll.css?v=58h">
 <link rel="stylesheet" href="assets/ui/fieldnotes.css?v=58b">
 <link rel="stylesheet" href="assets/ui/embers.css?v=58b">
 <link rel="stylesheet" href="assets/ui/fieldmap.css?v=58b">
 <link rel="stylesheet" href="assets/ui/night.css?v=58b">
 <link rel="stylesheet" href="assets/ui/sling.css?v=58c">
-<script src="js/fast.js?v=58g"></script>
+<script src="js/fast.js?v=58h"></script>
 <script src="js/core.js?v=58c"></script>
 <script src="js/vista.js?v=58c"></script>
 <script src="js/details.js?v=58a"></script>
@@ -588,17 +594,17 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/audio.js?v=58a"></script>
 <script src="js/realsfx_bank.js?v=50a"></script>
 <script src="js/realsfx.js?v=50a"></script>
-<script src="js/models.js?v=58d"></script>
-<script src="js/motion.js?v=58f"></script><script src="js/human.js?v=58a"></script><script src="js/muscle.js?v=58f"></script><script src="js/grasp.js?v=51a"></script>
+<script src="js/models.js?v=58h"></script>
+<script src="js/motion.js?v=58h"></script><script src="js/human.js?v=58a"></script><script src="js/muscle.js?v=58h"></script><script src="js/grasp.js?v=51a"></script>
 <script src="js/beast_def.js?v=58c"></script><script src="js/beasts.js?v=58f"></script>
 <script src="js/heroasset.js?v=58a"></script>
 <script src="js/folk.js?v=58d"></script>
 <script src="js/contact.js?v=30a"></script>
 <script src="js/world.js?v=58e"></script>
 <script src="js/continuity.js?v=58a"></script>
-<script src="js/jump.js?v=58f"></script>
+<script src="js/jump.js?v=58h"></script>
 <script src="js/flock.js?v=58a"></script>
-<script src="js/game.js?v=58f"></script>
+<script src="js/game.js?v=58h"></script>
 <script src="js/atlas.js?v=58a"></script>
 <script src="js/ui.js?v=58g"></script>
 <script src="js/pop.js?v=58g"></script>
@@ -616,7 +622,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/survival.js?v=27a"></script>
 <script src="js/wilds.js?v=50a"></script>
 <script src="js/hearth.js?v=58d"></script>
-<script src="js/climb.js?v=58e"></script>
+<script src="js/climb.js?v=58h"></script>
 <script src="js/physics.js?v=50a"></script>
 <script src="js/loot.js?v=58d"></script>
 <script src="js/lockon.js?v=58d"></script>
@@ -636,7 +642,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/acts.js?v=58a"></script>
 <script src="js/opening.js?v=58d"></script>
 <script src="js/ep_joseph.js?v=58d"></script><script src="js/title.js?v=30a"></script>
-<script src="js/ep_joseph_life.js?v=50a"></script>
+<script src="js/ep_joseph_life.js?v=58h"></script>
 <script src="js/pantry.js?v=27a"></script>
 <script src="js/fireside.js?v=55a"></script>
 <script src="js/sites.js?v=58d"></script>
@@ -740,7 +746,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/skin.js?v=55a"></script>
 <script src="js/getup.js?v=58c"></script><script src="js/steady.js?v=50a"></script><script src="js/throw.js?v=50a"></script>
 <script src="js/handcraft.js?v=58a"></script>
-<script src="js/doors.js?v=58a"></script>
+<script src="js/doors.js?v=58h"></script>
 <script src="js/courtyard.js?v=57a"></script>
 <script src="js/riverstories.js?v=57a"></script>
 <script src="js/thread.js?v=57a"></script>
@@ -755,6 +761,6 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/scout.js?v=58e"></script>
 <script src="js/struggle.js?v=58d"></script>
 <script src="js/controller.js?v=58e"></script>
-<script src="js/main.js?v=58g"></script>
+<script src="js/main.js?v=58h"></script>
 
 </body></html>

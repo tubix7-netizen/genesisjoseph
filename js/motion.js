@@ -257,7 +257,9 @@ pose('kneelRest', false, (rig, p, t) => { // sitting back on the heels, hands on
   rig.off[1] = -0.66; set(rig, B.thighL, -1.1, 0, 0.1); set(rig, B.thighR, -1.1, 0, -0.1); set(rig, B.shinL, 2.71); set(rig, B.shinR, 2.71);
   set(rig, B.chest, 0.05 + Math.sin(t * 1.5) * 0.015); set(rig, B.uArmL, -0.3, 0, -0.08); set(rig, B.uArmR, -0.3, 0, 0.08); set(rig, B.fArmL, -0.4); set(rig, B.fArmR, -0.4);
 });
-pose('climb', false, (rig, p, t) => { /* v18.14 a real climbing cycle (contralateral): the right hand reaches up while the left knee comes high to a new
+pose('climb', false, (rig, p, t, st) => {
+  if(st?.ladder)return G.Climb.ladderPose(rig,st.ladder);
+  /* v18.14 a real climbing cycle (contralateral): the right hand reaches up while the left knee comes high to a new
      foothold, then the body pulls up and the other pair goes — arms swing from a bent pull at the shoulder to fully stretched overhead,
      the hips sway toward the reaching hand and the head looks up at it */
   const s = Math.sin(p * PI * 2), c = Math.cos(p * PI * 2), rH = 0.5 + 0.5 * s, lH = 1 - rH, ease = x => x * x * (3 - 2 * x), R = ease(rH), L = ease(lH);
@@ -913,6 +915,11 @@ function footRoll(rig, st, A, dt, hold) {
       continue;
     }
     const tx = rig.rot[th * 3], sum = pel + tx + rig.rot[sh * 3]; let want = -sum;
+    if(st.ladder){
+      const target=clamp((i?st.ladder.rightToe:st.ladder.leftToe)-sum,-1.15,1.15);
+      rig.rot[ft*3]=fl[i]+=clamp(target-fl[i],-15*dt,15*dt);
+      continue;
+    }
     if(st.act==='knockBrace'&&rig.bracePitch){
       // A bent supporting leg is still standing. Keep the sole on the
       // slope instead of rolling it back as we do when kneeling.
@@ -926,7 +933,7 @@ function footRoll(rig, st, A, dt, hold) {
     if (sum > 0.9) { const m = clamp(A * 3, 0, 1); want = lerp(want, lerp(PI - sum, 0.3, m), sst(lerp(0.9, 0.95, m), lerp(1.0, 1.45, m), sum)); } /* v18.34 kneeling: the foot lies back along the floor (0.3 left the toes 11-17 cm in the ground in kneel, pray, sitg, kneelRest, prostrate); walking and running keep the old 0.3 */
     if (st.flight) {
       const v=st.flight;
-      want=lerp(want,clamp((i?v.right:v.left)-sum,-1.135,1.16),v.weight);
+      want=lerp(want,clamp((i?v.right:v.left)-sum,-1.135,1.16),i?v.rightK:v.leftK);
     }
     if (rig.swFoot !== undefined) want = lerp(want, rig.swFoot, rig.swk || 0); /* v18.34 pointed in the glide, flexed for the frog kick */
     if (st.ride) want = 0.25; else if (st.sit || st.sleep) want *= 0.5;

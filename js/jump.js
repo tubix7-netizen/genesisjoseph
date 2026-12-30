@@ -1,11 +1,52 @@
 /* 약속의 길 · 요셉의 도약
-   Use the actual flight, including a short tap, a change of direction or a high
-   landing. The controller owns the trajectory. Nothing here delays the jump. */
+   The controller owns the flight. The weight transfer, tuck, arm swing and
+   landing are sampled from that flight, including an early release. */
 'use strict';
 (function(G) {
-const B=G.HBI,H=G.Human,{clamp,lerp}=G,{min,max,abs,sin,cos,sqrt}=Math;
+const B=G.HBI,H=G.Human,{clamp,lerp}=G,{min,max,abs,sin,cos,sqrt,PI}=Math;
 const J=G.JumpMotion={};
 const ease=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+
+// At the end of a stride carry the advancing leg through. From rest, take
+// the weight on the leg that caught the previous landing.
+function launch(p,st,r) {
+  const l=r.rot[B.thighL*3],right=r.rot[B.thighR*3];
+  const lead=st.speed>.86 && abs(l-right)>.15 ? (l<right?1:-1) : -(r.lastLead||-1);
+  const run=ease(1,6.4,st.speed),step=p.vy<1.5;
+  const z=r.mz;
+  return {lead,t:0,speed:max(0,p.vy),run,step,ledge:!!p.leap,
+    stride:step?.37:p.leap?.73:ease(.32,3.9,st.speed),
+    short:p.jumpCut?1:0,startY:p.y,airSpeed:p.vy,
+    entry:r.rot.slice(),velocity:z?.vel.slice(),origin:r.off.slice(),
+    left:0,right:0,down:0,force:0,touch:false,landed:false,age:0};
+}
+
+// Use the same two gravities as the controller. A tap reduces both the
+// remaining climb and the distance to descend even before the apex.
+function remaining(p) {
+  if(p.leap)return max(0,p.leap.time-p.leap.t);
+  const floor=p.supportY??G.Game.W().heightAt(p.x,p.z);
+  const up=max(0,p.vy)/(p.jumpCut?52:24),down=min(0,p.vy);
+  const h=max(0,p.y-floor+.5*p.vy*up);
+  return up+(down+sqrt(down*down+68*h))/34;
+}
+
+function land(a,r,p,st) {
+  a.landed=true;a.leftT=0;
+  a.touch=a.down>2.55;
+  a.force=clamp((a.down-1.6)/7,.18,1);
+  r.lastLead=a.lead;
+  a.ledge=p.balance>0;
+  a.carry=a.ledge?0:ease(.45,3.25,st.speed);
+  a.duration=lerp(a.ledge?.36:.33,.185,a.carry);
+  a.travel=0;a.x=p.x;a.z=p.z;
+  if(a.carry && r.lm?.mode==='move'){
+    // The foot that's reaching the ground starts the next stance. The other
+    // can pass it straight away without first coming to rest alongside it.
+    const angle=PI*.5+(a.lead===1?0:PI)-st.phase-r.lm.ext;
+    r.lm.ext+=Math.atan2(sin(angle),cos(angle));
+  }
+}
 
 J.frame=(p,st,dt)=>{
   const r=p.rig;
@@ -16,44 +57,25 @@ J.frame=(p,st,dt)=>{
      r.flow && !r.continuous) return r.flight=null;
 
   if(st.air) {
-    if(!a || a.landed){
-      const l=r.rot[B.thighL*3],right=r.rot[B.thighR*3];
-      // Continue a stride with the advancing knee. From rest, push off the
-      // weighted foot left by the last landing.
-      const lead=st.speed>.86 && abs(l-right)>.15 ? (l<right?1:-1) : -(r.lastLead||-1);
-      a=r.flight={lead,t:0,speed:max(0,p.vy),
-        left:0,right:0,down:0,force:0,touch:false,landed:false,age:0};
+    // A buffered jump or a press just beyond the edge can start a new
+    // ascent without the renderer ever seeing the intervening ground.
+    if(!a || a.landed || p.vy>1.5 && a.airSpeed<=0) {
+      a=r.flight=launch(p,st,r);
     } else a.t+=dt;
+    a.airSpeed=p.vy;
     a.down=max(a.down,-p.vy);
-    // Time to contact. The stone course has a known endpoint. Elsewhere a
-    // height sample under the moving foot also follows steps and walk-offs.
-    if(p.leap)a.leftT=max(0,p.leap.time-p.leap.t);
-    else if(p.vy>=0)a.leftT=.29+p.vy/24;
-    else {
-      const floor=G.Game.EP().floor?.(p.x,p.z,G.Game.S())??G.Game.W().heightAt(p.x,p.z);
-      a.leftT=(p.vy+sqrt(p.vy*p.vy+68*max(0,p.y-floor)))/34;
-    }
-    const sweep=ease(.126,.425,a.t);
-    a.drive=ease(0,.195,a.t)*(1-.18*sweep)*ease(.014,.252,a.leftT);
+    if(p.jumpCut && p.vy>0)a.short=min(1,a.short+dt*12);
+    a.leftT=remaining(p);
     a.weight=1;
   } else {
     if(!a)return null;
-    if(!a.landed){
-      a.landed=true;
-      a.leftT=0;a.drive=0;
-      a.touch=a.down>2.55;
-      a.force=clamp((a.down-1.6)/7,.18,1);
-      r.lastLead=a.lead;
-      // On stepped landings speed can still contain the horizontal speed
-      // from the last airborne frame. Let the planted foot settle first.
-      a.ledge=p.balance>0;
-      a.duration=a.ledge?.357:lerp(.336,.175,ease(1.2,4.5,st.speed));
-    } else {
-      a.touch=false;
-      a.age+=dt;
+    if(!a.landed)land(a,r,p,st);
+    else {
+      a.touch=false;a.age+=dt;
+      a.travel=Math.hypot(p.x-a.x,p.z-a.z);
     }
     if(a.age>=a.duration)return r.flight=null;
-    a.weight=1-ease(.23,1,a.age/a.duration);
+    a.weight=1-ease(.18,1,a.age/a.duration);
   }
   return a;
 };
@@ -64,83 +86,131 @@ const mix=(r,i,k,x,y,z)=>{
   rot[o+1]=lerp(rot[o+1],y,k);
   rot[o+2]=lerp(rot[o+2],z,k);
 };
+
+// Cross the takeoff using the last displayed pose, not a fixed starting
+// stance. The last few milliseconds of swing ease out into the new curve.
+function entry(r,a,i,t) {
+  if(a.t>=t)return;
+  const k=ease(0,t,a.t),travel=a.t*(1-a.t/t);
+  for(let c=i*3;c<i*3+3;c++){
+    const v=clamp(a.velocity?.[c]||0,-7,7);
+    r.rot[c]=lerp(a.entry[c]+travel*v,r.rot[c],k);
+  }
+}
+
 J.pose=(r,st)=>{
   const a=st.flight,side=a.lead,k=a.weight,t=a.t,age=a.age;
-  const step=a.speed<1.5;
-  const spring=step?0:ease(-.009,.152,t)*(1-ease(.148,.399,t));
-  const knee=a.drive*(step?.32:.98);
-  const reach=ease(.22,.013,a.leftT);
-  const roll=ease(.12,.008,a.leftT)*(1-ease(.008,.094,age));
-  const absorb=a.force*ease(0,.103,age)*(1-ease(.103,.31,age));
-  const catchUp=a.force*ease(-.047,.129,age-a.leftT);
-  const forward=.084+.126*knee+.07*reach+.213*absorb;
-  const sway=side*(.028+.038*knee-.026*reach);
-  const pickup=ease(0,.108,t);
-  // The pelvis and chest turn in opposition. Head pitch follows the next
-  // foothold without inheriting the whole forward pitch of the trunk.
-  mix(r,B.pelvis,k,.031+.055*knee+.041*absorb,-side*(.085*knee+.034*roll),sway*.33);
-  mix(r,B.chest,k,forward,side*(.161*knee+.045*roll),-sway);
-  mix(r,B.head,k,-.66*forward+.115*reach-.032*spring,(st.look||0)*.55-side*.06*knee,.42*sway);
-  r.off[0]=lerp(r.off[0],side*(.018*roll-.016*absorb),k);
-  r.off[1]=lerp(r.off[1],-.038*(1-pickup)-.042*reach-.129*absorb,k);
-  r.off[2]=lerp(r.off[2],.018*knee-.041*absorb,k);
+  const q=a.short,run=a.run,stride=a.stride,small=a.step?0:1-.40*q;
+  const inTime=a.step?.17:(.122+.025*run-.032*q);
+  const legTime=lerp(.074,inTime,stride);
+  const load=(1-ease(.051,.144-.037*q,t))*(a.step?0:1-.48*run);
+  const rise=ease(.036,.214-.08*q,t);
+  const drive=small*rise*ease(.038,.254-.085*q,a.leftT);
+  const fold=small*ease(.09-.03*q,.278-.104*q,t)*ease(.055,.24-.089*q,a.leftT);
+  const reach=ease(.24-.07*q,.015,a.leftT);
+  const roll=ease(.118,.008,a.leftT)*(1-ease(.008,.111,age));
+  const carry=a.landed?a.carry:a.ledge?0:ease(.45,3.25,st.speed);
+  const absorb=a.force*ease(0,.096-.032*carry,age)*(1-ease(.096,.31,age));
+  const spring=small*ease(.032,.192-.052*q,t)*(1-ease(.194-.064*q,.446-.147*q,t));
+  const forward=.112+.127*stride+.271*load+.195*drive+.098*reach+.326*absorb;
+  const twist=side*(.055+.094*stride)*(drive+.57*reach);
+  const sway=side*(.019+.048*drive-.063*roll)+clamp(r.lm?.lean||0,-.07,.07);
+
+  mix(r,B.pelvis,k,.034+.065*drive+.058*absorb,-twist,sway*.45);
+  mix(r,B.chest,k,forward,twist*1.86,-sway);
+  mix(r,B.head,k,-.78*forward+.087*reach-.042*spring,(st.look||0)*.55-.67*twist,.54*sway);
+  r.off[0]=lerp(r.off[0],side*(.023*roll+.019*absorb),k);
+  r.off[1]=lerp(r.off[1],-.11*load-.054*reach-(.133-.034*carry)*absorb,k);
+  r.off[2]=lerp(r.off[2],.016*drive-.03*load-.041*absorb,k);
+  if(t<.064){
+    for(let j=0;j<3;j++)r.off[j]=lerp(a.origin[j],r.off[j],ease(0,.064,t));
+  }
+  entry(r,a,B.pelvis,inTime);entry(r,a,B.chest,inTime);entry(r,a,B.head,inTime);
 
   for(let i=0;i<2;i++) {
     const s=i?-1:1,first=s===side;
-    // The knee leads, then the rear heel folds. Spread the contacts in
-    // time. The first ankle rolls down from the ball of the foot.
     const foot=i?B.footR:B.footL;
     const leg=i?B.thighR:B.thighL,calf=i?B.shinR:B.shinL;
-    const fold=first?knee:a.drive*(step?.35:1);
-    const pitch=first?.095+.19*knee+.099*roll:.24+.56*fold+.031*roll;
-    const toe=lerp(pitch,0,ease(first?.004:.022,first?.079:.112,age));
-    if(i)a.right=toe;else a.left=toe;
-    const lift=first?-.41-.86*knee:-.30+.3*fold-.12*spring;
-    mix(r,leg,k,lift,.026*s,.058*s);
-    mix(r,calf,k,first?.65+.816*knee:.67+.61*fold,0,0);
-    const plant=ease(first?.26:.214,first?.023:.002,a.leftT);
-    if(plant>0){
-      const late=first?0:.033*(1-ease(.006,.069,age));
-      const local=first?.099:-.087;
-      const z=lerp(local,first?.04:.008,ease(.06,.3,age));
+    // The free knee drives up first. The trailing heel leaves later,
+    // stays folded until contact and swings under the body on the exit.
+    const pitch=first?.075+.24*drive+.069*roll:.20+.47*fold+.31*stride*reach;
+    const toe=lerp(pitch,0,ease(first?.005:.037,first?.072:.118,age))*ease(.04,.11,t);
+    const exit=carry*ease(first?.042:.004,first?.138:.115,age);
+    const legK=k*(1-exit);
+    if(i){a.right=toe;a.rightK=legK;}
+    else {a.left=toe;a.leftK=legK;}
+    const plant=ease(first?.254-.07*q:.207-.05*q,first?.02:0,a.leftT);
+    const lift=first?-.32-(.857+.338*stride)*drive:-.27+.27*stride-(.55-.57*stride)*fold;
+    mix(r,leg,legK*(1-plant),lift-.286*load,.021*s,.051*s);
+    mix(r,calf,legK*(1-plant),first?.52+1.063*drive+.452*load:.62+1.01*fold+.35*load,0,0);
+    if(plant>0 && legK>0){
+      const settle=ease(.008,.116,age);
+      const leadReach=.092+.202*carry+(a.ledge?.058:0);
+      const behind=lerp(.115+.084*stride,.475,carry);
+      const late=first?0:lerp((.081+.056*stride)*(1-settle),.202,carry);
+      const z=first?leadReach-min(.57,a.travel||0):
+        lerp(-behind,-.054,settle*(1-carry));
       const height=r.def[foot][3]*cos(toe)+.174*sin(toe)+late;
-      H.plant(r,i?'R':'L',[r.def[foot][2]+s*.029,height,z],k*plant);
+      H.plant(r,i?'R':'L',[r.def[foot][2]+s*.022,height,z],legK*plant);
     }
-    // The free arm opposite the raised knee comes forward. Both sweep back
-    // through the apex and forward again as the knees accept the weight.
+    entry(r,a,leg,legTime);entry(r,a,calf,legTime);
+
+    // Keep the grip and torch upright. The free arm balances the torso,
+    // opening in the descent, then drawing in a beat after the knees.
     if(i && (st.staff || st.torch || st.tool || st.ready))continue;
-    const arm=i?B.uArmR:B.uArmL,elbow=i?B.fArmR:B.fArmL;
-    const swing=first?.018-.19*spring:-.076-.956*spring;
-    const sweep=ease(.142,.464,t)*(.352+.156*reach);
-    const outward=(first?.278:.168)+.19*knee+.184*reach;
-    const bend=(first?.51:.698)+.298*spring-.156*reach+.243*catchUp;
-    mix(r,arm,k,swing+sweep-(first?.87:.91)*catchUp,s*(.11-.24*spring),s*(outward-.163*absorb));
-    mix(r,elbow,k,-bend,-s*(.162+.192*absorb),-s*.082);
-    mix(r,i?B.handR:B.handL,k,-.15+.243*sweep,s*.051,-s*.065);
+    const arm=i?B.uArmR:B.uArmL,elbow=i?B.fArmR:B.fArmL,wrist=i?B.handR:B.handL;
+    const catchUp=ease(-.036,.135,age-a.leftT);
+    const sweep=first?.15+.71*stride:-.068-.095*stride;
+    const swing=.116+.43*load+(-.63+sweep)*spring+(first?-.536:.351)*reach;
+    const outward=(first?.196:.154)+.18*drive+(first?.38:.255)*reach;
+    const bend=(first?.63:.774)+.278*spring+.279*run-(first?.193:.342)*reach+.235*absorb;
+    mix(r,arm,k,swing-(first?.39:.66)*catchUp,s*(.14-.18*spring),s*(outward-.149*absorb));
+    mix(r,elbow,k,-bend,-s*(.157+.146*absorb),-s*.064);
+    mix(r,wrist,k,-.096+.139*reach,s*.051,-s*.065);
+    entry(r,a,arm,inTime);entry(r,a,elbow,inTime);entry(r,a,wrist,inTime);
   }
 };
 
-// After smoothing, measure heel and toe on the visible skeleton. Bring the
-// lower sole to the surface without changing the physics or camera height.
-function clearance(m,p,st) {
+// Measure the rendered heel and toe after the body and ankle filters.
+function clearance(m,base,ground) {
   let d=Infinity;
   for(let i=0;i<2;i++){
     const dz=i?.174:-.052;
     const x=m[12]-.072*m[4]+dz*m[8],z=m[14]-.072*m[6]+dz*m[10];
     const h=m[13]-.072*m[5]+dz*m[9];
-    const floor=st.gnd?p.y+clamp(G.Game.W().heightAt(x,z)-p.y,-.16,.16):p.y;
+    const floor=ground==null?base:base+clamp(G.Game.W().heightAt(x,z)-ground,-.205,.205);
     d=min(d,h-floor);
   }
   return d;
 }
-J.contact=(p,st)=>{
+// This is the translation of the whole visible body relative to the
+// controller's ballistic arc, before the skeleton reacts to the ground.
+J.takeoffOffset=st=>{
   const a=st.flight;
-  if(st.air && a.leftT>.155 && a.t>.064)return;
-  const r=p.rig;
-  const d=min(clearance(r.world[B.footL],p,st),clearance(r.world[B.footR],p,st));
-  const w=st.air?max(1-ease(.003,.064,a.t),ease(.155,.008,a.leftT)):
-    a.ledge?1-ease(.227,a.duration,a.age):1-ease(.45,1,a.age/a.duration);
-  const dy=clamp(.002-d,-.13,.17)*w;
+  if(!st.air || !a || a.step)return 0;
+  const t=a.t,scale=.115-.021*a.run-.035*a.short;
+  return -a.speed*t/(1+(t/scale)**2.35)*ease(0,.165,a.leftT);
+};
+J.contact=(p,st)=>{
+  const a=st.flight,r=p.rig,t=a.t;
+  // Roll over the toe without pulling a swinging foot to the ground
+  // just because the jump button was pressed mid-stride.
+  let dy=J.takeoffOffset(st);
+  const w=st.air?ease(.14,0,a.leftT):
+    a.ledge?1-ease(.227,a.duration,a.age):1-ease(.37,1,a.age/a.duration);
+  if(st.air && !a.step && t<.122){
+    const ground=p.onTerrain?p.supportY:null;
+    const floor=ground??a.startY;
+    const under=min(clearance(r.world[B.footL],floor,ground),
+      clearance(r.world[B.footR],floor,ground))+dy;
+    a.initial??=min(0,under);
+    dy+=clamp(a.initial*(1-ease(0,.054,t))-under,0,.165)*(1-ease(.084,.122,t));
+  }
+  if(w>0){
+    const ground=p.onTerrain?p.supportY:null;
+    const d=min(clearance(r.world[B.footL],p.y,ground),clearance(r.world[B.footR],p.y,ground));
+    dy+=clamp(.002-d,-.2,.211)*w;
+  }
   if(abs(dy)<.0002)return;
   for(let i=0;i<r.n;i++){
     r.world[i][13]+=dy;

@@ -71,13 +71,16 @@ M.inertialize = function (rig, st, t, choreo) {
     // --- how much time this body gives a move
     let all = 0, legs = 0; const from = z.key, cb = FAST.test(key) || FAST.test(from), rise = key !== from && WORK.test(from) && !WORK.test(key);
     if (key !== from) { all = cb ? 0.36 : LOW.test(key) || LOW.test(from) ? (choreo ? 1.0 : 1.45) : 1; if (rise) all = 1.5; if (/^(sleep|lie)$/.test(key) && from === 'sitg' || key === 'sitg' && /^(sleep|lie)$/.test(from)) all = 3; if (choreo && !cb) all = 0.9; }
+    // A leap carries the velocity of the last displayed stride into its own
+    // curve. Do not launch another correction at takeoff, braking or contact.
+    else if (st.flight) { if (!z.air && st.air) z.u.fill(9); }
     else if (!!st.air !== z.air) all = st.air ? 0.4 : 0.5;
     else if (mode !== z.mode && mode && z.mode) legs = mode === 'stop' ? 0.7 : mode === 'turn' ? 0.6 : mode === 'move' && z.mode === 'rest' ? 0.62 : 0;
     const bd = rig.body || {}, who = cb ? 1 : (bd.old ? 1.22 : bd.kid ? 0.86 : 1) * (st.emo && SLOWF[st.emo] || 1), inFight = FAST.test(key);
     // The leap curve is continuous through the apex and ground contact.
     // Restarting the correction at each reversal kept the arms behind the
     // body until the legs had already straightened. Entry still blends.
-    const own = !!st.flight || key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
+    const own = !!st.flight || !!st.ladder || key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
     for (let j = 0; j < nj; j++) { if (SKIP(j)) continue; const o = j * 3, a = rv(r, z.raw, o, V), br = BR[j] * far, ex = Math.hypot(V[0] - z.rvel[o] * dt, V[1] - z.rvel[o + 1] * dt, V[2] - z.rvel[o + 2] * dt);
       const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
       if (jump) { V[0] = V[1] = V[2] = 0; } else { z.rvel[o] = V[0] / dt; z.rvel[o + 1] = V[1] / dt; z.rvel[o + 2] = V[2] / dt; } if (all) z.rvel[o] = z.rvel[o + 1] = z.rvel[o + 2] = 0;

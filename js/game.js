@@ -1228,8 +1228,19 @@ function updatePlayer(dt) {
     P.travelSpeed = Math.min(P.spd, Math.hypot(P.x - stepStartX, P.z - stepStartZ) / dt);
   }
   // vertical
-  let gnd = W.heightAt(P.x, P.z); if (EP.floor) { const f2 = EP.floor(P.x, P.z, S); if (f2 !== null && f2 > gnd - 0.3) gnd = Math.max(gnd, f2); }
+  const terrainY = W.heightAt(P.x, P.z);
+  let gnd = terrainY; if (EP.floor) { const f2 = EP.floor(P.x, P.z, S); if (f2 !== null && f2 > gnd - 0.3) gnd = Math.max(gnd, f2); }
   if (!underground && G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
+  // Give the pose solver the resolved surface too. A roof may be several
+  // metres above the ground sampled from the terrain height field.
+  P.supportY=floor;
+  P.onTerrain=floor===terrainY && !underground;
+  // On a continuous downhill path a runner can lose more height in one
+  // step than gravity covers that frame. Stay planted on walkable terrain.
+  // Roofs, ledges, bridges and real falls still use the airborne controller.
+  if (P.grounded && P.vy<=0 && P.y>floor && !P.swim && !P.ride && !cartOn && P.onTerrain &&
+      Math.abs(P.y-W.heightAt(stepStartX,stepStartZ))<.025 &&
+      P.y-floor<=Math.min(.237,.006+.77*Math.hypot(P.x-stepStartX,P.z-stepStartZ))) P.y=floor;
   if (P.swim && P.vy < -2.5 && P.y < wl + 0.3) P.vy += (-2.5 - P.vy) * Math.min(1, dt * 10); /* v18.42 water slows a plunge instead of a dead stop at the bottom of the fall */
   { const gA = P.vy < 0 ? 34 : P.jumpCut ? 52 : 24; P.y += (P.vy - 0.5 * gA * dt) * dt; P.vy -= gA * dt; } // falls faster than it rises; releasing jump early cuts the rise (v18.42 exact per frame: the same height at 30 and 60 fps)
   if (P.y <= floor) { if (!P.grounded && P.vy < -4) haptic(P.vy < -10 ? 'thud' : 'land'); if (!P.grounded && P.vy < -3.2 && !P.swim) { puffRing(P.x, floor + 0.06, P.z, clamp(-P.vy / 9, 0.4, 1.4)); P.sqV = -clamp(-P.vy * 0.16, 0.4, 2.1); } P.y = floor; P.vy = 0; P.grounded = true; P.coyote = 0.12; }
@@ -1876,6 +1887,7 @@ function render(dt) {
   if (pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet') {pst.staff=pst.ready=pst.torch=false;}
   if (P.downed) { pst.act = 'fallen'; pst.actT = 1; pst.speed = 0; } else if (P.knock && G.Maul) G.Maul.pose(pst); else if ((P.stag || P.roll) && G.Impact) G.Impact.pose(pst); /* v52 */
   if (Game.cineOn && pst.staff && G.UI.film && (pst.talk || G.Cine.speaker === EP.hero || (P.cpose && P.cpose.k !== 'reach') || /^(cry|sad|weary|pray|tender)$/.test(pst.emo || ''))) pst.staff = false; /* v32 nothing in front of a speaking face */
+  pst.ladder=P.climb?.ladder&&!P.climb.rope ? P.climb : null;
   if (P.climb) { pst.act = 'climb'; pst.actT = ((P.climbPh || 0) / (PI * 2)) % 1; pst.speed = 0; pst.air = false; pst.gnd = null; pst.staff = false; }
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
   // held prop

@@ -873,7 +873,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   const ldt = elapsed > 0 ? Math.min(elapsed, 0.15) : 1 / 60;
   lm.acc += (clamp((sp - lm.sp) / ldt, -12, 12) - lm.acc) * Math.min(1, ldt * 6); lm.sp = sp;
   if (st.face !== undefined) { lm.turn += (clamp(angDiff(lm.face, st.face) / ldt, -6, 6) - lm.turn) * Math.min(1, ldt * 8); lm.face = st.face; }
-  if (lm.air && !st.air) lm.land = 1; lm.air = !!st.air; lm.land = Math.max(0, lm.land - ldt * 4.5);
+  if (lm.air && !st.air) lm.land = st.flight ? 0 : 1; lm.air = !!st.air; lm.land = Math.max(0, lm.land - ldt * 4.5);
   /* v13 gait: keyframed joint curves from human gait data instead of plain sines, blended walk → run by speed.
      Walk: heel strike with the hip flexed ~25°, a small knee give on loading, a straight leg over the foot, push-off, then
      a quick swing with ~60° of knee bend. The body is lowest at double support and highest over the planted foot; the
@@ -937,7 +937,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   const idleLook = st.idle && A < 0.1 && !st.talk && st.look === undefined ? Math.sin(t * 0.21 + lm.seed) * 0.22 * Math.max(0, Math.sin(t * 0.09 + lm.seed * 2)) : 0;
   rig.set(B.head, -0.03 - (chP - 0.045 - breath) * 0.8 - pelP * 0.7 + (st.lookDown || 0), (st.look || 0) - twC * 0.9 + idleLook + clamp(lm.turn, -3, 3) * 0.1 * turnK, -lean * 0.3 + drop * 0.4); // eyes stay level and forward
   if (st.idle && Ag < 0.08) { rig.set(B.uArmL, Math.sin(t * 1.1 + lm.seed) * 0.025, 0, 0.13); rig.set(B.uArmR, -Math.sin(t * 1.1 + lm.seed) * 0.025, 0, -0.13); rig.set(B.fArmL, -0.14 - breath, 0, 0); rig.set(B.fArmR, -0.14 - breath, 0, 0); }
-  if (st.air) {
+  if (st.air && !st.flight) {
     const up = clamp(((st.vy === undefined ? 2 : st.vy) + 3) / 7, 0, 1), dn = 1 - up; // v16.7: rising = tucked, falling = legs reach down, arms out
     rig.set(B.thighL, -1.2 * up - 0.42 * dn, 0, 0.06); rig.set(B.thighR, -0.45 * up + 0.12 * dn, 0, -0.06); rig.set(B.shinL, 1.45 * up + 0.5 * dn, 0, 0); rig.set(B.shinR, 1.25 * up + 0.35 * dn, 0, 0);
     rig.set(B.uArmL, -0.55 * up - 0.2 * dn, 0, 0.55 + 0.6 * dn); rig.set(B.uArmR, 0.25 * up - 0.2 * dn, 0, -0.55 - 0.6 * dn); rig.set(B.fArmL, -0.7 * up - 0.3 * dn, 0, 0); rig.set(B.fArmR, -0.5 * up - 0.3 * dn, 0, 0);
@@ -1586,7 +1586,7 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.6, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.25], rx: PI / 2, c: 0x7a5a3a });
   if (!hollow) doorway(g, M, o.doorX || 0, d / 2, o.doorC);
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
-  if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
+  if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); if(!hollow)g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
     for (let i = 0; i < 3; i++) g.box(0.12, 0.12, 0.5, { m: M, at: [-w / 2 + 0.6 + i * 0.4, 0.8 + i * 0.05, d / 2 + 0.3], c: 0x7a5a3a }); }
   if (o.awning) { g.surf((u,v) => [(o.doorX || 0)+(u-0.5)*2.2,
       2.43 - 0.22*v - 0.13*Math.sin(PI*u)*v + 0.035*Math.cos(PI*6*u)*v,

@@ -30,13 +30,23 @@ TEST = """fps=>{
   }
   let prev,label,door=false;
   const sample=(k,first,dt)=>{
-    const xyz=[P.x,P.y,P.z],r=P.rig;
+    // At takeoff the collider rises immediately while the visible body
+    // loads the planted foot. Measure both the pose relative to its arc
+    // (including ground corrections) and the actual on-screen translation.
+    const xyz=[P.x,P.y+G.JumpMotion.takeoffOffset(P.pst),P.z],r=P.rig;
+    const height=[r.world[B.pelvis][13],r.world[B.head][13]];
     if(!r.bones.every(Number.isFinite)||!r.flow||!r.flow.rot.every(Number.isFinite))throw Error('bad pose '+k);
     const pose=names.map(n=>xyz.map((x,i)=>r.world[B[n]][12+i]-x));
     const rot=r.world.slice(0,13).map(m=>m.slice(0,11));
     const act=P.pst.act;
     if(door&&act&&!metrics.door.includes(act))metrics.door.push(act);
     if(prev){
+      if(k==='jump'||k==='land'){
+        const speed=Math.max(...height.map((h,i)=>Math.abs(h-prev.height[i])/dt));
+        const loading=k==='jump'&&P.pst.flight?.t<.07;
+        if(!Number.isFinite(speed)||speed>(loading?1.8:8.5))
+          throw Error('vertical pop '+[k,metrics.frames,speed]);
+      }
       const a=rot.map((m,i)=>diff(m,prev.rot[i])/dt);
       const dist=pose.map((m,i)=>d3(m,prev.pose[i])/dt);
       const hand=Math.max(dist[2],dist[3]);
@@ -57,7 +67,7 @@ TEST = """fps=>{
         if(d3(xyz,prev.xyz)>.00004)metrics.nonzero++;
       }
     }
-    label=k;metrics.frames++;prev={rot,pose,xyz};
+    label=k;metrics.frames++;prev={rot,pose,xyz,height};
   };
   const advance=(k,seconds,y=0,x=0,check=false)=>{
     let t=0;

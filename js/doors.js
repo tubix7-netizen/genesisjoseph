@@ -25,7 +25,9 @@ D.shell = function (g, m, o) {
     r.floor=Math.max(r.floor,ground+0.035);
   }
   r.y=r.floor-0.13;
-  r.lift=r.y-y;
+  // The slab in env.house is centred .10 m above the wall and .25 m
+  // thick. The old wall collision included the parapet in the entire roof.
+  r.top=r.y+h+.225;
   m[13]=r.y;
   const step=r.floor-building.heightAt(...world(r,0,hd+0.6));
   r.run=Math.min(1.55,Math.max(0.44,step*1.8));
@@ -57,23 +59,41 @@ D.shell = function (g, m, o) {
   if (!o.awning) {
     for (let i=-2;i<=2;i++) box(i*0.32,2.35,hd+0.228,0.092,0.092,0.028,0xf6dfae,pi/4);
   }
-  // Cast a different silhouette over each doorway, with cloth draped over
-  // the parapet, a reed windbreak or drying poles. Stairs on the right stay clear.
-  if (seed%3===0) {
-    const span=Math.min(2.1,w*0.32), start=-hw+0.38, top=h+(h>3.6?0.63:0.25);
-    g.surf((u,v)=>[start+span*u,top-(0.99+0.075*Math.sin(pi*u))*v,hd+0.2+0.05*v*Math.cos(u*16)],
-      16,6,{m,ds:true,cuv:(u,v)=>v>0.82 || u<0.08 || u>0.92 ? 0xe5c48d : v>0.65 || v<0.18 ? 0x784a32 : band});
-    for (let i=0;i<9;i++) box(start+(i+0.5)*span/9,top-1.05-0.07*Math.sin(pi*(i+0.5)/9),hd+0.21,0.02,0.13,0.025,0xd6ac74);
-    box(start+span/2,top,hd,span,0.05,0.45,0xdfc18b);
-  } else if (seed%3===1) {
-    for (let k=0;k<2;k++) box(-hw+0.36+k*1.83,h+0.71,-hd+0.41,0.09,1.08,0.09,0x795337);
-    for (let i=0;i<6;i++) box(-hw+1.28,h+0.43+i*0.14,-hd+0.44,1.94,0.121,0.048,i%2?0xc29960:0xb38651);
-  } else {
-    for (let i=0;i<4;i++) box(-hw+0.34+i*0.24,h+0.34,-0.24,0.17,0.17,d-0.9,0x92683d);
-    for (const k of [-1,1]) box(-hw+0.7,h+0.435,k*(hd-0.85)-0.24,1,0.045,0.08,0x604629);
-  }
+  // The ladder list is known once the villages have been built. Leave a
+  // real opening in the parapet and a clear landing beside the drying rack.
+  r.finish=()=>{
+    if(h>3.6){
+      const cap=G.mixHex(c,0xffffff,.1);
+      if(r.ladder){
+        box(-hw+.052,h+.4,hd+.1,.424,.4,.12,cap);
+        box(.697,h+.4,hd+.1,w-1.074,.4,.12,cap);
+      }else box(0,h+.4,hd+.1,w+.32,.4,.12,cap);
+    }
+    // Cast a different silhouette over each doorway, with cloth draped over
+    // the parapet, a reed windbreak or drying poles. Stairs on the right stay clear.
+    if (seed%3===0) {
+      const span=Math.min(2.1,w*0.32), start=-hw+(r.ladder?1.48:.38), top=h+(h>3.6?0.63:0.25);
+      g.surf((u,v)=>[start+span*u,top-(0.99+0.075*Math.sin(pi*u))*v,hd+0.2+0.05*v*Math.cos(u*16)],
+        16,6,{m,ds:true,cuv:(u,v)=>v>0.82 || u<0.08 || u>0.92 ? 0xe5c48d : v>0.65 || v<0.18 ? 0x784a32 : band});
+      for (let i=0;i<9;i++) box(start+(i+0.5)*span/9,top-1.05-0.07*Math.sin(pi*(i+0.5)/9),hd+0.21,0.02,0.13,0.025,0xd6ac74);
+      box(start+span/2,top,hd,span,0.05,0.45,0xdfc18b);
+    } else if (seed%3===1) {
+      for (let k=0;k<2;k++) box(-hw+0.36+k*1.83,h+0.71,-hd+0.41,0.09,1.08,0.09,0x795337);
+      for (let i=0;i<6;i++) box(-hw+1.28,h+0.43+i*0.14,-hd+0.44,1.94,0.121,0.048,i%2?0xc29960:0xb38651);
+    } else {
+      for (let i=0;i<4;i++) box(-hw+(r.ladder?1.55:.34)+i*.24,h+0.34,-0.24,0.17,0.17,d-0.9,0x92683d);
+      for (const k of [-1,1]) box(-hw+(r.ladder?1.91:.7),h+.435,k*(hd-0.85)-0.24,1,0.045,0.08,0x604629);
+    }
+  };
   rooms.push(r);
   return true;
+};
+D.ladderAnchor=c=>{
+  const r=rooms.find(q=>Math.hypot(c.x-q.x,c.z-q.z)<.05 && Math.abs(q.hw-c.hw)<.05);
+  if(!r)return null;
+  r.ladder=true;
+  const [x,z]=world(r,-r.hw+.712,r.hd+.214);
+  return [x,z,r.a,r.top];
 };
 function leaf(g) {
   const wood = [0x7d5131,0x805739,0x73472c,0x835738];
@@ -96,7 +116,8 @@ E.build=function(W) {
     r.solid=W.near(r.x,r.z).find(c=>c.t==='b' && Math.hypot(c.x-r.x,c.z-r.z)<0.05 && Math.abs(c.hw-r.hw)<0.05 && Math.abs(c.hd-r.hd)<0.05);
     [r.dx,r.dz]=world(r,0,r.hd);
     r.sx=(2*r.hw-0.53)/7.2; r.sz=(2*r.hd-0.53)/6.2;
-    if (r.solid) r.solid.y1+=r.lift;
+    if(r.solid)r.solid.y1=r.top;
+    r.finish();r.finish=null;
     G.m4trs(r.inside,r.x,r.floor,r.z,r.a+pi,0,0,r.sx,1,r.sz);
   }
 };
@@ -111,7 +132,7 @@ function bind(r,h) {
     for (const t of [-1,1]) {
       r.walls.push(box(t*(r.hw-0.11),0,0.22,2*r.hd),box(t*(r.hw+gap)/2,r.hd-0.11,r.hw-gap,0.22));
     }
-    r.roof=W.addRoof({x:r.x,z:r.z,w:2*r.hw,d:2*r.hd,a:r.a,y:r.y+r.h,k:'home'});
+    r.roof=W.addRoof({x:r.x,z:r.z,w:2*r.hw,d:2*r.hd,a:r.a,y:r.y+r.h,top:r.top,k:'home'});
     // Keep pedestrians on their ordinary route past this door.
     const guard=box(0,r.hd,2*gap,0.14);
     guard.cam=false; guard.npcOnly=true;
