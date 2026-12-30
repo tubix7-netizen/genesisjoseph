@@ -26,13 +26,46 @@ const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), toas
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 const KN = '기인 현자 네브세니', K = (t, e) => ({ n: KN, t, e }), MR = (t, e) => ({ n: '목동 아이 메리', t, e }), J = (t, e) => ({ n: '요셉', t, e }), T = t => ({ n: '', t });
 const hour = () => S().time % 24;
-const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });
+// Inputs remain in the bag until the work succeeds. Safari can save
+// whenever the player switches apps, even halfway through a work shot.
+const mg = (kind, o, then) => {
+  const owner=S();
+  let finished=false;
+  G.UI.minigame(kind,o,ok=>{
+    if(!ok||finished||owner!==S()||Game.mode!=='play')return;
+    finished=true;
+    then();
+    Game.save(true);
+  });
+};
 const ask = (q, right, wrong, then, again) => say([{ n: '', t: q, choices: [right].concat(wrong).sort(() => Math.random() - 0.5).map(c => ({ t: c[0], then: () => setTimeout(() => { if (c === right) then(); else say([T(c[1])], () => again && again()); }, 30) })) }], null);
 const sitP = on0 => { P().cpose = on0 ? { k: 'sitg', t: 0, dur: 90, hold: true } : null; };
 const stageObj = (key, list) => list.map(([t, k]) => ({ t, ok: typeof k === 'function' ? k : () => (E(key).s | 0) >= k }));
-const tidy = (id, extra) => { const q = QS[id]; delete q.repeat; delete q.take; Object.assign(q, extra); };
+const tidy = (id, extra) => {
+  const q=QS[id],where=extra.loc;delete q.repeat;delete q.take;Object.assign(q,extra);
+  // The workshop is not a location on the surface.
+  q.loc=()=>{
+    const goal=where();
+    if(inCave()||(id==='k_more1'&&goal!=='npc:kiin'))return goal;
+    const {x,z}=G.Cave.mouth;return {x,z};
+  };
+};
 let WT = null;
-function waitAt(key, at, r, secs, endH, done) { if (G.Overnight && G.Overnight.need(endH)) { const A = arguments; G.Overnight.ask(() => waitAt.apply(null, A)); return; } /* v18.93 a daytime hour already gone: sleep here, go on tomorrow */ const h = hour(); if (!(h >= 6 && h < endH)) { done(); return; } WT = { key, at, r, left: secs, rate: (endH - h) / secs, done, endH, note: 0 }; sitP(true); G.UI.quest(); }
+const load0=EP.onLoad;
+EP.onLoad=function(){
+  if(WT){WT=null;sitP(false);}
+  const result=load0?.apply(this,arguments),s=S();
+  // v58d and older could save a consumed set with all three deposits spent.
+  // Repair that quest only, without counting another pickup or duplicating loot.
+  if(s?.flags&&on('k_crystal')&&(s.flags.vq?.cry?.s||0)<2){
+    const dug=G.Cave.room.cry.reduce((n,_,i)=>n+(s.q.kCry?.[i]?1:0),0);
+    if(dug>Game.inv('crystal'))s.inv.crystal=dug;
+  }
+  return result;
+};
+function waitAt(key, at, r, secs, endH, done) { if (G.Overnight && G.Overnight.need(endH)) { const A = arguments; G.Overnight.ask(() => waitAt.apply(null, A)); return; } /* v18.93 a daytime hour already gone: sleep here, go on tomorrow */ const h = hour(); if (!(h >= 6 && h < endH)) { done(); return; } const record=S().flags.cvStudy;
+  const left=record?.key===key && record.left>0 ? Math.min(record.left,secs) : secs;
+  WT = { key, at, r, left, rate: (endH - h) / left, done, endH, note: 0 }; sitP(true); G.UI.quest(); }
 const waiting = k => !!(WT && WT.key === k);
 const puff = () => { if (G.FX) for (let i = 0; i < 4; i++) G.FX.burst(CX + 1.4, CY + 1.3, CZ + 46.2, 6, { c: [0.6, 0.58, 0.55], sp: 1.2, up: 1.6, size: 0.6, a: 0.7, g: -0.2, life: 1.6 }); sfx('hit', { pitch: 0.5 }); };
 
@@ -48,8 +81,8 @@ tidy('k_clock', {
   loc: () => ((E('clock').s | 0) < 4 ? { x: CX + T1[0], z: CZ + T1[1] } : 'npc:kiin'),
   prog: () => ['진흙 셋, 갈대 둘! 나일 강가에 가면 다 있다네.', '구멍은 머리카락만 하게! 크면 물이 쏟아지고, 작으면 막히지.', '자, 이제 지켜보세. 시간을 재려면 시간을 들여야지. 하하!', '물 높이가 내려간 자리마다 눈금을 새기게.', '다 됐군!'][Math.min(4, E('clock').s | 0)],
   done: [K('(물시계를 들여다보며) 똑, 똑… 한 시간에 꼭 한 눈금. 자네가 새긴 눈금이 맞았어!', 'happy'), T('(펑! 옆 실험 그릇에서 연기가 솟아요)'), K('콜록! 그건 다른 실험이었고! …이 작은 것은 자네 몫일세. 밤에도 시간을 알려 주는 물시계지.')] });
-function clockShape() { if (!(Game.have('clay', 3) && Game.have('reed', 2))) { toast('진흙 3 · 갈대 2가 필요해요'); return; } Game.take('clay', 3); Game.take('reed', 2);
-  mg('rhythm', { title: '항아리 빚기', hint: '네브세니가 물레를 돌려요. 박자에 맞춰 진흙 벽을 손으로 끌어올려요.', need: 6, beats: 10, btn: '끌어올리기' }, () => { E('clock').s = 1; G.UI.quest(); say([K('훌륭해! 이제 바닥에 구멍을. 숨을 참고, 손을 떨지 말게.')]); }); }
+function clockShape() { if (!(Game.have('clay', 3) && Game.have('reed', 2))) { toast('진흙 3 · 갈대 2가 필요해요'); return; }
+  mg('rhythm', { title: '항아리 빚기', hint: '네브세니가 물레를 돌려요. 박자에 맞춰 진흙 벽을 손으로 끌어올려요.', need: 6, beats: 10, btn: '끌어올리기' }, () => { Game.take('clay', 3); Game.take('reed', 2); E('clock').s = 1; G.UI.quest(); say([K('훌륭해! 이제 바닥에 구멍을. 숨을 참고, 손을 떨지 말게.')]); }); }
 function clockHole() { mg('balance', { title: '머리카락만 한 구멍', hint: '구리 바늘 끝이 흔들리지 않게 ◀ ▶ 로 바로잡으며 천천히 뚫어요.', dur: 10 }, () => { E('clock').s = 2; sfx('click', { pitch: 1.6 }); G.UI.quest(); toast('구멍이 났어요 · 물을 붓고 지켜봐요'); }); }
 function clockWait() { say([K('물을 가득 붓고… 이 등잔 곁에 앉게. 한 시간이 얼마나 긴지 자네도 알게 될 거야.'), T('물이 똑, 똑 떨어져요 · 곁에 앉아 지켜봐요 · 자리를 뜨면 기다림이 멈춰요')],
   () => waitAt('clock', W2(T1), 3.4, 9, Math.min(22, hour() + 1.2), () => { E('clock').s = 3; G.UI.quest(); say([K('보게, 물이 손가락 한 마디만큼 내려갔지? 그게 한 시간이야. 자, 눈금을 새기세!')]); })); }
@@ -59,10 +92,23 @@ function clockMark() { mg('count', { title: '눈금 새기기', hint: '갈대 �
 tidy('k_crystal', {
   offer: [K('자네, 이 동굴 벽에서 푸르스름하게 빛나는 돌 봤나? 빛을 머금었다가 내놓는 돌이야.'), K('그 돌 셋을 반짝이게 간 구리에 박으면, 하늘 창으로 드는 햇빛을 이 공방까지 꺾어 올 수 있을 걸세.'), K('지하 샘 굴 둘레에 둘, 동쪽 맨 끝 막다른 굴에 하나. 박쥐한테 인사도 하고!')],
   obj: stageObj('cry', [['빛나는 돌 셋 캐 오기', () => (E('cry').s | 0) >= 1 || Game.have('crystal', 3)], ['공방 오른쪽 탁자에서 구리판 갈기', 1], ['거울 틀에 빛나는 돌 박기', 2], ['하늘 창 아래 한낮까지 기다리기', 3], ['빛을 공방으로 꺾기', 4]]),
-  loc: () => { const k = E('cry').s | 0; return k <= 1 ? { x: CX + T2[0], z: CZ + T2[1] } : k === 2 ? { x: CX + T2[0], z: CZ + T2[1] } : k === 3 ? { x: CX + SKYP[0], z: CZ + SKYP[1] } : 'npc:kiin'; },
+  loc: () => {
+    const k=E('cry').s|0;
+    if(k<=1&&!Game.have('crystal',3)){
+      const p=P(),got=S().q.kCry||{};
+      let near=Infinity,next=null;
+      G.Cave.room.cry.forEach(([x,z],i)=>{
+        const d=Math.hypot(CX+x-p.x,CZ+z-p.z);
+        if(!got[i]&&d<near){near=d;next={x:CX+x,z:CZ+z,n:'빛나는 돌'};}
+      });
+      if(next)return next;
+    }
+    return k<=2?{x:CX+T2[0],z:CZ+T2[1],n:'공방'}:
+      k<=4?{x:CX+SKYP[0],z:CZ+SKYP[1],n:'하늘 창'}:'npc:kiin';
+  },
   prog: () => ['샘 굴 둘레에 둘, 막다른 굴에 하나! 횃불 꺼지지 않게.', '구리는 얼굴이 비칠 때까지 갈아야 해.', '돌은 테두리에 고르게, 셋이 삼각을 이루게.', '해가 머리 위에 와야 빛이 곧게 떨어진다네.', '거울을 들어 공방 쪽으로!', '됐네!'][Math.min(5, E('cry').s | 0)],
   done: [K('보게! 하늘 창의 햇빛이 거울을 타고 공방까지 들어왔어! 이제 등잔 기름을 아끼겠군. 하하하!', 'happy'), T('(펑! 이번엔 거울에서 눈부신 빛이 번쩍해요)'), K('이 작은 거울은 자네 거야. 무덤 속 그림 그리는 장인들도 이렇게 빛을 들여간다네.')] });
-function cryPolish() { if (!Game.have('crystal', 3)) { toast('빛나는 돌 셋이 필요해요'); return; } Game.take('crystal', 3); mg('push', { title: '구리판 갈기', hint: '모래와 기름을 묻혀 꾹꾹 눌러 갈아요. 얼굴이 비칠 때까지.', btn: '갈기' }, () => { E('cry').s = 2; sfx('coin', { pitch: 1.3 }); G.UI.quest(); toast('얼굴이 비쳐요 · 이제 돌을 박아요'); }); }
+function cryPolish() { if (!Game.have('crystal', 3)) { toast('빛나는 돌 셋이 필요해요'); return; } mg('push', { title: '구리판 갈기', hint: '모래와 기름을 묻혀 꾹꾹 눌러 갈아요. 얼굴이 비칠 때까지.', btn: '갈기' }, () => { Game.take('crystal', 3); E('cry').s = 2; sfx('coin', { pitch: 1.3 }); G.UI.quest(); toast('얼굴이 비쳐요 · 이제 돌을 박아요'); }); }
 function crySet() { mg('count', { title: '거울 틀에 돌 박기', hint: '빛나는 돌을 하나씩 테두리 홈에 끼우고 송진으로 붙여요.', need: 3, btn: '끼우기', onPress: () => sfx('click', { pitch: 1.5 }) }, () => { E('cry').s = 3; G.UI.quest(); say([K('이제 하늘 창 아래로! 해가 머리 위에 올 때까지 기다려야 하네.')]); }); }
 function cryNoon() { const h = hour(); if (h >= 12 && h < 15) { E('cry').s = 4; G.UI.quest(); cryAim(); return; } say([T('거울을 무릎에 얹고 하늘 창 아래 앉아요. 빛 기둥이 바닥을 천천히 기어 와요 · 자리를 뜨면 기다림이 멈춰요')], () => waitAt('cry', W2(SKYP), 3, 9, 12.2, () => { E('cry').s = 4; G.UI.quest(); cryAim(); })); }
 function cryAim() { mg('balance', { title: '빛 꺾기', hint: '거울을 들어 하늘에서 떨어지는 빛을 공방 쪽으로 꺾어요. 빛이 흔들리지 않게 ◀ ▶ 로 바로잡아요.', dur: 10 }, () => { E('cry').s = 5; S().flags.kMirror = 1; sfx('insight'); G.UI.quest(); toast('빛줄기가 공방까지 닿았어요 · 네브세니에게'); }); }
@@ -73,8 +119,8 @@ tidy('k_star', {
   loc: () => { const k = E('star').s | 0; return k === 0 ? { x: CX + T1[0], z: CZ + T1[1] } : k <= 2 ? { x: CX + SKYP[0], z: CZ + SKYP[1] } : 'npc:kiin'; },
   prog: () => ['통나무 하나, 실 두 타래!', '추가 곧게 늘어지면 그게 하늘의 「아래」라네.', '밤이 깊어야 별이 보이지. 앉아서 기다리게.', '막대 끝, 실, 별. 셋이 한 줄이 될 때 외치게!', '어떻던가?'][Math.min(4, E('star').s | 0)],
   done: [K('자네가 맞춘 세 별로 재면… 흠, 흠… 이 줄과 저 별이 만나고…'), T('(펑! 아무것도 안 했는데 왜 연기가 나는지는 아무도 몰라요)'), K('나왔다! 열두 밤 뒤 새벽에 소프데트가 뜬다! 그러면 곧 강물이 불어나겠지!', 'happy'), K('자네 덕분이야. 이 별 지도를 받게. 다들 나를 미친 늙은이라 했는데, 자네는 끝까지 들어 주었어.', 'tender')] });
-function starMake() { if (!(Game.have('wood', 1) && Game.have('thread', 2))) { toast('통나무 1 · 실 2가 필요해요'); return; } Game.take('wood', 1); Game.take('thread', 2);
-  mg('rhythm', { title: '메르케트 만들기', hint: '막대 끝에 홈을 파고, 박자에 맞춰 실을 감아 돌추를 매달아요.', need: 6, beats: 10, btn: '감기' }, () => { E('star').s = 1; sfx('craft'); G.UI.quest(); say([K('곧게 늘어지는군! 이제 하늘 창 아래로 가져가게. 밤이 깊을 때까지.')]); }); }
+function starMake() { if (!(Game.have('wood', 1) && Game.have('thread', 2))) { toast('통나무 1 · 실 2가 필요해요'); return; }
+  mg('rhythm', { title: '메르케트 만들기', hint: '막대 끝에 홈을 파고, 박자에 맞춰 실을 감아 돌추를 매달아요.', need: 6, beats: 10, btn: '감기' }, () => { Game.take('wood', 1); Game.take('thread', 2); E('star').s = 1; sfx('craft'); G.UI.quest(); say([K('곧게 늘어지는군! 이제 하늘 창 아래로 가져가게. 밤이 깊을 때까지.')]); }); }
 function starWait() { const h = hour(); const go = () => { E('star').s = 2; S().q.kStar = 1; sfx('insight'); G.UI.quest(); say([T('천장 구멍 너머로 별들이 하나둘 돋아나요. 동쪽 가장자리에 유난히 밝은 별 셋이 보여요.')]); };
   if (!(h >= 6 && h < 20)) { go(); return; } say([T('메르케트를 세워 두고 하늘 창 아래 앉아요 · 자리를 뜨면 기다림이 멈춰요')], () => waitAt('star', W2(SKYP), 3, 10, 20.5, go)); }
 function starAlign() { mg('count', { title: '별 맞추기', hint: '막대 끝 · 늘어진 실 · 별 하나가 한 줄로 설 때마다 「맞췄다!」', need: 3, btn: '맞췄다!', onPress: () => sfx('click', { pitch: 1.1 }) }, () => { E('star').s = 3; G.UI.quest(); toast('세 별을 재었어요 · 네브세니에게'); }); }
@@ -106,7 +152,7 @@ tidy('k_more2', {
   done: [K('두 시간을 타고도 기름이 반이나 남았다고? 물이 불을 식혀 주는 게로군! 하하!', 'happy'), T('(펑! …등잔은 멀쩡해요. 펑 소리는 공방 쪽에서 났어요)'), K('콜록. 그 굴의 불은 꺼뜨리지 않겠네. 길 잃은 사람이 보고 찾아오게.')],
   reward: { silver: 12, items: { bread: 2, oil: 1 }, xp: 22 } });
 function lampWater() { mg('balance', { title: '샘물 떠 오기', hint: '찰랑이는 물그릇을 두 손에 들고 공방까지. 기울면 ◀ ▶ 로 바로잡아요.', dur: 10 }, () => { E('lamp').s = 1; sfx('splash', { vol: 0.4 }); G.UI.quest(); toast('물을 떠 왔어요 · 공방 왼쪽 탁자로'); }); }
-function lampMake() { if (!Game.have('oil', 1)) { toast('올리브기름이 필요해요'); return; } Game.take('oil', 1); mg('rhythm', { title: '등잔 만들기', hint: '물 위에 기름을 한 방울씩 박자에 맞춰 떨어뜨리고, 아마 심지를 띄워요.', need: 6, beats: 10, btn: '한 방울' }, () => { E('lamp').s = 2; G.UI.quest(); say([K('기름이 물 위에 떴군! 자, 이제 막다른 굴로.')]); }); }
+function lampMake() { if (!Game.have('oil', 1)) { toast('올리브기름이 필요해요'); return; } mg('rhythm', { title: '등잔 만들기', hint: '물 위에 기름을 한 방울씩 박자에 맞춰 떨어뜨리고, 아마 심지를 띄워요.', need: 6, beats: 10, btn: '한 방울' }, () => { Game.take('oil', 1); E('lamp').s = 2; G.UI.quest(); say([K('기름이 물 위에 떴군! 자, 이제 막다른 굴로.')]); }); }
 function lampPut() { E('lamp').s = 3; sfx('fire', { vol: 0.5 }); G.UI.quest(); say([T('등잔을 바위 턱에 놓고 횃불로 심지에 불을 옮겨요. 늘 캄캄하던 굴 끝이 노랗게 밝아져요.')]); }
 function lampWait() { say([T('등잔 곁에 앉아 불이 얼마나 가는지 지켜봐요 · 자리를 뜨면 기다림이 멈춰요')], () => waitAt('lamp', W2(DEAD), 2.8, 9, Math.min(23, hour() + 2), () => { E('lamp').s = 4; G.UI.quest(); toast('두 시간을 탔는데도 기름이 반이나 남았어요 · 네브세니에게'); })); }
 
@@ -119,7 +165,7 @@ tidy('k_more3', {
   prog: () => ['갈대 넷! 곧고 가벼운 걸로!', '날개는 양쪽이 같아야 해.', '바람은 사람을 기다려 주지 않지. 우리가 기다려야지.', '자, 높이 들어!', '어떻던가?'][Math.min(4, E('bird').s | 0)],
   done: [K('(떨어진 갈대 새를 주워 들며) 세 걸음은 날았지? 세 걸음! 처음엔 다 그런 거야!', 'happy'), K('이건 공방 벽에 걸어 두겠네. 언젠가 누가 이걸 보고 더 멀리 날리겠지.')],
   reward: { silver: 10, xp: 18 } });
-function birdWeave() { if (!Game.have('reed', 4)) { toast('갈대 4가 필요해요'); return; } Game.take('reed', 4); mg('count', { title: '갈대 새 엮기', hint: '갈대를 쪼개 뼈대를 세우고, 마디마다 아마실로 한 번씩 동여요.', need: 6, btn: '동이기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { E('bird').s = 1; G.UI.quest(); toast('갈대 새가 됐어요 · 하늘 창 아래로'); }); }
+function birdWeave() { if (!Game.have('reed', 4)) { toast('갈대 4가 필요해요'); return; } mg('count', { title: '갈대 새 엮기', hint: '갈대를 쪼개 뼈대를 세우고, 마디마다 아마실로 한 번씩 동여요.', need: 6, btn: '동이기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { Game.take('reed', 4); E('bird').s = 1; G.UI.quest(); toast('갈대 새가 됐어요 · 하늘 창 아래로'); }); }
 function birdWait() { say([K('바람이 내려올 때를 기다리세. 하늘 창 가장자리 먼지가 일면 그때야.'), T('갈대 새를 안고 하늘 창 아래 앉아요 · 자리를 뜨면 기다림이 멈춰요')], () => waitAt('bird', W2(SKYP), 3, 8, Math.min(22, hour() + 1.5), () => { E('bird').s = 2; sfx('whoosh', { vol: 0.5 }); G.UI.quest(); toast('하늘 창으로 바람이 내려와요! · 지금이에요'); })); }
 function birdFly() { mg('balance', { title: '갈대 새 띄우기', hint: '머리 위로 들어 바람을 태워요. 기울면 ◀ ▶ 로 바로잡아요.', dur: 9 }, () => { E('bird').s = 3; G.UI.quest(); say([T('갈대 새가 바람을 타고 휘익 떠올라 세 걸음쯤 날더니, 빙그르르 돌아 바닥에 내려앉아요.'), K('날았다! 날았어! 보았나?', 'happy')]); }); }
 
@@ -138,8 +184,8 @@ Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.ci
 // ------------------------------------------------------------------ 기다림
 const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(this, arguments) : undefined; s = s && s.flags ? s : S(); if (Game.mode !== 'play' || !s || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60, p = P();
   try { if (WT && !G.UI.busy() && !(G.Cine && G.Cine.on)) { const dd = Math.hypot(p.x - WT.at[0], p.z - WT.at[1]);
-      if (dd < WT.r) { WT.left -= d; s.time = Math.min(29.6, s.time + d * WT.rate); if (WT.note && dd < WT.r * 0.6 && !p.cpose) { WT.note = 0; sitP(true); } if (WT.left <= 0) { const w = WT; WT = null; sitP(false); s.time = Game.clockTo(s, w.endH); const n = Game.npc('cvBoy'); if (n && w.key === 'honey') n.sit = false; w.done(); } }
-      else if (!WT.note) { WT.note = 1; sitP(false); toast('자리를 뜨면 기다림이 멈춰요 · 돌아와 앉으면 이어져요'); } } } catch (e) { console.error('caveq', e); }
+      if (dd < WT.r) { WT.left -= d; (s.flags.cvStudy ||= {}).key=WT.key;s.flags.cvStudy.left=WT.left; s.time = Math.min(29.6, s.time + d * WT.rate); if (WT.note && dd < WT.r * 0.6 && !p.cpose) { WT.note = 0; sitP(true); } if (WT.left <= 0) { const w = WT; WT = null; delete s.flags.cvStudy; sitP(false); s.time = Game.clockTo(s, w.endH); const n = Game.npc('cvBoy'); if (n && w.key === 'honey') n.sit = false; w.done(); Game.save(true); } }
+      else if (!WT.note) { WT.note = 1; sitP(false); G.UI.tipOnce('caveStudyPause','자리를 뜨면 기다림이 멈춰요 · 돌아와 앉으면 이어져요'); } } } catch (e) { console.error('caveq', e); }
   return r; };
 
 // ------------------------------------------------------------------ 흔적 (동굴 안에서만)
@@ -162,5 +208,7 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (g('lamp') >= 3) { putM(list, MS.lamp, CX + 21.6, CY + 0.55, CZ + 43.9, 0); const f = 1 + Math.sin(t * 9) * 0.12; putM(list, MS.flame, CX + 21.6, CY + 0.55, CZ + 43.9, 0, f, f * 1.15, f, [1.6, 0.85, 0.3]); }
     if (g('bird') >= 3 && !on('k_more3')) putM(list, MS.bird, CX - 4.5, CY + 3.0, CZ + 51.4, 0.5);
   } catch (e) { console.error('caveq dyn', e); } };
-G.CaveQ = { E, WT: () => WT };
+G.CaveQ = { E, WT: () => WT, leave(){
+  if(WT){if(WT.key==='honey'){const boy=Game.npc('cvBoy');if(boy)boy.sit=false;}sitP(false);WT=null;}
+} };
 })(window.G);

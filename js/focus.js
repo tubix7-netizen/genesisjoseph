@@ -67,10 +67,11 @@ F.press = function () { if (Game.mode !== 'play' || calm()) return; const S = Ga
   if (!(V() && V().mindUse && V().mindUse(15))) { G.UI.status('mindLow','정신력이 모자라요 (15)','먹거나 쉬면 다시 차요'); sfx('click', { pitch: 0.7 }); return; }
   fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('quest', { pitch: 1.3, vol: 0.5 });
   const goal = Game.target();
-  const t = (goal?.wp || goal?.side) ? goal : Game.step()?.focusTarget?.(S, Game) || goal;
+  const t = (Game.inCave() || goal?.wp || goal?.side) ? goal : Game.step()?.focusTarget?.(S, Game) || goal;
   let said = '';
   if (t) { const pts = F.path(t.x, t.z); if (pts && pts.length > 1) { F.trail = { pts: resample(pts, 0.55, 140), head: 0, t: 0, side: !!t.side }; const far = Math.hypot(t.x - Game.P.x, t.z - Game.P.z); said = (t.side ? '푸른 빛이 부탁한 곳으로 ' : '빛이 ') + (far > 140 ? '가야 할 길의 앞부분을 비춰요' : '가야 할 곳까지 길을 비춰요'); } }
   else said = '지금 꼭 가야 할 곳은 없어요';
+  if(Game.inCave()){G.UI.tagReveal=2.4;return;}
   // treasure nearby
   const P = Game.P, R = 32, list = [], seen = S.flags.chSeen = S.flags.chSeen || {};
   if (G.Loot) { for (const b of G.Loot.list) { if (Math.hypot(b.x - P.x, b.z - P.z) > R) continue; if (b.k === 'chest' ? b.open : b.gone) continue; list.push({ x: b.x, y: b.y, z: b.z, k: b.k === 'chest' ? 'chest' : 'jar' }); if (b.k === 'chest') seen[b.id] = 1; }

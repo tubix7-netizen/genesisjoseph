@@ -102,11 +102,11 @@ const TOOL_PROP = { hoe: 'hoe', jar: 'jar', bigjar: 'jar', sickle: 'sickle', axe
 function handLock() { return !!(S && EP && EP.handLock && EP.handLock(S)); }
 function hand() { if (!S || !S.hand || handLock()) return null; { const only = EP.handOnly && EP.handOnly(S); if (only && !only.includes(S.hand)) return null; } if (S.hand === 'weapon') return G.Combat && G.Combat.hasWeapon() ? 'weapon' : null; return tool(S.hand) ? S.hand : null; }
 const handName = k => k === 'weapon' ? (G.Combat ? G.Combat.weaponName() : '무기') : TOOLS[k];
-function hold(k) {
+function hold(k, quiet = false) {
   if (k && G.Phys && G.Phys.held) { G.UI.toast('들고 있는 것을 먼저 내려놓아요'); return false; } /* v18.35 two hands, one thing */
   if (k && EP.handOnly) { const only = EP.handOnly(S); if (only && !only.includes(k)) { G.UI.toast('지금은 항아리와 낫만 들 수 있어요'); return false; } }
   if (k && (k === 'weapon' ? !(G.Combat && G.Combat.hasWeapon()) : !tool(k))) return false; if (k && handLock()) { G.UI.toast('지금은 손에 아무것도 들 수 없어요'); return false; } const was = hand(); S.hand = k || null;
-  if (S.hand !== was) { G.UI.toast(S.hand ? `손에 들었다 · ${handName(S.hand)}` : `${handName(was) || '도구'}를 내려놓았다 · 빈손`); sfx('pickup', { pitch: S.hand ? 1.1 : 0.8 }); }
+  if (!quiet && S.hand !== was) { G.UI.toast(S.hand ? `손에 들었다 · ${handName(S.hand)}` : `${handName(was) || '도구'}를 내려놓았다 · 빈손`); sfx('pickup', { pitch: S.hand ? 1.1 : 0.8 }); }
   G.UI.hud(); return true;
 }
 Object.assign(Game, { inv, have, give, take, tool, giveTool, silver, stat, hand, hold, handName, handLock, TOOL_PROP });
@@ -154,7 +154,7 @@ Game.saveKey = KEY;
 Game.setSlot = n => { Game.slot = n; try { localStorage.setItem('genesisSlot', String(n)); } catch (e) { } };
 Game.readSlot = (id, n) => { try { return JSON.parse(localStorage.getItem(KEY(id, n)) || 'null'); } catch (e) { return null; } };
 Game.hasSave = (id, n) => { try { return !!localStorage.getItem(KEY(id, n)); } catch (e) { return false; } };
-Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); try { localStorage.setItem(KEY(S.ep), JSON.stringify(S)); if (!quiet) G.UI.toast('저장했어요'); } catch (e) { console.warn(e); if (!quiet) G.UI.toast('저장하지 못했어요 · 저장 공간이 부족해요'); } };
+Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); try { localStorage.setItem(KEY(S.ep), JSON.stringify(S)); if (!quiet) G.UI.toast('저장했어요'); } catch (e) { console.warn(e); if (!quiet) G.UI.toast('저장하지 못했어요 · 저장 공간이 부족해요'); } };
 Game.deleteSave = (id, n) => { try { localStorage.removeItem(KEY(id, n)); } catch (e) { } };
 
 // =================================================================== WORLD SETUP
@@ -867,7 +867,12 @@ function seekFor(q) {
     const n = near(ENT.nodes || [], o => { const t = NODE[o.type]; return !!t && !(S.nodes[o.id] > S.day) && ((t.give && t.give[k]) || t.fruit === k); }); if (n) return { x: n.x, z: n.z }; }
   return null; }
 const sideT = () => { const tr = G.Life && G.Life.tracked(S); if (!tr || !tr.q) return null; const q = tr.q;
-  if (G.Life.qOk(S, tr.id)) return 'npc:' + q.giver; return (typeof q.loc === 'function' ? q.loc(S) : q.loc) || seekFor(q) || 'npc:' + q.giver; };
+  if (G.Life.qOk(S, tr.id)) {
+    if(q.giver==='kiin' && G.Cave && !G.Cave.inside()){
+      const {x,z}=G.Cave.mouth;return {x,z};
+    }
+    return 'npc:' + q.giver;
+  } return (typeof q.loc === 'function' ? q.loc(S) : q.loc) || seekFor(q) || 'npc:' + q.giver; };
 Game.goalSide = () => !!(S.side && S.side.goal === 'side' && G.Life && G.Life.tracked(S)); // v18.13 the player chose a side quest as the goal (blue)
 Game.target = function () {
   const st = EP.steps[S.step];
@@ -936,7 +941,7 @@ function resolveContext() {
   if (G.Combat) for (const c of G.Combat.context()) cands.push(c);
   for (const pv of Game.CTX) { if (EP.dlc && !pv.dlcOk) continue; /* v18.64 a story's own map: Joseph's fires, doors and beds are not offered there */ const cs = pv(S, Game); if (cs) for (const c of cs) if (c) cands.push(c); }
   if (EP.context) for (const c of EP.context(S, Game) || []) cands.push(c);
-  if (inCave()) for (let i = cands.length - 1; i >= 0; i--) { const c = cands[i]; if (c.npc || /^(chem|lift|st:f(B_|Cv))/.test(c.key || '')) continue; if (c.yAbs === undefined || Math.abs(c.yAbs - P.y) > 8) cands.splice(i, 1); } /* v50 no trees, wells or fields of the land below */
+  if (inCave()) for (let i = cands.length - 1; i >= 0; i--) { const c = cands[i]; if (ENT.npcs[c.npc]?.d?.cave || /^(chem:light|st:f(B_|Cv))/.test(c.key || '')) continue; if (c.yAbs === undefined || Math.abs(c.yAbs - P.y) > 8) cands.splice(i, 1); } /* v50 no trees, wells or fields of the land below */
   if (S.q && S.q.riding) for (let i = cands.length - 1; i >= 0; i--) if (!cands[i].npc && !cands[i].rideOk) cands.splice(i, 1); /* v18.21 from the chariot you can talk, but not pick things up */
   // between two things at about the same distance, take the one in front of the hero (up to 0.5 m of preference)
   for (const c of cands) if (c.x !== undefined && !c.tile) { const dd = Math.hypot(c.x - P.x, c.z - P.z); if (dd > 0.3) c.d += (1 - ((c.x - P.x) * fx + (c.z - P.z) * fz) / dd) * 0.25; }
@@ -1084,6 +1089,7 @@ Game.useAction = function (a, mag) {
   if (a.use) { a.use(); return; }
   if (P.act) return;
   P.act = a.anim || 'gather'; P.actT = 0; P.actDur = a.dur || 0.6; P.actHits = a.hits || 1; P.actFn = a.fn; P.actProp = a.prop || null; P.fired = false; P.actRepeat = !!a.repeat;
+  P.caveContainer=a.caveOpen?G.Caves?.current():null;
   P.actionTurn=null;
   if(!a.tile&&a.x!==undefined){
     const face=Math.atan2(a.x-P.x,a.z-P.z);
@@ -1098,7 +1104,7 @@ Game.pressAction = function () { if (G.Cine && G.Cine.on) { G.Cine.skip(); retur
    the palace, the vizier's house and inside any house. Checked a few times a second, not every frame. */
 const TOWN_EXTRA = [[176, 152, 20], [-30, -162, 18], [10, -141, 20]];
 let townT = 0;
-function townTick(dt) { if ((townT -= dt) > 0) return; townT = 0.35; P.town = townAt(P.x, P.z); }
+function townTick(dt) { if (inCave()) { P.town = false; townT = 0; return; } if ((townT -= dt) > 0) return; townT = 0.35; P.town = townAt(P.x, P.z); }
 function townAt(x, z) { if (!S) return false; const f = S.flags || {}; if (f.inHouse || f.byblos) return true;
   for (const v of EP.villages || []) { if (v.when && !v.when(S)) continue; if (Math.hypot(v.x - x, v.z - z) < v.r + 2) return true; }
   if (EP.id === 'joseph') { for (const [tx, tz, r] of TOWN_EXTRA) if (Math.hypot(tx - x, tz - z) < r) return true; if (x > -51 && x < 16 && z > 26 && z < 84) return true; }
@@ -1121,7 +1127,7 @@ function footfall(st) {
   const foot = P.rig.world[beat & 1 ? HBI.footR : HBI.footL];
   const x = foot[12], z = foot[14], water = EP.waterAt && EP.waterAt(x, z, S);
   const wet = P.y < (water ? water.level : W.water ? W.water.level : -99) + 0.05;
-  const surf = wet ? 'water' : W.surfAt ? W.surfAt(x, z) : 'sand';
+  const surf = inCave() ? 'stone' : wet ? 'water' : W.surfAt ? W.surfAt(x, z) : 'sand';
   sfx('step', { surf, vol: Math.min(1, 0.35 + st.speed / 8), pitch: 0.9 + Math.random() * 0.2, gap: 0.12 });
   if (st.speed > 4.5 && !wet) {
     const grass = surf === 'grass';
@@ -1142,8 +1148,9 @@ function updatePlayer(dt) {
   if (G.Lock && G.Lock.aim && !busy && G.Lock.steer(mx, my, dt)) mag = 0; // aiming a throw: the stick moves the landing mark
   if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
-  const wO = EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
-  const g0 = wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */
+  const underground = inCave();
+  const wO = !underground && EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
+  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */
   P.sIdle = mag > 0 ? 0 : (P.sIdle || 0) + dt; if (P.exhausted || P.sIdle > 0.7) P.sprint = false; /* v18.34 달리기 pressed before moving still runs (it switched off on the next frame) */ /* v18.34 달리기 in deep water = a fast crawl stroke */
   townTick(dt); if (P.chaseT > 0) P.chaseT -= dt; const XS = G.Extras, town = P.town && !P.ride && !(S.q && S.q.riding) && !(P.chaseT > 0) && S.step !== 'c2_flee' && !(S.q && S.q.flee) && !(XS && ((XS.hide && XS.hide.on) || (XS.herd && XS.herd.on))); /* v18.24 inside a village: 달리기 is only a brisk walk, and it costs no breath */
   let target = 0;
@@ -1183,11 +1190,12 @@ function updatePlayer(dt) {
   if (P.lungeT > 0) { P.lungeT -= dt; P.vx = P.lungeDir[0] * P.lungeV; P.vz = P.lungeDir[1] * P.lungeV; }
   { const s = P.atk && P.atk.step; if (s && !P.atk.charging) { /* v32 a blow is a step: the body goes in with the wind-up and is there when it lands */ const u = (P.atk.t - s.a) / (s.b - s.a), v = G.Swift && !G.Swift.off ? G.Swift.step(P.atk, s) : u > 0 && u < 1 ? 6 * u * (1 - u) * s.d / (s.b - s.a) : 0; P.vx = Math.sin(s.f) * v; P.vz = Math.cos(s.f) * v; } }
   if (P.tintT > 0) { P.tintT -= dt; if (P.tintT <= 0) P.tint = null; }
+  if(underground && (P.leap||P.balance>0)) G.Caves.steerLeap(P,dt,mag,dx,dz);
   P.spd = Math.hypot(P.vx, P.vz);
   const guardTarget = P.staffGuard && G.Combat.target();
   const aim = P.ride ? null : P.atk?.tg || (guardTarget && Math.hypot(guardTarget.x - P.x, guardTarget.z - P.z) < 6 ? guardTarget : null);
   if (aim && aim.st !== 'dead' && aim.st !== 'gone') P.face += angDiff(P.face, Math.atan2(aim.x - P.x, aim.z - P.z)) * Math.min(1, dt * 14);
-  else if (mag > 0 && P.atk?.k !== 'staff' && !cartOn && !(P.dodgeT > 0) && (P.spd > 0.25 || P.grounded)) { // face the stick (not the lagging velocity); pivot faster from a standstill
+  else if (!P.leap && mag > 0 && P.atk?.k !== 'staff' && !cartOn && !(P.dodgeT > 0) && (P.spd > 0.25 || P.grounded)) { // face the stick (not the lagging velocity); pivot faster from a standstill
     const want = Math.atan2(dx, dz), piv = 1 + 1.2 * (1 - Math.min(1, P.spd / 3)), da = angDiff(P.face, want) * (1 - Math.exp(-dt * (P.grounded ? FL.turn * piv : 5))), mx1 = (P.spd > 2 ? 9.5 : 12.5) * dt; P.face += clamp(da, -mx1, mx1); /* v32 a body takes a third of a second to come about */ } /* v18.42 the same turn at 30 and 60 fps (it snapped round in one frame at 30) */
   // move with slope check
   // swept in short steps so a sprint, a dodge or a slow frame never tunnels through a wall
@@ -1202,12 +1210,12 @@ function updatePlayer(dt) {
     if (steep(P.x, P.z)) { // too steep: keep whichever axis still goes somewhere, so the hero slides along the hillside instead of sticking
       const ax = !steep(P.x, oz), az = !steep(ox, P.z);
       if (ax && (!az || Math.abs(P.vx) >= Math.abs(P.vz))) { P.z = oz; P.vz *= 0.5; } else if (az) { P.x = ox; P.vx *= 0.5; } else { P.x = ox; P.z = oz; P.vx *= 0.3; P.vz *= 0.3; } }
-    if(!Game.cineOn&&!P.ride&&!cartOn&&!P.swim&&P.grounded&&ENT.animals.length)
+    if(!underground&&!Game.cineOn&&!P.ride&&!cartOn&&!P.swim&&P.grounded&&ENT.animals.length)
       G.Flock.pass(P,ENT.animals,ox,oz);
     W.settle(P, 0.38, P.y);
   }
   for (const n of P.follow) { } // followers don't block
-  if (G.Climb && P.hit) G.Climb.tryGrab(P, dt, mag, dx, dz); else P.grabT = 0;
+  if (!underground && G.Climb && P.hit) G.Climb.tryGrab(P, dt, mag, dx, dz); else P.grabT = 0;
   const h = W.half - 6; if (!(EP.waterAt && EP.waterAt(P.x, P.z, S)) && !((Math.abs(P.x) > h || Math.abs(P.z) > h) && EP.floor && typeof EP.floor(P.x, P.z, S) === 'number')) { /* v50 nor on a pier or floor of its own: he stopped dead half way along the quay of Byblos */ P.x = clamp(P.x, -h, h); P.z = clamp(P.z, -h, h); } /* v18.34 a sea of its own (Byblos) reaches past the map's edge */
   if (EP.bounds) EP.bounds(P, S);
   if (dt > 0 && P.grounded && !P.ride && !cartOn && !P.swim) {
@@ -1215,16 +1223,17 @@ function updatePlayer(dt) {
   }
   // vertical
   let gnd = W.heightAt(P.x, P.z); if (EP.floor) { const f2 = EP.floor(P.x, P.z, S); if (f2 !== null && f2 > gnd - 0.3) gnd = Math.max(gnd, f2); }
-  if (G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
+  if (!underground && G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
   if (P.swim && P.vy < -2.5 && P.y < wl + 0.3) P.vy += (-2.5 - P.vy) * Math.min(1, dt * 10); /* v18.42 water slows a plunge instead of a dead stop at the bottom of the fall */
   { const gA = P.vy < 0 ? 34 : P.jumpCut ? 52 : 24; P.y += (P.vy - 0.5 * gA * dt) * dt; P.vy -= gA * dt; } // falls faster than it rises; releasing jump early cuts the rise (v18.42 exact per frame: the same height at 30 and 60 fps)
   if (P.y <= floor) { if (!P.grounded && P.vy < -4) haptic(P.vy < -10 ? 'thud' : 'land'); if (!P.grounded && P.vy < -3.2 && !P.swim) { puffRing(P.x, floor + 0.06, P.z, clamp(-P.vy / 9, 0.4, 1.4)); P.sqV = -clamp(-P.vy * 0.16, 0.4, 2.1); } P.y = floor; P.vy = 0; P.grounded = true; P.coyote = 0.12; }
   else { if (P.y > floor + 0.08) P.grounded = false; P.coyote -= dt; }
-  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && !P.knock && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (P.grounded) { puffRing(P.x, P.y + 0.05, P.z, 0.45); P.sqV = 1.25; } P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; }
+  if(underground && P.leap && P.grounded) G.Caves.land(P);
+  P.jumpBuf -= dt; if (P.jumpBuf > 0 && (P.grounded || P.coyote > 0) && !busy && !P.act && !P.swim && !P.ride && !P.downed && !P.knock && P.stam > 4) { if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (P.grounded) { puffRing(P.x, P.y + 0.05, P.z, 0.45); P.sqV = 1.25; } P.vy = G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 5.6 : 7.0; P.grounded = false; /* (a heavy sack in both arms: a lower hop) */ /* v18.42 7.9 → 7.0: about a metre, not 1.2 m (a person cannot clear a fence standing) */ P.coyote = 0; P.jumpBuf = 0; P.stam -= 6; P.jumpCut = !INPUT.jumpHeld && !P.jumpTap; P.jumpTap = false; if(underground)G.Caves.launch(P,mag,dx,dz); }
   // stamina
   if (P.ride) { P.stamT = (P.stamT || 0) + dt; const sm = (S.hero && S.hero.stamMax) || 100; P.stam = Math.min(sm, P.stam + 30 * dt); if (P.exhausted && P.stam > 45) P.exhausted = false; }
   else if (P.swim && P.sprint && P.spd > 2.6) { P.stam -= 11 * dt; P.stamT = 0; if (!P._swimTip) { P._swimTip = 1; G.UI.toast('힘껏 헤엄쳐요 · 더 빠르지만 기력이 빨리 줄어요'); } if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 멈춰서 물에 떠 숨을 골라요'); } } /* v18.40 sprinting in water costs breath even near a town */
-  else if (P.sprint && P.spd > 3 && !town) { P.stam -= (G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 21 : 14) * dt; P.stamT = 0; /* v18.42 20 → 14: about 8 s of running; more with a heavy load */ if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 잠시 쉬어요'); } }
+  else if (P.sprint && P.spd > 3 && !town && !P.leap) { P.stam -= (G.Phys && G.Phys.held && G.Phys.held.K.m >= 15 ? 21 : 14) * dt; P.stamT = 0; /* v18.42 20 → 14: about 8 s of running; more with a heavy load */ if (P.stam <= 0) { P.stam = 0; P.exhausted = true; P.sprint = false; G.UI.toast('숨이 차요… 잠시 쉬어요'); } }
   else { P.stamT = (P.stamT || 0) + dt; const sm = (S.hero && S.hero.stamMax) || 100; if (P.stamT > 1.2 && !(G.Climate && G.Climate.cold) && P.stam < ((G.Vitals && G.Vitals.cap) || sm)) P.stam = Math.min((G.Vitals && G.Vitals.cap) || sm, P.stam + (P.exhausted ? 7 : 10) * dt * (G.Surv ? G.Surv.regen : 1) * (P.resting ? 2.5 : 1)); if (P.exhausted && P.stam > 45) P.exhausted = false; }
   { const go = P.spd - (P.spd0 || 0); P.spd0 = lerp(P.spd0 || 0, P.spd, 1 - Math.exp(-dt * 7)); if (P.grounded && P.sprint && go > 3.2 && !P.ride && !P.swim && (P.kickT || 0) <= 0) { P.kickT = 0.9; puffRing(P.x - Math.sin(P.face) * 0.25, P.y + 0.05, P.z - Math.cos(P.face) * 0.25, 0.55); } P.kickT = (P.kickT || 0) - dt; } // v29 a kick of dust when he breaks into a run
   if (P.grounded && !P.ride && (P.rig.brk || 0) > 0.45 && P.spd > 2.2) { P.skidT = (P.skidT || 0) - dt; if (P.skidT < 0) { P.skidT = 0.07; FX.burst(P.x + Math.sin(P.face) * 0.35, P.y + 0.04, P.z + Math.cos(P.face) * 0.35, 2, { c: [0.8, 0.72, 0.58], sp: 0.7, up: 0.35, size: 0.22, a: 0.55, g: 0.4 }); } }
@@ -1234,7 +1243,7 @@ function updatePlayer(dt) {
     const k2 = P.actT % cycle; const hitIdx = Math.floor(P.actT / cycle);
     if (!P.fired && P.actT >= hitT + (P.actHits - 1) * cycle) { P.fired = true; haptic('hit'); if (P.actFn) P.actFn(); G.UI.hud(); checkStep(); }
     if (P.act && Math.floor((P.actT - dt - hitT) / cycle) < Math.floor((P.actT - hitT) / cycle) && P.actT >= hitT) { const snd = { hoe: 'hoe', chop: 'chop', mine: 'mine', water: 'pour', plant: 'gather', harvest: 'gather', gather: 'gather', pick: 'gather', shear: 'bleat', milk: 'goat' }[P.act]; if (snd) sfx(snd, { pitch: 0.9 + Math.random() * 0.2 }); if (Game.addXP) Game.addXP(P.act === 'chop' || P.act === 'mine' || P.act === 'hoe' ? 2 : 1); }
-    if (P.actT >= cycle * P.actHits) { P.act = null; P.actProp = null; if (P.actRepeat && INPUT.actHeld && !G.UI.busy()) { holdRepeat = 0.05; } }
+    if (P.actT >= cycle * P.actHits) { P.caveContainer=null; P.act = null; P.actProp = null; if (P.actRepeat && INPUT.actHeld && !G.UI.busy()) { holdRepeat = 0.05; } }
   }
   if (G.Acts) { G.Acts.update(dt); G.Acts.ambient(dt); } if (G.Deed) G.Deed.update(dt);
 }
@@ -1473,24 +1482,36 @@ function updateCamera(dt, snap) {
   if (CAM.hold && (live || P.spd > 0.6 || Game.cineOn)) CAM.hold = 0; /* v18.40 a framed view (the first shot of the game) stays until he moves or the player looks around */
   if (G.Scout?.on) { CAM.hold=0; CAM.last=0; CAM.lookT=0; }
   else if (fix && !CAM.hold) { if (!live && CAM.lookT > 0.5) { const wantF = P.face + PI; CAM.yaw += angDiff(CAM.yaw, wantF) * Math.min(1, dt * 2.6); } }
-  else if (!CAM.hold && SET.autoCam && CAM.last > 1.2 && P.spd > 1.5 && !G.UI.busy() && aw < 0.05) {
+  else if (!P.leap && !(P.balance>0) && !CAM.hold && SET.autoCam && CAM.last > 1.2 && P.spd > 1.5 && !G.UI.busy() && aw < 0.05) {
     const want = Math.atan2(P.vx, P.vz) + PI; const lat = Math.abs(Math.sin(angDiff(CAM.yaw, want)));
     CAM.yaw += angDiff(CAM.yaw, want) * Math.min(1, dt * (sh ? 0.4 : 0.55) * (0.3 + lat)) * Math.min(1, P.spd / 4);
     CAM.pitch += (pRest - CAM.pitch) * Math.min(1, dt * 0.4);
   }
+  if (!snap&&!fix&&SET.autoCam&&!live&&CAM.lookT>.85&&aw<.02&&!G.UI.busy()&&!Game.cineOn&&inCave())
+    G.Caves.frameLanding(CAM,dt);
   // aiming: tilt so the line of sight through the shoulder pivot meets what is aimed at (unless the right stick is moving)
   if (aw > 0.02 && !live && CAM.aimAt) { const a = CAM.aimAt, hd = Math.max(2, Math.hypot(a.x - P.x, a.z - P.z)), want = clamp(Math.atan2(P.y + AC.piv - a.y, hd) + 0.05, -0.3, 0.55);
     CAM.pitch += (want - CAM.pitch) * Math.min(1, dt * 3.5 * aw); }
   const k = snap ? 1 : 1 - Math.exp(-dt * (G.Still ? 10 : sh ? 16 : 12)), kv = snap ? 1 : 1 - Math.exp(-dt * 8);
   const rideUp = P.board?.animal!=null ? Math.min(P.board.camUp,Math.max(0,P.board.lift*.89)) : P.ride && G.Ride ? G.Ride.spec(P.ride).camUp : S.q && S.q.riding && S.q.chariotOk ? (G.Cart && G.Cart.camUp ? G.Cart.camUp() : 1.0) : 0; /* v18.43 no canopy on the chariot: the camera comes down to see Joseph standing at the reins */ /* v18.41 0.7 → 1.7: high enough to look over the canopy roof */ /* v18.30 over the canopy on the wagon, so you see Joseph and the horses */ CAM.rideK = lerp(CAM.rideK || 0, rideUp, snap ? 1 : 1 - Math.exp(-dt * 3));
-  const greet=G.Struggle?.camera(live||!SET.autoCam||SET.fixView,dt)||G.Flock.frame(P,CAM,dt,snap,SET.autoCam&&!SET.fixView&&!Game.cineOn&&aw<.02&&!G.Scout?.on,live||CAM.lookT<.077);
-  const close=greet?.k||0,orbit=CAM.yaw+(greet?.turn||0)*close;
+  const greet=inCave()?null:G.Struggle?.camera(live||!SET.autoCam||SET.fixView,dt)||G.Flock.frame(P,CAM,dt,snap,SET.autoCam&&!SET.fixView&&!Game.cineOn&&aw<.02&&!G.Scout?.on,live||CAM.lookT<.077);
+  const hands=P.caveContainer?G.Rockwork.frame(P,CAM,dt,!snap&&!live&&CAM.lookT>.22&&SET.autoCam&&!SET.fixView&&aw<.02):null;
+  if(!hands)CAM.grip=null;
+  const close=greet?.k||0,orbit=CAM.yaw+(greet?.turn||0)*close+(hands?hands.angle*hands.k:0);
   const centre=greet?.a||P;
-  const targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK,greet?.h??(centre.lamb?.648:.833),close);
+  let targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK,greet?.h??(centre.lamb?.648:.833),close);
+  if(hands)targetHeight=lerp(targetHeight,hands.pivot,hands.k);
   CAM.tx=lerp(CAM.tx,lerp(P.x,centre.x,.437*close),k);
   CAM.tz=lerp(CAM.tz,lerp(P.z,centre.z,.437*close),k);
   CAM.ty=lerp(CAM.ty,P.y+targetHeight,kv);
   const sprintFraming = P.sprint ? clamp((P.spd - 4.8) / 2, 0, 1) : 0;
+  const caveRoom = G.Caves?.current();
+  if (caveRoom) {
+    // Keep the pivot on this side of the wall even while braking or turning.
+    const limit=G.Caves.boom(caveRoom,P.x,CAM.ty,P.z,CAM.tx-P.x,0,CAM.tz-P.z,1);
+    CAM.tx=lerp(P.x,CAM.tx,limit);
+    CAM.tz=lerp(P.z,CAM.tz,limit);
+  }
   const run = CAM.runFrame = snap ? sprintFraming : lerp(CAM.runFrame || 0, sprintFraming, 1 - Math.exp(-dt * 5));
   /* indoors: under a roof the boom stays below the ceiling, the view levels out and comes in a little, so the people in
      the room are in shot instead of the roof (RDR2-style interior camera). Eases in and out at the doorway. */
@@ -1503,29 +1524,47 @@ function updateCamera(dt, snap) {
   dist = lerp(dist, (AC.dist + CAM.rideK * 1.9) * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
   // shoulder offset along camera right
   if(close)dist=lerp(dist,greet?.dist?(isPortrait()?greet.dist*1.225:greet.dist):clamp(dist*.71,2.28,3.92),close);
+  if(hands)dist=lerp(dist,Math.min(dist,isPortrait()?2.43:2.04),hands.k*.83);
   const rx=Math.cos(orbit),rz=-Math.sin(orbit);
   let off=lerp(sh ? C.off * side : 0, AC.off * side, aw2)*(1-.94*close);
-  const cp = Math.cos(CAM.pitch); { const pk = snap || aw > 0.05 || Game.cineOn || CAM.regK || CAM.tripK ? 0 : peekAt(dt, dist, cp); CAM.peek = snap ? 0 : lerp(CAM.peek || 0, pk, 1 - Math.exp(-dt * (pk ? 4 : 2.2))); if (Math.abs(CAM.peek) < 0.002) CAM.peek = 0; } const yw = orbit + CAM.peek;
+  if(hands)off=lerp(off,-.16,hands.k);
+  const cp = Math.cos(CAM.pitch); { const pk = snap || caveRoom || aw > 0.05 || Game.cineOn || CAM.regK || CAM.tripK ? 0 : peekAt(dt, dist, cp); CAM.peek = snap ? 0 : lerp(CAM.peek || 0, pk, 1 - Math.exp(-dt * (pk ? 4 : 2.2))); if (Math.abs(CAM.peek) < 0.002) CAM.peek = 0; } const yw = orbit + CAM.peek;
   const dx = Math.sin(yw) * cp, dy = Math.sin(CAM.pitch), dz = Math.cos(yw) * cp;
   // obstruction: from character to shoulder, then shoulder to camera
-  if (off) { const fo = W.ray(CAM.tx, CAM.ty, CAM.tz, CAM.tx + rx * off * 1.3, CAM.ty, CAM.tz + rz * off * 1.3); if (fo < 1) off *= Math.max(0, fo - 0.15); }
+  if (off) { const fo = W.ray(CAM.tx, CAM.ty, CAM.tz, CAM.tx + rx * off * 1.3, CAM.ty, CAM.tz + rz * off * 1.3,!!caveRoom?.ceiling); if (fo < 1) off *= Math.max(0, fo - 0.15); }
   // smooth only the shoulder offset and the boom length; the orbit itself follows yaw/pitch exactly, so turning never "swims"
   CAM.cOff = snap || CAM.cOff === undefined ? off : lerp(CAM.cOff, off, 1 - Math.exp(-dt * 10)); off = CAM.cOff;
+  if(caveRoom&&off){
+    const sign = Math.sign(off);
+    off = sign*G.Caves.boom(caveRoom,CAM.tx,CAM.ty,CAM.tz,rx*sign,0,rz*sign,Math.abs(off));
+    CAM.cOff=off;
+  }
   const px = CAM.tx + rx * off, pz = CAM.tz + rz * off, py = CAM.ty;
   if (CAM.inK > 0.01 && dy > 0.01) { const top = (CAM.ceil || py + 9) - 0.4; const lim = (top - py) / dy; if (lim < dist) dist = lerp(dist, Math.max(0.8, lim), CAM.inK); }
-  const f = W.ray(px, py, pz, px + dx * dist, py + dy * dist, pz + dz * dist); if (f < 1) dist = Math.max(sh || aw > 0.5 ? 0.75 : 1.2, dist * f - 0.3);
+  const f = W.ray(px, py, pz, px + dx * dist, py + dy * dist, pz + dz * dist,!!caveRoom?.ceiling); if (f < 1) dist = Math.max(caveRoom ? .32 : sh || aw > 0.5 ? 0.75 : 1.2, dist * f - (caveRoom ? .16 : .3));
+  if(caveRoom){
+    // Lead the first bend. The tunnel turns 90 degrees when the first
+    // ledge fills the frame. Glide in starting at takeoff while it is clear.
+    const jump=P.leap;
+    if(jump?.next===0 && jump.boom>2.42){
+      const u=clamp(jump.t/.32,0,1);
+      dist=Math.min(dist,lerp(jump.boom,2.42,u*(1.55-.55*u)));
+    }
+    dist=Math.min(dist,G.Caves.boom(caveRoom,px,py,pz,dx,dy,dz,dist));
+  }
   if (W.roofs.length) { // never park the camera inside a room the hero isn't in (looking out through cell bars or a wall)
     for (let it = 0; it < 6 && dist > 0.8 && W.inRoof(px + dx * dist, pz + dz * dist, py + dy * dist, roof); it++) dist = Math.max(0.8, dist * 0.72); }
-  if (W.canopies && W.canopies.length && !P.indoor) { /* v32 the lens never sits inside a tree's crown or looks through one: the boom draws in softly before the leaves */
+  if (!caveRoom && W.canopies && W.canopies.length && !P.indoor) { /* v32 the lens never sits inside a tree's crown or looks through one: the boom draws in softly before the leaves */
     let lim = dist; for (const c of W.canopies) { const cx = c.x - px, cz = c.z - pz; if (Math.abs(cx) > c.r + dist || Math.abs(cz) > c.r + dist) continue; const rr = c.r * 0.94 + 0.25; if (py > c.y0 - 0.3 && py < c.y1 && cx * cx + cz * cz < rr * rr) continue; /* he is in the leaves himself */
       for (let i = 1; i <= 10; i++) { const u = lim * i / 10, y = py + dy * u; if (y > c.y0 - 0.45 && y < c.y1 + 0.2 && Math.hypot(px + dx * u - c.x, pz + dz * u - c.z) < rr) { lim = Math.max(1.7, lim * (i - 1) / 10); break; } } }
     CAM.leafK = snap || CAM.leafK === undefined ? lim / dist : lerp(CAM.leafK, lim / dist, 1 - Math.exp(-dt * (lim / dist < CAM.leafK ? 7 : 1.6))); dist *= CAM.leafK; }
   if (snap || CAM.cDist === undefined || dist < CAM.cDist) CAM.cDist = dist; else CAM.cDist = lerp(CAM.cDist, dist, 1 - Math.exp(-dt * 3.5)); /* v18.42 the boom shortens at once when a wall comes between (it slid behind walls for a few frames), and eases back out */
   let ex2 = px + dx * CAM.cDist, ey2 = py + dy * CAM.cDist, ez2 = pz + dz * CAM.cDist;
-  const gAt = (x, z) => { const h = W.heightAt(x, z); if (!EP.floor) return h; const f = EP.floor(x, z, S); return f != null && f > h ? f : h; }; /* v18.34 floors (caves, rooms, the stage) count as ground for the camera too: it sank under the cave floor */
+  const gAt = (x, z) => { if(caveRoom)return caveRoom.st.y; const h = W.heightAt(x, z); if (!EP.floor) return h; const f = EP.floor(x, z, S); return f != null && f > h ? f : h; }; /* v18.34 floors (caves, rooms, the stage) count as ground for the camera too: it sank under the cave floor */
   for (let i = 1; i <= 3; i++) { const tt = i / 3; const gx = lerp(px, ex2, tt), gz = lerp(pz, ez2, tt), gy = lerp(py, ey2, tt); const gh = gAt(gx, gz) + (i === 3 ? 0.4 : 0.35); if (gy < gh) { ey2 += (gh - gy) * (1 / tt); } }
   const groundLift = ey2 - (py + dy * CAM.cDist);
   CAM.gy = snap || CAM.gy === undefined || groundLift > CAM.gy ? groundLift : lerp(CAM.gy, groundLift, 1 - Math.exp(-dt * 12));
+  if(caveRoom?.ceiling)CAM.gy = Math.max(0,Math.min(CAM.gy,caveRoom.ceiling(ex2,ez2)-.18-py-dy*CAM.cDist));
   CAM.x = ex2; CAM.y = py + dy * CAM.cDist + CAM.gy; CAM.z = ez2;
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.2); const a = CAM.shake * CAM.shake * 0.22; CAM.x += (Math.random() - 0.5) * a; CAM.y += (Math.random() - 0.5) * a; CAM.z += (Math.random() - 0.5) * a; }
   // look point: parallel to view direction so the hero sits off-centre (일반 3인칭 looks at the hero, blending to parallel while aiming)
@@ -1848,6 +1887,7 @@ function render(dt) {
   pst.petting=pst.act==='pet'&&P.petTarget?.pen?P.petTarget:null;
   animHuman(P.rig, pst, tAll);
   if(pst.petting)G.Flock.touch(P,drawnFace,dt);
+  if(P.caveContainer && P.act)G.Rockwork.hands(P,drawnFace,gk);
   G.Continuity?.end(P,pst,dt);
   if (P.swim) { P.rig.off[1] -= 0.0; }
   if (P.ride && G.Ride) G.Ride.riderMatrix(TMPM); else { /* v29 squash and stretch: a spring on the hero's height (−7 % as he lands, +5 % as he leaves the ground), the width answers it */
@@ -1980,6 +2020,6 @@ Game.buy = function (entry) {
 };
 Game.eat = function (k) { const it = ITEMS[k]; const fv = G.Surv ? G.Surv.food(k) : 0; if (!(it.stam || it.hp || fv) || !take(k)) return; if (G.Acts && !P.act && !P.ride && !P.atk) { G.Acts.play(it.cat === 'drink' || k === 'milk' ? 'drink' : 'eat', { quiet: true }); if (G.Hearth) G.Hearth.eatStart(k); } if (G.Surv) G.Surv.fed(k, fv); if (it.stam) { P.stam = (S.hero && S.hero.stamMax) || 100; P.exhausted = false; } if (it.hp && S.hero) S.hero.hp = Math.min(S.hero.hpMax, S.hero.hp + it.hp); sfx('eat'); G.UI.toast(`${it.n}을(를) 먹었다 · ${[fv && Game.feat('surv') ? `배부름 +${fv}` : '', it.hp ? `체력 +${it.hp}` : '', it.stam ? '기운이 났다' : ''].filter(Boolean).join(' · ')}`); G.UI.hud(); };
 Game.jump = () => { P.jumpBuf = 0.15; INPUT.jumpHeld = true; P.jumpTap = true; };
-Game.jumpRelease = () => { INPUT.jumpHeld = false; P.jumpTap = false; if (P.vy > 0 && !P.grounded) P.jumpCut = true; };
+Game.jumpRelease = () => { INPUT.jumpHeld = false; P.jumpTap = false; if (P.vy > 0 && !P.grounded && !P.leap) P.jumpCut = true; };
 Game.toggleSprint = () => { if (P.exhausted) return; P.sprint = !P.sprint; if (P.sprint && P.crouch && G.Vitals) G.Vitals.crouch(false); };
 })(window.G);

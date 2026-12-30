@@ -41,7 +41,7 @@ function safeHere() { const P = Game.P, S = Game.S(), H = hero();
 let wasGround = true;
 /* a fall is measured from the highest point of a real airborne stretch; teleports and story warps reset it (P.airTop) */
 function falls(P, dt) { dt = dt > 0 && dt < 0.2 ? dt : 1 / 60;
-  if (Game.cineOn || P.climb || P.ride || P.swim || P.downed) { P.airTop = P.y; wasGround = true; return; }
+  if (Game.cineOn || P.climb || P.ride || P.swim || P.downed || G.Caves?.current()?.jump) { P.airTop = P.y; wasGround = true; return; }
   if (!P.grounded) P.airTop = Math.max(P.airTop === undefined ? P.y : P.airTop, P.y);
   else { if (!wasGround) { const drop = (P.airTop === undefined ? P.y : P.airTop) - P.y;
       if (drop > 3.2) { const H = hero(); if (H) { const dmg = Math.round(Math.pow(drop - 3.2, 1.35) * 7 + 4); V.hurt(dmg, '높은 곳에서 떨어졌어요');
@@ -73,6 +73,12 @@ function wake() {
     if (bound) c = { x: P.x, z: P.z, face: P.face };
     if (!inSpecial && !bound) { let bd = 160; for (const v of (EPx && EPx.villages) || []) { if (v.when && !v.when(S)) continue; const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < bd) { bd = d; vill = v; } } }
     if (vill) { const sp0 = (vill.spots && (vill.spots.fire || vill.spots.hub)) || [vill.x, vill.z]; c = { x: sp0[0] + 1.6, z: sp0[1] + 1.2, face: Math.atan2(-1.6, -1.2) }; } /* facing the fire */
+    const cave=G.Caves?.current();
+    if(cave){
+      const m=cave.mouth;
+      c={x:m.x+Math.sin(m.f)*5.6,z:m.z+Math.cos(m.f)*5.6,face:m.f};
+      G.Caves.outside();
+    }
     const sp = safeSpot(c.x, c.z); Game.teleport(sp[0], sp[1], c.face); V.wokeAt = vill ? vill.n : null; P.downed = false; P.vy = 0; if (G.Lock) G.Lock.reset && G.Lock.reset();
     if (H) H.hp = Math.round(H.hpMax * 0.5); P.stam = 40; P.exhausted = false;
     if (G.Surv && Game.feat('surv')) { const s = G.Surv.get(); s.food = Math.max(5, s.food - 12); }

@@ -16,6 +16,13 @@ const danger = () => { for (const a of G.Combat && G.Combat.wild ? G.Combat.wild
 Z.recent = () => clock - filmAt < 0.35 || Z.holding; // (a scene that follows another one starts with a cut)
 function off(ease, CAM) { Z.holding = false; B.remove('seam'); if (!Cine.on) B.remove('cine'); if (ease && cam) { const d = Math.hypot(CAM.x - cam.x, CAM.y - cam.y, CAM.z - cam.z); const Vl = G.Veil, tn = Vl ? Vl.turn(cam, CAM) : 0; if (Vl && Vl.up() && Vl.dark) { Vl.dark = false; Vl.keep(); } /* v47 out of the dark straight into play */ else if (Vl && (d > 7 || tn > 0.9 || (Game.P.filmBare && G.Veil.held()))) { const q = {}; for (const k of K) { q[k] = CAM[k]; CAM[k] = cam[k]; } Vl.drop(); if (Vl.take()) Vl.show(0.5); for (const k of K) CAM[k] = q[k]; } else if (d > 7) { dipT = 0.17; dip.classList.add('on'); } else Game.camBlend = Object.assign({}, cam, { t: 0, dur: 0.55 + d * 0.05 }); } }
 Z.cam = function (dt, CAM) { clock += dt; if (Game.mode !== 'play') { if (Z.holding) off(false, CAM); was = false; dip.classList.remove('on'); dipT = -1; return; }
+  // A route through a doorway already cuts under an opaque fader.
+  // Do not hold a second shot or add letterboxing when control comes back.
+  if (Z.crossing && UI._bf?.fade && !Cine.on && !Game.cineOn) {
+    if(Z.holding)off(false,CAM);
+    was=false;B.remove('fBars');Game.camBlend=null;
+    return;
+  }
   const f = film(); if (Cine.on) Z.bars = !$bars(); else if (f) Z.bars = true; B.toggle('fBars', Z.holding ? Z.bars : Cine.on && Z.bars); /* v47 the same height as the film's own bars, and none after a film that had none */
   if (f) { filmAt = clock; if (Z.holding) { off(false, CAM); Z.n++; } if (dipT >= 0) { dipT = -1; dip.classList.remove('on'); } Game.camBlend = null; cam = cam || {}; for (const k of K) cam[k] = CAM[k]; was = true; return; }
   if (was) { was = false; if (cam && cam.x !== undefined && !push() && !danger() && !Game.P.riding) { Z.holding = true; t = 0; tap = false; Game.camBlend = null; Game.dlgW = 0; B.add('seam', 'cine'); B.toggle('fBars', Z.bars !== false); } }
@@ -25,6 +32,6 @@ Z.cam = function (dt, CAM) { clock += dt; if (Game.mode !== 'play') { if (Z.hold
 Z.after = function (CAM) { if (Game.mode !== 'play' || !was || !cam || cam.x === undefined) return; for (const k of K) CAM[k] = cam[k]; if (!film()) Z.cam(0, CAM); };
 const $bars = () => { const c = document.getElementById('cine'); return !c || c.classList.contains('nobars'); };
 /* 어두워졌다 밝아질 때, 다음 장면을 어두운 동안 시작한다 (밝아진 뒤에 시작해서 게임 화면이 0.4초 보였다) */
-let tok = 0; UI.fade = function (mid, after) { const me = ++tok, F = UI._bf, el = document.getElementById('fader'); F.fade = true; el.classList.add('on');
-  setTimeout(() => { mid && mid(); setTimeout(() => { if (me === tok) F.fade = false; after && after(); setTimeout(() => { if (me === tok) el.classList.remove('on'); }, 90); }, 200); }, 470); };
+let tok = 0; UI.fade = function (mid, after, options) { Z.crossing=!!options?.crossing; const me = ++tok, F = UI._bf, el = document.getElementById('fader'); F.fade = true; el.classList.add('on');
+  setTimeout(() => { mid && mid(); setTimeout(() => { if (me === tok) {F.fade = false;Z.crossing=false;} after && after(); setTimeout(() => { if (me === tok) el.classList.remove('on'); }, 90); }, 200); }, 470); };
 })(window.G);

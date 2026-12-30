@@ -20,36 +20,91 @@ const Sc = G.Scare = { dark: 0 };
 let fx = null; { fx = document.createElement('div'); fx.id = 'scareFx'; document.body.appendChild(fx); const css = document.createElement('style');
   css.textContent = `#scareFx{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 25%,rgba(20,0,0,.88) 100%);transition:opacity .5s}
 #scareFx.on{opacity:1;transition:none}#scareFx.red{background:radial-gradient(ellipse at center,rgba(80,0,0,.15) 20%,rgba(40,0,0,.92) 100%)}
-@keyframes scShake{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,6px)}100%{transform:translate(0,0)}}
-canvas.scShake{animation:scShake .32s linear 2}`; document.head.appendChild(css); }
-function jolt(red, k) { { /* v51 his body starts too: arms up, half a step back */ const p = P(); if (!p.ride && !Game.cineOn) { p.fright = red ? 1.5 : 1; G.Motion && G.Motion.react && p.rig && G.Motion.react(p.rig, -Math.sin(p.face), -Math.cos(p.face), p.face, red ? 0.9 : 0.55); } } fx.className = 'on' + (red ? ' red' : ''); setTimeout(() => { fx.className = ''; }, red ? 620 : 300); if (G.Audio && G.Audio.sting) G.Audio.sting(red ? 1 : 0.6); /* v18.35 a stab of sound: dread rides on the ear */ const c = document.querySelector('canvas'); if (c) { c.classList.remove('scShake'); void c.offsetWidth; c.classList.add('scShake'); setTimeout(() => c.classList.remove('scShake'), 700); }
-  if (Game.CAM) Game.CAM.punch = (k || 0.14); if (navigator.vibrate && Game.SET.haptic !== 'off') try { navigator.vibrate([60, 40, 90]); } catch (e) { } }
+@media(prefers-reduced-motion:reduce){#scareFx{display:none}}`; document.head.appendChild(css); }
+// Keep sound, silhouettes and reactions on play time. No delayed captions
+// arriving during the next conversation, after a reload, or outside.
+const cues=[];
+function cue(fn,ms){cues.push({fn,t:ms*.001});}
+let shade=0;
+function jolt(red,k){
+  const p=P();
+  const gentle=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!p.ride && !Game.cineOn && !p.leap && !p.climb && !p.act && p.grounded){
+    p.fright=red?.76:.48;
+    if (p.rig) G.Motion?.react?.(p.rig,-Math.sin(p.face),-Math.cos(p.face),p.face,red?.42:.22);
+  }
+  shade=red?.42:.23;
+  fx.className=red?'on red':'on';
+  G.Audio?.sting?.(red?.65:.4);
+  if(Game.CAM&&!gentle)Game.CAM.punch=Math.min(.055,(k||.14)*.23);
+  if(!gentle && navigator.vibrate && Game.SET.haptic!=='off')try{navigator.vibrate(red?58:32);}catch(e){}
+}
 const EYES = []; let wolf = null;
 /* v18.35 the frights that truly make you jump: a bandaged thing lurches out of the dark straight at the camera; a swarm of real bats goes through your face */
-const MUM = { look: { skin: 0xb8ac94, top: 0xcfc3a6, bottom: 0xc0b498, trim: 0xa89a80, long: true, bare: false, hairStyle: 'bald', hair: 0xb8ac94, barefoot: true, build: 0.72, eye: 0x101010 } }; const LURK = []; const BATS = []; let batMesh = null; const BM = [];
-function lurch(ax, az) { const p = P(), a = Math.atan2(p.x - ax, p.z - az); LURK.push({ x: ax, z: az, y: p.y, f: a, t: 0, tx: p.x - Math.sin(a) * 0.7, tz: p.z - Math.cos(a) * 0.7 }); sfx('whoosh', { vol: 1, pitch: 0.3 }); setTimeout(() => { sfx('bite', { vol: 1, pitch: 0.28 }); jolt(true, 0.34); Sc.dark = 0.9; }, 620); setTimeout(() => G.UI.toast(rnd(['…뭐, 뭐였지? 붕대를 감은…', '방금 눈앞까지 왔다가 사라졌어요…', '심장이 쿵쾅거려요…'])), 1900); }
-function batSwarm(ax, y, az) { const p = P(); for (let i = 0; i < 16; i++) BATS.push({ x: ax + (Math.random() - 0.5) * 3, y: y + 1.2 + Math.random() * 1.4, z: az + (Math.random() - 0.5) * 3, vx: (p.x - ax) * 1.3 + (Math.random() - 0.5) * 6, vy: (Math.random() - 0.2) * 1.6, vz: (p.z - az) * 1.3 + (Math.random() - 0.5) * 6, t: 1.5 + Math.random() * 0.8, ph: Math.random() * 6 }); } /* eyes in the dark: { x, y, z, t, dash: [x0, z0, x1, z1] } */
+const MUM = { look: { skin: 0xb8ac94, top: 0xcfc3a6, bottom: 0xc0b498, trim: 0xa89a80, long: true, bare: false, hairStyle: 'bald', hair: 0xb8ac94, barefoot: true, build: 0.72, eye: 0x101010 } }; const LURK = []; const BATS = [];
+function lurch(ax, az) { const p = P(), a = Math.atan2(p.x - ax, p.z - az); LURK.push({ x: ax, z: az, y: p.y, f: a, t: 0, tx: p.x - Math.sin(a) * 0.7, tz: p.z - Math.cos(a) * 0.7 }); sfx('whoosh', { vol: 1, pitch: 0.3 }); cue(() => { sfx('bite', { vol: 1, pitch: 0.28 }); jolt(true, 0.34); Sc.dark = 0.9; }, 620); }
+function batSwarm(ax,y,az) {
+  const p=P(),c=current(),dx=p.x-ax,dz=p.z-az,l=Math.hypot(dx,dz)||1;
+  for(let i=0;i<10;i++){
+    const side=i%2?-1:1,d=(.7+Math.random()*.73)*side,sp=2.5+Math.random()*1.7;
+    const x=ax+d*dz/l,z=az-d*dx/l;
+    BATS.push({x,y:Math.min(y+1.68+Math.random()*.98,c.ceiling(x,z)-.19),z,
+      vx:dx/l*sp,vy:Math.random()*.6,vz:dz/l*sp,side,
+      t:1.66+Math.random()*.65,ph:Math.random()*6.28});
+  }
+}
 Sc.trigger = function (k, at) { const p = P(), fwd = [Math.sin(p.face), Math.cos(p.face)], ax = at ? at[0] : p.x + fwd[0] * 4, az = at ? at[1] : p.z + fwd[1] * 4, y = p.y;
   if (k === 'mummy') { lurch(ax, az); return; }
-  if (k === 'bats') { batSwarm(ax, y, az); for (let i = 0; i < 4; i++) setTimeout(() => G.FX && G.FX.burst(ax, y + 1.6, az, 14, { c: [0.06, 0.05, 0.05], sp: 7, up: 0.4, size: 0.28, a: 1, g: 0, life: 0.9, spread: 1.2 }), i * 70);
-    sfx('whoosh', { vol: 1, pitch: 0.55 }); setTimeout(() => sfx('whoosh', { vol: 0.9, pitch: 1.6 }), 120); jolt(false, 0.18); setTimeout(() => G.UI.toast('박쥐 떼다!'), 200); }
-  else if (k === 'eyes') { EYES.push({ x: ax, y: y + 0.55, z: az, t: 1.6, dash: [ax, az, ax + fwd[1] * 9, az - fwd[0] * 9] }); sfx('bite', { vol: 1, pitch: 0.35 }); setTimeout(() => { sfx('swing', { vol: 1, pitch: 0.6 }); jolt(true, 0.2); }, 900);
-    setTimeout(() => G.UI.toast(rnd(['…들개였나 봐요. 휴.', '방금 그거… 뭐였지?', '어둠 속으로 사라졌어요…'])), 2300); }
-  else if (k === 'rocks') { for (let i = 0; i < 6; i++) setTimeout(() => { if (G.FX) G.FX.burst(ax + (Math.random() - 0.5) * 3, y + 4, az + (Math.random() - 0.5) * 3, 8, { c: [0.45, 0.38, 0.3], sp: 1.5, up: -3, size: 0.4, a: 1, g: 12, life: 1.1 }); sfx('hit', { vol: 1, pitch: 0.25 + Math.random() * 0.15 }); }, i * 110);
-    jolt(false, 0.22); setTimeout(() => G.UI.toast('쿠르릉! 돌이 무너졌어요…'), 400); }
-  else if (k === 'gust') { Sc.dark = 1.8; sfx('whoosh', { vol: 1, pitch: 0.35 }); jolt(false, 0.08); setTimeout(() => G.UI.toast(Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? '바람에 횃불이… 꺼질 뻔했어요!' : '찬 바람이 훅 불어왔어요…'), 300); }
-  else if (k === 'splash') { if (G.FX) G.FX.burst(ax, y + 0.2, az, 30, { c: [0.6, 0.75, 0.9], sp: 3, up: 5, size: 0.22, a: 0.9, g: 9, life: 1.2 }); sfx('splash', { vol: 1, pitch: 0.55 }); jolt(false, 0.16); setTimeout(() => G.UI.toast('…커다란 메기였어요!'), 900); }
-  else if (k === 'whisper') { sfx('whoosh', { vol: 0.6, pitch: 0.3 }); setTimeout(() => { G.UI.toast('「…돌아가라…」'); sfx('whoosh', { vol: 0.8, pitch: 0.25 }); }, 700); setTimeout(() => { jolt(true, 0.12); sfx('hit', { vol: 0.7, pitch: 0.4 }); }, 1700); setTimeout(() => G.UI.toast('…내 발소리 메아리였나?'), 3000); } };
-Sc.darkK = () => Sc.dark > 0 ? Math.max(0.06, 1 - Math.min(1, Sc.dark) * 0.95) : 1;
+  if (k === 'bats') {
+    batSwarm(ax,y,az);
+    sfx('whoosh',{vol:.58,pitch:1.14});
+    cue(()=>sfx('whoosh',{vol:.38,pitch:1.63}),175);
+    cue(()=>sfx('whoosh',{vol:.27,pitch:1.28}),348);
+    jolt(false,.084);
+  }
+  else if (k === 'eyes') { EYES.push({ x: ax, y: y + 0.55, z: az, t: 1.6, dash: [ax, az, ax + fwd[1] * 9, az - fwd[0] * 9] }); sfx('bite', { vol: 1, pitch: 0.35 }); cue(() => { sfx('swing', { vol: 1, pitch: 0.6 }); jolt(true, 0.2); }, 900);
+    }
+  else if (k === 'rocks') { for (let i = 0; i < 6; i++) cue(() => { if (G.FX) G.FX.burst(ax + (Math.random() - 0.5) * 3, y + 4, az + (Math.random() - 0.5) * 3, 8, { c: [0.45, 0.38, 0.3], sp: 1.5, up: -3, size: 0.4, a: 1, g: 12, life: 1.1 }); sfx('hit', { vol: 1, pitch: 0.25 + Math.random() * 0.15 }); }, i * 110);
+    jolt(false, 0.22); }
+  else if (k === 'gust') { Sc.dark = 1.8; sfx('whoosh', { vol: 1, pitch: 0.35 }); jolt(false, 0.08); }
+  else if (k === 'splash') { if (G.FX) G.FX.burst(ax, y + 0.2, az, 30, { c: [0.6, 0.75, 0.9], sp: 3, up: 5, size: 0.22, a: 0.9, g: 9, life: 1.2 }); sfx('splash', { vol: 1, pitch: 0.55 }); jolt(false, 0.16); }
+  else if (k === 'whisper') { sfx('whoosh', { vol: 0.6, pitch: 0.3 }); cue(() => { sfx('whoosh', { vol: 0.8, pitch: 0.25 }); }, 700); cue(() => { jolt(true, 0.12); sfx('hit', { vol: 0.7, pitch: 0.4 }); }, 1700); } };
+Sc.darkK = () => Sc.dark > 0 ? 1 - Math.min(1, Sc.dark) * .46 : 1;
 let eyeMesh = null; const EM = [G.m4(), G.m4()], WM = G.m4();
-Sc.draw = function (list, t) { if (BATS.length) { if (!batMesh) { const g = new G.GB(152); g.sph(0.09, 6, 4, { at: [0, 0, 0], s: [0.8, 0.7, 1.4], c: 0x141014 }); for (const s of [1, -1]) g.box(0.34, 0.012, 0.2, { at: [s * 0.2, 0.02, 0], rz: s * 0.28, c: 0x1a1418 }); batMesh = G.R.mesh(g); } BATS.forEach((b, i) => { const m = BM[i] || (BM[i] = G.m4()), fl = 0.5 + Math.abs(Math.sin(t * 26 + b.ph)) * 0.7; G.m4trs(m, b.x, b.y, b.z, Math.atan2(b.vx, b.vz), 0, 0, fl * 1.5, 1.5, 1.5); list.push({ mesh: batMesh, m }); }); }
+Sc.draw = function (list,t) {
+  G.Rockwork.bats(list,BATS,Game.CAM);
   if (!EYES.length) return; if (!eyeMesh) { const g = new G.GB(151); g.sph(0.06, 6, 5, { at: [0, 0, 0], c: 0xffe060 }); eyeMesh = G.R.mesh(g); }
   for (const e of EYES) { if (e.t > 0.7) { const p = P(), a = Math.atan2(p.x - e.x, p.z - e.z), cx = Math.cos(a), sz = -Math.sin(a); [-1, 1].forEach((s2, i) => { G.m4trs(EM[i], e.x + cx * 0.12 * s2, e.y, e.z + sz * 0.12 * s2, 0, 0, 0, 1, 1, 1); list.push({ mesh: eyeMesh, m: EM[i], emis: [2.2, 1.6, 0.3] }); }); } } };
 Sc.drawSkinned = function (list, t) { for (const L of LURK) { if (!L.rig) { L.rig = new G.Rig(G.HB); L.M = G.m4(); L.st = { phase: 0, face: L.f, speed: 0, act: 'beg', actT: 0.5, idle: 1 }; } L.st.actT = 0.5; G.animHuman(L.rig, L.st, t); L.rig.update(G.m4trs(L.M, L.x, L.y, L.z, L.f, 0, 0, 1.08, 1.08, 1.08)); list.push({ mesh: Game.lookMesh(MUM.look), bones: L.rig.bones, outline: true }); }
   for (const e of EYES) { if (e.t > 0.7 || e.t <= 0) continue; if (!wolf) wolf = new G.Rig(G.AB.wolf); const u = 1 - e.t / 0.7, x = e.dash[0] + (e.dash[2] - e.dash[0]) * u, z = e.dash[1] + (e.dash[3] - e.dash[1]) * u;
     G.animAnimal(wolf, { speed: 9, phase: t * 9 }, t); wolf.update(G.m4trs(WM, x, e.y - 0.55, z, Math.atan2(e.dash[2] - e.dash[0], e.dash[3] - e.dash[1]))); list.push({ mesh: Game.animalMesh('wolf', 'plain'), bones: wolf.bones, outline: true }); } };
-Sc.tick = function (dt) { { const p = P(); if (p.fright > 0) p.fright -= dt; } for (let i = LURK.length - 1; i >= 0; i--) { const L = LURK[i]; L.t += dt; const u = Math.min(1, Math.max(0, (L.t - 0.5) / 0.22)); if (L.t > 0.5) { L.x += (L.tx - L.x) * u; L.z += (L.tz - L.z) * u; } if (L.t > 1.05) LURK.splice(i, 1); }
-  for (let i = BATS.length - 1; i >= 0; i--) { const b = BATS[i]; b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt + Math.sin(b.ph + b.t * 9) * 0.05; b.z += b.vz * dt; if (b.t <= 0) BATS.splice(i, 1); }
+Sc.clear = () => {
+  LURK.length=BATS.length=EYES.length=0;
+  cues.length=0;shade=Sc.dark=0;fx.className='';P().fright=0;
+};
+Sc.tick = function (dt) {
+  if (!current() || G.UI.busy() || Game.cineOn) return;
+  if (shade>0 && (shade-=dt)<=0) fx.className='';
+  for(let i=cues.length-1;i>=0;i--) {
+    const q=cues[i];
+    if((q.t-=dt)<=0){cues.splice(i,1);q.fn();}
+  }
+  { const p = P(); if (p.fright > 0) p.fright -= dt; } for (let i = LURK.length - 1; i >= 0; i--) { const L = LURK[i]; L.t += dt; const u = Math.min(1, Math.max(0, (L.t - 0.5) / 0.22)); if (L.t > 0.5) { L.x += (L.tx - L.x) * u; L.z += (L.tz - L.z) * u; } if (L.t > 1.05) LURK.splice(i, 1); }
+  const c=current();
+  for(let i=BATS.length-1;i>=0;i--){
+    const b=BATS[i],v=(.32+.21*Math.cos(b.ph+b.t*3.92))*b.side*dt;
+    const dx=b.vx*Math.cos(v)-b.vz*Math.sin(v),dz=b.vx*Math.sin(v)+b.vz*Math.cos(v);
+    b.vx=dx;b.vz=dz;b.t-=dt;
+    let x=b.x+dx*dt,z=b.z+dz*dt;
+    const roof=c.ceiling(x,z);
+    if(roof<c.st.y+1.74){
+      b.side*=-1;b.vx=-dz*.66;b.vz=dx*.66;b.t=Math.min(.3,b.t);
+    }else{
+      b.x=x;b.z=z;
+      b.y=Math.max(c.st.y+1.44,Math.min(roof-.2,b.y+dt*(b.vy+Math.sin(b.ph+b.t*9)*1.14)));
+    }
+    if(b.t<=0)BATS.splice(i,1);
+  }
   if (Sc.dark > 0) Sc.dark -= dt; for (let i = EYES.length - 1; i >= 0; i--) { EYES[i].t -= dt; if (EYES[i].t <= 0) EYES.splice(i, 1); } };
 
 // =================================================================== the caves
@@ -67,7 +122,7 @@ const CAVES = [
   { id: 'echo', n: '메아리 굴', mouth: { x: -118, z: 168, f: -Math.PI / 2 }, st: { x: -150, z: -150, y: 96 }, when: () => after('c5_patrol'),
     CH: { A: [0, 0, 4.2, 4.5], B: [-4, 12, 4.2, 5.5], C: [3, 22, 3.6, 4] }, TU: [['A', 'B', 2.6], ['B', 'C', 2.2]], pool: [-6.5, 13.5, 1.8],
     scares: [{ at: [-2, 7], r: 2, k: 'whisper' }, { at: [-4, 12], r: 2.6, k: 'splash', look: [-6.5, 13.5] }, { at: [3, 19], r: 2.2, k: 'mummy', look: [5, 22] }],
-    braz: [[2.2, 2.2]], cry: [[5.4, 23.4]], loot: { at: [4.6, 24.6], n: '바위에 새긴 낙서', note: true } },
+    braz: [[2.2, 2.2]], cry: [[6.08, 22.62]], loot: { at: [4.6, 24.6], n: '바위에 새긴 낙서', note: true } },
   { id: 'quarry', n: '옛 채석장 굴', mouth: { x: -200, z: -90, f: Math.PI / 2 }, st: { x: -40, z: -215, y: 96 }, when: () => after('c5_patrol'),
     CH: { A: [0, 0, 4.6, 4.6], B: [-5, 13, 5.5, 6.5], C: [7, 22, 4.5, 5], D: [-8, 29, 4, 4.5], E: [2, 37, 4.2, 5] }, TU: [['A', 'B', 3], ['B', 'C', 2.6], ['B', 'D', 2.6], ['D', 'E', 2.4], ['C', 'E', 2.2]],
     scares: [{ at: [-4, 11], r: 2.6, k: 'rocks' }, { at: [7, 21], r: 2.4, k: 'eyes', look: [9, 25] }, { at: [-6, 27], r: 2, k: 'bats' }, { at: [1, 34], r: 2, k: 'mummy', look: [3, 37] }],
@@ -77,14 +132,29 @@ const CAVES = [
     CH: { A: [0, 0, 4.4, 4.6], B: [3, 12, 3.2, 4.2], C: [-4, 22, 3.4, 4.4], D: [2, 34, 7.5, 7.5] }, TU: [['A', 'B', 2.4], ['B', 'C', 2.2], ['C', 'D', 2.6]],
     scares: [{ at: [2, 7], r: 1.8, k: 'whisper' }, { at: [3, 12], r: 2.2, k: 'eyes', look: [5, 15] }, { at: [-3, 19], r: 1.8, k: 'gust' }, { at: [-2, 27], r: 2, k: 'mummy', look: [-1, 30] }, { at: [1, 30], r: 2.2, k: 'bats' }],
     braz: [[2.2, 2.2], [-4, 32], [8, 32]], cry: [[6, 38], [-4, 38], [2, 41.5]], granary: true, /* v18.34 the glow stone off the dais */
-    loot: { at: [2, 39.4], dy: 0.5, n: '잊힌 곳간의 큰 항아리', give: () => { Game.silver(120); Game.give('goldRing', 2, true); Game.give('lapis', 3, true); Game.give('grain', 5, true); if (Game.insight) Game.insight(2, '잊힌 곳간'); setTimeout(() => G.UI.say([{ n: '', t: '(항아리 안쪽에 오래된 글씨가 새겨져 있어요.)' }, { n: '바위 글씨', t: '「흉년의 일곱 해를 살게 하신 분께 감사하며, 남은 것을 여기 둔다. 다음 굶는 이를 위하여.」' }, { n: '요셉', t: '…아주 오래전에도, 누군가 이렇게 곳간을 지켰구나. 하나님은 그때도 사람을 먹이셨어.' }], () => { }), 900); return '은 120 · 옛 금귀고리 2 · 청금석 3 · 곡식 자루 5 · 깨달음 2'; } } },
+    loot: { at: [2, 39.4], dy: 0.5, n: '잊힌 곳간의 큰 항아리', give: () => { Game.silver(120); Game.give('goldRing', 2, true); Game.give('lapis', 3, true); Game.give('grain', 5, true); if (Game.insight) Game.insight(2, '잊힌 곳간'); const owner=S();setTimeout(() => { if(S()===owner && cur()?.id==='hidden' && !G.UI.busy() && !Game.cineOn)
+        G.UI.say([{ n: '', t: '(항아리 안쪽에 오래된 글씨가 새겨져 있어요.)' }, { n: '바위 글씨', t: '「흉년의 일곱 해를 살게 하신 분께 감사하며, 남은 것을 여기 둔다. 다음 굶는 이를 위하여.」' }], () => { }); }, 900); return '은 120 · 옛 금귀고리 2 · 청금석 3 · 곡식 자루 5 · 깨달음 2'; } } },
 ];
 /* v18.32 a map in five pieces, one at the end of each cave (the echo cave's is behind the scrawl, the sage's cave in the old jar):
    all five show the way to a sixth, hidden cave under the southern dunes */
-const PIECE_OF = { sage: '기인의 동굴', fox: '여우굴', jump: '끈기의 바위 굴', echo: '메아리 굴', quarry: '옛 채석장 굴' };
-function pieces(s) { return Object.keys((s && s.flags && s.flags.mapP) || {}).length; }
-G.Caves_piece = function (id) { const s = S(), m = s.flags.mapP = s.flags.mapP || {}; if (m[id]) return; m[id] = 1; const n = pieces(s); sfx('insight');
-  setTimeout(() => { pop(`동굴 지도 조각 ${n}/5`, n >= 5 ? '조각이 다 모였어요! 남쪽 모래 언덕 아래 숨은 굴이 지도에 나타났어요' : `${PIECE_OF[id]}에서 찾았어요`, 'scroll'); }, 1400); };
+const PIECE_OF = { sage: '서쪽 바위산 동굴', fox: '여우굴', jump: '끈기의 바위 굴', echo: '메아리 굴', quarry: '옛 채석장 굴' };
+function pieces(s) {
+  const f=s?.flags;if(!f)return 0;
+  let n=0;
+  for(const id in PIECE_OF) {
+    if(f.mapP?.[id]||(id==='echo'?f.cvEcho:f['cvLoot_'+id]))n++;
+  }
+  return n;
+}
+function chartKnown(s) {
+  const chart=s.flags.mapP||{};
+  for(const c of [sage,...CAVES]){
+    if(!chart[c.id] && !(c.id==='hidden'&&pieces(s)>=5))continue;
+    G.MapFog?.markName(c.n,c.id==='hidden'&&!s.flags.cvLoot_hidden?'heard':'seen',true);
+  }
+}
+G.Caves_piece = function (id) { const s = S(), m = s.flags.mapP = s.flags.mapP || {}; if (m[id]) return; m[id] = 1; const n = pieces(s); chartKnown(s); sfx('insight');
+  setTimeout(() => { if(S()!==s||Game.mode!=='play')return;pop(`동굴 지도 조각 ${n}/5`, n >= 5 ? '조각이 다 모였어요! 남쪽 모래 언덕 아래 숨은 굴이 지도에 나타났어요' : `${PIECE_OF[id]}에서 찾았어요`, 'scroll'); }, 1400); };
 /* the jump course: a spiral of stone pillars up the tall chamber (relative to chamber B) — [x, z, size, height] */
 function course() { const out = [], B = [0, 22], GAPS = [1.0, 1.3, 0.8, 1.5, 1.1, 1.25, 0.9, 1.6]; let a = -Math.PI / 2 - 0.2, h = 0.7, prev = 0;
   for (let i = 0; i < 20; i++) { const rest = i === 6 || i === 13, sz = rest ? 2.6 : i % 5 === 4 ? 1.1 : 1.55, r = 8.6 - i * 0.16;
@@ -98,6 +168,7 @@ const Cs = G.Caves = { inside: () => !!cur(), list: CAVES, course: () => PILL };
 const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L)); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
 function walkable(c, x, z, sh) { sh = sh || 0; for (const k in c.CH) { const [cx, cz, r] = c.CH[k]; if (Math.hypot(x - cx, z - cz) < r - sh) return true; }
   for (const [a, b, w] of c.TU) { const A = c.CH[a], B = c.CH[b]; if (segD(x, z, A[0], A[1], B[0], B[1]) < w / 2 - sh) return true; } return false; }
+Cs.walkable=walkable;
 const ceilAt = (c, x, z) => { let best = 4.6, bd = 1e9; for (const k in c.CH) { const [cx, cz, r, h] = c.CH[k], d = Math.hypot(x - cx, z - cz) - r; if (d < bd) { bd = d; best = h; } } return best; };
 // ------------------------------------------------------------------ building
 const STG = {};
@@ -108,7 +179,21 @@ function caveSkin(g, c, X, Y, Z, x0, x1, z0, z1, rn) { const st = 0.8, nu = Math
   const P0 = c.id === 'jump' ? [0x4e463e, 0x6e6254] : c.id === 'echo' ? [0x323c3e, 0x566264] : [0x443c34, 0x7a6c5a], S0 = c.id === 'echo' ? 0x2c4a46 : 0x7a6a52;
   const grain = (x, y, z) => { const n = fb(x * 0.22 + seed, z * 0.22 - seed, 3), s = Math.sin(y * 2.3 + n * 5) * 0.5 + 0.5; return mixC(mixC(P0[0], P0[1], n), S0, s * s * 0.32); };
   const roofY = (x, z) => { const d = sdf(c, x, z), H = ceilAt(c, x, z), w = Math.min(2.3, H * 0.6); if (d <= -0.5) return -0.7; if (c.hole) { const hd = Math.hypot(x - c.hole[0], z - c.hole[1]); if (hd < c.hole[2] + 1) return H + Math.max(0, 1 - hd / (c.hole[2] + 1)) * 9; } /* the sky window */ const t = d >= w ? 0 : (w - d) / (w + 0.5), k = Math.sqrt(Math.max(0, 1 - t * t)), bump = (fb(x * 0.3 + seed, z * 0.3, 3) - 0.5) * 1.4 * k + (fb(x * 0.9, z * 0.9 + seed, 2) - 0.5) * 0.35; return -0.7 + (H + 0.7 + bump) * k; };
-  g.surf((u, v) => { const x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v; return [X + x, Y + roofY(x, z), Z + z]; }, nu, nv, { c: (x, y, z) => grain(x - X, y - Y, z - Z), ds: true, inner: 1 });
+  // Reuse the exact two triangles drawn per roof cell, including the bend
+  // down to the floor. A flat roof over the bounding box misses these walls.
+  const W=nu+1, grid=new Float32Array(W*(nv+1));
+  g.surf((u,v)=>{
+    const x=x0+(x1-x0)*u,z=z0+(z1-z0)*v,h=roofY(x,z);
+    grid[Math.round(u*nu)+Math.round(v*nv)*W]=h;
+    return [X+x,Y+h,Z+z];
+  },nu,nv,{c:(x,y,z)=>grain(x-X,y-Y,z-Z),ds:true,inner:1});
+  c.ceiling=(wx,wz)=>{
+    const a=(wx-X-x0)*nu/(x1-x0), b=(wz-Z-z0)*nv/(z1-z0);
+    if(a<0||a>=nu||b<0||b>=nv)return Y;
+    const m=Math.floor(a),n=Math.floor(b),i=n*W+m,u=a-m,v=b-n;
+    const x=grid[i],y=grid[i+W+1];
+    return Y+x+(y-x)*Math.min(u,v)+(u>v?grid[i+1]-x:grid[i+W]-x)*Math.abs(v-u);
+  };
   g.surf((u, v) => { const x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v, d = sdf(c, x, z), e = Math.min(1, Math.max(0, d) / 1.6); return [X + x, Y - 0.06 + (fb(x * 0.5 + seed, z * 0.5, 2) - 0.5) * 0.12 + (1 - e) * 0.16, Z + z]; }, nu, nv, { c: (x, y, z) => mixC(P0[0], P0[1], fb((x - X) * 0.35, (z - Z) * 0.35, 3) * 0.7 + 0.05), flip: true });
   /* v18.37 what the dark holds: dripstone at the walls, pale crystals and glowing fungus, old pots and bones, and handprints and hunters painted long ago */
   { const e = new G.GB(190 + c.id.length), T = c.id === 'jump' ? [0x9ae8c8, 0x70c8e0] : c.id === 'echo' ? [0x80d8ff, 0xa0a8ff] : [0xffc890, 0xc8f0a0]; let any = false;
@@ -130,7 +215,7 @@ function build(W, c) { const g = new G.GB(160 + c.id.length), { x: X, z: Z, y: Y
        leaving the first chamber). The rock you see is unchanged; only the part you bump into is shorter there. */
     let hw = 0.95; const cr = Math.cos(ry), sr = Math.sin(ry), inX = px - nx * 0.8, inZ = pz - nz * 0.8;
     for (let k = 0; k < 6 && hw > 0.3; k++) { const ex = cr * hw, ez = -sr * hw; if (walkable(c, inX + ex, inZ + ez, 0.2) || walkable(c, inX - ex, inZ - ez, 0.2)) hw -= 0.13; else break; }
-    C({ x: X + px, z: Z + pz, w: hw * 2, d: 1.6, a: ry }); };
+    C({ x: X + px, z: Z + pz, w: hw * 2, d: 1.6, a: ry, caveShell:true }); };
   for (const k in c.CH) { const [cx, cz, r] = c.CH[k], n = Math.ceil(2 * Math.PI * r / 1.25); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, nx = Math.cos(a), nz = Math.sin(a), x = cx + nx * r, z = cz + nz * r; if (walkable(c, x + nx * 0.6, z + nz * 0.6, 0.15)) continue; wall(x, z, nx, nz); } }
   for (const [a, b, w] of c.TU) { const A = c.CH[a], B = c.CH[b], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, n = Math.ceil(L / 1.25);
     for (let i = 0; i <= n; i++) for (const s2 of [1, -1]) { const nx = -uz * s2, nz = ux * s2, x = A[0] + ux * L * i / n + nx * w / 2, z = A[1] + uz * L * i / n + nz * w / 2; if (walkable(c, x + nx * 0.6, z + nz * 0.6, 0.15)) continue; wall(x, z, nx, nz); } }
@@ -140,18 +225,22 @@ function build(W, c) { const g = new G.GB(160 + c.id.length), { x: X, z: Z, y: Y
   /* v18.35 torch pillars (only a torch can take fire from them; no cooking or resting here) */
   for (const [x, z] of c.braz || []) { g.cyl(0.2, 0.3, 1.5, 9, { at: [X + x, Y + 0.75, Z + z], c: 0x6e6256, j: 0.05 }); g.cyl(0.34, 0.3, 0.1, 9, { at: [X + x, Y + 0.05, Z + z], c: 0x5a5046, j: 0.04 }); g.cyl(0.36, 0.2, 0.26, 10, { at: [X + x, Y + 1.62, Z + z], c: 0x4a3a2a }); g.cyl(0.3, 0.3, 0.04, 10, { at: [X + x, Y + 1.74, Z + z], c: 0x2a1a10 }); C({ x: X + x, z: Z + z, r: 0.4, y1: Y + 1.9 }); }
   if (c.pool) { const [px, pz, pr] = c.pool; g.cyl(pr, pr, 0.06, 18, { at: [X + px, Y + 0.02, Z + pz], c: 0x10283a }); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.box(0.6, 0.3, 0.45, { at: [X + px + Math.cos(a) * (pr + 0.2), Y + 0.13, Z + pz + Math.sin(a) * (pr + 0.2)], ry: -a, c: 0x4a4440 }); } C({ x: X + px, z: Z + pz, r: pr + 0.3, y1: Y + 0.6 }); }
-  if (c.jump) for (const [x, z, sz, h, rest, top] of PILL) { g.box(sz, h + 0.5, sz, { at: [X + x, Y + (h - 0.5) / 2, Z + z], c: ROCK[Math.floor(rn() * ROCK.length)], j: 0.08 });
-    g.box(sz + 0.08, 0.1, sz + 0.08, { at: [X + x, Y + h - 0.03, Z + z], c: rest ? 0x6a8a5a : 0x7a6e5e, j: 0.04 }); if (top) { g.cyl(0.03, 0.03, h + 0.1, 7, { at: [X + x, Y + h / 2 + 0.05, Z + z - sz / 2 - 0.1], c: 0xb89a68 }); for (let q = 0.6; q < h; q += 0.75) g.sph(0.055, 7, 5, { at: [X + x, Y + q, Z + z - sz / 2 - 0.1], c: 0xa88a5a }); } } /* v18.34 the rope reaches the floor */
-  if (c.granary) { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 5.6 + (i % 2) * 0.4, x = 2 + Math.cos(a) * r, z = 34 + Math.sin(a) * r; if (z < 29) continue; g.cyl(0.32, 0.22, 1.1, 10, { at: [X + x, Y + 0.55, Z + z], c: i % 3 ? 0xb87a4a : 0xa86a40 }); g.cyl(0.18, 0.3, 0.12, 10, { at: [X + x, Y + 1.15, Z + z], c: 0x8a5a38 }); C({ x: X + x, z: Z + z, r: 0.36, y1: Y + 1.2 }); }
+  const moss=c.jump?G.Rockwork.ledges(g,c,PILL):null;
+  if(c.jump) {
+    const [x,z,,h]=PILL[PILL.length-1];
+    C({x:X+x-.7,z:Z+z,r:.218,y0:Y+h-.23,y1:Y+h+.79,cam:false});
+  }
+  if(c.blocks)C({x:X+c.loot.at[0],z:Z+c.loot.at[1],r:.353,y1:Y+.526,cam:false});
+  if(c.loot?.note)C({x:X+c.loot.at[0],z:Z+c.loot.at[1]+.426,w:1.54,d:.38,y1:Y+1.37});
+  if (c.granary) { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 5.6 + (i % 2) * 0.4, x = 2 + Math.cos(a) * r, z = 34 + Math.sin(a) * r; if (z < 29) continue; G.Rockwork.amphora(g,X+x,Y,Z+z,i); C({ x: X + x, z: Z + z, r: 0.36, y1: Y + 1.2 }); }
     g.box(2.2, 0.5, 1.4, { at: [X + 2, Y + 0.25, Z + 40], c: 0x8a7a64 }); C({ x: X + 2, z: Z + 40, w: 2.2, d: 1.4, y1: Y + 0.5 }); }
-  if (c.blocks) for (const [x, z, w, h, d] of [[-8.6, 15.4, 1.6, 1.0, 1.1], [-7.4, 16.6, 1.2, 0.8, 1.2], [9.4, 19.6, 1.4, 1.2, 1.0], [-10.2, 26.6, 1.3, 0.9, 1.3], [5, 39.6, 1.5, 0.7, 1.1]]) { g.box(w, h, d, { at: [X + x, Y + h / 2, Z + z], ry: rn(), c: 0xb8a888, j: 0.04 }); C({ x: X + x, z: Z + z, r: Math.max(w, d) / 2 + 0.1, y1: Y + h }); }
+  if (c.blocks) for (const [x, z, w, h, d] of [[-8.6, 15.4, 1.6, 1.0, 1.1], [-7.4, 16.6, 1.2, 0.8, 1.2], [9.4, 19.6, 1.4, 1.2, 1.0], [-10.2, 26.6, 1.3, 0.9, 1.3], [.62, 39.6, 1.4, .61, 1.1]]) { g.box(w, h, d, { at: [X + x, Y + h / 2, Z + z], ry: rn(), c: 0xb8a888, j: 0.04 }); C({ x: X + x, z: Z + z, r: Math.max(w, d) / 2 + 0.1, y1: Y + h }); }
   if (c.blocks) { g.cyl(0.03, 0.03, 0.9, 5, { at: [X - 3, Y + 0.05, Z + 15], rz: Math.PI / 2, c: 0x8a6a40 }); g.box(0.12, 0.12, 0.25, { at: [X - 2.6, Y + 0.06, Z + 15], c: 0x8a6a40 }); }
-  if (c.loot && c.loot.note) { const [lx, lz] = c.loot.at; g.box(1.6, 1.2, 0.3, { at: [X + lx, Y + 0.6, Z + lz + 0.5], c: 0x5a5650 }); }
-  let moss = null; if (c.jump) { const m = new G.GB(170); for (const [x, z, sz, h] of PILL) for (const [ex, ez, w, d] of [[0, sz / 2, sz, 0.08], [0, -sz / 2, sz, 0.08], [sz / 2, 0, 0.08, sz], [-sz / 2, 0, 0.08, sz]]) m.box(w, 0.05, d, { at: [X + x + ex, Y + h + 0.03, Z + z + ez], c: 0x9adf8a, j: 0 }); moss = G.R.mesh(m); }
+  if (c.loot && c.loot.note) { const [lx, lz] = c.loot.at; G.Rockwork.inscription(g,X+lx,Y,Z+lz); }
   const statics = [G.R.mesh(g)]; statics[0].outline = true; let roof = null;
   if (!c.jump && W.addRoof) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, hmin = 1e9; for (const k in c.CH) { const [cx, cz, r, h] = c.CH[k]; x0 = Math.min(x0, cx - r); x1 = Math.max(x1, cx + r); z0 = Math.min(z0, cz - r); z1 = Math.max(z1, cz + r); hmin = Math.min(hmin, h); }
     roof = W.addRoof({ x: X + (x0 + x1) / 2, z: Z + (z0 + z1) / 2, w: x1 - x0 + 2, d: z1 - z0 + 2, y: Y + hmin - 0.4, on: false, k: 'cave' }); } /* v18.34 the camera stays under the rock ceiling (it went into it and the screen turned black) */
-  if (c.jump) for (const [x, z, sz, h] of PILL) COL.push(W.addCol({ on: false, x: X + x, z: Z + z, w: sz, d: sz, y0: Y - 1, y1: Y + h - 0.65, cam: true, stage: true })); /* v18.34 pillars stop the camera; their tops stay standable */
+  if (c.jump) for (const [x, z, sz, h] of PILL) COL.push(W.addCol({ on: false, x: X + x, z: Z + z, w: sz, d: sz, y0: Y - 1, y1: Y + h - 0.65, camTop:Y+h+.08, cam: true, stage: true })); /* v18.34 pillars stop the camera; their tops stay standable */
   STG[c.id] = { statics, COL, moss, roof }; }
 G.CaveSkin = (g, c, X, Y, Z, x0, x1, z0, z1, rn) => caveSkin(g, c, X, Y, Z, x0, x1, z0, z1, rn); G.CaveMouth = (W, c) => buildMouth(W, c);
 function buildMouth(W, c) { const { x, z, f } = c.mouth, y = W.heightAt(x, z), ROCK = [0x8a7258, 0x9a8264, 0x7a6450], fx = Math.sin(f), fz = Math.cos(f);
@@ -172,43 +261,311 @@ for (const c of CAVES) { EP.places = EP.places || []; if (!EP.places.some(q => q
   EP.stations.push({ id: 'fM_' + c.id, type: 'fire', x: c.mouth.x + Math.sin(c.mouth.f) * 3 + Math.cos(c.mouth.f) * 2.6, z: c.mouth.z + Math.cos(c.mouth.f) * 3 - Math.sin(c.mouth.f) * 2.6, r: 2.4, on: s => c.when(s) });
   (c.braz || []).forEach(([x, z], i) => EP.stations.push({ id: 'fB_' + c.id + i, type: 'fire', torchOnly: true, x: c.st.x + x, z: c.st.z + z, r: 2.2, on: s => !!(cur() === c) })); }
 // ------------------------------------------------------------------ going in and out
+for(const c of CAVES)c.exit=[0,-1.2];
 const seen = {}; /* scares already played on this visit */
 /* v18.34 companions wait at the mouth (they used to come along inside, or stood on the ground far below the stage) and walk with you again when you come out */
 const waitAt = (mx, mz) => { const s = S(), p = P(), ids = (p.follow || []).map(n => n.id); s.flags.cvWait = ids; ids.forEach((id, i) => { Game.npcFollow(id, false); Game.npcTo(id, mx + (i % 3) * 0.9 - 0.9, mz + Math.floor(i / 3) * 0.9, 0, false); }); };
 const rejoin = () => { const s = S(), ids = s.flags.cvWait || []; s.flags.cvWait = null; ids.forEach(id => Game.npcFollow(id, true)); };
-function go(c, inside) { const s = S(), p = P(); if (p.ride && G.Ride && G.Ride.dismount) G.Ride.dismount(true); /* v50 the horse waits outside */ if (s.q && s.q.riding) { pop('수레에서 먼저 내려요', '', 'house'); return; }
-  G.UI.fade(() => { s.flags.caveIn = inside ? c.id : 0; for (const k in seen) delete seen[k]; sync(true);
-    if (inside) { if (G.Vitals && G.Vitals.mark) G.Vitals.mark('cave'); { const { x, z, f } = c.mouth; waitAt(x + Math.sin(f) * 3.2, z + Math.cos(f) * 3.2); } Game.teleport(c.st.x, c.st.z - 1.2, 0); p.y = p.airTop = c.st.y; Game.snapCam && Game.snapCam(); /* v18.34 the camera starts at the cave floor (it rose from the ground 96 m below) */ } else { const { x, z, f } = c.mouth; Game.teleport(x + Math.sin(f) * 5.6, z + Math.cos(f) * 5.6, f); if (Game.CAM) { Game.CAM.yaw = f + Math.PI; Game.CAM.cDist = undefined; } Game.snapCam && Game.snapCam(); rejoin(); } /* v18.35 he used to come out with the camera inside the hill: a black screen */
-    sfx('step', { surf: 'stone' }); }, () => { if (inside) { const lit = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0;
-      if(c.jump)G.UI.help?.('caveJump',c.n,'돌기둥을 점프로 밟고 꼭대기까지 · 점프 버튼을 길게 누르면 높이 뛰어요 · 떨어지면 처음부터지만 다치지 않아요');
-      else if(!lit)G.UI.status('lightCave','너무 어두워요','입구에서 횃불을 붙여요'); } }); }
-function torchUp() { const s = S(); s.tools.torch = true; if (Game.hand() !== 'torch') Game.hold('torch'); if (G.Chem) G.Chem.torchT = 150; sfx('fire', { vol: 0.7 }); pop('횃불을 들었어요', '불이 붙어 있어요 · 동굴 안에선 천천히 타요', 'star'); }
+// All six caves share one crossing. Save the support under the feet, never a
+// raw world Y. Old saves only have x/z, so infer the support from the rock.
+const sage = G.Cave.room;
+for(const cave of [sage,...CAVES]){
+  const spot=EP.places.find(q=>q.n===cave.n);
+  if(spot)spot.cavern=cave.id;
+}
+const current = Cs.current = () => G.Cave.inside() ? sage : cur();
+// The boom may slide under the edge of a column. Never raise the lens
+// through another platform in order to clear the ground below the actor.
+Cs.boom = (c, x,y,z, dx,dy,dz, len) => {
+  const ceil=c.ceiling;
+  if(!ceil||len<=0)return len;
+  const n=Math.max(1,Math.ceil(len/.16));
+  let last=0;
+  for(let i=1;i<=n;i++){
+    const u=i*len/n;
+    if(ceil(x+dx*u,z+dz*u)<Math.max(c.st.y+.4,y+dy*u)+.27){
+      let lo=last,hi=u;
+      for(let j=0;j<4;j++){
+        const m=.5*(lo+hi);
+        if(ceil(x+dx*m,z+dz*m)<Math.max(c.st.y+.4,y+dy*m)+.27)hi=m;
+        else lo=m;
+      }
+      return Math.max(0,lo-.12);
+    }
+    last=u;
+  }
+  return len;
+};
+const zoomAt = c => c?.jump ? 1.06 : c ? .79 : 1;
+const landing = c => c.exit[1] + 2.25;
+const platform = Cs.platform = (x, z, margin = 0) => PILL.findIndex(([a,b,size]) =>
+  Math.max(Math.abs(x-a), Math.abs(z-b)) <= size*.5 - margin);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+let lastFoot = null;
+function remember(c, p) {
+  const x=p.x-c.st.x, z=p.z-c.st.z;
+  if (!p.grounded || p.climb || p.downed || !walkable(c,x,z,.18)) return;
+  const i=c.jump ? platform(x,z,.015) : -1;
+  if (Math.abs(p.y-c.st.y-(i<0?0:PILL[i][3]))>.1) return;
+  lastFoot={c,x,z,i};
+}
+Cs.savePosition = record => {
+  const c=current(); if(!c)return;
+  const p=P();remember(c,p);
+  // Closing Safari mid-jump or on the rope resumes on the take-off stone.
+  const last=lastFoot?.c===c ? lastFoot : null;
+  if(last && (!p.grounded || p.climb || p.downed)) {
+    record.x=c.st.x+last.x;record.z=c.st.z+last.z;
+  }
+  record.cavern={id:c.id,yaw:Game.CAM.yaw,pitch:Game.CAM.pitch};
+};
+function place(c, record, support) {
+  const p=P(),cam=Game.CAM, t=c.st;
+  let x=record ? record.x-t.x : 0, z=record ? record.z-t.z : landing(c);
+  if(!Number.isFinite(x+z)||!walkable(c,x,z,.12)){x=0;z=landing(c);record=null;}
+  if(c.jump){
+    const i=support ?? platform(x,z);
+    if(i>=0){
+      const [a,b,w]=PILL[i],r=w/2-.18;
+      x=support!=null?a:clamp(x,a-r,a+r);
+      z=support!=null?b:clamp(z,b-r,b+r);
+    }
+  }
+  const view=record?.cavern, face=Number.isFinite(record?.face)?record.face:0;
+  resetTravel();
+  Game.teleport(t.x+x,t.z+z,face);
+  p.y=p.airTop=EP.floor(p.x,p.z,S()) ?? t.y;
+  cam.zoom=zoomAt(c);
+  cam.yaw=Number.isFinite(view?.yaw)?view.yaw:face+Math.PI;
+  cam.pitch=Number.isFinite(view?.pitch)?clamp(view.pitch,-.38,.93):.18;
+  if(support!=null && PILL[support+1]){
+    const [a,b]=PILL[support+1];
+    p.face=Math.atan2(a-x,b-z);cam.yaw=p.face+Math.PI;cam.pitch=.34;
+  }
+  if(c===sage)G.Cave.light();else LGT=lightAt(c);
+  remember(c,p);
+  Game.snapCam();
+}
+// A step to the next visible lip. Launch only on the player's jump input
+// and only for the neighbouring stone. Free jumps still work off the route.
+// Match the game's two gravities (24 up, 34 down) and keep normal wall sweeps.
+Cs.launch = function(p,mag,dx,dz){
+  const c=cur();if(!c?.jump||p.dodgeT>0||p.knock||p.atk||p.carry||G.Phys?.held)return;
+  const x=p.x-c.st.x,z=p.z-c.st.z,y=p.y-c.st.y;
+  const i=lastFoot?.c===c?lastFoot.i:-1;
+  if(i>=0 && (Math.abs(PILL[i][3]-y)>.24 ||
+     Math.max(Math.abs(x-PILL[i][0]),Math.abs(z-PILL[i][1]))>PILL[i][2]*.5+.72))return;
+  const t=PILL[i+1];if(!t||t[3]<y+.12||t[3]>y+.93)return;
+  const vx=t[0]-x,vz=t[1]-z,d=Math.hypot(vx,vz);
+  if(d<.3||d>(i<0?3.65:5.1))return;
+  const dot=mag>.12 ? (vx*dx+vz*dz)/d : -(vx*Math.sin(Game.CAM.yaw)+vz*Math.cos(Game.CAM.yaw))/d;
+  if(dot<.42 && (mag>.12 || i<0))return;
+  p.jumpCut=false;
+  const rise=t[3]-y;
+  // A longer run-up gives slightly more lift, never a warp to the target.
+  const speed=clamp(6.3+d*.64,7.2,9.45);
+  const time=speed/24+Math.sqrt(2*(speed*speed/48-rise)/34);
+  p.leap={next:i+1,boom:Game.CAM.cDist,x:c.st.x+t[0],z:c.st.z+t[1],time,t:0,dir:Math.atan2(vx,vz)};
+  p.vy=speed;
+  p.balance=0;
+  p.stam=Math.min(p.stam+3,G.Vitals?.cap||100);
+};
+Cs.steerLeap = function(p,dt,mag,dx,dz){
+  if(!(dt>0))return;
+  const a=p.leap;
+  if(a) {
+    if(p.knock||p.downed||p.act||p.climb||p.grounded||p.dodgeT>0||a.t>a.time+.12||
+       (mag>.58&&Math.sin(a.dir)*dx+Math.cos(a.dir)*dz<-.55)){
+      p.leap=null;return;
+    }
+    const remain=Math.max(dt,a.time-a.t);
+    const vx=a.x-p.x,vz=a.z-p.z,k=Math.min(1/remain,7.55/(Math.hypot(vx,vz)||1));
+    p.vx=vx*k;p.vz=vz*k;a.t+=dt;
+    const diff=a.dir-p.face;
+    p.face+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-dt*8.4,dt*8.4);
+  } else if (p.balance>0){
+    p.balance=Math.max(0,p.balance-dt);
+    if(!p.grounded || p.dodgeT>0){p.balance=0;return;}
+    // Plant both feet before a held thumb can carry him off a narrow lip.
+    const brake=clamp(1-p.balance/.145,0,1);
+    p.vx*=brake;p.vz*=brake;
+  }
+};
+Cs.land = function(p){
+  const c=cur(),a=p.leap;
+  if(!c?.jump||!a||!p.grounded)return;
+  p.leap=null;
+  if(Math.abs(p.y-c.st.y-PILL[a.next][3])>.08)return;
+  p.balance=.31;
+  p.vx*=.21;p.vz*=.21;
+  remember(c,p);
+};
+Cs.frameLanding = function(cam,dt){
+  const c=cur(),p=P();
+  if(!c?.jump||p.climb||p.act||p.downed||!p.leap&&(!p.grounded||p.spd>1.1&&!(p.balance>0)))return;
+  const flight=p.leap,i=flight?flight.next:lastFoot?.c===c?lastFoot.i:-1;
+  if(i<0||i>=PILL.length-1)return;
+  // The actor looks around the bend just before planting the leading foot.
+  // Orbit around the actor continuously, with a ceiling on angular velocity.
+  const [x,z]=PILL[i+1],a=flight?PILL[i]:[p.x-c.st.x,p.z-c.st.z];
+  const diff=Math.atan2(a[0]-x,a[1]-z)-cam.yaw;
+  const turn=Math.atan2(Math.sin(diff),Math.cos(diff));
+  const progress=flight?clamp((flight.t/flight.time-.25)*2,0,1):1;
+  const dtPan=dt*progress*progress*(3-2*progress);
+  cam.yaw+=clamp(turn*(1-Math.exp(-dtPan*3.6)),-dtPan*2.06,dtPan*2.06);
+  cam.pitch+=(.346-cam.pitch)*(1-Math.exp(-dt*2.4));
+  if(!flight&&p.balance>0 && !p.atk && !p.dodgeT && Math.hypot(Game.INPUT.mx,Game.INPUT.my)<.14){
+    const heading=Math.atan2(x-a[0],z-a[1])-p.face;
+    p.face+=clamp(Math.atan2(Math.sin(heading),Math.cos(heading))*(1-Math.exp(-dt*12)),-dt*7.55,dt*7.55);
+  }
+};
+function checkpoint(c,p){
+  if(!p.grounded||p.climb||lastFoot?.c!==c)return;
+  const i=lastFoot.i,f=S().flags;
+  if((i===6||i===13) && (f.cvLedge??-1)<i){
+    f.cvLedge=i;
+    p.stam=Math.min(G.Vitals?.cap||100,p.stam+18);
+    sfx('insight',{vol:.46});
+    Game.save(true);
+  }
+}
+Cs.retrace = function(ledge=false) {
+  const c=current(),s=S(),i=s?.flags?.cvLedge;
+  if(!c||!s||Game.cineOn||G.UI.busy()||P().act||P().downed||P().knock||P().climb||!P().grounded)return false;
+  if(ledge&&(!c.jump||![6,13].includes(i)))return false;
+  G.UI.fade(()=>{
+    if(S()!==s || current()!==c || Game.mode!=='play')return;
+    Sc.clear();
+    place(c,null,ledge?i:null);
+    if(!ledge){
+      P().face=Math.PI;Game.CAM.yaw=0;
+      P().z=c.st.z+c.exit[1]+.78;
+      Game.snapCam();
+    }
+    Game.save(true);
+  },null,{crossing:true});
+  return true;
+};
+function resetTravel() {
+  const p=P();
+  lastFoot=null;
+  p.climb=p.magnet=p.leap=p.caveContainer=null;
+  p.jumpTap=p.jumpCut=p.swim=p.sprint=false;
+  p.landT=p.jumpBuf=p.grabT=p.coyote=p.fright=p.balance=0;
+  p.town=false;
+  Game.INPUT.jumpHeld=false;
+  Game.CAM.zoom=1;
+  Game.CAM.punch=Game.CAM.shake=Game.CAM.arrival=0;
+  Game.camBlend=null;
+  G.Lock?.release?.();
+}
+function equip(c,resume=false) {
+  const s=S();
+  if(!c.jump && (!resume || !s.player?.cavern)) {
+    s.tools.torch=true;
+    if(Game.hand()!=='torch') {
+      const prev=Game.hand();
+      if(Game.hold('torch',true))s.flags.cvGear={prev};
+    }
+  }
+  if(Game.hand()==='torch' && G.Chem) {
+    G.Chem.stow=null;G.Chem.torchT=Math.max(G.Chem.torchT||0,150);
+  }
+}
+function stow() {
+  const f=S().flags,a=f.cvGear;
+  if(!a)return;
+  delete f.cvGear;
+  if(Game.hand()!=='torch')return;
+  if(G.Chem){G.Chem.torchT=0;G.Chem.stow=null;}
+  if(!Game.hold(a.prev,true))Game.hold(null,true);
+}
+function refresh() {
+  for(const k in seen)delete seen[k];
+  Sc.clear();
+  G.Rockwork.clear();
+  G.Cave.sync();
+  sync(true);
+  G.CaveAtlas?.reset();
+  if(G.Focus){G.Focus.trail=null;G.Focus.sense=null;}
+  G.CaveQ?.leave();
+}
+Cs.outside=()=>{
+  const s=S();
+  s.flags.cave=s.flags.caveIn=0;
+  refresh();resetTravel();stow();rejoin();
+};
+function go(c,inside) {
+  if (!c || (inside ? current() || !c.when(S()) : current()!==c) || Game.cineOn || G.UI.busy()) return false;
+  const s=S(),p=P(),{x,z,f}=c.mouth;
+  if (s.q?.riding) { G.UI.tipOnce('cartCave','수레에서 먼저 내려요');return false; }
+  if (G.Phys?.held) { G.UI.tipOnce('carryCave','들고 있는 짐을 먼저 내려놓아요');return false; }
+  if (p.ride) G.Ride?.dismount(true);
+  G.UI.fade(()=>{
+    if(s!==S()||Game.mode!=='play')return;
+    if(inside){
+      G.Vitals?.mark?.('cave');
+      waitAt(x+Math.sin(f)*3.2,z+Math.cos(f)*3.2);
+    }
+    s.flags.cave=inside && c===sage?1:0;
+    s.flags.caveIn=inside && c!==sage?c.id:0;
+    refresh();
+    if(inside){
+      equip(c);
+      place(c);
+    } else {
+      resetTravel();
+      stow();
+      Game.teleport(x+Math.sin(f)*5.6,z+Math.cos(f)*5.6,f);
+      Game.CAM.pitch=.14;
+      Game.snapCam();
+      rejoin();
+    }
+    sfx('step',{surf:'stone'});
+    Game.save(true);
+  },()=>{
+    if (inside && S()===s && current()===c && c.jump)
+      G.UI.help?.('caveJump',c.n,'다음 돌을 향해 점프해요. 이끼 낀 돌에서 쉬어 갈 수 있어요.');
+  },{crossing:true});
+  return true;
+}
+function torchUp() {
+  S().tools.torch=true;
+  if(Game.hand()!=='torch'&&!Game.hold('torch',true))return;
+  if(G.Chem){G.Chem.stow=null;G.Chem.torchT=150;}
+  sfx('fire',{vol:.7});
+}
 Game.CTX.push(function (s) { if (Game.cineOn) return null; const p = P(), c0 = cur(), out = [];
   if (!c0) { for (const c of CAVES) { if (s.flags && s.flags.cave) continue; const { x, z, f } = c.mouth, d = Math.hypot(p.x - x, p.z - z); if (d > 5) continue; if (!c.when(s)) { if (d < 3.2) out.push({ d: d - 0.3, label: c.id === 'hidden' ? `바위로 막혀 있어요 · 동굴 지도 조각 ${pieces(s)}/5` : '아직은 들어갈 수 없는 동굴이에요', disabled: true, x, z, y: 1.6, key: 'cvShut' + c.id }); continue; } /* v18.35 a mouth you can see says why it won't let you in */
       const rx = x + Math.sin(f) * 0.6 + Math.cos(f) * 1.9, rz = z + Math.cos(f) * 0.6 - Math.sin(f) * 1.9, dr = Math.hypot(p.x - rx, p.z - rz);
       if (dr < 1.8 && !(Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0)) out.push({ d: dr - 0.6, label: '횃불 꽂이 · 횃불 들기', x: rx, z: rz, y: 1.6, key: 'cvTorch', use: torchUp });
-      if (d < 3.5) out.push({ d: d - 2.4, label: `${c.n}${ro(c.n)} 들어가기`, /* v18.42 from 3.5 m, and ahead of the campfire beside the mouth */ x: x - Math.sin(f) * 1, z: z - Math.cos(f) * 1, y: 1.6, key: 'cvIn' + c.id, use: () => { if (!c.jump && !(Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0)) torchUp(); /* v18.38 the rack is right there: he takes a torch on his way in */ go(c, true); } }); } return out.length ? out : null; }
+      if (d < 3.5) out.push({ d: d - 2.4, label: `${c.n}${ro(c.n)} 들어가기`, /* v18.42 from 3.5 m, and ahead of the campfire beside the mouth */ x: x - Math.sin(f) * 1, z: z - Math.cos(f) * 1, y: 1.6, key: 'cvIn' + c.id, use: () => go(c,true) }); } return out.length ? out : null; }
   const lx = p.x - c0.st.x, lz = p.z - c0.st.z, de = Math.hypot(lx, lz + 1.2); if (de < 2.2 && p.y < c0.st.y + 0.5) out.push({ d: de - 0.5, label: '밖으로 나가기', x: c0.st.x, z: c0.st.z - 2.6, yAbs: c0.st.y + 1.6, key: 'cvOut', use: () => go(c0, false) });
+  if(c0.jump && p.grounded && !p.climb && p.y<c0.st.y+.1 && lz>9.5 && [6,13].includes(s.flags.cvLedge)){
+    out.push({d:1.84,label:'쉼터로 돌아가기',x:p.x,z:p.z,yAbs:p.y+1,noMagnet:true,key:'cvRest',btn:'쉼터로',use:()=>Cs.retrace(true)});
+  }
   const L = c0.loot, got = s.flags['cvLoot_' + c0.id]; if (L) { let lp = L.at, ly = c0.st.y; if (L.top) { const T = PILL[PILL.length - 1]; lp = [T[0] - 0.7, T[1]]; ly = c0.st.y + T[3]; } ly += L.dy || 0;
-    const d = Math.hypot(lx - lp[0], lz - lp[1]); if (d < 1.8 && Math.abs(p.y - ly) < 1.2) { if (L.note) out.push({ d: d - 0.4, label: '바위 낙서 읽기', x: c0.st.x + lp[0], z: c0.st.z + lp[1], yAbs: ly + 1.3, key: 'cvNote', use: readNote });
-      else if (!got) out.push({ d: d - 0.4, label: `${L.n} 열기`, x: c0.st.x + lp[0], z: c0.st.z + lp[1], yAbs: ly + 1.2, key: 'cvLoot', anim: 'pick', dur: 1.2, fn: () => openLoot(c0) }); }
-    if (L.top) { const T = PILL[PILL.length - 1], dd = Math.hypot(lx - T[0], lz - T[1] + 1.4); if (dd < 1.6 && p.y > c0.st.y + T[3] - 0.5) out.push({ d: dd - 0.3, label: '밧줄 타고 내려가기', x: c0.st.x + T[0], z: c0.st.z + T[1] - 1.6, yAbs: ly + 1.4, key: 'cvRope', use: () => { const X = c0.st.x + T[0], Z = c0.st.z + T[1] - T[2] / 2 - 0.1; if (G.Climb && G.Climb.rope) G.Climb.rope(X, Z, 0, -1, c0.st.y + T[3], c0.st.y); /* v51 he goes down it, hand under hand (it was a black screen) */ else G.UI.fade(() => { Game.teleport(X, Z - 1.2, 0); p.y = p.airTop = c0.st.y; }); } }); } }
+    const d = Math.hypot(lx - lp[0], lz - lp[1]); if (p.grounded && d < 1.8 && Math.abs(p.y - ly) < 1.2) { if (L.note) out.push({ d: d - 0.4, label: '바위 낙서 읽기', x: c0.st.x + lp[0], z: c0.st.z + lp[1], yAbs: ly + 1.3, key: 'cvNote', use: readNote });
+      else if (!got) out.push({ d: d - 0.4, label: `${L.n} 열기`, x: c0.st.x + lp[0], z: c0.st.z + lp[1], yAbs: ly + 1.2, key:'cvLoot', anim:c0.id==='hidden'?'cvLid':'pick', caveOpen:true, approach:c0.id==='quarry'?.751:c0.id==='hidden'?.586:.632, dur:1.66, fn: () => openLoot(c0) }); }
+    if (L.top) { const T = PILL[PILL.length - 1], dd = Math.hypot(lx - T[0], lz - T[1] + 1.4); if (p.grounded && !p.act && dd < 1.6 && p.y > c0.st.y + T[3] - 0.5) out.push({ d: dd - 0.3, label: '밧줄 타고 내려가기', x: c0.st.x + T[0], z: c0.st.z + T[1] - 1.6, yAbs: ly + 1.4, key: 'cvRope', btn:'내려가기', use: () => { const X = c0.st.x + T[0], Z = c0.st.z + T[1] - T[2] / 2 - 0.1; if (G.Climb && G.Climb.rope) G.Climb.rope(X, Z, 0, -1, c0.st.y + T[3], c0.st.y); /* v51 he goes down it, hand under hand (it was a black screen) */ else G.UI.fade(() => { Game.teleport(X, Z - 1.2, 0); p.y = p.airTop = c0.st.y; }); } }); } }
   return out.length ? out : null; });
 /* v18.35 집중 in a cave shows the way out, or the end of the quest that brought you here */
 /* the way through the chambers: breadth-first along the tunnels from the nearest chamber to the one nearest the goal */
 function caveWay(c, tx, tz) { const p = P(), X = c.st.x, Z = c.st.z, lx = p.x - X, lz = p.z - Z, gx = tx - X, gz = tz - Z, near = (x, z) => { let b = null, bd = 1e9; for (const k in c.CH) { const d = Math.hypot(c.CH[k][0] - x, c.CH[k][1] - z) - c.CH[k][2]; if (d < bd) { bd = d; b = k; } } return b; }, s = near(lx, lz), e = near(gx, gz), from = { [s]: null }, q = [s]; while (q.length) { const k = q.shift(); if (k === e) break; for (const [a, b] of c.TU) { const o = a === k ? b : b === k ? a : null; if (o && !(o in from)) { from[o] = k; q.push(o); } } } const pts = [[p.x, p.z]]; const chain = []; for (let k = e; k && k in from; k = from[k]) chain.unshift(k); for (const k of chain.slice(1)) pts.push([X + c.CH[k][0], Z + c.CH[k][1]]); pts.push([tx, tz]); const o = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5)); for (let j = 0; j < n; j++) o.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } o.push(pts[pts.length - 1]); return o; }
-G.CaveWay = (tx, tz) => { const c = cur() || (G.Cave && G.Cave.inside && G.Cave.inside() && G.Cave.shape && G.Cave.shape()); return c ? caveWay(c, tx, tz) : null; };
-const t0c = Game.target; Game.target = function () { if (G.Cave && G.Cave.inside && G.Cave.inside() && G.Cave.shape) { const k = G.Cave.shape(); { const s = S(), tr = G.Life && G.Life.tracked && G.Life.tracked(s), q = tr && EP.quests[tr.id]; let L = null; try { L = q && q.loc && (typeof q.loc === 'function' ? q.loc(s) : q.loc); } catch (e) { } if (typeof L === 'string') { const n = Game.npc(L.slice(4)); L = n && n.vis ? n : null; } if (L && L.x - k.st.x > -24 && L.x - k.st.x < 34 && L.z - k.st.z > -12 && L.z - k.st.z < 60) return { x: L.x, z: L.z, side: true }; if (tr && tr.id === 'k_find' && !s.q.kMet) return { x: k.st.x - 2, z: k.st.z + 46, side: true }; } /* v50 deeper in, while there is something to do there */ return { x: k.st.x, z: k.st.z - 1.2 }; } const c = cur(); if (!c) return t0c.apply(this, arguments); const s = S(), tr = G.Life && G.Life.tracked(s), L = c.loot; let goal = null; if (L && !L.note && !s.flags['cvLoot_' + c.id] && ((tr && tr.q && tr.q.cave === c.id) || (s.flags.mapQuest === c.id))) goal = L.at; if (goal && !L.top) return { x: c.st.x + goal[0], z: c.st.z + goal[1], side: true }; return { x: c.st.x, z: c.st.z - 1.2 }; };
-function openLoot(c) { const s = S(); s.flags['cvLoot_' + c.id] = 1; const got = c.loot.give(); sfx('quest'); pop(`${c.loot.n}!`, got, 'coin'); if (PIECE_OF[c.id]) G.Caves_piece(c.id); Game.save && Game.save(true); }
+G.CaveWay = (tx, tz) => { const c = cur() || (G.Cave && G.Cave.inside && G.Cave.inside() && G.Cave.shape && G.Cave.shape()); return c ? (G.CaveAtlas?.path(tx,tz) ?? caveWay(c, tx, tz)) : null; };
+const t0c = Game.target; Game.target = function () { if (current() && G.CaveAtlas?.mark()) return G.CaveAtlas.mark(); if (G.Cave && G.Cave.inside && G.Cave.inside() && G.Cave.shape) { const k = G.Cave.shape(); { const s = S(), tr = G.Life && G.Life.tracked && G.Life.tracked(s), q = tr && EP.quests[tr.id]; let L = null; try { L = q && q.loc && (typeof q.loc === 'function' ? q.loc(s) : q.loc); } catch (e) { } if (typeof L === 'string') { const n = Game.npc(L.slice(4)); L = n && n.vis ? n : null; } if (L && L.x - k.st.x > -24 && L.x - k.st.x < 34 && L.z - k.st.z > -12 && L.z - k.st.z < 60) return { x: L.x, z: L.z, side: true, n: L.n }; if (tr && tr.id === 'k_find' && !s.q.kMet) return { x: k.st.x - 2, z: k.st.z + 46, side: true }; } /* v50 deeper in, while there is something to do there */ return { x: k.st.x, z: k.st.z + sage.exit[1] }; } const c = cur(); if (!c) return t0c.apply(this, arguments); const s = S(), tr = G.Life && G.Life.tracked(s), L = c.loot; let goal = null; if (L && !L.note && !s.flags['cvLoot_' + c.id] && ((tr && tr.q && tr.q.cave === c.id) || (s.flags.mapQuest === c.id))) goal = L.at; if (goal && !L.top) return { x: c.st.x + goal[0], z: c.st.z + goal[1], side: true }; return { x: c.st.x, z: c.st.z - 1.2 }; };
+function openLoot(c) { const s = S();
+  if(current()!==c||s.flags['cvLoot_'+c.id])return;
+  s.flags['cvLoot_' + c.id] = 1; G.Rockwork.touch(c.id); const got = c.loot.give(); sfx('quest'); pop(`${c.loot.n}!`, got, 'coin'); if (PIECE_OF[c.id]) G.Caves_piece(c.id); Game.save && Game.save(true); }
 function readNote() { const s = S(), met = !!(s.q && s.q.kMet); G.UI.say([{ n: '', t: '(바위에 무언가 긁어 새겨져 있어요…)' }, { n: '바위 낙서', t: met ? '「여기까지 왔나? 대단하군! 그런데 보물은 없다네. 하하! 메아리가 좋아서 노래 연습하던 곳이야. — 네브세니」' : '「여기엔 아무것도 없다. 겁 많은 자는 돌아가라. …정말 아무것도 없다니까.」' },
-  { n: '요셉', t: met ? '(…그 할아버지구나. 아까 그 속삭임도?)' : '(정말 아무것도 없네… 그래도 무사히 와서 다행이야.)' }], () => { if (!s.flags.cvEcho) { s.flags.cvEcho = 1; if (Game.addXP) Game.addXP(10); } G.UI.tipOnce('findHiddenCave','지도 조각 다섯 개를 모으면 숨은 굴이 보여요'); G.Caves_piece('echo'); }); }
+  { n: '요셉', t: met ? '(…그 할아버지구나. 아까 그 속삭임도?)' : '(정말 아무것도 없네… 그래도 무사히 와서 다행이야.)' }], () => { if (!s.flags.cvEcho) { s.flags.cvEcho = 1; if (Game.addXP) Game.addXP(10); } G.UI.tipOnce('findHiddenCave','지도 조각 다섯 개를 모으면 숨은 굴이 보여요'); G.Caves_piece('echo'); Game.save(true); }); }
 // ------------------------------------------------------------------ the floor (and the pillars of the jump course)
 const fl0 = EP.floor; EP.floor = function (x, z, s) { const c = cur(); if (c) { const lx = x - c.st.x, lz = z - c.st.z; if (lx > -30 && lx < 30 && lz > -12 && lz < 50 && walkable(c, lx, lz, -1.6)) { let f = c.st.y; /* v18.34 only inside the passages (people on the ground below were lifted up into the cave) */
       if (c.jump) for (const [px, pz, sz, h] of PILL) if (Math.abs(lx - px) < sz / 2 && Math.abs(lz - pz) < sz / 2) f = Math.max(f, c.st.y + h); return f; } } return fl0 ? fl0.apply(this, arguments) : null; };
 let modeOn = null; function sync(force) { const c = cur(), id = c ? c.id : null; ensure(c); if (id === modeOn && !force) return; modeOn = id; for (const k in STG) for (const col of STG[k].COL) col.on = k === id;
   EP.noGrass = !!id || !!(G.Cave && G.Cave.inside && G.Cave.inside()) || !!(G.Byblos && G.Byblos.inBy && G.Byblos.inBy()); if (id && G.Weather && G.Weather.set) G.Weather.set('clear', 1);
   for (const k in STG) if (STG[k].roof) STG[k].roof.on = k === id; /* v18.34 the ceiling keeps the camera below it */
-  const mm = document.getElementById('mapwrap'); if (mm) mm.style.visibility = id || (G.Cave && G.Cave.inside && G.Cave.inside()) ? 'hidden' : ''; /* v18.34 the minimap showed the ground far below */ }
+  const mm = document.getElementById('mapwrap'); if (mm && !G.DW?.on()) mm.style.visibility = !G.CaveAtlas && current() ? 'hidden' : ''; /* v18.34 the minimap showed the ground far below */ }
 // ------------------------------------------------------------------ light and drawing
 let LGT = 0;
 function lightAt(c) { const s = S(), p = P(), lx = p.x - c.st.x, lz = p.z - c.st.z; let L = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? 1 : 0.42;
@@ -219,47 +576,86 @@ const md0 = EP.mood; EP.mood = function (s) { const c = cur(); if (c) { const k 
   return md0 ? md0.apply(this, arguments) : null; };
 const mu0 = EP.music; EP.music = function (s) { if (cur()) return 'j_dread'; /* (always the dread music underground) */ return mu0 ? mu0.apply(this, arguments) : undefined; };
 const q0 = EP.quiet; EP.quiet = function (s) { return !!cur() || (q0 ? q0.apply(this, arguments) : false); };
-let glow = null, fire = null, pot = null, exitM = null; const GM = [], FM = [G.m4(), G.m4(), G.m4()], PM = G.m4(), XM = G.m4();
+let glow = null, fire = null, exitM = null; const GM = [], FM = [G.m4(), G.m4(), G.m4()], XM = G.m4();
 const EMPTY = [], MOSSM = G.m4();
 const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, arguments); if (!s) return; const t = performance.now() / 1000; Sc.draw(list, t); const c = cur(); if (!c || !STG[c.id]) return; const sc = Game.scene; if (!sc) return;
   sc.terrain = EMPTY; sc.statics = STG[c.id].statics; sc.water = null; sc.pools = null; sc.insts.length = 0;
   if (!glow) { const a = new G.GB(161); for (let i = 0; i < 5; i++) { const ang = i / 5 * 6.28; a.cyl(0.02, 0.11, 0.42 + (i % 3) * 0.14, 5, { at: [Math.cos(ang) * 0.12, 0.2, Math.sin(ang) * 0.12], rz: Math.cos(ang) * 0.35, rx: Math.sin(ang) * 0.35, c: 0x9ae8ff }); } glow = G.R.mesh(a);
     const f = new G.GB(162); f.sph(0.22, 8, 6, { at: [0, 0.1, 0], c: 0xffa030 }); f.cyl(0.03, 0.17, 0.45, 6, { at: [0, 0.32, 0], c: 0xffd070 }); fire = G.R.mesh(f);
-    const q = new G.GB(163); q.cyl(0.32, 0.22, 0.6, 12, { at: [0, 0.3, 0], c: 0xb87a4a }); q.cyl(0.2, 0.3, 0.14, 12, { at: [0, 0.66, 0], c: 0xa86a40 }); q.cyl(0.33, 0.33, 0.05, 12, { at: [0, 0.4, 0], c: 0xe8c048 }); pot = G.R.mesh(q); }
+  }
   (c.cry || []).forEach(([x, z], i) => { const m = GM[i] || (GM[i] = G.m4()); const y = c.st.y + 0.1; /* v18.34 on the floor (in the jump cave they hung in the air off the wall) */ G.m4trs(m, c.st.x + x, y, c.st.z + z, i * 1.7, 0, 0, 1.3, 1.3, 1.3); const p = 0.55 + Math.sin(t * 1.3 + i) * 0.2; list.push({ mesh: glow, m, emis: [0.08 * p, 0.42 * p, 0.7 * p] }); });
   { /* v18.35 the way out glows with the day (or the night) beyond it: it read as a black wall */ if (!exitM) { const m = new G.GB(165); m.surf((u, v) => { const a = u * 3.1416, r = v; return [Math.cos(a) * 1.5 * r, Math.sin(a) * 2.7 * r, 0]; }, 14, 2, { c: 0xfff4d8, ds: true }); exitM = G.R.mesh(m); } let ez = 0; while (ez > -14 && sdf(c, 0, ez) > 0.25) ez -= 0.4; const hr = Game.hour(), dayK = hr > 6 && hr < 18.5 ? 1 : hr > 4.5 && hr < 20.5 ? 0.45 : 0.14; G.m4trs(XM, c.st.x, c.st.y - 0.05, c.st.z + ez, 0, 0, 0, 1, 1, 1); list.push({ mesh: exitM, m: XM, emis: [1.9 * dayK, 1.75 * dayK, 1.5 * dayK + 0.08] }); }
   (c.braz || []).forEach(([x, z], i) => { const f = 1 + Math.sin(t * 11 + i) * 0.1; G.m4trs(FM[i], c.st.x + x, c.st.y + 1.72, c.st.z + z, t + i, 0, 0, f, f * 1.1, f); list.push({ mesh: fire, m: FM[i], emis: [1.5, 0.75, 0.25] }); });
-  if (STG[c.id].moss) list.push({ mesh: STG[c.id].moss, m: MOSSM, emis: [0.25, 0.6, 0.3] }); if (c.glowM) list.push({ mesh: c.glowM, m: MOSSM, emis: c.glowE });
-  const L = c.loot; if (L && !L.note && !s.flags['cvLoot_' + c.id]) { let lp = L.at, ly = c.st.y; if (L.top) { const T = PILL[PILL.length - 1]; lp = [T[0] - 0.7, T[1]]; ly = c.st.y + T[3]; } ly += L.dy || 0; G.m4trs(PM, c.st.x + lp[0], ly, c.st.z + lp[1], t * 0.3, 0, 0, 1, 1, 1); list.push({ mesh: pot, m: PM, outline: true, emis: [0.18 + Math.sin(t * 3) * 0.08, 0.12, 0.02] }); } };
+  if(STG[c.id].moss){
+    list.push({mesh:STG[c.id].moss,m:MOSSM,emis:[.265,.199,.094]});
+    const next=P().leap?.next??(lastFoot?.c===c?lastFoot.i+1:0);
+    if(!P().climb)G.Rockwork.guide(list,c,PILL,next,t);
+  }
+  if (c.glowM) list.push({ mesh: c.glowM, m: MOSSM, emis: c.glowE });
+  const L=c.loot;
+  if(L&&!L.note){
+    const top=PILL[PILL.length-1];
+    const at=L.top?[top[0]-.7,top[1]]:L.at;
+    G.Rockwork.show(list,c,s,at,c.st.y+(L.top?top[3]:0)+(L.dy||0),t);
+  }
+};
 const sk0 = EP.skinned; EP.skinned = function (list, s, g, t) { if (sk0) sk0.apply(this, arguments); try { Sc.drawSkinned(list, typeof t === 'number' ? t : performance.now() / 1000); } catch (e) { } };
 /* v18.30 the night chill of the desert does not reach down into a cave */
 if (G.Vitals && G.Vitals.mark) { const mk0 = G.Vitals.mark; G.Vitals.mark = function (why) { if (why !== 'cave' && anyIn()) return; return mk0.apply(this, arguments); }; } /* v18.34 the safe spot is the cave mouth, not the stage high above the map */
 const ar0 = EP.aridAt; EP.aridAt = function () { return anyIn() ? 0 : ar0 ? ar0.apply(this, arguments) : 0; };
-/* underground, the beasts of the map far below must not find Joseph: none spawn, and those close by go away */
-let zonesWrapped = false; const anyIn = () => !!cur() || !!(G.Cave && G.Cave.inside && G.Cave.inside());
-function calm() { if (!zonesWrapped && EP.wildZones) { zonesWrapped = true; for (const z of EP.wildZones) { const on0 = z.on; z.on = function () { return !anyIn() && (on0 ? on0.apply(this, arguments) : true); }; } }
-  if (!anyIn() || !G.Combat || !G.Combat.wild) return; const p = P(); for (const a of G.Combat.wild()) { if (a.st === 'gone' || a.st === 'dead') continue; const dd = Math.hypot(a.x - p.x, a.z - p.z); if (dd > 90) continue;
-    if (a.special) { const k = (95 - dd) / Math.max(1, dd); a.x += (a.x - p.x) * k; a.z += (a.z - p.z) * k; } else a.st = 'gone'; } }
+const anyIn=()=>!!current();
 // ------------------------------------------------------------------ every frame: scares, the fall, the torch
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; const s = S(); if (Game.mode !== 'play' || !s || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60;
-  try { Sc.tick(d); sync(); calm(); const c = cur(); if (!c && !anyIn() && Game.CAM && Game.CAM.zoom && Math.abs(Game.CAM.zoom - 1) > 0.002) Game.CAM.zoom += (1 - Game.CAM.zoom) * Math.min(1, d * 3); /* v18.34 back to the normal distance outside (it stayed close after a cave) */ if (!c) return r; const p = P(), lx = p.x - c.st.x, lz = p.z - c.st.z;
-    if (Math.hypot(lx, lz) > 90) { s.flags.caveIn = 0; rejoin(); return r; } /* (v18.34 woke up outside: the companions come again) */
-    if (p.y < c.st.y - 3) { p.y = c.st.y; p.vy = 0; }
+  try {
+    Sc.tick(d); G.Rockwork.update(d); sync();
+    const c = current(), p=P();
+    if(!c)return r;
+    if(Math.hypot(p.x-c.st.x,p.z-c.st.z)>76){
+      Cs.outside();Game.snapCam();return r;
+    }
+    if(!walkable(c,p.x-c.st.x,p.z-c.st.z,-.16) || p.y<c.st.y-3){
+      // An old slot or a forced move through a gap must not strand the player.
+      const last=lastFoot?.c===c?{x:c.st.x+lastFoot.x,z:c.st.z+lastFoot.z,face:p.face}:null;
+      place(c,last);return r;
+    }
+    remember(c,p);
+    if(c===sage)return r;
+    const lx=p.x-c.st.x,lz=p.z-c.st.z;
+
     LGT += (lightAt(c) - LGT) * Math.min(1, d * 3);
-    if (G.Chem && G.Chem.torchT > 0) G.Chem.torchT += d;
-    if (Game.CAM) Game.CAM.zoom = (Game.CAM.zoom || 1) + ((c.jump ? 1.05 : 0.74) - (Game.CAM.zoom || 1)) * Math.min(1, d * 3);
-    if (c.jump) { if (!p.grounded) p.airTop = Math.min(p.airTop === undefined ? p.y : p.airTop, p.y + 1.5); /* no hurt from a fall here: you just start again */
-      const T = PILL[PILL.length - 1]; if (p.grounded && p.y > c.st.y + T[3] - 0.3 && !s.flags.cvJumpTop) { s.flags.cvJumpTop = 1; sfx('levelup'); pop('꼭대기다!', '끈기로 끝까지 올라왔어요 · 항아리를 열어 봐요', 'star'); }
-      if (p.grounded && p.y < c.st.y + 0.2 && (c._hi || 0) > 3) { G.UI.toast(rnd(['으악! 다시 처음부터…', '괜찮아요, 다시 해 봐요!', '끈기, 끈기!'])); } c._hi = p.grounded ? p.y - c.st.y : Math.max(c._hi || 0, p.y - c.st.y); }
+    if (c.jump) {
+      checkpoint(c,p);
+      const T = PILL[PILL.length - 1]; if (p.grounded && p.y > c.st.y + T[3] - 0.3 && !s.flags.cvJumpTop) { s.flags.cvJumpTop = 1; sfx('levelup'); Game.save(true); }
+    }
     if (!G.UI.busy()) for (const [i, sc] of (c.scares || []).entries()) { const key = c.id + i; if (seen[key]) continue; if (Math.hypot(lx - sc.at[0], lz - sc.at[1]) < sc.r && p.y < c.st.y + 2.5) { seen[key] = 1; Sc.trigger(sc.k, sc.look ? [c.st.x + sc.look[0], c.st.z + sc.look[1]] : null); } }
     if ((c._drip = (c._drip || 2) - d) <= 0) { c._drip = 1.4 + Math.random() * 3; sfx('splash', { vol: 0.05, pitch: 2.1 + Math.random() }); }
     if (G.Weather && G.Weather.kind && G.Weather.kind(s) !== 'clear' && G.Weather.set) G.Weather.set('clear', 1); } catch (e) { console.error('caves', e); } return r; };
-const ol0 = EP.onLoad; EP.onLoad = function () { const r = ol0 ? ol0.apply(this, arguments) : undefined; try { sync(true); const c = cur(); if (c) { P().y = c.st.y; Game.snapCam && Game.snapCam(); if (!c.jump) { S().tools.torch = true; if (Game.hand() !== 'torch') Game.hold('torch'); } if (Game.hand() === 'torch' && G.Chem) G.Chem.torchT = Math.max(G.Chem.torchT, 90); /* v18.34 a torch you saved with is still burning */ } } catch (e) { } return r; };
-Cs.go = (id, inside) => go(DEF(id), inside !== false);
+const ol0 = EP.onLoad;
+EP.onLoad = function () {
+  const r=ol0?.apply(this,arguments),s=S();
+  if(!s?.flags)return r;
+  const f=s.flags;
+  if(f.cave||!cur())f.caveIn=0;
+  // Some early saves kept the opened jars, but not their map fragments.
+  for(const id in PIECE_OF)if(id==='echo'?f.cvEcho:f['cvLoot_'+id])
+    (f.mapP ||= {})[id]=1;
+  chartKnown(s);
+  if(f.cvLedge!==6 && f.cvLedge!==13)delete f.cvLedge;
+  refresh();
+  const c=current();
+  if(c){
+    equip(c,true);
+    place(c,s.player);
+  }else{
+    if(f.cvGear){stow();rejoin();}
+    if(lastFoot)Game.CAM.zoom=1;
+    lastFoot=null;
+    P().leap=null;P().balance=0;
+  }
+  return r;
+};
+Cs.go = (id, inside) => go(id==='sage'?sage:DEF(id),inside!==false);
 Cs.pieces = () => pieces(S());
-if (G.UI) (G.UI.extraTabs = G.UI.extraTabs || []).push({ k: 'cavemap', n: '동굴 지도', on: () => pieces(S()) > 0, render(body) { const s = S(), m = s.flags.mapP || {}, n = pieces(s);
-  const P5 = [['sage', 'M10 10 L110 10 L100 70 L10 80 Z'], ['fox', 'M110 10 L210 10 L200 60 L100 70 Z'], ['jump', 'M210 10 L310 10 L310 80 L200 60 Z'], ['echo', 'M10 80 L100 70 L150 150 L10 150 Z'], ['quarry', 'M100 70 L200 60 L310 80 L310 150 L150 150 Z']];
-  const svg = `<svg viewBox="0 0 320 160" style="width:100%;max-width:420px;display:block;margin:6px auto"><rect width="320" height="160" rx="10" fill="#1a1610"/>${P5.map(([id, d]) => `<path d="${d}" fill="${m[id] ? '#d8c08a' : '#2a241a'}" stroke="#5a4a30" stroke-width="2"/>`).join('')}
-    ${n >= 5 ? '<path d="M40 40 C90 30 120 110 170 100 S250 60 270 120" stroke="#8a3a20" stroke-width="3" fill="none" stroke-dasharray="6 5"/><text x="270" y="138" font-size="22" text-anchor="middle" fill="#8a3a20">✕</text>' : ''}</svg>`;
-  body.innerHTML = `<div class="sec">동굴 지도 · ${n}/5</div>${svg}<div class="ltNote">${n >= 5 ? '조각이 다 맞춰졌어요! ✕ 표시는 남쪽 모래 언덕 아래예요. 「잊힌 곳간 굴」을 찾아가 보세요.' : '동굴 끝에서 조각을 찾을 수 있어요.'}</div>` + Object.keys(PIECE_OF).map(id => `<div class="card"><div class="t"><b>${PIECE_OF[id]}</b><span>${m[id] ? '찾았어요' : '아직'}</span></div></div>`).join(''); } });
+if (G.UI)(G.UI.extraTabs ||= []).push({k:'cavemap',n:'동굴 지도',on:()=>pieces(S())>0,
+  render(body){G.CaveAtlas.fragments(body);}});
 })(window.G);

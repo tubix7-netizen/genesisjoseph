@@ -816,6 +816,7 @@ UI.buildMap = function () {
   mapImg = c;
 };
 function drawMap(tg) {
+  if (Game.inCave() && G.CaveAtlas?.mini(mm)) return;
   const W = Game.W(), P = Game.P, S2 = 192, R = S2 / 2, view = 70; if (!mapImg) UI.buildMap();
   mm.save(); mm.clearRect(0, 0, S2, S2); mm.beginPath(); mm.arc(R, R, R, 0, Math.PI * 2); mm.clip(); mm.fillStyle = '#2a3a5a'; mm.fillRect(0, 0, S2, S2);
   const N = mapImg.width, sc = N / W.size; mm.imageSmoothingEnabled = true;
@@ -845,17 +846,26 @@ function drawMap(tg) {
 let bigImg = null; const BM = { on: false, cx: 0, cz: 0, k: 2, ptr: new Map(), moved: 0, hits: [] };
 function zoomMap(next, dx = 0, dy = 0) {
   // Keep the spot under the fingers (or the wheel) stationary.
-  const k = clamp(next, BM.floor || .6, 28);
+  const k = clamp(next, BM.floor || .6, BM.cave ? 42 : 28);
   BM.cx += dx * (1 / BM.k - 1 / k); BM.cz += dy * (1 / BM.k - 1 / k); BM.k = k;
 }
+UI.mapArt = () => (bigImg ||= G.Atlas.build(Game.W(),Game.EP()));
 UI.bigMap = function () {
-  if (UI.busy() || Game.mode !== 'play') return; if (!bigImg) bigImg = G.Atlas.build(Game.W(), Game.EP()); const P = Game.P; BM.on = true; BM.cx = P.x; BM.cz = P.z; const cv = $('bmC');
+  if (UI.busy() || Game.mode !== 'play') return;
+  BM.cave=Game.inCave()&&!!G.CaveAtlas;
+  if(BM.cave){
+    BM.on=busyFlags.map=true;BM.hits=[];BM.ptr.clear();
+    $('bigmap').hidden=false;
+    G.CaveAtlas.open(BM,zoomMap);G.Audio?.sfx('page',{vol:.5});
+    return;
+  }
+  UI.mapArt(); const P = Game.P; BM.on = true; BM.cx = P.x; BM.cz = P.z; const cv = $('bmC');
   $('bigmap').hidden = false; busyFlags.map = true; if (G.FieldMap) G.FieldMap.open(BM,zoomMap); const r = cv.getBoundingClientRect(); BM.hits = []; BM.k = Math.max(.6, Math.min(r.width, r.height) / 190); $('bmClr').hidden = !Game.S().wp; if (UI.mapHead) { const hs = document.querySelector('#bigmap .bm-head span'); if (hs) hs.textContent = UI.mapHead(); } G.Audio && G.Audio.sfx('page', { vol: 0.6 });
 };
 UI.mapCenter = (x, z) => { BM.cx = x; BM.cz = z; if (BM.k < 2.4) BM.k = 2.4; };
-function closeBig() { if (G.FieldMap) G.FieldMap.close(); BM.on = false; $('bigmap').hidden = true; busyFlags.map = false; BM.ptr.clear(); BM.hits = []; }
+function closeBig() { if(BM.cave) G.CaveAtlas.close(); else G.FieldMap?.close(); BM.cave=false; BM.on = false; $('bigmap').hidden = true; busyFlags.map = false; BM.ptr.clear(); BM.hits = []; }
 $('minimap').addEventListener('click', () => UI.bigMap());
-$('bmX').onclick = closeBig; $('bmMe').onclick = () => { if (G.FieldMap) G.FieldMap.here(); BM.cx = Game.P.x; BM.cz = Game.P.z; };
+$('bmX').onclick = closeBig; $('bmMe').onclick = () => { if(BM.cave)return G.CaveAtlas.here(); if (G.FieldMap) G.FieldMap.here(); BM.cx = Game.P.x; BM.cz = Game.P.z; };
 $('bmZi').onclick = () => { zoomMap(BM.k * 1.4); }; $('bmZo').onclick = () => { zoomMap(BM.k / 1.4); };
 $('bmClr').onclick = () => { if(G.FieldMap && G.FieldMap.active) return G.FieldMap.clear(); Game.S().wp = null; $('bmClr').hidden = true; UI.toast('표시를 지웠어요'); };
 { const cv = $('bmC');
@@ -873,6 +883,7 @@ $('bmClr').onclick = () => { if(G.FieldMap && G.FieldMap.active) return G.FieldM
   const up = e => { const had = BM.ptr.has(e.pointerId); BM.ptr.delete(e.pointerId); if (!had || BM.moved > 8 || e.type !== 'pointerup') return;
     const r = cv.getBoundingClientRect(), wx = BM.cx + (e.clientX - r.left - r.width / 2) / BM.k, wz = BM.cz + (e.clientY - r.top - r.height / 2) / BM.k; const S = Game.S();
     const tx = e.clientX - r.left, ty = e.clientY - r.top;
+    if (BM.cave) return G.CaveAtlas.tap(wx,wz);
     if (G.FieldMap && G.FieldMap.active && G.FieldMap.tap(tx,ty,wx,wz,performance.now()-BM.downAt>470)) return;
     if (UI.mapTap && UI.mapTap(tx, ty)) return;
     const label = BM.hits.find(({b}) => tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]);
@@ -888,6 +899,7 @@ $('bmClr').onclick = () => { if(G.FieldMap && G.FieldMap.active) return G.FieldM
   cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomMap(BM.k * (e.deltaY > 0 ? 0.88 : 1.14), e.clientX - r.left - r.width/2, e.clientY - r.top - r.height/2); }, { passive: false }); }
 function drawBig() {
+  if(BM.cave)return G.CaveAtlas.draw();
   const cv = $('bmC'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Game.W(), S = Game.S(), P = Game.P, EP = Game.EP(); if (!r.width) return;
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
   const c = cv.getContext('2d'), w = r.width, h = r.height;

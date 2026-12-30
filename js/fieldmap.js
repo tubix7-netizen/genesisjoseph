@@ -86,7 +86,8 @@ function collect(){
     const q=UI.placeKnown?UI.placeKnown(p,s):'seen';
     if(!q||p.when&&!p.when(s))continue;
     if(q==='seen')seen.push(p);
-    add('place','map',p.n,p.x,p.z,q==='seen'?'가 본 곳':'들은 곳',q==='heard'?'소문을 들었어요. 가까이 가면 지명 옆의 물음표가 사라져요.':'',{r:5,place:true});
+    const onChart=p.cavern && q==='heard' && (s.flags.mapP?.[p.cavern]||p.cavern==='hidden');
+    add('place','map',p.n,p.x,p.z,q==='seen'?'가 본 곳':onChart?'동굴 지도':'들은 곳',q==='heard'&&!onChart?'소문을 들었어요. 가까이 가면 지명 옆의 물음표가 사라져요.':'',{r:5,place:true});
   }
   for(const p of E.places2||[]){
     const yes=s.flags.found?.[p.id];
@@ -347,7 +348,7 @@ F.open=(state,handle)=>{
 };
 F.point=(p,edit=false)=>{
   if(!F.active||!p||!Number.isFinite(p.x+p.z))return false;
-  const q=list.find(t=>t.last&&fit(t,p)&&t.n===p.n)||{cat:'wild',ic:p.ic||'paw',x:p.x,z:p.z,
+  const q=list.find(t=>(p.place?t.place:t.last)&&fit(t,p)&&t.n===p.n)||{cat:'wild',ic:p.ic||'paw',x:p.x,z:p.z,
     n:p.n,zone:p.zone||'관찰 기록',info:p.text||'',d:dist(p,P),r:3,last:true};
   view(q,true);if(edit)writeNote();
   return true;

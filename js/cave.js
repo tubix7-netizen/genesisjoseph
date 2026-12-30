@@ -39,17 +39,18 @@ function buildCave(W) { const g = new G.GB(141), C = o => { const c = W.addCol(O
   const wallAt = (x, z, nx, nz) => { const tx = -nz, tz = nx, a = Math.atan2(-tz, tx), h = 4.6 + rn() * 2.2, px = x + nx * 0.7, pz = z + nz * 0.7;
     let hw = 0.95; const cr = Math.cos(a), sr = Math.sin(a), inX = px - nx * 0.8, inZ = pz - nz * 0.8; /* v18.34 trimmed where it pokes into a passage (tunnel mouths) */
     for (let k = 0; k < 6 && hw > 0.3; k++) { const ex = cr * hw, ez = -sr * hw; if (walk(inX + ex, inZ + ez, 0.2) || walk(inX - ex, inZ - ez, 0.2)) hw -= 0.13; else break; }
-    C({ x: CX + px, z: CZ + pz, w: hw * 2, d: 1.6, a }); };
+    C({ x: CX + px, z: CZ + pz, w: hw * 2, d: 1.6, a, caveShell:true }); };
   for (const k in CH) { const [cx, cz, r] = CH[k], n = Math.ceil(2 * Math.PI * r / 1.25);
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, nx = Math.cos(a), nz = Math.sin(a), x = cx + nx * r, z = cz + nz * r; if (walk(x - nx * 0.05 + nx * 0.6, z - nz * 0.05 + nz * 0.6, 0.15)) continue; wallAt(x, z, nx, nz); } }
   for (const [a, b, w] of TU) { const A = CH[a], B = CH[b], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, n = Math.ceil(L / 1.25);
     for (let i = 0; i <= n; i++) for (const sdn of [1, -1]) { const nx = -uz * sdn, nz = ux * sdn, x = A[0] + ux * L * i / n + nx * w / 2, z = A[1] + uz * L * i / n + nz * w / 2; if (walk(x + nx * 0.6, z + nz * 0.6, 0.15)) continue; wallAt(x, z, nx, nz); } }
   /* floor and ceiling tiles over everything you can walk (the ceiling opens over the sky chamber) */
-  { const CK = {}; for (const k in CH) CK[k] = CH[k].concat([5.6]); const cs = { id: 'kiincave', CH: CK, TU, hole: [SKY[0], SKY[1], 2.3] }; G.CaveSkin(g, cs, CX, CY, CZ, -24, 34, -10, 58, rn); kiinGlow = cs; } /* v18.35 real rock (caves.js) */
+  { const CK = {}; for (const k in CH) CK[k] = CH[k].concat([5.6]); const cs = { id: 'kiincave', CH: CK, TU, hole: [SKY[0], SKY[1], 2.3] }; G.CaveSkin(g, cs, CX, CY, CZ, -24, 34, -10, 58, rn); kiinGlow = cs; Cv.room.ceiling=cs.ceiling; } /* v18.35 real rock (caves.js) */
   for (let x = -20; x <= 30; x += 3) for (let z = -8; z <= 56; z += 3) { if (!walk(x, z, 0.8) || rn() > 0.34 || Math.hypot(x - SKY[0], z - SKY[1]) < 3) continue; const L = 0.6 + rn() * 1.2; g.cyl(0.02, 0.16 + rn() * 0.1, L, 6, { at: [CX + x + (rn() - 0.5) * 2, CY + 5.3 - L / 2, CZ + z + (rn() - 0.5) * 2], c: 0x6a5a48 }); }
   /* the sky window: a ring of rocks around the hole, and a column of daylight */
   /* stalagmites by the walls (solid) */
   for (const [x, z, h] of [[-3.6, 3.4, 1.4], [4.4, -2.6, 1.0], [5.8, 18.2, 1.6], [-16.8, 30.6, 1.2], [14.4, 27.2, 1.3], [-8.6, 41.6, 1.1], [5.2, 49.4, 1.5]]) { g.cyl(0.03, 0.32, h, 7, { at: [CX + x, CY + h / 2, CZ + z], c: 0x7a6a56 }); C({ x: CX + x, z: CZ + z, r: 0.35 }); }
+  C({x:CX+POT[0],z:CZ+POT[1],r:.241,y1:CY+.509,cam:false});
   /* the underground spring behind a low rim */
   g.cyl(POOL[2], POOL[2], 0.06, 20, { at: [CX + POOL[0], CY + 0.02, CZ + POOL[1]], c: 0x14304a }); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.box(0.7, 0.35, 0.5, { at: [CX + POOL[0] + Math.cos(a) * (POOL[2] + 0.2), CY + 0.15, CZ + POOL[1] + Math.sin(a) * (POOL[2] + 0.2)], ry: -a, c: 0x5a4a3a }); }
   C({ x: CX + POOL[0], z: CZ + POOL[1], r: POOL[2] + 0.3 });
@@ -129,23 +130,20 @@ const lt0 = G.Life.talk; G.Life.talk = function (id) { const s = S(); if (id ===
     G.UI.say([{ n: KN, t: '누, 누구냐! …아니, 횃불을 든 걸 보니 도둑은 아니군. 도둑은 어둠을 좋아하지.' }, { n: KN, t: '나는 네브세니. "생명의 집"에서 글과 별을 가르치던 학자였지. 실험하다 두루마리 몇 개를… 태워 먹고 쫓겨났다네.' },
       { n: KN, t: '사람들은 나를 기인(奇人)이라 부르지. 이상한 사람이라는 뜻이야. 나는 "남다른 생각을 하는 사람"이라는 뜻으로 듣는다네! 흠흠.' }, { n: '요셉', t: '저는 요셉입니다. 바로의 꿈을 풀었던…' },
       { n: KN, t: '알지, 알고말고! 일곱 해 풍년과 일곱 해 흉년! 하늘의 일을 미리 안 사람이라니, 내가 가장 만나고 싶던 사람이야!' }, { n: KN, t: '자네라면 내 실험을 비웃지 않겠지. 도와주겠나? 이 늙은이가 세상을 조금 더 알고 싶어서 말이야.' }],
-      () => { fin(); s.q.kMet = 1; if (s.side && s.side.act && s.side.act.k_find) G.Life.complete('k_find'); setTimeout(() => G.Life.talk('kiin'), 300); }); if (n) n.talking = true; return true; }
+      () => { fin(); s.q.kMet = 1; if (s.side && s.side.act && s.side.act.k_find) G.Life.complete('k_find'); Game.save(true); setTimeout(() => { if(s===S()&&inCave()&&!G.UI.busy()&&!Game.cineOn)G.Life.talk('kiin'); }, 300); }); if (n) n.talking = true; return true; }
   if (id === 'cvBoy' && s.q.kMet && !(s.side && s.side.act && s.side.act.k_find)) { G.UI.say([{ n: '목동 아이 메리', t: rnd(['그 할아버지가 저한테도 반짝이는 돌 보여 주셨어요!', '오늘도 펑 소리 났어요. 이번엔 웃음소리도 들렸어요!', '횃불 꺼지면 화로에서 다시 붙이세요!']) }], () => { const n = Game.npc('cvBoy'); if (n) n.talking = false; }); return true; }
   return lt0.apply(this, arguments); };
 // ------------------------------------------------------------------ in and out
-function go(inside) { const s = S(), p = P(); if (p.ride && G.Ride && G.Ride.dismount) G.Ride.dismount(true); for (const k in seenS) delete seenS[k]; if (s.q && s.q.riding) { pop('수레에서 먼저 내려요', '', 'house'); return; } if ((p.follow || []).length && inside) { pop('혼자 들어가요', '함께 가는 사람은 입구에서 기다려요', 'house'); const ids = p.follow.map(n => n.id); s.flags.cvWait = ids; ids.forEach((id, i) => { Game.npcFollow(id, false); Game.npcTo(id, MOUTH.x + 2.4 + (i % 3) * 0.9, MOUTH.z - 1 + Math.floor(i / 3) * 0.9, 0, false); }); } /* v18.34 they really wait */ if (!inside && s.flags.cvWait) { const ids = s.flags.cvWait; s.flags.cvWait = null; setTimeout(() => ids.forEach(id => Game.npcFollow(id, true)), 700); }
-  G.UI.fade(() => { s.flags.cave = inside ? 1 : 0; sync(true);
-    if (inside) { if (G.Vitals && G.Vitals.mark) G.Vitals.mark('cave'); Game.teleport(CX + EXIT[0], CZ + EXIT[1] + 1.2, 0); p.y = p.airTop = CY; Game.snapCam && Game.snapCam(); } else Game.teleport(MOUTH.x + 1.2, MOUTH.z, Math.PI / 2);
-    sfx('step', { surf: 'stone' }); }, () => { if (inside) { const lit = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0; if (!(G.UI.help && G.UI.help('cave', '서쪽 바위산 동굴', lit ? '횃불 빛만큼만 보여요 · 꺼지면 화로에서 다시 붙여요 · 맨 안쪽에 누군가 있어요' : '너무 어두워요! 입구 모닥불에서 횃불을 붙여 와요')) && !lit) G.UI.toast('너무 어두워요'); } }); }
-Game.CTX.push(function (s) { if (!free(s) || Game.cineOn) return null; const p = P();
-  if (!inCave()) { const d = Math.hypot(p.x - MOUTH.x, p.z - MOUTH.z); return d < 2.4 ? [{ d: d - 0.5, label: '동굴로 들어가기', x: MOUTH.x - 2.6, z: MOUTH.z, y: 1.6, key: 'caveIn', use: () => { const T = G.Chem && G.Chem.torchT > 0 && Game.hand() === 'torch'; if (!T && !P().ride) { S().tools.torch = true; if (Game.hand() !== 'torch') Game.hold('torch'); if (G.Chem) G.Chem.torchT = 150; sfx('fire', { vol: 0.7 }); } /* v50 he takes a lit torch at the mouth, as at the other caves */ go(true); } }] : null; }
+function go(inside) { return G.Caves.go('sage',inside); }
+Game.CTX.push(function (s) { if (G.Caves.inside() || (!inCave()&&!free(s)) || Game.cineOn) return null; const p = P();
+  if (!inCave()) { const d = Math.hypot(p.x - MOUTH.x, p.z - MOUTH.z); return d < 2.4 ? [{ d: d - 0.5, label: '동굴로 들어가기', x: MOUTH.x - 2.6, z: MOUTH.z, y: 1.6, key: 'caveIn', use: () => go(true) }] : null; }
   const out = [], lx = p.x - CX, lz = p.z - CZ, de = Math.hypot(lx - EXIT[0], lz - EXIT[1]); if (de < 2.0) out.push({ d: de - 0.5, label: '밖으로 나가기', x: CX + EXIT[0], z: CZ + EXIT[1] - 1, yAbs: CY + 1.6, key: 'caveOut', use: () => go(false) });
   const q = s.side && s.side.act && s.side.act.k_crystal, got = s.q.kCry || (s.q.kCry = {});
-  if (q) CRY.forEach(([x, z], i) => { if (got[i]) return; const d = Math.hypot(lx - x, lz - z); if (d < 1.8) out.push({ d: d - 0.4, label: '빛나는 돌 캐기', x: CX + x, z: CZ + z, yAbs: CY + 1, key: 'cry' + i, anim: 'mine', dur: 1.4, fn: () => { got[i] = 1; Game.give('crystal', 1); sfx('pickup', { pitch: 1.4 }); pop('빛나는 돌', `${Object.keys(got).length}/3`, 'star'); } }); });
+  if (q) CRY.forEach(([x, z], i) => { if (got[i]) return; const d = Math.hypot(lx - x, lz - z); if (d < 1.8) out.push({ d: d - 0.4, label: '빛나는 돌 캐기', x: CX + x, z: CZ + z, yAbs: CY + 1, key: 'cry' + i, anim: 'mine', dur: 1.4, fn: () => { if(got[i]||s!==S()||!inCave())return; got[i] = 1; Game.give('crystal', 1,true); Game.save(true); sfx('pickup', { pitch: 1.4 }); pop('빛나는 돌', `${Object.keys(got).length}/3`, 'star'); } }); });
   return out.length ? out : null; });
 /* the floor of the cave; the walls are colliders (on only while inside) */
 const fl0 = EP.floor; EP.floor = function (x, z, s) { if (inCave()) { const lx = x - CX, lz = z - CZ; if (lx > -24 && lx < 34 && lz > -12 && lz < 60) return CY; } return fl0 ? fl0.apply(this, arguments) : null; };
-let modeOn = null; function sync(force) { const on = inCave(); if (on) ensure(); if (on === modeOn && !force) return; modeOn = on; for (const c of COLS) c.on = on; if (CROOF) CROOF.on = on; { const mm = document.getElementById('mapwrap'); if (mm) mm.style.visibility = on || (G.Caves && G.Caves.inside && G.Caves.inside()) ? 'hidden' : ''; } /* v18.34 */ EP.noGrass = on || !!(G.Byblos && G.Byblos.inBy && G.Byblos.inBy()); if (on && G.Weather && G.Weather.set) G.Weather.set('clear', 1); }
+let modeOn = null; function sync(force) { const on = inCave(); if (on) ensure(); if (on === modeOn && !force) return; modeOn = on; for (const c of COLS) c.on = on; if (CROOF) CROOF.on = on; { const mm = document.getElementById('mapwrap'); if (mm && !G.DW?.on()) mm.style.visibility = !G.CaveAtlas && (on || G.Caves?.inside()) ? 'hidden' : ''; } /* v18.34 */ EP.noGrass = on || !!G.Caves?.inside() || !!(G.Byblos && G.Byblos.inBy && G.Byblos.inBy()); if (on && G.Weather && G.Weather.set) G.Weather.set('clear', 1); }
 const EMPTY = [];
 /* light: the torch, the braziers, the sky window (by day), the mirror (once it is made) */
 function lightAt(s) { const p = P(), lx = p.x - CX, lz = p.z - CZ, h = s.time % 24, day = h > 6 && h < 18.5; let L = Game.hand() === 'torch' && G.Chem && G.Chem.torchT > 0 ? 1 : 0.42; /* v50 eyes used to the dark */
@@ -158,7 +156,7 @@ const md0 = EP.mood; EP.mood = function (s, g) { if (inCave()) { const k = LGT *
 const mu0 = EP.music; EP.music = function (s) { if (inCave()) { const p = P(); return 'j_dread'; } return mu0 ? mu0.apply(this, arguments) : undefined; };
 const q0 = EP.quiet; EP.quiet = function (s) { return inCave() || (q0 ? q0.apply(this, arguments) : false); };
 /* drawing: the cave instead of Egypt while inside; glowing stones, flames, daylight in the sky window */
-let potM = null, glow = null, fire = null, shaft = null, mouthLight = null, gadget = null; const GM = [], FM = [G.m4(), G.m4(), G.m4()], SM = G.m4(), XM = G.m4(), KM = [G.m4(), G.m4(), G.m4()];
+let glow = null, fire = null, shaft = null, mouthLight = null, gadget = null; const GM = [], FM = [G.m4(), G.m4(), G.m4()], SM = G.m4(), XM = G.m4(), KM = [G.m4(), G.m4(), G.m4()];
 function meshes() { const a = new G.GB(142); for (let i = 0; i < 5; i++) { const ang = i / 5 * 6.28; a.cyl(0.02, 0.11, 0.42 + (i % 3) * 0.14, 5, { at: [Math.cos(ang) * 0.12, 0.2, Math.sin(ang) * 0.12], rz: Math.cos(ang) * 0.35, rx: Math.sin(ang) * 0.35, c: 0x9ae8ff }); } glow = G.R.mesh(a);
   const f = new G.GB(143); f.sph(0.22, 8, 6, { at: [0, 0.1, 0], c: 0xffa030 }); f.cyl(0.03, 0.17, 0.45, 6, { at: [0, 0.32, 0], c: 0xffd070 }); fire = G.R.mesh(f);
   const sh = new G.GB(144); sh.cyl(1.55, 1.55, 0.02, 24, { at: [0, 0.05, 0], c: 0x9a8a6c }); sh.cyl(1.9, 1.9, 0.05, 20, { at: [0, 12.5, 0], c: 0xe8f0f8 }); /* v50 a pool of light and the sky above; the solid white pillar swallowed the camera */ shaft = G.R.mesh(sh);
@@ -175,7 +173,7 @@ const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, ar
   const h = s.time % 24; if (h > 6 && h < 18.5) { G.m4trs(SM, CX + SKY[0], CY, CZ + SKY[1], 0, 0, 0, 1, 1, 1); list.push({ mesh: shaft, m: SM, emis: [0.06, 0.05, 0.02] }); }
   else { G.m4trs(SM, CX + SKY[0], CY, CZ + SKY[1], 0, 0, 0, 0.8, 1, 0.8); list.push({ mesh: shaft, m: SM, emis: [0.04, 0.06, 0.13], tint: [0.2, 0.24, 0.36] }); }
   G.m4trs(XM, CX + EXIT[0], CY, CZ + EXIT[1] - 1.7, 0, 0, 0, 1.6, 1, 1); list.push({ mesh: mouthLight, m: XM, emis: h > 6 && h < 18.5 ? [1.1, 1.0, 0.8] : [0.12, 0.14, 0.22] });
-  if (!s.flags.cvLoot_sage && G.Caves) { const pm = KM[1]; G.m4trs(pm, CX + POT[0], CY, CZ + POT[1], 0.4, 0, 0.2, 0.9, 0.9, 0.9); if (!potM) { const q = new G.GB(147); q.cyl(0.3, 0.2, 0.55, 10, { at: [0, 0.28, 0], c: 0x9a6a40 }); q.cyl(0.18, 0.28, 0.12, 10, { at: [0, 0.6, 0], c: 0x8a5a38 }); potM = G.R.mesh(q); } list.push({ mesh: potM, m: pm, outline: true, emis: [0.12, 0.08, 0.02] }); }
+  G.Rockwork.show(list,Cv.room,s,POT,CY,performance.now()*.001);
   if (s.flags.kClock || s.flags.kMirror || s.flags.kStar) { G.m4trs(KM[0], CX + CH.F[0] + 3.4, CY, CZ + CH.F[1] + 1.2, 0, 0, 0, 1, 1, 1); list.push({ mesh: gadget, m: KM[0], outline: true, emis: s.flags.kMirror ? [0.25, 0.15, 0.05] : null }); } };
 // ------------------------------------------------------------------ every frame
 let batT = 0, dripT = 0;
@@ -183,22 +181,22 @@ let batT = 0, dripT = 0;
 const SCARES = [{ at: [1.2, 8.5], r: 2, k: 'bats' }, { at: [-12, 25.5], r: 3, k: 'splash', look: POOL }, { at: [16.6, 36.6], r: 1.8, k: 'eyes', look: [24, 44] }, { at: [6.2, 23], r: 1.6, k: 'gust' }]; const seenS = {};
 const POT = [23.4, 39.8];
 Game.CTX.push(function (s) { if (!inCave() || s.flags.cvLoot_sage) return null; const p = P(), d = Math.hypot(p.x - CX - POT[0], p.z - CZ - POT[1]); if (d > 1.7) return null;
-  return [{ d: d - 0.4, label: '깨진 항아리 뒤지기', x: CX + POT[0], z: CZ + POT[1], yAbs: CY + 1, key: 'cvPotSage', anim: 'pick', dur: 1.2, fn: () => { s.flags.cvLoot_sage = 1; Game.silver(20); Game.give('dates', 3, true); sfx('quest'); pop('깨진 항아리 속에서', '옛 상인의 은 20 · 말라 버린… 아니, 아직 먹을 만한 대추야자 3', 'coin'); if (G.Caves_piece) G.Caves_piece('sage'); } }]; });
+  return [{ d: d - 0.4, label: '깨진 항아리 뒤지기', x: CX + POT[0], z: CZ + POT[1], yAbs: CY + 1, key: 'cvPotSage', anim: 'pick', caveOpen:true, approach:.652, dur: 1.66, fn: () => { if(s!==S()||!inCave()||s.flags.cvLoot_sage)return; s.flags.cvLoot_sage = 1; G.Rockwork.touch('sage'); Game.silver(20); Game.give('dates', 3, true); sfx('quest'); pop('깨진 항아리 속에서', '옛 상인의 은 20 · 말라 버린… 아니, 아직 먹을 만한 대추야자 3', 'coin'); G.Caves_piece('sage'); Game.save(true); } }]; });
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; const s = S(); if (Game.mode !== 'play' || !s || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60;
   try { sync(); if (s.flags.kLetterDay && s.day >= s.flags.kLetterDay && G.Letters) { s.flags.kLetterDay = 0; G.Letters.send(KN, '요셉에게,\n자네 덕분에 내 물시계가 신전에까지 소문이 났다네. 생명의 집에서 다시 와 달라는군! …불은 조심하라는 조건으로.\n별 지도대로 소프데트가 떴네. 곧 강물이 불 걸세. 하늘을 지으신 분이 정하신 때를 우리는 그저 재어 볼 뿐이지.\n언제든 동굴에 들르게. 차는 없지만 펑 소리는 많다네. — 네브세니', ['$', 10], 'kiin'); }
     if (!inCave()) { if (s.flags.cave) s.flags.cave = 0; return r; }
-    const p = P(); if (Math.hypot(p.x - CX, p.z - CZ) > 80) { s.flags.cave = 0; if (s.flags.cvWait) { s.flags.cvWait.forEach(id => Game.npcFollow(id, true)); s.flags.cvWait = null; } return r; } /* carried away by something: you are outside again */
-    if (p.y < CY - 3) { p.y = CY; p.vy = 0; }
+    const p=P();
     LGT += (lightAt(s) - LGT) * Math.min(1, d * 3);
-    if (G.Chem && G.Chem.torchT > 0) G.Chem.torchT += d; /* v50 it never burns out in here: the dark was only a nuisance */
-    if (Game.CAM) Game.CAM.zoom = (Game.CAM.zoom || 1) + (0.72 - (Game.CAM.zoom || 1)) * Math.min(1, d * 3);
-    const a = s.side && s.side.act && s.side.act.k_star, h = s.time % 24; if (a && !s.q.kStar && (h >= 20 || h < 4.5) && Math.hypot(p.x - CX - SKY[0], p.z - CZ - SKY[1]) < 1.8) { s.q.kStar = 1; sfx('insight'); pop('별을 보았어요', '천장 구멍 너머로 밝은 별 하나가 반짝여요 · 네브세니에게 알려요', 'star'); G.UI.quest && G.UI.quest(); }
+    const a = s.side && s.side.act && s.side.act.k_star, h = s.time % 24; if (!G.CaveQ && a && !s.q.kStar && (h >= 20 || h < 4.5) && Math.hypot(p.x - CX - SKY[0], p.z - CZ - SKY[1]) < 1.8) { s.q.kStar = 1; sfx('insight'); pop('별을 보았어요', '천장 구멍 너머로 밝은 별 하나가 반짝여요 · 네브세니에게 알려요', 'star'); G.UI.quest && G.UI.quest(); }
     if (G.Scare && !G.UI.busy()) { const lx = p.x - CX, lz = p.z - CZ; SCARES.forEach((sc, i) => { if (seenS[i] || Math.hypot(lx - sc.at[0], lz - sc.at[1]) > sc.r) return; seenS[i] = 1; G.Scare.trigger(sc.k, sc.look ? [CX + sc.look[0], CZ + sc.look[1]] : null); }); }
     { const h = s.time % 24, dx = p.x - CX - SKY[0], dz = p.z - CZ - SKY[1]; if (G.FX && h > 6 && h < 18.5 && dx * dx + dz * dz < 200 && Math.random() < d * 9) { const a = Math.random() * 6.283, r = Math.random() * 1.5; G.FX.burst(CX + SKY[0] + Math.cos(a) * r, CY + 0.6 + Math.random() * 5, CZ + SKY[1] + Math.sin(a) * r, 1, { c: [1, 0.95, 0.78], sp: 0.12, up: 0.05, size: 0.07, a: 0.7, g: 0, life: 2.4 }); } } /* v50 dust in the daylight */
     if ((batT -= d) <= 0) { batT = 6 + Math.random() * 10; if (G.FX) G.FX.burst(p.x + (Math.random() - 0.5) * 6, CY + 4.5, p.z + 3 + Math.random() * 3, 3, { c: [0.08, 0.06, 0.06], sp: 2.5, up: 0.2, size: 0.18, a: 0.9, g: 0, life: 1.2 }); sfx('whoosh', { vol: 0.15, pitch: 1.8 }); }
     if ((dripT -= d) <= 0) { dripT = 1.5 + Math.random() * 3; sfx('splash', { vol: 0.06, pitch: 2.2 + Math.random() }); }
     if (G.Weather && G.Weather.kind && G.Weather.kind(s) !== 'clear' && G.Weather.set) G.Weather.set('clear', 1); } catch (e) { console.error('cave', e); } return r; };
-const ol0 = EP.onLoad; EP.onLoad = function () { const r = ol0 ? ol0.apply(this, arguments) : undefined; try { sync(true); const s = S(); if (s && s.flags.cave) { const p = P(); p.y = CY; Game.snapCam && Game.snapCam(); s.tools.torch = true; if (Game.hand() !== 'torch') Game.hold('torch'); if (G.Chem) G.Chem.torchT = Math.max(G.Chem.torchT, 90); } } catch (e) { } return r; };
-/* torches: Joseph gets one from the boy; the camera light-weights itself in narrow tunnels */
+// Entry, save/restore, and exit are shared with the other caves.
+Cv.sync = () => { for (const k in seenS) delete seenS[k]; sync(true); };
+Cv.light = () => { LGT = lightAt(S()); };
+Cv.room = { id:'sage', n:'서쪽 바위산 동굴', CH, TU, st:{x:CX,y:CY,z:CZ}, mouth:MOUTH,
+  when:free, exit:EXIT, braz:BRAZ, cry:CRY, sky:SKY, pool:POOL, sage:KIIN, loot:{at:POT} };
 Cv.go = go; Cv.stage = () => ({ x: CX, z: CZ, y: CY }); Cv.mouth = MOUTH;
 })(window.G);

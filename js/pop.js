@@ -22,6 +22,7 @@ const css = document.createElement('style'); css.textContent = `
 #helpC{position:fixed;left:calc(10px + env(safe-area-inset-left));top:var(--laneH,calc(118px + env(safe-area-inset-top)));transition:top .25s,opacity .5s;z-index:46;width:min(62vw,270px);pointer-events:none;animation:tipIn .45s ease-out both}#helpC.out{opacity:0}
 #helpC .hc{padding:10px 13px 11px;border-radius:3px;text-align:left;color:#f4ecd8;background:linear-gradient(90deg,rgba(10,9,8,.82),rgba(10,9,8,.5));border-left:3px solid #e2b85c}
 #helpC small,#helpC .ok,#helpC b[hidden]{display:none}#helpC b{display:block;font-size:14.5px;margin-bottom:3px;color:#ffe0a0}#helpC p{margin:0;font-size:13px;line-height:1.5;opacity:.94;word-break:keep-all}@keyframes tipIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}body.misOn #helpC,body.cine #helpC,body.photo #helpC{visibility:hidden}
+body:has(#panelWrap:not([hidden]),#bigmap:not([hidden])) :is(#helpC,#popBox,#featCard,#placeName){visibility:hidden!important}
 @keyframes popFade{from{opacity:0}}`;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'popBox'; document.body.appendChild(box);
@@ -36,12 +37,12 @@ UI.turn = (fn, max) => { const t0 = performance.now(), up = id => { const e = do
   if (ok()) return fn(); const iv = setInterval(() => { if (ok()) { clearInterval(iv); fn(); } else if (performance.now() - t0 > (max || 9000)) clearInterval(iv); }, 120); };
 { const d0 = UI.dayCard; UI.dayCard = function (...a) { UI.turn(() => { d0.apply(UI, a); }); }; }
 UI.titleUp = skip => BIG.some(id => id !== skip && !!UI.bigOf(id));
-const scene = () => G.Scout?.on || (G.Cine && G.Cine.on) || Game.cineOn || (G.Opening && G.Opening.on), covered = () => scene() || document.body.classList.contains('misOn');
+const scene = () => G.Scout?.on || (G.Cine && G.Cine.on) || Game.cineOn || (G.Opening && G.Opening.on), covered = () => scene() || UI._bf?.panel || UI._bf?.dialog || UI._bf?.map || document.body.classList.contains('misOn');
 UI.pop = function (t, sub, ic) { q.push([t, sub, ic]); if (!busy) next(); };
-const mapOpen = () => { const m = document.getElementById('bigmap'); return !!(m && !m.hidden && m.offsetParent !== null); };
+const mapOpen = () => { const m = document.getElementById('bigmap'); return !!(m && !m.hidden); };
 const featUp = () => { const f = document.getElementById('featCard'); return !!(f && !f.hidden && f.classList.contains('show')); };
 UI.cardUp = () => !!document.getElementById('helpC') || featUp() || !!(box && box.children.length); /* v18.42 one card on screen at a time */
-function next() { if (q.length && (G.Sling?.on || scene() || UI.titleWait || UI.titleUp() || toastUp() || document.body.classList.contains('after') || (UI._bf && (UI._bf.fade || UI._bf.narr || UI._bf.panel)) || (G.Cine && G.Cine.on) || Game.cineOn || mapOpen() || document.getElementById('helpC') || featUp())) { /* v18.42 nor over a help card or a new-feature card */ /* (v18.34 nor over the big map or a menu) */ busy = true; setTimeout(() => { busy = false; next(); }, 400); return; } /* v18.34 a pop waits until the fade / story card / cutscene is over */
+function next() { if (q.length && (G.Sling?.on || covered() || UI.titleWait || UI.titleUp() || toastUp() || document.body.classList.contains('after') || (UI._bf && (UI._bf.fade || UI._bf.narr || UI._bf.panel)) || (G.Cine && G.Cine.on) || Game.cineOn || mapOpen() || document.getElementById('helpC') || featUp())) { /* v18.42 nor over a help card or a new-feature card */ /* (v18.34 nor over the big map or a menu) */ busy = true; setTimeout(() => { busy = false; next(); }, 400); return; } /* v18.34 a pop waits until the fade / story card / cutscene is over */
   const it = q.shift(); if (!it) { busy = false; return; } busy = true; const [t, sub, ic] = it;
   const c = document.createElement('div'); c.className = 'popC'; c.innerHTML = `<div class="pi">${UI.icon(ic || 'star', '#5a3a10')}</div><div><b></b>${sub ? '<span></span>' : ''}</div>`;
   c.querySelector('b').textContent = UI.txt(t); if (sub) c.querySelector('span').textContent = UI.txt(sub);
@@ -62,7 +63,7 @@ UI.help = function (key, t, line) {
 };
 /* v18.42 a help card (it stops the controls) waits while Joseph swims, runs or drives, and never covers another card; then they come one by one */
 const calm = () => { if (G.Sling?.on || document.querySelector("#hint.show") || (G.Cine && G.Cine.on) || Game.cineOn || document.body.classList.contains('misOn') || document.body.classList.contains('regard') || (UI._bf && UI._bf.narr)) return false; /* v31 nor over the mission title */ /* v29 never over a scene */ const P = Game.P, s = Game.S(); if (!P || Game.mode !== 'play') return true; if (s && s.q && s.q.riding && G.Cart && G.Cart.speed && Math.abs(G.Cart.speed()) > 1.2) return false; if (P.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 1.2) return false; return true; };
-setInterval(() => { if (cur && (G.Cine?.on || G.Sling?.on || Game.SET.help==='off')) { cur.close(); return; } if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); if (n.S===Game.S() && UI.firstLesson(n.key)) showHelp(n.key,n.t,n.line); }, 350);
+setInterval(() => { if (cur && (G.Cine?.on || G.Sling?.on || UI._bf?.map || UI._bf?.panel || Game.SET.help==='off')) { cur.close(); return; } if (!HQ.length || document.getElementById('helpC') || featUp() || box.children.length || q.length || toastUp() || UI.titleWait || UI.titleUp() || !calm() || (G.Cine && G.Cine.on) || Game.cineOn || (UI.busy && UI.busy()) || mapOpen()) return; const n = HQ.shift(); if (n.S===Game.S() && UI.firstLesson(n.key)) showHelp(n.key,n.t,n.line); }, 350);
 let cur = null;
 const shortHelp={
   horseRide:'앞으로 밀어 걷고 뒤로 당겨 멈춰요',

@@ -212,7 +212,7 @@ class World {
         for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-9) { if (o[k] < mn[k] || o[k] > mx[k]) { ok = false; break; } } else { let u = (mn[k] - o[k]) / d[k], v = (mx[k] - o[k]) / d[k]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) { ok = false; break; } } }
         if (ok && t0 > 0.02 && t0 < 0.98) return false; } }
     return true; }
-  ray(ax, ay, az, bx, by, bz) {
+  ray(ax, ay, az, bx, by, bz, caveSurface = false) {
     let best = 1;
     const seen = this._raySet || (this._raySet = new Set());
     seen.clear();
@@ -224,12 +224,12 @@ class World {
       if (!cell || cell === previousCell) continue;
       previousCell = cell;
       for (const c of cell) {
-        if (!c.on || seen.has(c) || !c.cam) continue; seen.add(c);
+        if (!c.on || seen.has(c) || !c.cam || (caveSurface && c.caveShell)) continue; seen.add(c);
         let t = 1;
         if (c.t === 'b') {
           const tr = (px, pz) => { const dx = px - c.x, dz = pz - c.z; return [dx * c.ca - dz * c.sa, dx * c.sa + dz * c.ca]; };
           const A = tr(ax, az), Bq = tr(bx, bz); const d = [Bq[0] - A[0], by - ay, Bq[1] - A[1]]; const o = [A[0], ay, A[1]];
-          const mn = [-c.hw, c.y0, -c.hd], mx = [c.hw, c.y1, c.hd]; let t0 = 0, t1 = 1, ok = true;
+          const mn = [-c.hw, c.y0, -c.hd], mx = [c.hw, c.camTop ?? c.y1, c.hd]; let t0 = 0, t1 = 1, ok = true;
           for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-9) { if (o[k] < mn[k] || o[k] > mx[k]) { ok = false; break; } } else { let u = (mn[k] - o[k]) / d[k], v = (mx[k] - o[k]) / d[k]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) { ok = false; break; } } }
           if (ok) t = t0;
         }

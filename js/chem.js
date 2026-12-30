@@ -121,10 +121,10 @@ function hero(dt) {
   if (P.swim) w = 1; else if ((Wx.rain || 0) > 0.15 && roof < 0.2) w += (Wx.rain || 0) * 0.02 * dt * 5; else w -= (0.012 + (heatN > 5 ? 0.09 : 0) + (Ch.torchT > 0 ? 0.04 : 0) + (Game.hour() > 8 && Game.hour() < 17 ? 0.01 : 0)) * dt;
   Ch.wetHero = clamp(w, 0, 1); if (was < 0.5 && Ch.wetHero >= 0.5) G.UI.toast('옷이 젖었어요 · 추위가 더 매서워요'); else if (was >= 0.5 && Ch.wetHero < 0.12) G.UI.toast('옷이 말랐어요');
   /* v18.34 a torch put away (another thing in the hand, empty hands, the bag) is snuffed out — its flame used to stay over Joseph's head */
-  if (Ch.torchT > 0 && Game.hand() !== 'torch' && !Game.cineOn) { Ch.stow = { T: Ch.torchT, left: 25 }; Ch.torchT = 0; G.UI.toast('횃불을 넣었어요 · 25초 안에 다시 들면 불이 살아 있어요'); }
-  if (Ch.stow) { if (Game.hand() === 'torch' && !P.swim) { Ch.torchT = Ch.stow.T; Ch.stow = null; G.UI.toast('횃불이 다시 타올라요'); } else if ((Ch.stow.left -= dt) <= 0 || P.swim) Ch.stow = null; } /* v18.35 a banked torch keeps its fire for a little while */
+  if (Ch.torchT > 0 && Game.hand() !== 'torch' && !Game.cineOn) { Ch.stow = { T: Ch.torchT, left: 25 }; Ch.torchT = 0; G.UI.tipOnce('torchStow','25초 안에 횃불을 다시 들면 불이 살아 있어요'); }
+  if (Ch.stow) { if (Game.hand() === 'torch' && !P.swim) { Ch.torchT = Ch.stow.T; Ch.stow = null; } else if ((Ch.stow.left -= dt) <= 0 || P.swim) Ch.stow = null; } /* v18.35 a banked torch keeps its fire for a little while */
   if (P.swim && Ch.torchT > 0) { Ch.torchT = 0; G.UI.toast('물에 들어가 횃불이 꺼졌어요'); }
-  if (Ch.torchT > 0) { Ch.torchT -= dt * (1 + ((Wx.rain || 0) > 0.4 ? 1.5 : 0)); if (Ch.torchT <= 0) { Ch.torchT = 0; G.UI.toast('횃불이 꺼졌어요'); }
+  if (Ch.torchT > 0) { if (!Game.inCave()) Ch.torchT -= dt * (1 + ((Wx.rain || 0) > 0.4 ? 1.5 : 0)); if (Ch.torchT <= 0) { Ch.torchT = 0; G.UI.toast('횃불이 꺼졌어요'); }
     const tip = P.torchTip; if (!tip) return; const x = tip[0], y = tip[1], z = tip[2]; /* the flame rides the torch's head (not a point above the hand); none while the torch is not drawn (a cutscene, riding) */
     if (G.Fire) G.Fire.emit(x, y, z, 0.32, 0.05, dt); else if (Math.random() < dt * 40) FX.burst(x, y, z, 1, { c: Math.random() < 0.5 ? [1, 0.55, 0.15] : [1, 0.85, 0.35], sp: 0.2, up: 1.4, g: -1.2, life: 0.45, size: 0.2, spread: 0.08, h: 0.3 }); }
 }
@@ -134,7 +134,7 @@ Game.TOOLS.torch = '횃불'; Game.TOOL_PROP.torch = 'torch';
 Game.RECIPES.push({ id: 'torch', n: '횃불', tool: 'torch', in: { branch: 1, reed: 2 }, d: '횃불 · 화덕에서 불을 붙여 풀에 불을 옮길 수 있어요 (바람과 마른 풀을 조심!)' });
 Game.CTX.push(function (S, g) {
   if (!Ch.on || !Ch.ready || Game.hand() !== 'torch') return null; const P = Game.P, out = [];
-  if (Ch.torchT <= 0) { for (const st of (Game.EP().stations || [])) { if (st.type !== 'fire') continue; if (st.on && !st.on(S, Game)) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d < (st.r || 2.4) + 0.6) out.push({ d: -3 /* v18.28 before 「모닥불가에 앉기」 */, label: '횃불에 불 붙이기', x: st.x, z: st.z, y: 1.2, key: 'chem:light', reach: 0.8, use: () => { Ch.torchT = 150; sfx('fire', { vol: 0.7 }); G.UI.toast('횃불이 타올라요 · 약 2분 동안'); } }); } }
+  if (Ch.torchT <= 0) { for (const st of (Game.EP().stations || [])) { if (st.type !== 'fire' || (Game.inCave() && !st.torchOnly)) continue; if (st.on && !st.on(S, Game)) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d < (st.r || 2.4) + 0.6) out.push({ d: -3 /* v18.28 before 「모닥불가에 앉기」 */, label: '횃불에 불 붙이기', x: st.x, z: st.z, y: 1.2, key: 'chem:light', reach: 0.8, use: () => { Ch.torchT = 150; sfx('fire', { vol: 0.7 }); if(!Game.inCave())G.UI.tipOnce('torchTime','횃불은 밖에서 약 2분 동안 타올라요'); } }); } }
   else if (!(G.Cave && G.Cave.inside && G.Cave.inside()) && !(G.Caves && G.Caves.inside && G.Caves.inside()) && !(G.Homes && G.Homes.inside && G.Homes.inside()) && performance.now() > (Ch.ignCd || 0)) { const px = P.x + Math.sin(P.face) * 1.5, pz = P.z + Math.cos(P.face) * 1.5, c = Ch.at(px, pz);
     /* v18.34 offered only when the ground in front can really burn (dry grass, not sand, stone, a floor, a road, wet ground or ash) */
     if (!c || c.fuel < 0.05 || c.fire > 0 || c.ash || c.wet > 0.45) return out; out.push({ d: 1.1, label: '불 붙이기', x: px, z: pz, y: 0.4, key: 'chem:ignite', reach: 0.8, use: () => { const n = Ch.ignite(px, pz, 1); Ch.ignCd = performance.now() + 2500; sfx('fire', { vol: 0.8 }); G.UI.toast(n ? '풀에 불이 붙었어요 · 바람과 불길을 조심하세요!' : '여기는 불이 붙지 않아요 (젖었거나 탈 것이 없어요)'); } }); }

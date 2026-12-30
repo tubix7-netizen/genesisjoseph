@@ -23,7 +23,7 @@ function PI(i) { return Math.PI + (i % 2 ? 0.12 : -0.1); }
 // ------------------------------------------------------------------ one deed
 const FINE = /^(pick|gather)$/, use0 = Game.useAction;
 Game.useAction = function (a, mag) { const p = P(), had = p.act; const r = use0.apply(this, arguments);
-  if (p.act && !had && a && !a.disabled && a.x !== undefined && FINE.test(p.act) && !p.actProp && !Game.cineOn) { const S = Game.S(), D = S.deed && S.deed.day === S.day ? S.deed : (S.deed = { day: S.day, n: {} }), kind = kindOf(a.label), n = D.n[kind] = (D.n[kind] || 0) + 1, g = Game.W().heightAt(a.x, a.z);
+  if (p.act && !had && a && !a.disabled && !a.caveOpen && a.x !== undefined && FINE.test(p.act) && !p.actProp && !Game.cineOn) { const S = Game.S(), D = S.deed && S.deed.day === S.day ? S.deed : (S.deed = { day: S.day, n: {} }), kind = kindOf(a.label), n = D.n[kind] = (D.n[kind] || 0) + 1, g = G.Caves?.current()?.st.y ?? Game.W().heightAt(a.x, a.z);
     const shake = /흔들/.test(a.label || ''), y = shake ? g + 1.55 : clamp(a.yAbs !== undefined ? a.yAbs - 0.6 : g + (a.y || 0.7) - 0.3, g + 0.12, g + 1.3); if (p.actHits === 1 && n <= 2) p.actDur = Math.max(p.actDur, n === 1 ? 1.75 : 1.35);
     const d = Math.hypot(a.x - p.x, a.z - p.z) || 1, reach = Math.min(d, 0.62); T.cur = { x: p.x + (a.x - p.x) / d * reach, y, z: p.z + (a.z - p.z) / d * reach, kind, first: n === 1 && p.actHits === 1, act: p.act, show: !/상처|글자|거푸|벽돌/.test(a.label || ''), snd: 0 }; }
   return r; };

@@ -26,7 +26,7 @@ const hot=$('minimap'),zooms=[1,2,3.5,5];
 hot.title='지도 열기 · 길게 누르면 멀리 보기 (Z)';
 hot.setAttribute('aria-label',hot.title);
 let focus=null,sm=2,eye=1.53,baseFov=0,alt=0,found=0,lastRead=null,block=0;
-const can=()=>g.mode==='play'&&g.EP()===G.EP.joseph&&!g.EP().dlc&&!U.busy()&&
+const can=()=>g.mode==='play'&&!g.inCave()&&g.EP()===G.EP.joseph&&!g.EP().dlc&&!U.busy()&&
   !g.cineOn&&!G.Cine?.on&&!g.cineCam&&!G.DW?.on()&&P.x<1000&&!P.ride&&!P.downed&&
   !P.swim&&!P.board&&!P.climb&&!P.magnet&&!P.act&&!P.carry&&!P.lock&&
   !G.Phys?.held&&!G.Combat?.inCombat&&!G.Combat?.fish&&!G.Regard?.on&&!G.Sling?.on&&!G.Lock?.target;

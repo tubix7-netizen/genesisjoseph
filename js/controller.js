@@ -127,6 +127,12 @@ function menu(box,i){
     return;
   }
   if(id==='bigmap'){
+    if(G.CaveAtlas?.isOpen()){
+      if(i===8||i===1)$('bmX').click();
+      else if(i===4||i===5)G.CaveAtlas.pad(0,0,i===5?1.39:1/1.39);
+      else if(i===0&&!rootAction(box,i))G.CaveAtlas.pad(0,0,1,true);
+      return;
+    }
     if(i===8){$('bmX').click();return;}
     if(i===1){if(!G.FieldMap?.padBack?.())$('bmX').click();point(null);return;}
     if(i===4||i===5){G.FieldMap?.pad?.(0,0,i===5?1.39:1/1.39);return;}
@@ -202,7 +208,7 @@ function sample(now){
   if(box!==foc){point(null);foc=box;axisDir=-1;repeat=0;blocked=!!box;}
   if(box&&!typing()&&box.id!=='kit'){
     if(box.id==='bigmap'){
-      if(movement){point(null);G.FieldMap?.pad?.(x*dt*365,y*dt*365,Math.exp(-ry*dt*2.27));}
+      if(movement){point(null);(G.CaveAtlas?.isOpen()?G.CaveAtlas:G.FieldMap)?.pad?.(x*dt*365,y*dt*365,Math.exp(-ry*dt*2.27));}
     }else if(ry&&box.id==='panelWrap'){
       const body=$('pBody');if(body)body.scrollTop+=ry*dt*482;
     }

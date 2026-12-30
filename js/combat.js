@@ -97,11 +97,14 @@ const WILD = C.WILD = {
 };
 const ENT = () => Game.ENT;
 let tgt = null, tgtT = 0; C.target = () => tgt;
-C.wild = () => ENT().wild || (ENT().wild = []);
+// A cave occupies a second height layer over the surface. Keep the
+// animals outside in place, including named and tracked animals.
+const outsideWild=()=>ENT().wild||(ENT().wild=[]), noWild=[];
+C.wild = () => Game.inCave() ? noWild : outsideWild();
 C.spawn = function (sp, x, z, o) {
   const d = WILD[sp], W = Game.W(); o = o || {};
   const a = { sp, d, x, z, y: W.heightAt(x, z), face: Math.random() * 6.28, hp: Math.round(d.hp * (o.hpMul || 1)), hpMax: Math.round(d.hp * (o.hpMul || 1)), st: 'idle', t: Math.random() * 3, tx: x, tz: z, rig: new Rig(AB[sp] || AB.gazelle), mesh: Game.animalMesh(sp, o.pattern || 'plain'), phase: 0, zone: o.zone, home: [x, z], spawn: [x, z], flash: 0, kb: [0, 0], vy: 0, fy: 0, special: o.special, name: o.name || d.n, scale: o.scale || 1, id: 'w' + Math.random().toString(36).slice(2, 8) };
-  C.wild().push(a); return a;
+  outsideWild().push(a); return a;
 };
 function canSee(a) { const P = Game.P; return Math.hypot(a.x - P.x, a.z - P.z); }
 /* awareness 0..1.6: animals HEAR the hero's footsteps (the noise radius from vitals.js: speed, ground, crouch, landing)
@@ -140,7 +143,7 @@ C.update = function (dt, t) {
   const h = S.hero, list = C.wild(), hour = S.time % 24, night = hour < 5.2 || hour > 20.2;
   // spawning in zones
   C.spT = (C.spT || 0) - dt;
-  if (C.spT <= 0 && EP.wildZones) { C.spT = 1.2;
+  if (C.spT <= 0 && EP.wildZones && !Game.inCave()) { C.spT = 1.2;
     for (const z of EP.wildZones) { if (z.on && !z.on(S, Game)) continue; const dz = Math.hypot(z.x - P.x, z.z - P.z); if (dz > z.r + 70) continue;
       const cnt = list.filter(a => a.zone === z.id && a.st !== 'gone').length; const max = (night && z.nightMax !== undefined) ? z.nightMax : z.max;
       if (cnt >= Math.max(1, Math.round(max * (G.Eco && G.Eco.pop ? G.Eco.pop(z.id) : 1)))) continue;

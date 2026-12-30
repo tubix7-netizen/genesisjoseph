@@ -32,6 +32,7 @@ if (G.Cine) { const os0 = G.Cine.onShot; G.Cine.onShot = function (sh) { try { i
 /* walking near a place: it is on the map from now on. Announcements wait until no one is talking. */
 let tk = 0;
 function tick(dt) { tk -= dt; if (tk > 0) return; tk = 0.5; const s = S(), p = P(); if (!s || !s.flags || !p || Game.mode !== 'play') return;
+  if (Game.inCave?.()) {pend.length=0;return;}
   if (s.flags.mapKnown === undefined) { const k = known(s), o = Game.stepOrder ? Game.stepOrder() : [], fresh = (s.day || 1) <= 1; /* an older save: its towns are 「heard of」 */
     if (!fresh) for (const q of EP.places || []) if (q.k === 'town' && open(q, s)) k[q.n] = 'heard'; }
   if (G.DW && G.DW.on && G.DW.on()) return; if (G.Byblos && G.Byblos.inBy && G.Byblos.inBy()) return;
