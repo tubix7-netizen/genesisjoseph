@@ -7,6 +7,10 @@ const Game = G.Game, $ = id => document.getElementById(id);
 const O = G.Opening = { on: false };
 let D = null, lock = 0;
 O.play = function (def, S, Gm) {
+  lock=0;
+  $('opening').classList.toggle('ponder',!!def.ponder);
+  $('opening').classList.toggle('chapterPage',!!def.chapter);
+  document.body.classList.toggle('readingChapter',!!def.chapter);
   D = { def, i: -1, S }; O.on = true; G.UI.setBusy('open', true); const el = $('opening'); el.hidden = false; el.classList.remove('out'); el.classList.toggle('live', !def.pages.length); if (!def.pages.length) document.body.classList.add('cine'); /* v29 no pictures: the first settings stand over the living world */
   $('opDots').innerHTML = def.pages.map(() => '<i></i>').join('') + (def.setup ? '<i></i>' : '');
   G.Audio && G.Audio.setMood && G.Audio.setMood(def.music || 'dream'); if (def.setup && def.setupFirst) { D.setupShown = true; const d0 = $('opDots'); d0.lastElementChild && d0.lastElementChild.remove(); setup(); } else next(); /* v29 settings first, so that nothing stands between the tale and the first scene */
@@ -18,6 +22,7 @@ function next() {
   const card = $('opCard'); card.classList.remove('in'); void card.offsetWidth;
   $('opArt').innerHTML = pg.art || ''; $('opKick').textContent = pg.kick || ''; $('opTitle').textContent = pg.title || ''; $('opWho').textContent = pg.who || ''; $('opWho').hidden = !pg.who;
   $('opText').textContent = pg.t || ''; $('opRef').textContent = pg.ref || ''; $('opSetup').hidden = true; $('opBody').hidden = false; $('opNext').textContent = D.i === D.def.pages.length - 1 && (!D.def.setup || D.def.setupFirst) ? '이야기 속으로' : G.UI.firstLesson('advance')?'눌러서 넘기기':'▼';
+  if(D.def.chapter)$('opNext').textContent='계속하기';
   card.classList.add('in'); G.Audio && G.Audio.sfx('page', { vol: 0.7 });
 }
 function setup() {
@@ -36,7 +41,10 @@ function setup() {
 function finish() {
   // v16.1: the opening cutscene starts underneath the fading storybook, so the game world never flashes up in between
   if (!D) return; const d = D; D = null; const el = $('opening'); O.on = false; if (el.classList.contains('live')) document.body.classList.remove('cine'); G.UI.setBusy('open', false); if (d.def.after) d.def.after(Game.S(), Game);
-  if (G.Cine && G.Cine.update) G.Cine.update(0.001); el.classList.add('out'); setTimeout(() => { el.hidden = true; }, 520);
+  if (G.Cine && G.Cine.update) G.Cine.update(0.001); el.classList.add('out'); setTimeout(() => {
+    if(D||!el.classList.contains('out'))return;
+    el.hidden=true;document.body.classList.remove('readingChapter');
+  },520);
 }
 $('opening').addEventListener('click', e => { if (e.target.closest('#opSkip') || e.target.closest('#opSetup')) return; next(); });
 $('opSkip').onclick = e => { e.stopPropagation(); if (!D) return; if (D.def.setup && !D.setupShown) { D.setupShown = true; D.i = D.def.pages.length; lock = 0; setup(); const dots = $('opDots').children; for (let k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === dots.length - 1); } else finish(); };

@@ -32,6 +32,7 @@ function rules(s, dt) { const P = Game.P, st = s.step, road = idx(st) >= idx('p_
   if (st !== 'p_dream' && (st !== 'p_wake' || stepSec > 14)) { show('compass', true); if (st !== 'p_wake') show('mapwrap', true); }
   if (!road) return;
   show('clock', true); show('silverPill', true); one('bagBtn');
+  if(st==='p_road' && Math.abs(P.x-181.1)<4.6 && Math.abs(P.z-84)<4)show('btnJump',true);
   if (stepWalk > 9) one('btnRun'); hitT = P.hit && P.spd < 1.2 && hyp(Game.INPUT.mx, Game.INPUT.my) > 0.5 ? hitT + dt : 0; if (hitT > 0.4 || stepWalk > 55) one('btnJump');
   const q = s.q && s.q.pr; if (stepWalk > 80 || q && q.rescue === 'search') one('btnFocus'); if (stepWalk > 105) one('tripBtn'); if (stepWalk > 130) one('btnCrouch');
   if (q && (q.rescue === 'learn' || /^(track|birds)$/.test(q.hunt || ''))) { gap = 0; show('btnAtk'); show('handBtn', true); show('btnLock', true); if (q.hunt) { show('btnCrouch'); show('btnFocus', true); } } /* v50 물매를 배울 때 */

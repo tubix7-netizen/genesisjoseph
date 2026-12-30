@@ -39,33 +39,39 @@ J.push=(p,dt,allowed,held)=>{
 const ascend=p=>p.jumpCut?(p.jumpAir?.cut||52):(p.jumpAir?.up||24);
 const descend=p=>p.jumpAir&&p.y>=p.jumpAir.base-.33 ? p.jumpAir.down:34;
 
-// Only the split rails in the pasture can support this move. Probe the
+// Only authored rails and the fallen trunk support this move. Probe the
 // landing lane before committing. Gates and other walls stay solid.
 J.rail=(p,w,mag,dx,dz)=>{
-  if(mag<.34||p.carry||p.holdProp||p.atk||G.Phys?.held||p.dodgeT>0||
+  if(p.carry||p.holdProp||p.atk||G.Phys?.held||p.dodgeT>0||
     G.Game.EP().noClimb?.(p.x,p.z,G.Game.S()))return;
   for(const c of w.near(p.x,p.z)){
     if(!c.on||!c.rail)continue;
     const x=p.x-c.x,z=p.z-c.z;
     const lx=x*c.ca-z*c.sa,lz=x*c.sa+z*c.ca,d=abs(lz);
     const s=lz>0?-1:1,nx=s*c.sa,nz=s*c.ca;
-    if(abs(lx)>c.hw-.56||d<.49||d>1.13||dx*nx+dz*nz<.79||
-       sin(p.face)*nx+cos(p.face)*nz<.72||abs(p.y-c.y0)>.18)continue;
-    const dist=d+max(.76,d),bar=c.y0+.938;
+    const trunk=c.rail==='log',facing=sin(p.face)*nx+cos(p.face)*nz;
+    // At the log a tap from a standstill works while facing the wood.
+    // The other side must still be walkable for the full landing stride.
+    if(trunk){
+      if(abs(lx)>c.hw-.35||d<.53||d>(mag<.19?1.25:1.96)||
+         (mag<.19?facing<.62:dx*nx+dz*nz<.51)||abs(p.y-c.y0)>.52)continue;
+    }else if(mag<.34||abs(lx)>c.hw-.56||d<.49||d>1.13||dx*nx+dz*nz<.79||
+       facing<.72||abs(p.y-c.y0)>.18)continue;
+    const dist=d+(trunk?max(1.09,min(1.31,d)) : max(.76,d)),bar=trunk?c.y1:c.y0+.938;
     const test={jumpAir:{rail:{c}}};
     for(let i=1;i<=7;i++){
       test.x=p.x+nx*dist*i/7;test.z=p.z+nz*dist*i/7;
       const y=w.heightAt(test.x,test.z);
-      if(abs(y-p.y)>.15 || w.slopeAt(test.x,test.z)>.48)return;
+      if(abs(y-p.y)>(trunk?.544:.15) || w.slopeAt(test.x,test.z)>(trunk?.575:.48))return;
       w.collide(test,.413,y);
       if(test.hit)return;
     }
     const air=p.jumpAir;
     air.up=12.6;air.down=14.4;
-    const apex=bar-p.y-.362;
+    const apex=trunk?clamp(bar-p.y-.206,.43,.606):bar-p.y-.362;
     p.vy=sqrt(2*air.up*apex);
     const time=p.vy/air.up+sqrt(2*(p.y+apex-w.heightAt(test.x,test.z))/air.down);
-    air.rail={c,nx,nz,bar,d,dist,time,t:0,along:0};
+    air.rail={c,nx,nz,bar,d,dist,time,t:0,along:0,trunk};
     p.jumpCut=false;
     return;
   }

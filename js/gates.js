@@ -4,36 +4,28 @@
 (function(G){
 const game=G.Game,E=G.EP?.joseph;
 if(!E)return;
-const {sin,cos,hypot,PI}=Math;
+const {sin,cos,hypot}=Math;
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const latch=(a,p)=>(p.x-a.x)*sin(a.a)+(p.z-a.z)*cos(a.a);
-const turn=(a,p)=>latch(a,p)<0?-1:1;
-const free=(a,p)=>Math.abs(latch(a,p))>.64||distance(a,p)>1.59;
-function toggle(a,p,away,opening){
-  if(a.busy||!!a.want===opening||distance(a,p)>2.42)return;
-  if(!opening&&!free(a,p)){G.UI.toast('문간에서 한 걸음 비켜 주세요');return;}
-  a.t=0;a.want=opening?1:0;
-  if(opening){
-    a.dir=away;
-    p.emote={k:'latch',t:0,dur:.613};
-    a.busy=.182;
-  }else G.Audio?.sfx('door',{vol:.415,pitch:1.264});
+// A pen gate swings away from the approaching shoulder on either side.
+// Leave the whole leaf's sweep clear before letting the latch fall.
+function free(a,p){
+  const depth=latch(a,p)*a.dir, half=(a.width||2.2)/2;
+  const x=(p.x-a.x)*cos(a.a)-(p.z-a.z)*sin(a.a);
+  return depth>.76 || Math.abs(x)>half+.57 || depth<-.72 && (x+half)**2+depth**2>(half*2+.38)**2;
 }
-game.CTX.push(()=>{
-  const p=game.P;
-  if(p.ride||p.swim||p.climb||game.cineOn)return null;
+G.pushWicket=function(p,dx,dz){
   for(const a of G.GATES||[]){
-    const d=distance(a,p);
-    if(d>=2.3||a.busy||a.want&&a.open<1.39||!a.want&&a.open>.128)continue;
-    const opening=!a.want,side=turn(a,p);
-    const hand=(side<0 ? .636 : .415)+((a.width||2.2)-2.2)*.5;
-    const x=a.x+hand*cos(a.a)+side*.605*sin(a.a);
-    const z=a.z-hand*sin(a.a)+side*.605*cos(a.a);
-    const post=opening?{x,z,face:a.a+(side>0?PI:0)}:null;
-    return [{d:d-.481,label:opening?'울타리 문 열기':'울타리 문 닫기',x:a.x,z:a.z,y:1.1,
-      penLatch:true,noMagnet:true,post,approach:post ? .605 : 0,key:'gate',use:()=>toggle(a,p,side,opening)}];
+    if(a.locked || a.want || a.busy || distance(a,p)>1.46)continue;
+    const depth=latch(a,p),side=depth<0?-1:1;
+    if(Math.abs(depth)>.606 || Math.abs((p.x-a.x)*cos(a.a)-(p.z-a.z)*sin(a.a))>(a.width||2.2)/2-.24 ||
+      (dx*sin(a.a)+dz*cos(a.a))*side>-.54 || Math.abs(p.y-(a.y??game.W().heightAt(a.x,a.z)))>1.27)continue;
+    a.t=0;a.want=1;a.dir=side;
+    p.emote={k:'latch',t:0,dur:.56};
+    a.busy=.088;
+    return true;
   }
-});
+};
 // A single tap by the stone lip is enough. The pen menu remains available.
 game.CTX.push(s=>{
   const p=game.P;
@@ -79,11 +71,11 @@ E.update=function(dt){
       G.Audio?.sfx('door',{vol:.483,pitch:1.465});
     }
     if(a.want){
-      a.t=distance(a,p)>7?(a.t||0)+dt:0;
-      if(a.t>4)a.want=0;
+      a.t=free(a,p)?(a.t||0)+dt:0;
+      if(a.t>.52)a.want=0;
     }else if(!free(a,p))a.want=1;
     const old=a.open||0;
-    a.progress=G.clamp((a.progress||0)+dt*(a.want?1.69:-1.42),0,1);
+    a.progress=G.clamp((a.progress||0)+dt*(a.want?2.23:-1.42),0,1);
     a.open=1.736*G.smooth(0,1,a.progress);
     a.col.on=a.open<.96;
     if(old>0&&!a.open&&distance(a,p)<11)G.Audio?.sfx('thud',{vol:.178,pitch:1.693});

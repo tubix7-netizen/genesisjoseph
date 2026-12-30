@@ -24,11 +24,12 @@ const rec = () => { const f = S().flags; return f.mis || (f.mis = { cur: null, t
 const go0 = Game.go;
 Game.go = function (id, resume) {
   if (mine() && !resume && !M.bypass && GATE[id] && S().step !== GATE[id] && ORD.indexOf(S().step) < ORD.indexOf(GATE[id])) id = GATE[id];
-  const r = go0.call(this, id, resume); try { if (mine()) sync(!!resume); } catch (e) { console.error('mission', e); } return r;
+  const ch=S()?.step && Game.step()?.ch;
+  const r = go0.call(this, id, resume); try { if (mine()) sync(!!resume,ch!==Game.step()?.ch && !!EP.chapterCards?.[Game.step()?.ch]); } catch (e) { console.error('mission', e); } return r;
 };
-function sync(quiet) { const f = rec(), m = missionOf(S().step), id = m ? m.id : null; if (f.cur === id) return; const old = f.cur && L.find(o => o.id === f.cur);
-  if (!quiet && old && Game.mode === 'play') { f.done[old.id] = { d: S().day, t: Math.round(f.t) }; Q.length = 0; Q.push({ k: 'done', m: old }); }
-  f.cur = id; f.t = 0; if (m && !quiet && Game.mode === 'play') Q.push({ k: 'new', m }); }
+function sync(quiet,chapter=false) { const f = rec(), m = missionOf(S().step), id = m ? m.id : null; if (f.cur === id) return; const old = f.cur && L.find(o => o.id === f.cur);
+  if (!quiet && old && Game.mode === 'play') { f.done[old.id] = { d: S().day, t: Math.round(f.t) }; Q.length = 0; if(!chapter)Q.push({ k: 'done', m: old }); }
+  if(chapter){Q.length=0;if(end)hide(true);} f.cur = id; f.t = 0; if (!chapter && m && !quiet && Game.mode === 'play') Q.push({ k: 'new', m }); }
 
 // ------------------------------------------------------------------ what there is to do nearby while the story rests
 let arT = 0, ar = [], marks = [];

@@ -323,7 +323,7 @@ function cinReveal(S, G, then) {
 }
 // c1_market · sold again (창 37:36; 39:1)
 function cinMarket(S, G) {
-  if (GG.Cine.hold) setTimeout(() => { GG.Cine.hold = false; }, 0); // the market scene ends the road-to-Egypt chain
+  GG.Cine.hold = false; // The market owns the final fade, including an immediate skip.
   const bx = SPOTS.block[0], bz = SPOTS.block[1] - 2, bh = hAt(bx, bz) + 0.9;
   // A passage through the spectators. Follow Potiphar through the gap,
   // then hold on him as he looks up at Joseph. No one has to walk through
@@ -358,9 +358,15 @@ function cinMarket(S, G) {
         G.sfx('coins');
       } }, /* v18.72 (Potiphar's questions and Joseph's chosen answer were not in Scripture) */
     { cam: [bx + 8, bh + 5, bz + 12], cam2: [bx + 6, bh + 9, bz + 16], look: [bx, bh, bz], dur: 8, t: '요셉이 이끌려 애굽에 내려가매, 바로의 신하 시위대장 애굽 사람 보디발이 그를 그리로 데려간 이스마엘 사람의 손에서 그를 사니라.', ref: '창세기 39:1', fadeOut: 1.6 },
-    { black: true, title: '1장 · 보디발의 집', sub: '창세기 39:1–20', cam: [bx, bh + 2, bz + 4], look: [bx, bh, bz], dur: 4,
-      fn: () => { crowd.forEach(id => G.removeNPC(id)); G.npc('potiphar').forceVis=undefined; S.q.bound = 0; cpose(null); } },
-  ], () => fade(() => { G.teleport(SPOTS.pGate[0], SPOTS.pGate[1] - 5, Math.PI); S.time = GG.Game.clockTo(S, 16.4, 0); G.go('c2_arrive'); }, () => { GG.Game.musicOverride = null; }));
+  ], () => {
+    // Do not reveal the market again to start another fade. The new view
+    // and the question are installed together before the next render.
+    crowd.forEach(id => G.removeNPC(id)); G.npc('potiphar').forceVis=undefined;
+    S.q.bound=0;cpose(null);G.musicOverride=null;G.camBlend=null;
+    S.time=G.clockTo(S,16.4,0);
+    G.teleport(SPOTS.pGate[0],SPOTS.pGate[1]-5,Math.PI+.59);
+    G.go('c2_arrive');G.snapCam();
+  });
 }
 
 // ------------------------------------------------------------------ 2장 · Potiphar's house

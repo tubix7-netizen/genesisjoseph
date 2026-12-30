@@ -32,14 +32,13 @@ def check(page, port):
         const fromGate=()=>((P.x-a.x)*dx+(P.z-a.z)*dz)*dir;
         gotoPoint(a.x+dir*dx*1.394,a.z+dir*dz*1.394,a.a+(dir>0?0:Math.PI));
         stepFrames(6);
-        if(g.ctx()?.key!=='gate'||!a.col.on)throw Error('missing gate '+i);
-        g.pressAction();stepFrames(5);
-        if(!a.col.on||a.open>0)throw Error('opened before hand '+i);
-        stepFrames(42);
-        if(a.col.on||a.open<1.68||fromGate()<.42)throw Error('failed approach '+i);
-        stepFrames(35,-.72);
+        if(g.ctx()?.key==='gate'||!a.col.on)throw Error('unexpected gate action '+i);
+        stepFrames(8,-.72);
+        if(!a.col.on||a.open>0)throw Error('opened before contact '+i);
+        stepFrames(56,-.72);
+        if(a.col.on||a.open<1.68)throw Error('failed approach '+i);
         if(fromGate()>-.91)throw Error('blocked '+i+','+dir);
-        gotoPoint(a.x-15,a.z);stepFrames(155);
+        stepFrames(35,-.72);stepFrames(55);
         if(!a.col.on||a.open!==0)throw Error('stuck open '+i);
         out.push([i,dir]);
       }

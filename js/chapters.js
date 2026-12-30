@@ -1,5 +1,5 @@
 /* 약속의 길 — 장 끝 「생각해 볼 질문」과 「장 다시 하기」 (v18.48)
-   1) 한 장이 끝나고 다음 장으로 넘어가 조작이 돌아오면, 지난 장을 돌아보는 질문 카드가 한 장 떠요.
+   1) 다음 장의 첫 장면에 지나온 장의 질문을 함께 얹어요. 조작을 돌려준 뒤에는 다시 띄우지 않아요.
       본 질문은 메뉴 → 발자취 맨 아래 「생각해 볼 질문」에 모여요. (S.flags.reflect)
    2) 새 장에 들어설 때마다 그 순간의 저장을 따로 한 벌 간직해요(localStorage genesisChap_<ep>#<슬롯>).
       메뉴 → 발자취 → 「장 다시 하기」에서 그 장의 첫머리를 다른 슬롯에 꺼내 다시 할 수 있어요.
@@ -38,30 +38,53 @@ function keepSnap(ch) {
 }
 
 // ------------------------------------------------------------------ hook: entering a step of a new chapter
-let pend = null, calm = 0;
 const go0 = Game.go;
-Game.go = function (id, resume) {
-  const s0 = S(), e = EPo(), before = s0 && e && e.steps[s0.step] ? e.steps[s0.step].ch || 0 : 0;
-  const r = go0.apply(this, arguments);
-  try { const s = S(), st = e && e.steps[id], ch = st && st.ch; if (!resume && s && ch && ch !== before && Game.mode === 'play') { keepSnap(ch); if (ch === before + 1 && before >= 1 && !seen()[before] && qOf(before)) { pend = before; calm = 0; }
-      if (ch === before + 1 && before >= 1) card(ch); } } catch (err) { console.warn('chapters', err); }
+Game.go = function (id,resume) {
+  const s0=S(),e=EPo(),before=s0&&e?.steps[s0.step]?.ch;
+  const r=go0.apply(this,arguments);
+  try {
+    const s=S(),ch=e?.steps[s?.step]?.ch;
+    if(!resume && s && s.step===id && ch && ch!==before && Game.mode==='play'){
+      if(ch===before+1 && before>=1){
+        const q=qOf(before);
+        const pending=q&&!seen()[before]?q:null;
+        if(q)seen()[before]=1;
+        card(ch,pending);
+        if(q||s.flags.chapCard?.[ch])Game.save(true);
+      }
+      keepSnap(ch);
+    }
+  }catch(err){console.warn('chapters',err);}
   return r;
 };
-/* v18.78 a picture for the new chapter (EP.chapterCards): a breath between chapters. It opens at once; a scene that starts underneath waits for it. */
-function card(ch) { const s = S(), e = EPo(), c = e && e.chapterCards && e.chapterCards[ch]; if (!c || !G.Opening || !G.Opening.play) return; const f = s.flags.chapCard = s.flags.chapCard || {}; if (f[ch]) return; f[ch] = 1;
-  const go = () => { if (G.Opening.on) { setTimeout(go, 400); return; } if (G.Cine) G.Cine.cardHold = true; G.Opening.play({ pages: [Object.assign({ who: '' }, c)], music: c.music || (e.titleMusic || 'dream'), after: () => { if (G.Cine) G.Cine.cardHold = false; } }, s, Game); };
-  setTimeout(go, 60); }
-/* the card waits until the scenes of the new chapter are over and Joseph has stood free for a few seconds */
-setInterval(() => {
-  try { const s = S(); if (pend === null || !s || Game.mode !== 'play') return;
-    const busy = (G.Cine && G.Cine.on) || Game.cineOn || (G.UI.busy && G.UI.busy()) || document.getElementById('helpC');
-    if (busy) { calm = 0; return; } if (++calm < 5) return;
-    const ch = pend, q = qOf(ch); pend = null; if (!q || seen()[ch]) return; seen()[ch] = 1;
-    G.UI.narr([{ kick: '생각해 볼 질문 · ' + chTitle(ch), title: '', t: q.t, ref: q.ref }]);
-  } catch (e) { pend = null; }
-}, 800);
+// No timer between the old scene and this overlay. Finish and skip
+// take the same path, including if the new step starts another film.
+function card(ch,q) {
+  const s=S(),e=EPo(),c=e?.chapterCards?.[ch];
+  if(!c||!G.Opening?.play)return;
+  const f=s.flags.chapCard||(s.flags.chapCard={});
+  if(f[ch])return;
+  f[ch]=1;
+  const atGate=s.ep==='joseph'&&s.step==='c2_arrive';
+  const page={who:'',...c};
+  if(q){
+    page.kick=(chTitle(ch-1).split(' · ')[0]||'지난 장')+'를 돌아보며';
+    page.kick=page.kick.replace('장를','장을');
+    page.t=q.t;page.ref=q.ref;
+  }
+  if(atGate)page.art='';
+  function show(){
+    if(S()!==s||Game.mode!=='play'||e.steps[s.step]?.ch!==ch)return;
+    if(G.Opening.on){setTimeout(show,240);return;}
+    if(G.Cine)G.Cine.cardHold=true;
+    G.Life?.hush();G.UI.clearPlace?.();
+    G.Opening.play({pages:[page],chapter:true,ponder:atGate,music:c.music||e.titleMusic||'dream',
+      after:()=>{if(G.Cine)G.Cine.cardHold=false;}
+    },s,Game);
+  }
+  show();
+}
 
-// ------------------------------------------------------------------ the menu (drawn at the bottom of 발자취)
 const Ch = G.Chapters = {}; Ch.card = card; /* (tests) */
 Ch.html = function () {
   const s = S(); if (!s) return ''; let h = '';

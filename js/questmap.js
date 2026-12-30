@@ -19,9 +19,11 @@ function mainMark() { const s = S(), st = s && step(); if (!st || !st.target) re
 QM.list = function () { const s = S(), out = [], P = Game.P; if (!s) return out; const mm = mainMark(); if (mm) out.push(mm); const Q = quests(), act = L.active(s), tr = L.tracked(s);
   for (const id of act) { const q = Q[id], ok = L.qOk(s, id); let t = null; if (tr && tr.id === id) t = Game.sideTarget(); if (!t) { const n = q.giver && Game.npc(q.giver); try { t = ok ? n : Game.resolveT(typeof q.loc === 'function' ? q.loc(s) : q.loc) || n; } catch (e) { t = n; } } if (!t || t.x === undefined) continue;
     const n = q.giver && Game.npc(q.giver); out.push({ id, k: 'act', ok, x: t.x, z: t.z, t: q.title, who: n && n.name, d: ok ? `다 했어요 · ${n ? n.name + '에게 돌아가 말해요' : '돌아가 말해요'}` : (q.obj.filter(o => !o.ok(s, Game, s.side.act[id])).map(o => val(o.t, s)).join(' · ') || q.desc || '') }); }
-  for (const id in Q) { const q = Q[id], n = q.giver && Game.npc(q.giver); if (!n || !n.vis || s.side && s.side.act && s.side.act[id]) continue; let a = false, w = false; try { a = L.avail(s, id); w = a || L.waiting(s, id); } catch (e) { } if (!w) continue; if (out.some(o => o.npc === q.giver)) continue;
+  for (const id in Q) { const q = Q[id], n = q.giver && Game.npc(q.giver); if (q.hidden || !n || !n.vis || s.side && s.side.act && s.side.act[id]) continue; let a = false, w = false; try { a = L.avail(s, id); w = a || L.waiting(s, id); } catch (e) { } if (!w) continue; if (out.some(o => o.npc === q.giver)) continue;
     out.push({ id, k: 'new', wait: !a, npc: q.giver, x: n.x, z: n.z, t: q.title, who: n.name, d: q.desc || ask(q, s) }); }
-  for (const o of out) o.dist = hyp(o.x - P.x, o.z - P.z); return out; };
+  for (const o of out) o.dist = hyp(o.x - P.x, o.z - P.z);
+  if (!L.nearby) return out;
+  return out.filter(o=>o.k!=='new').concat(L.nearby(s,out.filter(o=>o.k==='new'))); };
 /* what they would say, if the errand has no line of its own */
 function ask(q, s) { try { const l = val(q.offer, s) || [], e = l[l.length - 1], t = typeof e === 'string' ? e : (e && e.t) || ''; return t.length > 74 ? t.slice(0, 72) + '…' : t; } catch (e) { return ''; } }
 /* one goal at a time */

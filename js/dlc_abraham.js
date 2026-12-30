@@ -136,7 +136,7 @@ function campFire(after) { G.UI.minigame('push', { title: '불씨 살리기', hi
 const morning = (h, mid, then) => fade(() => { night(h); mid && mid(); arrange(); }, then);
 
 // ------------------------------------------------------------------ ① 부르심 (창 12:4–13:18) · 길 위의 밤 → 세겜 → 롯과 갈라섬
-function fire0() { G.UI.minigame('rhythm', { title: '부싯돌 치기', hint: '동그라미가 금에 닿을 때 부싯돌을 쳐서 마른 가지에 불티를 떨어뜨려요.', need: 6, beats: 10, btn: '탁 치기' }, ok => { if (!ok) { toast('불티가 붙지 않았어요 · 다시 쳐 봐요'); return; } sfx('fire'); st().fire0 = 1; arrange(); G.UI.quest(); pop('불이 붙었어요', '모두 불가에 둘러앉아요 · 불가에서 자요', 'star'); }); }
+function fire0() { G.UI.minigame('rhythm', { title: '부싯돌 치기', hint: '동그라미가 금에 닿을 때 부싯돌을 쳐서 마른 가지에 불티를 떨어뜨려요.', need: 2, beats: 7, btn: '탁 치기' }, ok => { if (!ok) { toast('불티가 붙지 않았어요 · 다시 쳐 봐요'); return; } sfx('fire'); st().fire0 = 1; arrange(); G.UI.quest(); pop('불이 붙었어요', '모두 불가에 둘러앉아요 · 불가에서 자요', 'star'); }); }
 function sleep0() { morning(6.2, () => { const s0 = st(); s0.ph = 1; s0.fire0 = 0; tpL([DONK0[0] + 1.8, DONK0[1] - 1.2], -1.0); }, () => say([T('불가에서 하룻밤을 보냈습니다. 동이 텄어요.')], () => { G.UI.quest(); pop('짐을 꾸려요', '걷은 장막과 짐을 나귀에 실어요', 'star'); })); }
 function load0() { G.UI.minigame('balance', { title: '나귀에 짐 싣기', hint: '걷은 장막과 짐을 나귀 양쪽에 고르게 실어요. 표시가 가운데 초록 칸에 머물게 ◀ ▶ 로 맞춰요.', dur: 9 }, ok => {
     if (!ok) { toast('짐이 한쪽으로 쏠렸어요 · 다시 실어요'); return; } sfx('craft'); st().ph = 2; arrange(); G.UI.quest(); pop('떠나요', '짐 행렬을 이끌고 동쪽 큰 상수리나무로 · 모두 뒤따라와요', 'star'); }); }
@@ -159,12 +159,15 @@ function parting() { narr([card('창세기 13:2–7', '여러 해가 흘러', '�
 const lookY = () => W0().y + hillH(LOOK[0], LOOK[1]);
 function jordan() { say([A('우리는 한 골육이라. 나나 너나 내 목자나 네 목자나 서로 다투게 말자. 네 앞에 온 땅이 있지 아니하냐? 나를 떠나라. 네가 좌하면 나는 우하고, 네가 우하면 나는 좌하리라.', '창세기 13:8–9', 'tender')], () => {
     fin('daLot'); const x = wx(LOOK), z = wz(LOOK), y = lookY();
-    G.Cine.play([{ cam: [x - 2.2, y + 2.6, z + 1.6], look: [x + 40, y + 0.5, z - 4], dur: 8, t: '롯이 눈을 들어 요단 들을 바라본즉 소알까지 온 땅에 물이 넉넉하여 여호와의 동산 같고 애굽 땅과 같았더라.', ref: '창세기 13:10' },
-      { cam: [x + 3, y + 2, z + 3.4], look: [x, y + 1.2, z], dur: 7, t: '롯이 요단 온 들을 택하고 동으로 옮기니 그들이 서로 떠난지라.', ref: '창세기 13:11' }], () => {
+    G.Cine.play([{ cam: [x - 3.1, y + 1.9, z + 2.6], cam2:[x+1,y+3.7,z+.9], look: [x + 40, y + 0.5, z - 4], dur: 7, t: '롯이 눈을 들어 요단 들을 바라본즉 소알까지 온 땅에 물이 넉넉하여 여호와의 동산 같고 애굽 땅과 같았더라.', ref: '창세기 13:10' },
+      { ...portrait('TWO','hero','daLot','pullOut'),dur:5, t: '롯이 요단 온 들을 택하고 동으로 옮기니 그들이 서로 떠난지라.', ref: '창세기 13:11' }], () => {
       st().lotGo = 1; Game.npcWalk('daLot', wx([LOOK[0] + 34, LOOK[1] + 8]), wz([LOOK[0] + 34, LOOK[1] + 8]), () => { st().lotDone = 1; }, 1.7); G.UI.quest(); pop('롯이 떠나요', '언덕 위에서 동서남북을 바라봐요', 'star'); }, { cut: true }); }); }
-function fourWinds() { st().lotDone = 1; const x = wx(LOOK), z = wz(LOOK), y = lookY() + 1.7, sh = (dx, dz, t, ref) => ({ cam: [x - dx * 0.8, y + 0.4, z - dz * 0.8], look: [x + dx * 30, y - 1.2, z + dz * 30], dur: 4.6, t, ref });
-  P().emote = { k: 'raiseHands', t: 0, dur: 20 };
-  G.Cine.play([sh(1, 0, '롯이 아브람을 떠난 후에 여호와께서 아브람에게 이르시되', '창세기 13:14'), sh(-1, 0, '「너는 눈을 들어 너 있는 곳에서', '창세기 13:14'), sh(0, 1, '동서남북을 바라보라.', '창세기 13:14'), sh(0, -1, '보이는 땅을 내가 너와 네 자손에게 주리니 영원히 이르리라」', '창세기 13:15')], () => { P().emote = null;
+function fourWinds() { st().lotDone = 1; const x = wx(LOOK), z = wz(LOOK), y = lookY() + 1.7, sh = (dx, dz, t, ref) => ({
+    cam: [x - dx * 3 - dz * 1.4, y + .8, z - dz * 3 + dx * 1.4],
+    cam2: [x - dx * 1.3 - dz * .9, y + 1.7, z - dz * 1.3 + dx * .9],
+    look: [x + dx * 30,y - 1.5,z + dz * 30], fov:.86, dur: 4.1, t, ref });
+  P().vx = P().vz = 0;
+  G.Cine.play([sh(1, 0, '롯이 아브람을 떠난 후에 여호와께서 아브람에게 이르시되', '창세기 13:14'), sh(0, 1, '「너는 눈을 들어 너 있는 곳에서', '창세기 13:14'), sh(-1, 0, '동서남북을 바라보라.', '창세기 13:14'), sh(0, -1, '보이는 땅을 내가 너와 네 자손에게 주리니 영원히 이르리라」', '창세기 13:15')], () => { P().emote = null;
     narr([card('창세기 13:17–18', '종과 횡으로 행하여 보라', '「너는 일어나 그 땅을 종과 횡으로 행하여 보라. 내가 그것을 네게 주리라」 이에 아브람이 장막을 옮겨 헤브론에 있는 마므레 상수리 수풀에 이르러 거하며 거기서 여호와를 위하여 단을 쌓았더라.', '창세기 13:17–18')],
       () => fade(() => { setCh(1, 0); night(10); arrange(); tpL(SPAWN1, Math.PI / 2); }, () => pop('1장을 마쳤어요', '마므레 상수리 수풀의 장막촌 · 누군가 급히 달려왔어요', 'star'))); }, { cut: true }); }
 
@@ -198,8 +201,9 @@ function melch() { narr([card('창세기 14:15–16', '밤의 승리', '그 가�
 function vision() { say([T('이 후에 여호와의 말씀이 이상 중에 아브람에게 임하여 가라사대 「아브람아 두려워 말라 나는 너의 방패요 너의 지극히 큰 상급이니라」', '창세기 15:1'),
     A('주 여호와여, 무엇을 내게 주시려나이까? 나는 무자하오니 나의 상속자는 이 다메섹 엘리에셀이니이다.', '창세기 15:2'), T('「그 사람은 너의 후사가 아니라. 네 몸에서 날 자가 네 후사가 되리라」 하시고 그를 이끌고 밖으로 나가', '창세기 15:4–5')],
   () => { st().ph = 1; G.UI.quest(); pop('밖으로', '장막촌 동쪽 둔덕에서 하늘을 우러러봐요', 'star'); }); }
-function stars() { P().emote = { k: 'raiseHands', t: 0, dur: 90 }; skyOpen(() => { P().emote = null;
-    narr([card('창세기 15:5', '네 자손이 이와 같으리라', '「하늘을 우러러 뭇별을 셀 수 있나 보라」 또 그에게 이르시되 「네 자손이 이와 같으리라」', '창세기 15:5'), card('창세기 15:6', '믿으니', '아브람이 여호와를 믿으니 여호와께서 이를 그의 의로 여기시고', '창세기 15:6')],
+function stars() { heavens(starWalk); }
+function starWalk() { skyOpen(() => {
+    narr([card('창세기 15:5', '네 자손이 이와 같으리라', '또 그에게 이르시되 「네 자손이 이와 같으리라」', '창세기 15:5'), card('창세기 15:6', '믿으니', '아브람이 여호와를 믿으니 여호와께서 이를 그의 의로 여기시고', '창세기 15:6')],
       () => morning(9, () => { const s0 = st(); s0.ph = 2; s0.pc = 0; s0.pcGot = []; tpL([HERD[0] + 3, HERD[1] - 3.4], -1); },
         () => say([T('여호와께서 그에게 이르시되 「나를 위하여 삼 년 된 암소와 삼 년 된 암염소와 삼 년 된 수양과 산비둘기와 집비둘기 새끼를 취할지니라」', '창세기 15:9')], () => { G.UI.quest(); pop('다섯 가지', '소 떼 풀밭에서 말씀하신 다섯 가지를 골라요', 'star'); }))); }); }
 /* v18.83 15:9–12 · the five, laid opposite, the birds of prey driven off, the wait till sundown */
@@ -283,7 +287,7 @@ function plea1(i) { const [, q, a] = PLEA[i]; /* v18.83 the six pleas follow one
       () => { Game.insight && Game.insight(1, '아브라함 편 · 간구'); fade(() => { setCh(5, 0); ['daV0', 'daV1', 'daV2'].forEach(id => place(id, [200, 220])); night(9); arrange(); tpL([STENT[0] - 3, STENT[1] + 6], 1.2); }, () => pop('5장을 마쳤어요', '이듬해 · 장막의 사라에게 가요', 'star')); }); }); }
 
 // ------------------------------------------------------------------ ⑥ 웃음, 이삭 (창 21:1–34) · 젖 떼는 날의 큰 잔치 → 브엘세바의 에셀나무
-function isaacBorn() { say([T('여호와께서 그 말씀대로 사라를 권고하셨고 여호와께서 그 말씀대로 사라에게 행하셨으므로, 사라가 잉태하고 하나님의 말씀하신 기한에 미쳐 늙은 아브라함에게 아들을 낳으니', '창세기 21:1–2'), Ln('사라', '하나님이 나로 웃게 하시니 듣는 자가 다 나와 함께 웃으리로다.', 'happy', '창세기 21:6'), Ln('사라', '사라가 자식들을 젖 먹이겠다고 누가 아브라함에게 말하였으리요마는, 아브라함 노경에 내가 아들을 낳았도다.', 'happy', '창세기 21:7'),
+function isaacBorn() { laughter([T('여호와께서 그 말씀대로 사라를 권고하셨고 여호와께서 그 말씀대로 사라에게 행하셨으므로, 사라가 잉태하고 하나님의 말씀하신 기한에 미쳐 늙은 아브라함에게 아들을 낳으니', '창세기 21:1–2'), Ln('사라', '하나님이 나로 웃게 하시니 듣는 자가 다 나와 함께 웃으리로다.', 'happy', '창세기 21:6'), Ln('사라', '사라가 자식들을 젖 먹이겠다고 누가 아브라함에게 말하였으리요마는, 아브라함 노경에 내가 아들을 낳았도다.', 'happy', '창세기 21:7'),
     T('아브라함이 그 아들의 이름을 이삭이라 하였습니다. 「웃음」이라는 뜻이에요. 백 세에 얻은 아들이었습니다.', '창세기 21:3, 5')],
   () => { fin('daSarai'); narr([card('창세기 21:8', '젖 떼는 날', '아이가 자라매 젖을 떼고 이삭의 젖을 떼는 날에 아브라함이 대연을 배설하였더라.', '창세기 21:8')],
       () => { st().ph = 1; st().fe = {}; G.UI.quest(); pop('큰 잔치 채비', '맷돌로 밀가루 갈기 · 대추야자 따기 · 상수리나무 아래 자리 깔기', 'star'); }); }); }
@@ -316,12 +320,12 @@ function donkeyWater() { P().emote = { k: 'gather', t: 0, dur: 1.6 }; sfx('pour'
 function sleep6() { const s0 = st(), first = (s0.jr | 0) === 2;
   morning(6.4, () => { s0.jr = first ? 3 : 6; s0.fire1 = 0; s0.fire2 = 0; }, () => narr([card(first ? '둘째 날' : '셋째 날', '', first ? '이튿날도 길을 갔습니다.' : '셋째 날 아침이 밝았습니다.')], () => { arrange(); G.UI.quest(); pop(first ? '길을 이어 가요' : '길을 이어 가요', first ? '북쪽 길로 · 모두 뒤따라와요' : '동쪽으로 · 눈을 들어 볼 만한 곳까지', 'star'); })); }
 function lookUp() { const x = wx(LOOKV), z = wz(LOOKV), y = W0().y + 1.7, hx = wx(HILL), hz = wz(HILL), hy = W0().y + 6;
-  P().emote = { k: 'raiseHands', t: 0, dur: 9 };
-  G.Cine.play([{ cam: [x - 1.6, y + 0.6, z + 1.4], look: [hx, hy + 2, hz], dur: 7, t: '제삼일에 아브라함이 눈을 들어 그곳을 멀리 바라본지라.', ref: '창세기 22:4' }], () => { P().emote = null; st().jr = 7; G.UI.quest(); pop('그곳으로', '산 아래까지 가요', 'star'); }, { cut: true }); }
+  G.Cine.play([Object.assign(portrait('MCU','hero',null,'arc','tele'),{dur:2.1}),
+    { cam: [x - 2.7, y + .25, z + 2.5], cam2:[x+.45,y+1.65,z+1.1], look: [hx, hy + 1, hz], fov:.68, dur: 5, t: '제삼일에 아브라함이 눈을 들어 그곳을 멀리 바라본지라.', ref: '창세기 22:4' }], () => { P().emote = null; st().jr = 7; G.UI.quest(); pop('그곳으로', '산 아래까지 가요', 'star'); }, { cut: true }); }
 function arriveFoot() { const s0 = st(); s0.jr = 8; say([A('너희는 나귀와 함께 여기서 기다리라. 내가 아이와 함께 저기 가서 경배하고 너희에게로 돌아오리라.', '창세기 22:5'), Ln('젊은 종', '네, 주인님. 나귀와 함께 여기 있겠습니다.'),
     T('아브라함이 번제 나무를 취하여 그 아들 이삭에게 지우고, 자기는 불과 칼을 손에 들고 두 사람이 동행하더니', '창세기 22:6')], () => { s0.ph = 2; arrange(); G.UI.quest(); pop('산으로', '이삭과 함께 바위 사이 길을 따라 산꼭대기로', 'star'); }); }
-function isaacAsk() { st().asked = 1; P().vx = P().vz = 0; say([Ln('이삭', '내 아버지여.', '', '창세기 22:7'), A('내 아들아, 내가 여기 있노라.', '창세기 22:7', 'tender'), Ln('이삭', '불과 나무는 있거니와 번제할 어린 양은 어디 있나이까?', '', '창세기 22:7'), A('아들아, 번제할 어린 양은 하나님이 자기를 위하여 친히 준비하시리라.', '창세기 22:8'), T('두 사람이 함께 나아가서', '창세기 22:8')], () => G.UI.quest()); }
-function altar2() { G.UI.minigame('count', { title: '단을 쌓다', hint: '돌을 하나씩 올려요.', need: 7, btn: '돌 올리기', onPress: () => sfx('step', { surf: 'stone', vol: 0.6 }) }, ok => { if (!ok) return; st().altar2 = 1; st().ph = 3; const i = npc('daIsaac'); if (i) { i.walk = null; place('daIsaac', [TOP[0] + 0.9, TOP[1] + 0.4], -1.6); i.act = 'kneelRest'; }
+function isaacAsk() { st().asked = 1; P().vx = P().vz = 0; fatherSon([Ln('이삭', '내 아버지여.', '', '창세기 22:7'), A('내 아들아, 내가 여기 있노라.', '창세기 22:7', 'tender'), Ln('이삭', '불과 나무는 있거니와 번제할 어린 양은 어디 있나이까?', '', '창세기 22:7'), A('아들아, 번제할 어린 양은 하나님이 자기를 위하여 친히 준비하시리라.', '창세기 22:8'), T('두 사람이 함께 나아가서', '창세기 22:8')], () => G.UI.quest()); }
+function altar2() { G.UI.minigame('count', { title: '단을 쌓다', hint: '돌을 하나씩 올려요.', need: 3, btn: '돌 올리기', onPress: () => sfx('step', { surf: 'stone', vol: 0.6 }) }, ok => { if (!ok) return; st().altar2 = 1; st().ph = 3; const i = npc('daIsaac'); if (i) { i.walk = null; place('daIsaac', [TOP[0] + 0.9, TOP[1] + 0.4], -1.6); i.act = 'kneelRest'; }
     narr([card('창세기 22:9', '지시하신 곳에', '하나님이 그에게 지시하신 곳에 이른지라. 이에 아브라함이 그곳에 단을 쌓고 나무를 벌여 놓고 그 아들 이삭을 결박하여 단 나무 위에 놓고', '창세기 22:9'), card('창세기 22:10', '', '손을 내밀어 칼을 잡고…', '창세기 22:10')],
       () => { sfx('insight', { pitch: 1.3 }); Game.CAM.shake = 0.5; say([Ln('여호와의 사자', '아브라함아, 아브라함아!', 'awe', '창세기 22:11'), A('내가 여기 있나이다.', '창세기 22:11', 'cry'), Ln('여호와의 사자', '그 아이에게 네 손을 대지 말라. 아무 일도 그에게 하지 말라. 네가 네 아들 네 독자라도 내게 아끼지 아니하였으니 내가 이제야 네가 하나님을 경외하는 줄을 아노라.', 'awe', '창세기 22:12'),
         T('아브라함이 눈을 들어 살펴본즉… 산꼭대기 둘레의 수풀을 살펴보세요. 어디선가 양 우는 소리가 들립니다.')], () => { const i2 = npc('daIsaac'); if (i2) i2.act = null; st().ph = 4; st().seen = {}; sfx('sheep', { vol: 0.6 }); G.UI.quest(); }); }); }); }
@@ -481,7 +485,10 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
       if ((jr === 0 && Math.hypot(p.x - wx(CAMP1), p.z - wz(CAMP1)) < 5) || (jr === 3 && Math.hypot(p.x - wx(CAMP2), p.z - wz(CAMP2)) < 5)) campArrive();
       if (jr === 7 && Math.hypot(p.x - wx(FOOT), p.z - wz(FOOT)) < 4.5) arriveFoot(); }
     if (c === 6 && (p0 === 2 || p0 === 4)) follow('daIsaac', dt, 2);
-    if (c === 6 && p0 === 2 && !s0.asked && hillH(p.x - o.x, p.z - o.z) > 2) isaacAsk(); },
+    if (c === 6 && p0 === 2 && !s0.asked && hillH(p.x - o.x, p.z - o.z) > 2) {
+      const son=npc('daIsaac');
+      if (!son || !son.vis || Math.hypot(son.x-p.x,son.z-p.z)<3.1) isaacAsk();
+    } },
   ctx(s, lx, lz) { const out = [], c = ch(), p0 = ph(), s0 = st(), near = (q, r) => !!q && Math.hypot(q[0] - lx, q[1] - lz) < (r || 3), at = (q, o) => Object.assign({ x: wx(q), z: wz(q), y: 1.1, noMagnet: true, story: true }, o); /* v18.83 (story: before chatting with whoever stands there) */
     const add = (q, r, label, key, use, d) => { if (near(q, r)) out.push(at(q, { d: d === undefined ? -0.5 : d, label, key, use })); };
     if (c === 0) { if (p0 === 0) { if (!s0.fire0) add(CAMP0, 3, '마른 가지 모아 불 피우기', 'daF0', fire0); else add(CAMP0, 3.4, '불가에서 자기', 'daSl0', sleep0); }
@@ -624,7 +631,65 @@ D.add({ key: 'abraham', land: 'dlca', dayLabel: s0 => (s0.ch | 0) === 0 && (s0.p
     if (c === 6 && (s0.ph | 0) === 3) { s0.ph = 2; s0.altar2 = 0; }
     if (c === 6 && (s0.ph | 0) === 4 && !s0.done) { s0.seen = {}; s0.ramAt = undefined; }
     arrange(); },
-  intro(s0) { if (!s0.ch && !s0.ph) narr([card('창세기 12:1–2', '아브라함 편 · 약속의 별', '여호와께서 아브람에게 이르시되 「너는 너의 본토 친척 아비 집을 떠나 내가 네게 지시할 땅으로 가라. 내가 너로 큰 민족을 이루고 네게 복을 주어 네 이름을 창대케 하리니 너는 복의 근원이 될지라」', '창세기 12:1–2'),
-      card('창세기 12:4–5', '칠십오 세에', '아브람이 하란을 떠날 때에 그 나이 칠십오 세였더라. 아브람이 그 아내 사래와 조카 롯과 하란에서 모은 모든 소유와 얻은 사람들을 이끌고 가나안 땅으로 가려고 떠나서 마침내 가나안 땅에 들어갔더라.', '창세기 12:4–5'),
-      card('증조할아버지의 이야기', '아브람이 되어', '이 이야기 속에서 요셉은 증조할아버지 아브람이 되어 걸어요. 세겜에 이르기 전날 밤, 사래와 롯과 종들과 함께 길가에 머물러요. 마른 가지를 모아 불을 피워 보세요.\n화면 오른쪽 위 「이야기에서 나오기」로 언제든 세겜의 제단 앞에 돌아갈 수 있어요. 한 만큼은 남아요.')]); else toast('약속의 이야기를 이어서 떠올려요'); } });
+  intro: callOfAbram });
+// 약속의 별. 움직임을 끝낸 인물의 현재 자리를 기준으로 시선과 화면 방향을 잇는다.
+function portrait(type,a='hero',b,move='pushIn',lens='normal') {
+  return {shot:{type,a,b,move,lens,side:'auto'}, keepFrame:true};
+}
+function passage(lines,frames,done) {
+  const shots=lines.map((line,i) => Object.assign({dur:Math.max(2.45,1.1+line.t.length*.106)},frames[i],line));
+  G.Cine.play(shots,done);
+}
+function callOfAbram(s0) {
+  if (s0.ch || s0.ph || s0.callSeen) return;
+  const [x,z]=CAMP0;
+  passage([
+    T('아브람이 하란을 떠날 때에 칠십오 세였더라.', '창세기 12:4'),
+    T('「너는 너의 본토 친척 아비 집을 떠나 내가 네게 지시할 땅으로 가라.」','창세기 12:1'),
+    T('「내가 너로 큰 민족을 이루고 네게 복을 주어 네 이름을 창대케 하리니 너는 복의 근원이 될지라.」','창세기 12:2'),
+    T('사래와 조카 롯을 이끌고 가나안으로 향했습니다.', '창세기 12:5')
+  ],[
+    {cam:[x+10,6.6,z-8.4],cam2:[x+6.8,3.4,z-6.2],look:[x,.72,z],look2:[x,1,z],dur:4.8,fov:.88},
+    portrait('MS','daSarai','hero','arc'),
+    {...portrait('MCU','hero','daSarai','pushIn','tele'),fov:.52},
+    {cam:[x-2.4,2.4,z-6.8],cam2:[x-.6,3.4,z-8.4],look:[x,1,z+.3],fov:.94,dur:4.1}
+  ],()=>{ s0.callSeen=1; G.UI.quest(); Game.save(true); });
+}
+function fatherSon(lines,done) {
+  const a=P(), b=npc('daIsaac');
+  if (!b || !b.vis) {say(lines,done);return;}
+  b.walk=null;
+  const d=Math.atan2(b.x-a.x,b.z-a.z);
+  a.face=d; b.face=d+Math.PI;
+  // Frame both sets of eyes in the safe area above the subtitles, even
+  // when the son is a step down the slope or the phone is sideways.
+  const x=(a.x+b.x)*.5, z=(a.z+b.z)*.5, y=(a.y+b.y)*.5+1.3;
+  const span=Math.hypot(a.x-b.x,a.z-b.z);
+  const r=Math.max(3.8,2.9+Math.abs(a.y-b.y)*1.35,(span+1.24)/Math.max(.35,G.UI.W/G.UI.H)*1.18);
+  const side=(dist,h)=>[x+Math.cos(d)*dist,y+h,z-Math.sin(d)*dist];
+  const together={cam:side(r+.55,1.1),cam2:side(r,.84),look:[x,y-.1,z],fov:.92,dur:3.4};
+  passage(lines,[
+    together,
+    portrait('MCU','hero','daIsaac'),
+    portrait('OTS','daIsaac','hero','pushIn'),
+    {...portrait('CU','hero','daIsaac','static','tele'),fov:.55},
+    {cam:side(r,1),cam2:side(r+1.75,2.2),look:[x,y-.44,z],fov:.91,dur:3.5}
+  ],done);
+}
+function laughter(lines,done) {
+  passage(lines,[
+    portrait('WS','daSarai','hero','arc','wide'),
+    portrait('MCU','daSarai','hero'),
+    portrait('OTS','daSarai','hero','static'),
+    portrait('TWO','hero','daSarai','pullOut')
+  ],done);
+}
+function heavens(cb) {
+  const p=P(), a=p.face, x=p.x, z=p.z, y=p.y;
+  const over=(r,h)=>[x-r*Math.sin(a)+.54*Math.cos(a),y+h,z-r*Math.cos(a)-.54*Math.sin(a)];
+  G.Cine.play([
+    Object.assign(portrait('MCU','hero',null,'pushIn','tele'),{dur:2.3}),
+    {cam:over(2.7,1.38),cam2:over(1.42,1.74),look:[x,y+1.72,z],look2:[x+2*Math.sin(a),y+6,z+2*Math.cos(a)],dur:4.2,fov:.96,t:'「하늘을 우러러 뭇별을 셀 수 있나 보라.」',ref:'창세기 15:5'}
+  ],cb);
+}
 })(window.G);

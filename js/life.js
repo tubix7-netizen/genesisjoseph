@@ -140,11 +140,11 @@ const side = S => S.side || (S.side = { act: {}, done: {}, track: null });
 L.active = S => Object.keys(side(S).act).filter(id => QS()[id]);
 L.qOk = (S, id) => { const q = QS()[id]; const st = side(S).act[id]; return q.obj.every(o => o.ok(S, Game, st)); };
 L.avail = (S, id) => { const q = QS()[id], sd = side(S); if (sd.act[id]) return false; if (!q.main && Game.mainBusy && Game.mainBusy()) return false; /* v18.35 while the story itself is moving, side errands wait (they tangled with it) */ const dn = sd.done[id]; if (dn !== undefined && !(q.repeat && S.day - dn >= q.repeat)) return false; return !q.when || q.when(S, Game); };
-L.mark = function (id) { const S = Game.S(); if (!S || !Game.EP().quests) return null; for (const qid of L.active(S)) if (QS()[qid].giver === id && L.qOk(S, qid)) return '?'; for (const qid in QS()) if (QS()[qid].giver === id && L.avail(S, qid)) return '!'; return null; };
+L.mark = function (id) { const S = Game.S(); if (!S || !Game.EP().quests) return null; for (const qid of L.active(S)) if (QS()[qid].giver === id && L.qOk(S, qid)) return '?'; for (const qid in QS()) if (QS()[qid].giver === id && !QS()[qid].hidden && L.avail(S, qid)) return '!'; return null; };
 /* v49 an errand somebody has, whether or not the story leaves room for it just now (for the map) */
 L.waiting = (S, id) => { const q = QS()[id], sd = side(S); if (sd.act[id] || q.main) return false; const dn = sd.done[id]; if (dn !== undefined && !(q.repeat && S.day - dn >= q.repeat)) return false; try { return !q.when || !!q.when(S, Game); } catch (e) { return false; } };
 L.accept = function (id) { const S = Game.S(), q = QS()[id], st = { day: S.day, kills: Object.assign({}, S.hero.kills), fish: Object.assign({}, S.hero.fish), got: Object.assign({}, S.stats.got), stats: { fish: S.stats.fish || 0, butchered: S.stats.butchered || 0 } };
-  side(S).act[id] = st; side(S).track = id; side(S).goal = 'side'; S.wp = null; /* v49 what he has taken on is the one goal */ Game.sendHome && Game.sendHome(); if (q.start) q.start(S, Game, st); sfx('quest'); if (G.UI.pop) G.UI.pop('부탁을 맡았어요', q.title, 'star'); else G.UI.toast(`부탁을 맡았다 · ${q.title}`); G.UI.quest();
+  side(S).act[id] = st; side(S).track = id; side(S).goal = 'side'; S.wp = null; /* v49 what he has taken on is the one goal */ Game.sendHome && Game.sendHome(); if (q.start) q.start(S, Game, st); sfx('quest'); if (G.UI.pop) G.UI.pop('부탁을 맡았어요', q.title, 'star'); else G.UI.toast(`부탁을 맡았다 · ${q.title}`); G.UI.quest(); if(G.Still)G.Still.hud=Math.max(G.Still.hud,9); if(Game.S()===S&&!Game.cineOn)Game.save(true);
   setTimeout(() => G.UI.tipOnce && G.UI.tipOnce('goalSide', '맡은 부탁이 목표가 됐어요 · 집중하면 푸른 빛이 안내해요 · 왼쪽 위 부탁 줄을 누르면 이야기로 돌아가요', true), 2800); }; // v18.13b a new request becomes the goal (blue)
 L.complete = function (id) {
   const S = Game.S(), q = QS()[id], rw = q.reward || {}, sd = side(S);
@@ -212,6 +212,13 @@ Cine.play = function (shots, done, opt) {
   if (G.Shot) G.Shot.reset();
   // Glide from play only if the first setup has a short, unobstructed approach.
   { const f0 = shots.filter(Boolean)[0], CM = Game.CAM, bi = opt.blendIn === undefined ? 0.6 : opt.blendIn; Cine.enter = !opt.cut && !(G.Seam && G.Seam.recent()) && bi > 0 && f0 && !f0.black && !f0.title && !f0.fadeIn && !Cine.hold && Game.mode === 'play' && !Game.cineOn ? { x: CM.x, y: CM.y, z: CM.z, lx: CM.lx === undefined ? CM.tx : CM.lx, ly: CM.ly === undefined ? CM.ty : CM.ly, lz: CM.lz === undefined ? CM.tz : CM.lz, fov: CM.fov || 0.9, dur: bi } : null; }
+  // Let the new chapter own its title. Keep cleanup and the dark cut when
+  // a transition in the original script already contained a second title.
+  const cards=Game.EP()?.chapterCards;
+  if(G.Chapters && G.Opening && cards)shots=shots.map(sh=>{
+    if(!sh?.black || !sh.title || !Object.values(cards).some(c=>c.title===sh.title))return sh;
+    return {...sh,title:'',sub:'',dur:.33};
+  });
   const first=Game.CAM;
   Cine.lastCam=[first.x,first.y,first.z];
   Cine.lastLook=[first.lx??first.tx,first.ly??first.ty,first.lz??first.tz];

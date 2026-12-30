@@ -58,7 +58,7 @@ def check(page, port):
         return G.Bldg.list.length===3;
     }""")
     run("s.step='c5_year1'; tick(3)")
-    assert run("G.QuestMap.list().filter(m=>m.id.startsWith('river_') && !m.wait).length===3")
+    assert run("L.avail(s,'river_sail') && !L.avail(s,'river_basket') && !L.avail(s,'river_pipes')")
     run("s.step='j_end'; s.flags.free=1; tick(3)")
 
     def take(key):

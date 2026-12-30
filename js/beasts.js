@@ -766,7 +766,8 @@ function animalFace(rig,st,t,sp) {
   const feed=rig.kg||0, pant=st.pant||0;
   if(!st.dead) {
     const chew=seed*4+t*(sp==='hare'?8.6:5.37)+.4*Math.sin(t*1.47+seed);
-    rig.set(16,feed*.034*(1-Math.cos(chew))+.031*pant*(1+Math.sin(16*t)),.012*feed*Math.sin(chew),0);
+    const growl=st.snarl>0?Math.min(1,st.snarl*4)*(.154+.031*Math.sin(27*t)):0;
+    rig.set(16,growl+feed*.034*(1-Math.cos(chew))+.031*pant*(1+Math.sin(16*t)),.012*feed*Math.sin(chew),0);
   }
 }
 G.animAnimal = function (rig, st, t) { const def = rig.def, m = def && def.meta; if (!m || rig.n < 13) return old(rig, st, t); if (m.bird) birdA(rig, st, t, def, m); else if (m.rep) crawl(rig, st, t, def, m); else { quad(rig, st, t, def, m); supportPads(rig,m,st); animalFace(rig, st, t, def.sp); } if (rig.rc && rig.rc.on && G.Motion && G.Motion.reactStep) G.Motion.reactStep(rig, 1 / 60, true); };

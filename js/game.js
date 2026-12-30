@@ -403,11 +403,19 @@ function placeStaff(m, wrist, attack) {
   if (G.Swift && !G.Swift.off) G.Swift.blade(m, attack); else if (G.Impact) G.Impact.tip(m, attack); /* v52 the smear of the swing */
 }
 
+// Story leads use the same textured faces, eyelids, clothing and gear as
+// their scene partners. Keep this render record separate from Joseph's.
+let lead = null;
 function heroAsset() {
   const HA = G.HeroAsset, map = EP && EP.heroAssets;
   const name = HA && !HA.off && S ? (map ? map[S.outfit] : EP.hero === '요셉' ? 'joseph' : null) : null;
   if (name && !HA.assets[name]) HA.load(name);
-  const a = name ? HA.get(name) : null;
+  const role = EP?.dlcKey, folk = (role === 'jacob' || role === 'abraham') &&
+    Game.mode === 'play' && G.Folk?.on && G.Folk.ready && !HA.off;
+  const a = folk ? G.Folk.hi : name ? HA.get(name) : null;
+  if (!folk) lead = null;
+  else if (!lead || lead.id !== role || lead.rig !== P.rig)
+    lead = {id:role, d:{look:EP.outfits.default},scale:1};
   if (a !== (P.ha || null)) {
     P.rig = HA.swapRig(P.rig, a ? a.def : HB); P.ha = a; P.sk = null; }
 }
@@ -972,7 +980,7 @@ function resolveContext() {
   /* v18.28 what A does first: a person > the thing the moment needs > lifting a loose thing > sleeping */
   for (const c of cands) { if (c.npc) c.d -= 0.45; else if (c.story) c.d -= 1.8; /* v18.67 a step of the story's own scene comes before a chat */ else if (c.key === 'lift') c.d += 0.5; else if (c.label === '잠자기') c.d += 1.2; if (c.disabled) c.d += 1.5; /* v18.34 a greyed-out 「오늘은 했어요」 no longer hides a live action */ }
   // A passer-by behind the shoulder should not take over a greeting.
-  const animal=cands.find(c=>c.penLatch)||cands.find(c=>c.penFriend);
+  const animal=cands.find(c=>c.penFriend);
   if(animal){
     const gaze=c=>((c.x-P.x)*fx+(c.z-P.z)*fz)/Math.max(.01,Math.hypot(c.x-P.x,c.z-P.z));
     if(gaze(animal)>.856)for(const c of cands)
@@ -1194,10 +1202,12 @@ function updatePlayer(dt) {
   if (EP.speedMul && target > 0) target *= EP.speedMul(S, P, mag);
   const yaw = CAM.yaw; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   let dx = fx * (-my) + rx * mx, dz = fz * (-my) + rz * mx; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  if(mag>.105 && !underground)G.Homes?.pushDoor?.(dx,dz);
   /* v18.24 the chariot cannot pivot on the spot: the horses swing round slowly (slower the faster they run), the wagon rolls where they face, and a sharp turn costs speed */
   /* v18.25 on the wagon the stick only turns the horses; the pace comes from the reins (A taps, 「정지」, 「후진」) in cart.js */
   const horseOn = !!(G.Ride && G.Ride.isHorse && G.Ride.isHorse()), cartOn = !!(S.q && S.q.riding && S.q.chariotOk) || horseOn, cartV = horseOn ? G.Ride.steer(dt) : cartOn && G.Cart && G.Cart.steer ? G.Cart.steer(dt, mag, dx, dz) : null; if (cartV) target = 0;
   const tvx = dx * target, tvz = dz * target;
+  if (EP.walkLimit) target=Math.min(target,EP.walkLimit(S));
   const FL = G.Motion.feel(), acc = target > P.spd ? (P.grounded ? FL.acc : FL.air) : FL.dec;
   const freeFoot = P.grounded && !P.ride && !cartOn && !P.swim && !P.atk && !P.dodgeT && !P.lungeT;
   const braking = freeFoot && !mag && !target;
@@ -1538,6 +1548,9 @@ function updateCamera(dt, snap) {
   const fine = (1 - 0.45 * aw)*(G.Scout?.fine??1); // finer turning while aiming
   CAM.yv = lerp(CAM.yv || 0, live ? -ex * (sh ? 2.8 : 3.2) * s * fine : 0, kr); CAM.pv = lerp(CAM.pv || 0, live ? ey * 1.7 * s * fine : 0, kr);
   if (live || Math.abs(CAM.yv) + Math.abs(CAM.pv) > 0.01) { CAM.yaw += CAM.yv * dt; CAM.pitch = clamp(CAM.pitch + CAM.pv * dt, pMin, pMax); }
+  if (EP.eyeCamera && Game.mode === 'play' && !Game.cineOn) {
+    EP.eyeCamera(CAM,P,dt,snap); return;
+  }
   if (live) CAM.last = 0; else CAM.last += dt;
   if (live) CAM.lookT = 0; else CAM.lookT = (CAM.lookT === undefined ? 9 : CAM.lookT) + dt;
   /* v18.7 고정 시야 (SET.fixView): while the hero can be controlled the camera swings round to look the way he faces; the right stick (or a screen drag) looks around freely and, half a second after
@@ -1970,7 +1983,11 @@ function render(dt) {
     scene.footL = P.rig.world[HBI.footL];
     scene.footR = P.rig.world[HBI.footR];
   }
-  if (Game.mode === 'play' || (Game.mode === 'title' && Game.titleHero)) {
+  if (lead) {
+    Object.assign(lead,{rig:P.rig,st:pst,x:P.x,y:P.y,z:P.z,face:drawnFace,emote:P.emote,
+      act:pst.act,talking:!!pst.talk,tint:P.tint});
+    G.Folk.dress(lead,lead.sk,1,scene.skinned);
+  } else if ((Game.mode === 'play' && (!EP.eyeCamera || Game.cineOn)) || (Game.mode === 'title' && Game.titleHero)) {
     const a = P.ha;
     const sk = P.sk || (P.sk = { bones: P.rig.bones, outline: true, bs: [0, 0, 0, 1.8] });
     sk.mesh = a ? a.playerMesh || a.mesh : P.mesh;
@@ -2027,7 +2044,7 @@ function render(dt) {
   // flats
   scene.flats.length = 0;
   const tg = Game.target(); Game.curTarget = tg;
-  if (tg && Game.mode === 'play' && !Game.cineOn) { const d = Math.hypot(tg.x - P.x, tg.z - P.z); /* v12: no light pillar — the goal is shown on the minimap and the compass; a soft ring marks it on arrival */
+  if (tg && !tg.noRing && Game.mode === 'play' && !Game.cineOn && !EP.noRing) { const d = Math.hypot(tg.x - P.x, tg.z - P.z); /* v12: no light pillar — the goal is shown on the minimap and the compass; a soft ring marks it on arrival */
     m4trs(ringM, tg.x, W.heightAt(tg.x, tg.z) + 0.08, tg.z, tAll * 0.8); scene.flats.push({ mesh: ringMesh, m: ringM, color: tg.side ? [0.55, 0.85, 1, 0.65] : [1, 1, 1, 0.6] }); }
   if (G.Contact) G.Contact.flats(scene.flats);
   if (G.Build) G.Build.flats(scene.flats);

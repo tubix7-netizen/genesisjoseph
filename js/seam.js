@@ -18,7 +18,7 @@ function off(ease, CAM) { Z.holding = false; B.remove('seam'); if (!Cine.on) B.r
 Z.cam = function (dt, CAM) { clock += dt; if (Game.mode !== 'play') { if (Z.holding) off(false, CAM); was = false; dip.classList.remove('on'); dipT = -1; return; }
   // A route through a doorway already cuts under an opaque fader.
   // Do not hold a second shot or add letterboxing when control comes back.
-  if (Z.crossing && UI._bf?.fade && !Cine.on && !Game.cineOn) {
+  if ((Z.crossing && UI._bf?.fade || B.contains('readingChapter')) && !Cine.on && !Game.cineOn) {
     if(Z.holding)off(false,CAM);
     was=false;B.remove('fBars');Game.camBlend=null;
     return;

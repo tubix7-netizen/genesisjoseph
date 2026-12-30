@@ -401,8 +401,8 @@ function build(W, Game) {
   P('oak', 148, 156, { s: 1.5, col: tree }); // 마므레의 상수리나무 (창 35:27)
   P('crops', 160, 128, { args: [10, 6, true] }); P('crops', 196, 124, { args: [8, 6, true] });
   // road north: the fallen trunk across the dry wadi (jump!) between two rock shoulders
-  P('logX', SPOTS.log[0], SPOTS.log[1], { ry: 0.05, col: { w: 7.4, d: 0.8, h: 0.62 } });
-  for (const s of [1, -1]) for (let i = 0; i < 3; i++) P('outcrop', SPOTS.log[0] + s * (5.8 + i * 2.2), SPOTS.log[1] + (r() - 0.5) * 2, { s: 0.9 + r() * 0.3, ry: r() * 6, col: { r: 1.9, h: 3 } });
+  P('logX', SPOTS.log[0], SPOTS.log[1], { ry: 0.05, col: { w: 7.4, d: 0.8, h: 0.76, rail: 'log', noTop: true } });
+  for (const s of [1, -1]) for (let i = 0; i < 3; i++) P('outcrop', SPOTS.log[0] + s * (5.8 + i * 2.2 + (s<0 && !i ? .98 : 0)), SPOTS.log[1] + (r() - 0.5) * 2, { s: 0.9 + r() * 0.3, ry: r() * 6, col: { r: 1.9, h: 3 } });
   // rest stop under the oak
   P('oak', 190, 29, { s: 1.7, col: { r: 0.7, h: 3 } }); P('campfire', SPOTS.restOak[0], SPOTS.restOak[1], { col: { r: 0.8, h: 0.5 } }); P('straw', SPOTS.restBed[0], SPOTS.restBed[1], { ry: 0.4 }); P('rock', 182, 30, { col: { r: 0.9, h: 1 } });
   // Shechem fields: grazing land, the brothers' old camp
@@ -795,7 +795,7 @@ const steps = {
     target: S => caravanTarget(S), check: (S, G) => !!S.q.reveal && (!!S.q.atMkt || G.dist(SPOTS.market[0], SPOTS.market[1]) < 24 || G.dist(SPOTS.market[0] + 14, SPOTS.market[1] - 12) < 12), done(S, G, next) { G.UI.hint(null); next(); }, next: 'c1_market' },
   c1_market: { ch: 2, obj: '애굽의 노예 장터', enter(S, G, re) { cinMarket(S, G); } },
   // =============================================================== 2장 · 보디발의 집
-  c2_arrive: { ch: 3, obj: '종들의 숙소의 늙은 종과 이야기하기', target: 'npc:ameni', enter(S, G, re) { if (!re) setTimeout(() => GG.Life.bubble('neb', '세헤브! 셰마! (서둘러! 가라!)', 3.2), 800); },
+  c2_arrive: { ch: 3, obj: '종들의 숙소에서 아메니와 말하기', target: 'npc:ameni',
     talk: { ameni(S, G) { say([EG('ameni', '엠 헤테프… 이-크 레크?', '평안하냐… 어디서 왔느냐?'), T('요셉은 고개를 저었습니다. 한 마디도 알아들을 수 없었습니다.', '시편 81:5 참고'),
       N('ameni', '…가나안 말을 하는구나? 나도 조금 할 줄 안다. 젊을 적에 대상을 따라 다녔거든.', '', 'tender'),
       J('말을… 알아들을 수 있는 분이 계시다니. 여기는 어디인가요?', '', 'weary'),
@@ -1498,7 +1498,7 @@ function cinReveal(S, G, then) {
 }
 // c1_market · sold again (창 37:36; 39:1)
 function cinMarket(S, G) {
-  if (GG.Cine.hold) setTimeout(() => { GG.Cine.hold = false; }, 0); // the market scene ends the road-to-Egypt chain
+  GG.Cine.hold = false; // The market owns the final fade, including an immediate skip.
   const bx = SPOTS.block[0], bz = SPOTS.block[1] - 2, bh = hAt(bx, bz) + 0.9;
   // A passage through the spectators. Follow Potiphar through the gap,
   // then hold on him as he looks up at Joseph. No one has to walk through
@@ -1533,9 +1533,15 @@ function cinMarket(S, G) {
         G.sfx('coins');
       } }, /* v18.72 (Potiphar's questions and Joseph's chosen answer were not in Scripture) */
     { cam: [bx + 8, bh + 5, bz + 12], cam2: [bx + 6, bh + 9, bz + 16], look: [bx, bh, bz], dur: 8, t: '요셉이 이끌려 애굽에 내려가매, 바로의 신하 시위대장 애굽 사람 보디발이 그를 그리로 데려간 이스마엘 사람의 손에서 그를 사니라.', ref: '창세기 39:1', fadeOut: 1.6 },
-    { black: true, title: '1장 · 보디발의 집', sub: '창세기 39:1–20', cam: [bx, bh + 2, bz + 4], look: [bx, bh, bz], dur: 4,
-      fn: () => { crowd.forEach(id => G.removeNPC(id)); G.npc('potiphar').forceVis=undefined; S.q.bound = 0; cpose(null); } },
-  ], () => fade(() => { G.teleport(SPOTS.pGate[0], SPOTS.pGate[1] - 5, Math.PI); S.time = GG.Game.clockTo(S, 16.4, 0); G.go('c2_arrive'); }, () => { GG.Game.musicOverride = null; }));
+  ], () => {
+    // Do not reveal the market again to start another fade. The new view
+    // and the question are installed together before the next render.
+    crowd.forEach(id => G.removeNPC(id)); G.npc('potiphar').forceVis=undefined;
+    S.q.bound=0;cpose(null);G.musicOverride=null;G.camBlend=null;
+    S.time=G.clockTo(S,16.4,0);
+    G.teleport(SPOTS.pGate[0],SPOTS.pGate[1]-5,Math.PI+.59);
+    G.go('c2_arrive');G.snapCam();
+  });
 }
 
 // ------------------------------------------------------------------ 2장 · Potiphar's house
@@ -2460,23 +2466,94 @@ function roadsideLamb(S, G) {
   if (!lamb) {
     const [x, z] = LOST_LAMB;
     lamb = G.spawnNPC({ id: 'roadLamb', name: '새끼양', animal: 'sheep', pattern: 'black',
-      scale: 0.62, x, z, face: 1.1, noTalk: true, noTag: true });
+      scale: 0.62, x, z, face: 1.1, noTalk: true, noTag: true, fixedFace:true });
+    // The full-size livestock radius otherwise stops the hand outside the fleece.
+    if(lamb.col)lamb.col.r=.132;
   }
   if (PR(S).rescue === 'escort') G.npcFollow(lamb.id, true);
   return lamb;
 }
 
-function roadsideJackal(G) {
-  const C = GG.Combat;
-  if (C.wild().some(a => a.special === 'roadJackal' && a.st !== 'gone')) return;
-  const a = C.spawn('jackal', LOST_LAMB[0] - 5, LOST_LAMB[1] + 1, { special: 'roadJackal', scale: 0.9 });
-  a.d = { ...a.d, hp: 16, dmg: 3, speed: 4.6, beh: 'hunt', aggro: 15 };
-  a.hp = a.hpMax = a.d.hp;
-  a.face = Math.atan2(G.P.x - a.x, G.P.z - a.z);
-  a.angry = true;
+
+function roadsideJackal(G, staged=false) {
+  const C=GG.Combat, [x,z]=LOST_LAMB;
+  const a=C.wild().find(w=>w.special==='roadJackal' && w.st!=='gone' && w.st!=='dead') ||
+    C.spawn('jackal',x-(staged?9.3:5),z+(staged?2.23:1),{special:'roadJackal',scale:.9});
+  a.d={...a.d,hp:16,dmg:3,speed:4.6,beh:'hunt',aggro:15};
+  a.hp=a.hpMax=a.d.hp;
+  a.face=Math.atan2(G.P.x-a.x,G.P.z-a.z);
+  a.angry=!staged;
+  a.st='alert';a.t=.76;
+  if(staged)a.scenePace=0;else delete a.scenePace;
+  return a;
+}
+function greetKamang(S,G,lamb,friend){
+  const p=G.P,q=PR(S), [x,z]=LOST_LAMB;
+  if(!lamb||G.cineOn||q.rescue!=='search')return;
+  if(p.crouch)GG.Vitals?.crouch(false);
+  const W=G.W(), y=W.heightAt(x,z), d=(p.z-z)>0?1:-1;
+  const point=(dx,dz,h)=>[x+dx,W.heightAt(x+dx,z+dz)+h,z+dz];
+  const a=roadsideJackal(G,true);
+  const growl=()=>{a.snarl=.98;G.sfx('growl',{x:a.x,z:a.z,pitch:.93,vol:.78});};
+  // Keep the same jackal for the shot, the last slow step and the encounter.
+  // Side effects stay in the last callback so skipping and resuming are safe.
+  let heard=false;
+  const move=t=>{
+    const f=clamp(t/4.65,0,1);
+    a.x=x-9.3+4.34*f;a.z=z+2.23-1.09*f+.2*Math.sin(f*Math.PI);
+    a.face=Math.atan2(p.x-a.x,p.z-a.z);
+    a.scenePace=f<1?.96:0;
+  };
+  const defend=()=>{
+    document.body.classList.remove('pettingKamang');
+    if(p.emote?.k==='pet')p.emote=null;
+    p.petTarget=null;lamb.st.alert=false;
+    move(4.65);
+    const staff=G.tool('staff') && (G.hand()==='staff' || !GG.Combat.owns('sling'));
+    if(staff)G.hold('staff',true);else slingGive(S,G,true);
+    q.rescue='fight';q.jackalGear=staff?'staff':'sling';
+    roadsideJackal(G);
+    p.face=Math.atan2(a.x-p.x,a.z-p.z);
+    G.CAM.yaw=p.face+Math.PI;
+    G.CAM.pitch=clamp(Math.atan2(p.y-W.heightAt(a.x,a.z)+.82,Math.hypot(a.x-p.x,a.z-p.z)),.16,.644);
+    // Keep control live during its last cautious step, including a skipped shot.
+    a.scenePace=.33;a.caution=.86;
+    if(GG.Lock){GG.Lock.aim=null;GG.Lock.target=a;}
+    if(GG.Still){GG.Still.act=5;GG.Still.hud=6;}
+    G.UI.quest();G.save(true);
+  };
+  const pet={k:'pet',t:0,dur:2.94};
+  GG.Life?.hush();
+  p.petTarget=friend;p.emote=pet;
+  document.body.classList.add('pettingKamang');
+  const eye=[x+.05,y+.64,z+.17*d];
+  GG.Cine.play([
+    {cam:point(2.26,.89*d,1.39),cam2:point(1.67,.35*d,.74),look:eye,look2:[x+.09,y+.488,z+.06*d],
+      fov:1.04,fov2:.976,dur:2.72,
+      fn:()=>G.sfx('bleat',{x,z,vol:.45,pitch:1.16}),
+      each:t=>{
+        pet.t=t;move(Math.max(0,t-1.4));
+        if(t>1.68&&!heard){heard=true;growl();lamb.st.alert=true;}
+      }},
+    {cam:point(-6.53,.71,.61),cam2:point(-4.32,.91,.68),
+      look:t=>{const f=(1.32+t)/4.65;return point(-9.3+4.34*f,2.23-1.09*f+.21*Math.sin(f*Math.PI),.41);},fov:.842,fov2:.901,dur:2.48,keepFrame:true,
+      fn:()=>{p.emote=null;p.petTarget=null;lamb.st.alert=true;if(!heard)growl();a.snarl=1.17;},
+      each:t=>{move(1.32+t);p.face+=GG.angDiff(p.face,Math.atan2(a.x-p.x,a.z-p.z))*.16;}},
+    {cam:[x+1.91,y+2.92,z-.64*d],cam2:[x+3.14,y+3.29,z-.75],
+      look:point(-1.83,.49,.69),look2:point(-1.76,.47,.77),fov:1.09,dur:.94,keepFrame:true,
+      fn:growl,each:t=>move(3.8+t)}
+  ],defend);
+}
+function kamangAction(S,G,p){
+  const n=G.npc('roadLamb');if(!n||G.dist(...LOST_LAMB)>3.56)return;
+  const friend={x:n.x,y:n.y,z:n.z,face:n.face,rig:n.rig,mesh:n.mesh,pen:'road',sp:'sheep',lamb:true};
+  const posture=GG.Flock.greet(p,friend);
+  return {key:'roadLamb',label:'까망이 쓰다듬기',post:posture.post,approach:posture.approach,
+    use:()=>greetKamang(S,G,n,friend)};
 }
 
 function leadRoadsideLamb(S, G) {
+  if(GG.Lock?.target?.special==='roadJackal')GG.Lock.target=null;
   PR(S).rescue = 'escort';
   roadsideLamb(S, G);
   G.sfx('bleat', { x: LOST_LAMB[0], z: LOST_LAMB[1], vol: 0.55 });
@@ -2492,7 +2569,7 @@ function roadsideTick(S, G) {
     q.micahCalled = 1;
     GG.Life.bubble('shepBoy', '까망아! 까망아, 어디 있니!', 4);
   }
-  if (q.rescue === 'search' && !G.UI.busy()) { /* the bleating leads him: faint at first, plainer the nearer he comes */
+  if (q.rescue === 'search' && !G.UI.busy() && !G.cineOn) { /* the bleating leads him: faint at first, plainer the nearer he comes */
     const d = G.dist(...LOST_LAMB), now = performance.now(); if (!(now < q._bl)) { q._bl = now + 3600 + d * 60; G.sfx('bleat', { x: LOST_LAMB[0], z: LOST_LAMB[1], vol: clamp(0.75 - d * 0.013, 0.16, 0.7), pitch: 1.18 }); }
   }
   if (q.rescue === 'escort' && !q.met && G.dist(...MICAH_ROADSIDE) < 17 && !G.UI.busy()) { q.met = 1; const b = G.npc('shepBoy'); if (b) { GG.Life.bubble('shepBoy', '까망아!', 3); const k = 5 / Math.max(6, G.dist(b.x, b.z)); G.npcWalk('shepBoy', lerp(b.x, G.P.x, k), lerp(b.z, G.P.z, k), null, 2.6); } }
@@ -2594,25 +2671,9 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.a
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); }; /* (the scene's own thing wins over chatting with whoever stands by the well) */
   if (st === 'p_road' || st === 'p_micah') {
     if (st === 'p_road' && q.rescue === 'search') {
-      const k = q.sign || 0; if (k < 2) at(LAMB_SIGN[k][0], LAMB_SIGN[k][1], 2.8, { label: k ? '까만 양털 살피기' : '발굽 자국 살피기', key: 'lambSign' + k, use: () => { p.emote = { k: 'reach', t: 0, dur: 1.4 }; G.sfx('rustle', { vol: 0.5 }); q.sign = k + 1; G.UI.quest(); G.UI.toast(k ? '가시에 걸린 까만 양털이에요. 아직 따뜻해요. 언덕 위에서 울음소리가 나요.' : '아주 작은 발굽 자국이에요. 비틀비틀 서쪽 비탈로 올라갔어요.'); } });
-      const [x, z] = LOST_LAMB;
-      at(x, z, 3.5, { label: p.crouch ? '몸을 낮춰 새끼양 달래기' : '새끼양에게 다가가기', key: 'roadLamb',
-        use: () => {
-          if (p.crouch) { p.emote = { k: 'reach', t: 0, dur: 0.8 }; leadRoadsideLamb(S, G); return; }
-          say([{ n: '요셉', t: '덤불 속에서 까만 새끼양이 떨고 있다. 가까이에서 자칼이 으르렁거린다.', choices: [
-            ...(GG.Combat.owns('sling') ? [{ t: '물매를 돌려 멀리서 쫓는다', then: () => { slingGive(S, G); q.rescue = 'fight'; roadsideJackal(G); G.UI.quest(); G.save(true); } }] : []),
-            { t: '지팡이를 들고 자칼을 쫓는다', then: () => {
-              if (!G.tool('staff')) { G.UI.status('approachLamb','지팡이가 필요해요','몸을 낮추면 조용히 접근할 수 있어요'); return; }
-              G.hold('staff');
-              q.rescue = 'fight';
-              roadsideJackal(G);
-              G.UI.quest();
-              G.save(true);
-              G.UI.tipOnce('guardJackal',G.UI.isDesk() ? '자칼이 달려들 때 X로 받아치세요.' : '자칼이 달려들 때 「막기」를 눌러 받아치세요.');
-            } },
-            { t: '물러나 몸을 낮춘다', then: () => GG.Vitals?.crouch(true) }
-          ] }]);
-        } });
+      const k = q.sign || 0; if (k < 2) at(LAMB_SIGN[k][0], LAMB_SIGN[k][1], 2.8, { label: k ? '까만 양털 살피기' : '발굽 자국 살피기', key: 'lambSign' + k, use: () => { p.emote = { k: 'reach', t: 0, dur: 1.4 }; G.sfx('rustle', { vol: 0.5 }); q.sign = k + 1; G.UI.quest(); G.save(true); G.UI.toast(k ? '가시에 걸린 까만 양털이에요. 아직 따뜻해요. 언덕 위에서 울음소리가 나요.' : '아주 작은 발굽 자국이에요. 비틀비틀 서쪽 비탈로 올라갔어요.'); } });
+      const greet=kamangAction(S,G,p);
+      if(greet)at(...LOST_LAMB,3.56,greet);
     }
     if (st === 'p_micah' && q.mi === 3) BRANCH_M.forEach(([x, z], i) => { const f = FIND_M[i]; if (!q.br[i] && f) at(x, z, 2, { label: f[0], key: 'prBr' + i, use: () => { q.br[i] = 1; p.emote = { k: f[1], t: 0, dur: f[2] }; G.give(f[3], f[4]); G.sfx(i === 1 ? 'rustle' : 'pickup'); GG.UI.toast(f[5]); GG.UI.quest(); const n = [0, 1, 2].filter(k => q.br[k]).length; if (n === 1) GG.Life.bubble('shepBoy', '맞아요, 그거예요!', 2.6); if (n >= 3) { q.mi = 4; GG.UI.quest(); prPop('장대 · 말뚝감 · 돌을 모았어요', '텐트 자리(평평한 풀밭)에서 「텐트 세우기」', 'house'); } } }); });
     if (st === 'p_micah' && q.mi === 4) at(SPOTS.micahTent[0], SPOTS.micahTent[1], 3.2, { label: '텐트 세우기', key: 'prTent', use: buildTent });
@@ -2684,8 +2745,8 @@ const PRO_STEPS = {
     enter(S) { S.q.tut = 'items'; },
     check: S => !!PR(S).packed,
     done(S, G, next) { S.q.tut = 'run'; next(); }, next: 'p_road' },
-  p_road: { ch: 1, obj: S => ({ search: '까망이의 흔적 따라가기', fight: '자칼 쫓아내기', escort: '까망이를 미가에게 데려가기' })[PR(S).rescue] || '고갯길을 따라 세겜으로 가기',
-    target: S => { const q = PR(S), g = q.rescue === 'search' ? lambGoal(q) : q.rescue === 'fight' ? LOST_LAMB : q.rescue === 'escort' ? MICAH_ROADSIDE : SPOTS.shechemView; return { x: g[0], z: g[1] }; },
+  p_road: { ch: 1, obj: S => ({ search: ['서쪽 비탈에서 발굽 자국 살피기','가시덤불에 걸린 까만 양털 살피기','언덕 위 까망이에게 다가가 쓰다듬기'][PR(S).sign||0], fight: PR(S).jackalGear==='staff'?'자칼이 달려들 때 지팡이로 막기':'자칼을 겨냥해 물매 놓기', escort: '까망이와 길가로 돌아가 미가에게 말 걸기' })[PR(S).rescue] || '고갯길을 따라 세겜으로 가기',
+    target: S => { const q = PR(S), jackal = q.rescue === 'fight' && GG.Combat.wild().find(a=>a.special==='roadJackal' && a.st!=='gone');if(jackal)return {x:jackal.x,z:jackal.z,noRing:true}; const g = q.rescue === 'search' ? lambGoal(q) : q.rescue === 'fight' ? LOST_LAMB : q.rescue === 'escort' ? MICAH_ROADSIDE : SPOTS.shechemView; return { x: g[0], z: g[1] }; },
     enter(S, G) {
       const q = PR(S);
       const n = G.npc('shepBoy');
@@ -2818,7 +2879,7 @@ const SHERD = [{ dx: -0.75, k: 0 }, { dx: 0, k: 1 }, { dx: 0.72, k: 2 }];
 function slingBuild(W, P) { P('rock', ROCKS_S[0], ROCKS_S[1], { s: 1.25, keep: 1, col: { r: 1, h: 0.8 } }); P((g, M) => { g.box(2.3, 0.14, 0.62, { m: M, at: [0, 0.98, 0], c: 0xb2a48c, j: 0.06 }); for (const x of [-0.85, 0.85]) g.box(0.4, 0.95, 0.5, { m: M, at: [x, 0.46, 0], c: 0x9c8e78, j: 0.08 }); }, ROCKS_S[0], ROCKS_S[1], {}); P('campfire', FIRE_S[0], FIRE_S[1], { col: { r: 0.7, h: 0.4 } }); P('logSeat', FIRE_S[0] - 1.5, FIRE_S[1] + 0.7, { ry: 0.9 }); }
 const sherds = () => { if (!RT.sherds) { const h = hAt(ROCKS_S[0], ROCKS_S[1]); RT.sherds = SHERD.map(o => ({ mark: 1, id: 'sherd' + o.k, k: o.k, sp: 'sherd', name: '질그릇', x: ROCKS_S[0] + o.dx, z: ROCKS_S[1], y: h + 0.76, fy: 0, face: 0, speed: 0, st: 'idle', hp: 1, hpMax: 1, alert: 0, kb: [0, 0], d: { n: '질그릇', hp: 1, beh: 'still' } })); } return RT.sherds; };
 const sherdsLeft = () => sherds().filter(s => s.st === 'idle');
-function slingGive(S, G) { const C = GG.Combat; if (!C) return; S.flags.slingOK = 1; if (!C.owns('sling')) { C.giveGear('sling', true); S.flags.lentSling = 1; } S.hero.ranged = 'sling'; S.hero.mode = 'ranged'; const n = 12 - (GG.Stones ? GG.Stones.total() : G.inv('stone')); if (n > 0) G.give('stone', n, true); G.hold('weapon'); GG.UI.hud(); }
+function slingGive(S, G, quiet=false) { const C = GG.Combat; if (!C) return; S.flags.slingOK = 1; if (!C.owns('sling')) { C.giveGear('sling', true); S.flags.lentSling = 1; } S.hero.ranged = 'sling'; S.hero.mode = 'ranged'; const n = 12 - (GG.Stones ? GG.Stones.total() : G.inv('stone')); if (n > 0) G.give('stone', n, true); G.hold('weapon',quiet); GG.UI.hud(); }
 /* 겨누기(js/lockon.js · js/sling.js)가 질그릇도 고르게 */
 if (GG.Lock) { const n0 = GG.Lock.nearest; GG.Lock.nearest = () => { const S = Gm().S(); if (S && S.step === 'p_road' && S.q.pr && S.q.pr.rescue === 'learn') { const P = Gm().P, L = sherdsLeft().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); if (L[0] && Math.hypot(L[0].x - P.x, L[0].z - P.z) < 17) return L[0]; } return n0(); }; }
 if (GG.Phys) { const h0 = GG.Phys.hitAt; GG.Phys.hitAt = function (x, y, z) { const S = Gm().S(); if (S && S.step === 'p_road' && RT.sherds && S.q.pr && S.q.pr.rescue === 'learn') for (const s of RT.sherds) if (s.st === 'idle' && Math.hypot(s.x - x, s.z - z, (s.y + 0.5 - y) * 0.8) < 0.42) { s.st = 'gone'; Gm().sfx('thud', { pitch: 1.9, vol: 0.9, x: s.x, z: s.z }); Gm().sfx('hit', { pitch: 1.6, vol: 0.5, x: s.x, z: s.z }); GG.FX.burst(s.x, s.y + 0.5, s.z, 26, { c: [0.74, 0.42, 0.26], sp: 3.2, up: 2.6, size: 0.1, g: 9 }); if (GG.Lock) GG.Lock.target = null; return true; } return h0.apply(this, arguments); }; }

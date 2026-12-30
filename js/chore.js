@@ -24,12 +24,39 @@ Game.CTX.push(function () { const o = Ch.on, p = Game.P; if (!o || !o.stop || p.
 
 // ------------------------------------------------------------------ one quiet line: what now, which way, how far
 const css = document.createElement('style'); css.textContent = `
-body.st.stLine:not(.stHud) #questBox{opacity:.74!important;background:none!important}body.st.stLine:not(.stHud) #questBox>*:not(#qObj){display:none!important}body.st.stLine:not(.stHud) #qObj{font-size:14px;font-weight:500}
+#qNext{display:none}
+#questBox .q-list .now,#questBox .q-side .now{color:#ffe5aa;font-weight:700}
+body.st.stLine:not(.stHud) #questBox{
+  opacity:.97!important;background:linear-gradient(100deg,#1c1914bc,#221c1873)!important;
+  border-radius:5px 12px 12px 5px;border-left:2px solid #f5cf86;padding:7px 10px;
+  max-width:min(52vw,330px);text-shadow:0 1px 3px #110a02;pointer-events:auto!important}
+body.st.stLine:not(.stHud) #questBox.sideGoal{border-left-color:#9cdeee}
+body.st.stLine:not(.stHud) #questBox>*:not(#qNext){display:none!important}
+body.st.stLine:not(.stHud) #questBox:has(#qNext:empty){display:none}
+body.st.stLine:not(.stHud) #qNext{display:block;line-height:1.43;font-size:14px;font-weight:650;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;color:#fff7de}
+body.st.stLine:not(.stHud) #questBox.sideGoal #qNext{color:#dbf5ff}
+body.st.byTrunk #controls #btnJump:not([hidden]){opacity:.92!important;pointer-events:auto!important;border-color:#ffe6a8}
 body.st.stLine:not(.stHud) #compass{opacity:.74!important}
 body.needDream #dreamBtn{opacity:1!important;visibility:visible!important;animation:chDream 1.3s ease-in-out infinite}@keyframes chDream{50%{box-shadow:0 0 0 7px #ffe9b855,0 0 22px #ffd88a}}`; document.head.appendChild(css);
+// Keep one actionable line when the expanded HUD recedes. A tracked
+// request owns that line until it is turned in or the player switches goals.
+const nextLine=document.createElement('div');nextLine.id='qNext';
+const box=$('questBox');box.append(nextLine);
+function nextStep(){
+  const side=!Ch.on&&box.classList.contains('sideGoal')&&!$('qSide').hidden;
+  const list=side?$('qSide'):$('qList');
+  const row=side?list.querySelector('.next,span:not(.ok)'):list.querySelector('div:not(.ok)');
+  const label=(side?row:row?.querySelector('span'))?.textContent?.replace(/^[·→✓]\s*/,'')||
+    (side?list.querySelector('b')?.textContent:$('qObj').textContent)||'';
+  if(nextLine.textContent!==label)nextLine.textContent=label;
+  const prev=box.querySelector('.now');
+  if(prev!==row){prev?.classList.remove('now');row?.classList.add('now');}
+  return (side?'side':'story')+'|'+label;
+}
 let t = 0, k0 = '', far = 0, idle = 0; const u0 = UI.frame; let last = performance.now();
 UI.frame = function () { const r = u0.apply(this, arguments), n = performance.now(), dt = Math.min(0.2, (n - last) / 1000); last = n; if ((t -= dt) > 0) return r; t = 0.3; const s = Game.S(), play = Game.mode === 'play' && s && !UI.busy() && !Game.cineOn; B.toggle('stLine', !!play && Game.SET.help !== 'off');
-  B.toggle('needDream', !!play && s.step === 'c3_dreams' && !!(s.q && s.q.dreamGo) && !(G.DW && G.DW.on())); if (!play) return r; const g = Game.curTarget, k = s.step + '|' + $('qObj').textContent, d = g ? Math.hypot(g.x - Game.P.x, g.z - Game.P.z) : 0;
-  if (k !== k0) { k0 = k; far = d; idle = 0; } else if (g) { if (d < far - 6) { far = d; idle = 0; } else { idle += 0.3; if (idle > 25) { idle = 0; far = d; show(6); } } } /* no nearer for a while: the whole box and the map come back */
+  B.toggle('byTrunk',!!play&&s.step==='p_road'&&Math.abs(Game.P.x-181.1)<4.6&&Math.abs(Game.P.z-84)<4);
+  B.toggle('needDream', !!play && s.step === 'c3_dreams' && !!(s.q && s.q.dreamGo) && !(G.DW && G.DW.on())); if (!play) return r; const g = Game.curTarget, k = s.step + '|' + nextStep(), d = g ? Math.hypot(g.x - Game.P.x, g.z - Game.P.z) : 0;
+  if (k !== k0) { if(k0 && Game.SET.help!=='off')show(5.5); k0 = k; far = d; idle = 0; } else if (g) { if (d < far - 6) { far = d; idle = 0; } else { idle += 0.3; if (idle > 25) { idle = 0; far = d; show(6); } } } /* no nearer for a while: the whole box and the map come back */
   return r; };
 })(window.G);

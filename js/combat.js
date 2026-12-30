@@ -164,6 +164,13 @@ C.update = function (dt, t) {
     a.flash = Math.max(0, a.flash - dt * 4); a.t -= dt;
     let speed = 0, wantFace = a.face;
     if (a.st === 'dead') { a.deadT = (a.deadT || 0) + dt; if (a.deadT > 240 && !a.special) a.st = 'gone'; }
+    else if (a.scenePace!==undefined) {
+      speed=a.scenePace;
+      if(a.caution>0&&!G.UI.busy()&&!Game.cineOn){
+        if(a.hp<a.hpMax||a.st!=='alert'||(a.caution-=dt)<=0)delete a.scenePace;
+        else W.move(a,Math.sin(a.face)*speed*dt,Math.cos(a.face)*speed*dt,.38);
+      }
+    }
     else if (G.Struggle?.owns(a)) { speed=0; }
     else {
       const al = C.sense(a, dist, dt, night), fleeD = (d.flee || 0);
@@ -211,9 +218,10 @@ C.update = function (dt, t) {
     if(d.water)G.RiverLife.level(a,W.water,t,dt);
     a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
     a.back = a.st !== 'dead' && speed < 0; if (speed < 0) speed = -speed; if (a.mv && !/^(windup|attack|recover)$/.test(a.st)) a.mv = null; a.hitK = Math.max(0, (a.hitK || 0) - dt * 3.2); a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
-    animAnimal(a.rig, { speed, river:a.river, phase: a.phase, headYaw:G.Habitat.look(a,t,dt),pivot:a.pivot,
+    if(a.snarl>0)a.snarl=Math.max(0,a.snarl-dt);
+    animAnimal(a.rig, { speed, snarl:a.snarl, river:a.river, phase: a.phase, headYaw:G.Habitat.look(a,t,dt),pivot:a.pivot,
       earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.river?.deep>.18 ? false : a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: !a.river?.deep && a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', grip:G.Struggle?.owns(a)?G.Struggle.current:null, mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, fly: a.fly, seed: a.home[0] }, t);
-    if(!G.Struggle?.owns(a))G.Habitat.contact(a,dist,dt);
+    if(a.scenePace===undefined&&!G.Struggle?.owns(a))G.Habitat.contact(a,dist,dt);
     a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
   }
   // target selection

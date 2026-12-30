@@ -137,7 +137,7 @@ function doorAction(v,i,d,bd) {
   const aim=(Math.sin(P().face)*dx+Math.cos(P().face)*dz)/(Math.hypot(dx,dz)||1);
   const focus=G.clamp((1.21-bd)/.89,0,1)*G.clamp((aim-.668)/.241,0,1);
   const away=G.clamp((.56-aim)*1.92,0,1);
-  return {d:bd-.93-.86*focus+.45*away,label:(priv?'문 두드리기 · ':v.retreat?'밀어서 열기 · ':'문 열기 · ')+title,
+  return {d:bd-.93-.86*focus+.45*away,label:priv?'문 두드리기 · '+title:'',
     x:r.x,z:r.z,yAbs:r.floor+1.26, key:'house',approach:out,post,noMagnet:true,prepare:()=>Ho.doors.prepare(d),
     use:()=>{
       const s=S();
@@ -152,13 +152,27 @@ function doorAction(v,i,d,bd) {
       });
     }};
 }
-// This public entry point follows exactly the same approach and consent flow as A.
+// Use the actual movement vector after the normal input locks and camera rotation.
+// A glance, drifting into the door or walking parallel to it cannot open it.
+Ho.pushDoor=function(dx,dz) {
+  const D=Ho.doors,p=P();
+  if(!D || Game.EP()!==G.EP.joseph || cur() || D.outside() || D.pending() || Game.cineOn ||
+    !p.grounded || p.ride || p.swim || p.carry || p.climb || p.atk || p.magnet ||
+    G.Phys?.held || S().q?.riding || Game.inCave?.() || G.DW?.on?.() || G.Byblos?.inBy?.())return;
+  if(G.pushWicket?.(p,dx,dz))return;
+  const nd=nearDoor();
+  if(!nd)return;
+  const [v,i,d,bd]=nd;
+  if(bd>1.75 || dx*Math.sin(d.a)+dz*Math.cos(d.a)>-.54 || Ho.describe(v,i).kind==='private')return;
+  doorAction(v,i,d,bd)?.use();
+};
+// Scripted knocks use the same approach and consent flow as the action button.
 Ho.enter=function(v,i) {
   const d=doorOf(v,i), p=P();
   if(!d || cur() || Ho.doors?.outside() || Ho.doors?.pending() || Game.cineOn ||
     G.UI.busy() || p.act || p.climb || p.ride || p.swim || v.when && !v.when(S()))return;
   const dist=Math.hypot(p.x-d.fx,p.z-d.fz);
-  if(dist<=2.3)Game.useAction(doorAction(v,i,d,dist));
+  if(dist<=2.3 && Ho.describe(v,i).kind==='private')Game.useAction(doorAction(v,i,d,dist));
 };
 Ho.point = (h,x,z) => Ho.doors?.point(h,x,z) || [IX+x, IZ+z];
 const HOSTLOOK=()=>(EP.villages||[]).flatMap(v=>v.folk||[]).filter(f=>f.look && f.age!=='kid');
@@ -240,8 +254,7 @@ Game.CTX.push(function (s) { const p = P(); if (p.ride || p.swim || p.act || p.c
     if(Ho.doors?.pending())return [Ho.doors.pendingAction()];
     const nd=nearDoor(); if(!nd)return null;
     const [v,i,d,bd]=nd;
-    if(Ho.doors?.outside())return [{d:bd-.65,label:'문 닫기',x:d.x,z:d.z,y:1.3,
-      use:Ho.doors.close,key:'hShut',noMagnet:true}];
+    if(Ho.doors?.outside() || Ho.describe(v,i).kind!=='private')return null;
     const entry=doorAction(v,i,d,bd);
     return entry ? [entry] : null;
   }

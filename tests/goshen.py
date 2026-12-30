@@ -54,10 +54,10 @@ def check(page, port):
         if(!a||!basin)throw Error('no gate or water');
         gotoPoint(...local(pen,0,6.22),pen.ry);
         stepFrames(9);
-        if(g.ctx()?.key!=='gate'||!a.col.on)throw Error('entrance '+g.ctx()?.key);
-        g.pressAction();stepFrames(49);
+        if(g.ctx()?.key==='gate'||!a.col.on)throw Error('entrance '+g.ctx()?.key);
+        stepFrames(49,-.8);
         if(a.col.on||a.open<1.68)throw Error('latch '+pen.n);
-        stepFrames(38,-.8);
+        stepFrames(30,-.8);
         const v=(P.x-pen.x)*Math.sin(pen.ry)+(P.z-pen.z)*Math.cos(pen.ry);
         if(v>3.86)throw Error('entry '+v);
         const h=g.herd(pen.id);h.trough=6;s.water=4;

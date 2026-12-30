@@ -37,20 +37,22 @@ D.enter = function (key) { const def = D.defs[key]; if (!def || inStory() || !G.
   G.UI.fade(() => { try { G.UI.hush && G.UI.hush(); G.UI.clearTags && G.UI.clearTags(); if (G.UI.hint) G.UI.hint(null); Game.start(epOf(key), fresh); G.UI.buildMap && G.UI.buildMap(); } catch (e) { console.error('dlc enter', e); } },
     () => { const st = D.st(key); if (D._introNow && def.intro) try { def.intro(st); } catch (e) { console.error('dlc', e); } D._introNow = 0; G.UI.quest && G.UI.quest(); }); };
 /* the story's episode calls this when it has loaded (a new start, a continue, or a reopened tab) */
-D.loaded = function (key, s) { const def = D.defs[key]; if (!def) return; const E = Game.EP();
+D.loaded = function (key, s) { G.UI.clearPlace?.(); const def = D.defs[key]; if (!def) return; const E = Game.EP();
   if (D._seed) { s.flags.st = D._seed; D._seed = null; } const st = s.flags.st || (s.flags.st = {});
   if (!s.flags.kitGiven) { s.flags.kitGiven = 1; const k = (def.kit && def.kit(st)) || {}; s.inv = Object.assign({}, k.inv || {}); s.tools = {}; for (const x of k.tools || []) s.tools[x] = true; s.silver = k.silver | 0; s.water = k.water | 0; s.hand = k.hand && s.tools[k.hand] ? k.hand : null; }
-  E.hero = heroName(def, st); document.body.classList.add('dlcOn');
+  E.hero = heroName(def, st); document.body.classList.add('dlcOn'); document.body.dataset.story=key;
+  xb.firstElementChild.textContent=def.exitLabel||'이야기에서 나오기';
   const sp = (def.spawn && def.spawn(st)) || null; if (sp) { Game.teleport(sp[0], sp[1], sp[2] || 0); const p = P(); p.y = p.airTop = Game.W().heightAt(sp[0], sp[1]); }
   if (def.onEnter) try { def.onEnter(st); } catch (e) { console.error('dlc', e); }
   D._introNow = 1; setTimeout(() => { if (D._introNow && D.cur() === key) { D._introNow = 0; if (def.intro) try { def.intro(st); } catch (e) { console.error('dlc', e); } G.UI.quest && G.UI.quest(); } }, 900); };
 D.leave = function (cb) { const key = D.cur(); if (!key) { cb && cb(); return; } const def = D.defs[key], st = Object.assign({}, D.st(key));
   if (def && def.onLeave) try { def.onLeave(st); } catch (e) { console.error('dlc', e); }
   Game.save(true); sfx('insight', { pitch: 0.7, vol: 0.5 });
-  G.UI.fade(() => { try { G.UI.hush && G.UI.hush(); G.UI.clearTags && G.UI.clearTags(); if (G.UI.hint) G.UI.hint(null); D._leaving = 1; Game.start('joseph', false); D._leaving = 0; G.UI.buildMap && G.UI.buildMap();
+  G.UI.fade(() => { try { G.UI.hush && G.UI.hush(); G.UI.clearTags && G.UI.clearTags(); if (G.UI.hint) G.UI.hint(null); G.UI.clearPlace?.(); D._leaving = 1; Game.start('joseph', false); D._leaving = 0; G.UI.buildMap && G.UI.buildMap();
       const s = S(), a = s.flags.dlcSt || (s.flags.dlcSt = {}), o = a[key] || {}; s.flags.dlcIn = null;
       a[key] = { ch: st.ch | 0, done: st.done || o.done, best: Math.max(st.best | 0, o.best | 0), again: st.again | 0, rewarded: o.rewarded };
-      if (st.done && !o.rewarded) { a[key].rewarded = 1; s.flags[key === 'jacob' ? 'dlcJacobDone' : 'dlcAbrahamDone'] = 1; setTimeout(() => { Game.insight && Game.insight(3, def.title); }, 1400); }
+      if (def?.onReturn) def.onReturn(s, st, a[key]);
+      else if (st.done && !o.rewarded) { a[key].rewarded = 1; s.flags[key === 'jacob' ? 'dlcJacobDone' : 'dlcAbrahamDone'] = 1; setTimeout(() => { Game.insight && Game.insight(3, def.title); }, 1400); }
       Game.save(true); } catch (e) { D._leaving = 0; console.error('dlc leave', e); } }, () => { G.UI.quest && G.UI.quest(); cb && cb(); }); };
 /* a Joseph game saved while inside a story opens in that story */
 { const st0 = Game.start; Game.start = function (epId, fresh, preview) {
@@ -81,7 +83,7 @@ const xb = document.createElement('button'); xb.id = 'dlcExit'; xb.className = '
 { const css = document.createElement('style'); css.textContent = '#dlcExit{position:fixed;right:var(--gr,12px);top:calc(var(--gt,12px) + var(--mw,100px) + 112px);width:auto;height:36px;padding:0 14px;border-radius:18px;font-size:12.5px;z-index:12;background:linear-gradient(135deg,#d8a040,#a86a30);color:#fff;border:1px solid #ffe8b0;box-shadow:0 2px 8px #0005}body.dlcOn #dreamBtn,body.dlcOn #rideBtn,body.dlcOn #seedBtn,body.dlcOn #waterBtn,body.dlcOn #gFood,body.dlcOn #gWarm{display:none!important}'; document.head.appendChild(css); }
 setTimeout(() => (document.getElementById('hud') || document.body).appendChild(xb), 0);
 xb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.UI.busy() || Game.cineOn || !inStory()) return; const def = D.defs[D.cur()];
-  G.UI.say([{ n: '', t: `${def && def.backTo ? def.backTo : '요셉의 이야기로 돌아갈까요?'} 여기까지 한 것은 남아요. 다음에 다시 들어오면 이어서 할 수 있어요.`, choices: [{ t: '이야기에서 나오기', then: () => setTimeout(() => D.leave(def && def.afterLeave), 30) }, { t: '조금 더 머물기' }] }], null); });
+  G.UI.say([{ n: '', t: `${def && def.backTo ? def.backTo : '요셉의 이야기로 돌아갈까요?'} 여기까지 한 것은 남아요. 다음에 다시 들어오면 이어서 할 수 있어요.`, choices: [{ t: def?.exitLabel || '이야기에서 나오기', then: () => setTimeout(() => D.leave(def && def.afterLeave), 30) }, { t: '조금 더 머물기' }] }], null); });
 setInterval(() => { const show = inStory() && Game.mode === 'play' && !Game.cineOn && !(G.Cine && G.Cine.on) && !G.UI.busy(); if (xb.hidden === show) xb.hidden = !show; }, 250);
 
 /* the choices for going into a story: go on (a story under way, also a second hearing left halfway), begin (never begun), or begin again (once finished) */
@@ -90,6 +92,7 @@ D.storyChoices = function (key, [goOn, begin, again], fin) { const st = D.st(key
   const sv = lsGet(epOf(key)), ch = sv && sv.flags && sv.flags.st ? sv.flags.st.ch | 0 : st.ch | 0; /* (the story's own save knows best where it stands) */
   const under = ch < LASTCH[key] && (!!sv || ch > 0);
   if (under && ch > 0) out.push({ t: goOn + sfx2, then: go(false) }); else if (!st.done || under) out.push({ t: begin + sfx2, then: go(false) });
+  if (key === 'jacob' && ch >= LASTCH.jacob && sv) out.push({ t:'하란의 농장 이어서 꾸리기', then:go(false) });
   if (st.done) out.push({ t: again + sfx2, then: go(true) }); return out; };
 // ------------------------------------------------------------------ 고센의 야곱 → 야곱 편
 const GOSHEN_Q = ['g_lamb', 'g_tent', 'g_bread', 'g_story', 'g_benj'];

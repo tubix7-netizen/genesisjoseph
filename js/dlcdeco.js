@@ -17,7 +17,7 @@ function wall(B, x0, z0, x1, z1, y) { const L = Math.hypot(x1 - x0, z1 - z0), a 
 const J = { WELL: [-30, -6], FOLD: [16, 2], SHED: [28, 14], FIELD: [-36, 30], GATE: [-8, 13], OUT: [-60, 2.6], CAMPF: [36, -34], TANNUR: [-17, 17.5] };
 const JKEEP = [[-30, -6, 10], [16, 2, 9], [28, 14, 6], [-36, 30, 11], [-8, 13, 5], [-60, 2.6, 6], [36, -34, 7], [-14, -20, 7], [8, -20, 7]];
 const JRECT = [[-25, 9, 9, 38], [-64, -37, -44, -12], [-24, 20, -46, -26], [28, 48, -29, 5], [14, 46, 32, 48], [49, 70, -70, 70], [-70, 60, 5, 11]]; /* house yard · town · three pastures · river · the road */
-wrap('dlcj', B => { const { BY, rng } = B, ok = (x, z) => away(JKEEP, x, z) && !inRect(JRECT, x, z);
+wrap('dlcj', B => { const { BY, rng } = B, ok = (x, z) => !G.Haran.reserve(x,z) && away(JKEEP, x, z) && !inRect(JRECT, x, z);
   /* tree belts on three sides (the river is the fourth) */
   for (let z = -52; z <= 52; z += 5.5) { const x = -60 + rng() * 3; if (ok(x, z)) tree(B, ['oak', 'tamarisk', 'olive'][Math.floor(rng() * 3)], x, z, BY); }
   for (let x = -52; x <= 44; x += 6) { const z = -52 + rng() * 2.5; if (ok(x, z)) tree(B, ['acacia', 'tamarisk', 'datePalm', 'oak'][Math.floor(rng() * 4)], x, z, BY); }

@@ -52,12 +52,10 @@ def check(page, port):
     }""")
     start = run(BOOT)
     print("threshold", start, flush=True)
-    assert start[2] == 'house' and not any(start[3:])
-    blocked = run("stepFrames(24,-0.7)")
-    assert blocked[1] > -140 and not blocked[3]
-    run("G.Game.pressAction()")
-    assert run("stepFrames(46)")[4]
-    step = run("stepFrames(36,-0.65)")
+    assert start[2] != 'house' and not any(start[3:])
+    assert not run("stepFrames(48)")[4]
+    assert run("stepFrames(20,-.70)")[4]
+    step = run("stepFrames(38,-0.65)")
     print("in room", step, flush=True)
     assert step[1] < -140 and step[3] and not any(step[4:])
     assert run("G.Game.S().flags.inHouse.inPlace")
@@ -209,12 +207,19 @@ def check(page, port):
         if(!d || !D.threshold(d)){blocked.push([k,'address']);continue;}
         s.time=priv ? 19.1 : 22.2;
         atHouse(v.id,i);stepFrames(8);
-        if(g.ctx()?.key!=='house'){blocked.push([k,g.ctx()?.key]);continue;}
-        g.pressAction();stepFrames(25);
-        if(priv && (!D.threshold(d).solid || D.outside()))blocked.push([k,'early release']);
-        if(!priv && D.pending())blocked.push([k,'public knock']);
-        stepFrames(priv ? 132 : 72);
-        if(!D.outside() || D.threshold(d).solid){blocked.push([k,'closed']);D.close();continue;}
+        if((g.ctx()?.key==='house')!==priv){blocked.push([k,g.ctx()?.key]);continue;}
+        if(priv){
+          stepFrames(20,-.72);
+          if(!D.threshold(d).solid || D.outside() || D.pending())blocked.push([k,'pushed through private door']);
+          g.pressAction();stepFrames(25);
+          if(!D.threshold(d).solid || D.outside())blocked.push([k,'early release']);
+          stepFrames(132);
+        }else{
+          for(let j=0;j<78 && !D.outside();j++)stepFrames(1,-.72);
+          stepFrames(16);
+          if(D.pending() || g.ctx()?.key==='hShut')blocked.push([k,'public knock']);
+        }
+        if(!D.outside() || D.threshold(d).solid){blocked.push([k,'closed',g.P.x,g.P.z,D.threshold(d).angle,g.ctx()?.key]);D.close();continue;}
         const h=D.visit(), [x,z]=H.point(h,0,0);
         if(w.roofAt(x,z,D.floor(h))?.k!=='home')blocked.push([k,'roof']);
         stepFrames(40,-.72);

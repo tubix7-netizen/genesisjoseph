@@ -16,6 +16,7 @@
 'use strict';
 (function (G) {
 const Game = G.Game, EP = G.EP && G.EP.joseph, XL = G.DLCEP, D = G.DLC; if (!Game || !EP || !XL || !D) return;
+const farm = G.Haran;
 const S = () => Game.S(), P = () => Game.P, sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 const pop = (a, b, c) => D.pop ? D.pop(a, b, c) : (G.UI.pop || G.UI.toast)(a, b, c), toast = m => D.toast ? D.toast(m) : G.UI.toast(m);
 const st = () => D.st('jacob'), say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), Ln = D.Ln, T = D.T, J = (t, ref, e) => ({ n: '야곱', t, ref, e });
@@ -95,9 +96,12 @@ function startYear(tp) { const T0 = TY(), Y = YR(); if (!T0 || !Y) return; S().t
 function yearCard(cb) { const T0 = TY(), Y = YR(), C = YEAR_CARD[T0.y - 1];
   narr([D.card(`라헬을 위한 ${C[0]} · ${SEA[Y.se]}`, Y.title, C[1], C[2])], () => { G.UI.quest(); pop(Y.title, Y.steps[0], 'star'); cb && cb(); }); }
 function next(m1, m2) { const T0 = TY(); T0.k++; T0.wt = 0; G.UI.quest(); if (m1) pop(m1, m2 || YR().steps[T0.k] || '', 'star'); }
-function yearDone() { const T0 = TY(), y = T0.y; sit(false); setLoad(false); Game.insight && Game.insight(1, `야곱 편 · ${YEAR_CARD[y - 1][0]}`);
-  if (y >= 7) { st().ch = 4; st().fin = { n: T0.n }; placeCast(); G.UI.quest(); pop('칠 년이 찼어요', '라반의 집 대문 앞에서 라반에게 말해요', 'star'); return; }
-  G.UI.fade(() => { Object.assign(T0, { y: y + 1, k: 0, n: NS[y], wt: 0, open: 0, gath: 0, pour: 0, lamb: 0, wood: 0, fire: 0, wool: 0, torn: 0 }); startYear(true); }, () => yearCard()); }
+function yearDone() { sit(false); setLoad(false); farm.finish(advanceYear); }
+function advanceYear(n) {
+  const T0 = TY(), y = T0.y;
+  Game.insight && Game.insight(1, `야곱 편 · ${YEAR_CARD[y - 1][0]}`);
+  if (y >= 7) { st().ch = 4; st().fin = { n }; placeCast(); Game.save(true); G.UI.quest(); pop('칠 년이 찼어요', '라반의 집 대문 앞에서 라반에게 말해요', 'star'); return; }
+  G.UI.fade(() => { Object.assign(T0, { y: y + 1, k: 0, n, wt: 0, open: 0, gath: 0, pour: 0, lamb: 0, wood: 0, fire: 0, wool: 0, torn: 0 }); startYear(true); Game.save(true); }, () => yearCard()); }
 function waitStart() { const T0 = TY(), w = WT[T0.y]; if (!w) return; T0.wt = w[2]; waitNote = 0; sit(true); G.UI.quest();
   if (T0.y === 1) { T0.gath = 1; for (const id in SPOT1) { const sp = SPOT1[id]; Game.npcWalk(id, BX + sp[0], BZ + sp[1], () => { const n = npc(id); if (n) { n.face = n.homeFace = sp[2]; n.d.x = n.x; n.d.z = n.z; } }, 3.2); } toast('목자들이 저마다 떼를 몰고 우물로 와요'); }
   else toast(T0.y === 2 ? '어미양 곁에 앉아 기다려요' : T0.y === 3 ? '그늘에 앉아 기다려요' : '불 곁에 앉아 밤을 지켜요'); }
@@ -152,8 +156,8 @@ function wage() { say([Ln('라반', '너는 참으로 나의 골육이로다.', 
     T('라반이 두 딸이 있으니 형의 이름은 레아요 아우의 이름은 라헬이라. 레아는 안력이 부족하고 라헬은 곱고 아리따우니', '창세기 29:16–17'),
     J('내가 외삼촌의 작은 딸 라헬을 위하여 외삼촌에게 칠 년을 봉사하리이다.', '창세기 29:18'), /* v18.82 (was a choice with one answer) */
     Ln('라반', '그를 네게 주는 것이 타인에게 주는 것보다 나으니 나와 함께 있으라.', '', '창세기 29:19')],
-  () => { fin('djLaban'); st().ch = 3; st().T = newT(); G.UI.quest();
-    narr([D.card('하란의 일곱 해', '라반의 양 떼를 치기', '일곱 해 동안 해마다 한 가지씩, 목자가 하는 일을 처음으로 해 봐요.\n그 사이의 날들은 빠르게 지나가요. 「칠 년을 수일같이 여겼더라」(창 29:20)\n할 일은 오른쪽 위에 보이고, 갈 곳은 길잡이 빛이 알려 줘요.')],
+  () => { fin('djLaban'); st().ch = 3; st().T = newT(); farm.init(st()); G.UI.quest();
+    narr([D.card('하란의 일곱 해', '라반의 양 떼를 치기', '한 해의 목자 일을 마치면 농장을 꾸릴 수 있어요.\n양을 더 기를지, 장에 내다 팔아 밭을 넓힐지 정해 보세요.')],
       () => G.UI.fade(() => startYear(true), () => yearCard())); }); }
 function wedding() { say([J('내 기한이 찼으니 내 아내를 내게 주소서. 내가 그에게 들어가겠나이다.', '창세기 29:21')], () => { fin('djLaban');
     G.UI.fade(() => { S().time = 20.5; Game.teleport(BX + GATE[0], BZ + GATE[1] + 4, Math.PI); }, () => narr([D.card('창세기 29:22', '혼인 잔치', '라반이 그곳 사람을 다 모아 잔치하고, 저녁에 그 딸 레아를 야곱에게로 데려가매 야곱이 그에게로 들어가니라. 라반이 또 그 여종 실바를 그 딸 레아에게 시녀로 주었더라.', '창세기 29:22–24')],
@@ -161,10 +165,10 @@ function wedding() { say([J('내 기한이 찼으니 내 아내를 내게 주소
         Ln('라반', '형보다 아우를 먼저 주는 것은 우리 지방에서 하지 아니하는 바이라.', 'cold', '창세기 29:26'), Ln('라반', '이를 위하여 칠 일을 채우라. 우리가 그도 네게 주리니, 네가 그를 위하여 또 칠 년을 내게 봉사할지니라.', '', '창세기 29:27')], /* v18.82 (Laban's 「좋다!」, the narrator's comment, Leah's plea and the choice were made up · gone) */
         () => { fin('djLaban'); G.UI.quest(); pop('칠 일을 채웠어요', '라헬에게 가요', 'star'); })))); }); }
 function rachel() { const f = st().fin || { n: NS[6] }; say([T('야곱이 그대로 하여 그 칠 일을 채우매 라반이 딸 라헬도 그에게 아내로 주고, 또 그 여종 빌하를 그 딸 라헬에게 주어 시녀가 되게 하매', '창세기 29:28–29'), T('야곱이 또한 라헬에게로 들어갔고 그가 레아보다 라헬을 더 사랑하고 다시 칠 년을 라반에게 봉사하였더라.', '창세기 29:30')], /* v18.82 (no made-up words of Rachel's or Jacob's) */
-  () => { fin('djRachel'); const first = !st().done; st().done = 1; st().ch = 6; st().best = Math.max(st().best || 0, f.n);
+  () => { fin('djRachel'); const first = !st().done; st().done = 1; st().ch = 6; st().best = Math.max(st().best || 0, f.n); Game.save(true);
     narr([D.card('창세기 29:20', '칠 년을 수일같이', '야곱이 라헬을 위하여 칠 년 동안 라반을 봉사하였으나, 그를 연애하는 까닭에 칠 년을 수일같이 여겼더라.', '창세기 29:20'),
-      D.card('야곱 편을 마쳤어요', '하란의 일곱 해', `들의 우물 · 새끼 낳는 밤 · 한낮 더위 · 밤의 맹수 · 서리 내린 밤 · 양털 깎는 날 · 양 떼를 세는 날\n맡은 양 ${START}마리 → ${f.n}마리\n\n훗날 이 라헬이 낳은 아들이 요셉이에요(창 30:22–24).\n\n생각해 볼 질문 · 아버지를 속여 복을 받았던 야곱이 이번에는 속임을 당했어요(창 27:35 · 29:25). 그날 야곱은 무엇을 생각했을까요?`)],
-      () => { if (first) { Game.insight && Game.insight(3, '창세기 야곱 편'); S().flags.dlcJacobDone = 1; } say([{ n: '', t: '이야기가 끝났습니다. 고센의 불가로 돌아갈까요?', choices: [{ t: '아버지 곁으로 돌아가기', then: () => D.leave() }, { t: '하란을 조금 더 둘러보기' }] }], null); }); }); } /* v18.82 (old Jacob's made-up bubble on the way back is gone) */
+      D.card('야곱 편을 마쳤어요', '하란의 일곱 해', `들의 우물 · 새끼 낳는 밤 · 한낮 더위 · 밤의 맹수 · 서리 내린 밤 · 양털 깎는 날 · 양 떼를 세는 날\n처음 맡은 양 ${START}마리 → ${farm.summary(st())}\n\n훗날 이 라헬이 낳은 아들이 요셉이에요(창 30:22–24).\n\n생각해 볼 질문 · 아버지를 속여 복을 받았던 야곱이 이번에는 속임을 당했어요(창 27:35 · 29:25). 그날 야곱은 무엇을 생각했을까요?`)],
+      () => { if (first) { Game.insight && Game.insight(3, '창세기 야곱 편'); S().flags.dlcJacobDone = 1; } say([{ n: '', t: '이야기가 끝났습니다. 고센의 불가로 돌아갈까요?', choices: [{ t: '아버지 곁으로 돌아가기', then: () => D.leave() }, { t: '하란에서 농장 계속 꾸리기', then: () => { G.UI.quest(); } }] }], null); }); }); } /* v18.82 (old Jacob's made-up bubble on the way back is gone) */
 
 // ------------------------------------------------------------------ 평소 말 (v18.82 성경에 이름이 없는 사람만 · 성경 인물은 몸짓만)
 const CHAT = {
@@ -255,8 +259,8 @@ const PLACES = [{ n: '들의 우물', x: WELL[0], z: WELL[1] }, { n: '라반의 
 const person = (id, name, look, l, face, o) => Object.assign({ id, name, look, x: l[0], z: l[1], face, talkR: 3, noBond: true }, o || {});
 let STONE = null; const SM = G.m4(), XM = { tm: [], m1: G.m4(), m2: G.m4(), m3: G.m4() }; /* v18.82 tracks · the torn one · the frost-night fire · the fleece */
 LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야기)', title: '창세기 야곱 편 · 라헬을 위한 일곱 해', hero: '야곱', look: LK.jacobY, seed: 229, area: [-66, 66, -58, 58], spawn: [OUT[0] + 2.5, OUT[1] + 3, Math.PI / 2],
-  places: PLACES, ground, valley: (x, z) => 1 - XL.sm(10, 42, Math.abs(x - RIVER)), outFloor: (x, z, h) => { const dr = Math.abs(x - RIVER); if (dr > 9) return null; return (dr < 3.5 ? -0.72 * clamp((3.5 - dr) / 1.6, 0, 1) : 0) + h * XL.sm(3.5, 9, dr); },
-  water: { level: -0.38, shallow: [0.24, 0.46, 0.38], deep: [0.08, 0.24, 0.2] }, sceneryAvoid: (x, z) => Math.abs(x - RIVER) < 7 || roadD(x, z) < 3, trees: ['oak', 'tamarisk', 'olive', 'acacia'],
+  places: PLACES.concat(farm.places), ground, valley: (x, z) => 1 - XL.sm(10, 42, Math.abs(x - RIVER)), outFloor: (x, z, h) => { const dr = Math.abs(x - RIVER); if (dr > 9) return null; return (dr < 3.5 ? -0.72 * clamp((3.5 - dr) / 1.6, 0, 1) : 0) + h * XL.sm(3.5, 9, dr); },
+  water: { level: -0.38, shallow: [0.24, 0.46, 0.38], deep: [0.08, 0.24, 0.2] }, sceneryAvoid: (x, z) => farm.reserve(x,z) || Math.abs(x - RIVER) < 7 || roadD(x, z) < 3, trees: ['oak', 'tamarisk', 'olive', 'acacia'],
   skinned: (list, t) => drawHerd(list, t),
   people: [
     person('djShep', OLD, LK.shepOld, [WELL[0] - 3.2, WELL[1] + 2.6], 0.6, { prop: 'staff', show: () => on(), chat: S => CHAT.djShep() }),
@@ -278,19 +282,20 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     djLaban(s) { const c = ch(); if (c === 2) { wage(); return true; } if (c === 4) { wedding(); return true; } return nod('djLaban'); },
     djRachel(s) { if (ch() === 5) { rachel(); return true; } return nod('djRachel'); },
     djLeah(s) { return nod('djLeah'); }, djZilpah(s) { return nod('djZilpah'); }, djBilhah(s) { return nod('djBilhah'); } },
-  ctx(s, lx, lz) { const out = [], c = ch(), near = (p, r) => Math.hypot(p[0] - lx, p[1] - lz) < (r || 3), at = (p, o) => Object.assign({ x: BX + p[0], z: BZ + p[1], y: 1.1, noMagnet: true }, o);
+  ctx(s, lx, lz) { const out = farm.actions(st(),lx,lz,advanceYear), c = ch(), near = (p, r) => Math.hypot(p[0] - lx, p[1] - lz) < (r || 3), at = (p, o) => Object.assign({ x: BX + p[0], z: BZ + p[1], y: 1.1, noMagnet: true }, o);
     if (c === 1 && near(WELL, 4)) out.push(at(WELL, { d: -1, label: '우물 아귀의 돌 굴리기', key: 'djStone', use: rollStone }));
-    if (c !== 3) return out; const T0 = TY(); if (!T0) return out;
+    if (c !== 3 || farm.pending(st())) return out; const T0 = TY(); if (!T0) return out;
     const a = stepAct(T0); if (!a) return out;
     const p0 = PAST[0], inside = a[1] === 0 ? Math.abs(lx - p0.x) < p0.w / 2 + 2 && Math.abs(lz - p0.z) < p0.d / 2 + 2 : near(a[0], a[1]); /* (the noon flock: anywhere in the north pasture) */
     if (inside) out.push(a[1] === 0 ? { x: P().x, z: P().z, y: 1.1, noMagnet: true, story: true, d: -1, label: a[2], key: 'djY' + YK(), use: a[3] } : at(a[0], { d: -1, story: true, label: a[2], key: 'djY' + YK(), use: a[3] })); /* (story: before chatting with whoever stands there) */
     return out; },
   quest(s) { const c = ch(), T0 = TY(); if (c === 0) return [{ t: '들의 우물 곁 목자들과 이야기하기', ok: false }]; if (c === 1) return [{ t: '우물 아귀의 큰 돌 굴려 내기', ok: false }]; if (c === 2) return [{ t: '외삼촌 라반과 이야기하기 (남동쪽 마당 대문 앞)', ok: false }];
-    if (c === 4) return [{ t: '칠 년이 찼어요 · 대문 앞의 라반에게 말하기', ok: false }]; if (c === 5) return [{ t: '라헬에게 가기', ok: false }]; if (c >= 6) return [{ t: '야곱 편을 마쳤어요 · 오른쪽 위 「이야기에서 나오기」로 고센에 돌아가요', ok: true }];
+    if (c === 4) return [{ t: '칠 년이 찼어요 · 대문 앞의 라반에게 말하기', ok: false }]; if (c === 5) return [{ t: '라헬에게 가기', ok: false }]; if (c >= 6) return [{ t: farm.summary(st()), ok: true }, {t:'라반의 집 대문이나 농장에서 다음 철 맞기',ok:false}];
+    if (farm.pending(st())) return [{ t:'농장 결산 이어가기', ok:false }];
     const Y = YR(); if (!T0 || !Y) return []; const C = YEAR_CARD[T0.y - 1], rows = [{ t: `라헬을 위한 일곱 해 · ${C[0]} ${SEA[Y.se]} · ${Y.title}`, ok: false }];
     Y.steps.forEach((t, i) => { if (i <= T0.k) rows.push({ t: i === T0.k && T0.wt > 0 ? `${t} · 기다리는 중 ${Math.ceil(T0.wt)}초` : i === T0.k && T0.y === 1 && T0.pour ? `${t} · ${NAME1[T0.pour - 1]} 차례` : t, ok: i < T0.k }); });
-    rows.push({ t: `라반의 양 떼 ${T0.n}마리`, ok: true }); return rows; },
-  tick(dt) { if (placedFor !== S()) { placedFor = S(); placeCast(); hInit = false; }
+    rows.push({ t: farm.summary(st()), ok: true }); return rows; },
+  tick(dt) { farm.update(st()); if (placedFor !== S()) { placedFor = S(); placeCast(); hInit = false; }
     const p = P(), h = S().time % 24, T0 = ch() === 3 ? TY() : null;
     if (T0 && T0.wt > 0 && !G.UI.busy()) { const w = WT[T0.y]; if (w && T0.k === w[0]) { if (Math.hypot(p.x - BX - w[1][0], p.z - BZ - w[1][1]) < w[4]) { T0.wt -= dt; S().time += dt * w[3] / w[2]; if (T0.wt <= 0) { T0.wt = 0; waitDone(); } }
         else if (!waitNote) { waitNote = 1; toast('자리를 뜨면 기다림이 멈춰요 · 돌아와서 다시 앉으면 이어져요'); sit(false); } } }
@@ -301,7 +306,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     { const want = !!(T0 && T0.y === 6 && T0.k === 1); if (want && p.carry !== 'head') setLoad(true); else if (!want && loadOn) setLoad(false); } /* (the fleece only on the way to the storeroom) */
     if ((bleatT -= dt) <= 0) { bleatT = 6 + Math.random() * 9; const a = HERD.find(q => q.vis && (q.kind === 'sheep' || q.kind === 'goat') && Math.hypot(BX + q.x - p.x, BZ + q.z - p.z) < 22); if (a) sfx('bleat', { vol: 0.3, pitch: a.kind === 'goat' ? 1.25 : 0.9 + Math.random() * 0.3, x: BX + a.x, z: BZ + a.z }); }
     if ((fireT -= dt) <= 0) { fireT = 0.07; if (G.FX && G.FX.burst) { const F = [[TANNUR[0], TANNUR[1], 0.95, h > 5.5 && h < 20.5]], N = [CAMPF[0], CAMPF[1], 0.4, h > 18.5 || h < 6.5]; F.push(N);  for (const [x, z, y, lit] of F) { if (!lit || Math.hypot(BX + x - p.x, BZ + z - p.z) > 45) continue; G.FX.burst(BX + x, BY + y, BZ + z, 1, { c: [1, 0.55 + Math.random() * 0.2, 0.15], sp: 0.18, up: 1.1, size: 0.13, g: -1.6, life: 0.55, a: 0.9, spread: 0.25 }); } } } },
-  dyn(list, t) { const c = ch(), T0 = c === 3 ? TY() : null; if (!STONE) { const g = new G.GB(377); g.cyl(1.32, 1.36, 0.34, 14, { at: [0, 0, 0], c: 0x8a8276, j: 0.06 }); g.cyl(0.9, 1.0, 0.1, 10, { at: [0, 0.2, 0], c: 0x9a9284, j: 0.08 }); STONE = G.R.mesh(g); }
+  dyn(list, t) { farm.draw(st(),list); const c = ch(), T0 = c === 3 ? TY() : null; if (!STONE) { const g = new G.GB(377); g.cyl(1.32, 1.36, 0.34, 14, { at: [0, 0, 0], c: 0x8a8276, j: 0.06 }); g.cyl(0.9, 1.0, 0.1, 10, { at: [0, 0.2, 0], c: 0x9a9284, j: 0.08 }); STONE = G.R.mesh(g); }
     /* v18.82 the stone lies on the well's mouth except while the flocks drink (29:3) */
     const shut = c < 2 ? !st().stoneOff : c === 2 ? false : !(T0 && T0.y === 1 && T0.open);
     if (shut) G.m4trs(SM, BX + WELL[0], BY + 0.98, BZ + WELL[1], 0.3, 0, 0, 1, 1, 1); else G.m4trs(SM, BX + WELL[0] + 2.8, BY + 0.2, BZ + WELL[1] + 1.6, 0.8, 0, 0.12, 1, 1, 1); /* rolled off and lying beside the well */
@@ -320,7 +325,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
   weather: { clear: 0.7, cloudy: 0.22, rain: 0.05, wind: 0.03, fog: 0, dust: 0, storm: 0 },
   floor: (lx, lz) => { const d = Math.abs(lx - RIVER); if (d < 3.5) return -0.72 * clamp((3.5 - d) / 1.6, 0, 1); return 0; },
 
-  build(B) { const { box, cyl, sph, put, col, colR, rng, g, X, Z } = B, GR = 0x9fa064, MUD = 0xc4a678, MUD2 = 0xa88a5e, ROADC = 0xc4b08a;
+  build(B) { farm.mark(B); const { box, cyl, sph, put, col, colR, rng, g, X, Z } = B, GR = 0x9fa064, MUD = 0xc4a678, MUD2 = 0xa88a5e, ROADC = 0xc4b08a;
     // ---- 땅 · 먼 들판 · 먼 언덕은 이 이야기의 지도(dlcep.js)가 만들어요. 길 · 마당 · 풀밭 · 밭은 땅에 칠해요(위 ground).
 
     // ---- 길
@@ -381,7 +386,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     for (let i = 0; i < 22; i++) { const z = -54 + i * 5.1 + rng(); if (Math.abs(z + 6) < 3) continue; put('reeds', RIVER - 3.4 + (i % 2) * 0.3, z, { s: 0.9 + rng() * 0.3 }); put('reeds', RIVER + 3.4 - (i % 2) * 0.3, z + 2, { s: 0.9 + rng() * 0.3 }); }
     for (const [x, z, k] of [[-48, 14, 'oak'], [-16, 47, 'oak'], [4, 49, 'oak'], [-30, -47, 'oak'], [22, -51, 'oak'], [-61, -46, 'oak'], [-44, -47, 'tamarisk'], [44, 51, 'tamarisk'], [-62, 50, 'tamarisk'], [20, 26, 'tamarisk']]) { put(k, x, z, { s: 0.9 + rng() * 0.25 }); colR(x, z, 0.5); }
     // ---- 바위 · 덤불 · 마른 풀 · 들꽃 (길 · 마당 · 우리 · 밭 · 강은 비워요)
-    const keep = (x, z) => { if (x > RIVER - 5 || Math.abs(x) > 62 || Math.abs(z) > 54) return true; if (Math.hypot(x - WELL[0], z - WELL[1]) < 10) return true; if (x > -24 && x < 8 && z > 11 && z < 37) return true; if (x > -63 && x < -38 && z > -42 && z < -14) return true;
+    const keep = (x, z) => { if (farm.reserve(x,z) || x > RIVER - 5 || Math.abs(x) > 62 || Math.abs(z) > 54) return true; if (Math.hypot(x - WELL[0], z - WELL[1]) < 10) return true; if (x > -24 && x < 8 && z > 11 && z < 37) return true; if (x > -63 && x < -38 && z > -42 && z < -14) return true;
       if (x > -47 && x < -26 && z > 22 && z < 47) return true; if (Math.hypot(x - FOLD[0], z - FOLD[1]) < 8 || Math.hypot(x - F1[0], z - F1[1]) < 7 || Math.hypot(x - F2[0], z - F2[1]) < 7 || Math.hypot(x - SHED[0], z - SHED[1]) < 5) return true;
       if (x > 26 && x < 47 && z > -49 && z < -30) return true; if (Math.hypot(x - OUT[0], z - OUT[1]) < 4 || Math.hypot(x - BRUSH[0], z - BRUSH[1]) < 4 || Math.hypot(x - TORN[0], z - TORN[1]) < 3.5 || Math.hypot(x - FIRE5[0], z - FIRE5[1]) < 3 || Math.hypot(x - SHADE[0], z - SHADE[1]) < 4) return true; if (x < -60 || (x > -66 && z > 1 && z < 11 && x < -20)) return true; if (Math.abs(z - 8) < 3 && x > -10 && x < 50) return true; return false; };
     for (let i = 0; i < 150; i++) { const x = -62 + rng() * 112, z = -54 + rng() * 108; if (keep(x, z)) continue; const r = rng(); if (r < 0.14) { put('rock', x, z, { s: 0.5 + rng() * 0.9 }); colR(x, z, 0.5); } else if (r < 0.34) { put('bush', x, z, { s: 0.6 + rng() * 0.5 }); } else if (r < 0.72) put('dryGrass', x, z, { s: 0.8 + rng() * 0.5 }); else put('flowers', x, z); }
@@ -394,11 +399,12 @@ D.add({ key: 'jacob', land: 'dlcj', dayLabel: s0 => (s0.ch | 0) === 3 && s0.T &&
     if (Y) return Y.at.slice(); if (c === 2 || c === 4) return [GATE[0], GATE[1] - 3, Math.PI]; if (c === 5) return [GATE[0] + 2, GATE[1] - 1.6, 0.6]; if (c >= 6) return [GATE[0], GATE[1] - 3, Math.PI]; if (c === 1) return [WELL[0] + 3, WELL[1] + 5, -2.6]; return [OUT[0] + 2.5, OUT[1] + 3, Math.PI / 2]; },
   kit: () => ({ inv: { bread: 3, cheese: 1, fig: 2 }, tools: ['staff'], hand: 'staff', silver: 0, water: 6 }),
   target(s0) { const c = s0.ch | 0, T0 = s0.T, np = id => { const n = npc(id); return n && n.vis ? [n.x - BX, n.z - BZ] : null; };
-    if (c === 0) return np('djShep'); if (c === 1) return [WELL[0], WELL[1] + 2.8]; if (c === 2 || c === 4) return np('djLaban') || [GATE[0], GATE[1] - 2]; if (c === 5) return np('djRachel'); if (c >= 6) return null;
+    if (c === 0) return np('djShep'); if (c === 1) return [WELL[0], WELL[1] + 2.8]; if (c === 2 || c === 4) return np('djLaban') || [GATE[0], GATE[1] - 2]; if (c === 5) return np('djRachel'); if (c >= 6) return farm.target(); if (farm.pending(s0)) return null;
     if (!T0 || T0.v !== 2) return null; const k = T0.y * 10 + (T0.k | 0);
     return k === 10 || k === 11 ? [WELL[0], WELL[1] + 2.8] : k >= 20 && k <= 22 ? EWE : k === 30 ? [PAST[0].x, PAST[0].z] : k === 31 || k === 32 ? SHADE : k === 40 || k === 70 ? GATEF : k === 41 ? TORN : k === 50 ? BRUSH : k === 51 || k === 52 ? FIRE5 : k === 60 ? SHED : k === 61 ? STORE : null; },
   onEnter(s0) { placedFor = null; hInit = false; loadOn = false;
     if ((s0.ch | 0) === 3 && (!s0.T || s0.T.v !== 2)) { const y = clamp((s0.T && s0.T.y) | 0 || 1, 1, 7); s0.T = Object.assign(newT(), { y, n: NS[y - 1] }); } /* v18.82 an old save in the middle of the seasons: the start of that year */
+    if (s0.ch >= 3) farm.init(s0);
     if ((s0.ch | 0) === 3) { const Y = YEARS[s0.T.y - 1]; S().time = Y.hour; s0.T.wt = 0; s0.T.pour = 0; if (G.Weather && G.Weather.set) G.Weather.set(Y.wx, 3); }
     else { S().time = 13; if (G.Weather && G.Weather.set) G.Weather.set('clear', 6); } },
   intro(s0) { if (!s0.ch) narr([D.card('창세기 29:1–2', '야곱 편 · 라헬을 위한 일곱 해', '야곱이 발행하여 동방 사람의 땅에 이르러 본즉, 들에 우물이 있고 그 곁에 양 세 떼가 누웠으니 이는 목자들이 그 우물에서 물을 양 떼에게 먹임이라. 큰 돌로 우물 아귀를 덮었다가…', '창세기 29:1–2'), D.card('아버지의 이야기', '젊은 야곱이 되어', '이 이야기 속에서 요셉은 젊은 날의 아버지 야곱이 되어 걸어요. 큰길을 따라 동쪽으로 가면 들의 우물이 있어요. 우물 곁의 목자들에게 말을 걸어 보세요.\n화면 오른쪽 위 「이야기에서 나오기」로 언제든 고센에 돌아갈 수 있어요. 한 만큼은 남아요.')]); else { toast('아버지의 이야기를 이어서 들어요'); if ((s0.ch | 0) === 3 && s0.T) setTimeout(() => { if (on() && ch() === 3) yearCard(); }, 900); } } });

@@ -24,7 +24,7 @@ const DEF = {
 // v12: only what belongs in Joseph's world — rest, prayer, a greeting, and care for animals (dances, cheers, flute… removed from the sheet)
 const TABS = [['rest', '쉬기', ['sitg', 'kneelRest', 'lie', 'warmHands']], ['faith', '기도', ['pray', 'prostrate']], ['social', '인사', ['wave', 'bow']], ['play', '돌보기', ['pet', 'photo']]];
 Ac.DEF = DEF;
-Ac.walkable = k => !!(DEF[k] && DEF[k][1].walk);
+Ac.walkable = k => k === "latch" || !!(DEF[k] && DEF[k][1].walk);
 Ac.locks = () => false;
 let tipRest = false, tune = null;
 

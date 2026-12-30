@@ -141,7 +141,8 @@ function bind(r,h) {
     // Keep pedestrians on their ordinary route past this door.
     const guard=box(0,r.hd,2*gap,0.14);
     guard.cam=false; guard.npcOnly=true;
-    r.walls.push(guard);
+    r.gate=box(0,r.hd,2*gap,.09);
+    r.walls.push(guard,r.gate);
     const item=(x,z,w,d,h)=>r.walls.push(box(-x*r.sx,-z*r.sz,w*r.sx,d*r.sz,h));
     if(r.retreat)G.Shelters.furniture(r.retreat,item);
     else {
@@ -156,6 +157,7 @@ function bind(r,h) {
   }
   r.roof.on=true;
   for(const c of r.walls)c.on=true;
+  r.gate.on=false;
   r.solid.on=false;
 }
 function returnToStreet(a){
@@ -281,7 +283,18 @@ D.request=function(v,d,h,greet) {
       p.ride || p.swim || p.carry || p.act || p.atk || p.climb || game.cineOn || !p.grounded ||
       s.flags.inHouse || v.when && !v.when(s) || Math.abs(p.y-r.floor)>1.58) return;
   const [u,z]=local(r,p.x,p.z);
-  if(z<r.hd+.18 || z>r.hd+.82 || Math.abs(u)>.6)return;
+  const knock=h.kind==='private';
+  if(z<r.hd+.17 || Math.abs(u)>(knock ? .6 : .545))return;
+  if(!knock && z>r.hd+.51){
+    // A waiting customer can block the step before the hand reaches the door.
+    // Give them time to move without granting entry or opening from a distance.
+    if(z<r.hd+1.82){
+      D.prepare(d);
+      if(arrival?.r===r)arrival.approach=.34;
+    }
+    return;
+  }
+  if(knock && z>r.hd+.82)return;
   const a={r,v,d,h,greet,t:0,s,step:s.step,ox:p.x,oz:p.z,
     yielding:arrival?.r===r ? arrival.yielding : []};
   if(arrival?.r===r)arrival=null;
@@ -422,18 +435,32 @@ E.floor=function(x,z) {
 const update=E.update;
 E.update=function(dt,s) {
   const res=update.apply(this,arguments);
-  if(arrival && !player().magnet?.a.post){returnToStreet(arrival);arrival=null;}
+  if(arrival && !player().magnet?.a.post){
+    arrival.approach=(arrival.approach||0)-dt;
+    if(arrival.approach<=0){returnToStreet(arrival);arrival=null;}
+  }
   if(pending)answerDoor(dt,s);
   if(!active || game.mode!=='play')return res;
   const a=active, {r,h}=a, p=player(), [u,v]=local(r,p.x,p.z), depth=r.hd-v;
-  const delay=h.kind==='private' ? .253 : .157;
+  const priv=h.kind==='private',delay=priv ? .253 : .076;
   a.time+=dt;
   if(a.time>=delay && a.time-dt<delay)sound(.9);
-  r.angle=Math.min(1,r.angle+Math.max(0,Math.min(dt,a.time-delay))/.72);
+  // Let the leaf clear Joseph's back. Close while he stays inside, then
+  // swing it free again as he approaches the threshold from the room.
+  if(a.entered){
+    const clear=depth>1.82 || (depth>.67 && (u>1.17 || u< -1.23));
+    if(clear)a.clearTime=(a.clearTime||0)+dt;
+    else a.clearTime=0;
+    if(a.clearTime>.31 && !a.closing){a.closing=true;sound(.76);}
+    if(a.closing && depth<1.39 && Math.abs(u)<1.03){a.closing=false;sound(.91);}
+  }
+  if(a.closing)r.angle=Math.max(0,r.angle-dt/.68);
+  else r.angle=Math.min(1,r.angle+Math.max(0,Math.min(dt,a.time-delay))/(a.entered ? .35 : priv ? .72 : .46));
+  if(a.entered)r.gate.on=r.angle<.65;
   if(a.host)hostStep(a);
   if (r.angle>=0.68 && r.solid.on) bind(r,h);
   if(!a.entered) {
-    if(Math.hypot(u,depth)>4 || a.s!==s || a.step!==s.step || (h.kind==='private' && H.night()) || p.ride || p.climb || Math.abs(p.y-r.floor)>1.6 || game.cineOn) D.close();
+    if(Math.hypot(u,depth)>(priv?4:1.48) || (a.time>(priv?7:1.65) && depth<-.22) || a.s!==s || a.step!==s.step || (h.kind==='private' && H.night()) || p.ride || p.climb || Math.abs(p.y-r.floor)>1.6 || game.cineOn) D.close();
     else if(depth>0.02 && Math.abs(u)<gap && !r.solid.on){
       a.entered=true; s.flags.inHouse=h; a.greet();
     }

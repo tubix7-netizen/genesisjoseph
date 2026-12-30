@@ -12,11 +12,11 @@ CHECK = """()=>{
     g.S().time=22.45;
     for(let visit=0;visit<2;visit++){
       atHouse(id);
-      check(g.ctx()?.key==='house'&&g.ctx().label.includes('밀어서'),'no door');
-      g.pressAction();stepFrames(66);
+      check(g.ctx()?.key!=='house'&&D.threshold(d).solid,'button or open while idle');
+      stepFrames(20,-.70);stepFrames(16);
       check(!D.pending()&&D.outside()&&!H.inside()&&!g.npc('hHost'),'unnecessary knock');
       const pos=[p.x,p.z];
-      stepFrames(55,-.659);
+      stepFrames(47,-.659);
       let h=g.S().flags.inHouse;
       check(h?.v===id&&h.inPlace&&h.t==='ruin'&&Math.hypot(p.x-pos[0],p.z-pos[1])<3.1,'wrong interior');
       if(!visit){
