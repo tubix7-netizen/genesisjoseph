@@ -2999,8 +2999,16 @@ const TOUR = [[-45, 53, '여기가 종들의 숙소다. 짚자리 하나가 네 
 // ------------------------------------------------------------------ hands-on things (one menu entry per spot)
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || p.ride) return null; const st = S.step; if (!/^c2_/.test(st)) return null; const c = C2(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
-  if (st === 'c2_supper') { if (!c.ate) at(-44, 52, 3.4, { label: '보리빵과 양파 받아 먹기', key: 'c2Eat', use: () => { c.ate = 1; p.emote = { k: 'eat', t: 0, dur: 2 }; G.sfx('eat'); GG.UI.quest(); say([T('종들이 둘러앉아 보리빵과 양파를 나눠 먹었습니다. 요셉에게도 한 조각이 돌아왔어요.'), T('숙소 짚자리에서 자요.')]); } });
-    if (c.ate) at(BED[0], BED[1], 2.6, { label: '숙소 짚자리에서 자기', key: 'c2Sleep1', use: () => sleepHere('요셉은 짚자리에 누워 낯선 하늘의 별을 바라보았습니다. 고향의 별과 같은 별이었습니다.') }); }
+  if (st === 'c2_supper') {
+    if (!c.ate) at(-44, 52, 3.4, { label: '보리빵과 양파 받아 먹기', key: 'c2Eat', use: () => {
+      if (c.ate || S.step !== 'c2_supper') return;
+      c.ate = 1; c.sd0 = S.day;
+      p.emote = { k: 'eat', t: 0, dur: 2 };
+      G.sfx('eat'); GG.UI.quest(); G.save(true);
+      say([T('종들이 둘러앉아 보리빵과 양파를 나눠 먹었습니다. 요셉에게도 한 조각이 돌아왔어요.'), T('숙소 짚자리에서 자요.')]);
+    } });
+    else at(BED[0], BED[1], 2.6, { label: '숙소 짚자리에서 자기', key: 'c2Sleep1', use: () => sleepHere('요셉은 짚자리에 누워 낯선 하늘의 별을 바라보았습니다. 고향의 별과 같은 별이었습니다.') });
+  }
   if (st === 'c2_days') daysCtx(S, c, at);
   if (st === 'c2_flax2') { const cx = SPOTS.canal[0], cz = SPOTS.canal[1];
     if (c.fl === 0) at(cx, cz, 3.2, { label: '아마 다발 운하 물에 담그기', key: 'c2Soak', use: () => { c.fl = 1; p.emote = { k: 'gather', t: 0, dur: 1.6 }; G.sfx('splash'); GG.UI.quest(); say([N('gardener', '이렇게 돌로 눌러 두면 이틀 뒤에 껍질이 물러지지.'), N('ameni', '세마포 한 필이 되려면 이 고생을 다 해야 한단다.')], () => { fade(() => { S.day += 2; S.time = 9; }, () => { c.fl = 2; GG.UI.quest(); GG.UI.toast('이틀이 지났어요'); }); }); } });
@@ -3092,8 +3100,18 @@ const CH2 = {
     enter(S, G, re) { const c = C2(S); if (!re) c.tour = 0; c.arrived = -1; c.twait = 0; },
     check: S => C2(S).tour >= TOUR.length, done(S, G, next) { say([N('ameni', '자, 이제 저녁 먹으러 가자. 종들의 저녁은 늦고 짧단다.')], next); }, next: 'c2_supper' },
   c2_supper: { ch: 3, obj: S => C2(S).ate ? '숙소 짚자리에서 자기' : '숙소 앞에서 종들과 저녁 먹기', target: S => C2(S).ate ? { x: BED[0], z: BED[1] } : { x: -44, z: 52 }, need: ['ameni'],
-    enter(S, G, re) { const c = C2(S); if (!c.sd0) c.sd0 = S.day; if (G.hour() < 19) S.time = GG.Game.clockTo(S, 19.2, 0); amWalk(-43, 53.4); },
-    check: S => S.day > (C2(S).sd0 || 1e9), done(S, G, next) { G.teleport(-45.6, 52.4, 0.4); next(); }, next: 'c2_days' },
+    holdClock: true,
+    enter(S) {
+      const c = C2(S);
+      // newDay saves the morning before advancing the step. Preserve that
+      // checkpoint, but return older unfinished saves to the supper table.
+      if (c.ate && S.day > c.sd0) return;
+      c.sd0 = S.day;
+      S.time = 19.2;
+      amWalk(-43, 53.4);
+    },
+    check(S) { const c = C2(S); return !!c.ate && S.day > c.sd0; },
+    done(S, G, next) { G.teleport(-45.6, 52.4, 0.4); next(); }, next: 'c2_days' },
   c2_story: { ch: 3, obj: '저녁 · 아메니와 이야기하기', target: 'npc:ameni', need: ['ameni'],
     enter(S, G, re) { if (G.hour() < 19) S.time = GG.Game.clockTo(S, 19.4, 0); amWalk(-43.4, 52.6); },
     talk: { ameni(S, G) { say([N('ameni', '젊을 적에 나는 대상을 따라 가나안을 여러 번 오갔단다. 헤브론 근처 상수리나무 숲도 지나 봤지. 그래서 네 말을 조금 알아.', '', 'tender'),
