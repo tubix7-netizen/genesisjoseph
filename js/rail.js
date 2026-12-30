@@ -22,12 +22,12 @@ function lay(force) { const els = ORDER.map($), vis = els.map(e => shown(e)); /*
     if(els[0].style.top)els[0].style.top='';
   }
   const tst = document.getElementById('toast'), tOn = !!(tst && shown(tst) && tst.classList.contains('show'));
-  const s = vis.map((v, i) => v ? (els[i].id + (els[i].textContent || '').length) : '').join('|') + '|' + innerWidth + 'x' + innerHeight + '|t' + (tOn ? tst.className + tst.textContent.length : 0) + '|p' + ((document.getElementById('popBox') || {}).childElementCount | 0);
+  const s = document.body.className+document.documentElement.style.getPropertyValue("--uik")+vis.map((v, i) => v ? (els[i].id + (els[i].textContent || '').length) : '').join('|') + '|' + innerWidth + 'x' + innerHeight + '|t' + (tOn ? tst.className + tst.textContent.length : 0) + '|p' + ((document.getElementById('popBox') || {}).childElementCount | 0);
   const now = performance.now(); if (!force && s === sig && now - last < 600) return; sig = s; last = now;
   let y = anchor(); if (y === null) { for (const e of els) if (e && e.style.top) e.style.top = ''; G.Rail.box = null; return; } const y0 = y; y += GAP; let left = document.getElementById('mapwrap').getBoundingClientRect().left;
   for (let i = 0; i < els.length; i++) { const e = els[i]; if (!e || !vis[i] || !e.offsetHeight) continue; if (e.id === 'gains') y = clear(y, e, left); const k = zoomOf(e) || 1, want = (y / k).toFixed(1) + 'px';
     if (e.style.top !== want) e.style.top = want; if (e.style.bottom) e.style.bottom = 'auto';
-    const rr = e.getBoundingClientRect(); if (e.id !== 'gains') { y += rr.height + GAP; if (rr.width) left = Math.min(left, rr.left); } }
+    const rr = e.getBoundingClientRect(); if (e.id !== 'gains') { y = Math.max(y,rr.bottom) + GAP; if (rr.width) left = Math.min(left, rr.left); } }
   G.Rail.box = { left, top: y0, bottom: y }; /* v18.42 the right column's box: speech bubbles and the wide notice keep out of it */
   if (tst) { if (tst.style.top) tst.style.top = ''; if (tOn) { const r = tst.getBoundingClientRect(); if (r.right > left - 4 && r.top < y && r.bottom > y0) tst.style.top = ((y + GAP) / (zoomOf(tst) || 1)).toFixed(1) + 'px'; } } }
 function tick() { try { lay(false); } catch (e) { } requestAnimationFrame(tick); }

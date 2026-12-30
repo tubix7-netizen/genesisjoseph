@@ -20,8 +20,8 @@ const mixHex = GG.mixHex || ((a, b, t) => { const f = s => Math.round(((a >> s) 
 const wheat = (...a) => GG.Botany.wheat(...a);
 const LOWP = () => GG.Game.SET && GG.Game.SET.quality === 'low' || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
 const fieldMesh = () => dreamGround('dreamField', fieldH, (x, y, z) => { const r = Math.hypot(x, z), row = Math.sin(x * 2.2 + z * 0.6) > 0.35; return r < 11 ? mixHex(row ? 0xb07c34 : 0xc6954a, 0xd6a85a, smooth(0, 11, r) * 0.4) : mixHex(mixHex(0xb67c24, 0xdca23c, 0.5 + 0.5 * Math.sin(x * 0.11 + 2) * Math.cos(z * 0.09)), 0xe8b866, smooth(50, 110, r)); },
-  (g, r) => { const n = LOWP() ? 1700 : 3600; for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 11.4 + Math.pow(r(), 1.7) * 50, x = Math.cos(a) * d, z = Math.sin(a) * d; const aisle=GG.NightGarden?.aisle(x,z) || 0;
-      wheat(g, x, fieldH(DF.x + x, DF.z + z) - DF.y - 0.03, z, r, (.95 + d * .012)*(1-aisle*.95)); }
+  (g, r) => { const n = LOWP() ? 1700 : 3600; for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 11.4 + Math.pow(r(), 1.7) * 50, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      wheat(g, x, fieldH(DF.x + x, DF.z + z) - DF.y - 0.03, z, r, (.95 + d * .012)); }
     for(let i=0;i<910;i++){
       const a=r()*6.283,d=Math.sqrt(r())*42,x=Math.cos(a)*d,z=Math.sin(a)*d;
       const y=fieldH(DF.x+x,DF.z+z)-DF.y-.015,h=.075+.286*r();

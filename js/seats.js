@@ -19,20 +19,59 @@ const r0 = MO.isRest; if (r0) MO.isRest = k => k === 'stoolEat' || r0(k);
 const real = f => { const L = []; const push = (x, z) => { const d = hyp(x - f.x, z - f.z); if (d > 0.9 && d < 3.2 && !L.some(q => hyp(q.x - x, q.z - z) < 0.5)) L.push({ x, z }); }; const b = G.Base && G.Base.cur && G.Base.cur();
   if (b && b.fire && G.Base.seats && hyp(b.fire[0] - f.x, b.fire[1] - f.z) < 1.5) for (const q of G.Base.seats(b)) for (const u of [-0.42, 0.42]) push(q.x + cos(q.a) * u, q.z - sin(q.a) * u);
   for (const [k, x, z] of G.PROPLOG || []) if (KEY.test(k)) push(x, z); return L; };
-const taken = (x, z, not) => { const P = Game.P; if (hyp(P.x - x, P.z - z) < 0.7) return true; for (const id in Game.ENT.npcs) { const n = N(id); if (id !== not && n.vis && !n.d.animal && hyp(n.x - x, n.z - z) < 0.6) return true; } return false; };
+// A place belongs to its guest from invitation through the approach.
+// Keep Joseph's spot while he walks around to hand out food.
+const gap=.755;
+function taken(x,z,guest){
+  const near=q=>q&&Math.abs(q.x-x)<gap&&Math.abs(q.z-z)<gap&&hyp(q.x-x,q.z-z)<gap;
+  const P=Game.P;
+  if(guest!==P&&(near(P)||near(G.Fireside?.reserved?.())))return true;
+  for(const id in Game.ENT.npcs){
+    const n=N(id);
+    if(n===guest||!n.vis||n.d.animal)continue;
+    if(near(n)||near(n._seat)||near(n._chair)||(n.walk?.toSeat&&near(n.walk)))return true;
+  }
+  return false;
+}
+Se.busy=taken;
+// Keep each approach outside both hips and knees. Move tangentially when
+// the shortest line to a free place would cut through a seated guest.
+Se.approach=(n,q,step)=>{
+  const slide=o=>{
+    const x=q.x-o.x,z=q.z-o.z,d=hyp(x,z);
+    if(d>=gap||d<.00001)return;
+    const a=n._chair||n.walk||q;
+    const s=x*(a.z-o.z)-z*(a.x-o.x)<0?-1:1;
+    const r=Math.min(gap,hyp(n.x-o.x,n.z-o.z)+step);
+    const t=s*Math.min(step,.6*(gap-d));
+    q.x=o.x+(x*r-z*t)/d;q.z=o.z+(z*r+x*t)/d;
+  };
+  slide(Game.P);
+  for(const id in Game.ENT.npcs){
+    const o=N(id);
+    if(o!==n&&o.vis&&(o._eve||o._seat||o.sit)&&Math.abs(q.x-o.x)<gap&&Math.abs(q.z-o.z)<gap)slide(o);
+  }
+};
+
+Se.reserve=(n,q)=>{
+  if(!n||!q||taken(q.x,q.z,n))return false;
+  n._chair=q;
+  return true;
+};
+Se.leave=n=>{if(n){n._chair=null;n._seat=null;}};
 const place = (x, z) => { const L = Se.logs; if (L.some(q => hyp(q.x - x, q.z - z) < 0.6)) return; const e = ['logSeat', x, z]; L.push({ x, z, y: Game.W().heightAt(x, z), a: x * 7 + z * 3, e, log: G.PROPLOG }); if (G.PROPLOG) G.PROPLOG.push(e); while (L.length > 10) drop(L[0]); };
 const drop = q => { const i = Se.logs.indexOf(q); if (i >= 0) Se.logs.splice(i, 1); const L = q.log, j = L ? L.indexOf(q.e) : -1; if (j >= 0) L.splice(j, 1); };
 Se.near = f => real(f);
 /* called while the screen is dark: everyone who may come finds a seat already standing there */
 Se.set = (r, me) => { const f = r.f, W = Game.W(), wl = W.water ? W.water.level : -99, P = Game.P, ok = (x, z) => W.heightAt(x, z) > wl + 0.25 && Math.abs(W.heightAt(x, z) - W.heightAt(f.x, f.z)) < 0.4 && !Game.solidAt(x, z, 0.28) && !(G.PROPLOG || []).some(q => !/campfire|cookTripod|grass|flower|pebble|decal|rug|mat|path/i.test(q[0]) && hyp(q[1] - x, q[2] - z) < 0.55);
-  if (me) { for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]) for (const d of [1.7, 1.95, 1.45]) { const x = f.x + sin(r.a0 + o) * d, z = f.z + cos(r.a0 + o) * d; if (!ok(x, z)) continue; place(x, z); P.x = x; P.z = z; P.face = Math.atan2(f.x - x, f.z - z); r.a0 += o; return { x, z }; } return null; }
+  if (me) { for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]) for (const d of [1.7, 1.95, 1.45]) { const x = f.x + sin(r.a0 + o) * d, z = f.z + cos(r.a0 + o) * d; if (!ok(x, z)||taken(x,z,P)) continue; place(x, z); P.x = x; P.z = z; P.face = Math.atan2(f.x - x, f.z - z); r.a0 += o; return { x, z }; } return null; }
   let free = real(f).filter(q => !taken(q.x, q.z) && !Se.blocks(r, q)).length; for (const a of r.seats) { if (free >= 3) break; const x = f.x + sin(a) * 1.75, z = f.z + cos(a) * 1.75; if (!ok(x, z) || taken(x, z)) continue; place(x, z); free++; } return null; };
 /* a seat between the camera and Joseph would hide him */
 const onLine = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, t = ((x - ax) * dx + (z - az) * dz) / l; return t > -0.05 && t < 0.93 ? hyp(ax + dx * t - x, az + dz * t - z) : 9; };
 Se.blocks = (r, q) => { const c = r.cam, P = Game.P; return !!c && onLine(q.x, q.z, c.x, c.z, P.x, P.z) < 0.62; };
-Se.pick = (r, i) => { const P = Game.P, mine = r.come.map(c => c.spot).filter(Boolean), L = real(r.f).filter(q => !taken(q.x, q.z) && !Se.blocks(r, q) && !mine.some(m => hyp(m.x - q.x, m.z - q.z) < 0.6)); if (!L.length) return null; L.sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z)); const s = L[0], a = Math.atan2(s.x - r.f.x, s.z - r.f.z); return { a, x: s.x, z: s.z, stool: 1 }; };
+Se.pick = (r, i, guest) => { const P = Game.P, mine = r.come.map(c => c.spot).filter(Boolean), L = real(r.f).filter(q => !taken(q.x, q.z,guest) && !Se.blocks(r, q) && !mine.some(m => hyp(m.x - q.x, m.z - q.z) < 0.6)); if (!L.length) return null; L.sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z)); const s = L[0], a = Math.atan2(s.x - r.f.x, s.z - r.f.z); return { a, x: s.x, z: s.z, stool: 1 }; };
 /* they stop in front of the seat, then step back and sit down on it */
-Se.settle = (n, s) => { n._seat = { x0: n.x, z0: n.z, x: s.x, z: s.z, t: 0 }; };
+Se.settle = (n, s) => { n._chair=null; n._seat = { x0: n.x, z0: n.z, x: s.x, z: s.z, t: 0 }; };
 Se.on = n => !!(n && real({ x: n.x, z: n.z - 1.5 }).some(q => hyp(q.x - n.x, q.z - n.z) < 0.3));
 let mesh = null; const EP = G.EP.joseph, d0 = EP.dyn, u0 = EP.update;
 const build = () => { const g = new G.GB(41), s = (x, y, z) => (Math.floor(Math.atan2(z, x) * 5 + y * 9) % 3 ? 0x5a3e28 : 0x4a3220); g.cyl(0.215, 0.235, 0.44, 12, { at: [0, 0.22, 0], c: s, j: 0.05 }); for (let i = 0; i < 4; i++) g.cyl(0.2 - i * 0.05, 0.2 - i * 0.05, 0.008, 12, { at: [0, 0.441 + i * 0.002, 0], c: i % 2 ? 0xb88a5a : 0xcca070, j: 0 }); g.sph(0.25, 18, 9, { at: [0, 0.475, 0], s: [1, 0.24, 0.94], c: x => { const b = Math.floor((x + 0.3) * 16) % 6; return b === 0 ? 0x8a3a2c : b === 2 ? 0xc8963c : b === 4 ? 0x3f5a78 : 0xc9ac80; }, j: 0.02 }); return G.R.mesh(g); };

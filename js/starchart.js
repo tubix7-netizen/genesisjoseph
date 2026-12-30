@@ -157,7 +157,7 @@ sky.onclick=e=>{
 };
 list.onclick=e=>{const b=e.target.closest('[data-loc]');if(b)inspect(byId(b.dataset.loc));};
 function open(){
-  if(UI.busy()||g.cineOn||G.Cine?.on||!DW.on()||DW.changing())return;
+  if(N.intro()||UI.busy()||g.cineOn||G.Cine?.on||!DW.on()||DW.changing())return;
   opts=N.places();const base=N.original();
   if(base&&base.x!=null)opts.unshift({id:'base',n:free()?'기존 목표':'이야기',info:base.t,x:base.x,z:base.z});
   const title=free()?'거울 바다':N.phase==='field'?'금빛 들판':'열한 별의 언덕';
@@ -207,8 +207,8 @@ const tick=UI.frame;
 UI.frame=function(){
   const r=tick.apply(this,arguments);
   const on=DW.on(),story=on&&!!DW.stage;
-  if(!on&&opened())close();
-  const hide=!on||g.mode!=='play'||UI.busy()||g.cineOn||G.Cine?.on||DW.changing();
+  if((!on||N.intro())&&opened())close();
+  const hide=!on||N.intro()||g.mode!=='play'||UI.busy()||g.cineOn||G.Cine?.on||DW.changing();
   const exit=$('dreamBtn');
   if(on&&!story&&exit&&!hide&&exit.hidden){exit.hidden=false;exit.classList.add('real');exit.firstChild.textContent='현실 세계';}
   if(launch.hidden!==!!hide)launch.hidden=!!hide;

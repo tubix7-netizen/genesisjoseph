@@ -1,6 +1,6 @@
 /* 약속의 길 · 별빛을 따라
-   The optional walks and the opening story share their discoveries. These
-   activities never move a story step, create dialogue or spend an item. */
+   The opening dreams keep their own trail. Optional walks after waking
+   never move a story step, create dialogue or spend an item. */
 'use strict';
 (function(G){
 const {Game:g, UI, DW}=G, E=G.EP.joseph, P=g.P, S=()=>g.S();
@@ -18,8 +18,7 @@ const stories={
   rain:['유성의 언덕','가장 높은 돌 곁에서 밤하늘을 올려다보세요.','하늘에 긴 은빛 꼬리가 번져요.','유성 기다리기'],
   dawn:['새벽의 섬','여섯 곳에 빛을 밝히고, 꽃 한가운데에서 첫 아침을 맞으세요.','여섯 빛이 모여 새벽이 열렸어요.','새벽 맞이하기']
 };
-const openings={field:{olive:[-25,-14],lyre:[25,-12],spring:[7,26]},hill:{moon:[-26,-21],stars:[25,-22],rain:[31,-50]}};
-N.openings=openings;
+N.intro=()=>S()?.step==='p_dream'&&DW.on();
 const homeNames={hub:'꿈의 들판',nile:'나일 꿈터',vine:'관원장들의 꿈',sheaf:'곡식단 언덕',ladder:'사다리 언덕',lake:'거울 물가'};
 const lyreSteps=[[-1.9,0],[0,0],[1.9,0]],starSteps=[[-3.25,1.45],[.15,-3.1],[3.45,1.43]];
 const notes={olive:[66,69,74,78],spring:[62,69,71,78,81],moon:[59,66,71,74,78],rain:[81,78,74,69,66,62],stars:[74,76,81],lyre:[62,66,69],dawn:[50,57,62,64,66,69,71,74,78,81,86]};
@@ -32,19 +31,11 @@ N.count=(s=S())=>N.sites.filter(id=>N.seen(id,s)).length;
 N.complete=()=>N.count()===N.sites.length;
 const nearBloom=()=>DW.changing()||g.cineOn||G.Cine?.on||UI.busy()||P.magnet||P.act;
 const place=(x,z)=>({x:X+x,z:Z+z,y:DW.h(X+x,Z+z)});
-N.aisle=(x,z)=>{
-  let r=0;
-  for(const [u,v] of Object.values(openings.field)){
-    const t=G.clamp((x*u+z*v)/(u*u+v*v),0,1),d=hypot(x-t*u,z-t*v);
-    r=Math.max(r,1-ease(.8,1.68,d),1-ease(3.62,5.68,hypot(x-u,z-v)));
-  }
-  return r;
-};
 function reset(k){
   N.phase=k;N.time=0;N.guide=null;N.active=[];N.heard=N.walked=0;N.effect={};N.steps={};N.lastMoon=false;
   N.cycle=0;N.sky=0;N.enteredAt=0;
-  if(!k){G.StarChart?.close();return;}
-  const locations=k==='free'?DW.gardens:openings[k];
+  if(k!=='free'||N.intro()){G.StarChart?.close();return;}
+  const locations=DW.gardens;
   for(const [id,[u,v]] of Object.entries(locations||{})){
     const [n,info,done,verb]=stories[id],obj={id,n,info,done,verb,...place(u,v)};
     const pts=id==='lyre'?lyreSteps:id==='stars'?starSteps:[];
@@ -56,6 +47,7 @@ N.ensure=()=>{const k=phase();if(k!==N.phase||(k&&N.session!==S().flags.dream)){
 N.places=()=>{
   N.ensure();
   const a=N.active.slice();
+  if(N.intro())return [];
   if(!DW.stage){
     for(const [id,n] of Object.entries(homeNames)){
       const [x,z]=DW.zone(id);
@@ -106,7 +98,7 @@ function strike(o,i){
 }
 const storyGoal=DW.goal;
 N.original=()=>storyGoal.call(DW);
-N.follow=o=>{N.guide=o||null;g.curTarget=g.target();UI.quest();};
+N.follow=o=>{if(N.intro())return;N.guide=o||null;g.curTarget=g.target();UI.quest();};
 N.target=()=>{
   const o=N.guide;if(!o)return null;
   const key=o.id==='lyre'?'heard':o.id==='stars'?'walked':null;
@@ -125,7 +117,7 @@ function approach(o,s){
   glow(o);
 }
 g.CTX.push(s=>{
-  if(!DW.on()||nearBloom())return null;
+  if(!DW.on()||N.intro()||nearBloom())return null;
   const out=[];
   for(const o of N.active){
     if(!o.verb||distance(o)>5.5)continue;
@@ -191,9 +183,6 @@ function update(dt){
     if(o.id==='stars'&&d>8&&N.walked===7&&N.age('stars')>6)N.walked=0;
   }
   if(N.guide?.old&&distance(N.guide)<5)N.follow(null);
-  if(!N.guide&&DW.stage?.name==='hill'&&P.z<Z-30&&Math.abs(P.x-X)>7&&N.time-N.enteredAt>20){
-    UI.toast('이야기를 이어 가려면 가운데 별이 뜬 언덕으로 가세요.');N.enteredAt=N.time;
-  }
 }
 // Keep the pose on the viewer's side of the wood and stone. Motion uses
 // these same boundaries during approach and normal walking, including dreams
@@ -202,6 +191,19 @@ const bounds=E.bounds;
 E.bounds=function(p,s){
   bounds?.apply(this,arguments);
   if(p!==P||p.x<1500||!DW.on())return;
+  if(N.intro()){
+    // Keep the gathering circle and the trail to the summit accessible.
+    // Slide along the edge and damp only velocity pointing away from it.
+    if(g.cineOn||G.Cine?.on||!DW.stage)return;
+    const hill=DW.stage.name==='hill',cz=Z+G.clamp(p.z-Z,hill?-38:0,hill?9:1.2);
+    const dx=p.x-X,dz=p.z-cz,d=hypot(dx,dz),r=hill?5.2:6.14;
+    if(d>r){
+      p.x=X+dx*r/d;p.z=cz+dz*r/d;
+      const outward=Math.max(0,(dx*p.vx+dz*p.vz)/(d*d));
+      p.vx-=dx*outward;p.vz-=dz*outward;
+    }
+    return;
+  }
   function outside(x,z,r){
     const dx=p.x-x,dz=p.z-z,d=hypot(dx,dz);
     if(d>=r)return;
@@ -258,7 +260,7 @@ const album=UI.extraTabs?.find(q=>q.k==='dreams');
 if(album){
   const render=album.render;
   album.render=function(body,re){
-    render.apply(this,arguments);if(!body.querySelector('.dreamG')||g.EP()!==E)return;
+    render.apply(this,arguments);if(S()?.step==='p_dream'||!body.querySelector('.dreamG')||g.EP()!==E)return;
     const row=document.createElement('section');row.id='gardenAlbum';
     const why=N.why(),n=N.count();
     row.innerHTML=`<div><b>별빛을 따라 · ${n}/6</b><span></span></div><button class="sbtn" ${DW.on()?'disabled':''}>꿈속 산책</button>`;

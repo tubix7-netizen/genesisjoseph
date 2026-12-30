@@ -155,7 +155,7 @@ body.desk #controls .stick,body.desk #controls .cbtn,body.desk #btnLock{display:
 #slingBar.focus i.g{left:15.8%;right:15.8%}#slingBar.focus i.p{left:36.5%;right:36.5%}#slingBar.focus{border-color:#7ab8ff;box-shadow:0 0 8px rgba(80,150,255,.6)}#slingBar.far{opacity:.55}#slingBar.cancel{border-color:#ff7a6a;box-shadow:0 0 8px rgba(255,90,70,.7)}#slingBar.cancel span{color:#ff9a8a}
 #slingBar b{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 4px #fff}#slingBar span{position:absolute;bottom:16px;text-shadow:0 1px 3px #000;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted);white-space:nowrap}
 #hurtFx{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(200,30,20,0) 45%,rgba(200,30,20,.55) 100%)}#hurtFx.on{animation:hurtA .55s ease-out}@keyframes hurtA{0%{opacity:1}100%{opacity:0}}
-#climChip{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-top:2px;pointer-events:none}#climChip b{font-size:12.5px;padding:3px 8px;border-radius:999px;background:rgba(9,16,34,.72);border:1px solid var(--line);font-weight:700}
+#climChip{position:fixed;right:var(--gr);display:flex;gap:4px;flex-wrap:wrap;max-width:min(54vw,315px);width:max-content;justify-content:flex-end;pointer-events:none}#climChip b{font-size:12.5px;padding:3px 8px;border-radius:999px;background:rgba(9,16,34,.72);border:1px solid var(--line);font-weight:700}
 #climChip b.c{color:#bfe0ff;border-color:#8ab8ff}#climChip b.r{color:#a8d0ff}#climChip b.h{color:#ffb070;border-color:#ff9a50}#climChip b.w{color:#ffd08a}#climChip b.u{color:#b8e0a8}
 #greyOut{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:#7a7068;mix-blend-mode:saturation}
 .hot{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:6px;pointer-events:auto}
@@ -578,7 +578,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <link rel="stylesheet" href="assets/ui/fieldmap.css?v=58b">
 <link rel="stylesheet" href="assets/ui/night.css?v=58b">
 <link rel="stylesheet" href="assets/ui/sling.css?v=58c">
-<script src="js/fast.js?v=58h"></script>
+<script src="js/fast.js?v=58i"></script>
 <script src="js/core.js?v=58c"></script>
 <script src="js/vista.js?v=58c"></script>
 <script src="js/details.js?v=58a"></script>
@@ -601,17 +601,17 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/folk.js?v=58d"></script>
 <script src="js/contact.js?v=30a"></script>
 <script src="js/world.js?v=58e"></script>
-<script src="js/continuity.js?v=58a"></script>
+<script src="js/continuity.js?v=58i"></script>
 <script src="js/jump.js?v=58h"></script>
 <script src="js/flock.js?v=58a"></script>
-<script src="js/game.js?v=58h"></script>
+<script src="js/game.js?v=58i"></script>
 <script src="js/atlas.js?v=58a"></script>
 <script src="js/ui.js?v=58g"></script>
 <script src="js/pop.js?v=58g"></script>
 <script src="js/combat.js?v=58g"></script>
 <script src="js/habitat.js?v=58a"></script>
 <script src="js/veil.js?v=58b"></script>
-<script src="js/life.js?v=58d"></script>
+<script src="js/life.js?v=58i"></script>
 <script src="js/shots.js?v=58c"></script>
 <script src="js/mood.js?v=27a"></script>
 <script src="js/companion.js?v=27a"></script>
@@ -641,10 +641,10 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/hurl.js?v=27a"></script>
 <script src="js/acts.js?v=58a"></script>
 <script src="js/opening.js?v=58d"></script>
-<script src="js/ep_joseph.js?v=58d"></script><script src="js/title.js?v=30a"></script>
+<script src="js/ep_joseph.js?v=58i"></script><script src="js/title.js?v=30a"></script>
 <script src="js/ep_joseph_life.js?v=58h"></script>
 <script src="js/pantry.js?v=27a"></script>
-<script src="js/fireside.js?v=55a"></script>
+<script src="js/fireside.js?v=58i"></script>
 <script src="js/sites.js?v=58d"></script>
 <script src="js/focus.js?v=58g"></script>
 <script src="js/cuisine.js?v=38a"></script>
@@ -697,11 +697,11 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/kitchen.js?v=58d"></script>
 <script src="js/tasty.js?v=50a"></script><script src="js/cookfilm.js?v=58a"></script><script src="js/cookways.js?v=43a"></script><script src="js/cookheart.js?v=54a"></script>
 <script src="js/embers.js?v=58a"></script>
-<script src="js/savor.js?v=55a"></script><script src="js/harvest.js?v=58d"></script><script src="js/labor.js?v=58d"></script>
+<script src="js/savor.js?v=58i"></script><script src="js/harvest.js?v=58d"></script><script src="js/labor.js?v=58d"></script>
 <script src="js/dreamworld.js?v=58d"></script>
 <script src="js/sleep.js?v=27a"></script>
 <script src="js/tales.js?v=27a"></script>
-<script src="js/rail.js?v=58g"></script>
+<script src="js/rail.js?v=58i"></script>
 <script src="js/perf.js?v=27a"></script>
 <script src="js/cinefx.js?v=27a"></script>
 <script src="js/trail.js?v=58g"></script>
@@ -738,8 +738,8 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/buildings.js?v=57a"></script>
 <script src="js/pace.js?v=27a"></script>
 <script src="js/sleepsys.js?v=27a"></script><script src="js/quiet.js?v=36a"></script><script src="js/stage.js?v=58e"></script><script src="js/mission.js?v=49a"></script>
-<script src="js/basecamp.js?v=58g"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=58c"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=58b"></script><script src="js/impact.js?v=52a"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=50a"></script><script src="js/gaze.js?v=58c"></script><script src="js/journey.js?v=58c"></script><script src="js/questmap.js?v=58d"></script><script src="js/wayside.js?v=50a"></script><script src="js/strangers.js?v=58a"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58c"></script><script src="js/regard.js?v=58d"></script><script src="js/tale.js?v=32a"></script><script src="js/first.js?v=55a"></script><script src="js/film.js?v=34a"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=58e"></script><script src="js/dop.js?v=58c"></script><script src="js/deed.js?v=58e"></script><script src="js/recall.js?v=35b"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=55a"></script>
-<script src="js/seats.js?v=55a"></script>
+<script src="js/basecamp.js?v=58i"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=58c"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=58b"></script><script src="js/impact.js?v=52a"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=50a"></script><script src="js/gaze.js?v=58c"></script><script src="js/journey.js?v=58c"></script><script src="js/questmap.js?v=58d"></script><script src="js/wayside.js?v=50a"></script><script src="js/strangers.js?v=58a"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58c"></script><script src="js/regard.js?v=58d"></script><script src="js/tale.js?v=32a"></script><script src="js/first.js?v=55a"></script><script src="js/film.js?v=34a"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=58e"></script><script src="js/dop.js?v=58c"></script><script src="js/deed.js?v=58e"></script><script src="js/recall.js?v=35b"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=58i"></script>
+<script src="js/seats.js?v=58i"></script>
 <script src="js/still.js?v=58c"></script><script src="js/guide.js?v=58d"></script><script src="js/tidy.js?v=54a"></script><script src="js/chore.js?v=46a"></script><script src="js/kin.js?v=50a"></script><script src="js/after.js?v=48a"></script><script src="js/rideshow.js?v=30a"></script>
 <script src="js/scripture.js?v=36a"></script>
 <script src="js/stalk.js?v=58a"></script><script src="js/trap.js?v=45a"></script><script src="js/field.js?v=58a"></script><script src="js/saddle.js?v=55a"></script><script src="js/reins.js?v=58c"></script>
@@ -753,14 +753,14 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/villageart.js?v=58a"></script>
 <script src="js/fieldmap.js?v=58e"></script>
 <script src="js/caveatlas.js?v=58g"></script>
-<script src="js/nightgarden.js?v=58d"></script>
+<script src="js/nightgarden.js?v=58i"></script>
 <script src="js/nightart.js?v=58a"></script>
-<script src="js/starchart.js?v=58a"></script>
+<script src="js/starchart.js?v=58i"></script>
 <script src="js/plates.js?v=58a"></script>
 <script src="js/trailbook.js?v=58d"></script>
 <script src="js/scout.js?v=58e"></script>
 <script src="js/struggle.js?v=58d"></script>
 <script src="js/controller.js?v=58e"></script>
-<script src="js/main.js?v=58h"></script>
+<script src="js/main.js?v=58i"></script>
 
 </body></html>

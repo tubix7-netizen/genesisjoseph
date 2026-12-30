@@ -89,17 +89,25 @@ function invite(r, S) { const cand = companions(r.f, S);
     r.come.push({ id, t: fol ? 0.6 + Math.random() * 2 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
 function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] + (i >= r.seats.length ? 0.4 : 0) : r.a0 + [0.95, -0.95, 1.85, -1.85][i % 4]; return { a, x: r.f.x + Math.sin(a) * 1.75, z: r.f.z + Math.cos(a) * 1.75 }; }
 function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c.gone = 1; return; } c.walking = true; c.seat = r.nSeat++;
-  const s = (G.Seats && G.Seats.pick(r, c.seat)) || seatOf(r, c.seat); c.spot = s; const st = s.stool ? 0.5 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
+  let s=G.Seats?.pick(r,c.seat,n);
+  if(!s){
+    for(let i=0;i<8;i++){
+      const q=seatOf(r,c.seat+i);
+      if(!G.Seats?.busy(q.x,q.z,n)&&!Game.solidAt(q.x,q.z,.24)&&!G.Seats?.blocks(r,q)){s=q;break;}
+    }
+  }
+  if(!s||G.Seats&&!G.Seats.reserve(n,s)){c.gone=1;c.walking=false;return;}
+  c.spot=s; const st = s.stool ? 0.5 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
   Game.npcWalk(c.id, s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
 function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
-  if (Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
+  if (G.Seats?.busy(s.x,s.z,n) || Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
   n.face = s.a + Math.PI; n.homeFace = n.face; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s); n.sit = false; r.ids.push(c.id); c.sat = 1;
   const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : rnd(['불 좀 같이 쬐어도 되겠소?', '아, 당신도 불 쬐러 오셨구려. 앉으시오.', '이 불은 우리 마을 사람 누구나 쬐는 불이라오.']);
   r.news.push({ n: '', t: `${nameGa(nm)} 불가로 와서 곁에 앉았어요.` }); if (line) r.news.push({ n: nm, t: line });
   /* v18.56 「아버지와 저녁 이야기」 (a request of Jacob's) ends here at the fire */
   const L = G.Life, S0 = Game.S(), QS = Game.EP().quests || {}; if (c.id === 'jacob' && L && L.active) for (const qid of L.active(S0)) { const q = QS[qid]; if (!q || q.giver !== 'jacob' || !L.qOk || !L.qOk(S0, qid) || !q.done) continue; r.doneQ = qid; break; }
   if (r.atMenu && ring === r) menu(); }
-function letGo(c, toHome) { const n = npc(c.id); if (!n) return; if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
+function letGo(c, toHome) { const n = npc(c.id); if (!n) return; G.Seats?.leave(n);c.spot=null;if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
   if (c.wasFol) { n.follow = true; return; } if (c.sched) { n.schedSlot = -1; return; } /* back to their day (js/life.js) */
   if (toHome !== false && c.home && Math.hypot(n.x - c.home[0], n.z - c.home[1]) > 1.2) { const S = Game.S(); Game.npcWalk(c.id, c.home[0], c.home[1], () => { n.face = n.homeFace = c.home[2]; }, 1.2); if (S.npcPos) delete S.npcPos[c.id]; } }
 function arrTick(dt) { const r = ring; if (!r || !r.come) return; for (const c of r.come) { if (c.gone || c.sat || c.walking) continue; if ((c.t -= dt) <= 0) walkIn(r, c); } }
@@ -108,12 +116,12 @@ const sitK = () => ring && ring.seat ? 'stoolWarm' : 'sitg';
 function seatNear(f) { const P = Game.P, L = [], add = (x, z, r) => { const d = Math.hypot(x - f.x, z - f.z); if (d > 0.9 && d < 3.4) L.push([Math.hypot(x - P.x, z - P.z), x, z]); };
   const b = G.Base && G.Base.cur && G.Base.cur(); if (b && b.fire && G.Base.seats && Math.hypot(b.fire[0] - f.x, b.fire[1] - f.z) < 1.5) for (const q of G.Base.seats(b)) for (const u of [-0.42, 0.42]) add(q.x + Math.cos(q.a) * u, q.z - Math.sin(q.a) * u);
   for (const [k, x, z] of G.PROPLOG || []) if (/^(logSeat|stool|seatEg|bench)$/.test(k)) add(x, z);
-  const N = Game.ENT.npcs; L.sort((a, b) => a[0] - b[0]); for (const [, x, z] of L) { let busy = false; for (const id in N) { const n = N[id]; if (n.vis && Math.hypot(n.x - x, n.z - z) < 0.6) { busy = true; break; } } if (!busy) return { x, z }; } return null; }
+  const N = Game.ENT.npcs; L.sort((a, b) => a[0] - b[0]); for (const [, x, z] of L) { let busy = false; for (const id in N) { const n = N[id]; if (n.vis && Math.hypot(n.x - x, n.z - z) < 0.6) { busy = true; break; } } if (!busy&&!G.Seats?.busy(x,z,P)) return { x, z }; } return null; }
 F.sit = function (f, back) { const S = Game.S(), P = Game.P, C = G.Climate; if (ring || calm()) return; inTalk = 0; const key = nightKey(S), first = S.flags.fsNight !== key;
   const kp = kept && kept.f === f ? kept : null; if (kept && !kp) release(); kept = null;
   ring = kp ? Object.assign(kp.r, { atMenu: false }) : { f, ids: [], key, told: 0, come: [], news: [], seats: [], nSeat: 0, atMenu: false };
   G.UI.fade(() => { const W = Game.W(), y = W.heightAt(f.x, f.z) + 1.1; let a0 = Math.atan2(P.x - f.x, P.z - f.z), best = -1;
-    const seat = kp ? kp.r.seat : seatNear(f); ring.seat = seat; if (seat) ring.a0 = Math.atan2(seat.x - f.x, seat.z - f.z);
+    const seat = kp?.r.seat&&!G.Seats?.busy(kp.r.seat.x,kp.r.seat.z,P) ? kp.r.seat : seatNear(f); ring.seat = seat; if (seat) ring.a0 = Math.atan2(seat.x - f.x, seat.z - f.z);
     if (kp) a0 = ring.a0; else if (!seat) // pick the side with room for Joseph behind him and for the camera across the fire
     for (let k = 0; k < 12; k++) { const a = a0 + k / 12 * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a); const me = W.ray(f.x + sx, y, f.z + sz, f.x + sx * 3, y, f.z + sz * 3), cam = W.ray(f.x - sx, y, f.z - sz, f.x - sx * 5, y + 1, f.z - sz * 5);
       const cx = f.x - sx * 4.2, cz = f.z - sz * 4.2, roofed = (W.inRoof && W.inRoof(cx, cz, y + 1.2, null) ? 1 : 0) + (inCrown(W, cx, y + 1.3, cz) ? 1.5 : 0) + Math.min(2, treeOnLine(cx, cz, f.x + sx * 1.7, f.z + sz * 1.7)) * 0.8; /* v18.76 nor inside a tree crown (the Shechem oak) */ const wet = W.heightAt(f.x + sx * 1.7, f.z + sz * 1.7) < (W.water ? W.water.level : -99) + 0.25 ? 3 : 0; const sc = Math.min(1, me) + Math.min(1, cam) * 1.4 - roofed * 2 - wet - k * 0.002; if (sc > best) { best = sc; ring.a0 = a; } }
@@ -203,6 +211,7 @@ function release() { const k = kept; kept = null; if (!k) return; for (const c o
 function stand(quiet0, keep) { const P = Game.P, r = ring; ring = null; P.emote = null; Game.noDlgCam = false; if (Game.cineCam && !(G.Cine && G.Cine.on)) Game.cineCam = null; if (!r) return; r.atMenu = false;
   if (keep) kept = { f: r.f, r }; else for (const c of r.come) if (c.sat || c.walking) letGo(c); /* everyone gets up and goes back to what they were doing */
   if (!quiet0) G.UI.toast((G.Surv && G.Surv.cold > 0) || isNight(Game.S()) || (G.Climate && G.Climate.wet > 0.2) ? '불기운이 5분 동안 추위를 막아 줘요' : '불가에서 잠시 쉬었어요'); }
+F.reserved=()=>ring?.seat||kept?.r?.seat;
 F.ring = () => ring; F.company = () => { const r = ring || kept && kept.r; return r ? r.ids.slice() : []; }; F.quiet = quiet; F.fireOf = () => { const r = ring || kept && kept.r; return r ? r.f : null; };
 
 // the action by the fire

@@ -179,9 +179,57 @@ Game.CTX.push(function (s) { if (!mine()) return null; const b = Ba.cur(), p = P
 // =================================================================== 저녁이면 불가로
 const EVE = { on: false, ids: [], t: 0, sc: null, i: 0, w: 0 };
 const ok = (n, id) => n && n.vis && !n.d.animal && !n.follow && !n.talking && !n.pass && !n._vil && !n.walk && !n.schedHidden && !n.d.hostile && !n.d.fixed && !(Game.curTarget && Game.curTarget.npc === id) && !(Game.questNeed && Game.questNeed(id));
-function gather(b) { const st = seats(b); if (!st.length) return; EVE.on = true; EVE.b = b; EVE.ids = []; let k = 0; const cap = st.length * 2 - 1; for (const id of b.cast.concat(b.fam)) { if (k >= cap) break; const n = Game.ENT.npcs[id]; if (!ok(n, id) || hyp(n.x - b.x, n.z - b.z) > 30) continue; const q = st[k % st.length], u = (k < st.length ? -0.42 : 0.42); k++; const sx = q.x + Math.cos(q.a) * u, sz = q.z - Math.sin(q.a) * u, o = { id, back: [n.x, n.z, n.homeFace === undefined ? n.face : n.homeFace, n.act, n.sit, n.wander] }; EVE.ids.push(o); n._vil = 'eve'; n.act = null; n.wander = null; n.sit = false; n._ract = null;
-    later(k * 1.7, () => { if (n._vil !== 'eve' || !EVE.on) return; Game.npcWalk(id, sx + Math.sin(q.a) * -0.05, sz + Math.cos(q.a) * -0.05, () => { if (n._vil !== 'eve') return; n.x = sx; n.z = sz; n.face = n.homeFace = q.a + PI; n.sit = true; n._eve = 1; }, 1.2 + (k % 3) * 0.2); const np = S().npcPos; if (np) delete np[id]; }); } }
-function scatter(now) { if (!EVE.on) return; EVE.on = false; for (const o of EVE.ids) { const n = Game.ENT.npcs[o.id]; if (!n || n._vil !== 'eve') continue; n._vil = null; n._eve = 0; n.sit = false; n.emote = null; const [x, z, f, act, sit, wd] = o.back, end = () => { n.face = n.homeFace = f; n.act = n.d.act || null; n.sit = !!sit; n.wander = wd; }; if (n.d.sched) { n.schedSlot = -1; continue; } if (now) { Game.npcTo(o.id, x, z, f, false); end(); } else { Game.npcWalk(o.id, x, z, end, 1.3); const np = S().npcPos; if (np) delete np[o.id]; } } EVE.ids = []; EVE.sc = null; }
+function gather(b) {
+  const st=seats(b);if(!st.length||EVE.on)return;
+  EVE.on=true;EVE.b=b;EVE.ids=[];
+  const slots=[];
+  for(const u of [-.42,.42])for(const q of st)
+    slots.push({x:q.x+Math.cos(q.a)*u,z:q.z-Math.sin(q.a)*u,a:q.a});
+  for(const id of b.cast.concat(b.fam)){
+    if(EVE.ids.length>=st.length*2-1)break;
+    const n=Game.ENT.npcs[id];
+    if(!ok(n,id)||n._chair||n._seat||hyp(n.x-b.x,n.z-b.z)>30)continue;
+    const take=()=>{
+      const k=slots.findIndex(q=>!G.Seats?.busy(q.x,q.z,n));
+      if(k<0)return null;
+      const q=slots.splice(k,1)[0];n._chair=q;return q;
+    };
+    const q=take();if(!q)break;
+    const o={id,back:[n.x,n.z,n.homeFace===undefined?n.face:n.homeFace,n.act,n.sit,n.wander]};
+    EVE.ids.push(o);n._vil='eve';n.act=null;n.wander=null;n.sit=false;n._ract=null;
+    const walk=spot=>{
+      if(n._vil!=='eve'||!EVE.on||n._chair!==spot)return;
+      if(G.Seats?.busy(spot.x,spot.z,n)){
+        const next=take();
+        if(next)return walk(next);
+        n._chair=null;n._vil=null;n.schedSlot=-1;n.wander=o.back[5];return;
+      }
+      Game.npcWalk(id,spot.x-Math.sin(spot.a)*.05,spot.z-Math.cos(spot.a)*.05,()=>{
+        if(n._vil!=='eve'||n._chair!==spot)return;
+        if(G.Seats?.busy(spot.x,spot.z,n))return walk(spot);
+        n._chair=null;
+        if(hyp(n.x-spot.x,n.z-spot.z)>1.1){n._vil=null;n.schedSlot=-1;n.wander=o.back[5];return;}
+        n.face=n.homeFace=spot.a+PI;n.sit=true;n._eve=1;
+        n._benchSlide={x:n.x,z:n.z,t:0,spot};n._chair=spot;
+      },1.2+(EVE.ids.indexOf(o)%3)*.2);
+      if(S().npcPos)delete S().npcPos[id];
+    };
+    later(EVE.ids.length*1.7,()=>walk(q));
+  }
+}
+function settleGuests(dt){
+  for(const o of EVE.ids){
+    const n=Game.ENT.npcs[o.id],m=n?._benchSlide;
+    if(!m||!n._eve)continue;
+    m.t=Math.min(1,m.t+dt/.52);
+    const k=m.t*m.t*(3-2*m.t);
+    const q={x:m.x+(m.spot.x-m.x)*k,z:m.z+(m.spot.z-m.z)*k};
+    G.Seats?.approach(n,q,dt*.72);
+    n.x=q.x;n.z=q.z;
+    if(m.t>=1){n._benchSlide=null;n._chair=null;}
+  }
+}
+function scatter(now) { if (!EVE.on) return; EVE.on = false; for (const o of EVE.ids) { const n = Game.ENT.npcs[o.id]; if (!n || n._vil !== 'eve') continue; n._vil = null; n._chair=null;n._benchSlide=null;n._eve = 0; n.sit = false; n.emote = null; const [x, z, f, act, sit, wd] = o.back, end = () => { n.face = n.homeFace = f; n.act = n.d.act || null; n.sit = !!sit; n.wander = wd; }; if (n.d.sched) { n.schedSlot = -1; continue; } if (now) { Game.npcTo(o.id, x, z, f, false); end(); } else { Game.npcWalk(o.id, x, z, end, 1.3); const np = S().npcPos; if (np) delete np[o.id]; } } EVE.ids = []; EVE.sc = null; }
 Ba.scatter = scatter; Ba.gather = () => { const b = Ba.cur(); if (b) gather(b); };
 function talk(b, dt) { const p = P(), near = hyp(p.x - b.fire[0], p.z - b.fire[1]) < 11; if (!near) return; if ((EVE.w -= dt) > 0) return; const N = Game.ENT.npcs, here = id => { const n = N[id]; return n && n.vis && !n.sleep && (n._eve || (b.bars || []).includes(id)); };
   if (!EVE.sc) { const era = b.id === 'vizier' && ix(S().step) >= ix('c6_dry') ? 'dry' : b.id, r = rec(b), L = (TALK[era] || []).filter(c => c.every(l => here(l[0]))); if (!L.length) { EVE.w = 4; return; } const i = (r.talk || 0) % L.length; r.talk = (r.talk || 0) + 1; EVE.sc = L[i]; EVE.i = 0; EVE.w = 1; return; }
@@ -200,8 +248,8 @@ Ba.intro = function (id, then) { const b = BY[id] || Ba.cur(); if (!b || !G.Cine
   G.Cine.play(sh, () => { Game.save && Game.save(true); UI.toast && !document.body.classList.contains('first') && UI.firstLesson('findBase') && UI.toast('메뉴 → 「거점」에서 이곳의 살림과 사람들을 볼 수 있어요'); then && then(); }); };
 
 // ------------------------------------------------------------------ 시간
-function tick(dt) { Ba._dt = dt; for (let i = LAT.length - 1; i >= 0; i--) if ((LAT[i][0] -= dt) <= 0) { const f = LAT[i][1]; LAT.splice(i, 1); f(); } chopTick(dt); const s = S(), b = Ba.cur(), p = P(); if (p.carry === 'sack' && sackB /* a sack of the camp's own: the story's sacks are not touched */ && (!b || b !== sackB || p.swim || p.ride)) { p.carry = null; if (sackB) { const r = rec(sackB); r.sn = Math.max(0, (r.sn || 1) - 1); } if (sackB && G.Chore) G.Chore.end('sack'); sackB = null; }
-  const busy = Game.cineOn || (G.Cine && G.Cine.on) || UI.busy() || (UI.modal && UI.modal()) || (G.Opening && G.Opening.on) || !b; if (busy) { calm = 0; if (EVE.on && (G.Cine && G.Cine.on || !b || EVE.b !== b)) scatter(true); return; }
+function tick(dt) { Ba._dt = dt; if(EVE.on)settleGuests(dt); for (let i = LAT.length - 1; i >= 0; i--) if ((LAT[i][0] -= dt) <= 0) { const f = LAT[i][1]; LAT.splice(i, 1); f(); } chopTick(dt); const s = S(), b = Ba.cur(), p = P(); if (p.carry === 'sack' && sackB /* a sack of the camp's own: the story's sacks are not touched */ && (!b || b !== sackB || p.swim || p.ride)) { p.carry = null; if (sackB) { const r = rec(sackB); r.sn = Math.max(0, (r.sn || 1) - 1); } if (sackB && G.Chore) G.Chore.end('sack'); sackB = null; }
+  const busy = Game.cineOn || (G.Cine && G.Cine.on) || UI.busy() || (UI.modal && UI.modal()) || (G.Opening && G.Opening.on) || !b; if (busy) { calm = 0; if (EVE.on && (G.Cine && G.Cine.on&&!G.Savor?.on&&!G.Share?.on || !b || EVE.b !== b)) scatter(true); return; }
   // The morning already opens on all of Hebron. A second fly-over
   // used to steal control on the first walk to Jacob. Keep the complete
   // introduction in the Base menu, also for saves made before this change.

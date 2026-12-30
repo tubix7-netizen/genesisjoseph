@@ -48,6 +48,22 @@ SCRIPT = """()=>{
       guard.first=Math.max(guard.first,hand*fps);
       guard.furthest=Math.max(guard.furthest,root);
     }
+    if(pose==='pitRise'||pose==='pitLook'){
+      // Measure each forearm and the roots of the fingers against
+      // both knees in final skinned space, including the first frame.
+      const w=P.rig.world;
+      const joint=(name,tip=0)=>[0,1,2].map(i=>w[B[name]][12+i]-tip*w[B[name]][4+i]);
+      for(const side of ['L','R']){
+        const e=joint('fArm'+side),h=joint('hand'+side),f=joint('hand'+side,.114);
+        for(const knee of [joint('shinL'),joint('shinR')]){
+          for(let i=0;i<=15;i++){
+            const [a,b,u]=i<=10?[e,h,i*.1]:[h,f,(i-10)*.2];
+            const pt=a.map((x,k)=>x+(b[k]-x)*u);
+            guard.clearance=Math.min(guard.clearance??1,dist(pt,knee));
+          }
+        }
+      }
+    }
     if(pose==='pitRise'){
       guard.pit=Math.min(guard.pit,at[4][1],at[5][1]);
       guard.pitTop=Math.max(guard.pitTop,at[4][1],at[5][1]);
@@ -145,6 +161,15 @@ def check(page,url,touch=True,hz=30):
     assert run("photo()===0")
     print('field',run("until(()=>!C.on&&dr.ph===1,120)"),flush=True)
     assert run("step(8);photo()===0&&dr.ph===1&&!C.on")
+    story_only="""()=>{
+      const N=G.NightGarden;
+      N.ensure();G.StarChart.open();G.UI.bigMap();
+      const b={...P};
+      P.x=2034;P.z=-13;G.Game.EP().bounds(P,s);
+      const max=P.x;Object.assign(P,b);
+      return [N.active.length,N.places().length,skyBtn.hidden,G.StarChart.opened(),!!N.guide,max<2007,!!G.UI.busy()];
+    }"""
+    assert run(story_only)==[0,0,True,False,False,True,False]
     for index,(x,z) in enumerate([(2003.8,1.2),(1999.2,-3.9),(1996.4,2.2),(2000,0)]):
         status=run(f"walk({x},{z})")
         print('walk',status,flush=True)
@@ -159,6 +184,7 @@ def check(page,url,touch=True,hz=30):
     assert run("dr.ph===2&&dr.got.every(Boolean)")
     print('hill',run("until(()=>!C.on&&dr.ph===4,125)"),flush=True)
     assert run("photo()===0&&dr.ph===4&&!C.on")
+    assert run(story_only)==[0,0,True,False,False,True,False]
     print('stars',run("walk(2000,-40,3)"),flush=True)
     assert run("dr.ph===5&&dr.at.length===11")
     print('morning',run("until(()=>s.step==='p_wake'&&!C.on,145)"),flush=True)
@@ -200,6 +226,7 @@ def check(page,url,touch=True,hz=30):
     assert flow['approachFrames']>hz*.35 and flow['reachFoot']<8
     assert flow['root']<6.2 and not flow['ups']
     assert flow['pit']>.033 and flow['pitTop']<.149
+    assert flow['clearance']>.1025
     assert len(flow['warps'])==8 and all(a[2]>.892 for a in flow['warps'])
     assert path['drift']<.005 and path['clear']>.394 and path['edge']>1.181 and path['progress']>3
     assert not path['cine']

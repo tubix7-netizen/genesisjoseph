@@ -941,6 +941,9 @@ function resolveContext() {
   if (G.Combat) for (const c of G.Combat.context()) cands.push(c);
   for (const pv of Game.CTX) { if (EP.dlc && !pv.dlcOk) continue; /* v18.64 a story's own map: Joseph's fires, doors and beds are not offered there */ const cs = pv(S, Game); if (cs) for (const c of cs) if (c) cands.push(c); }
   if (EP.context) for (const c of EP.context(S, Game) || []) cands.push(c);
+  if (S.step==='p_dream' && G.DW?.stage) {
+    for (let i=cands.length-1;i>=0;i--) if(!cands[i].story) cands.splice(i,1);
+  }
   if (inCave()) for (let i = cands.length - 1; i >= 0; i--) { const c = cands[i]; if (ENT.npcs[c.npc]?.d?.cave || /^(chem:light|st:f(B_|Cv))/.test(c.key || '')) continue; if (c.yAbs === undefined || Math.abs(c.yAbs - P.y) > 8) cands.splice(i, 1); } /* v50 no trees, wells or fields of the land below */
   if (S.q && S.q.riding) for (let i = cands.length - 1; i >= 0; i--) if (!cands[i].npc && !cands[i].rideOk) cands.splice(i, 1); /* v18.21 from the chariot you can talk, but not pick things up */
   // between two things at about the same distance, take the one in front of the hero (up to 0.5 m of preference)
@@ -1394,6 +1397,17 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
             else if ((!n.d.folk || Game.cineOn) && w.stuck > (w.solid === false ? 1.6 : 2.5)) { q.x = n.x + dx / d * st; q.z = n.z + dz / d * st; } } else w.stuck = Math.max(0, w.stuck - dt); }
         else { q.x += dx / d * st; q.z += dz / d * st; }
         if (W.avoids.length) W.avoid(q, n.x, n.z);
+        if(n._chair&&dist<6)G.Seats?.approach(n,q,st*.87);
+        else if(dist<1.25&&!n.d.animal&&(G.Savor?.on||P.emote&&/^(sit|stool|savor)/.test(P.emote.k))){
+          // A seated player is stationary. Walk round their knees instead of
+          // crossing the stool on the way to another seat at the same fire.
+          const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);
+          if(l<.785&&l>.0001){
+            const side=w.seatSide||(w.seatSide=dx*mdz-dz*mdx<0?-1:1);
+            const r=Math.min(.785,dist+st*.52),t=side*st*.75;
+            q.x=P.x+(dx*r-dz*t)/l;q.z=P.z+(dz*r+dx*t)/l;
+          }
+        }
         { const mx2 = q.x - n.x, mz2 = q.z - n.z; n.x = q.x; n.z = q.z; const fa = Math.hypot(mx2, mz2) > st * 0.2 ? Math.atan2(mx2, mz2) : Math.atan2(mdx, mdz); n.face += angDiff(n.face, fa) * Math.min(1, dt * 8); } } /* (they face where they actually go) */
     } else if (n.wander && !n.talking && (dist > 3 || n.finishStroll)) {
       const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
@@ -1914,6 +1928,7 @@ function render(dt) {
     // A bent leg takes the weight during a jump. Keep the head and body in proportion.
     const strain = P.sq * (pst.flight ? 1 - .92*pst.flight.weight : 1);
     const sy = 1 + strain, sx = 1 - strain * 0.55; m4trs(TMPM, P.x, P.y + (EP.rootY ? EP.rootY(S, Game) : 0), P.z, drawnFace, 0, 0, sx, sy, sx); } P.rig.update(TMPM);
+  if (Game.mode==='play') G.Continuity?.clearance(P.rig,pst,dt);
   if (pst.flight) G.JumpMotion.contact(P,pst);
   if (Game.mode === 'play') footfall(pst);
   scene.footL = scene.footR = null;

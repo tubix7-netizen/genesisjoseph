@@ -26,12 +26,16 @@ function pitSeat(r,p,t,up){
   const drop=sst(.027,.415,p),finish=sst(.323,.749,p);
   const at=H.pointOn(r,'h',[0,1.62,.2]),on=H.pointOn(r,'c',[-.182,1.218,.214]);
   const y=lerp(at[1],on[1],drop);
-  handIK(r,'R',lerp(lerp(at[0],on[0],drop),-.123,finish),
-    lerp(y,.494,finish),lerp(lerp(at[2],on[2],drop),.437,finish),1,
-    [1,-.3-.461*drop,.2-.755*drop]);
+  // The legs draw in at different times. Rest each wrist just above
+  // the moving kneecap, letting the fingers curl down past its far edge.
+  const knee=side=>H.pointOn(r,'s'+side,r.def[side==='L'?B.shinL:B.shinR].slice(2,5));
+  const R=knee('R'),L=knee('L');
+  handIK(r,'R',lerp(lerp(at[0],on[0],drop),R[0]-.016,finish),
+    lerp(y,R[1]+.119,finish),lerp(lerp(at[2],on[2],drop),R[2]+.048,finish),1,
+    [1,-.3-.461*drop+.449*finish,.2-.755*drop]);
   H.reach(r,'L','c',[.03,1.1,.2],1,[1,-.6,-.2]);
   handIK(r,'L',.301,.102,-.151,sst(.004,.242,p),[1,.126,-.84]);
-  handIK(r,'L',.144,.486,.404,sst(.57,.952,p),[.9,-.61,-.586]);
+  handIK(r,'L',L[0]+.024,L[1]+.116,L[2]+.042,sst(.57,.952,p),[.9,-.357,-.586]);
   r.faceE=.2+.64*sst(.025,.223,p);
 }
 addPose('pitRise',false,(r,p,t)=>pitSeat(r,p,t,0),true);

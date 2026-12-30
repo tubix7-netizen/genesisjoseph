@@ -80,13 +80,19 @@ function schedules(S) {
     if (needed && !duty) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
     const list = duty || (typeof sc === 'function' ? sc(S, Game) : sc); if (!list || !list.length) continue;
     let k = list.length - 1; for (let i = 0; i < list.length; i++) if (hr >= list[i][0]) k = i; // last slot whose hour has passed (wraps from previous day)
-    const key = list[k]._k || (list[k]._k = list[k].join(',')); /* v18.40 no new string per person per frame */ if (n.schedSlot === k && n.schedKey === key) continue;
+    const key = list[k]._k || (list[k]._k = list[k].join(',')); /* v18.40 no new string per person per frame */ if (n.schedSlot === k && n.schedKey === key&&(!n.seatWait||(hr<n.seatWait&&n.seatWait-hr<.16))) continue;
     // Stagger simultaneous departures after a time jump or a change of weather.
     // Leave the old slot untouched so the next short tick picks up where we stopped.
     if (n.d.folk && n.d.route && n.near && !Game.Q.firstFrame && departures >= 3) { L.schT = 0.12; continue; }
-    n.schedSlot = k; n.schedKey = key;
+    n.schedSlot = k; n.schedKey = key; n.seatWait=0;
     const [h, x, z, face, mode] = n.d.folk && G.NpcAI ? G.NpcAI.destination(n, list[k]) : list[k]; n.sit = false; n.act = null; n.schedHidden = false; n.wander = null; n.schedHome = mode === 'hide';
+    const wantsSeat=mode==='sit';
+    if(wantsSeat&&G.Seats?.busy(x,z,n)){
+      // No open place now. Try again later without displacing the person there.
+      n.walk=null;n.seatWait=hr+.12;continue;
+    }
     const arrive = () => {
+      if(wantsSeat&&G.Seats?.busy(x,z,n)){n.seatWait=hr+.12;return;}
       // The walk controller can also stop after a failed route. Do not disappear
       // in the middle of a street or begin work far away from the assigned station.
       if (n.d.folk && Math.hypot(n.x - x, n.z - z) > 1.35) return;
@@ -100,6 +106,7 @@ function schedules(S) {
     else {
       if (n.d.folk && n.d.route && n.near) departures++;
       Game.npcWalk(id, x, z, arrive, n.d.walkSp || 1.7, n.d.route ? n.d.route(n, x, z) : null);
+      if(wantsSeat&&n.walk)n.walk.toSeat=true;
     }
     delete S.npcPos[id];
   }

@@ -166,4 +166,123 @@ C.end=(p,st,dt)=>{
   }
   f.rot.set(pose);f.off.set(r.off);f.valid=true;
 };
+// Contact is measured on the final pose, including the wrists, the two
+// bends of the knee and the hand beyond its wrist joint. A shoulder turn
+// moves the entire chain rigidly, preserving the elbow, fingers and grip.
+const limbs=new Float64Array(4*9), probes=new Float64Array(12*4);
+function limb(k,a,b,r,t){
+  const v=limbs,i=k*9;
+  const x=b[12]-a[12],y=b[13]-a[13],z=b[14]-a[14];
+  v[i]=a[12];v[i+1]=a[13];v[i+2]=a[14];
+  v[i+3]=x;v[i+4]=y;v[i+5]=z;v[i+6]=1/max(.00001,x*x+y*y+z*z);
+  v[i+7]=r;v[i+8]=t-r;
+}
+function probe(i,x,y,z,r){
+  const q=probes;i*=4;
+  q[i]=x;q[i+1]=y;q[i+2]=z;q[i+3]=r;
+}
+function contactDepth(origin,ux,uz,angle){
+  const v=limbs,q=probes,c=cos(angle)-1,sn=sin(angle);
+  let depth=-1;
+  for(let i=0;i<q.length;i+=4){
+    const x=q[i],y=q[i+1],z=q[i+2],u=x*ux+z*uz;
+    const shift=c*u-sn*y;
+    const ax=origin[12]+x+ux*shift,ay=origin[13]+y+y*c+sn*u,az=origin[14]+z+uz*shift;
+    for(let j=0;j<v.length;j+=9){
+      const dx=ax-v[j],dy=ay-v[j+1],dz=az-v[j+2];
+      const px=v[j+3],py=v[j+4],pz=v[j+5];
+      const t=clamp((dx*px+dy*py+dz*pz)*v[j+6],0,1);
+      const a=dx-t*px,b=dy-t*py,d=dz-t*pz;
+      const dd=a*a+b*b+d*d;
+      if(dd<.0324)depth=max(depth,q[i+3]+v[j+7]+t*v[j+8]-Math.sqrt(dd));
+    }
+  }
+  return depth;
+}
+function turnArm(r,i,origin,ux,uz,c,sn){
+  const a=r.world[i],b=r.bones;
+  for(let j=0;j<16;j+=4){
+    const x=a[j]-(j===12?origin[12]:0),y=a[j+1]-(j===12?origin[13]:0),z=a[j+2]-(j===12?origin[14]:0);
+    const u=x*ux+z*uz,shift=c*u-sn*y;
+    a[j]+=ux*shift;a[j+1]+=y*c+sn*u;a[j+2]+=uz*shift;
+  }
+  const index=i*16,bind=r.def[i];
+  for(let j=0;j<12;j++)b[index+j]=a[j];
+  for(let j=0;j<3;j++)b[index+12+j]=a[12+j]-bind[2]*a[j]-bind[3]*a[4+j]-bind[4]*a[8+j];
+}
+const paths=[0,.46,.89,1.21,1.55,-.6,-1.16,-1.56];
+C.clearance=(r,st,dt)=>{
+  if(!r.flow||r.n<19)return;
+  const w=r.world,f=r.flow,yaw=f.face,c=cos(yaw),sn=sin(yaw);
+  const entry=!r.continuous;
+  const legs=f.legSpace||(f.legSpace=[{amount:0,axis:0},{amount:0,axis:0}]);
+  limb(0,w[B.thighL],w[B.shinL],.097,.068);
+  limb(1,w[B.thighR],w[B.shinR],.097,.068);
+  limb(2,w[B.shinL],w[B.footL],.067,.048);
+  limb(3,w[B.shinR],w[B.footR],.067,.048);
+  for(let j=0;j<2;j++){
+    const mem=legs[j],side=j?-1:1;
+    const A=j?B.uArmR:B.uArmL,F=j?B.fArmR:B.fArmL,H=j?B.handR:B.handL;
+    const a=w[A],b=w[F],h=w[H];
+    for(let k=0;k<8;k++){
+      const u=k/8;
+      probe(k,lerp(b[12],h[12],u)-a[12],lerp(b[13],h[13],u)-a[13],
+        lerp(b[14],h[14],u)-a[14],.058-.012*u);
+    }
+    for(let k=0;k<=3;k++){
+      const u=k*.038;
+      probe(8+k,h[12]-a[12]-h[4]*u,h[13]-a[13]-h[5]*u,h[14]-a[14]-h[6]*u,.046);
+    }
+    const depth=contactDepth(a,0,0,0);
+    let axis=mem.axis,target=0;
+    if(depth>0&&!st.ladder&&!st.petting&&!st.ride&&!st.swim&&!(j&&st.tool)){
+      // Prefer a small lift across a raised knee, an outward swing past
+      // the hip, and the previous route when the two are nearly equal.
+      const knee=w[j?B.shinR:B.shinL],hip=w[j?B.thighR:B.thighL];
+      const prefer=1.49*s(-.31,-.02,knee[13]-hip[13]);
+      let best=Infinity;
+      for(const path of paths){
+        const x=c*side*cos(path)+sn*sin(path),z=-sn*side*cos(path)+c*sin(path);
+        const diff=abs(path-mem.axis);
+        const bias=.074*abs(path-prefer)+(entry?0:min(.24,mem.amount*1.7)*diff);
+        if(bias>=best)continue;
+        let angle=0,d=depth;
+        for(let k=0;k<8 && angle<.62 && d>.0002;k++){
+          const step=clamp(d*2.3,.006,.113);
+          angle+=step;
+          const next=contactDepth(a,x,z,angle);
+          if(next<=0&&next<d-.0003){
+            angle-=step*clamp(-next/(d-next),0,.9);
+            d=contactDepth(a,x,z,angle);
+            if(d<.0008)break;
+          }else{
+            if(next>d+.005&&angle>.15){d=next;break;}
+            d=next;
+          }
+        }
+        const score=bias+angle+max(0,d)*14;
+        if(score<best){best=score;axis=path;target=min(.64,angle);}
+      }
+    }
+    const rate=clamp(dt,.001,.056);
+    mem.axis=entry||mem.amount<.012?axis:mem.axis+clamp(axis-mem.axis,-rate*10,rate*10);
+    mem.amount=entry?target:mem.amount+clamp((target-mem.amount)*(1-Math.exp(-rate*(target>mem.amount?76:22))),-rate*3.5,rate*6.25);
+    if(mem.amount<.0004){mem.amount=0;continue;}
+    const x=c*side*cos(mem.axis)+sn*sin(mem.axis),z=-sn*side*cos(mem.axis)+c*sin(mem.axis);
+    // When the wrist rolls over a bent thigh the preferred arc can
+    // change mid-blend. Clear the intermediate arc before relaxing.
+    if(target>0&&abs(axis-mem.axis)>.005){
+      let d=contactDepth(a,x,z,mem.amount);
+      for(let k=0;k<4&&d>.0005&&mem.amount<.62;k++){
+        const next=min(.63,mem.amount+clamp(2.3*d,.002,.058));
+        const free=contactDepth(a,x,z,next);
+        if(free>=d)break;
+        mem.amount=free<0?lerp(mem.amount,next,d/(d-free)):next;
+        d=free;
+      }
+    }
+    const ca=cos(mem.amount)-1,sa=sin(mem.amount);
+    turnArm(r,F,a,x,z,ca,sa);turnArm(r,H,a,x,z,ca,sa);turnArm(r,A,a,x,z,ca,sa);
+  }
+};
 })(window.G);
