@@ -44,6 +44,61 @@ export function detail(sp,s,V,put,face,F,grad){
       if(old)strip(old,ids);old=ids;
     }
   }
+  if(sp==='horse'){
+    // Long, tapered locks from the poll to the withers. Build a narrow
+    // overlapping fan on the skin so a bend of the neck never opens holes.
+    s.bits=s.bits.filter(o=>o.g!=='mane'||o.b===11&&o.rb<.017*H);
+    const crest=t=>{
+      const f=t<.5?t*2:2*t-1;
+      const a=p.neck.a+(p.neck.a1-p.neck.a)*t;
+      const base=t<.5?plus(s.N0,plus(s.Nm,s.N0,-1),f):plus(s.Nm,plus(s.N1,s.Nm,-1),f);
+      const axis=[0,Math.cos(a),-Math.sin(a)];
+      return project(plus(base,axis,H*(.192-.088*t)),axis,.009*H,.172*H);
+    };
+    const guide=(t,j,side,len,lane)=>{
+      const root=crest(t),peak=Math.sin(j*Math.PI),curl=Math.sin(j*4+9*t)*.013;
+      const q=plus(root,[0,.018*peak-len*j,-.042*j+curl*j],H);
+      const across=[side,0,0];
+      // At the ridge use the exact crown instead of projecting sideways
+      // from a tangent point. Below it follow the neck in cross section.
+      const v=project(plus(q,across,H*(.108-.04*t)),across,.006*H,.151*H);
+      const spread=clamp(j*6,0,1);
+      q[0]=(v[0]+side*H*(.009*peak+lane*.004))*spread
+        +side*H*(.002+.051*peak)*(1-spread);
+      q[1]+=H*(lane*.002+.007*(1-spread));
+      return q;
+    };
+    for(const side of [1,-1]){
+      const count=side>0?27:22;
+      for(let i=0;i<count;i++){
+        const t=.045+.906*(i+.3)/count;
+        const len=(side>0?.185:.089)*(.91+.153*Math.sin(i*7.3)+.084*Math.cos(i*4.1))*(.61+.45*Math.sin(t*2.893));
+        let last;
+        for(let row=0;row<=6;row++){
+          const j=row/6,ids=[],tip=Math.pow(j,3),k=Math.min(1,(1-tip)*1.21);
+          for(const col of [-1,0,1]){
+            const phase=clamp(t+.718*col*k/count-.014*j+.008*Math.sin(i*5.7+j*3)*j,.007,.991);
+            const root=guide(phase,j,side,len*(1-.04*col*col),1-col*col);
+            const w=clamp((phase-.786)*4.23,0,.68);
+            const tint=.058+.109*j+.077*(.5+.5*Math.sin(5.38*i))+.063*(1-col*col);
+            ids.push(put(root,unit(plus([side*.65,.091,-.115],normal(root),.462)),1,6,
+              {bb:11,w,sb:0,m:tint,ol:0,ao:.87+.13*j}));
+          }
+          if(last)strip(last,ids,true);last=ids;
+        }
+      }
+    }
+
+    for(let j=0;j<4;j++){
+      const [x,,z]=s.feet[j];
+      rings(18,(a,b,[y,rx,rz,ahead,slope,slot])=>{
+        const wall=unit([a*(1-.109*b),slope,b]);
+        return put([x+H*a*rx*(1-.09*b),H*y,z+H*(ahead+b*rz)],wall,21+j,slot,{ol:.48});
+      },[[.002,0,0,.037,-100,4],[.002,.037,.042,.037,-1,4],[.009,.039,.045,.036,.1,4],
+         [.044,.034,.036,.021,.34,4],[.051,.035,.036,.018,.46,4],
+         [.054,.035,.034,.017,.53,2],[.058,.033,.033,.017,.65,2],[.067,.017,.017,.016,1,2]]);
+    }
+  }
   for(const side of [1,-1]){
     const base=s.bits.find(o=>o.snap?.id==='eye'&&o.at[0]*side>0);
     if(!base)continue;

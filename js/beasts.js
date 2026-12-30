@@ -8,7 +8,7 @@
 'use strict';
 (function (G) {
 const D = G.BEAST_DEF; if (!D || !G.AB || /[?&]beasts=0/.test(location.search)) return;
-const B = G.Beast = { V: 'b58g' }, R = G.R, AB = G.AB, PI = Math.PI, TAU = PI * 2, clamp = G.clamp, lerp = G.lerp, hyp = Math.hypot;
+const B = G.Beast = { V: 'b58h' }, R = G.R, AB = G.AB, PI = Math.PI, TAU = PI * 2, clamp = G.clamp, lerp = G.lerp, hyp = Math.hypot;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 for (const k in D) { const a = AB[k] = D[k].b.map(b => b.slice()); a.sp = k; a.meta = D[k];
   if(a[20]&&!D[k].bird&&!D[k].rep){
@@ -261,7 +261,7 @@ function indexPads(sp,file){
 }
 function supportPads(rig,m,st){
   const d=rig.def,lowBody=m.paw&&m.b[0][3]<.748*m.H;
-  if(!lowBody&&!st.lie&&!rig.am?.remaining||st.dead||st.mv||st.atk)return;
+  if(!lowBody&&!st.lie&&!rig.am?.remaining||st.grip||st.dead||st.mv||st.atk)return;
   const pts=pads.get(d.sp);
   if(!pts)return;
   const slide=rig.slide||(rig.slide=new Float32Array(rig.rot.length));
@@ -501,6 +501,10 @@ function quad(rig, st, t, def, m) {
   if(st.lie&&def[24])return recline(rig,st,t,m,gy,tilt,dt,sd,ear);
   /* v51 js/maul.js: the blows. w = gathering, a = the blow, r = after it. The hind feet stay where they are; the weight goes back, then through */
   q.touch = 0;
+  if(st.grip){
+    G.Struggle.beast(st.grip,rig,m,body,gy,legs,ear,tail);
+    return settle(rig,'defend',dt,9.5);
+  }
   const V = st.mv; if (V && V.k !== 'ram' && V.ph !== 'r') { const w = V.ph === 'w', x = V.u, sd2 = V.side, z0 = Math.abs(def[4][4]); let p = 0, oy = 0, fw = 0, paw = null;
     if (V.k === 'slam') { const up = w ? sst(0.08, 0.8, x) : 1 - sst(0.12, 0.62, x), a = (def.sp === 'bear' ? 1.12 : 0.82) * up, dn = w ? 0 : Math.sin(PI * clamp((x - 0.55) / 0.45, 0, 1)); p = -a + 0.1 * dn; oy = z0 * Math.sin(a) - 0.05 * H * up - 0.12 * H * dn; fw = -z0 * (1 - Math.cos(a)); paw = up > 0.04 ? up : null; say(1, 0.35 * up + (w ? 0.08 * Math.sin(t * 21) * up : 0) + 0.2 * dn); say(11, 0.35 * up - 0.1 * dn); ear(0.6); }
     else if (V.k === 'claw') { const g = w ? sst(0, 0.75, x) : 1, s = w ? 0 : sst(0.12, 0.6, x), f = w ? 0 : 1 - sst(0.72, 1, x); p = w ? -0.24 * g : -0.24 * (1 - s) - 0.24 * Math.sin(PI * s) + 0.08 * s * f; oy = z0 * Math.sin(-p) * 0.75 - 0.08 * H * g * f; fw = -0.13 * H * g * (1 - s) + 0.12 * H * s * f; R3[1] = sd2 * (0.24 * g * (1 - s) - 0.38 * s * f); R3[2] = sd2 * (-0.1 * g * (1 - s) + 0.1 * s * f); paw = -1 - (w ? g : 1 - s) ; V.s = s; V.g = g; V.f = w ? 1 : f; say(1, -0.08 * g + 0.2 * s, sd2 * (-0.2 * g * (1 - s) + 0.25 * s * f)); say(11, 0.05, sd2 * 0.1 * s); ear(0.7); }

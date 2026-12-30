@@ -12,12 +12,17 @@ let t = 0, dur = 0.45, wait = 0, frames = 0;
 const hidden = () => { const f = $('fader'), b = $('dreamBloom'); return !!((G.UI._bf && G.UI._bf.fade) || (f && f.classList.contains('on')) || (b && b.classList.contains('on'))); }; // something already covers the picture
 const place = film => { const c = $('cine'); if (film && c) { if (el.parentNode !== c) $('cineFade').after(el); } else if (el.previousElementSibling !== view) view.after(el); };
 /* hold the picture as it is now (called before anything has changed) */
-V.take = function (black) { if (OFF || Game.mode !== 'play' || hidden()) { V.drop(); return false; } if (V.o > 0.6) return true; // (the one already up still hides the change)
-  if (black) { el.width = el.height = 2; cx.fillStyle = '#000'; cx.fillRect(0, 0, 2, 2); } else { try { Game.redraw(); const k = Math.min(1, 1600 / Math.max(view.width, view.height)), w = Math.max(1, Math.round(view.width * k)), h = Math.max(1, Math.round(view.height * k)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } cx.drawImage(view, 0, 0, w, h); } catch (e) { console.error('veil', e); V.drop(); return false; } }
+V.take = function (black) { if (OFF || Game.mode !== 'play' || hidden()) { V.drop(); return false; } if (V.o > 0.6 && (!black || V.solid)) return true; // (the one already up still hides the change)
+  // finish() can synchronously open another film. Reuse its outgoing
+  // frame, even when that frame is pure black. The actors underneath may
+  // have moved to a new set already.
+  if (V.ready && (!black || V.solid)) return true;
+  V.solid=!!black;
+  if (black) { el.width = el.height = 2; cx.fillStyle = '#000'; cx.fillRect(0, 0, 2, 2); } else { try { if(!Game.replayFrame()){V.drop();return false;} const k = Math.min(1, 1600 / Math.max(view.width, view.height)), w = Math.max(1, Math.round(view.width * k)), h = Math.max(1, Math.round(view.height * k)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } cx.drawImage(view, 0, 0, w, h); } catch (e) { console.error('veil', e); V.drop(); return false; } }
   V.o = 0; V.ready = true; return true; };
 /* lay it over the new picture and let it go: sec, and film = inside the film layer (under its bars and words, over its black) */
 V.show = function (sec, film) { if (!V.ready && !(V.o > 0)) return; V.ready = false; V.o = 1; t = 0; frames = 0; dur = sec || 0.45; place(film); el.style.opacity = 1; el.hidden = false; V.n++; };
-V.drop = function () { V.ready = false; V.o = 0; el.hidden = true; };
+V.drop = function () { V.ready = V.dark = V.solid = false; V.o = 0; el.hidden = true; };
 V.keep = () => { if (V.o > 0) { t = 0; V.o = 1; el.style.opacity = 1; } }; // (still waiting for what comes next)
 V.up = () => V.o > 0;
 V.tick = function (dt) { if (!(V.o > 0)) return; if (hidden()) { V.drop(); return; } { const c = $('cine'); if (el.parentNode === c && c.hidden) place(false); }

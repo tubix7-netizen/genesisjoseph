@@ -48,7 +48,9 @@ BF.step = (a, dist, dt, aggro) => { const q = a.mv; O.speed = 0; O.face = a.face
   return O; };
 
 // =================================================================== 맞는 순간
-function blow(a, q) { const h = C.hero(), hp = h.hp, st = a.st, m = q.m, dx = P.x - a.x, dz = P.z - a.z, l = hyp(dx, dz) || 1, guard = !!P.staffGuard; BF.pow = m.pow; const kn = !!m.knock && !P.ride && !P.swim; BF.soft = kn; C.hurtPlayer(a.d.dmg * m.pow, a); BF.soft = false; if (h.hp >= hp) return; /* he was not there */
+function blow(a, q) {
+  if(G.Struggle?.respite>0 || G.Struggle?.catch(a,q))return;
+  const h = C.hero(), hp = h.hp, st = a.st, m = q.m, dx = P.x - a.x, dz = P.z - a.z, l = hyp(dx, dz) || 1, guard = !!P.staffGuard; BF.pow = m.pow; const kn = !!m.knock && !P.ride && !P.swim; BF.soft = kn; C.hurtPlayer(a.d.dmg * m.pow, a); BF.soft = false; if (h.hp >= hp) return; /* he was not there */
   const y = P.y + 1.05, x = P.x - dx / l * 0.25, z = P.z - dz / l * 0.25, light = guard && hp - h.hp < a.d.dmg * 0.4; C.hitStop = Math.max(C.hitStop || 0, light ? 0.06 : kn ? 0.13 : 0.085); Game.CAM.shake = Math.max(Game.CAM.shake || 0, kn ? 1 : 0.7); Game.CAM.punch = Math.max(Game.CAM.punch || 0, kn ? 0.1 : 0.05); if (light) return;
   sfx('slingHit', { vol: 1, pitch: kn ? 0.62 : 0.85 }); G.haptic && G.haptic(kn ? [70, 30, 90] : [40, 25, 30]); FXd(q, x, y, z, a);
   if (kn && !guard && !P.downed && h.hp > 0) BF.knock(dx / l, dz / l, m.pow * (0.8 + 0.25 * big(a))); }
@@ -58,12 +60,12 @@ function FXd(q, x, y, z, a) { const F = G.FX; F.burst(x, y, z, q.m.knock ? 14 : 
 // =================================================================== 넘어지고 일어나기
 const DUR = 2.35; BF.knock = (dx, dz, k) => { if (P.knock || P.ride || Game.cineOn) return; P.stag = P.roll = null; if (G.Audio && G.Audio.dull) G.Audio.dull(1, 1.5); Game.critSlow = 0.26; if (G.Sling && G.Sling.on) G.Sling.cancel(); if (C.fish) C.cancelFish && C.cancelFish(); if (P.crouch && G.Vitals) G.Vitals.crouch(false); if (G.Acts && P.emote) G.Acts.stop(); if (G.Stroke) P.act === 'horse' && (P.act = null); P.atk = null; P.atkQ = false; P.act = null; P.actProp = null; P.emote = null; P.dodgeT = 0; if (G.Phys && G.Phys.held) G.Phys.drop(); C.endGuard && C.endGuard();
   const to = Math.atan2(-dx, -dz), front = Math.abs(wrap(to - P.face)) < 1.75; P.knock = { t: 0, dx, dz, k: k || 1, front, f0: P.face, f1: front ? to : to + PI, land: 0 }; P.vx = P.vz = 0; };
-BF.tick = dt => { const q = P.knock; if (q) { if (Game.cineOn || P.downed || Game.mode !== 'play') { P.knock = null; return; } q.t += dt; P.vx = P.vz = 0; P.face = q.f0 + wrap(q.f1 - q.f0) * sst(0, 0.16, q.t); const v = q.t < 0.34 ? 5.2 * q.k : 5.2 * q.k * Math.exp(-(q.t - 0.34) * 8) * 0.6; if (v > 0.05) Game.W().move(P, q.dx * v * dt, q.dz * v * dt, 0.35);
+BF.tick = dt => { const q = P.knock; if (q&&!q.brace) { if (Game.cineOn || P.downed || Game.mode !== 'play') { P.knock = null; return; } q.t += dt; P.vx = P.vz = 0; P.face = q.f0 + wrap(q.f1 - q.f0) * sst(0, 0.16, q.t); const v = q.t < 0.34 ? 5.2 * q.k : 5.2 * q.k * Math.exp(-(q.t - 0.34) * 8) * 0.6; if (v > 0.05) Game.W().move(P, q.dx * v * dt, q.dz * v * dt, 0.35);
     if (!q.land && q.t > 0.34) { q.land = 1; sfx('thud', { vol: 1, pitch: 0.9 }); dustAt(P.x, P.z, 16, 1.3); Game.CAM.shake = Math.max(Game.CAM.shake || 0, 0.7); G.haptic && G.haptic([45]); } if (q.land === 1 && q.t < 0.62 && Math.random() < dt * 30) dustAt(P.x, P.z, 2, 0.9); if (q.land === 1 && q.t > 1.55) { q.land = 2; sfx('cloth', { vol: 0.4 }); }
     if (q.t >= DUR) P.knock = null; }
   for (const a of C.wild()) if (a.st === 'dead' && a.near && !a.fellT) { a.fell0 = (a.fell0 || 0) + dt; if (a.fell0 > 0.3) { a.fellT = 1; const k = clamp((a.rig.def.meta ? a.rig.def.meta.H : 0.8), 0.3, 1.4); if (!a.d.fly && a.fell0 < 1) { sfx('thud', { x: a.x, z: a.z, vol: 0.35 + 0.45 * k, pitch: 1.35 - 0.45 * k }); dustAt(a.x, a.z, Math.round(5 + 9 * k), 0.6 + 0.6 * k); } } } };
 { const EP = G.EP && G.EP.joseph, u = EP && EP.update; if (EP) EP.update = function (dt) { const r = u ? u.apply(this, arguments) : undefined; try { BF.tick(typeof dt === 'number' && dt < 0.2 ? dt : 1 / 60); } catch (e) { console.error('maul', e); P.knock = null; } return r; }; }
-BF.pose = pst => { const q = P.knock; if (!q) return; pst.act = 'knock'; pst.actT = q.t / DUR; pst.speed = 0; pst.staff = false; pst.crouch = false; pst.air = false; };
+BF.pose = pst => { const q = P.knock; if (!q) return; if(q.brace)return G.Struggle.pose(pst); pst.act = 'knock'; pst.actT = q.t / DUR; pst.speed = 0; pst.staff = false; pst.crouch = false; pst.air = false; };
 /* keys: time · hips up from the ground (null = standing height) and back · pelvis, chest, head pitch · head roll · arms L/R (pitch, out, elbow) · legs L/R (thigh, shin) */
 const KEY = [ [0, null, 0, -0.05, 0.1, 0, 0, [-0.3, 0.1, -0.4], [-0.3, 0.1, -0.4], [0, 0.1], [0, 0.1]],
   [0.07, null, -0.14, 0.25, 0.62, 0.45, 0, [-1.35, 0.2, -0.3], [-1.2, 0.25, -0.35], [-0.35, 0.35], [-0.2, 0.3]],

@@ -199,9 +199,15 @@ addEventListener('keydown', e => { if (!document.getElementById('cineAsk') || !C
 Cine.play = function (shots, done, opt) {
   opt = opt || {}; const Vl = G.Veil, inPlay = Game.mode === 'play' && !Cine.hold, chain = !!(G.Seam && G.Seam.recent()) || Game.cineOn, vf = shots.filter(Boolean)[0]; let vs = null; // v47 js/veil.js
   if (Vl && inPlay && vf && !opt.cut && (!chain || vf.fadeIn || vf.black)) { if (Vl.take()) vs = Vl.stand(); } else if (Vl && Vl.up() && Vl.dark && !Cine.hold) { Vl.dark = false; Vl.show(0.5, true); } else if (Vl && chain) Vl.drop();
+  // A black end card already owns the outgoing frame. Do not
+  // cross-fade a freshly staged play camera on top of the incoming black.
+  if (Vl && (vf?.black || vf?.fadeIn) && Vl.solid) { Vl.drop(); vs=null; }
   if (G.Shot) G.Shot.reset();
   // v17.7 P2: glide from the play camera into the first shot instead of cutting (opt.blendIn seconds, default 0.6; opt.cut or a black/title/fade-in first shot cuts as before; farther than 40 m is a cut)
   { const f0 = shots.filter(Boolean)[0], CM = Game.CAM, bi = opt.blendIn === undefined ? 0.6 : opt.blendIn; Cine.enter = !opt.cut && !(G.Seam && G.Seam.recent()) && bi > 0 && f0 && !f0.black && !f0.title && !f0.fadeIn && !Cine.hold && Game.mode === 'play' && !Game.cineOn ? { x: CM.x, y: CM.y, z: CM.z, lx: CM.lx === undefined ? CM.tx : CM.lx, ly: CM.ly === undefined ? CM.ty : CM.ly, lz: CM.lz === undefined ? CM.tz : CM.lz, fov: CM.fov || 0.9, dur: bi } : null; }
+  const first=Game.CAM;
+  Cine.lastCam=[first.x,first.y,first.z];
+  Cine.lastLook=[first.lx??first.tx,first.ly??first.ty,first.lz??first.tz];
   Cine.on = true; Game.cineOn = true; Cine.shots = shots.filter(Boolean); Cine.i = -1; Cine.done = done; Cine.opt = opt; Cine.T = 0;
   document.body.classList.add('cine'); { const cn = $('cine'); cn.classList.add('pre'); cn.hidden = false; void cn.offsetWidth; cn.classList.remove('pre'); } $('cineSkip').hidden = true; G.UI.hint && G.UI.hint(null); next();
   if (vs && Cine.on) { const en = Cine.enter, s0 = Cine.shots[0], val = v => typeof v === 'function' ? v(0) : v; let c = null, l = null; try { c = en && val(s0.cam); l = en && val(s0.look); } catch (e) { }
@@ -235,6 +241,8 @@ function applyGrade(sh) {
 function next() {
   askOff(); { const b = $('cineBox'); if (b) b.classList.remove('wait'); } Cine.i++; const sh = Cine.shots[Cine.i];
   if (!sh) { finish(); return; }
+  Cine.pending=true;
+  if(sh.black||sh.fadeIn)setFade(1);
   Cine.t = 0; const prev = Cine.shots[Cine.i - 1], snap = walkSnap(prev);
   if (sh.fn) { try { sh.fn(Game.S(), Game); } catch (e) { console.error('cine fn', e); } } if (sh.at) Object.assign(sh, sh.at(Game.S(), Game)); if (sh.hour !== undefined) Game.S().time = Game.clockTo(Game.S(), sh.hour, sh.hour < 12);
   { const cn = $('cine'); cn.classList.toggle('nobars', sh.bars === false); applyGrade(sh); }
@@ -337,8 +345,8 @@ function grammar(cc, sh, k, dur) { if (sh.black || sh.title || sh.still) return;
   const hh = (g && g.hh) || 0, br = sh.t ? 1 : 0.4, a = 0.012 * br + 0.05 * hh, r = 0.008 * br + 0.035 * hh;
   cc.x += nz(T, 0.3) * a; cc.y += nz(T * 1.1, 2.1) * a * 0.7; cc.z += nz(T * 0.9, 4.2) * a; cc.lx += nz(T * 1.3, 5.7) * r * L * 0.12; cc.ly += nz(T * 1.2, 7.3) * r * L * 0.1; }
 const EASE = { lin: k => k, in: k => k * k, out: k => 1 - (1 - k) * (1 - k), smooth: k => k * k * (3 - 2 * k) };
-Cine.update = function stepFilm(dt, again) {
-  if (!Cine.on) return; if (G.Opening && G.Opening.on && Cine.cardHold) return; /* v18.78 a chapter card is up: the scene underneath waits */ const sh = Cine.shots[Cine.i]; if (!sh) return; { const N = Game.ENT.npcs; for (const id in N) { const e = N[id].emote; if (e && e.idle) { N[id].emote = null; if (N[id].rig) N[id].rig.cut = 1; } } } /* v48 the village's own little habits (a stretch on waking, a clap, a wave) have no place in a scene: Simeon was stretching while Joseph was sold */ Cine.t += dt; Cine.T += dt; const dur = sh.dur || 4, k = Math.min(1, Cine.t / dur), e = (EASE[sh.ease] || EASE.smooth)(k);
+const stepFilm=Cine.update=function stepFilm(dt, again) {
+  if (!Cine.on) return; if (G.Opening && G.Opening.on && Cine.cardHold) return; /* v18.78 a chapter card is up: the scene underneath waits */ const sh = Cine.shots[Cine.i]; if (!sh) return; Cine.pending=false; { const N = Game.ENT.npcs; for (const id in N) { const e = N[id].emote; if (e && e.idle) { N[id].emote = null; if (N[id].rig) N[id].rig.cut = 1; } } } /* v48 the village's own little habits (a stretch on waking, a clap, a wave) have no place in a scene: Simeon was stretching while Joseph was sold */ Cine.t += dt; Cine.T += dt; const dur = sh.dur || 4, k = Math.min(1, Cine.t / dur), e = (EASE[sh.ease] || EASE.smooth)(k);
   const fnv = (v, d) => v === undefined ? d : typeof v === 'function' ? v(Cine.t) : v;
   const c0 = fnv(sh.cam, Cine.lastCam), l0 = fnv(sh.look, Cine.lastLook); if (!c0 || !l0) return; const c1 = fnv(sh.cam2, c0), l1 = fnv(sh.look2, l0); Cine.lastCam = c0; Cine.lastLook = l0;
   const cc = Game.cineCam || (Game.cineCam = {}); cc.x = c0[0] + (c1[0] - c0[0]) * e; cc.y = c0[1] + (c1[1] - c0[1]) * e; cc.z = c0[2] + (c1[2] - c0[2]) * e; cc.lx = l0[0] + (l1[0] - l0[0]) * e; cc.ly = l0[1] + (l1[1] - l0[1]) * e; cc.lz = l0[2] + (l1[2] - l0[2]) * e;
@@ -356,6 +364,11 @@ Cine.update = function stepFilm(dt, again) {
   if (Cine.T > 1.6 && $('cineSkip').hidden && !Cine.opt.noSkip) $('cineSkip').hidden = false;
   const box = $('cineBox'), wait = lastLine && !sh.fadeOut && Cine.t >= D; if (box && box.classList.contains('wait') !== wait) box.classList.toggle('wait', wait);
   if (Cine.t >= D + (lastLine && !sh.fadeOut ? 7 : 0) && !sh.hold) { next(); if (Cine.on && again !== 1) stepFilm(0, 1); } /* v47 the next shot's camera belongs to this very frame */
+};
+Cine.prime=()=>{
+  if(!Cine.on||!Cine.pending)return false;
+  stepFilm(0,1);
+  return Cine.on&&!Cine.pending&&!!Game.cineCam;
 };
 $('cineSkip') && ($('cineSkip').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); Cine.skipAll(); });
 

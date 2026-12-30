@@ -295,6 +295,7 @@ function poolMesh(list) { if (!list || !list.length) return null; const d = []; 
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const u0 = i / nu, u1 = (i + 1) / nu, w0 = j / nv, w1 = (j + 1) / nv; v(at(u0, w0)); v(at(u1, w0)); v(at(u1, w1)); v(at(u0, w0)); v(at(u1, w1)); v(at(u0, w1)); } }
   return R.mesh(new Float32Array(d)); }
 Game.dispose = function () {
+  painted=null;
   if (!W) return; W.terrain.forEach(R.free); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
   for (const k in ENT.nodeSets) R.free(ENT.nodeSets[k]); ENT.nodeSets = {}; for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {};
   if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = [];
@@ -309,7 +310,14 @@ Game.applyQuality = function () {
   if (R.post) { R.post.level = q === 'low' ? 0 : q === 'mid' && COARSE ? 1 : 2; R.post.msaa = q === 'high' ? (COARSE ? 2 : 4) : COARSE ? 0 : 4; if (q === 'low') R.post.drop(); } // v29 js/post.js
   G.UI.resize && G.UI.resize();
 };
-Game.snapCam = () => snapCam(); Game.redraw = () => render(0); /* v47 js/veil.js */
+Game.snapCam = () => snapCam(); // A dissolve must contain the last delivered picture. Running render(0)
+  // here used to animate the newly staged actors from the walking camera.
+let painted=null;
+Game.replayFrame=()=>{
+  if (!painted || painted.state!==S || painted.world!==W || painted.mode!=='play') return false;
+  if(!R.post?.replay?.())R.render(scene,G.UI.cw,G.UI.ch);
+  return true;
+};
 function snapCam() { CAM.tx = P.x; CAM.ty = P.y + camCfg().piv; CAM.tz = P.z; updateCamera(0, true); }
 /* camera presets. Portrait phones get a farther, nearly centred over-the-shoulder view with the hero in the middle of the
    screen (above the thumb controls); landscape keeps the classic left-of-centre shoulder framing, a bit farther than before. */
@@ -358,14 +366,17 @@ function placeStaff(m, wrist, attack) {
   const y = wrist[13] + wrist[1] * gripX + wrist[5] * gripY + wrist[9] * gripZ;
   const z = wrist[14] + wrist[2] * gripX + wrist[6] * gripY + wrist[10] * gripZ;
   let yaw = P.face, pitch = 0.05 + 0.18 * Math.sin(P.phase * 0.5) * Math.min(1, (P.spd || 0) / 2.2), roll = 0.06; { const k = P.stfRun || 0; if (k > 0.01 && !attack) { pitch = lerp(pitch, 1.42 + 0.07 * Math.sin(P.phase), k); yaw += 0.1 * k; roll *= 1 - k; } }
-  if (P.staffGuard) {
+  const brace=G.Struggle?.current?.staff&&P.knock?.brace?G.Struggle.current:null;
+  if (P.staffGuard||brace) {
     const left = P.rig.world[HBI.handL];
     const dx = left[12] - left[0] * gripX + left[4] * gripY + left[8] * gripZ - x;
     const dy = left[13] - left[1] * gripX + left[5] * gripY + left[9] * gripZ - y;
     const dz = left[14] - left[2] * gripX + left[6] * gripY + left[10] * gripZ - z;
-    yaw = Math.atan2(dx, dz);
-    pitch = Math.atan2(Math.hypot(dx, dz), dy);
-    roll = 0;
+    const align=brace?staffEase((brace.t-.024)/.224)*(1-staffEase((brace.r-.305)/.365)):1;
+    const th=Math.atan2(dx,dz)-yaw;
+    yaw += Math.atan2(Math.sin(th),Math.cos(th))*align;
+    pitch = lerp(pitch,Math.atan2(Math.hypot(dx, dz),dy),align);
+    roll *= 1-align;
   } else if (attack) {
     const p = G.Swift ? G.Swift.p(attack) : attack.t / attack.dur, hit = attack.hit / attack.dur;
     const wind = staffEase(p / (attack.fin ? 0.29 : 0.19));
@@ -1403,10 +1414,10 @@ function updateCamera(dt, snap) {
     CAM.pitch += (want - CAM.pitch) * Math.min(1, dt * 3.5 * aw); }
   const k = snap ? 1 : 1 - Math.exp(-dt * (G.Still ? 10 : sh ? 16 : 12)), kv = snap ? 1 : 1 - Math.exp(-dt * 8);
   const rideUp = P.board?.animal!=null ? Math.min(P.board.camUp,Math.max(0,P.board.lift*.89)) : P.ride && G.Ride ? G.Ride.spec(P.ride).camUp : S.q && S.q.riding && S.q.chariotOk ? (G.Cart && G.Cart.camUp ? G.Cart.camUp() : 1.0) : 0; /* v18.43 no canopy on the chariot: the camera comes down to see Joseph standing at the reins */ /* v18.41 0.7 → 1.7: high enough to look over the canopy roof */ /* v18.30 over the canopy on the wagon, so you see Joseph and the horses */ CAM.rideK = lerp(CAM.rideK || 0, rideUp, snap ? 1 : 1 - Math.exp(-dt * 3));
-  const greet=G.Flock.frame(P,CAM,dt,snap,SET.autoCam&&!SET.fixView&&!Game.cineOn&&aw<.02&&!G.Scout?.on,live||CAM.lookT<.077);
+  const greet=G.Struggle?.camera(live||!SET.autoCam||SET.fixView,dt)||G.Flock.frame(P,CAM,dt,snap,SET.autoCam&&!SET.fixView&&!Game.cineOn&&aw<.02&&!G.Scout?.on,live||CAM.lookT<.077);
   const close=greet?.k||0,orbit=CAM.yaw+(greet?.turn||0)*close;
   const centre=greet?.a||P;
-  const targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK,centre.lamb?.648:.833,close);
+  const targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK,greet?.h??(centre.lamb?.648:.833),close);
   CAM.tx=lerp(CAM.tx,lerp(P.x,centre.x,.437*close),k);
   CAM.tz=lerp(CAM.tz,lerp(P.z,centre.z,.437*close),k);
   CAM.ty=lerp(CAM.ty,P.y+targetHeight,kv);
@@ -1422,7 +1433,7 @@ function updateCamera(dt, snap) {
   let dist = ((sh ? C.dist + run * C.run : CAM.dist) + CAM.rideK * 1.3) * SET.dist * (CAM.zoom || 1) * (1 - 0.18 * CAM.inK) * (1 + 0.34 * (CAM.afK || 0) * (1 - CAM.inK)) + 0.9 * vista; /* v37 afK: js/after.js, the slow step back after a great scene */
   dist = lerp(dist, (AC.dist + CAM.rideK * 1.9) * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
   // shoulder offset along camera right
-  if(close)dist=lerp(dist,clamp(dist*.71,2.28,3.92),close);
+  if(close)dist=lerp(dist,greet?.dist?(isPortrait()?greet.dist*1.225:greet.dist):clamp(dist*.71,2.28,3.92),close);
   const rx=Math.cos(orbit),rz=-Math.sin(orbit);
   let off=lerp(sh ? C.off * side : 0, AC.off * side, aw2)*(1-.94*close);
   const cp = Math.cos(CAM.pitch); { const pk = snap || aw > 0.05 || Game.cineOn || CAM.regK || CAM.tripK ? 0 : peekAt(dt, dist, cp); CAM.peek = snap ? 0 : lerp(CAM.peek || 0, pk, 1 - Math.exp(-dt * (pk ? 4 : 2.2))); if (Math.abs(CAM.peek) < 0.002) CAM.peek = 0; } const yw = orbit + CAM.peek;
@@ -1586,6 +1597,7 @@ Game.perfTick = perfTick;
    and the small difference is paid back a little at a time (never more than 0.3 ms a frame), so the game clock still keeps real time. */
 const FP = { debt: 0 };
 Game.frame = function (now) {
+  if(Game.mode!=='play'&&G.Struggle?.current)G.Struggle.reset();
   const rawMs = now - lastNow; lastNow = now; let ms = rawMs; const per = (G.Main && G.Main.per) || 0;
   if (per > 0 && rawMs > 0 && rawMs < 250) { const n = Math.round(rawMs / per); if (n >= 1 && n <= 4 && Math.abs(rawMs - n * per) < 2.2) { FP.debt += rawMs - n * per; const c = clamp(FP.debt * 0.1, -0.3, 0.3); ms = n * per + c; FP.debt -= c; } else FP.debt = 0; }
   let dt = Math.max(0, Math.min(0.05, ms / 1000)); tAll += dt; // never backwards (clock jumps)
@@ -1595,6 +1607,7 @@ Game.frame = function (now) {
     const modal = G.UI.modal();
     if (!modal) { const hh = S.time % 24, slowK = (hh > 4.2 && hh < 7) || (hh > 17.6 && hh < 21) ? 0.6 : 1; /* v18.35 dawn and dusk pass more slowly */ S.time += dt / SEC_PER_HOUR * (EP.timeScale || 1) * slowK; if (S.time >= 30) { const held = Game.cineOn || (G.Cine && G.Cine.on) || (S.q && S.q.inPit) || S.step === 'c1_caravan' || (EP.calmSurv && EP.calmSurv(S)); /* v18.48 not while the story holds him (the pit, the caravan, a scene): he could not have gone to bed */ if (G.Rest) G.Rest.pending = held ? { q: 'story' } : { q: 'vigil' }; /* v18.58 a sleepless night: rest.js shrinks his maximum health, stamina and mind until he sleeps under a roof */ newDay(); if (!held && !G.Rest) { P.stam = Math.min(P.stam, 40); setTimeout(() => { if (!(Game.cineOn || (G.Cine && G.Cine.on))) G.UI.toast('밤을 꼬박 새웠어요… 기력이 떨어졌어요 · 침대나 캠프에서 자요'); }, 2400); } } } /* v18.35 you sleep in a bed or a tent, never where you stand */ /* v18.34 after the day card, not on top of it */
     if (G.Combat && G.Combat.hitStop > 0) { G.Combat.hitStop -= dt; dt *= 0.2; }
+    G.Struggle?.tick(dt);
     PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1)); else { P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
     if (G.Vitals) G.Vitals.update(dt, S); PM.e('player');
     PM.b('sys'); if (G.Focus) G.Focus.update(dt);
@@ -1619,6 +1632,10 @@ Game.frame = function (now) {
     if (G.Weather) G.Weather.update(dt, S);
     if (G.Surv) G.Surv.update(dt, S);
     if (G.Ride) G.Ride.update(dt, tAll); if (G.Build) G.Build.update(dt); if (G.NpcAI) G.NpcAI.update(dt, tAll);
+    // A quest, dream trigger or end-of-day callback can start a shot
+    // after the ordinary camera step. Resolve its first image before
+    // presenting this frame, without ticking the simulation again.
+    if(G.Cine?.prime?.()){updateCamera(0);G.Seam?.cam(0,CAM);}
     if (G.Veil) G.Veil.tick(dt); PM.e('logic'); PM.b('prep'); render(dt); PM.e('prep');
     PM.b('ui'); G.UI.frame(dt); if (G.Wilds) { G.Wilds.frame(); G.Wilds.thoughts && G.Wilds.thoughts(dt); } PM.e('ui');
   } else if (Game.mode === 'title' && W) {
@@ -1721,10 +1738,10 @@ function render(dt) {
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
   const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
   const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
-  const hp = Game.mode !== 'play' || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
+  const hp = P.knock?.brace&&G.Struggle?.current?.staff ? 'staff' : Game.mode !== 'play' || P.knock?.brace || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
-  pst.tool = gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
+  pst.tool = P.knock?.brace?null:gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
   heroAsset();
   if (G.Gaze) { G.Gaze.tick(dt); G.Gaze.hero(pst, dt, tAll); }
   const drawnFace=G.Continuity?G.Continuity.begin(P,pst,dt):P.face;
@@ -1814,6 +1831,8 @@ function render(dt) {
     pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
   if (G.Impact) { G.Impact.fade(dt); scene.roll = Game.cineOn || Game.cineCam ? 0 : G.Impact.roll; }
   R.render(scene, Wd, Hd);
+  if(!painted||painted.state!==S||painted.world!==W||painted.mode!==Game.mode)
+    painted={state:S,world:W,mode:Game.mode};
   Game.env = env;
 }
 const TMP2 = m4();
@@ -1824,7 +1843,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face) { if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face) { if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });

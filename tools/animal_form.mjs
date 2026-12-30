@@ -1,8 +1,8 @@
-// Measurements are fractions of wither height. Keep H, saddle anchor and
-// original pigment slots stable. See docs/open-world-58.md for references.
+// Measurements are fractions of wither height. The horse's saddle is
+// fitted in js/ride.js. See docs/open-world-58.md for references.
 const sizes = {
  // length, depth, width, tummy tuck, croup height
- horse:   [1.12,.484,.354,.017,.988], donkey:[1.097,.503,.355,.01,.998], wildass:[1.075,.467,.34,.03,1.005],
+ horse:   [1.027,.418,.326,.048,.99], donkey:[1.097,.503,.355,.01,.998], wildass:[1.075,.467,.34,.03,1.005],
  cow:     [1.224,.567,.436,-.026,.985], camel:[.994,.447,.33,.018,.963],
  sheep:   [1.08,.545,.448,0,.986], goat:[1.06,.505,.347,.001,.997],
  gazelle: [1.011,.403,.266,.067,1.015], oryx:[1.075,.477,.338,.015,.97], addax:[1.09,.492,.353,.008,.975],
@@ -25,13 +25,17 @@ export function form(p){
   const n=p.neck,h=p.head,e=p.ear||(p.ear={}),tail=p.tail||{},eye=p.eye||(p.eye={});
   if(equine.test(sp)){
     const horse=sp==='horse', wild=sp==='wildass';
-    Object.assign(h,horse?{s:.124,l:.366,m:.062,w:.756,p:.795,cheek:1.04}:{s:.133,l:.375,m:.075,w:.77,p:.71,cheek:.99});
-    Object.assign(n,horse?{l:.602,a:.577,a1:.902,r0:.218,r1:.10,flat:.68}:{l:.486,a:.452,a1:.902,r0:.185,r1:.102,flat:.68});
-    Object.assign(e,{l:horse?.129:wild?.173:.232,w:horse?.038:.046,dir:[.359,.92,-.75],face:[.42,.04,1],z:-.23,tip:.28,round:horse?0:1});
+    Object.assign(h,horse?{s:.117,l:.341,m:.058,w:.754,p:.881,cheek:1.014}:{s:.133,l:.375,m:.075,w:.77,p:.71,cheek:.99});
+    Object.assign(n,horse?{l:.563,a:.627,a1:.96,r0:.173,r1:.087,flat:.65,y:.36,z:.04}:{l:.486,a:.452,a1:.902,r0:.185,r1:.102,flat:.68});
+    Object.assign(e,{l:horse?.102:wild?.173:.232,w:horse?.038:.046,dir:[.359,.92,-.75],face:[.42,.04,1],z:-.23,tip:.28,round:horse?0:1});
     Object.assign(eye,{y:.232,z:.827,r:horse?.16:.166});
-    if(horse)Object.assign(tail,{l:.793,a:-1.265,a1:-1.481,r:.046,r2:.064,r3:.052});
+    if(horse)Object.assign(tail,{l:.786,a:-1.232,a1:-1.574,r:.04,r2:.059,r3:.046});
     else Object.assign(tail,{l:.627,a:-1.338,a1:-1.56,tuft:.049});
     p.fr=[.13,.063,.041,.027,.046]; p.hr=[.204,.094,.049,.031,.046];
+    if(horse){
+      p.fr=[.122,.049,.031,.0195,.037];p.hr=[.174,.079,.035,.021,.038];
+      p.knee=.301;p.hock=.942;p.stz=.133;p.hkz=.064;p.sz=.012;
+    }
   }else if(sp==='sheep'){
     Object.assign(n,{l:.326,a:.458,a1:.864,r0:.182,r1:.112});
     Object.assign(h,{s:.129,l:.299,w:.819,m:.068,p:.637,cheek:.82});
@@ -130,8 +134,8 @@ export function sculpt(name,s,E,C,both){
       shape(4,0,v(s.Hp[0]/H*.973,p.CR-.52*D,-.362*b),[W*.228,.415*D,.14*b],.061,-.217)]));
   }
   if(ride||name==='cow'){
-    const crest=ride?.116:.102;
-    s.body.push(C(1,0,[0,s.N0[1]+.104*H,s.N0[2]-.067*H],[0,s.N1[1]+.014*H,s.N1[2]-.042*H],
+    const crest=ride?(name==='horse'?.092:.116):.102;
+    s.body.push(C(1,0,[0,s.N0[1]+(name==='horse'?.107:.104)*H,s.N0[2]-.067*H],[0,s.N1[1]+.014*H,s.N1[2]-.042*H],
       crest*H,.067*H,{k:.093*H,sx:.721}));
     s.body.push(...both([shape(11,0,at(.412*u,.42*u,-.448*u),[.375*u,.677*u,.759*u],.027)]));
   }
@@ -149,6 +153,25 @@ export function sculpt(name,s,E,C,both){
     s.body.push(...both([shape(4,0,v(.143,.674,-b*.295),[.174,.429,b*.275],.137,-.16)]),
       shape(0,0,v(0,.783,-b*.242),[W*.473,.295,b*.308],.132,.04));
     if(name==='hare')s.body.push(...both([shape(9,0,v(s.feet[2][0]/H,.061,s.feet[2][2]/H+.133),[.077,.064,.239],.035,0)]));
+  }
+  if(name==='horse'){
+    // The fetlock breaks the line between the upright cannon and the
+    // sloped pastern. The separate hoof wall pivots with the foot bone.
+    s.bits=s.bits.filter(o=>o.c!==4);
+    for(const [idx,j] of [[0,7],[2,9]]){
+      const [x,,z]=s.feet[idx],y=idx?.137:.123;
+      const x0=x/H,z0=z/H;
+      s.body.push(...both([
+        shape(j,2,v(x0,y,z0-.012),[.028,.036,.037],.009,-.19),
+        shape(j,2,v(x0,(idx?.244:.204),z0-.014),[.017,idx?.11:.082,.023],.007,-.039),
+        shape(j,2,v(x0,.078,z0+.008),[.026,.054,.031],.014,-.448)
+      ]));
+    }
+    s.body.push(...both([
+      shape(2,0,v(.074,.804,.393),[.075,.172,.111],.048,.302),
+      shape(4,0,v(.092,.747,-.438),[.061,.172,.115],.048,-.288),
+      shape(19,0,v(.107,.49,-.369),[.051,.135,.06],.033,.589)
+    ]));
   }
   if(name==='hippo'){
     // Eyes, pinnae and the pair of nostril valves sit above the bridge.
@@ -195,12 +218,12 @@ export function sculpt(name,s,E,C,both){
     };
     const opts={g:'mane',k:.026*H};
     for(let i=0;i<10;i++){
-      const t=i*.099, q=P(t), B=i>=9?11:1, r=H*(horse?.041:hya?.032:.023);
+      const t=i*.099, q=P(t), B=i>=9?11:1, r=H*(horse?.032:hya?.032:.023);
       s.bits.push(C(B,6,q,P(t+.101),r,r*.94,opts));
       if(horse) {
         const a=q.slice();a[0]=.019*H;
-        const fall=.128+.034*Math.sin(i*7);
-        s.bits.push(C(B,6,a,[H*(.134-t*.057),a[1]-fall*H,a[2]-.02*H],r*.87,r*.287,opts));
+        const fall=.149+.033*Math.sin(i*7);
+        s.bits.push(C(B,6,a,[H*(.127-t*.051),a[1]-fall*H,a[2]-.018*H],r*1.087,r*.547,opts));
       }
     }
     if(horse)s.bits.push(C(11,6,P(.99),at(.012,.113,.088),.036*H,.012*H,opts));

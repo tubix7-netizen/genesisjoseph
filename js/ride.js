@@ -11,7 +11,7 @@ const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 const MT = Rd.MT = {
   donkey: { n: '나귀', walk: 4.6, run: 8.6, seatY: 1.24, seatZ: -0.06, back: 0.46, camUp: 0.55, r: 0.55, saddle: 0x9a3a2a, gaitK: 3.4 },
   camel: { n: '낙타', walk: 5.0, run: 9.6, seatY: 2.3, seatZ: -0.05, back: 0.5, camUp: 1.25, r: 0.75, saddle: 0xb3472e, gaitK: 2.4 },
-  horse: { n: '말', walk: 5.4, run: 11, seatY: 1.5, seatZ: -0.05, back: 0.5, camUp: 0.75, r: 0.65, saddle: 0x6a3a2a, gaitK: 3 },
+  horse: { n: '말', walk: 5.4, run: 11, seatY: 1.568, seatZ: -0.05, back: 0.5, camUp: 0.75, r: 0.65, saddle: 0x6a3a2a, gaitK: 3 },
 };
 const HIP = 0.86; // rider's root sits this far below the saddle top
 Rd.spec = m => MT[m.sp] || MT.donkey;
@@ -27,7 +27,7 @@ Rd.gaitStep = function (q, spc, v, dt) { // q keeps .gi (current gait); returns 
   while (gi < GT.length - 1 && v > GT[gi][3]) gi++; while (gi > 0 && v < GT[gi][1]) gi--; q.gi = gi;
   const g = GT[gi], qv = Math.max(0, v) / g[2], rq = Math.sqrt(qv);
   const want = g[2] * spc.gaitK * GSTR[g[0]] * rq; q.rate = q.rate === undefined ? want : q.rate + (want - q.rate) * Math.min(1, dt * 6); // Bound stride length before feet reach the limit of their swing.
-  const leg = spc === MT.horse ? 1.06 : spc === MT.camel ? 1.42 : .84;
+  const leg = spc === MT.horse ? 1.127 : spc === MT.camel ? 1.42 : .84;
   const duty = G.Beast?.gaits?.[g[0]]?.duty || .46;
   const rate = Math.max(q.rate, v*duty*2*Math.PI/(leg*1.04)), gw = { walk: 0, trot: 0, pace: 0, gallop: 0 }; gw[g[0]] = 1;
   const aw = clamp(rq, 0.45, 1.25); q.amp = q.amp === undefined ? aw : q.amp + (aw - q.amp) * Math.min(1, dt * 6); // stride length eases too

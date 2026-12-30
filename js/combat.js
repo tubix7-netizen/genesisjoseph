@@ -159,6 +159,7 @@ C.update = function (dt, t) {
     a.flash = Math.max(0, a.flash - dt * 4); a.t -= dt;
     let speed = 0, wantFace = a.face;
     if (a.st === 'dead') { a.deadT = (a.deadT || 0) + dt; if (a.deadT > 240 && !a.special) a.st = 'gone'; }
+    else if (G.Struggle?.owns(a)) { speed=0; }
     else {
       const al = C.sense(a, dist, dt, night), fleeD = (d.flee || 0);
       const hostile = d.beh === 'charge' || d.beh === 'hunt';
@@ -199,15 +200,15 @@ C.update = function (dt, t) {
     a.y = W.heightAt(a.x, a.z); if (d.water && W.water && a.y < W.water.level - d.water) a.y = W.water.level - d.water; /* v18.34 crocodiles and hippos swim with their backs at the surface */ a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
     a.back = a.st !== 'dead' && speed < 0; if (speed < 0) speed = -speed; if (a.mv && !/^(windup|attack|recover)$/.test(a.st)) a.mv = null; a.hitK = Math.max(0, (a.hitK || 0) - dt * 3.2); a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
     animAnimal(a.rig, { speed, phase: a.phase, headYaw:G.Habitat.look(a,t,dt),pivot:a.pivot,
-      earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, fly: a.fly, seed: a.home[0] }, t);
-    G.Habitat.contact(a,dist,dt);
+      earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', grip:G.Struggle?.owns(a)?G.Struggle.current:null, mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, fly: a.fly, seed: a.home[0] }, t);
+    if(!G.Struggle?.owns(a))G.Habitat.contact(a,dist,dt);
     a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
   }
   // target selection
   tgtT -= dt; if (tgtT <= 0) { tgtT = 0.2; tgt = C.pickTarget(); }
   if (tgt && (tgt.st === 'dead' || tgt.st === 'gone')) tgt = null;
   // combat state for music / UI
-  const threat = list.some(a => a.st !== 'dead' && (a.st === 'chase' || a.st === 'windup' || a.st === 'attack' || a.st === 'recover') && Math.hypot(a.x - P.x, a.z - P.z) < 22);
+  const threat = !!G.Struggle?.current || list.some(a => a.st !== 'dead' && (a.st === 'chase' || a.st === 'windup' || a.st === 'attack' || a.st === 'recover') && Math.hypot(a.x - P.x, a.z - P.z) < 22);
   C.inCombat = threat; C.calmT = threat ? 0 : (C.calmT || 0) + dt;
   // player regen out of combat
   if (!threat && !(G.Climate && (G.Climate.cold || (G.Climate.heat || 0) > 70)) /* v18.58 no mending while heat-struck */ && h.hp < h.hpMax && (C.lastHurt || 0) + 6 < t) { h.hp = Math.min(h.hpMax, h.hp + dt * 1.2); C.hpDirty = 1; }
@@ -540,6 +541,6 @@ C.render = function (scene) {
 };
 
 C.onDay = function () { for (const a of C.wild()) if (a.st === 'dead' && !a.special) a.st = 'gone'; };
-C.reset = function (S) { if (!S.hero) S.hero = C.newHero(); ENT().wild = []; proj.length = 0; tgt = null; if (C.fish) { document.body.classList.remove('fishing'); if (G.Angler) G.Angler.letCam(true); } C.fish = null; C.inCombat = false;
+C.reset = function (S) { G.Struggle?.reset(); if (!S.hero) S.hero = C.newHero(); ENT().wild = []; proj.length = 0; tgt = null; if (C.fish) { document.body.classList.remove('fishing'); if (G.Angler) G.Angler.letCam(true); } C.fish = null; C.inCombat = false;
   const P = Game.P; P.atk = P.lastAtk = null; P.atkQ = false; P.dodgeQ = P.lungeT = 0; C.endGuard(); };
 })(window.G);

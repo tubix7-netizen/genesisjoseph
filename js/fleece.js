@@ -201,9 +201,9 @@ F.build = ({sp,f,d,type,H,tack,clip}) => {
     const x=d[B]-d[A],y=d[B+1]-d[A+1],z=d[B+2]-d[A+2];
     const u=d[C]-d[A],v=d[C+1]-d[A+1],w=d[C+2]-d[A+2];
     const a2=Math.sqrt((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2);
-    cdf[j/3]=area+=a2*(t===2?1.8:t===4?2.8:bone>=7&&bone<=10?.25:bone===11?.63:t===3?1:.43);
+    cdf[j/3]=area+=a2*(t===2?1.8:t===4?(sp==='horse'?4.26:2.8):bone>=7&&bone<=10?.25:bone===11?.63:t===3?1:.43);
   }
-  const total=sp==='sheep'?(clip===2?2240:5872):sp==='lion'||sp==='horse'?5376:thick.has(sp)?5904:long.has(sp)?4336:2720;
+  const total=sp==='sheep'?(clip===2?2240:5872):sp==='horse'?5960:sp==='lion'?5376:thick.has(sp)?5904:long.has(sp)?4336:2720;
   const verts=new Float32Array((total*12+240)*11),ind=new Uint16Array(total*30+550), cuts=[];
   let V=0,I=0,locks=0;
   const reach=({hare:.198,cat:.246,wildcat:.216,lion:.111,leopard:.146,cheetah:.137,fox:.126,dog:.075,wolf:.076,hyrax:.12,mongoose:.155})[sp];
@@ -238,6 +238,8 @@ F.build = ({sp,f,d,type,H,tack,clip}) => {
     const at=k=>l*d[A+k]+m*d[B+k]+n*d[C+k],root=[at(0),at(1),at(2)];
     const wool=t===2,mane=t===4,head=bone===11||bone===13||bone===14,leg=bone>=7&&bone<=10;
     const N=unit([at(3),at(4),at(5)]),X=root[0]/H,Y=root[1]/H,Z=root[2]/H;
+    const forelock=mane&&sp==='horse'&&bone===11;
+    const maneHair=mane&&sp==='horse'&&!forelock;
     const frizz=Math.sin(X*39+Y*21+Math.sin(Z*36))+Math.cos(Z*21+Y*32+X*7);
     // A lock starts normal to the hide and turns toward gravity. On the
     // spine it opens away from the centre parting. Along the flank it hangs.
@@ -245,11 +247,11 @@ F.build = ({sp,f,d,type,H,tack,clip}) => {
     const dir=wool ? [X*2.4+.286*frizz+(r()-.5)*.45,-.79-.944*drape,-.65+.32*drape+.258*frizz]
       : [.19*frizz+.35*X+(r()-.5)*.38,mane?-1.47:head?.12:leg?-2:-.68+.18*frizz,leg?-.15:mane?(sp==='goat'?.15:-.47):head?-1:-1];
     let T=unit(mix(dir,N,-dot(dir,N)));const Bn=unit(cross(N,T));
-    const arc=(r()-.5)*(wool?1.07:.84);
+    const arc=(r()-.5)*(maneHair?.269:wool?1.07:.84);
     T=mix([T[0]*Math.cos(arc),T[1]*Math.cos(arc),T[2]*Math.cos(arc)],Bn,Math.sin(arc));
     const W=unit(cross(N,T)), colour=[at(6),at(7),at(8)], bn=skin(f,a,b,c,l,m,n,ws);
-    const plait=r()<(wool?.267:mane?.185:.13), pieces=wool?(plait?4:5):mane?4:plait?3:2;
-    const size=wool?(clip===1?.622:1)*(plait?.086:.088)*(.737+.345*drape)*(1-.486*bib):mane?(sp==='lion'?.119:sp==='goat'?.046:sp==='horse'?.124:.081):len[sp]||(t===3?.041:.023);
+    const plait=r()<(wool?.267:maneHair?.231:mane?.185:.13), pieces=wool?(plait?4:5):mane?4:plait?3:2;
+    const size=wool?(clip===1?.622:1)*(plait?.086:.088)*(.737+.345*drape)*(1-.486*bib):mane?(sp==='lion'?.119:sp==='goat'?.046:maneHair?(Z>0?.169:.13):forelock?.093:.081):len[sp]||(t===3?.041:.023);
     const close=bone===11&&Math.hypot(root[1]-G.BEAST_DEF[sp].n[1],root[2]-G.BEAST_DEF[sp].n[2])<H*.155;
     const L=H*size*(close?.267:1)*(.59+.62*r()+.08*frizz)*(wool||mane?1:head?.46:leg?.42:1);
     const width=plait?L*(wool?.247:.235):Math.min(L*.048,H*(wool?.0018:.00176))*(.52+.72*r());
@@ -264,6 +266,16 @@ F.build = ({sp,f,d,type,H,tack,clip}) => {
           -.092+upper*(1.61*u-.62*u*u)+.145*ss);
       const U=mix(mix(mix(root,N,lift),T,along),W,bend);
       if(wool)U[1]-=L*drape*u*u*.216;
+      if(maneHair){
+        // Start close to the ridge, part over the crest, settle downwards.
+        // Shorter tail filaments follow the same curving bundles.
+        const side=X>0?1:-1,w=clamp(u*1.8,0,1),fall=Z>0;
+        const curlX=Math.sin((Y+Z)*36+u*5)*.052+frizz*.057;
+        const pull=fall?clamp(.67-4.39*Math.abs(X),.085,.62):.07;
+        U[0]=U[0]*(1-w)+(root[0]+L*side*(pull*(1-(1-u)**3)+curlX*u))*w;
+        U[1]=U[1]*(1-w)+(root[1]-L*(.367*u+.696*u*u-.104*ss))*w;
+        U[2]=U[2]*(1-w)+(root[2]+L*(fall?-.129+.131*frizz:-.15+curlX)*u)*w;
+      }
       const theta=twist*(.61+.44*u)+curl*1.82*ss;
       const cw=Math.cos(theta)*width*(plait?wool?.716+.28*ss-.657*u:1-.81*u:1-u*.965);
       const cn=Math.sin(theta)*width*(plait?wool?.716+.28*ss-.657*u:1-.81*u:1-u*.965);

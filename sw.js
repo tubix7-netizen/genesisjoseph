@@ -35,11 +35,11 @@ async function fill(items) {
   // Seed the start page on the first visit as well as subsequent navigations.
   if (!await c.match(base.href)) {
     const res = await fetch(base.href, {cache:'no-cache'});
-    if (ok(res) && (await res.clone().text()).includes('js/main.js?v=58a')) await put(base.href, res);
+    if (ok(res) && (await res.clone().text()).includes('js/main.js?v=58b')) await put(base.href, res);
   }
 }
 self.addEventListener('message', e => {
-  if (e.data?.build === '58a' && Array.isArray(e.data.keep)) e.waitUntil(fill(e.data.keep).catch(ignore));
+  if (e.data?.build === '58b' && Array.isArray(e.data.keep)) e.waitUntil(fill(e.data.keep).catch(ignore));
 });
 
 self.addEventListener('fetch', e => {

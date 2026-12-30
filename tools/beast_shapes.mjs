@@ -19,11 +19,11 @@ function quad(p) {
     E(0, 0, [0, CR - D * 0.42, zh + L * 0.05], [W * 0.47, D * 0.41, L * 0.23], { k }));
   if (p.withers) body.push(E(0, 0, [0, H - 0.03 * H, zs - L * 0.12], [W * 0.17, D * 0.16, L * 0.17], { k }));
   // front legs
-  const S = [x1, H - D * 0.52, zs + (p.sz || 0) * H], el = [x1 * 1.02, base + 0.03 * H, zs - 0.06 * H], ky = base * (paw ? 0.26 : 0.47), kn = [x1 * 0.97, ky, zs + (paw ? -0.02 : 0.012) * H], ft = [x1 * 0.97, paw ? 0.035 * H : 0.075 * H, zs + (paw ? 0 : 0.005) * H];
+  const S = [x1, H - D * 0.52, zs + (p.sz || 0) * H], el = [x1 * 1.02, base + 0.03 * H, zs - 0.06 * H], ky = p.knee ? p.knee*H : base * (paw ? 0.26 : 0.47), kn = [x1 * 0.97, ky, zs + (p.knee ? .009 : paw ? -0.02 : 0.012) * H], ft = [x1 * 0.97, paw ? 0.035 * H : 0.075 * H, zs + (p.knee ? -.017 : paw ? 0 : 0.005) * H];
   body.push(...both([E(2, 0, add(S, [0.0, -0.02 * H, -0.02 * H]), [fr[0] * 0.62, D * 0.36, fr[0] * 1.15], { k }), C(2, 0, V(S, el, 0.4), el, fr[0] * 0.75, fr[1] * 1.12, { k }), C(17, 0, el, kn, fr[1] * 1.05, fr[2], { k: k * 0.5 }),
     C(7, p.sock ? 2 : 0, kn, ft, fr[2] * 0.96, fr[3], { k: k * 0.35 }), E(7, p.sock ? 2 : 0, kn, [fr[2] * 1.02, fr[2] * 1.25, fr[2] * 1.12], { k: k * 0.3 })]));
   // hind legs
-  const Hp = [x2, CR - D * 0.42, zh + 0.05 * H], st = [x2 * 1.12, base + 0.06 * H + T * 0.4, zh + (p.stz ?? 0.15) * H], hy = base * (paw ? 0.42 : 0.62) * (p.hock || 1), hk = [x2 * 0.98, hy, zh - (p.hkz ?? 0.085) * H], fh = [x2 * 0.98, paw ? 0.035 * H : 0.075 * H, zh - (paw ? 0.03 : 0.05) * H];
+  const Hp = [x2, CR - D * 0.42, zh + 0.05 * H], st = [x2 * 1.12, base + (p.knee ? .004 : 0.06) * H + T * 0.4, zh + (p.stz ?? 0.15) * H], hy = base * (paw ? 0.42 : 0.62) * (p.hock || 1), hk = [x2 * 0.98, hy, zh - (p.hkz ?? 0.085) * H], fh = [x2 * 0.98, paw ? 0.035 * H : 0.075 * H, zh - (paw ? 0.03 : 0.05) * H];
   body.push(...both([E(4, 0, add(Hp, [0.0, -0.05 * H, 0.02 * H]), [hr[0] * 0.55, D * 0.42, hr[0] * 1.15], { k, rx: -0.25 }), C(4, 0, V(Hp, st, 0.5), st, hr[0] * 0.72, hr[1] * 1.25, { k }), C(19, 0, st, hk, hr[1] * 1.15, hr[2], { k: k * 0.5 }),
     C(9, p.sock ? 2 : 0, hk, fh, hr[2] * 0.95, hr[3], { k: k * 0.35 }), E(9, p.sock ? 2 : 0, hk, [hr[2] * 0.95, hr[2] * 1.2, hr[2] * 1.25], { k: k * 0.3 })]));
   // feet
@@ -72,7 +72,7 @@ const HORSE = (o = {}) => quad({ H: 1.42, L: 1.02, D: 0.44, W: 0.33, T: 0.05, CR
     const f = s.at(0, -0.02, 0.1); s.bits.push(C(11, 6, f, s.at(0.012, 0.13, 0.085), 0.03 * H, 0.008 * H, { g: 'mane', k: 0.03 * H })); s.bitTris = 1500; }, ...o });
 
 export const SHAPES = {
-  horse: () => HORSE({ species:'horse',}),
+  horse: () => HORSE({ species:'horse', H:1.49, tris:4710 }),
   donkey: () => HORSE({ species:'donkey', H: 1.08, L: 0.98, D: 0.46, W: 0.34, withers: 0, sock: 0, neck: { l: 0.5, a: 0.55, a1: 0.95, r0: 0.16, r1: 0.092, y: 0.3, z: 0.07, flat: 0.66 }, head: { p: 0.62, s: 0.122, l: 0.45, m: 0.076, w: 0.76, cheek: 0.9, up: 0.1 }, eye: { r: 0.2, z: 0.78, y: 0.26 }, ear: { l: 0.29, w: 0.055, dir: [0.36, 0.95, -0.05], y: 0.8, x: 0.5, z: -0.2 },
     tail: { l: 0.46, a: -1.2, r: 0.026, r2: 0.02, r3: 0.018, tuft: 0.06 }, tris: 2400, more(s, { C, V, add }) { const H = s.H; for (let i = 0; i < 6; i++) { const t = 0.1 + i * 0.16, q = t < 0.5 ? V(s.N0, s.Nm, t * 2) : V(s.Nm, s.N1, t * 2 - 1), a = add(q, [0, 0.72, -0.62], H * (0.155 - 0.05 * t)); s.bits.push(C(i > 4 ? 11 : 1, 6, a, add(a, [0, 0.03 * H, 0.055 * H]), 0.028 * H, 0.026 * H, { g: 'mane', k: 0.02 * H })); } } }),
   cow: () => quad({ species:'cow', H: 1.208, L: 1.14, D: 0.52, W: 0.4, T: -0.02, CR: 1.0, cloven: 1, withers: 1, fr: [0.13, 0.075, 0.056, 0.042, 0.048], hr: [0.17, 0.088, 0.058, 0.044, 0.05], hx: 0.3, neck: { l: 0.44, a: 0.16, a1: 0.42, r0: 0.19, r1: 0.118, y: 0.28, z: 0.1, flat: 0.62 }, head: { p: 0.82, s: 0.118, l: 0.38, m: 0.082, w: 0.86, up: 0.15, cheek: 0.9 },

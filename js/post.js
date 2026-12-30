@@ -138,7 +138,28 @@ const fin = (aa, dof, sh, ink) => R.ready(give(aa, dof, sh, ink));
 let wk = -1, WL = [];
 function ahead(aa, ink) { const k = finK(aa, 0, 0, ink); if (k !== wk) { wk = k; WL = []; for (const [d, s] of [[1, 0], [0, 1], [1, 1]]) WL.push(give(aa, d, s, ink)); WL.t = 12; return; } if (!WL.length || --WL.t > 0) return; WL.t = 3;
   const P = R.ready(WL.shift()), z = P.U; gl.useProgram(P.p); for (const [u, n] of [['uA', 0], ['uB', 1], ['uS', 2], ['uD', 3], ['uZ', 5], ['uO', 6]]) if (z[u]) gl.uniform1i(z[u], n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); }
+// Until the next begin(), these textures and the final program's
+// uniforms are exactly those of the last frame, even after WebGL
+// discards the default framebuffer. Only redraw the fullscreen triangle
+// when a cut actually needs an outgoing picture.
+let lastProgram=null;
+Post.replay=()=>{
+  const T=Post.t,P=lastProgram;
+  if(!T||!P||!gl||gl.isContextLost())return false;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
+  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+  gl.useProgram(P.p);gl.bindVertexArray(R.fs.vao);
+  const bind=(n,t,u)=>{if(u&&t){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}};
+  const U=P.U;
+  bind(0,T.col,U.uA);bind(1,T.b2,U.uB);bind(2,T.s,U.uS);
+  bind(3,T.q,U.uD);bind(5,T.dep,U.uZ);bind(6,T.ao,U.uO);
+  gl.activeTexture(gl.TEXTURE0);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindTexture(gl.TEXTURE_2D,null);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.enable(gl.CULL_FACE);
+  return true;
+};
 Post.begin = function (W, H) {
+  lastProgram=null;
   R.a2c = false; if (OFF || !Post.level || Post.ok === false || W < 16 || H < 16) return false;
   try {
     if (!Pg) setup(); const ms = Math.min(Post.msaa || 0, Post.max || 0), T = Post.t;
@@ -170,5 +191,6 @@ Post.end = function (W, H, S) {
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  lastProgram=P;
 };
 })(window.G);

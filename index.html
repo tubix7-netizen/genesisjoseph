@@ -73,6 +73,18 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 .tag{position:absolute;left:0;top:0;padding:2px 8px;border-radius:6px;background:rgba(9,16,34,.62);font-size:12.5px;font-weight:600;white-space:nowrap}
 .tag.goal{background:var(--gold);color:var(--ink)}
 
+#pushOff{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(31px,10vh,116px));display:flex;align-items:center;justify-content:center;gap:15px;border-radius:35px;padding:10px 29px 11px 19px;min-height:70px;min-width:194px;font-family:var(--sans);background:linear-gradient(105deg,#201511f7,#492217f5);color:#ffefc5;border:2px solid #e7bb73;box-shadow:0 4px 15px #180c0666,inset 0 0 0 3px #412411;touch-action:manipulation;white-space:nowrap;text-align:left;transition:background .15s,color .15s}
+#pushOff[hidden]{display:none}
+#pushOff kbd{font:bold 19px/38px var(--sans);text-align:center;width:38px;height:38px;border-radius:99px;background:#ffe3a7;color:#39210f}
+#pushOff kbd:empty{display:none}
+#pushOff:has(kbd:empty){text-align:center;padding:10px 26px}
+#pushOff small{display:block;font-size:13px;color:#efd099;line-height:1.5;font-weight:550}
+#pushOff strong{font:800 21px/1.35 var(--serif);letter-spacing:.05em}
+#pushOff.received{background:#ffe5b1;color:#362010;pointer-events:none}
+#pushOff.received small{color:#432310;font:700 17px var(--serif)}
+#pushOff.received strong{display:none}
+body.grappling :is(#popBox,#controls,#hint,#qSide,#stalkDirection,#arrival,#featCard,#watchWild){visibility:hidden!important;pointer-events:none!important}
+@media(max-height:520px){#pushOff{bottom:calc(env(safe-area-inset-bottom,0px) + 14px);min-height:59px;padding-block:6px}}
 /* controls */
 #controls{position:fixed;inset:0;z-index:6;pointer-events:none;transition:opacity .2s}
 body.busy #controls{opacity:.2}
@@ -488,6 +500,9 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div id="prompt" hidden><b id="promptK">A</b><span id="promptT"></span></div>
 <div id="staffCharge" hidden><span id="staffChargeText" role="status"></span><progress id="staffChargeFill" max="1" value="0" aria-label="지팡이 충전량"></progress></div>
 <div id="greyOut"></div><div id="noiseRing" hidden><i></i></div><svg id="stam" viewBox="0 0 44 44" hidden><circle cx="22" cy="22" r="17" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/><circle id="stamCap" cx="22" cy="22" r="17" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5" transform="rotate(-90 22 22)" stroke-dasharray="106.8" stroke-dashoffset="0"/><circle id="stamArc" cx="22" cy="22" r="17" fill="none" stroke="#9be07a" stroke-width="5" stroke-linecap="round" transform="rotate(-90 22 22)" stroke-dasharray="106.8" stroke-dashoffset="0"/></svg>
+<button id="pushOff" type="button" hidden aria-keyshortcuts="E Enter Space" aria-label="한 번 눌러 뿌리치기">
+  <kbd>E</kbd><span><small></small><strong>뿌리치기</strong></span>
+</button>
 <div id="controls" hidden>
   <div class="zone" id="zoneL"><div class="stick" id="stickL"><div class="knob"></div></div></div>
   <div class="zone" id="zoneR"><div class="stick" id="stickR"><div class="knob"></div></div></div>
@@ -544,40 +559,40 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <div id="loadErr" hidden>이 기기에서는 3D 그래픽(WebGL2)을 사용할 수 없어요. 최신 브라우저에서 다시 열어 주세요.</div>
 
 <link rel="stylesheet" href="assets/ui/scroll.css?v=57a">
-<link rel="stylesheet" href="assets/ui/fieldnotes.css?v=58a">
-<link rel="stylesheet" href="assets/ui/embers.css?v=58a">
-<link rel="stylesheet" href="assets/ui/fieldmap.css?v=58a">
-<link rel="stylesheet" href="assets/ui/night.css?v=58a">
-<script src="js/fast.js?v=58a"></script>
+<link rel="stylesheet" href="assets/ui/fieldnotes.css?v=58b">
+<link rel="stylesheet" href="assets/ui/embers.css?v=58b">
+<link rel="stylesheet" href="assets/ui/fieldmap.css?v=58b">
+<link rel="stylesheet" href="assets/ui/night.css?v=58b">
+<script src="js/fast.js?v=58b"></script>
 <script src="js/core.js?v=58a"></script>
 <script src="js/details.js?v=58a"></script>
 <script src="js/collection.js?v=58a"></script>
 <script src="js/vessels.js?v=58a"></script>
-<script src="js/fleece.js?v=58a"></script>
+<script src="js/fleece.js?v=58b"></script>
 <script src="js/botany.js?v=58a"></script>
 <script src="js/campprops.js?v=58a"></script>
 <script src="js/fieldplants.js?v=58a"></script>
-<script src="js/post.js?v=58a"></script>
+<script src="js/post.js?v=58b"></script>
 <script src="js/audio.js?v=58a"></script>
 <script src="js/realsfx_bank.js?v=50a"></script>
 <script src="js/realsfx.js?v=50a"></script>
 <script src="js/models.js?v=58a"></script>
-<script src="js/motion.js?v=58a"></script><script src="js/human.js?v=58a"></script><script src="js/muscle.js?v=58a"></script><script src="js/grasp.js?v=51a"></script>
-<script src="js/beast_def.js?v=58a"></script><script src="js/beasts.js?v=58a"></script>
+<script src="js/motion.js?v=58b"></script><script src="js/human.js?v=58a"></script><script src="js/muscle.js?v=58a"></script><script src="js/grasp.js?v=51a"></script>
+<script src="js/beast_def.js?v=58b"></script><script src="js/beasts.js?v=58b"></script>
 <script src="js/heroasset.js?v=58a"></script>
 <script src="js/folk.js?v=58a"></script>
 <script src="js/contact.js?v=30a"></script>
 <script src="js/world.js?v=58a"></script>
 <script src="js/continuity.js?v=58a"></script>
 <script src="js/flock.js?v=58a"></script>
-<script src="js/game.js?v=58a"></script>
+<script src="js/game.js?v=58b"></script>
 <script src="js/atlas.js?v=58a"></script>
 <script src="js/ui.js?v=58a"></script>
 <script src="js/pop.js?v=58a"></script>
-<script src="js/combat.js?v=58a"></script>
+<script src="js/combat.js?v=58b"></script>
 <script src="js/habitat.js?v=58a"></script>
-<script src="js/veil.js?v=47a"></script>
-<script src="js/life.js?v=58a"></script>
+<script src="js/veil.js?v=58b"></script>
+<script src="js/life.js?v=58b"></script>
 <script src="js/shots.js?v=48a"></script>
 <script src="js/mood.js?v=27a"></script>
 <script src="js/companion.js?v=27a"></script>
@@ -594,7 +609,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/lockon.js?v=55a"></script>
 <script src="js/build.js?v=58a"></script>
 <script src="js/bridle.js?v=58a"></script>
-<script src="js/ride.js?v=58a"></script>
+<script src="js/ride.js?v=58b"></script>
 <script src="js/npcai.js?v=58a"></script>
 <script src="js/greet.js?v=27a"></script>
 <script src="js/bond.js?v=35b"></script>
@@ -704,7 +719,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/buildings.js?v=57a"></script>
 <script src="js/pace.js?v=27a"></script>
 <script src="js/sleepsys.js?v=27a"></script><script src="js/quiet.js?v=36a"></script><script src="js/stage.js?v=50a"></script><script src="js/mission.js?v=49a"></script>
-<script src="js/basecamp.js?v=58a"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=52a"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=52a"></script><script src="js/impact.js?v=52a"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=50a"></script><script src="js/gaze.js?v=58a"></script><script src="js/journey.js?v=58a"></script><script src="js/questmap.js?v=58a"></script><script src="js/wayside.js?v=50a"></script><script src="js/strangers.js?v=58a"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58a"></script><script src="js/regard.js?v=58a"></script><script src="js/tale.js?v=32a"></script><script src="js/first.js?v=55a"></script><script src="js/film.js?v=34a"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=47a"></script><script src="js/dop.js?v=48b"></script><script src="js/deed.js?v=35b"></script><script src="js/recall.js?v=35b"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=55a"></script>
+<script src="js/basecamp.js?v=58a"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=52a"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=58b"></script><script src="js/impact.js?v=52a"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=50a"></script><script src="js/gaze.js?v=58a"></script><script src="js/journey.js?v=58a"></script><script src="js/questmap.js?v=58a"></script><script src="js/wayside.js?v=50a"></script><script src="js/strangers.js?v=58a"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58a"></script><script src="js/regard.js?v=58a"></script><script src="js/tale.js?v=32a"></script><script src="js/first.js?v=55a"></script><script src="js/film.js?v=34a"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=47a"></script><script src="js/dop.js?v=48b"></script><script src="js/deed.js?v=35b"></script><script src="js/recall.js?v=35b"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=55a"></script>
 <script src="js/seats.js?v=55a"></script>
 <script src="js/still.js?v=46a"></script><script src="js/guide.js?v=54a"></script><script src="js/tidy.js?v=54a"></script><script src="js/chore.js?v=46a"></script><script src="js/kin.js?v=50a"></script><script src="js/after.js?v=48a"></script><script src="js/rideshow.js?v=30a"></script>
 <script src="js/scripture.js?v=36a"></script>
@@ -724,7 +739,8 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/plates.js?v=58a"></script>
 <script src="js/trailbook.js?v=58a"></script>
 <script src="js/scout.js?v=58a"></script>
+<script src="js/struggle.js?v=58b"></script>
 <script src="js/controller.js?v=58a"></script>
-<script src="js/main.js?v=58a"></script>
+<script src="js/main.js?v=58b"></script>
 
 </body></html>

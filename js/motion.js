@@ -860,7 +860,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
     if (sf && sf.up) { for (let i = 0; i < LOWER.length; i++) { const o = LOWER[i] * 3; SAVE[i * 3] = rig.rot[o]; SAVE[i * 3 + 1] = rig.rot[o + 1]; SAVE[i * 3 + 2] = rig.rot[o + 2]; } SOFF[0] = rig.off[0]; SOFF[1] = rig.off[1]; SOFF[2] = rig.off[2];
       sf(rig, st.actT || 0, t, st); for (let i = 0; i < LOWER.length; i++) { const o = LOWER[i] * 3; rig.rot[o] = SAVE[i * 3]; rig.rot[o + 1] = SAVE[i * 3 + 1]; rig.rot[o + 2] = SAVE[i * 3 + 2]; } rig.off[0] = SOFF[0]; rig.off[1] = SOFF[1]; rig.off[2] = SOFF[2]; }
     else if (G.Human) G.Human.seated(rig, st, t); else seatedLife(rig, st, t); }
-  if (st.emo || rig.ew) acting(rig, st, t, dt, hold || (rig.swk || 0) > 0.5); else rig.emF = null; /* v18.34 swimming keeps its stroke; the face still acts */
+  if (st.emo || rig.ew) acting(rig, st, t, dt, hold || st.act==='knockBrace' || (rig.swk || 0) > 0.5); else rig.emF = null; /* v18.34 swimming keeps its stroke; the face still acts */
   /* v18.34 a lit torch is held up: the right arm raised forward, the elbow bent so the fist is above the shoulder (the walk's arm swing is mostly taken out) */
   rig.tk = lerp(rig.tk || 0, st.torch && !st.act && !hold ? 1 : 0, Math.min(1, dt * 7));
   if (rig.tk > 0.01) { const k = rig.tk, o = B.uArmR * 3, f = B.fArmR * 3; rig.rot[o] = lerp(rig.rot[o], -1.32 + 0.15 * rig.rot[o], k); /* v18.34 keeps a little of the walk's swing so the raised arm isn't frozen */ rig.rot[o + 1] = lerp(rig.rot[o + 1], 0.1, k); rig.rot[o + 2] = lerp(rig.rot[o + 2], 0.16, k);
@@ -911,6 +911,13 @@ function footRoll(rig, st, A, dt, hold) {
       continue;
     }
     const tx = rig.rot[th * 3], sum = pel + tx + rig.rot[sh * 3]; let want = -sum;
+    if(st.act==='knockBrace'&&rig.bracePitch){
+      // A bent supporting leg is still standing. Keep the sole on the
+      // slope instead of rolling it back as we do when kneeling.
+      const target=clamp(rig.bracePitch[i]-sum,-1.455,1.042);
+      rig.rot[ft*3]=fl[i]+=clamp(target-fl[i],-14*dt,14*dt);
+      continue;
+    }
     if (st.air || st.swim) want = 0.45 - sum * 0.3;
     else if (!hold) want += A * (0.5 * Math.max(0, tx + 0.05) - 0.32 * Math.max(0, -tx - 0.12));
     const gw = !hold && !st.act && !st.air && !st.swim && !(rig.ck > 0.05) && rig.gfW ? 1 : 0; if (gw) want = rig.gf[i] - sum - (st.gnd && rig.ik ? Math.atan(rig.slope || 0) * rig.ik.w : 0); else /* v30 the footpath knows how the foot is held: heel first, flat, up on the toes, trailing */
