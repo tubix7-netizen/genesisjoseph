@@ -321,6 +321,10 @@ Game.replayFrame=()=>{
   return true;
 };
 function snapCam() { CAM.tx = P.x; CAM.ty = P.y + camCfg().piv; CAM.tz = P.z; updateCamera(0, true); }
+/* the picture the walking camera would show if he stood at (x, z) looking that way: a film can end exactly where play goes on (js/life.js shot.home) */
+Game.playView = function (x, z, face) { if (!W || !S || (S.q && S.q.riding) || P.ride) return null; const c0 = Object.assign({}, CAM), p0 = [P.x, P.y, P.z, P.face, P.indoor], g0 = [Game.cineCam, Game.camBlend, Game.cineOn]; let r = null;
+  try { P.x = x; P.z = z; P.y = W.heightAt(x, z); if (face !== undefined) P.face = face; Game.cineCam = null; Game.camBlend = null; Game.cineOn = false; CAM.yaw = P.face + PI; CAM.pitch = camCfg().pRest; CAM.cDist = CAM.cOff = CAM.gy = CAM.leafK = undefined; CAM.shake = 0; snapCam(); r = { cam: [CAM.x, CAM.y, CAM.z], look: [CAM.lx, CAM.ly, CAM.lz], fov: CAM.fov }; } catch (e) { console.error('playView', e); }
+  for (const k in CAM) if (!(k in c0)) delete CAM[k]; Object.assign(CAM, c0); [P.x, P.y, P.z, P.face, P.indoor] = p0; [Game.cineCam, Game.camBlend, Game.cineOn] = g0; return r && r.cam.every(Number.isFinite) && r.look.every(Number.isFinite) ? r : null; };
 /* camera presets. Portrait phones get a farther, nearly centred over-the-shoulder view with the hero in the middle of the
    screen (above the thumb controls); landscape keeps the classic left-of-centre shoulder framing, a bit farther than before. */
 const CAM_P = { dist: 3.9, run: 0.55, off: 0.30, piv: 1.36, pMin: -0.38, pMax: 0.95, pRest: 0.10, fov: 1.06 }; /* v34 lower and closer: he fills the picture, the land stands behind him */
@@ -858,6 +862,7 @@ Game.go = function (id, resume) {
   const st = EP.steps[id]; if (!st) { console.warn('no step', id); return; }
   S.step = id; Q.cur = st; Q.doneFor = null; if (G.UI && G.UI.hint) G.UI.hint(null);
   /* v47 a step that opens with a scene used to start it 0.03–1.2 s later, and the bare map stood there until then: scenes set off by enter() now start at once (under the black, after a load) */
+  if (!resume && G.Veil && G.Veil.guard) G.Veil.guard(); /* whoever takes a new place in sight does so under the last picture */
   if (st.enter) { const T0 = window.setTimeout; window.setTimeout = function (f, ms) { if (typeof f === 'function' && ms > 0 && ms <= 1500 && OPENS.test(String(f))) arguments[1] = 0; return T0.apply(window, arguments); }; try { st.enter(S, Game, !!resume); } finally { window.setTimeout = T0; } }
   if (!resume) featCheck(false);
   if (!resume) Game.sendHome(); G.UI.quest(); Game.save(true);
@@ -867,7 +872,7 @@ function checkStep() {
   if (Game.mode !== 'play' || !S) return; const st = EP.steps[S.step]; if (!st || !st.check) return; if (G.UI.busy() || (G.Cine && G.Cine.on)) return;
   // a step's done() often plays a cutscene and only calls next() at its end: run it once, never again while it is still playing
   if (Q.doneFor === S.step) return;
-  if (st.check(S, Game)) { const nx = st.next, me = S.step; Q.doneFor = me; if (st.done) st.done(S, Game, () => { if (S.step === me) { Q.doneFor = null; nx && Game.go(nx); } }); else if (nx) Game.go(nx); else Q.doneFor = null; }
+  if (st.check(S, Game)) { const nx = st.next, me = S.step; Q.doneFor = me; if (G.Veil && G.Veil.guard) G.Veil.guard(); if (st.done) st.done(S, Game, () => { if (S.step === me) { Q.doneFor = null; nx && Game.go(nx); } }); else if (nx) Game.go(nx); else Q.doneFor = null; }
 }
 Game.checkStep = checkStep; Game.stepEnding = () => !!S && Q.doneFor === S.step;
 Game.step = () => EP.steps[S.step];
@@ -1940,7 +1945,7 @@ function render(dt) {
   const strideDt=dt*(Game.cineOn?1:(Game.worldScale||1));
   pst.strideLength=G.strideLength(poseSpeed,P.rig.cut?0:pst.strideLength,strideDt);
   P.phase+=G.stepRate(poseSpeed,pst.strideLength)*strideDt;
-  Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carry === 'sack' ? 'shoulder' : P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && !Game.cineOn, long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
+  Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carry === 'sack' ? 'shoulder' : P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && (!Game.cineOn || !!(G.Cine && G.Cine.on && G.Cine.home)), long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
   { pst.vy = P.vy; pst.hero = true; pst.sprint = P.sprint && P.spd > 5.8; // v16.7 야숨: the hero glances at what he could use / who he could talk to
     let lk = 0; const c = ctx; P.gazeC = c && c.x !== undefined && !G.UI.busy() ? c : null; if (c && c.x !== undefined && !P.act && !P.ride && !Game.cineOn && !G.UI.busy()) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d > 0.4 && d < 7) lk = clamp(angDiff(P.face, Math.atan2(c.x - P.x, c.z - P.z)), -1.05, 1.05); }
     P.lookS = lerp(P.lookS || 0, lk, 1 - Math.exp(-dt * 6.3)); /* v26 the same ease at any frame rate (was 0.1 per frame) */ if (Math.abs(P.lookS) > 0.02) pst.look = P.lookS; else delete pst.look; }
@@ -1966,8 +1971,9 @@ function render(dt) {
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
-  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
-  const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
+  const homing = Game.cineOn && !!(G.Cine && G.Cine.on && G.Cine.home); /* the shot that ends in the picture of play already shows what he carries (js/life.js shot.home) */
+  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && (!Game.cineOn || homing) && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
+  const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && !homing && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = P.knock?.brace&&G.Struggle?.current?.staff ? 'staff' : Game.mode !== 'play' || P.knock?.brace || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' || pst.act==='rackHay' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
@@ -2089,7 +2095,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face) { G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face) { if (G.Veil && G.Veil.guard && Math.hypot(P.x - x, P.z - z) > 0.8) G.Veil.guard(); G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });
