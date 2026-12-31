@@ -115,7 +115,6 @@ Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.climb || P.swim |
   if (Ph.held) return [{ d: -50, label: `${Ph.held.K.n} 던지기`, x: P.x + Math.sin(P.face), z: P.z + Math.cos(P.face), y: 1.2, use: Ph.throwIt, key: 'throw', noMagnet: true }];
   { const sp = S && S.step === 'c2_store' && Game.EP().spots && Game.EP().spots.store; if (sp && Math.hypot(sp[0] - P.x, sp[1] - P.z) < 6) return null; } /* v18.42 while counting the storehouse shelves, A counts — it does not pick up the jars */
   let best = null, bd = 1.5; for (const b of Ph.list) { if (b.gone || !b.K.lift || b.stall) continue; const d = Math.hypot(b.x - P.x, b.z - P.z) - b.K.r; if (d < bd && Math.abs(b.y - P.y) < 1.6) { bd = d; best = b; } }
-  if (best && Game.hand()) return [{ d: bd + 0.9, label: `${best.K.n} · 빈손이어야 들 수 있어요`, x: best.x, z: best.z, y: best.y - P.y + 0.4, disabled: true, key: 'lift', noMagnet: true }]; /* v18.35 only with empty hands: a pot held on top of a hoe looked wrong */
   return best ? [{ d: bd + 0.2, label: `${best.K.n} 들기`, x: best.x, z: best.z, y: best.y - P.y + 0.4, use: () => Ph.pick(best), key: 'lift', noMagnet: true }] : null; });
 
 // a sling stone or an arrow that hits a body knocks it

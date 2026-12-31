@@ -1,0 +1,146 @@
+/* 약속의 길 — v59 물 긷기 (drawwater.js)
+   전에는 어느 우물에서든 우물 바깥에 쪼그려 앉아 돌벽 속으로 손을 넣었다(서는 자리도 몸짓도 우물의 크기를 몰랐다).
+   · 서는 자리 · 손 · 줄 · 항아리가 모두 우물의 치수(models.js의 G.WELL · G.BASIN) 하나에서 나온다.
+   · 우물: 언저리에 바짝 다가서서 항아리를 줄에 매고, 아가리 한가운데로 내려보내고, 물이 차면 두 손으로 번갈아 당겨 올려 벽 위로 넘겨 든다.
+   · 물두멍: 두 손으로 항아리를 뉘어 물에 담갔다가 들어 올린다. 강가와 못가: 얕은 물에 들어서서 몸을 낮추어 뜬다.
+   · 줄이나 항아리는 처음부터 끝까지 손에 있다. 마을 사람들도 같은 자리에서 같은 동작으로 긷는다.
+   끄기: ?drawwater=0 */
+'use strict';
+(function (G) {
+const Game = G.Game, M = G.Motion, H = G.Human, GR = G.Grasp, B = G.HBI, Cr = G.Craft;
+if (!Game || !M || !M.POSES || !H || !GR || !GR.place || !B || !Game.CTX || /[?&]drawwater=0\b/.test(location.search)) return;
+const D = G.DrawWater = {}, { sin, cos, PI, hypot, max, min, atan2 } = Math, { angDiff } = G;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, k) => a + (b - a) * k, ez = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const sst = (a, b, x) => ez((x - a) / (b - a)), sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
+/* a value (or a point) that moves with the time: [[t, v], …], each stretch starts and ends at rest */
+const kf = (x, A) => { if (x <= A[0][0]) return A[0][1]; for (let i = 1; i < A.length; i++) if (x <= A[i][0]) { const k = ez((x - A[i - 1][0]) / (A[i][0] - A[i - 1][0])), a = A[i - 1][1], b = A[i][1]; return Array.isArray(a) ? a.map((v, j) => lerp(v, b[j], k)) : lerp(a, b, k); } return A[A.length - 1][1]; };
+
+// =================================================================== 1. 어디에 서서 긷는가
+const EDGE = { edge: 1, stand: 0 };
+/* the measures of the place: a walled well, a basin to dip into, or the edge of open water */
+D.geo = st => st.edge ? EDGE : st.basin || st.rim && st.rim < 1.6 ? G.BASIN : G.WELL;
+/* every well one could stand at: the stations, and any other well that stands in the land (without one of its own) */
+D.wells = S => { const L = [], E = Game.EP().stations || [], W = Game.W(), P = Game.P; for (const st of E) if (st.type === 'well' && !(st.on && !st.on(S, Game))) L.push(st);
+  for (const w of (W && W.wells) || []) { if (Math.abs(w.x - P.x) > 5 || Math.abs(w.z - P.z) > 5 || Math.abs(w.y - P.y) > 1.2) continue; if (E.some(s => s.type === 'well' && hypot(s.x - w.x, s.z - w.z) < 2.2)) continue;
+    L.push(w.st || (w.st = { id: 'w' + Math.round(w.x) + '_' + Math.round(w.z), type: 'well', x: w.x, z: w.z, r: 2.7, auto: 1, basin: w.basin })); } return L; };
+/* the place at the rim: where he comes from if it is free, or the next free one round the well (never against the rope post, a neighbour or a trough) */
+D.post = function (st, from, self) { const g = D.geo(st), W = Game.W(), w = ((W && W.wells) || []).find(q => hypot(q.x - st.x, q.z - st.z) < 1), a0 = atan2(from.x - st.x, from.z - st.z); let best = null;
+  for (const d of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5, PI]) { const a = a0 + d; if (g === G.WELL && w && Math.abs(angDiff(a, w.a)) < 0.62) continue; const x = st.x + sin(a) * g.stand, z = st.z + cos(a) * g.stand, q = { x, z, face: a + PI, a }; if (!best) best = q;
+    if (Game.solidAt(x + sin(a) * 0.06, z + cos(a) * 0.06, 0.3, self)) continue; const N = Game.ENT.npcs; let busy = false; for (const id in N) { const n = N[id]; if (n !== from && n.vis && !n.d.animal && hypot(n.x - x, n.z - z) < 0.62) { busy = true; break; } } if (!busy) return q; }
+  return best; };
+/* open water: a place ankle-deep, facing the deeper side */
+D.shore = function (p) { const W = Game.W(); if (!W || !W.water || p.x > 1000) return null; const lv = W.water.level, dep = (x, z) => lv - W.heightAt(x, z); if (dep(p.x, p.z) < -1.2) return null; let best = null, bd = 9;
+  for (let i = 0; i < 12; i++) { const a = p.face + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.3; for (const r of [0, 0.35, 0.7, 1.05, 1.4, 1.8]) { const x = p.x + sin(a) * r, z = p.z + cos(a) * r, d = dep(x, z); if (d < 0.05 || d > 0.2) continue; const d2 = dep(x + sin(a) * 0.62, z + cos(a) * 0.62); if (d2 < 0.12 || d2 > 1.4 || d2 < d) continue; const c = r + Math.abs(angDiff(p.face, a)) * 0.5; if (c < bd && !Game.solidAt(x, z, 0.3)) { bd = c; best = { x, z, face: a, water: d }; } } }
+  return best; };
+
+// =================================================================== 2. 무엇을 하는가 (단추 하나)
+const hasJar = () => Game.tool('bigjar') || Game.tool('jar');
+function filled(S) { S.water = S.jarMax; D.wetT = 9; G.UI.toast(`물을 길었다 (${S.water}/${S.jarMax})`); G.UI.hud(); }
+D.action = function (st) { const S = Game.S(), P = Game.P, g = D.geo(st), mx = S.jarMax;
+  if (!hasJar()) return st.auto || st.edge ? null : { label: '물항아리가 없어요', disabled: true };
+  if (S.water >= mx && !st.force) return st.auto || st.edge ? null : { label: '항아리가 가득 찼어요', disabled: true };
+  if (P.carry || (G.Phys && G.Phys.held) || Game.handLock()) return null;
+  return { label: '물 긷기', anim: g === G.WELL ? 'drawWater' : 'dipWater', dur: g === G.WELL ? D.T.end : D.U.end, hit: g === G.WELL ? 0.78 : 0.62, prop: 'jar', post: { x: P.x, z: P.z, face: P.face }, far: '조금 더 가까이 다가가세요',
+    prepare() { const q = st.edge ? st.at : D.post(st, P, P.col); if (q) { this.post.x = q.x; this.post.z = q.z; this.post.face = q.face; if (st.edge) { this.x = q.x + sin(q.face); this.z = q.z + cos(q.face); } } D.q = { st, g, water: st.edge ? q.water : g.water }; }, fn: () => filled(S) }; };
+{ const near = p => D.wells(Game.S()).filter(st => st.auto && hypot(st.x - p.x, st.z - p.z) < st.r);
+  Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.swim || P.act || P.climb || Game.cineOn || !hasJar() || S.water >= S.jarMax) return null; const out = [];
+    for (const st of near(P)) { const a = D.action(st); if (a) out.push(Object.assign({ d: hypot(st.x - P.x, st.z - P.z) - 1, x: st.x, z: st.z, y: 1.1, key: 'st:' + st.id }, a)); }
+    if (!out.length && P.grounded && P.spd < 0.6) { D.shT = (D.shT || 0) - 1; if (D.shT < 0) { D.shT = 12; D.sh = D.shore(P); } const q = D.sh; if (q && hypot(q.x - P.x, q.z - P.z) < 1.9) { const st = { id: 'shore', edge: 1, at: q, x: q.x + sin(q.face), z: q.z + cos(q.face) }, a = D.action(st); if (a) out.push(Object.assign({ d: 1.9, x: st.x, z: st.z, y: 0.6, key: 'shore' }, a)); } }
+    return out.length ? out : null; }); }
+
+/* a drink at the well or on the way: from the jar in his own two hands */
+D.sip = function (fn) { const P = Game.P; if (!hasJar() || P.act || P.ride || P.swim || P.carry || (G.Phys && G.Phys.held) || Game.handLock()) return false; Game.useAction({ anim: 'sipJar', dur: 2.9, hit: 0.5, prop: 'jar', fn }, true); return true; };
+
+// =================================================================== 3. 몸: 때를 따라
+/* [우물] 매기 · 내리기 · 물에 잠기기 · 다섯 번 당기기 · 벽 위로 넘기기 · 곁에 들기 */
+const T = D.T = { hitch: 0.95, water: 1.8, full: 2.35, pull: 0.3, n: 5, over: 4.35, end: 5.2 }; T.up = T.full + T.pull * T.n;
+const LO = 1.0, HI = 1.36, CORD = 1.15, DEEP = -0.62; // (heights of the hands on the rope, of the cord when it is up, of the cord at the water)
+const zR = () => G.WELL.stand - 0.29; // the rope runs near the middle of the opening
+D.cordY = t => t < T.water ? lerp(1.18, DEEP, ez((t - T.hitch) / (T.water - T.hitch))) : t < T.full ? DEEP - 0.05 * sin((t - T.water) / (T.full - T.water) * PI) : t < T.up ? DEEP + (CORD - DEEP) * (Math.floor((t - T.full) / T.pull) + ez(((t - T.full) % T.pull) / T.pull)) / T.n : CORD;
+/* the two hands on the rope: one pulls up while the other goes down for the next grip */
+function rope(t, hand) { const z = zR(); if (t < T.full) { const run = sst(T.hitch, T.hitch + 0.2, t), dip = 0.05 * sin(clamp((t - T.water) / 0.5, 0, 1) * PI); return hand === 'R' ? [-0.012, lerp(1.18, 1.03, run) - dip + 0.006 * sin(t * 47) * run, z] : [0.012, lerp(1.3, 1.2, run) - dip, z - 0.01]; }
+  const i = Math.min(T.n - 1, Math.floor((t - T.full) / T.pull)), u = clamp((t - T.full) / T.pull - i, 0, 1), k = ez(u), me = (i % 2 === 0) === (hand === 'L'), s = hand === 'L' ? 1 : -1;
+  if (me) return [0.012 * s, lerp(LO, HI, k), z - 0.09 * k]; const from = i === 0 ? (hand === 'R' ? 1.03 : 1.2) : HI; return [0.012 * s + 0.075 * s * sin(u * PI), lerp(from, LO, k), z - 0.09 * (1 - k) * (i ? 1 : 0) + 0.02 * sin(u * PI)]; }
+const COIL = [0.33, 0.27]; // the rest of the rope lies on the lip by his left hand (x, z)
+const wellR = t => t < T.hitch ? kf(t, [[0, [-0.28, 0.86, 0.05]], [0.35, [-0.2, 1.02, 0.34]], [0.66, [-0.02, 1.2, zR() - 0.05]], [T.hitch, [-0.012, 1.18, zR()]]]) : t < T.up ? rope(t, 'R')
+  : kf(t, [[T.up, [-0.012, LO, zR()]], [T.up + 0.12, [-0.012, CORD, zR()]], [T.up + 0.32, [-0.05, 1.25, zR() - 0.08]], [T.over + 0.02, [-0.27, 1.25, 0.33]], [T.over + 0.24, [-0.4, 1.16, 0.08]], [T.over + 0.6, [-0.37, 0.88, 0]], [T.end, [-0.29, 0.86, 0.04]]]);
+const wellL = t => { const top = G.WELL.top; return t < T.hitch ? kf(t, [[0, [0.25, 0.94, 0.03]], [0.14, [0.25, 0.97, 0.06]], [0.44, [COIL[0], top + 0.09, COIL[1]]], [0.5, [COIL[0], top + 0.1, COIL[1]]], [0.76, [0.03, 1.24, zR() - 0.03]], [T.hitch, [0.012, 1.3, zR() - 0.01]]]) : t < T.up ? rope(t, 'L')
+  : kf(t, [[T.up, [0.012, HI, zR() - 0.09]], [T.up + 0.2, [0.15, 0.95, zR() - 0.02]], [T.over, [-0.08, 0.95, 0.42]], [T.over + 0.14, [0.02, 0.95, 0.38]], [T.over + 0.36, [COIL[0], top + 0.09, COIL[1]]], [T.over + 0.66, [0.26, 0.95, 0.04]], [T.end, [0.25, 0.92, 0.02]]]); };
+
+/* the trunk leans over the wall, the knees against it, both feet where they stand */
+const BACK = 0.24; // with the full jar at his side he takes one step back from the wall
+function stance(rig, o) { const h = o.hip, b = o.bend || 0; rig.off[0] = o.x || 0; rig.off[1] = -(b + 0.05 * h); rig.off[2] = o.z || 0; rig.set(B.pelvis, h, o.tw || 0, o.roll || 0); rig.set(B.chest, o.chest, o.ctw || 0, o.croll || 0); rig.set(B.head, o.head || 0, o.htw || 0, 0);
+  const w = 0.095 + (o.wide || 0), fr = o.fr || 0; for (const [s, th, sh, ft, z] of [['L', B.thighL, B.shinL, B.footL, 0.02 + fr], ['R', B.thighR, B.shinR, B.footR, -0.05 - fr]]) { const lift = (s === 'R' && o.heel) || 0, bk = o.back ? o.back[s] : null; H.plant(rig, s, [s === 'L' ? w : -w, 0.074 + lift * 0.09 + (bk ? 0.06 * sin(bk[1] * PI) : 0), z - lift * 0.05 + (bk ? bk[0] - (D.went || BACK) * ez(bk[1]) : 0)], 1); const q = rig.rot; rig.set(ft, -(h + q[th * 3] + q[sh * 3]) + lift * 0.5, 0, 0); } }
+/* how far the body has gone back (moved in tick()), and each foot's own step: the right one first */
+const stepBack = (t, t0) => t < t0 ? null : { R: [D.gone || 0, clamp((t - t0) / 0.3, 0, 1)], L: [D.gone || 0, clamp((t - t0 - 0.24) / 0.3, 0, 1)] };
+/* the fist (its hole) at a point of the body space; k: how much of it (the arm comes from and goes back to where it hangs) */
+const F0 = GR.F0 || [0.004, -0.098, 0.012], hand3 = { L: B.handL, R: B.handR };
+function fist(rig, side, Q, k, pole) { if (k <= 0) return; let t = Q; const s = side === 'L' ? -1 : 1, bones = side === 'L' ? [B.uArmL, B.fArmL] : [B.uArmR, B.fArmR], r = rig.rot, sv = []; for (const b of bones) for (let i = 0; i < 3; i++) sv.push(r[b * 3 + i]);
+  const back = () => { let j = 0; for (const b of bones) for (let i = 0; i < 3; i++) r[b * 3 + i] = sv[j++]; };
+  for (let n = 0; n < 2; n++) { H.reach(rig, side, 'w', t, 1, pole); const F = H.frameOf(rig, hand3[side]), v = [F0[0] * s, F0[1], F0[2]], R = F.R, p = [F.p[0] + R[0] * v[0] + R[1] * v[1] + R[2] * v[2], F.p[1] + R[3] * v[0] + R[4] * v[1] + R[5] * v[2], F.p[2] + R[6] * v[0] + R[7] * v[1] + R[8] * v[2]]; t = [t[0] + Q[0] - p[0], t[1] + Q[1] - p[1], t[2] + Q[2] - p[2]]; back(); }
+  H.reach(rig, side, 'w', t, k, pole); }
+D.fist = fist; D.stance = stance;
+const POLE = [0.75, -1, -0.25];
+M.POSES.drawWater = (rig, p, tt, st) => { const t = p * T.end; let lean = kf(t, [[0, 0], [0.55, 0.62], [T.hitch, 0.86], [T.water, 1], [T.full, 0.96], [T.up, 0.72], [T.over - 0.05, 0.12], [T.over + 0.35, -0.12], [T.end, 0]]), tw = 0, x = 0;
+  if (t > T.full && t < T.up) { const i = Math.floor((t - T.full) / T.pull), u = clamp((t - T.full) / T.pull - i, 0, 1), s = i % 2 === 0 ? 1 : -1; lean += 0.09 * (1 - 2 * ez(u)); tw = -0.13 * s * (0.5 - ez(u)) * 2; x = 0.018 * s * sin(u * PI); }
+  const load = sst(T.up, T.up + 0.2, t) * (1 - sst(T.end - 0.25, T.end, t)), out = sst(T.up + 0.25, T.over + 0.3, t) * (1 - sst(T.over + 0.4, T.end, t));
+  stance(rig, { hip: 0.36 * lean, chest: 0.42 * lean, head: 0.2 * lean - 0.05 * load, bend: 0.045 + 0.02 * load, z: -0.05 * max(0, lean), x: x + 0.03 * out, tw: tw * 0.4 - 0.16 * out, ctw: tw - 0.22 * out, croll: -0.08 * out, fr: 0.03, htw: -0.1 * out, back: stepBack(t, T.over + 0.06) });
+  const kR = sst(0, 0.2, t) * (1 - sst(T.end - 0.22, T.end, t)), kL = sst(0, 0.16, t) * (1 - sst(T.end - 0.32, T.end, t)); fist(rig, 'R', wellR(t), kR, POLE); fist(rig, 'L', wellL(t), kL, POLE); };
+
+/* [물두멍 · 물가] 두 손에 들고 · 뉘어 담그고 · 차기를 기다려 · 세워 들어 올린다 */
+const U = D.U = { over: 0.6, down: 1.1, full: 2.1, up: 2.65, end: 3.7 };
+/* the jar as one body in his two hands: its middle c, and how far it is laid over (mouth to his right) */
+function dip(t, q) { const w = q.water, far = q.g.edge ? 0.56 : G.BASIN.stand - G.BASIN.r + 0.2, top = q.g.edge ? w + 0.42 : G.BASIN.top + 0.24; const bob = t > U.down && t < U.full ? 0.012 * sin((t - U.down) * 9) : 0;
+  const c = kf(t, [[0, [-0.28, 0.62, 0.05]], [0.35, [-0.12, max(0.86, top - 0.06), 0.36]], [U.over, [0, top, far - 0.05]], [U.down, [0, w + 0.02, far]], [U.full - 0.25, [0, w - 0.02, far]], [U.full + 0.12, [0, w + 0.05, far]], [U.up, [0, top + 0.03, far - 0.07]], [U.up + 0.4, [-0.2, max(0.98, top), 0.3]], [U.end - 0.18, [-0.33, 0.66, 0.05]], [U.end, [-0.29, 0.62, 0.05]]]);
+  const roll = kf(t, [[0, 0], [0.35, 0.1], [U.over, 0.7], [U.down, 1.72], [U.full - 0.3, 1.6], [U.full + 0.2, 0.55], [U.up, 0.1], [U.up + 0.4, 0]]); return { c: [c[0], c[1] + bob, c[2]], roll }; }
+const NECK = 0.2, BASE = -0.13, off = (d, r) => [-sin(d.roll) * r, cos(d.roll) * r]; // (along the jar's own axis, from its middle)
+M.POSES.dipWater = (rig, p, tt, st) => { const t = p * U.end, q = D.q || { g: G.BASIN, water: G.BASIN.water }, d = dip(t, q), low = q.g.edge ? 1 : 0, k = kf(t, [[0, 0], [U.over, 0.75], [U.down, 1], [U.full, 0.98], [U.up, 0.45], [U.up + 0.45, 0.02], [U.end, 0]]);
+  stance(rig, low ? { hip: 0.62 * k, chest: 0.5 * k, head: -0.1 * k, bend: 0.44 * k + 0.03, z: -0.16 * k, wide: 0.05 * k, fr: 0.12 * k, heel: 0.8 * k } : { hip: 0.5 * k, chest: 0.5 * k, head: 0.12 * k, bend: 0.05 * k + 0.02, z: -0.07 * k, fr: 0.03, ctw: -0.12 * sst(U.up, U.up + 0.4, t) * (1 - sst(U.up + 0.6, U.end, t)), back: stepBack(t, U.up + 0.3) });
+  const n = off(d, NECK), b = off(d, BASE), kR = sst(0, 0.2, t) * (1 - sst(U.end - 0.2, U.end, t)), kL = sst(0.12, 0.4, t) * (1 - sst(U.up + 0.32, U.up + 0.62, t));
+  fist(rig, 'R', [d.c[0] + n[0], d.c[1] + n[1], d.c[2]], kR, POLE); fist(rig, 'L', [d.c[0] + b[0] + 0.05, d.c[1] + b[1] - 0.03, d.c[2] - 0.01], kL, POLE); };
+
+/* [마시기] 한 손은 목을, 한 손은 배를 받쳐 입으로 가져가 기울인다: the lip of the jar comes to his mouth */
+const SIP = 2.9, sip = t => ({ m: sst(0.12, 0.85, t) * (1 - sst(2.05, 2.6, t)), tip: kf(t, [[0, 0], [0.45, 0.1], [0.95, 1.12], [1.35, 1.28], [1.65, 1.2], [1.95, 1.34], [2.2, 0.7], [2.6, 0.05]]) });
+const sipAt = (rig, s) => { const mo = H.pointOn(rig, 'h', [0, 1.555, 0.13]), u = [0, cos(s.tip), -sin(s.tip)]; const mid = [-0.06, 1.05, 0.33], k = sst(0.35, 1, s.m), rim = [lerp(mid[0], mo[0], k), lerp(mid[1] + 0.17, mo[1], k), lerp(mid[2], mo[2] + 0.02, k)]; return { rim, u }; };
+M.POSES.sipJar = (rig, p, tt, st) => { const t = p * SIP, s = sip(t); rig.set(B.chest, -0.1 * s.m, 0, 0); rig.set(B.head, -0.2 * s.m * sst(0.9, 1.4, t), 0, 0); const a = sipAt(rig, s), on = (d, x, z) => [a.rim[0] + x, a.rim[1] - a.u[1] * d - z * a.u[2], a.rim[2] - a.u[2] * d + z * a.u[1]]; // (d down the jar from its rim; z < 0: the side that is turned to him, the under side once it is tipped)
+  const k = sst(0, 0.35, t) * (1 - sst(2.45, 2.88, t)); fist(rig, 'R', on(0.07, -0.1, 0), k, POLE); fist(rig, 'L', on(0.37, 0.045, -0.085), sst(0.2, 0.6, t) * (1 - sst(2.2, 2.65, t)), POLE); };
+M.POSES.sipJar.up = true;
+
+// =================================================================== 4. 항아리와 줄을 그 자리에
+const loc = G.m4(), V = [0, 0, 0], world = (o, x, y, z) => { const c = cos(o.face), s = sin(o.face), k = o.scale || 1, X = o.rig.world[B.pelvis]; V[0] = o.x + (x * c + z * s) * k; V[1] = o.y + y * k; V[2] = o.z + (-x * s + z * c) * k; return V; };
+const at = { x: 0, y: 0, z: 0, face: 0, scale: 1, rig: null };
+/* a jar on its cord in the fist, on the rope in the shaft, or lying in both hands in the water */
+const place0 = GR.place; GR.place = function (out, o) { const P = Game.P; if (o.kind !== 'jarHang' || o.rig !== P.rig || !(o.act === 'drawWater' || o.act === 'dipWater' || o.act === 'sipJar') || P.act !== o.act) return place0.apply(this, arguments);
+  at.x = P.x; at.y = o.y; at.z = P.z; at.face = o.face; at.rig = o.rig; const f = GR.fist(o.rig.world[B.handR]); D.fistR = f; D.fistL = GR.fist(o.rig.world[B.handL], true);
+  if (o.act === 'sipJar') { const t = o.p * SIP, s = sip(t), a = sipAt(o.rig, s), hang = 1 - sst(0.1, 0.45, t) + sst(2.3, 2.7, t), c = world(at, a.rim[0], a.rim[1], a.rim[2]); G.m4trs(out, lerp(c[0], f[0], hang), lerp(c[1], f[1], hang), lerp(c[2], f[2], hang), o.face, -s.tip, 0, 1, 1, 1); D.jarAt = [out[12], out[13], out[14]]; return 'jarHang'; }
+  if (o.act === 'drawWater') { const t = o.p * T.end, w = sst(T.hitch - 0.1, T.hitch + 0.06, t) * (1 - sst(T.up + 0.02, T.up + 0.16, t)), y = D.cordY(t), q = world(at, 0.012 * sin(t * 5), y, zR()), sw = 0.1 * sin(t * 4.2) * (1 - w) * sst(0, 0.3, t); G.m4trs(out, lerp(f[0], q[0], w), lerp(f[1], q[1], w), lerp(f[2], q[2], w), o.face + PI / 2, 0, sw, 1, 1, 1); D.jarAt = [out[12], out[13] - 0.405, out[14]]; lines(o, t); return 'jarHang'; }
+  const t = o.p * U.end, d = dip(t, D.q || { g: G.BASIN, water: G.BASIN.water }), hang = 1 - sst(0.1, 0.4, t) + sst(U.up + 0.45, U.end - 0.1, t), r = d.roll * (1 - hang), n = off(d, 0.235), c = world(at, d.c[0] + n[0], d.c[1] + n[1], d.c[2]); G.m4trs(out, lerp(c[0], f[0], hang), lerp(c[1], f[1], hang), lerp(c[2], f[2], hang), o.face, 0, r, 1, 1, 1); D.jarAt = [out[12], out[13] - 0.3, out[14]]; return 'jarHang'; };
+
+/* the rope itself */
+const MS = {}, mesh = (k, f) => MS[k] || (MS[k] = (() => { const g = new G.GB(31); f(g); return G.R.mesh(g); })());
+D.ropeMesh = () => mesh('rope', g => g.cyl(0.0115, 0.0115, 1, 6, { at: [0, -0.5, 0], c: 0xb8986a, cap: false }));
+D.coilMesh = () => mesh('coil', g => { for (let i = 0; i < 4; i++) { const r = 0.078 + 0.008 * (i % 2); g.surf((u, v) => { const a = u * 2 * PI, b = v * 2 * PI; return [cos(a) * (r + 0.011 * cos(b)), 0.012 + i * 0.019 + 0.011 * sin(b), sin(a) * (r + 0.011 * cos(b)) * 0.9]; }, 18, 5, { c: i % 2 ? 0xb8986a : 0xa88858 }); } });
+const slot = k => ({ m: G.m4(), mesh: null, outline: !k, shadow: true }), R1 = slot(1), R2 = slot(1), R3 = slot(1), CO = slot();
+/* a thin rope from a to b (its mesh hangs one metre down from its origin) */
+function span(q, a, b) { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], L = hypot(x, y, z) || 1e-3, dx = -x / L, dy = -y / L, dz = -z / L; const m = q.m, ux = Math.abs(dy) > 0.95 ? 1 : 0, uy = ux ? 0 : 1; let ax = uy * dz, ay = -ux * dz, az = ux * dy - uy * dx; const l = hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; const bx = ay * dz - az * dy, by = az * dx - ax * dz, bz = ax * dy - ay * dx;
+  m[0] = ax; m[1] = ay; m[2] = az; m[3] = 0; m[4] = dx * L; m[5] = dy * L; m[6] = dz * L; m[7] = 0; m[8] = bx; m[9] = by; m[10] = bz; m[11] = 0; m[12] = a[0]; m[13] = a[1]; m[14] = a[2]; m[15] = 1; q.mesh = D.ropeMesh(); q.on = 1; return q; }
+D.span = span;
+function lines(o, t) { R1.on = R2.on = R3.on = CO.on = 0; if (t < 0.12 || t > T.end - 0.2) return; const fl = D.fistL.slice(), fr = D.fistR.slice(), top = G.WELL.top, lay = sst(0.4, 0.5, t) * (1 - sst(T.over + 0.34, T.over + 0.42, t)), c = world(at, COIL[0], top + 0.004, COIL[1]).slice(), out = t < T.hitch ? 1 : t < T.water ? 1 - 0.55 * ez((t - T.hitch) / (T.water - T.hitch)) : t < T.full ? 0.45 : 0.45 + 0.55 * clamp((t - T.full) / (T.up - T.full), 0, 1), s = out * sst(0.12, 0.26, t) * (1 - sst(T.end - 0.45, T.end - 0.22, t));
+  if (s > 0.02) { CO.mesh = D.coilMesh(); CO.on = 1; G.m4trs(CO.m, lerp(fl[0], c[0], lay), lerp(fl[1] - 0.06, c[1], lay), lerp(fl[2], c[2], lay), o.face, 0, 0, s, 0.4 + 0.6 * s, s); }
+  if (t > 0.52 && t < T.over + 0.3) { const hold = t < T.up ? (fl[1] > fr[1] ? fl : fr) : fr, mid = [lerp(hold[0], c[0], 0.55), min(lerp(hold[1], c[1], 0.62), hold[1]) - 0.05, lerp(hold[2], c[2], 0.55)]; if (t > T.hitch - 0.12 && t < T.up + 0.1) { const j = [D.jarAt[0], D.jarAt[1] + 0.405, D.jarAt[2]], g = t < T.up ? hold : fl; if (g[1] > j[1] + 0.01) span(R1, g, j); } span(R2, hold, mid); span(R3, mid, [c[0], c[1] + 0.03, c[2]]); } }
+
+// =================================================================== 5. 소리와 물방울 (그 순간에)
+let last = null, lt = 0; const drip = (n, sp) => { const j = D.jarAt; if (j && G.FX) G.FX.burst(j[0], j[1] + 0.03, j[2], n, { c: [0.66, 0.82, 0.92], sp: sp || 0.25, up: 0.12, g: 9, size: 0.045, life: 0.42, a: 0.85, spread: 0.16 }); };
+const cam = { y: 0, on: 0 };
+function tick(dt) { const P = Game.P, S = Game.S(); if (D.wetT > 0) D.wetT -= dt; if (P.propD) P.propD.tint = D.wetT > 0 && P.propD.mesh === GR.mesh('jarHang') ? [0.72 + 0.28 * (1 - min(1, D.wetT / 4)), 0.7 + 0.3 * (1 - min(1, D.wetT / 4)), 0.72 + 0.28 * (1 - min(1, D.wetT / 4))] : null;
+  const a = P.act === 'drawWater' || P.act === 'dipWater' ? P.act : null; if (!a) { if (last && D.wetT > 0 && D.jarAt) drip(1); last = null; return; } const well = a === 'drawWater', t = P.actT, hit = x => lt < x && t >= x; if (last !== a) { last = a; lt = -1; D.drT = 0; const f = P.face + PI, d = angDiff(f, Game.CAM.yaw); cam.y = f + (d >= 0 ? 1 : -1) * clamp(Math.abs(d), 0.72, 1.35); cam.on = 1; }
+  /* the eye comes round to the side, so that his back is not in the way of the work */
+  if (cam.on && !Game.cineOn) { const C = Game.CAM; if (Game.INPUT && (Game.INPUT.dragging || Game.INPUT.look)) cam.on = 0; else C.yaw += angDiff(C.yaw, cam.y) * -Math.expm1(-dt * 2.3); }
+  { const t0 = well ? T.over + 0.06 : U.up + 0.3; if (t < t0) { D.gone = 0; D.went = BACK; } else if (!(D.q && D.q.g.edge)) { const s = BACK * ez((t - t0) / 0.54), ds = s - (D.gone || 0), W = Game.W(); if (ds > 0 && !D.stop) { const x = P.x, z = P.z; W.move(P, -sin(P.face) * ds, -cos(P.face) * ds, 0.38, P.y); if (hypot(P.x - x, P.z - z) < ds * 0.5) { D.stop = 1; D.went = D.gone; } else D.gone = s; } } if (t < 0.2) D.stop = 0; }
+  if (well) { if (hit(0.42)) sfx('rustle', { vol: 0.35, pitch: 0.9 }); if (hit(T.hitch)) sfx('rope', { vol: 0.5 }); if (hit(T.water)) { sfx('splash', { vol: 0.5, pitch: 0.72 }); G.haptic && G.haptic('pickup'); const j = D.jarAt; if (j && G.FX) G.FX.burst(j[0], at.y + 0.3, j[2], 9, { c: [0.6, 0.78, 0.9], sp: 0.5, up: 1.9, g: 8, size: 0.05, life: 0.5, a: 0.8 }); } if (hit(T.water + 0.28)) sfx('water', { vol: 0.35, pitch: 0.8 });
+    for (let i = 0; i < T.n; i++) if (hit(T.full + i * T.pull + 0.03)) sfx('rope', { vol: 0.42, pitch: 0.9 + 0.06 * (i % 2) }); if (hit(T.up - 0.15)) { D.wetT = max(D.wetT || 0, 5); sfx('water', { vol: 0.3, pitch: 1.2 }); } if (hit(T.over + 0.1)) sfx('water', { vol: 0.22, pitch: 1.35 }); }
+  else { if (hit(U.down - 0.1)) { sfx('splash', { vol: 0.42, pitch: 1.05 }); const j = D.jarAt; if (j && G.FX) G.FX.burst(j[0], at.y + (D.q ? D.q.water : 0.78) + 0.02, j[2], 10, { c: [0.72, 0.86, 0.94], sp: 0.7, up: 0.9, g: 7, size: 0.05, life: 0.45, a: 0.8 }); } if (hit(U.down + 0.35)) sfx('water', { vol: 0.5, pitch: 0.9 }); if (hit(U.full + 0.15)) { sfx('water', { vol: 0.35, pitch: 1.25 }); D.wetT = max(D.wetT || 0, 5); } }
+  D.drT -= dt; if (D.drT < 0 && t > (well ? T.up - 0.2 : U.full + 0.2) && t < (well ? T.end : U.end)) { D.drT = 0.05; drip(2); } lt = t; }
+const EP = G.EP && G.EP.joseph; if (EP) { const d0 = EP.dyn; EP.dyn = function (list) { if (d0) d0.apply(this, arguments); try { const n = performance.now(), P = Game.P, t = Game.now ? Game.now() : 0; const dt = clamp(P.act ? P.actT - (D.pt || 0) : (n - (D.pn || n)) / 1000, 0, 0.1); D.pt = P.act ? P.actT : 0; D.pn = n; tick(dt); if (P.act === 'drawWater') { lines.live = 1; for (const q of [R1, R2, R3, CO]) if (q.on) list.push(q); } else R1.on = R2.on = R3.on = CO.on = 0; } catch (e) { if (!D.err) { D.err = 1; console.error('drawwater', e); } } }; }
+if (M.HOLD_IK_OFF) { M.HOLD_IK_OFF.add('drawWater'); M.HOLD_IK_OFF.add('dipWater'); }
+})(window.G);

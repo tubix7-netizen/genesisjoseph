@@ -107,6 +107,9 @@ class World {
       (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
     }
     const kind = o.kind || (typeof fn === 'string' ? fn : null);
+    if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
+      const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
+      if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
     if (o.col) this.addCol(Object.assign({ x, z, a: o.ry || 0, y0: y - (o.col.below || 0), y1: y + (o.col.h || 3) }, o.col)); /* (below: reaches down into the ground) */

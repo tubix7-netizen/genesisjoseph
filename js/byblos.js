@@ -110,7 +110,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
   box(6, 0.6, 1.6, 0, BY + 5.6, 26, CEDAR); // the gate's cedar lintel
   // props from the shared kit: well, stalls, logs, jars, boats
   const E = Object.assign({}, G.env || {}, EP.envx || {}), put = (fn, x, z, o) => { if (E[fn]) W.place(E[fn], X + x, Z + z, Object.assign({ gb: g, y: BY }, o || {})); };
-  put('well', 0, 3); C({ x: X, z: Z + 3, r: 1.7, y0: BY - 1, y1: BY + 1 });
+  put('well', 0, 3); C({ x: X, z: Z + 3, r: G.WELL.col, y0: BY - 1, y1: BY + 1.9 });
   for (const [x, z, ry] of [[10, -4, 0], [16, -4, 0], [13, 4.2, Math.PI]]) { put('stallM', x, z, { ry }); box(3.2, 0.08, 2.2, x, BY + 2.35, z, 0x6a2a6a, { rx: 0.12, j: 0 }); C({ x: X + x, z: Z + z, w: 2.6, d: 1.4, y0: BY - 1, y1: BY + 1.1 }); }
   for (const [fn, x, z, ry] of [['logX', -26, -23, 0.1], ['logX', -31, -21.5, -0.1], ['woodStack', -21.5, -20.5, 0.4], ['ampRack', -8, -23.5, 0], ['bales', -4, -21.5, 0.2], ['sacks', 18.5, -1, 0], ['pots', 8, 4.5, 0]]) { put(fn, x, z, { ry }); }
   for (const [x, z, w, d] of [[-28.5, -22.3, 9, 3.5], [-21.5, -20.5, 1.6, 1.6], [-8, -23.5, 2.4, 1], [-4, -21.5, 1.6, 1.6]]) C({ x: X + x, z: Z + z, w, d, y0: BY - 1, y1: BY + 1.2 });
