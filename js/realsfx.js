@@ -25,13 +25,22 @@ RS.has = n => !!(bank && (n === 'step' || MAP[n]));
 const LP = {}; /* 끝 1.2초를 처음에 겹쳐 녹여요 */
 const seam = (c, b) => { const sr = b.sampleRate, cut = Math.floor(sr * 0.07), n = b.length - cut * 2, x = Math.floor(sr * 1.2), d = b.getChannelData(0), o = c.createBuffer(1, n - x, sr), y = o.getChannelData(0); for (let i = 0; i < n - x; i++) { let q = d[cut + i]; if (i < x) { const k = i / x; q = q * Math.sqrt(k) + d[cut + n - x + i] * Math.sqrt(1 - k); } y[i] = q; } return o; };
 RS.loop = k => { const q = LP[k] || (LP[k] = { b: null, n: 0 }); if (!q.b && !q.n && Au.core && Au.core()) { q.n = 1; get('sfx/loop_' + k + '.mp3').then(b => { q.b = seam(Au.core().ctx, b); }).catch(e => console.warn('realsfx', k, e)); } return q.b; };
-const ON = {}; function play(k, v, bus) { let q = ON[k]; if (v < 0.004 && !q) return !!(LP[k] && LP[k].b); const b = RS.loop(k); if (!b) return false; const c = bus.context, now = c.currentTime;
-  if (!q) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(bus); s.start(now, Math.random() * b.duration); q = ON[k] = { s, g, z: 0 }; }
-  q.g.gain.setTargetAtTime(v, now, 0.9); if (v < 0.004) { if (!q.z) q.z = now; else if (now - q.z > 7) { try { q.s.stop(); q.g.disconnect(); } catch (e) { } delete ON[k]; } } else q.z = 0; return true; }
+/* v58 둘레 소리는 깔개예요. 예전에는 바람이 발소리보다 열 배 가까이 크고 음악까지 덮었어요 (한낮 광야 -27 LUFS, 발소리 -46, 음악 -27~-43).
+   이제 맑은 날 바람은 -53 안팎, 모래폭풍도 -43 아래. 바람 녹음은 500~2000Hz가 세서 귀에 '휘이' 하고 걸리니 낮게 거르고, 천천히 숨 쉬듯 커졌다 작아져요.
+   곳이 바뀌어도 몇 초에 걸쳐 옮겨 가요 (TAU: 초). 크기를 바꿀 때는 어디서나 발소리·음악 아래에 머물게 해요. */
+const TAU = { wind: 3.5, birds: 3, night: 3, rain: 2.2, water: 1.4, fire: 0.8 };
+const ON = {}; function play(k, v, bus) { let q = ON[k]; if (v < 0.002 && !q) return !!(LP[k] && LP[k].b); const b = RS.loop(k); if (!b) return false; const c = bus.context, now = c.currentTime;
+  if (!q) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; let nd = s, o = null;
+    if (k === 'wind') { const f = c.createBiquadFilter(), w = c.createGain(), d = c.createGain(); o = c.createOscillator(); f.type = 'lowpass'; f.frequency.value = 560; f.Q.value = 0.3; s.playbackRate.value = 0.82; w.gain.value = 0.7; o.frequency.value = 0.075; d.gain.value = 0.3; o.connect(d); d.connect(w.gain); o.start(now); s.connect(f); f.connect(w); nd = w; }
+    nd.connect(g); g.connect(bus); s.start(now, Math.random() * b.duration); q = ON[k] = { s, g, o, z: 0 }; }
+  q.g.gain.setTargetAtTime(v, now, TAU[k] || 1); if (v < 0.002) { if (!q.z) q.z = now; else if (now - q.z > 16) { try { q.s.stop(); if (q.o) q.o.stop(); q.g.disconnect(); } catch (e) { } delete ON[k]; } } else q.z = 0; return true; }
 /* 둘레 소리: 셈으로 만든 바람·물·비 대신. 무엇이 진짜 소리로 바뀌었는지 돌려줘요 */
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
-Au.realAmb = function (o, bus) { const night = o.hour < 5.3 || o.hour > 20.2, inn = o.indoor ? 0.3 : 1, rain = o.rain || 0, green = cl(1 - o.arid * 1.25, 0, 1);
-  return { wind: play('wind', (0.12 + 0.5 * o.arid + (o.high || 0) * 0.35 + Math.max(0, (o.wind || 1) - 1) * 0.45) * inn, bus), water: play('water', cl(1 - o.water / 22, 0, 1) ** 1.5 * 0.75 * inn, bus), rain: play('rain', rain * 0.95 * (o.indoor ? 0.4 : 1), bus),
-    birds: play('birds', o.cave || night || rain > 0.3 ? 0 : (0.1 + 0.6 * green) * inn, bus), night: play('night', !o.cave && night && rain < 0.3 ? (0.25 + 0.4 * green) * inn : 0, bus), fire: play('fire', cl(1 - o.fire / 13, 0, 1) ** 1.6 * 0.95, bus) }; };
+Au.realAmb = function (o, bus) { const night = o.hour < 5.3 || o.hour > 20.2, inn = o.indoor ? 0.35 : 1, rain = o.rain || 0, green = cl(1 - o.arid * 1.25, 0, 1);
+  return { wind: play('wind', Au.windBed(o) * 0.19, bus), water: play('water', cl(1 - o.water / 22, 0, 1) ** 1.8 * 0.085 * inn, bus), rain: play('rain', rain * 0.1 * (o.indoor ? 0.45 : 1), bus),
+    birds: play('birds', o.cave || night || rain > 0.3 ? 0 : (0.018 + 0.05 * green) * inn, bus), night: play('night', !o.cave && night && rain < 0.3 ? (0.03 + 0.035 * green) * inn : 0, bus), fire: play('fire', cl(1 - o.fire / 13, 0, 1) ** 1.6 * 0.125, bus) }; };
+/* 장면에서 한 번 부는 바람: 뚝 끊기는 잡음 대신 같은 녹음이 스르르 일었다 잦아들어요 */
+RS.gust = function (g, t, vol) { const b = LP.wind && LP.wind.b, c = g.context; if (!b) return false; const s = c.createBufferSource(), f = c.createBiquadFilter(), w = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = 0.86 + Math.random() * 0.1; f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(820, t + 2); f.frequency.linearRampToValueAtTime(380, t + 5.4);
+  w.gain.setValueAtTime(0.0001, t); w.gain.linearRampToValueAtTime(0.12 * (vol === undefined ? 1 : vol), t + 1.9); w.gain.linearRampToValueAtTime(0.0001, t + 5.6); s.connect(f); f.connect(w); w.connect(g); s.start(t, Math.random() * b.duration); s.stop(t + 5.7); return true; };
 RS.on = () => Object.keys(ON);
 })(window.G);
