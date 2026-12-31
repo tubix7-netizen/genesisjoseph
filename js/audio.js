@@ -57,6 +57,8 @@ Au.init = function () {
   sched = setInterval(tick, 60);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => { }); else ctx.resume().catch(() => { }); });
   ambInit();
+  /* v59 the four strings of the 「새 할 일」 tune, one at a time: they used to be worked out together in the very frame a chapter changes */
+  [62, 66, 69, 74].forEach((m, i) => setTimeout(() => { try { pluckBuf(m, 1); } catch (e) { } }, 5000 + i * 700));
 };
 let ducked = false;
 Au.applyVolume = function () { if (!ctx) return; const s = SETV(); musicBus.gain.setTargetAtTime(0.5 * (s.music === undefined ? 0.6 : s.music) * (ducked ? 0.58 : 1) * (Au.roam === undefined ? 1 : Au.roam), ctx.currentTime, ducked ? 0.25 : Au.roam < 1 ? 5 : 0.9); sfxBus.gain.setTargetAtTime(s.sfx === undefined ? 0.8 : s.sfx, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(0.75 * (s.sfx === undefined ? 0.8 : s.sfx) * (ducked ? 0.7 : 1), ctx.currentTime, 0.3); };

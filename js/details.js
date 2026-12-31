@@ -17,6 +17,8 @@
         result = G.Fleece.build(input);
       } else if (kind === 'crown') {
         result = G.HeroAsset.crownGeometry(input, input.mask);
+      } else if (kind === 'cloth') {
+        result = G.HeroAsset.clothZones(input);
       } else if (kind === 'gear' || kind === 'flowers') {
         const g = kind === 'gear' ? G.Folk.fit(input.look, input.profiles) :
           G.FieldPlants.flowerBed(input.far);
@@ -35,7 +37,7 @@
     enabled: !!url && typeof Worker !== 'undefined' &&
       location.protocol !== 'file:' && !/[?&]mw=0\b/.test(location.search),
     get pending() { return jobs.size; },
-    completed: {coat: 0, crown: 0, gear: 0, flowers: 0}
+    completed: {coat: 0, crown: 0, cloth: 0, gear: 0, flowers: 0}
   };
   function failed() {
     clearTimeout(watchdog);

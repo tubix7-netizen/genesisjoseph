@@ -354,17 +354,39 @@ const AN = {
    on a phone, a visible hitch in the middle of a walk). The everyday ones (sheep, goats, cattle, camels, birds) are made ahead in idle moments. */
 const TAKES = {}, MAXT = 3;
 const takeKey = (k, o) => k + (o.soft ? 's' : '') + (o.pos ? 'p' : '') + (k === 'roar' && o.x !== undefined ? 'x' : '') + Math.round((o.p || 1) * 10);
-function makeTake(k, o) { const p = o.p || 1, c = AN[k](o); let data;
-  if (c.tone) data = tones(c.tone);
-  else { if (!c.raw && p !== 1) { const fs = 1 + (p - 1) * 0.5; for (const s of c.segs) { s.p = s.p.map(x => x * p); if (s.F) s.F = s.F.map(x => x * fs); if (s.Fe) s.Fe = s.Fe.map(x => x * fs); } }
-    data = render(c.segs, Object.assign({ f0: 1, fk: 1, whMix: c.whMix }, c.vo)); }
-  return { data, vol: c.vol || 1 }; }
+function plan(k, o) { const p = o.p || 1, c = AN[k](o);
+  if (!c.tone) { if (!c.raw && p !== 1) { const fs = 1 + (p - 1) * 0.5; for (const s of c.segs) { s.p = s.p.map(x => x * p); if (s.F) s.F = s.F.map(x => x * fs); if (s.Fe) s.Fe = s.Fe.map(x => x * fs); } }
+    c.vo = Object.assign({ f0: 1, fk: 1, whMix: c.whMix }, c.vo); }
+  return c; }
+const makeTake = (k, o) => { const c = plan(k, o); return { data: c.tone ? tones(c.tone) : render(c.segs, c.vo), vol: c.vol || 1 }; };
+/* v59 the samples of a call are worked out in a background thread. On the main one each new call held the walk for up to a third of a second on a phone.
+   The thread is made of the two functions above, starts with the first call and closes when nothing was asked for a while. */
+const BG = V.bg = { on: typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && !/[?&]mw=0\b/.test(location.search), w: null, url: '', id: 0, jobs: new Map(), nap: 0, done: 0 };
+function bgFail() { BG.on = false; if (BG.w) BG.w.terminate(); BG.w = null; const J = [...BG.jobs.values()]; BG.jobs.clear(); for (const f of J) f(null); }
+function bgMake(c, done) {
+  if (!BG.on) return false;
+  try {
+    if (!BG.w) {
+      BG.url = BG.url || URL.createObjectURL(new Blob([`'use strict';const TAU=${TAU},SR=${SR},VF=${JSON.stringify(VF)},NAS=${JSON.stringify(NAS)},BW=${JSON.stringify(BW)},R_=${R_},clamp=${clamp};
+${setRes}\n${fmOf}\n${render}\n${tones}
+onmessage=e=>{const c=e.data,d=c.tone?tones(c.tone):render(c.segs,c.vo);postMessage({id:c.id,d},[d.buffer]);};`], { type: 'text/javascript' }));
+      const w = BG.w = new Worker(BG.url); w.onerror = bgFail;
+      w.onmessage = e => { const f = BG.jobs.get(e.data.id); BG.jobs.delete(e.data.id); clearTimeout(BG.nap); if (!BG.jobs.size) BG.nap = setTimeout(() => { if (BG.jobs.size || !BG.w) return; BG.w.terminate(); BG.w = null; }, 20000); BG.done++; if (f) f(e.data.d); };
+    }
+    BG.w.postMessage({ id: ++BG.id, tone: c.tone, segs: c.segs, vo: c.vo }); BG.jobs.set(BG.id, done); return true;
+  } catch (e) { bgFail(); return false; }
+}
+/* one more take of a call; whoever is waiting for the very first one hears it as soon as it is there (not when it comes far too late) */
+function grow(k, o, L) { if (L.busy) return true; const c = plan(k, o), t0 = Date.now();
+  L.busy = true; const ok = bgMake(c, data => { L.busy = false; const W = L.wait || []; L.wait = null; if (!data) return; const tk = { data, vol: c.vol || 1 }; L.push(tk); if (Date.now() - t0 < 1500) for (const f of W) f(tk); });
+  if (!ok) L.busy = false; return ok; }
 V.animal = function (k, o, dest, when) { if (!AN[k]) return 0; o = o || {}; const key = takeKey(k, o), L = TAKES[key] || (TAKES[key] = []);
-  const tk = L.length >= MAXT || (L.length && Math.random() < 0.65) ? pick(L) : (L[L.length] = makeTake(k, o));
-  V.stats.beasts++; return playBuf(tk.data, dest, when, tk.vol * 0.6 * (dest ? 1 : o.vol || 1), dest ? 0 : o.pan || 0, null, 0.95 + Math.random() * 0.1); };
+  const play = tk => playBuf(tk.data, dest, when, tk.vol * 0.6 * (dest ? 1 : o.vol || 1), dest ? 0 : o.pan || 0, null, 0.95 + Math.random() * 0.1);
+  V.stats.beasts++; if (!L.length || (L.length < MAXT && Math.random() > 0.65)) { const first = !L.length; if (!grow(k, o, L)) return play(L[L.length] = makeTake(k, o)); if (first) { (L.wait || (L.wait = [])).push(play); return 0; } }
+  return play(pick(L)); };
 { const WARM = [['bleat', {}], ['bleat', { p: 1.4 }], ['goat', {}], ['moo', {}], ['camel', {}], ['coo', {}], ['chirp', { p: 0.9 }], ['chirp', { p: 1.1 }], ['growl', {}], ['roar', { x: 0, p: 0.8 }], ['roar', { x: 0, p: 1.1 }], ['grunt', {}]]; /* v18.55 + the beasts that attack (a lion's first roar hitched) */ let wi = 0;
-  const warm = () => { if (wi >= WARM.length * 2) return; const [k, o] = WARM[wi % WARM.length]; wi++; const L = TAKES[takeKey(k, o)] || (TAKES[takeKey(k, o)] = []); if (L.length < 2) try { L.push(makeTake(k, Object.assign({}, o))); } catch (e) { }
-    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 500); };
+  const warm = () => { if (wi >= WARM.length * 2) return; const [k, o] = WARM[wi % WARM.length]; wi++; const L = TAKES[takeKey(k, o)] || (TAKES[takeKey(k, o)] = []); if (L.length < 2) try { const q = Object.assign({}, o); if (!grow(k, q, L)) L.push(makeTake(k, q)); } catch (e) { }
+    if (BG.on) setTimeout(warm, 400); else if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 500); };
   addEventListener('pointerdown', () => setTimeout(warm, 3000), { once: true }); addEventListener('keydown', () => setTimeout(warm, 3000), { once: true }); }
 
 // ------------------------------------------------------------------ plug into the sound effects (audio.js looks in Au.ext first)
