@@ -224,7 +224,7 @@ function dyn(list, S, G, t) {
       list.push({ mesh: ring, m: R, outline: true }, { mesh: ring, m: L, outline: true }); const a = wpos(R), b = wpos(L), mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.05, (a[2] + b[2]) / 2]; ropeSeg(list, id + 'a', a, mid); ropeSeg(list, id + 'b', mid, b); ropeSeg(list, id + 'c', mid, [mid[0], mid[1] - 0.24, mid[2]]); };
     if (P.cpose && /^(bound|plea|riseBound)$/.test(P.cpose.k)) tie(P.rig, 'wb'); for (const id of ['cupbearer', 'baker', 'simeon']) { const n = G.npc(id); if (n && n.vis && n.act === 'bound') tie(n.rig, 'wb' + id); } }
   // the rope: last camel → Joseph's hands
-  if (S.step === 'c1_caravan' && S.q.bound && RT.car) { const n = G.npc('camel3'); if (n && n.vis) { const a = [n.x - Math.sin(n.face) * 0.9, n.y + 1.2, n.z - Math.cos(n.face) * 0.9], h = wpos(P.rig.world[HBI.handR]), mid = [(a[0] + h[0]) / 2, Math.min(a[1], h[1]) - 0.35, (a[2] + h[2]) / 2];
+  if (S.q.bound && (S.step === 'c1_caravan' && RT.car || RT.onRope)) { const n = G.npc('camel3'); if (n && n.vis) { const a = [n.x - Math.sin(n.face) * 0.9, n.y + 1.2, n.z - Math.cos(n.face) * 0.9], h = wpos(P.rig.world[HBI.handR]), mid = [(a[0] + h[0]) / 2, Math.min(a[1], h[1]) - 0.35, (a[2] + h[2]) / 2];
     ropeSeg(list, 'r1', a, mid); ropeSeg(list, 'r2', mid, h); } }
   // the second chariot and its horses (v18.24b: cart.js draws the wagon itself)
   if (S.q.riding && S.q.chariotOk && !GG.Cart) {
@@ -536,7 +536,8 @@ function morningFire(S, G) {
       look:t=>{
         const a=sst(.322,1.591,t),k=sst(1.96,2.982,t);
         return [lerp(G.P.x-.186,jx,k),lerp(h+.825+.15*a,hAt(jx,jz)+1.224,k),lerp(G.P.z-.069,jz,k)];
-      },keepFrame:true,dur:4.6,fov:.838,fov2:.649, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' }],
+      },keepFrame:true,dur:4.6,fov:.838,fov2:.649, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' },
+    { home: true, dur: 2.2 } /* from behind him, toward his father: the picture play goes on with */],
   () => { cpose(null);G.P.spd=G.P.travelSpeed=0;GG.Game.musicOverride = null; const C = GG.Game.CAM, f = Math.atan2(jx - G.P.x, jz - G.P.z); G.P.face = f; if (C) { C.yaw = f + Math.PI; C.yv = 0; C.hold = 1; } /* v18.56 the first look: from behind Joseph, toward his father */ GG.UI.quest(); });
 }
 
@@ -562,7 +563,7 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, stage8, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8,
+  _dbg: { RT, DR, titleVista, carFilm, LEG1, LEG2, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, stage8, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8,
       cinJourney, cinPotiphar, cinTrust, cinBless, cinParade4, wedEnd, nile6, cry6, cinDepart, cinJudahPledge, cine8Return, weep8, cinMarvel, cine8Night, cine8Command, cine8Judah, cine8Phar1, cine8Phar2, cine8Ration, cineFamine8, epilogue8, sendOff8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
