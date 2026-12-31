@@ -1,7 +1,8 @@
 /* 약속의 길 — v18.84 곁이야기 「마. 총리 시절 애굽」 깊게 (egyptq.js · goshenq.js 다음)   설계표_곁이야기_v18_80.md
    부탁 하나 = 서로 다른 일 3~5가지 · 함께 하는 사람 · 기다림(진짜 시간) · 흔적. 한 부탁 안에서 같은 놀이를 두 번 쓰지 않아요.
-   ① 왕의 사냥꾼과 첫 사냥(e_hunt): 흔적 읽기(고르기) → 올무 매듭(리듬) → 갈대 뒤에서 밤까지 기다리기 → 올무에 걸린 가젤을 물매로 → 농부와 울타리(밀기)
-   ② 우니의 가마(d_brick 자리): 땔감 쌓기(균형) → 불 지피기(밀기) → 밤새 불 지키기(기다림) → 그릇 꺼내기(세기) → 머리에 이고 장터 좌판에 펼치기
+   ① 왕의 사냥꾼과 첫 사냥(e_hunt): 흔적 읽기(고르기) → 올무 매듭(리듬) → 갈대 뒤에서 밤까지 기다리기 → 젖먹이 딸린 어미 가젤을 풀어 줄지 잡을지(선택) → 농부와 울타리(밀기)
+   ② 우니의 가마(d_brick 자리): 땔감 쌓기(균형) → 불 지피기(밀기) → 밤새 불 지키며 아들 이야기(기다림) → 그릇 꺼내기(세기)와 삐뚤어진 첫 그릇(선택) → 머리에 이고 장터 좌판에 펼치기
+   v58m 사람의 사연 · 선택 · 뒷이야기는 js/depth.js 의 틀(G.Depth)을 써요.
    ③ 티티의 그림 공책(x_photo): 그림 다섯 → 둘(피라미드 · 거위) → 티티를 수레에 태워(또는 함께 걸어) 강가로 → 바람에 종이 잡아 주기(균형) → 곁에서 기다림 → 그림판 세우기
    ④ 곡식 수레(dl_grain · 옛 dl_west · dl_south · dl_pyr 셋을 하나로): 서쪽 나루 판자 고치기(밀기) → 서쪽 마을 → 피라미드 마을 빵 나누기(세기) → 남쪽 마을 줄 세우기(고르기)
    ⑤ 헤티의 낚시(l_fish): 미끼 캐기(세기) → 새벽까지 강가에서 기다리기 → 낚기(낚시) → 손질(리듬)
@@ -35,50 +36,126 @@ function sendHome(id) { const n = Game.npc(id); if (!n) return; Game.npcFollow(i
 const stageObj = (key, list) => list.map(([t, k]) => ({ t, ok: () => (E(key).s | 0) >= k }));
 const sitP = on0 => { P().cpose = on0 ? { k: 'sitg', t: 0, dur: 90, hold: true } : null; };
 let LOAD = null; const setLoad = k => { LOAD = k; const p = P(); if (k) p.carry = 'head'; else if (p.carry === 'head') p.carry = null; };
+const Dp = G.Depth, chose = (q, k) => Dp ? Dp.got(q, k) : undefined; /* v58m js/depth.js: what he decided along the way */
 /* a real wait (time runs only while he stays near) */
 let WT = null;
-function waitAt(at, r, secs, hours, done, endH) { WT = { at, r, left: secs, rate: hours / secs, done, endH, note: 0 }; sitP(true); G.UI.quest(); }
+function waitAt(at, r, secs, hours, done, endH, o) { o = o || {}; WT = { at, r, left: secs, all: secs, rate: hours / secs, done, endH, note: 0, mid: o.mid, who: o.who }; if (Dp && Dp.settle) Dp.settle(o.who, o.see || at, { act: o.act }); sitP(true); G.UI.quest(); }
+/* o: { mid(): what is said when half of the wait is over, who: the one who sits down beside him, see: what both look at } */
 const waiting = k => !!(WT && WT.key === k);
 const bub = (id, t) => { if (G.Life.bubble && Game.npc(id)) G.Life.bubble(id, t, 2.8); };
 const fin = id => { const n = Game.npc(id); if (n) n.talking = false; };
 const past = (o, k) => (o.indexOf(S().step) >= o.indexOf(k));
 
 // ------------------------------------------------------------------ ① 왕의 사냥꾼과 첫 사냥
+/* v58m 밭을 헤집던 것은 젖먹이가 딸린 어미였어요. 잡아도, 풀어 주어도 저마다 까닭이 있고, 끝과 뒷이야기가 달라져요. */
 const FIELD = [48, -40], SNARE = [53, -35], BLIND = [44, -33], FENCE = [45, -45];
+const freed = () => chose('e_hunt', 'doe') === 'free';
 { const q0 = QS.e_hunt || {};
-  QS.e_hunt = Object.assign({}, q0, { title: '왕의 사냥꾼과 첫 사냥',
-    offer: ['총리 나으리, 동쪽 들의 밀밭을 밤마다 무언가 헤집어 놓습니다. 농부 페피가 울상이지요.', '저와 함께 가 보시겠습니까? 먼저 흔적을 읽고, 올무를 놓고, 밤을 기다리는 겁니다. 이 물매도 드리지요. 목자 출신이시라니 금방 손에 익으실 겁니다.'],
-    start(s) { if (q0.start) q0.start(s); const f = E('hunt'); f.s = 0; walkWith('hunterE', true); },
-    obj: stageObj('hunt', [['동쪽 밭에서 짐승 흔적 읽기 (세넵과 함께)', 1], ['울타리 틈에 올무 놓기', 2], ['갈대 뒤에 숨어 밤까지 기다리기', 3], ['올무에 걸린 짐승을 물매로', 4], ['농부 페피와 무너진 울타리 고치기', 5]]),
+  QS.e_hunt = Object.assign({}, q0, { title: '왕의 사냥꾼과 첫 사냥', desc: '밤마다 밀밭을 헤집는 것이 무엇인지, 사냥꾼 세넵과 함께 밤을 지새워 알아봐요.',
+    offer: ['총리님, 동쪽 들의 밀밭을 밤마다 무언가 헤집어 놓습니다. 농부 페피가 울상이에요.', '저와 같이 가 보시겠습니까? 흔적을 읽고, 올무를 놓고, 밤을 기다리는 겁니다. 이 물매도 드리지요. 목자 출신이시라니 금방 손에 익으실 겁니다.'],
+    start(s) { if (q0.start) q0.start(s); const f = E('hunt'); f.s = 0; if (Dp) { const r = Dp.rec('e_hunt'); delete r.doe; } walkWith('hunterE', true); },
+    obj: stageObj('hunt', [['동쪽 밭에서 짐승 흔적 읽기 (세넵과 함께)', 1], ['울타리 틈에 올무 놓기', 2], ['갈대 뒤에 숨어 밤까지 기다리기', 3], [() => freed() ? '어미 가젤의 올무 풀어 주기' : '올무에 걸린 짐승 앞에 서기', 4], ['농부 페피와 무너진 울타리 고치기', 5]]),
     loc: () => { const k = E('hunt').s | 0; return [{ x: FIELD[0], z: FIELD[1] }, { x: SNARE[0], z: SNARE[1] }, { x: BLIND[0], z: BLIND[1] }, { x: SNARE[0], z: SNARE[1] }, { x: FENCE[0], z: FENCE[1] }][k] || 'npc:hunterE'; },
-    prog: () => ['동쪽 밭으로 가시지요. 발자국부터 봐야 합니다.', '들어온 길목이 저 울타리 틈입니다. 거기 올무를 놓지요.', '해가 지면 옵니다. 갈대 뒤에 몸을 낮추고 기다리십시오.', '지금입니다! 올무에 걸렸습니다. 물매로!', '페피의 울타리도 손봐 주시지요. 짐승이 또 들지 않게.', '다 되었습니다, 나으리.'][Math.min(5, E('hunt').s | 0)],
-    done: [L('hunterE', '흔적을 읽고, 기다리고, 한 번에 맞히셨습니다. 목자의 눈이 사냥꾼의 눈이군요.', 'happy'), L('hunterE', '이제 물매와 활 만드는 법도 아시게 될 겁니다. 메뉴 → 장비에서 만들 수 있습니다.'), T('페피의 밭 울타리 틈에는 새 기둥이 섰어요.')],
-    finish() { sendHome('hunterE'); kill('ehFarmer'); } }); }
-function huntTracks() { say([L('hunterE', '보십시오. 밀 이삭이 이렇게 뜯겨 나갔습니다. 그리고 여기, 발자국이요.'), T('부드러운 흙에 작고 뾰족하게 둘로 갈라진 굽 자국이 찍혀 있어요. 뛴 자국은 길고 가벼워요.')],
+    prog: () => ['동쪽 밭으로 가시지요. 발자국부터 봐야 합니다.', '들어온 길목이 저 울타리 틈입니다. 거기 올무를 놓지요.', '해가 지면 옵니다. 갈대 뒤에 몸을 낮추고 기다리시지요.', freed() ? '제가 눈을 가리고 있겠습니다. 발목의 매듭을 풀어 주십시오.' : '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.', '페피네 울타리도 손봐 주시지요. 다른 짐승이 또 들지 않게요.', '다 되었습니다, 총리님.'][Math.min(5, E('hunt').s | 0)],
+    done: () => freed()
+      ? [L('hunterE', '사냥꾼 노릇 서른 해에, 다 잡은 걸 놓아준 밤은 처음입니다.'), L('hunterE', '빈손인데 이상하게 발걸음이 가볍네요. 총리님도 그러십니까?', 'happy'), L('hunterE', '물매와 활 만드는 법은 약속대로 알려 드리겠습니다. 메뉴 → 장비에서 만들 수 있습니다.')]
+      : [L('hunterE', '한 번에 맞히셨습니다. 사냥꾼이 짐승한테 할 수 있는 마지막 예의가 그겁니다.'), T('세넵의 품에서 어린 가젤이 요셉의 옷자락을 킁킁거렸어요.'), L('hunterE', '이 녀석은 제가 키우겠습니다. 물매와 활 만드는 법도 약속대로 알려 드리지요. 메뉴 → 장비에서 만들 수 있습니다.')],
+    rewardOf: () => ({ silver: 12, items: freed() ? { barley: 4, sinew: 2, smooth: 3 } : { meat: 2, sinew: 2, smooth: 3 }, xp: 24 }),
+    finish() { sendHome('hunterE'); kill('ehFarmer'); kill('ehFawn'); } }); }
+function huntTracks() { say([L('hunterE', '보세요. 이삭이 이렇게 뜯겨 나갔습니다. 그리고 여기, 발자국이요.'), T('부드러운 흙에 작고 뾰족하게 둘로 갈라진 굽 자국이 찍혀 있어요. 뛴 자국은 길고 가벼워요.')],
   () => { const go = () => ask('무슨 짐승의 발자국일까?', ['가젤 · 작고 뾰족하게 갈라진 굽', ''], [['나귀 · 둥글고 통으로 된 굽', '세넵: 나귀라면 굽이 둥글고 통으로 찍힙니다. 다시 보시지요.'], ['하이에나 · 발톱이 박힌 넓은 발', '세넵: 하이에나라면 발톱 자국이 보이지요. 이건 굽입니다.']],
-      () => say([L('hunterE', '그렇습니다, 가젤입니다. 밤에 저 울타리 틈으로 들어오지요.', 'happy')], () => { E('hunt').s = 1; G.UI.quest(); }), () => go()); go(); }); }
-function huntSnare() { mg('rhythm', { title: '올무 매듭 짓기', hint: '박자에 맞춰 힘줄 끈을 감고 매듭을 지어요. 세넵이 고리를 잡아 줘요.', need: 6, beats: 10, btn: '감기' }, () => { E('hunt').s = 2; sfx('rustle'); G.UI.quest(); say([L('hunterE', '좋습니다. 이제 해가 지기를 기다려야지요. 저 갈대 뒤로 가시지요.')]); }); }
-function huntWait() { const f = E('hunt'); WT = null; waitAt(BLIND, 4.5, 10, 6, () => { const a = C && C.spawn ? C.spawn('gazelle', SNARE[0] + 0.4, SNARE[1] + 0.3) : null; if (a) { a.home = [SNARE[0], SNARE[1]]; C.stun && C.stun(a, 60); f.wid = a.id; }
-    f.k0 = (S().hero.kills.gazelle | 0); f.s = 3; sfx('rustle', { vol: 0.8 }); G.UI.quest(); say([L('hunterE', '(속삭이며) …걸렸습니다! 올무에 가젤이 걸렸어요. 지금입니다, 물매로!', 'awe')]); }, 21.5); WT.key = 'hunt'; toast('갈대 뒤에 몸을 낮추고 기다려요 · 세넵이 곁에 있어요'); }
+      () => say([L('hunterE', '그렇습니다, 가젤입니다. 밤에 저 울타리 틈으로 들어오지요.', 'happy'), T('그 곁에 손톱만 한 자국 하나가 바짝 붙어 찍혀 있었어요. 세넵은 그것을 한참 들여다보다가 말없이 일어섰어요.')], () => { E('hunt').s = 1; G.UI.quest(); }), () => go()); go(); }); }
+function huntSnare() { mg('rhythm', { title: '올무 매듭 짓기', hint: '박자에 맞춰 힘줄 끈을 감고 매듭을 지어요. 세넵이 고리를 잡아 줘요.', need: 6, beats: 10, btn: '감기' }, () => { E('hunt').s = 2; sfx('rustle'); G.UI.quest(); say([L('hunterE', '좋습니다. 살을 파고들지 않게 매듭을 한 번 더 지어 두었습니다. 버릇이에요.'), L('hunterE', '이제 해가 지기를 기다려야지요. 저 갈대 뒤로 가시지요.')]); }); }
+/* the two in the snare: the doe, and the little one that will not leave her (both are wild animals of the world: after a reload they come back here) */
+function huntPair() { const f = E('hunt'), wild = C && C.wild ? C.wild() : []; if (!(C && C.spawn)) return null;
+  let a = wild.find(w => w.id === f.wid); if (!a) { a = C.spawn('gazelle', SNARE[0] + 0.4, SNARE[1] + 0.3); a.home = [SNARE[0], SNARE[1]]; f.wid = a.id; f.k0 = (S().hero.kills.gazelle | 0); }
+  if (!wild.find(w => w.id === f.kid)) { const b = C.spawn('gazelle', SNARE[0] + 2.9, SNARE[1] + 1.7, { scale: 0.55, name: '새끼 가젤' }); b.home = [SNARE[0] + 2.9, SNARE[1] + 1.7]; f.kid = b.id; C.stun && C.stun(b, 90); }
+  C.stun && C.stun(a, 90); return a; }
+function huntWait() { const f = E('hunt'); WT = null; waitAt(BLIND, 4.5, 14, 6, () => { huntPair(); sfx('rustle', { vol: 0.8 }); G.UI.quest(); huntDoe(); }, 21.5,
+    { who: 'hunterE', see: SNARE, act: 'squat', mid: () => say([L('hunterE', '(속삭이며) 총리님은 양을 치셨다면서요. 양 치는 사람하고 짐승 잡는 사람은 밤을 새우는 까닭이 다르겠지요?'), { n: '요셉', t: '(뭐라고 할까?)', choices: [
+      { t: '저는 하나도 잃지 않으려고 새웠어요', then: () => setTimeout(() => say([L('hunterE', '하나도요. …저는 하나를 얻으려고 새웁니다. 밤은 똑같이 긴데 말이지요.')]), 40) },
+      { t: '기다리는 건 똑같던데요', then: () => setTimeout(() => say([L('hunterE', '(소리 없이 웃으며) 하기야, 모기한테 뜯기는 것도 똑같겠습니다.')]), 40) }] }]) });
+  WT.key = 'hunt'; toast('갈대 뒤에 몸을 낮추고 기다려요 · 세넵이 곁에 있어요'); }
+function huntDoe() { const f = E('hunt'), go = () => { f.s = 3; G.UI.quest(); Game.save && Game.save(true); };
+  if (!Dp) { go(); return; }
+  Dp.ask('e_hunt', 'doe', [L('hunterE', '(속삭이며) …걸렸습니다.', 'awe'), T('올무에 걸린 것은 젖이 불은 어미 가젤이었어요. 마른 풀 속에서 다리도 다 여물지 않은 새끼 하나가 달아나지도 못하고 이쪽을 보고 있었어요.'),
+    L('hunterE', '낮에 본 작은 발자국이 저 녀석이었군요. 잡으라고 하시면 잡겠습니다. 페피네 밀도 사람이 먹을 거니까요. 다만 저 어린 것은 어미 없이 오늘 밤을 못 넘깁니다.'), { n: '요셉', t: '(어떻게 할까?)' }],
+    [{ t: '풀어 줘요. 울타리를 더 높이 세우면 되지요', v: 'free', r: [L('hunterE', '(한참 요셉을 보다가) …예. 제가 눈을 가리고 있을 테니, 발목의 매듭을 풀어 주십시오.')] },
+     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡읍시다', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go); }
+function huntFree() { mg('balance', { title: '올무 풀기', hint: '세넵이 어미의 눈을 가리고 있어요. 발버둥 치지 않게 살살, 가운데를 지키며 매듭을 풀어요.', dur: 7 }, () => { const f = E('hunt'), wild = C && C.wild ? C.wild() : [];
+    for (const id of [f.kid, f.wid]) { const a = wild.find(w => w.id === id); if (a) { a.st = 'flee'; a.t = 7; a.alert = 1.4; } } sfx('hoof', { vol: 0.6, pitch: 1.3 }); f.s = 4; spawnFarmer(); G.UI.quest();
+    say([T('매듭이 풀리자 어미는 한 번에 울타리를 넘었어요. 그러고는 저만치 서서, 새끼가 비틀비틀 따라올 때까지 기다렸어요.'), L('ehFarmer', '(횃불을 들고 달려와) 잡으셨습니까?'), L('hunterE', '놓아주셨네. 대신 울타리를 같이 세워 주신다네.'), L('ehFarmer', '…총리님께서 제 울타리를요?')]); }); }
 function huntFence() { mg('push', { title: '울타리 기둥 세우기', hint: '페피가 기둥을 잡는 동안 꾹 눌러 흙을 다져요. 힘이 빠지면 잠깐 쉬어요.', btn: '흙 다지기' }, () => { E('hunt').s = 5; sfx('thud'); G.UI.quest(); walkWith('hunterE', false); standAt('hunterE', [FENCE[0] + 2, FENCE[1] + 1.5], -1.2);
-  say([L('ehFarmer', '이제 됐습니다! 총리님께서 손수 울타리를 세워 주시다니… 올해 밀은 제대로 거두겠습니다.', 'happy'), T('세넵에게 말을 걸어 마쳐요.')]); }); }
+  say(freed() ? [L('ehFarmer', '이만하면 사슴도 못 넘겠습니다.', 'happy'), L('ehFarmer', '…바깥쪽 한 이랑은 베지 말고 그냥 둘까 봐요. 저것들도 먹을 게 있어야 이쪽을 안 넘보지요.'), T('세넵이 울타리에 기대어 웃고 있어요. 말을 걸어 마쳐요.')]
+    : [L('ehFarmer', '이제 발 뻗고 자겠습니다. 이 고기는 저희까지 세 집이 나눠 먹을게요. 뼈까지 고아서요.', 'happy'), T('세넵이 새끼 가젤을 품에 안고 서 있어요. 말을 걸어 마쳐요.')]); }); }
+if (Dp) {
+  Dp.way('e_hunt', { who: 'hunterE', name: '세넵', stage: () => E('hunt').s | 0, lines: {
+    0: ['사냥은 발보다 귀로 하는 겁니다. 저쪽 새들이 조용하지요? 뭔가 다녀간 거예요.', '제 아버지도 왕의 사냥꾼이셨습니다. 그런데 잡은 이야기보다 놓친 이야기를 더 자주 하셨어요.', '어릴 땐 그게 자랑거리가 아니라고 생각했지요.'],
+    1: ['올무는 목이 아니라 발목 높이에 놓습니다. 뭐가 걸릴지 모르니까요.'] } });
+  Dp.after('e_hunt', { who: 'hunterE', days: 2, hail: '총리님! 그 녀석들 이야기 좀 들으시겠습니까?',
+    lines: r => r.doe === 'free'
+      ? ['어젯밤에 페피네 밭에 가 봤습니다. 걱정이 돼서요. 아니, 궁금해서요.', '어미하고 새끼가 바깥 이랑만 딱 먹고 갔습니다. 글자도 모르는 녀석들이 금은 지키더라고요.', '새끼는 이제 안 비틀거립니다. 제 아버지 이야기가 무슨 뜻이었는지, 이 나이에야 알겠어요.']
+      : [T('어린 가젤이 세넵의 다리 사이에서 고개를 쏙 내밀었어요.'), '이 녀석이 제 샌들을 두 짝이나 씹어 먹었습니다.', '사냥꾼이 가젤을 데리고 다닌다고 온 동네가 놀려요. 어제는 활을 들고 나가는데 앞장을 서더라니까요. 짐승이 다 도망갔지요.', '…뭐, 요즘은 빈손으로 와도 심심하지가 않습니다.'],
+    gift: { sinew: 2 }, tale: r => r.doe === 'free' ? '며칠 뒤 세넵이 와서 말했어요. 어미와 새끼가 바깥 이랑만 먹고 간다고요.' : '세넵은 요즘 샌들을 씹는 어린 가젤 때문에 사냥을 자주 허탕 쳐요. 그래도 웃고 다닌대요.' });
+  Dp.word('e_hunt', ['city'], r => r.doe === 'free'
+    ? { adult: ['페피네 밭 바깥 이랑은 가젤 몫이래요. 사냥꾼 세넵이 가끔 그 앞을 지켜요. 가젤이 아니라 사람이 베어 갈까 봐서요.', '올해는 저도 밭 한 귀퉁이를 안 베고 뒀어요. 페피네 보고요. 새들이 제일 먼저 알더라고요.'], old: '페피네 밭 바깥 이랑은 가젤 몫이라네. 살다 살다 그런 울타리는 처음 봐.', kid: '페피 아저씨네 밭에 가젤이 와요! 새끼도요! 조용히 보면 안 도망가요.' }
+    : { adult: ['사냥꾼 세넵이 새끼 가젤을 안고 장터에 왔더라고요. 무서운 사람인 줄 알았는데, 아기 어르듯 하던데요.', '페피네가 고기를 세 집에 돌렸대요. 뼈는 푹 고아서 할머니 계신 집부터 드렸고요.'], old: '사냥꾼 세넵이 새끼 가젤을 안고 다니더군. 그 사람 웃는 건 처음 봤네.', kid: '사냥꾼 아저씨네 가젤이 제 빵을 먹었어요! 반쪽 남은 거 다요!' });
+  Dp.tale('e_hunt', r => '밤마다 밀밭을 헤집던 것은 젖먹이가 딸린 어미 가젤이었어요. ' + (r.doe === 'free' ? '세넵과 함께 올무를 풀어 주고, 농부 페피와 울타리를 더 높이 세웠어요. 바깥쪽 한 이랑은 베지 않고 남겨 두기로 했어요.' : '겨울 양식을 지키려고 어미를 잡았고, 고기는 세 집이 나눴어요. 홀로 남은 새끼는 세넵이 안고 갔어요.'));
+  /* what is left in the world: at dusk and dawn the two outside the fence · or the little one at the hunter's side */
+  const dusk = s => { const h = s.time % 24; return (h > 16.8 && h < 20.5) || (h > 4.6 && h < 7); };
+  const beast = (id, name, x, z, sc, show) => EP.npcs.push({ id, name, animal: 'gazelle', scale: sc, x, z, face: 0.6, noTalk: true, noTag: true, noBond: true, show });
+  beast('ehDoe', '어미 가젤', 56.4, -40.5, 1, s => Dp.done('e_hunt') && freed() && dusk(s)); beast('ehKid', '새끼 가젤', 57.5, -39.2, 0.55, s => Dp.done('e_hunt') && freed() && dusk(s));
+  beast('ehPet', '세넵의 어린 가젤', 31.2, -52.9, 0.55, s => Dp.done('e_hunt') && chose('e_hunt', 'doe') === 'take');
+}
 
 // ------------------------------------------------------------------ ② 우니의 가마 (예전 「벽돌 나르기」 · 5장 메인의 벽돌과 겹쳐 바꿨어요)
+/* v58m 가마 맨 안쪽에는 일곱 살 아들이 처음 빚은 그릇이 들어 있어요. 깨질지도 모른다는 말을 우니는 차마 못 했어요. */
 const KILN = [-44, -112], STALL = [-20.2, -70.2];
 { const q0 = QS.d_brick || {};
-  QS.d_brick = { giver: 'brick', title: '우니의 가마', when: q0.when || (s => past(Game.stepOrder(), 'c5_patrol')),
-    offer: ['총리 나으리! 벽돌 말고도 저는 흙그릇을 굽습니다. 내일이 장날인데 가마를 혼자 지키기가 벅차서요.', '땔감을 쌓고, 해 질 녘에 불을 지펴서, 밤새 불을 지켜야 합니다. 새벽에 꺼내 장터에 펼치면 끝이지요. 함께해 주시겠습니까?'],
-    start() { E('kiln').s = 0; },
+  QS.d_brick = { giver: 'brick', title: '우니의 가마', when: q0.when || (s => past(Game.stepOrder(), 'c5_patrol')), desc: '장날을 앞둔 벽돌공 우니와 함께 하룻밤 가마의 불을 지켜요.',
+    offer: ['총리님! 벽돌 말고도 저는 흙그릇을 굽습니다. 내일이 장날인데 가마를 혼자 지키기가 벅차서요.', '땔감을 쌓고, 해 질 녘에 불을 지펴서, 밤새 불을 지켜야 합니다. 새벽에 꺼내 장터에 펼치면 끝이지요.', '그리고 이번 가마에는… 아닙니다. 직접 보시면 알아요. 함께해 주시겠습니까?'],
+    start() { E('kiln').s = 0; if (Dp) { const r = Dp.rec('d_brick'); delete r.tell; delete r.bowl; } },
     obj: stageObj('kiln', [['가마 아궁이에 땔감 쌓기', 1], ['해 질 녘에 불 지피기', 2], ['우니와 밤새 불 지키기', 3], ['식은 가마에서 그릇 꺼내기', 4], ['그릇을 이고 장터 좌판에 펼치기', 5]]),
     loc: () => { const k = E('kiln').s | 0; return k < 4 ? { x: KILN[0] + 2, z: KILN[1] - 1 } : k === 4 ? { x: STALL[0], z: STALL[1] } : 'npc:brick'; },
-    prog: () => ['마른 대추야자 잎과 장작을 고르게 쌓아야 불이 고루 돕니다.', '해가 기울면 불을 지핍시다.', '밤새 불이 약해지지 않게 지켜야지요. 저도 곁에 있겠습니다.', '가마가 식었습니다. 하나씩 조심히 꺼내 주십시오.', '장터로 가시지요. 제가 따라가겠습니다.', '보십시오, 벌써 사람들이 모입니다!'][Math.min(5, E('kiln').s | 0)],
-    done: [L('brick', '이 그릇들, 나으리 손으로 꺼내신 거라고 하면 장터 사람들이 서로 사겠다고 할 겁니다. 허허.', 'happy'), T('우니의 좌판에는 이제 날마다 구운 그릇이 놓여요.')],
+    prog: () => ['마른 대추야자 잎과 장작을 고르게 쌓아야 불이 고루 돕니다.', '해가 기울면 불을 지핍시다.', '밤새 불이 약해지지 않게 지켜야지요. 저도 곁에 있겠습니다.', '가마가 식었습니다. 하나씩 조심히 꺼내 주십시오. …저는 차마 못 보겠어요.', '장터로 가시지요. 제가 따라가겠습니다.', '보세요, 벌써 사람들이 모여요!'][Math.min(5, E('kiln').s | 0)],
+    done: () => chose('d_brick', 'bowl') === 'keep'
+      ? [L('brick', '총리님 상에 제 아들 그릇이 올라간다고요. …이 말을 어떻게 전하지요? 믿지를 않을 텐데.'), L('brick', '오늘 밤 그 녀석 잠은 다 잤습니다. 저도요.', 'happy'), T('우니의 좌판에는 이제 날마다 구운 그릇이 놓여요.')]
+      : [L('brick', '삼십 년 그릇을 구웠는데, 제 것보다 아들 것이 먼저 팔린 날은 오늘이 처음입니다.'), L('brick', '이상하지요. 하나도 안 서운해요.', 'happy'), T('우니의 좌판에는 이제 날마다 구운 그릇이 놓여요. 맨 앞자리는 늘 비워 두고요.')],
     finish() { sendHome('brick'); }, reward: q0.reward || { silver: 14, items: { clay: 2, straw: 2 }, xp: 20 } }; }
-function kilnStack() { mg('balance', { title: '땔감 쌓기', hint: '마른 대추야자 잎과 장작을 아궁이에 고르게 쌓아요. 한쪽으로 쏠리면 불이 고루 안 돌아요.', dur: 9 }, () => { E('kiln').s = 1; sfx('rustle'); G.UI.quest(); bub('brick', '좋습니다! 해가 기울면 불을 지핍시다.'); }); }
+function kilnStack() { mg('balance', { title: '땔감 쌓기', hint: '마른 대추야자 잎과 장작을 아궁이에 고르게 쌓아요. 한쪽으로 쏠리면 불이 고루 안 돌아요.', dur: 9 }, () => { E('kiln').s = 1; sfx('rustle'); G.UI.quest();
+  say([L('brick', '좋습니다. 이제 그릇을 넣고요. 큰 건 아래, 작은 건 위. 그리고 이건 맨 안쪽에…'), T('우니가 소매로 가리듯 작은 그릇 하나를 밀어 넣었어요. 한쪽 귀가 축 처진, 손자국투성이 그릇이었어요.'), L('brick', '…보셨군요. 이따 말씀드리지요. 해가 기울면 불을 지핍시다.')]); }); }
 function kilnLight() { mg('push', { title: '불 지피기', hint: '아궁이 불씨에 꾹 눌러 바람을 불어요. 숨이 차면 잠깐 쉬어요.', btn: '후 불기' }, () => { const f = E('kiln'); f.s = 2; sfx('fire'); S().time = Game.clockTo(S(), 18.5); G.UI.quest(); say([L('brick', '붙었습니다! 이제 새벽까지 불이 사그라지지 않게 지켜야 합니다. 우리 둘이 번갈아 지켜봅시다.', 'happy')]); }); }
-function kilnNight() { const f = E('kiln'); waitAt(KILN, 6, 12, 10.5, () => { f.s = 3; G.UI.quest(); say([T('밤새 가마 불빛이 우니의 얼굴을 붉게 비췄어요. 새벽이 되자 불을 막고 가마가 식기를 기다렸어요.'), L('brick', '이제 꺼내 봅시다. 뜨거우니 조심히요.')]); }, 29.4); WT.key = 'kiln'; const u = Game.npc('brick'); if (u) { u.walk = null; u.act = 'sitg'; } toast('우니와 가마 곁에 앉아 밤새 불을 지켜요'); }
-function kilnOut() { mg('count', { title: '그릇 꺼내기', hint: '식은 가마에서 그릇을 하나씩 꺼내 짚 위에 놓아요.', need: 6, btn: '하나 꺼내기', onPress: () => sfx('step', { surf: 'stone', vol: 0.4, pitch: 1.4 }) }, () => { const f = E('kiln'); f.s = 4; const u = Game.npc('brick'); if (u) u.act = null; setLoad('pots'); walkWith('brick', true); G.UI.quest(); pop('그릇을 머리에 였어요', '도성 장터 좌판으로 · 우니가 따라와요', 'star'); }); }
-function kilnStall() { P().emote = { k: 'gather', t: 0, dur: 1.6 }; setLoad(null); sfx('craft'); setTimeout(() => { P().emote = null; E('kiln').s = 5; walkWith('brick', false); standAt('brick', [STALL[0] - 1.4, STALL[1] + 1.2], 0.8); G.UI.quest(); bub('brick', '자, 우니의 그릇 사세요!'); }, 1500); }
+function kilnTalk() { if (!Dp) return; Dp.ask('d_brick', 'tell', [T('불길이 자리를 잡자 우니가 무릎을 끌어안았어요.'), L('brick', '아까 그 그릇이요. 아들 녀석이 처음 빚은 겁니다. 올해 일곱 살이에요.'), L('brick', '흙을 너무 얇게 폈어요. 십중팔구 깨집니다. 그런데 그 말을 못 했어요. 하도 좋아해서요. 내일 제일 먼저 꺼내 달라고 손가락까지 걸었거든요.'), { n: '요셉', t: '(뭐라고 할까?)' }],
+  [{ t: '깨질지도 모른다고 지금 말해 주는 게 어때요', v: 'now', r: [L('brick', '…그래야겠지요. 저도 제 아버지한테 그 말을 듣고 사흘을 울었는데, 나중엔 고맙더라고요.'), T('우니는 잠깐 집에 다녀왔어요. 돌아온 우니의 소매가 젖어 있었어요.'), L('brick', '깨지면 조각이라도 갖겠대요. 조각으로 뭘 할 거냐니까, 그건 자기가 정한답니다.')] },
+   { t: '새벽까지 기다려 봐요. 아직 아무도 모르잖아요', v: 'wait', r: [L('brick', '허허, 맞습니다. 삼십 년을 구웠어도 가마 문 열 때는 아직도 손에 땀이 나요.'), L('brick', '그럼 오늘 밤은 저도 모르는 걸로 하겠습니다.')] }]); }
+function kilnNight() { const f = E('kiln'); waitAt(KILN, 6, 15, 10.5, () => { f.s = 3; G.UI.quest(); say([T('밤새 가마 불빛이 우니의 얼굴을 붉게 비췄어요. 새벽이 되자 불을 막고 가마가 식기를 기다렸어요.'), L('brick', '이제 꺼내 봅시다. …총리님이 꺼내 주세요. 저는 돌아서 있을게요.')]); }, 29.4, { who: 'brick', see: KILN, mid: kilnTalk }); WT.key = 'kiln'; toast('우니와 가마 곁에 앉아 밤새 불을 지켜요'); }
+function kilnOut() { mg('count', { title: '그릇 꺼내기', hint: '식은 가마에서 그릇을 하나씩 꺼내 짚 위에 놓아요.', need: 6, btn: '하나 꺼내기', onPress: () => sfx('step', { surf: 'stone', vol: 0.4, pitch: 1.4 }) }, () => { const f = E('kiln'), go = () => { f.s = 4; const u = Game.npc('brick'); if (u) u.act = null; setLoad('pots'); walkWith('brick', true); G.UI.quest(); pop('그릇을 머리에 였어요', '도성 장터 좌판으로 · 우니가 따라와요', 'star'); };
+  if (!Dp) { go(); return; }
+  Dp.ask('d_brick', 'bowl', [T('다섯 개는 반듯했어요. 마지막으로, 맨 안쪽에서 작은 그릇이 나왔어요. 귀는 더 처졌지만 깨지지 않았어요. 옆구리에 조그만 엄지 자국이 그대로 구워져 있었어요.'), L('brick', '…안 깨졌어요? 정말요? 어디, 어디 좀 봐요.', 'cry'), L('brick', '좌판 맨 앞에 놓아 달라고 신신당부를 했는데… 팔 물건은 아니지요. 총리님 같으면 어떻게 하시겠습니까?'), { n: '요셉', t: '(어떻게 할까?)' }],
+    [{ t: '약속대로 맨 앞에 놓아요', v: 'front', r: [L('brick', '웃음거리가 되면 어쩌지요. …에이, 웃으라지요. 약속은 약속이니까요.', 'happy')] },
+     { t: '제가 쓰고 싶어요. 우리 집 상에 놓을게요', v: 'keep', r: [L('brick', '총리님 댁 상에요? 이걸요? 물이 샐지도 모르는데요?'), T('요셉은 엄지 자국에 제 엄지를 대어 보았어요. 그릇이 손에 꼭 붙었어요.')] }], go); }); }
+function kilnStall() { P().emote = { k: 'gather', t: 0, dur: 1.6 }; setLoad(null); sfx('craft'); setTimeout(() => { P().emote = null; E('kiln').s = 5; walkWith('brick', false); standAt('brick', [STALL[0] - 1.4, STALL[1] + 1.2], 0.8); G.UI.quest();
+    if (chose('d_brick', 'bowl') === 'front') say([T('물 긷는 여인 하나가 좌판 앞에 섰어요. 반듯한 그릇들을 지나, 맨 앞의 삐뚤어진 그릇을 집어 들었어요.'), { n: '물 긷는 여인', t: '이건 엄지가 딱 들어가네요. 물 마실 때 안 미끄러지겠어요. 이걸로 주세요.' }, L('brick', '그건 제 아드님이, 아니 제 아들이…', 'happy')]);
+    else bub('brick', '자, 우니의 그릇 사세요!'); }, 1500); }
+if (Dp) {
+  Dp.way('d_brick', { who: 'brick', name: '우니', stage: () => E('kiln').s | 0, lines: {
+    4: ['천천히 가세요. 저는 그릇을 이고 넘어진 게 세 번입니다. 세 번 다 장날이었어요.', '아들 녀석은 흙만 보면 손부터 나가요. 밥상에서도요. 빵으로 악어를 빚습니다.'] } });
+  Dp.after('d_brick', { who: 'brick', days: 3, hail: '총리님, 이 녀석이 꼭 뵙고 싶대요!',
+    lines: r => r.bowl === 'keep'
+      ? [{ n: '우니의 아들', t: '총리님, 총리님! 제 그릇에 뭐 담아 드세요?' }, { n: '요셉', t: '(뭐라고 할까?)' }]
+      : [{ n: '우니의 아들', t: '그 그릇 산 아줌마가 또 왔어요! 하나 더 만들어 달래요!' }, { n: '우니의 아들', t: '근데 이제 저 똑바로 만들 줄 알거든요. 일부러 삐뚤게 만들어야 해요?' }, { n: '요셉', t: '(뭐라고 할까?)' }],
+    ask: { k: 'kid', opts: r => [r.bowl === 'keep'
+      ? { t: '아침마다 무화과를 담아 먹는단다', v: 'fig', r: [{ n: '우니의 아들', t: '진짜요? 그럼 뚜껑도 만들어 드릴게요! 무화과에 파리 앉으면 안 되잖아요.' }, L('brick', '뚜껑은 벌써 만들었습니다. 안 맞아요. 그릇이 먼저 삐뚤어서 그런 거랍니다.', 'happy')] }
+      : { t: '네 손이 만든 거면 똑바로도 좋단다', v: 'fig', r: [{ n: '우니의 아들', t: '그럼 똑바른 거 하나, 삐뚤어진 거 하나! 아줌마보고 고르라고 할래요. 아빠, 흙!' }, L('brick', '보셨지요? 밥상에서도 저럽니다.', 'happy')] },
+      { t: '네 엄지 자국만 꼭 남겨 주렴', v: 'thumb', r: [{ n: '우니의 아들', t: '(자기 엄지를 한참 들여다보더니) …이거 자라면 자국도 커져요?' }, L('brick', '저 말을 들은 뒤로 제 그릇에도 엄지를 하나씩 찍고 있습니다. 부끄럽게도 잘 팔려요.', 'happy')] }] },
+    gift: { clay: 2 }, tale: '며칠 뒤 우니의 아들이 달려와 다음 그릇을 의논했어요. 요즘 우니네 그릇에는 엄지 자국이 하나씩 찍혀 있어요.' });
+  Dp.word('d_brick', ['city'], r => r.bowl === 'keep'
+    ? { adult: ['총리님 댁 상에 귀가 처진 그릇이 있다던데, 정말이에요? 우니 아들이 온 동네에 자랑하고 다녀요.', '우니네 꼬마가 이제 저를 보면 인사도 안 해요. 총리님 그릇 만드느라 바쁘대요.'], old: '총리 댁 상에 일곱 살배기가 빚은 그릇이 있다더군. 우니 아들이 하도 떠들어서 귀가 다 아파.', kid: '우니 아저씨네 애가 만든 그릇을 총리님이 쓴대요! 저도 하나 만들까 봐요.' }
+    : { adult: ['우니네 좌판에서 제일 삐뚤어진 그릇이 제일 먼저 팔렸대요. 손에 꼭 맞아서요.', '저도 우니네 그릇 하나 샀어요. 엄지 자국에 제 엄지를 대면 꼭 맞아요. 이상하게 물맛도 좋고요.'], old: '우니네 좌판에서 제일 삐뚤어진 그릇이 제일 먼저 팔렸다네. 그릇도 사람도 임자가 따로 있는 게야.', kid: '저도 그릇 만들었는데 뒤집으니까 모자예요! 우니 아저씨가 그건 안 구워 준대요.' });
+  Dp.tale('d_brick', r => '우니와 하룻밤 가마의 불을 지켰어요. 맨 안쪽에는 일곱 살 아들이 처음 빚은 그릇이 들어 있었어요. ' + (r.tell === 'now' ? '깨질지도 모른다는 말을 우니는 그 밤에 아들에게 했어요. ' : '깨질지도 모른다는 말은 새벽까지 아껴 두었어요. ') + (r.bowl === 'keep' ? '귀가 처진 그 그릇은 깨지지 않았고, 지금 요셉의 상에 놓여 있어요.' : '귀가 처진 그 그릇은 깨지지 않았고, 좌판 맨 앞에 놓였다가 제일 먼저 팔렸어요.'));
+  EP.npcs.push({ id: 'ebBoy', name: '우니의 아들', look: Object.assign({}, G.Lands && G.Lands.lookOf ? G.Lands.lookOf('bcYoa') || {} : {}, { kid: true, skin: 0x9a6038, bottom: 0xc89058 }), scale: 0.62, x: KILN[0] + 2.6, z: KILN[1] - 3.2, face: 0.8, act: 'squat', talkR: 2.4, noBond: true, show: s => Dp.done('d_brick'),
+    chat: ['이건 하마예요. 다들 감자… 아니, 돌멩이래요. 하마 맞거든요!', '아빠 엄지보다 제 엄지가 그릇에 더 잘 맞아요.', '흙은 만지면 말랑말랑한데 불에 들어갔다 나오면 딱딱해져요. 신기하지요?'] });
+}
 
 // ------------------------------------------------------------------ ③ 티티의 그림 공책 (다섯 → 둘 · 함께 그리러)
 const RIVER3 = [-74, -121.5], BOARD = [-37.6, -64.2];
@@ -124,7 +201,7 @@ if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, {
     prog: () => ['서쪽 강가로 가십시다. 진흙에 미끼가 있소.', '고기는 새벽에 입을 여오. 강가에 앉아 기다립시다.', '찌가 쑥 들어갈 때까지 참는 거요.', '이제 손질하는 법까지 배워야 진짜 어부지.', '허허, 다 배우셨소!'][Math.min(4, E('fish').s | 0)],
     obj0: q0.obj, done: ['첫 고기를 낚고 손질까지 한 총리는 처음 보오! 그 낚싯대는 이제 총리님 것이오.', '나일이 늘 넉넉하길!'], finish() { sendHome('ct_fish'); } }); }
 function fishBait() { mg('count', { title: '미끼 캐기', hint: '물가 진흙을 손가락으로 헤집어 지렁이를 찾아요.', need: 4, btn: '진흙 파기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { E('fish').s = 1; G.UI.quest(); say([L('ct_fish', '좋은 미끼요. 이제 고기가 입을 여는 새벽을 기다립시다. 강가에 앉으시오.')]); }); }
-function fishDawn() { const f = E('fish'); waitAt(BANK, 6, 9, Math.max(1, ((29 - (S().time % 30)) + 30) % 30), () => { f.s = 2; f.f0 = S().stats.fish || 0; G.UI.quest(); say([T('강 위로 물안개가 피어올라요. 새벽이에요.'), L('ct_fish', '자, 던지시오. 찌가 쑥 들어갈 때까지 참는 거요.')]); }, 29.2); WT.key = 'fish'; toast('헤티와 강가에 앉아 새벽을 기다려요'); }
+function fishDawn() { const f = E('fish'); waitAt(BANK, 6, 9, Math.max(1, ((29 - (S().time % 30)) + 30) % 30), () => { f.s = 2; f.f0 = S().stats.fish || 0; G.UI.quest(); say([T('강 위로 물안개가 피어올라요. 새벽이에요.'), L('ct_fish', '자, 던지시오. 찌가 쑥 들어갈 때까지 참는 거요.')]); }, 29.2, { who: 'ct_fish' }); WT.key = 'fish'; toast('헤티와 강가에 앉아 새벽을 기다려요'); }
 function fishClean() { mg('rhythm', { title: '고기 손질하기', hint: '박자에 맞춰 비늘을 긁고, 배를 갈라 손질해요. 헤티가 칼 쥐는 법을 알려 줘요.', need: 6, beats: 10, btn: '긁기' }, () => { E('fish').s = 4; sfx('craft'); walkWith('ct_fish', false); standAt('ct_fish', [BANK[0] + 2, BANK[1] - 1.4], -1.2); G.UI.quest(); }); }
 if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, {
     offer: ['총리님, 화덕 땔감이 다 떨어졌어요. 빵을 구워야 하는데…', '손도끼부터 만드세요. 가지 둘, 돌 셋으로 모닥불 곁에서 「만들기」를 하면 돼요. 그다음엔 벨 나무를 잘 골라야 해요.'],
@@ -195,7 +272,7 @@ function coachRim() { mg('push', { title: '구리 테 두르기', hint: '불에 
 // ------------------------------------------------------------------ 행동 단추 (이 부탁들의 일이 가까이 선 사람과의 「말하기」보다 먼저)
 Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.cineOn || G.UI.busy() || (s.q && s.q.riding)) return null; const out = [];
   const at = (pt, r, label, key, use) => { if (!pt) return; const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use }); };
-  if (on('e_hunt')) { const k = E('hunt').s | 0; if (k === 0) at(FIELD, 5, '헤집힌 밭 살피기', 'eqTr', huntTracks); if (k === 1) at(SNARE, 3, '울타리 틈에 올무 놓기', 'eqSn', huntSnare); if (k === 2 && !waiting('hunt')) at(BLIND, 3.4, '갈대 뒤에 숨어 기다리기', 'eqBl', huntWait); if (k === 4) at(FENCE, 3.6, '페피와 울타리 고치기', 'eqFe', huntFence); }
+  if (on('e_hunt')) { const k = E('hunt').s | 0; if (k === 0) at(FIELD, 5, '헤집힌 밭 살피기', 'eqTr', huntTracks); if (k === 1) at(SNARE, 3, '울타리 틈에 올무 놓기', 'eqSn', huntSnare); if (k === 2 && !waiting('hunt')) at(BLIND, 3.4, '갈대 뒤에 숨어 기다리기', 'eqBl', huntWait); if (k === 3 && freed()) at(SNARE, 3.6, '올무 풀어 주기', 'eqFr', huntFree); if (k === 4) at(FENCE, 3.6, '페피와 울타리 고치기', 'eqFe', huntFence); }
   if (on('d_brick')) { const k = E('kiln').s | 0; if (k === 0) at(KILN, 3.6, '가마 아궁이에 땔감 쌓기', 'eqK0', kilnStack); if (k === 1) at(KILN, 3.6, '아궁이에 불 지피기', 'eqK1', kilnLight); if (k === 2 && !waiting('kiln')) at(KILN, 4, '우니와 밤새 불 지키기', 'eqK2', kilnNight); if (k === 3) at(KILN, 3.6, '식은 가마에서 그릇 꺼내기', 'eqK3', kilnOut); if (k === 4) at(STALL, 3, '좌판에 그릇 펼치기', 'eqK4', kilnStall); }
   if (on('x_photo') && (G.Extras && G.Extras.PHOTO || []).every(q => ((s.flags.ex || {}).photo || {})[q.id])) { const k = E('titi').s | 0, ti = Game.npc('painter');
     if (k === 0 && ti && Math.hypot(ti.x - p.x, ti.z - p.z) < 3) at([ti.x, ti.z], 3, '티티를 데리고 강가로', 'eqT0', titiGo); if (k === 2 && !waiting('titi')) at(RIVER3, 4, '티티 곁에서 종이 잡아 주기', 'eqT2', titiDraw); if (k === 3) at(BOARD, 3, '티티의 집 담에 그림판 세우기', 'eqT3', titiBoard); }
@@ -214,7 +291,7 @@ let tk = 0;
 const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode !== 'play' || !s || !s.q) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60, p = P();
   try {
     if (WT && !G.UI.busy() && !(G.Cine && G.Cine.on)) { const dd = Math.hypot(p.x - WT.at[0], p.z - WT.at[1]);
-      if (dd < WT.r) { WT.left -= d; s.time = Math.min(29.6, s.time + d * WT.rate); if (WT.note && dd < WT.r * 0.6 && !p.cpose) { WT.note = 0; sitP(true); } if (WT.left <= 0) { const w = WT; WT = null; sitP(false); if (w.endH !== undefined) s.time = Game.clockTo(s, w.endH); w.done(); } }
+      if (dd < WT.r) { WT.left -= d; s.time = Math.min(29.6, s.time + d * WT.rate); if (WT.mid && WT.left < WT.all * 0.55) { const m = WT.mid; WT.mid = null; m(); return r; } if (WT.note && dd < WT.r * 0.6 && !p.cpose) { WT.note = 0; sitP(true); } if (WT.left <= 0) { const w = WT; WT = null; sitP(false); if (w.who && Dp && Dp.rise) Dp.rise(w.who); if (w.endH !== undefined) s.time = Game.clockTo(s, w.endH); w.done(); } }
       else if (!WT.note) { WT.note = 1; sitP(false); toast('자리를 뜨면 기다림이 멈춰요 · 돌아와 앉으면 이어져요'); } }
     { const want = (on('d_brick') && (E('kiln').s | 0) === 4) ? 'pots' : (on('l_hammer') && (E('ham').s | 0) === 2) ? 'slab' : null; if (want && p.carry !== 'head') setLoad(want); else if (!want && LOAD) setLoad(null); else if (want) LOAD = want; }
     if (TRAIL && on('dq_sack')) { const n = Game.npc('eqSeti'); if (n) { const dd = Math.hypot(n.x - p.x, n.z - p.z); TRAIL.t -= d;
@@ -223,7 +300,9 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
         else if (dd > 26 && TRAIL.t <= 0) { TRAIL.t = 6; toast('놓치겠어요 · 흘린 낟알을 따라 서둘러요'); } } }
     if ((tk -= d) > 0) return r; tk = 0.25;
     /* ① the gazelle in the snare: down when it is dead */
-    if (on('e_hunt') && (E('hunt').s | 0) === 3) { const f = E('hunt'), a = C && C.wild ? C.wild().find(w => w.id === f.wid) : null; if ((s.hero.kills.gazelle | 0) > (f.k0 | 0) || (f.wid && (!a || a.st === 'dead'))) { f.s = 4; G.UI.quest(); spawnFarmer(); say([L('hunterE', '한 번에! 훌륭하십니다, 나으리.', 'happy'), T('밭 주인 농부 페피가 횃불을 들고 달려왔어요. 울타리 기둥이 무너져 있어요.')]); } else if (a && a.st !== 'stun' && a.st !== 'dead' && Math.hypot(a.x - SNARE[0], a.z - SNARE[1]) < 6) { C.stun && C.stun(a, 30); } }
+    if (on('e_hunt') && (E('hunt').s | 0) === 3) { const f = E('hunt'), near3 = Math.hypot(p.x - SNARE[0], p.z - SNARE[1]) < 60; let a = C && C.wild ? C.wild().find(w => w.id === f.wid) : null;
+      if (!freed() && ((s.hero.kills.gazelle | 0) > (f.k0 | 0) || (a && a.st === 'dead'))) { f.s = 4; G.UI.quest(); spawnFarmer(); { const b = C.wild().find(w => w.id === f.kid); if (b) b.st = 'gone'; } say([T('들은 금세 조용해졌어요. 세넵이 어린 것을 옷자락으로 감싸 안았어요.'), T('밭 주인 농부 페피가 횃불을 들고 달려왔어요. 울타리 기둥이 무너져 있어요.')]); }
+      else if (near3) { if (!a) a = huntPair(); for (const id of [f.wid, f.kid]) { const w = C.wild().find(q => q.id === id); if (w && w.st !== 'stun' && w.st !== 'dead' && Math.hypot(w.x - SNARE[0], w.z - SNARE[1]) < 8) C.stun && C.stun(w, 30); } } }
     if (on('e_hunt') && (E('hunt').s | 0) >= 4 && !Game.npc('ehFarmer')) spawnFarmer();
     /* ③ Titi and the cart: in the cart she rides; at the river she gets down and sits */
     if (on('x_photo') && (E('titi').s | 0) === 1) { const ti = Game.npc('painter'); if (ti) { if (s.q.riding && !s.q.cartPax && Math.hypot(ti.x - p.x, ti.z - p.z) < 7) { Game.npcFollow('painter', false); s.q.cartPax = 'painter'; toast('티티를 수레에 태웠어요 · 강가 갈대밭으로'); }
@@ -248,6 +327,13 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
 function spawnFarmer() { spawn('ehFarmer', { name: '밭 주인 농부 페피', look: { skin: 0x9a6038, top: 0xd8c8a0, bottom: 0xd8c8a0, belt: 0x6a4428, hair: 0x1a1410 }, x: FENCE[0] - 1.6, z: FENCE[1] + 0.8, face: 1.2 }); }
 /* coachQ's end: Keti, back at the stable afterwards */
 { const f0 = QS.coachQ && QS.coachQ.finish; if (QS.coachQ) QS.coachQ.finish = function (s) { if (f0) f0.apply(this, arguments); const kp = Game.npc('stKeeper'); if (kp) { kp.x = kp.d.x; kp.z = kp.d.z; kp.walk = null; } }; }
+
+// ------------------------------------------------------------------ 단단한 것 (가마 · 좌판 · 그림판 · 울타리 · 바위 · 마른 나무 · 장작더미는 뚫고 지나가지 못해요)
+if (Dp && Dp.solid) { const got = (k, n) => s => (((s.flags.eq || {})[k] || {}).s | 0) >= n;
+  Dp.solid(KILN[0], KILN[1], { r: 1.15 }, { h: 1.5 }); Dp.solid(STALL[0], STALL[1], { w: 2.2, d: 1, a: 0.2 }, { h: 0.9, when: got('kiln', 5) });
+  Dp.solid(BOARD[0], BOARD[1], { w: 1.5, d: 0.2, a: Math.PI + 0.2 }, { h: 1.8, when: got('titi', 4) }); Dp.solid(BOULDER[0], BOULDER[1], { r: 1.0 }, { h: 1.3 });
+  Dp.solid(DEADT[0], DEADT[1], { r: 0.24 }, { h: 2.6, when: s => !got('axe', 2)(s) }); Dp.solid(INETO[0] - .375, INETO[1] + .123, { w: 0.8, d: 0.75, a: 0.3 }, { h: 0.75, when: got('axe', 4) });
+  Dp.solid(FENCE[0] - 0.5, FENCE[1] + 2.4, { w: 0.14, d: 6.6 }, { h: 1.1, when: s => { const d = (s.side || {}).done || {}, a = (s.side || {}).act || {}; return d.e_hunt !== undefined || !a.e_hunt || got('hunt', 5)(s); } }); }
 
 // ------------------------------------------------------------------ 보이는 것 (올무 · 가마와 불 · 좌판 · 그림판 · 나루 판자 · 바위 · 장작 · 머리에 인 것 · 작은 바퀴)
 const MS = {}, MP = []; let mk = 0;

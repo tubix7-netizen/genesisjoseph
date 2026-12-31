@@ -243,6 +243,8 @@ const RUM = {
   famine: [['곳간 앞에 새벽부터 줄을 선대요. 그래도 다들 받아 간다니 다행이지요.'], ['강 한가운데 모래톱이 드러났대요. 걸어서 건넌 사람도 있다던데요.'], ['북쪽 길로 먼 나라 사람들이 끝도 없이 내려온대요.']],
   canaan: [['요즘 들에 늑대가 자주 나타난대요. 밤길 조심하세요.', '요즘 들에 늑대가 자주 나타난다더군. 밤길 조심하게.'], ['남쪽으로 대상이 지나갔는데, 향품 냄새가 온 길에 가득했어요.', '남쪽으로 대상이 지나갔는데, 향품 냄새가 온 길에 가득했다네.'], ['어제 새끼 양이 셋이나 태어났대요.', '어제 새끼 양이 셋이나 태어났다는구먼.'], ['저 언덕 너머 상수리 숲엔 사슴이 산대요.', '저 언덕 너머 상수리 숲엔 사슴이 산다네.'], ['비가 오면 시냇물이 금방 불어요. 건널 때 조심하세요.', '비가 오면 시냇물이 금방 분다네. 건널 때 조심하게.']],
 };
+/* v58m what he did for somebody in this place comes first (js/depth.js), once from each neighbour */
+const newsOf = (S, n) => (G.Depth && G.Depth.gossip && G.Depth.gossip(n)) || rumor(S, n);
 function rumor(S, n) { const EP = EPf(), k = tone(n), l = landOf(n) === 'egypt' ? 'egypt' : 'canaan', tm = times(); if (k === 'kid') return by(n, RUM.kid[l]);
   const own = EP.rumors ? EP.rumors(S, n) : [], pool = RUM[l].concat(l === 'egypt' && (tm === 'plenty' || tm === 'famine') ? RUM[tm].concat(RUM[tm]) : []).map(x => k === 'old' ? x[1] || x[0] : x[0]);
   return by(n, k !== 'old' && own.length && Math.random() < 0.4 ? own : pool); }
@@ -412,7 +414,7 @@ function folkChat(n) { const S = Sf(), f = n.d.folk, fin = endTalk(n), kid = f.a
   const topics = [
     { k: 'tale', t: kid ? '요즘 무슨 일 있어?' : '요즘 무슨 일 있어요?', when: () => !!(G.Tales && G.Tales.has(n)), run: next => G.Tales.npcTalk(n, back(next)) },
     { k: 'help', t: kid ? '도와줄 거 있어?' : '도울 일 있어요?', when: () => !Object.values(dq(S)).some(q => q.giver === n.id) && Object.keys(dq(S)).length < 2, run: next => offerReq(n, back(next)) },
-    { k: 'news', t: kid ? '재미있는 소식 있어?' : '무슨 소식 있어요?', run: next => say([{ n: n.name, t: rumor(S, n) }], next) },
+    { k: 'news', t: kid ? '재미있는 소식 있어?' : '무슨 소식 있어요?', run: next => say([{ n: n.name, t: newsOf(S, n) }], next) },
     { k: 'place', t: '이 마을은 어떤 곳이에요?', when: () => !kid, run: next => say((G.Tales && G.Tales.villageLines(n, n.village)) || (n.village && n.village.about ? n.village.about.map(t => ({ n: n.name, t })) : [{ n: n.name, t: by(n, { adult: ['조용하고 살기 좋은 곳이에요.'], old: ['조용하고 살기 좋은 곳이라네.'] }) }]), next) },
     { k: 'gift', t: kid ? '이거 줄까?' : '드리고 싶은 게 있어요', run: next => giftChoice(n, next) }];
   const go = () => G.Talk ? G.Talk.flow({ topics, exit: { t: kid ? '잘 지내!' : '잘 지내요!', then: () => setTimeout(fin, 10) } }) : fin();
@@ -593,7 +595,7 @@ function visit(n, kind, S) {
       : [{ n: n.name, t: by(n, vz() ? ['총리님도 술래잡기할 줄 알아요?', '이거 봐요! 예쁜 돌 주웠어요!', '총리님 목걸이 진짜 금이에요?', '우리 엄마가 총리님 좋은 분이래요!'] : ['같이 놀아요! 제가 술래 할게요!', '이거 봐요! 예쁜 돌 주웠어요!', '{you|은/는} 어디서 왔어요? 거기 멀어요?', '우리 엄마가 {you} 착한 사람이래요!']) }];
     if (Game.have('flower') || Game.have('fig') || Game.have('honey')) lines.push({ n: hero(S), t: '(무언가 줄까?)', choices: [{ t: '선물 주기', then: () => setTimeout(() => giftChoice(n, fin), 30) }, { t: '머리를 쓰다듬어 준다', reply: '착하지. 엄마 말씀 잘 들어야 한다.', then: () => addFriend(n, 0.6, true) }, { t: '손 흔들어 주고 가기', reply: '그래, 재밌게 놀아!' }] });
     say(lines, () => { if (!G.UI.busy()) fin(); }); return; }
-  if (kind === 'news') { say([{ n: n.name, t: by(n, { adult: [vz() ? '총리님, 그 소식 들으셨어요?' : '그 소식 들었어요?'], old: ['자네, 그 소식 들었는가?'], kid: ['{you}, 있잖아요, 있잖아요!'] }) }, { n: n.name, t: rumor(S, n) }], fin); return; }
+  if (kind === 'news') { say([{ n: n.name, t: by(n, { adult: [vz() ? '총리님, 그 소식 들으셨어요?' : '그 소식 들었어요?'], old: ['자네, 그 소식 들었는가?'], kid: ['{you}, 있잖아요, 있잖아요!'] }) }, { n: n.name, t: newsOf(S, n) }], fin); return; }
   // hello: greeting, then let the player decide
   say([{ n: n.name, t: greet(S, n) }, { n: n.name, t: (G.Persona && G.Persona.line(n)) || by(n, SMALL[f.role] || SMALL.farmer) }], () => folkMenu(n));
 }
@@ -647,7 +649,7 @@ function fallback(n, text, S) {
   if (/어디|근처|길|우물/.test(t)) { const w = nearestWell(); return w ? `${w.dir}쪽으로 ${w.d}걸음쯤 가면 우물이 있어요.` : '이 근처는 저도 잘 몰라요.'; }
   if (/이야기|재미/.test(t)) return (G.Persona && G.Persona.story && G.Persona.story(n, 2)) || by(n, SMALL[role] || SMALL.elder);
   if (/소중|가족|사랑/.test(t)) return by(n, { adult: ['가족이지요. 저녁에 둘러앉아 먹는 빵 한 조각이 제일 좋아요.', '건강한 몸이요. 나머지는 다 따라오더라고요.'], old: ['가족이지. 저녁에 둘러앉아 먹는 빵 한 조각만 한 게 없다네.'], kid: ['엄마요! 그리고 우리 집 고양이요!'] });
-  if (/나|저에 대해|소문|들은/.test(t)) return rumor(S, n);
+  if (/나|저에 대해|소문|들은/.test(t)) return newsOf(S, n);
   return (G.Persona && G.Persona.line(n)) || by(n, SMALL[role] || SMALL.elder);
 }
 function closeChat() { const st = chatState; if (!st) return; if (st.ctl) try { st.ctl.abort(); } catch (e) { } chatUI(false); st.n.talking = false; G.UI.lastTalk = performance.now(); const a = st.after; chatState = null; if (a) a(); }
