@@ -34,7 +34,7 @@ const readSnaps = (ep, slot) => { try { return JSON.parse(localStorage.getItem(C
 function keepSnap(ch) {
   const s = S(); if (!s) return;
   try { const raw = localStorage.getItem(Game.saveKey(s.ep)); if (!raw) return; const j = JSON.parse(raw); if (!j || j.step !== s.step) return; /* only the save made on entering this very step */
-    const M = readSnaps(s.ep); M[ch] = raw; localStorage.setItem(CK(s.ep), JSON.stringify(M)); } catch (e) { /* no room: the game itself goes on unharmed */ }
+    const M = readSnaps(s.ep); M[ch] = raw; const put = () => localStorage.setItem(CK(s.ep), JSON.stringify(M)); try { put(); } catch (e) { G.Steady && G.Steady.room && G.Steady.room(put, true); } } catch (e) { /* no room: the game itself goes on unharmed */ }
 }
 
 // ------------------------------------------------------------------ hook: entering a step of a new chapter

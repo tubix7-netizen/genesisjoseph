@@ -154,7 +154,8 @@ Game.saveKey = KEY;
 Game.setSlot = n => { Game.slot = n; try { localStorage.setItem('genesisSlot', String(n)); } catch (e) { } };
 Game.readSlot = (id, n) => { try { return JSON.parse(localStorage.getItem(KEY(id, n)) || 'null'); } catch (e) { return null; } };
 Game.hasSave = (id, n) => { try { return !!localStorage.getItem(KEY(id, n)); } catch (e) { return false; } };
-Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); try { localStorage.setItem(KEY(S.ep), JSON.stringify(S)); if (!quiet) G.UI.toast('저장했어요'); } catch (e) { console.warn(e); if (!quiet) G.UI.toast('저장하지 못했어요 · 저장 공간이 부족해요'); } };
+Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); const put = () => localStorage.setItem(KEY(S.ep), JSON.stringify(S)); /* v59 no room: pictures and old chapter copies make way (js/steady.js), and he is told when even that does not help */
+  let ok = true; try { put(); } catch (e) { ok = !!(G.Steady && G.Steady.room && G.Steady.room(put)); if (!ok) { console.warn(e); if (quiet && G.Steady && G.Steady.full) G.Steady.full(); } } if (!quiet) G.UI.toast(ok ? '저장했어요' : '저장하지 못했어요 · 저장 공간이 부족해요'); };
 Game.deleteSave = (id, n) => { try { localStorage.removeItem(KEY(id, n)); } catch (e) { } };
 
 // =================================================================== WORLD SETUP
