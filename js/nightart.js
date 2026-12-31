@@ -259,7 +259,7 @@ function ray(list,p,q,dy=0){
 }
 function sculpture(list,o,t,near){
   const {id,x,y,z}=o,age=N.age(id),v=N.seen(id),phase=N.phase;
-  const pulse=.5+.5*sin(t*2.7),a=atan2(g.CAM.x-x,g.CAM.z-z);
+  const a=atan2(g.CAM.x-x,g.CAM.z-z);
   const start=ease(0,1.5,age),effect=1-ease(2,7,age);
   const draw=(id,dx,dy,dz,ry=0,rx=0,rz=0,s=1,light,mirror=false,sy=s,sz=s)=>
     push(list,id,at(x+dx,y+dy,z+dz,ry,rx,rz,s,sy,sz),light,mirror);
@@ -278,7 +278,7 @@ function sculpture(list,o,t,near){
       const age=N.time-(N.steps[id+i]??-500),vib=.103*Math.exp(-3*age)*sin(age*47),dx=(i-1)*1.9;
       const play=!!(N.heard&(1<<i));
       draw('thread',dx+vib,0,.057,0,0,-vib*.31,1,play?lit:glow);
-      shine(x+dx,y+1.37,z+.08,.73+.14*cos(t*3+i),play?cool:glow,.41+.33*effect);
+      shine(x+dx,y+1.37,z+.08,.8,play?cool:glow,.41+.33*effect);
     }
     draw('star',0,5.64,0,t*.24,0,0,.25,white);
   }
@@ -297,7 +297,7 @@ function sculpture(list,o,t,near){
   if(id==='moon'){
     const h=3.34+sin(t*.53)*.115+2.47*(v?start:0),size=v ? .94:.69;
     draw('crescent',0,h,0,0,.02,-.245-t*.014,size,lit,true);
-    shine(x,y+h,z,3.89,cool,.52+.11*pulse);
+    shine(x,y+h,z,3.89,cool,.57);
     if(v)draw('zodiac',0,h,0,t*.104,0,0,1.23,warm);
   }
   if(id==='stars'){
@@ -340,7 +340,7 @@ function sculpture(list,o,t,near){
     draw('flower',0,.104,0,t*.11,0,0,1+(v?start:0),warm);
     draw('zodiac',0,h,0,t*.154,t*.163,t*.2,.42+(v?start:0),warm,true);
     if(N.complete())draw('star',0,h,0,a,0,t*.18,.33+(v?start*.86:0),glow);
-    shine(x,y+h,z,2.64+(v?2.2:0),glow,.32+.32*pulse);
+    shine(x,y+h,z,2.64+(v?2.2:0),glow,.48);
   }
   if(v&&near&&age<5){
     for(let i=0;i<9;i++){
