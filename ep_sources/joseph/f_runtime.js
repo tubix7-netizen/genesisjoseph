@@ -38,7 +38,7 @@ function music(S, G, hr) {
   if (st === 'c3_cell' || st === 'c3_officers' || st === 'c3_wait') return night ? 'j_night' : 'j_prison';
   if (between(S, 'c3_keeper', 'c3_dreams') || st === 'c4_shave') return 'j_hope';
   if (between(S, 'c4_court', 'c4_answer')) return 'j_court';
-  if (st === 'c5_patrol') return night ? 'j_night' : G.dist(-22, -74) < 50 ? 'j_triumph' : 'j_egypt';
+  if (st === 'c5_patrol') { if (night) return 'j_night'; const d5 = G.dist(-22, -74); RT.near5 = d5 < 50 || (!!RT.near5 && d5 < 72); return RT.near5 ? 'j_triumph' : 'j_egypt'; } /* v59 the overseer stands close to this border: walking about beside him swapped the two songs over and over */
   if (between(S, 'c5_year1', 'c5_years')) return night ? 'j_night' : 'j_plenty';
   if (between(S, 'c6_open', 'c6_sell')) return 'j_famine';
   return night ? 'j_night' : 'j_egypt';
