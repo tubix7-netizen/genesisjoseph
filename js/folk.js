@@ -163,7 +163,7 @@ function hairOf(L) {
   if (hw && hw !== 'band') return [hw === 'veil' ? 0.88 : 0.95, 0, st === 'bald' || hw === 'nemes' ? 0.6 : 0];
   return HAIR[st] || HAIR.short;
 }
-const GEAR = {};
+const GEAR = F.GEAR = {}, SOUP = []; // (js/steady.js lets go of what has not been worn for a while)
 const gearKey = L => JSON.stringify([L.beard, L.beardCol, L.hair, L.headwear, L.hairStyle, L.clothCol, L.clothStripe, L.bandCol, L.capCol, L.mantle, L.mantleTrim, L.mantleShort, L.long, L.fem, L.kid,
   L.collar, L.collar2, L.sash, L.apron, L.robe, L.top, L.under, L.bottom, L.headband, L.stripesB, L.goatskin, L.age, L.skin, L.faceShape?.moustache, L.faceShape?.beardLength]);
 const sewing = new Set();
@@ -191,7 +191,7 @@ function gearMesh(L, distant=false) {
     if (G.Details.pending >= 5) return null;
     const queued = G.Details.ask('gear', {look:L, profiles:F.profiles()}, w => {
       sewing.delete(key);
-      if (w) GEAR[key] = w.count ? G.R.meshWelded(w, w.bs) : null;
+      if (w) GEAR[key] = w.count ? folded(w) : null;
     });
     if (queued) { sewing.add(key); return null; }
   }
@@ -200,11 +200,22 @@ function gearMesh(L, distant=false) {
   if (F.bN >= 2) return null;
   F.bN++;
   const g = F.fit(L);
-  return (GEAR[key] = g.count ? G.R.mesh(g) : null);
+  if (!g.count) return (GEAR[key] = null);
+  const m = GEAR[key] = G.R.mesh(g); m.bytes = g.count * 28;
+  if (G.Details?.enabled) SOUP.push([key, L]);
+  return m;
+}
+const folded = w => { const m = G.R.meshWelded(w, w.bs); m.bytes = w.verts.length / 11 * 28 + w.ind.byteLength; return m; };
+/* v59 a garment sewn in a hurry (someone he speaks with) is written out triangle by triangle, half a megabyte each.
+   The background thread sews it once more with every corner kept once (a quarter of that), and the two change places unseen. */
+function fold() {
+  if (!SOUP.length || !G.Details?.enabled || G.Details.pending) return;
+  const [key, L] = SOUP.shift(), m = GEAR[key]; if (!m || m.ib) return;
+  G.Details.ask('gear', {look:L, profiles:F.profiles()}, w => { if (!w || !w.count || GEAR[key] !== m) return; const old = {buf:m.buf, vao:m.vao}; Object.assign(m, folded(w)); G.R.free(old); });
 }
 F.gearMesh = gearMesh;
 /* v48 the headcloths and beards of people still far off are made ahead, one at a time (they used to be made as they came near, several in one frame) */
-F.ahead = function () { if (!F.ready) return; const P = G.Game.P, N = G.Game.ENT.npcs; let best = null, bd = 130; for (const id in N) { const n = N[id]; if (n.vis === false || n.d.animal || !n.d.look || n.d.noFolk || F.HEROINES[id]) continue; const L = F.lookOf(n); if (n._gl === L || sewing.has(gearKey(L))) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; best = n; } }
+F.ahead = function () { if (!F.ready) return; fold(); const P = G.Game.P, N = G.Game.ENT.npcs; let best = null, bd = 130; for (const id in N) { const n = N[id]; if (n.vis === false || n.d.animal || !n.d.look || n.d.noFolk || F.HEROINES[id]) continue; const L = F.lookOf(n); if (n._gl === L || sewing.has(gearKey(L))) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; best = n; } }
   if (best) { const L = F.lookOf(best), k = gearKey(L); if (GEAR[k] === undefined) { gearMesh(L,true); if (GEAR[k] === undefined) return; } best._gl = L; } };
 /* a sheet laid over a measured outline: az from a0 to a1 (u), height from yT(az) down to yB(az) (v), radius rad(az, y, v) */
 function sheet(g, a0, a1, yT, yB, rad, nu, nv, o) {
@@ -513,6 +524,7 @@ F.dress = function (n, sk, d, list) {
   sk.emis = n.d.emis; sk.tint = n.tint || n.d.tint; sk.bs[0] = n.x; sk.bs[1] = n.y + 1; sk.bs[2] = n.z; sk.bs[3] = 1.9 * (n.scale || 1);
   list.push(sk);
   const gm = d < (C ? 44 : 70) ? gearMesh(L, d > 7.8 && !n.talking) : null; // far away the headdress and beard are a few pixels
+  if (gm) gm.use = G.Game.mw.frame;
   if (gm) { const gk = n.skG || (n.skG = { bs: sk.bs }); gk.meshO = null; gk.mesh = gm; gk.body = sk.body; gk.bones = n.rig.bones; gk.faceWarp = face.gearWarp; gk.outline = sk.outline; gk.shadow = sk.shadow && d < 16; gk.meshS = null; gk.emis = sk.emis; gk.tint = sk.tint; gk.bs = sk.bs; list.push(gk); }
   return true;
 };

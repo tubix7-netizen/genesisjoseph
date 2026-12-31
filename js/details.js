@@ -30,7 +30,7 @@
 
   const url = document.currentScript && document.currentScript.src;
   const jobs = new Map();
-  let worker, sequence = 0, watchdog;
+  let worker, sequence = 0, watchdog, nap;
   const D = window.G.Details = {
     enabled: !!url && typeof Worker !== 'undefined' &&
       location.protocol !== 'file:' && !/[?&]mw=0\b/.test(location.search),
@@ -55,7 +55,16 @@
       const job = jobs.get(data.id);
       if (!job) return;
       jobs.delete(data.id);
-      if (!jobs.size) clearTimeout(watchdog);
+      if (!jobs.size) {
+        clearTimeout(watchdog);
+        // With nothing left to do it would only hold its scripts (some 20 MB).
+        clearTimeout(nap);
+        nap = setTimeout(() => {
+          if (jobs.size || !worker) return;
+          worker.terminate();
+          worker = null;
+        }, 20000);
+      }
       D.completed[job.kind]++;
       job.done(data.result);
     };

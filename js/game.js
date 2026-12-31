@@ -169,9 +169,10 @@ let meshBudget = 0;
    (js/meshworker.js) instead of on the main thread, and are asked for early (LOD 0 from 24 m, LOD 1 from 50 m) so they are ready by the
    time someone walks up. Until a finer mesh is ready the coarser one is drawn, as before. Without a worker (file://, ?mw=0, an error)
    the old one-build-per-frame path is used. Game.mw holds the counters (also in the ?perf=1 report). */
-const MW = Game.mw = { ok: false, w: null, q: [], pend: new Map(), busy: 0, frame: 0, done: 0, ms: 0, fail: 0 };
+const MW = Game.mw = { ok: false, w: null, up: false, q: [], pend: new Map(), busy: 0, frame: 0, done: 0, ms: 0, fail: 0 };
 function mwPump() {
-  while (MW.ok && MW.busy < 2 && MW.q.length) {
+  if (MW.ok && MW.q.length && !MW.w) mwWake();
+  while (MW.ok && MW.up && MW.busy < 2 && MW.q.length) {
     let bi = -1, bs = 1e9; for (let i = 0; i < MW.q.length; i++) { const r = MW.q[i], s = (MW.frame - r.hot < 12 ? 0 : 1000) + r.d; if (s < bs) { bs = s; bi = i; } }
     const r = MW.q.splice(bi, 1)[0]; r.t0 = performance.now(); r.sent = true; MW.busy++; MW.w.postMessage({ key: r.key, look: r.look, lod: r.lod });
   }
@@ -180,13 +181,17 @@ function mwAsk(key, look, lod, d, hot) {
   let r = MW.pend.get(key); if (!r) { r = { key, look, lod, d, hot: -99, sent: false }; MW.pend.set(key, r); MW.q.push(r); }
   if (d < r.d || !r.sent) r.d = d; if (hot) r.hot = MW.frame; mwPump();
 }
-(function mwStart() {
-  if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
+/* v59 a worker that has nothing to do still holds 20–35 MB (the scripts it read, the pieces it sorted). Both are started by the first thing asked of them and closed after a while without work. */
+const WK = typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search) ? null : n => { const s = document.querySelector('script[src*="js/' + n + '.js"]'); return s && s.src; };
+const workerURL = core => new URL('meshworker.js', core).href + (core.match(/\?.*$/) || [''])[0];
+MW.ok = !!(WK && WK('core') && WK('models'));
+function mwRest() { if (MW.pend.size || !MW.w) return; MW.w.terminate(); MW.w = null; MW.up = false; MW.busy = 0; }
+function mwWake() {
   try {
-    const sc = n => { const s = document.querySelector('script[src*="js/' + n + '.js"]'); return s && s.src; }, core = sc('core'), models = sc('models'); if (!core || !models) return;
-    const w = MW.w = new Worker(new URL('meshworker.js', core).href + (core.match(/\?.*$/) || [''])[0]);
-    w.onmessage = e => { const m = e.data;
-      if (m.ready) { MW.ok = true; mwPump(); return; }
+    const core = WK('core'), models = WK('models'), w = MW.w = new Worker(workerURL(core)); MW.up = false;
+    w.onmessage = e => { const m = e.data; if (w !== MW.w) return;
+      clearTimeout(MW.nap); MW.nap = setTimeout(mwRest, 30000);
+      if (m.ready) { MW.up = true; mwPump(); return; }
       const r = MW.pend.get(m.key); MW.pend.delete(m.key); MW.busy = Math.max(0, MW.busy - 1);
       if (m.err || !r) { if (m.err && ++MW.fail > 3) { MW.ok = false; console.warn('mesh worker off:', m.err); } }
       else { const pm = meshCache[m.key] = R.meshWelded(m, m.bs); pm.person = true; pm.use = MW.frame; pm.bytes = m.verts.byteLength + m.ind.byteLength; MW.done++; MW.ms += performance.now() - r.t0; }
@@ -194,21 +199,22 @@ function mwAsk(key, look, lod, d, hot) {
     w.onerror = e => { MW.ok = false; console.warn('mesh worker failed', e && e.message); };
     w.postMessage({ init: 1, core, models });
   } catch (e) { MW.ok = false; }
-})();
+}
 /* v17.3 P13: static chunks are sorted into cells (see R.applyCells) by a second worker, so the one that builds people is never kept waiting. */
 const CW = Game.cw = { w: null, id: 0, pend: new Map(), done: 0 };
 Game.cellAsk = function (m, g) {
-  if (!CW.w || g.length < 6000 * 33) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0 }, [data.buffer]);
+  if (g.length < 6000 * 33 || !cwWake()) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0, q16: R.q16 && !m.leaf }, [data.buffer]);
 };
 Game.cellAskBlocks = function (m, q) { // v18.12 same as cellAsk, but the chunk is sent as the blocks it was built in
-  if (!CW.w || q.n < 6000 * 33) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0 }, q.blocks.map(b => b.buffer)); return true;
+  if (q.n < 6000 * 33 || !cwWake()) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0, q16: R.q16 && !m.leaf }, q.blocks.map(b => b.buffer)); return true;
 };
-(function cwStart() {
-  if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
-  try { const s = document.querySelector('script[src*="js/core.js"]'); if (!s) return; const w = CW.w = new Worker(new URL('meshworker.js', s.src).href + (s.src.match(/\?.*$/) || [''])[0]);
-    w.onmessage = e => { const r = e.data, m = CW.pend.get(r.cell); CW.pend.delete(r.cell); if (m && r.out) { R.applyCells(m, r.out, r.cells, r.lod); CW.done++; } };
-    w.onerror = () => { CW.w = null; }; } catch (e) { CW.w = null; }
-})();
+function cwWake() {
+  if (CW.w) return true; if (CW.off || !WK || !WK('core')) return false;
+  try { const w = CW.w = new Worker(workerURL(WK('core')));
+    w.onmessage = e => { const r = e.data, m = CW.pend.get(r.cell); CW.pend.delete(r.cell); if (m && r.out) { R.applyCells(m, r.out, r.cells, r.lod, r.q); CW.done++; }
+      clearTimeout(CW.nap); CW.nap = setTimeout(() => { if (CW.pend.size || !CW.w) return; CW.w.terminate(); CW.w = null; }, 4000); }; /* (the whole land is sorted: the worker and all it still held go) */
+    w.onerror = () => { CW.off = true; CW.w = null; }; return true; } catch (e) { CW.off = true; CW.w = null; return false; }
+}
 function npcLook(n) {
   if (n.meshLook && n.meshLookOf === n.d.look) return n.meshLook;
   const look = n.meshLook = { ...n.d.look, faceSeed: n.d.faceId || n.id };
@@ -298,7 +304,7 @@ function poolMesh(list) { if (!list || !list.length) return null; const d = []; 
   return R.mesh(new Float32Array(d)); }
 Game.dispose = function () {
   painted=null;
-  if (!W) return; W.terrain.forEach(R.free); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
+  if (!W) return; W.terrain.forEach(R.free); if (W.gIdx) for (const e of W.gIdx.values()) R.gl.deleteBuffer(e.b); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
   for (const k in ENT.nodeSets) R.free(ENT.nodeSets[k]); ENT.nodeSets = {}; for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {};
   if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = [];
   R.gl.deleteTexture(W.heightTex); R.gl.deleteTexture(W.colTex); W = null; ENT.animals = []; ENT.nodes = [];

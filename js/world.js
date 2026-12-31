@@ -60,21 +60,22 @@ class World {
       this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42] };
     }
   }
+  /* v59 the ground: every corner once (25 × 25 a piece) with one index list that all pieces share. Written out triangle by triangle it was 9.7 MB, made anew at every change
+     of the land's colours; now 1.8 MB, and a change of colours only writes the corners again. The picture is the same. */
   rebuildTerrainMesh() {
-    const N = this.N, h = this.h, C = 24; // cells per chunk
-    if (this.terrain) this.terrain.forEach(m => R.free(m));
-    this.terrain = [];
+    const N = this.N, h = this.h, C = 24, half = this.half, cell = this.cell, old = this.terrain && this.terrain.length ? this.terrain : null, L = []; let q = 0; // cells per chunk
+    const idx = (this.gIdx || (this.gIdx = new Map()));
+    const ind = (w, d, odd) => { const key = w + ',' + d + ',' + odd; let e = idx.get(key); if (e) return e; const a = new Uint16Array(w * d * 6); let k = 0; const V = (x, z) => { a[k++] = z * (w + 1) + x; };
+      for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if ((x + z + odd) % 2) { V(x, z + 1); V(x + 1, z + 1); V(x + 1, z); V(x, z + 1); V(x + 1, z); V(x, z); } else { V(x, z + 1); V(x + 1, z + 1); V(x, z); V(x + 1, z + 1); V(x + 1, z); V(x, z); } }
+      e = R.groundIdx(a); idx.set(key, e); return e; };
     for (let cz = 0; cz < N - 1; cz += C) for (let cx = 0; cx < N - 1; cx += C) {
-      const d = []; let y0 = 1e9, y1 = -1e9;
-      const v = (ix, iz) => { const i = iz * N + ix; const y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y; d.push(-this.half + ix * this.cell, y, -this.half + iz * this.cell, this.nx[i], this.ny[i], this.nz[i], this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2], 0, 0); };
-      for (let iz = cz; iz < Math.min(cz + C, N - 1); iz++) for (let ix = cx; ix < Math.min(cx + C, N - 1); ix++) {
-        if ((ix + iz) % 2) { v(ix, iz + 1); v(ix + 1, iz + 1); v(ix + 1, iz); v(ix, iz + 1); v(ix + 1, iz); v(ix, iz); }
-        else { v(ix, iz + 1); v(ix + 1, iz + 1); v(ix, iz); v(ix + 1, iz + 1); v(ix + 1, iz); v(ix, iz); }
-      }
-      const m = R.mesh(new Float32Array(d)); const w = C * this.cell / 2;
-      m.bs = [-this.half + (cx + C / 2) * this.cell, (y0 + y1) / 2, -this.half + (cz + C / 2) * this.cell, Math.hypot(w, w, (y1 - y0) / 2) + 1];
-      this.terrain.push(m);
+      const w = Math.min(C, N - 1 - cx), d = Math.min(C, N - 1 - cz), f = new Float32Array((w + 1) * (d + 1) * 11); let y0 = 1e9, y1 = -1e9, o = 0;
+      for (let z = 0; z <= d; z++) for (let x = 0; x <= w; x++, o += 11) { const i = (cz + z) * N + cx + x, y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        f[o] = -half + (cx + x) * cell; f[o + 1] = y; f[o + 2] = -half + (cz + z) * cell; f[o + 3] = this.nx[i]; f[o + 4] = this.ny[i]; f[o + 5] = this.nz[i]; f[o + 6] = this.col[i * 3]; f[o + 7] = this.col[i * 3 + 1]; f[o + 8] = this.col[i * 3 + 2]; }
+      let m = old && old[q++]; if (m && !m.freed) R.groundSet(m, f); else { m = R.ground(f, ind(w, d, (cx + cz) % 2)); const r = C * cell / 2; m.bs = [-half + (cx + C / 2) * cell, (y0 + y1) / 2, -half + (cz + C / 2) * cell, Math.hypot(r, r, (y1 - y0) / 2) + 1]; }
+      L.push(m);
     }
+    this.terrain = L;
   }
   recolor(fn) { // recompute colors with new color function
     const N = this.N, s = this.spec, tex = this.colTexData;
@@ -119,8 +120,8 @@ class World {
     // v18.5: a chunk's vertices are plain JS numbers (8 bytes each); on a phone holding all of them while the GPU copies are made crashed the tab (iOS memory limit).
     // So each chunk is converted to one Float32Array, uploaded, handed to the cell-sort worker, and its JS array is released before the next chunk starts.
     for (const map of [this.chunks, this.dchunks]) for (const [k, g] of map) { const L = g.leaf; if (!L || !L.count) continue; const bs = L.bounds(), q = L.takeBlocks(), m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.leaf = true; m.leafR = L.leafR || 2; m.shadow = true; if (map === this.dchunks) m.cullDist = 75; this.statics.push(m); if (map === this.dchunks || !(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; }
-    for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
-    for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
+    for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
+    for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
     G.FieldPlants.finish(this);
     this.chunks.clear(); this.dchunks.clear();
   }
