@@ -22,9 +22,9 @@ place(); paint(); setInterval(place, 3000);
    이름이 길어 세 줄이 되거나 낱말이 잘리면 작은 그림을 빼고 글자만 남겨요. 보이는 단추나 화면 크기가 달라질 때만 다시 재요. */
 { const st = document.createElement('style'); st.textContent = `.hot.tight{gap:4px}@media (min-aspect-ratio:1/1){.hot.tight{gap:5px}.hot.tight button,.hot.tight button.xb{max-width:78px;padding:3px 6px;gap:4px;font-size:12px}}
 #hot button.c2{position:absolute;left:84px;width:78px}body.tdFoe #hot button.c2,body.fSay.padAll #hot button.c2{visibility:hidden} /* 싸울 때 「막기」가 설 자리, 자막이 뜨는 동안에는 글이 놓일 자리 */
-body.padAll.padHigh :is(#toast,#hint,#featCard){left:calc(50% + var(--padL,0px) / 2 / var(--uik,1));max-width:calc(100% - (var(--padL,0px) + 20px) / var(--uik,1))!important}body.padAll.padHigh #popBox{left:calc(50% + var(--padL,0px) / 2);max-width:calc(100% - var(--padL,0px) - 20px)}body.padAll.padHigh #popBox>*{max-width:100%!important}
+body.padAll:is(.padHigh,.padLow) :is(#toast,#hint,#featCard){left:calc(50% + var(--padL,0px) / 2 / var(--uik,1));max-width:calc(100% - (var(--padL,0px) + 20px) / var(--uik,1))!important}body.padAll:is(.padHigh,.padLow) #popBox{left:calc(50% + var(--padL,0px) / 2);max-width:calc(100% - var(--padL,0px) - 20px)}body.padAll:is(.padHigh,.padLow) #popBox>*{max-width:100%!important} /* padLow: 자막 밑으로 밀려 내려온 알림이 줄에 닿을 때 (stage.js) */
 body.padAll.padHigh :is(#flSub,#helpC){left:calc(var(--padL,94px) + 8px);right:12px}`; document.head.appendChild(st); }
-const UI = G.UI, B = document.body.classList, tallM = matchMedia('(max-aspect-ratio:1/1)'), $ = id => document.getElementById(id), pen = document.createElement('canvas').getContext('2d'); let sig = '', qKey = '', qLow = 0;
+const UI = G.UI, G2 = G.HotFit = { top: 1e9 }, B = document.body.classList, tallM = matchMedia('(max-aspect-ratio:1/1)'), $ = id => document.getElementById(id), pen = document.createElement('canvas').getContext('2d'); let sig = '', qKey = '', qLow = 0;
 const lines = (ws, room, sp) => { let n = 1, x = 0; for (const w of ws) { if (w > room) return 9; if (x && x + sp + w > room) { n++; x = w; } else x += (x ? sp : 0) + w; } return n; };
 function fit(force) {
   if (!Game.S() || Game.mode !== 'play' || !force && UI.busy()) return; const W = innerWidth, H = innerHeight, k = UI.padK || UI.uiK || 1, tall = tallM.matches, vis = [...hot.children].filter(e => getComputedStyle(e).display !== 'none');
@@ -33,8 +33,8 @@ function fit(force) {
   B.toggle('padNar', tall && W / k < 376); hot.classList.remove('tight'); hot.style.transform = hot.style.maxWidth = ''; for (const e of hot.children) { e.classList.remove('c2'); e.style.bottom = ''; }
   if (vis.length) { const c = getComputedStyle(vis[0]); pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; }
   for (const e of vis) { const dot = e.querySelector('.liq'), t = e.textContent.trim(); e.classList.remove('noIc'); if (!tall || !(dot || e.querySelector('svg')) || e.querySelector('.wbar') || t.length < 4) continue; const ws = t.split(/\s+/).map(w => pen.measureText(w).width * 1.01 + 0.5), a = lines(ws, dot ? 46 : 41, 5); if (a > 2 && lines(ws, 65, 5) < a) e.classList.add('noIc'); }
-  if (!vis.length) { B.remove('padHigh'); return; }
-  try { rows(vis, tall, H, k); } finally { const r = vis.filter(e => !e.classList.contains('c2')).map(e => e.getBoundingClientRect()).filter(q => q.top < lane + 130); B.toggle('padHigh', tall && r.length > 0); B.toggle('padShort', tall && H - 278 * k < lane + 120); document.documentElement.style.setProperty('--padL', (tall && r.length ? Math.round(Math.max(...r.map(q => q.right))) : 0) + 'px'); } /* 줄이 높이 올라오는 작은 화면에서는 자막과 알림이 그 오른쪽에 놓여요 */
+  if (!vis.length) { B.remove('padHigh'); G2.top = 1e9; return; }
+  try { rows(vis, tall, H, k); } finally { const all = vis.filter(e => !e.classList.contains('c2')).map(e => e.getBoundingClientRect()), r = all.filter(q => q.top < lane + 130); G2.top = tall && all.length ? Math.min(...all.map(q => q.top)) : 1e9; B.toggle('padHigh', tall && r.length > 0); B.toggle('padShort', tall && H - 278 * k < lane + 120); document.documentElement.style.setProperty('--padL', (tall && all.length ? Math.round(Math.max(...all.map(q => q.right))) : 0) + 'px'); } /* 줄이 높이 올라오는 작은 화면에서는 자막과 알림이 그 오른쪽에 놓여요 */
 }
 function rows(vis, tall, H, k) {
   if (tall) { const room = H / k - parseFloat(getComputedStyle(hot).bottom) - qLow / k - 8, hs = vis.map(e => e.offsetHeight), need = g => hs.reduce((a, h) => a + h + g, -g); if (need(7) <= room) return; hot.classList.add('tight'); if (need(4) <= room) return;
@@ -42,5 +42,5 @@ function rows(vis, tall, H, k) {
     for (let b = 65; i < vis.length; i++) { vis[i].classList.add('c2'); vis[i].style.bottom = b + 'px'; b += hs[i] + 4; } return; }
   const two = () => hot.offsetHeight <= 100; if (two()) return; hot.classList.add('tight'); if (two()) return; const bc = getComputedStyle(document.body), room = Math.max(160, hot.parentNode.offsetWidth - parseFloat(bc.paddingLeft) - parseFloat(bc.paddingRight) - 424); for (const z of [0.92, 0.84, 0.76, 0.7]) { hot.style.maxWidth = room / z + 'px'; hot.style.transform = `translateX(-50%) scale(${z})`; hot.style.transformOrigin = '50% 100%'; if (hot.offsetHeight * z <= 100) break; }
 }
-const G2 = G.HotFit = { fit: () => { sig = ''; fit(true); } }; setInterval(() => { try { fit(); } catch (e) { if (!G2.err) { G2.err = 1; console.error('hotfit', e); } } }, 350); addEventListener('resize', () => setTimeout(() => { try { G2.fit(); } catch (e) { } }, 80));
+G2.fit = () => { sig = ''; fit(true); }; setInterval(() => { try { fit(); } catch (e) { if (!G2.err) { G2.err = 1; console.error('hotfit', e); } } }, 350); addEventListener('resize', () => setTimeout(() => { try { G2.fit(); } catch (e) { } }, 80));
 })(window.G);

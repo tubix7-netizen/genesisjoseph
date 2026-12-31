@@ -503,6 +503,7 @@ body.readingChapter :is(#hud,#controls,#prompt,#tags,#bubbles,#hint,#toast,#popB
 .rot h3{margin:0;font-family:var(--serif);font-size:22px;color:var(--gold-hi)}
 .rot p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.6}
 @media (max-height:420px) and (orientation:landscape){:root{--mw:78px;--mm:72px;--cs:30px}#btnJump{right:calc(var(--gr) + 150px);bottom:calc(env(safe-area-inset-bottom,0px) + 186px)}#controls #btnQuick{right:calc(var(--gr) + 151px);bottom:calc(env(safe-area-inset-bottom,0px) + 244px)}.quest{max-width:min(36%,300px)}}
+@media (min-height:421px) and (max-height:480px) and (orientation:landscape){#btnJump{right:calc(var(--gr) + 150px);bottom:calc(env(safe-area-inset-bottom,0px) + 186px)}#controls #btnQuick{right:calc(var(--gr) + 151px);bottom:calc(env(safe-area-inset-bottom,0px) + 244px)}} /* 조금 더 큰 가로 화면(932x430 …)도 같은 자리: 「점프」와 빠른 칸이 지도 밑(추위 · 별자리 자리)에 끼지 않게 「행동」 위로 */
 @media (prefers-reduced-motion:reduce){.rot svg{animation:none}#fader,#toast{transition:none}}
 /* v8 · UI scale: --uik grows the HUD when a phone renders the page at desktop width (scaled-down frame) and follows the
    설정 → 화면 글자·버튼 크기 option. World-anchored labels scale with transform instead (their positions are in screen px). */
