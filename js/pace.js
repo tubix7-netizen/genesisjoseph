@@ -24,7 +24,7 @@ let shT = 0, lastShade = false;
 let lastDry = false, rainT = 0; function toastRain(src) { const now = performance.now(); if (now - rainT < 25000) return; rainT = now; const el = document.getElementById('shadeTip'); if (!el) return; el.textContent = (src === '나무 아래' ? '나무 아래' : src === '차양 아래' ? '차양 아래' : '지붕 아래') + ' · 비를 피해요'; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600); }
 let tipT = 0; function toastShade(k) { const now = performance.now(); if (now - tipT < 40000) return; tipT = now; const el = document.getElementById('shadeTip'); if (!el) return; el.textContent = k === 'tree' ? '나무 그늘 · 더위가 식어요' : '그늘 · 더위가 식어요'; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600); }
 { const css = document.createElement('style'); css.textContent = '#shadeTip{position:fixed;left:50%;top:calc(var(--gt,12px) + 54px);transform:translate(-50%,-6px);padding:5px 12px;border-radius:14px;background:rgba(20,40,30,.55);color:#d8f0d0;font-size:12px;opacity:0;transition:opacity .6s,transform .6s;pointer-events:none;z-index:11}#shadeTip.on{opacity:1;transform:translate(-50%,0)}'
-    + 'body.calmHud #questBox{opacity:.28;transition:opacity 1.6s}#questBox{transition:opacity .5s}'; document.head.appendChild(css);
+    + 'body.calmHud:not(.padAll) #questBox{opacity:.28;transition:opacity 1.6s}#questBox{transition:opacity .5s}'; document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'shadeTip'; setTimeout(() => (document.getElementById('hud') || document.body).appendChild(el), 0); }
 
 // ------------------------------------------------------------------ a quiet screen while walking

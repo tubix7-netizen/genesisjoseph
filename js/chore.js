@@ -37,7 +37,7 @@ body.st.stLine:not(.stHud) #qNext{display:block;line-height:1.43;font-size:14px;
 body.st.stLine:not(.stHud) #questBox.sideGoal #qNext{color:#dbf5ff}
 body.st.byTrunk #controls #btnJump:not([hidden]){opacity:.92!important;pointer-events:auto!important;border-color:#ffe6a8}
 body.st.stLine:not(.stHud) #compass{opacity:.74!important}
-body.needDream #dreamBtn{opacity:1!important;visibility:visible!important;border-color:#ffd257;box-shadow:0 0 0 4px rgba(255,210,87,.4),0 0 20px rgba(255,205,80,.65)}`; document.head.appendChild(css);
+body.needDream #dreamBtn{opacity:1!important;visibility:visible!important;filter:none;border-color:#ffd257;box-shadow:0 0 0 4px rgba(255,210,87,.4),0 0 20px rgba(255,205,80,.65)}`; document.head.appendChild(css);
 // Keep one actionable line when the expanded HUD recedes. A tracked
 // request owns that line until it is turned in or the player switches goals.
 const nextLine=document.createElement('div');nextLine.id='qNext';

@@ -25,11 +25,13 @@ function lay(force) { const els = ORDER.map($), vis = els.map(e => shown(e)); /*
   const s = document.body.className+document.documentElement.style.getPropertyValue("--uik")+vis.map((v, i) => v ? (els[i].id + (els[i].textContent || '').length) : '').join('|') + '|' + innerWidth + 'x' + innerHeight + '|t' + (tOn ? tst.className + tst.textContent.length : 0) + '|p' + ((document.getElementById('popBox') || {}).childElementCount | 0);
   const now = performance.now(); if (!force && s === sig && now - last < 600) return; sig = s; last = now;
   let y = anchor(); if (y === null) { for (const e of els) if (e && e.style.top) e.style.top = ''; G.Rail.box = null; return; } const y0 = y; y += GAP; let left = document.getElementById('mapwrap').getBoundingClientRect().left;
-  for (let i = 0; i < els.length; i++) { const e = els[i]; if (!e || !vis[i] || !e.offsetHeight) continue; if (e.id === 'gains') y = clear(y, e, left); const k = zoomOf(e) || 1, want = (y / k).toFixed(1) + 'px';
+  for (let i = 0; i < els.length; i++) { const e = els[i]; if (!e || !vis[i] || !e.offsetHeight) continue; if (e.id === 'gains') y = clear(y, e, left); const k = zoomOf(e) || 1; if (e.id === 'starBtn') { if (e.style.right) e.style.right = ''; const r = e.getBoundingClientRect(); if (y > y0 + GAP && y + r.height + 4 > padTop(r, y0)) { let l = innerWidth; for (let j = 0; j < i; j++) if (vis[j] && els[j].offsetHeight) l = Math.min(l, els[j].getBoundingClientRect().left); e.style.top = ((y0 + GAP) / k).toFixed(1) + 'px'; e.style.right = ((innerWidth - l + 8) / k).toFixed(1) + 'px'; left = Math.min(left, e.getBoundingClientRect().left); continue; } } const want = (y / k).toFixed(1) + 'px';
     if (e.style.top !== want) e.style.top = want; if (e.style.bottom) e.style.bottom = 'auto';
     const rr = e.getBoundingClientRect(); if (e.id !== 'gains') { y = Math.max(y,rr.bottom) + GAP; if (rr.width) left = Math.min(left, rr.left); } }
   G.Rail.box = { left, top: y0, bottom: y }; /* v18.42 the right column's box: speech bubbles and the wide notice keep out of it */
   if (tst) { if (tst.style.top) tst.style.top = ''; if (tOn) { const r = tst.getBoundingClientRect(); if (r.right > left - 4 && r.top < y && r.bottom > y0) tst.style.top = ((y + GAP) / (zoomOf(tst) || 1)).toFixed(1) + 'px'; } } }
+/* 줄이 길어 아래쪽 단추(퀵슬롯 · 점프 · 오른쪽 스틱)에 닿을 때 별자리는 줄 왼쪽, 거리와 같은 높이에 놓여요 */
+const padTop = (r, y0) => { let t = innerHeight; for (const id of ['btnQuick', 'btnJump', 'stickR']) { const q = document.getElementById(id); if (!shown(q) || !q.offsetHeight) continue; const b = q.getBoundingClientRect(); if (b.right > r.left - 4 && b.left < r.right + 4 && b.bottom > y0) t = Math.min(t, b.top); } return t; };
 function tick() { try { lay(false); } catch (e) { } requestAnimationFrame(tick); }
 requestAnimationFrame(tick);
 addEventListener('resize', () => setTimeout(() => lay(true), 60));
