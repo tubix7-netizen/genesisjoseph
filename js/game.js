@@ -1309,6 +1309,14 @@ function updatePlayer(dt) {
   if (G.Acts) { G.Acts.update(dt); G.Acts.ambient(dt); } if (G.Deed) G.Deed.update(dt);
 }
 let holdRepeat = 0;
+/* v59 동작은 컷신 안에서도 끝난다. 줍거나 물을 붓던 직후에 장면이 열리면 요셉이 그 자세 그대로 장면이 끝날 때까지 굳어 있었다
+   (updatePlayer가 장면 중에는 돌지 않으므로): 장면 안에서 시작한 동작은 제 길이만큼 하고 손을 내린다. */
+function filmAct(dt) {
+  if (!P.act || P.board || G.Labor?.on || C_fishing()) return;
+  if (!P.fired) { P.act = null; P.actProp = null; return; }
+  P.actT += dt; if (P.actT >= (P.actDur || .8) * (P.actHits || 1)) { P.act = null; P.actProp = null; }
+}
+const C_fishing = () => !!(G.Combat && G.Combat.fish);
 
 // =================================================================== NPC / ANIMAL UPDATE
 /* v18.24 walkers look ahead: if a wall, house or stall stands in the next 1.6 m they turn aside (keeping to one side) instead of walking into it */
@@ -1393,6 +1401,8 @@ function converse(n,dist,dt){
   return true;
 }
 
+/* someone on a chair, a mat, a mount or their knees */
+const rooted = n => !!(n.sit || n.d.sit || n.d.kneel || n.seatY || n.d.fixedFace) && !n.walk && !n.follow;
 let npcFrame = 0;
 function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Details?.enabled ?
     npcFrame % 5 === 0 && G.Details.pending < 2 :
@@ -1456,8 +1466,10 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     } else {
       // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
       const atPost = n.atWork || (n._chore && !n.talking && !n.exchange && n._chore.phase!=='finished') || (n.d.folk && n.act && !n.talking && !Game.cineOn);
-      const want = atPost ? n.homeFace : n._chatFace !== undefined ? n._chatFace :
-        (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
+      const seated = rooted(n), look = n._chatFace !== undefined ? n._chatFace : (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
+      /* v59 의자는 가만히 있는데 앉은 몸만 빙글 돌았다: 앉거나 무릎 꿇은 사람은 자리를 지키고 고개와 눈으로만 본다 (어깨가 조금 따라간다) */
+      const want = atPost ? n.homeFace : seated ? n.homeFace + clamp(angDiff(n.homeFace, look) * .12, -.1, .1) : look;
+      if (seated && !atPost && look !== n.homeFace && n._chatFace === undefined && !Game.cineOn && !(n.rig.gz?.ft > 0)) G.Gaze?.at(n, 'hero', .3);
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
     }
     if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && !n.d.animal) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
@@ -1476,7 +1488,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     if (n.rig.bodyLook !== n.d.look) { n.rig.body = G.Motion.bodyOf(n.d.look); n.rig.bodyLook = n.d.look; } n.gndOff = -(n.d.dy || 0); n.st.gnd = (cc ? Math.min(dist, Math.hypot(n.x - cc.x, n.z - cc.z)) : dist) < 30 && !n.d.animal && !(n.d.sit || n.sit) ? G.Motion.groundFn(n) : null; /* v18.35 seated legs don't reach for the ground (on a dais they trembled) */ n.st.npcLoop = true;
     n.st.listen = !n.st.talk && ((n.talking||n.exchange&&!n.exchange.returning) || !!(shot && shot.listeners?.includes(n.id) && !n.walk));
      if (G.Actor && G.Actor.pose && !n.d.animal) { if (n.st.talk || (Game.cineOn && dist < 40)) G.Actor.pose(line && shot.actorId ? shot.n : n.name, n.st, dt); else if (n.st.hd) G.Actor.off(n.st); } n.st.cold = G.Surv && G.Surv.cold > 8;
-    if (n.emote) { n.emote.t += dt; if (n.emote.t >= n.emote.dur || n.walk || n.talking) n.emote = null; else if (!n.emote.amb) n.face += angDiff(n.face, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 5); }
+    if (n.emote) { n.emote.t += dt; if (n.emote.t >= n.emote.dur || n.walk || n.talking) n.emote = null; else if (!n.emote.amb && !rooted(n)) n.face += angDiff(n.face, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 5); }
     const emo = n.emote && n.emote.t >= 0 && !(n._ldK && !Game.cineOn) ? n.emote : null; /* v31 (with a jar on the head nobody claps) */ n.st.act = emo ? emo.k : G.Craft && !n.d.animal ? G.Craft.act(n, dt) : n.act; n.st.actT = emo ? Math.min(1, emo.t / emo.dur) : G.Craft && !n.d.animal ? G.Craft.clock(n, t) : (t * 0.8) % 1; /* v31 each at their own trade and their own beat */ n.st.tool = n.d.prop === 'jar' ? 'jarHang' : n._ldK || (n.st.act && n.st.act.slice(0, 3) === 'cr_') ? null : n.d.prop || null; n.st.pole = n.d.prop === 'staff' && !n.st.act && !n.d.sit && !n.sit && !n.sleep && !n.d.kneel && !n.seatY && !n.pass; n.st.kneel = n.d.kneel; n.st.sit = (n.d.sit || n.sit) && !n.noSit; n.st.sleep = n.sleep; n.st.limp = n.d.limp; n.st.long = n.d.look && n.d.look.long; n.st.ride = !!((n.pass && !n._inCart) || n.seatY); /* v18.23 in the chariot they sit on its floor, not astride */ { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(n.name) : null; n.st.emo = em && !n.d.animal ? em[0] : null; n.st.emoK = em ? em[1] : 1; /* v16.8 acting */ n.hopY = 0; if (!n.d.animal && G.Voice && (n._va || (!Game.cineOn && n.talking))) G.Voice.act(n, t, Game.cineOn); /* v18.49 a laugh, a start, a little hop */ } n.st.passenger = !!n.pass && !n._inCart; n.st.rideSp = n.pass ? P.spd : n.aspd; n.st.ridePh = n.pass ? (P.ride ? P.ride.ph || 0 : 0) : (n.mph || 0); n.st.shiver = n.shiver;
     n.st.graze = n.d.animal && !speed && Math.sin(t * 0.3 + n.x) > 0.2;
     /* v18.24 phones: people far away or behind the camera re-pose every 2nd-4th frame (their place still moves every frame; the pose clock is absolute, so nothing drifts) */
@@ -1822,7 +1834,7 @@ Game.frame = function (now) {
     if (!modal && !EP.steps?.[S.step]?.holdClock) { const hh = S.time % 24, slowK = (hh > 4.2 && hh < 7) || (hh > 17.6 && hh < 21) ? 0.6 : 1; /* v18.35 dawn and dusk pass more slowly */ S.time += dt / SEC_PER_HOUR * (EP.timeScale || 1) * slowK; if (S.time >= 30) { const held = Game.cineOn || (G.Cine && G.Cine.on) || (S.q && S.q.inPit) || S.step === 'c1_caravan' || (EP.calmSurv && EP.calmSurv(S)); /* v18.48 not while the story holds him (the pit, the caravan, a scene): he could not have gone to bed */ if (G.Rest) G.Rest.pending = held ? { q: 'story' } : { q: 'vigil' }; /* v18.58 a sleepless night: rest.js shrinks his maximum health, stamina and mind until he sleeps under a roof */ newDay(); if (!held && !G.Rest) { P.stam = Math.min(P.stam, 40); setTimeout(() => { if (!(Game.cineOn || (G.Cine && G.Cine.on))) G.UI.toast('밤을 꼬박 새웠어요… 기력이 떨어졌어요 · 침대나 캠프에서 자요'); }, 2400); } } } /* v18.35 you sleep in a bed or a tent, never where you stand */ /* v18.34 after the day card, not on top of it */
     if (G.Combat && G.Combat.hitStop > 0) { G.Combat.hitStop -= dt; dt *= 0.2; }
     G.Struggle?.tick(dt);
-    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1)); else { if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
+    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1)); else { filmAct(dt); if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
     if (G.Vitals) G.Vitals.update(dt, S); PM.e('player');
     PM.b('sys'); if (G.Focus) G.Focus.update(dt);
     if (Game.critSlow > 0) { Game.critSlow -= dt; Game.worldScale = Math.min(Game.worldScale || 1, 0.35); } // v18.12 a short slow beat after a great hit (the 집중 clock stays real-time)

@@ -209,6 +209,8 @@ Cine.play = function (shots, done, opt) {
   // A black end card already owns the outgoing frame. Do not
   // cross-fade a freshly staged play camera on top of the incoming black.
   if (Vl && (vf?.black || vf?.fadeIn) && Vl.solid) { Vl.drop(); vs=null; }
+  /* v59 the last thing his hands did in play (picking up, pouring) ends where the film begins; opt.act keeps it */
+  { const P = Game.P; if (P && P.act && !P.board && !opt.act && !(G.Labor && G.Labor.on) && !(G.Combat && G.Combat.fish)) { P.act = null; P.actProp = null; } }
   if (G.Shot) G.Shot.reset();
   // Glide from play only if the first setup has a short, unobstructed approach.
   { const f0 = shots.filter(Boolean)[0], CM = Game.CAM, bi = opt.blendIn === undefined ? 0.6 : opt.blendIn; Cine.enter = !opt.cut && !(G.Seam && G.Seam.recent()) && bi > 0 && f0 && !f0.black && !f0.title && !f0.fadeIn && !Cine.hold && Game.mode === 'play' && !Game.cineOn ? { x: CM.x, y: CM.y, z: CM.z, lx: CM.lx === undefined ? CM.tx : CM.lx, ly: CM.ly === undefined ? CM.ty : CM.ly, lz: CM.lz === undefined ? CM.tz : CM.lz, fov: CM.fov || 0.9, dur: bi } : null; }
