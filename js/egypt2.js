@@ -18,7 +18,7 @@ Object.assign(AI.ROUT, {
 const homes = []; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.5, d = 11 + (i % 2) * 3; homes.push([+(CX + Math.cos(a) * d).toFixed(2), +(CZ + Math.sin(a) * d).toFixed(2), 0, -a + Math.PI / 2]); }
 const V = { id: 'pyr', n: '피라미드 일꾼 마을', x: CX, z: CZ, r: 20, when: S2 => after('c2_arrive'),
   spots: { hub: [CX, CZ, 3], well: [CX, CZ, 3], market: [CX + 6, CZ - 6, 2.5], fire: [CX - 6, CZ - 6, 2], play: [CX + 8, CZ + 6, 3], work: [QX, QZ, 4], shade: [CX - 8, CZ + 8, 2.5], gate: [CX + 12, CZ, 2] },
-  homes: homes.map(h => h.slice(0, 3)), about: ['이 마을 사람들은 대대로 피라미드 돌을 다듬어 왔다오.', '큰 피라미드는 옛 왕 때 지은 거라, 우리 할아버지의 할아버지도 몰랐다오.'], folk: [] };
+  homes: homes.map(h => h.slice(0, 3)), about: ['이 마을 사람들은 대대로 피라미드 돌을 다듬어 왔어요.', '큰 피라미드는 아주 옛날 왕 때 지은 거예요. 우리 할아버지의 할아버지도 짓는 걸 못 보셨대요.'], folk: [] };
 (EP.villages = EP.villages || []).push(V);
 const vl = id => { for (const v of EP.villages) { const f = (v.folk || []).find(q => q.id === id); if (f) return f.look; } return null; };
 const tw = (b, o) => Object.assign({}, b || {}, o);

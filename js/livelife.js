@@ -69,12 +69,14 @@ const BUB = {
   eat: ['점심 먹자. 배고파라.', '빵에 양파 한 쪽이면 충분하지.', '든든히 먹어야 오후 일을 하지.'],
   shelter: ['비 그칠 때까지 여기 있자.', '비가 오다니, 별일이야.', '지붕 아래가 제일이지.'],
   well: ['물동이가 무겁구나.', '우물가에 오면 소식을 다 듣지.'] };
+const BUBK = { drink: ['꿀꺽꿀꺽… 아, 시원하다!', '물 마시다가 옷 다 젖었다.'], shade: ['더워… 여기 시원하다!', '개미가 줄 서서 간다!'], errand: ['소금, 양파, 마늘… 또 뭐였더라?', '심부름 끝나면 놀아도 된댔어!'], door: ['심심하다. 누구 안 오나?', '하나, 둘, 셋… 지붕이 몇 개지?'], stroll: ['한 바퀴만 더 돌아야지!', '저 고양이 따라가 볼까?'], fire: ['불똥이 별 같다!', '나무 하나만 더 넣어 볼까?'], eat: ['빵 껍질이 제일 맛있어!', '양파는 매워서 싫은데…'], shelter: ['비 온다! 우와!', '손 내밀면 간지러워.'], well: ['우물에 대고 소리 지르면 두 번 들린다!', '아아— 아아—'] };
 const TALK = {
-  drink: '물 마시러 왔어요. 이 더위엔 자주 마셔야 쓰러지지 않아요.', shade: '한낮이라 그늘에서 잠깐 쉬는 중이에요. 해가 좀 기울면 다시 일하러 가요.',
-  errand: '오늘은 장에 볼일이 있어서 왔어요.', door: '하루 일 마치고 문간에 앉아 쉬는 중이에요.', stroll: '다리 좀 풀려고 마을을 한 바퀴 도는 중이에요.',
-  fire: '밤이 차서 불가에 앉아 있어요.', eat: '점심 먹는 중이에요. 같이 드시겠어요?', shelter: '비를 피하는 중이에요. 금방 그치겠지요.' };
+  drink: { adult: ['물 마시러 왔어요. 이 더위엔 자주 마셔야 쓰러지지 않아요.'], old: ['물 마시러 왔다네. 이 더위엔 자주 마셔야 해.'], kid: ['물 마시러 왔어요! 엄청 시원해요!'] }, shade: { adult: ['한낮이라 그늘에서 잠깐 쉬는 중이에요. 해가 좀 기울면 다시 일하러 가요.'], old: ['한낮이라 그늘에서 쉬는 중일세.'], kid: ['너무 더워서 그늘에서 놀아요!'] },
+  errand: { adult: ['오늘은 장에 볼일이 있어서 왔어요.'], old: ['오늘은 장에 볼일이 있어서 왔다네.'], kid: ['엄마 심부름 왔어요!'] }, door: { adult: ['하루 일을 마치고 문간에 앉아 쉬는 중이에요.'], old: ['문간에 앉아 지나는 사람 구경하는 중일세.'], kid: ['저녁 될 때까지 문 앞에서만 놀랬어요.'] }, stroll: { adult: ['다리 좀 풀려고 마을을 한 바퀴 도는 중이에요.'], old: ['다리 좀 풀려고 마을을 한 바퀴 도는 중일세.'], kid: ['동네 한 바퀴 도는 중이에요!'] },
+  fire: { adult: ['밤이 차서 불가에 앉아 있어요.'], old: ['밤이 차서 불가에 앉아 있다네.'], kid: ['불 보고 있으면 재밌어요!'] }, eat: { adult: ['점심 먹는 중이에요. 같이 드실래요?'], old: ['점심 먹는 중일세. 같이 들겠나?'], kid: ['점심 먹어요! 한 입 줄까요?'] }, shelter: { adult: ['비를 피하는 중이에요. 금방 그치겠지요.'], old: ['비를 피하는 중일세. 금방 그치겠지.'], kid: ['비 그치면 또 놀 거예요!'] } };
+const one = (n, T) => G.NpcAI && G.NpcAI.by ? G.NpcAI.by(n, T) : T.adult[0];
 Lv.BUB = BUB; Lv.TALK = TALK;
-if (G.Greet && G.Greet.lines) { const gl0 = G.Greet.lines; G.Greet.lines = function (n) { const ls = gl0.apply(this, arguments); try { const w = n && n.d && n.d.folk && Lv.why(n), t = w && TALK[w]; if (t && Array.isArray(ls)) return [{ n: n.name, t }].concat(ls.slice(0, 1)); } catch (e) { } return ls; }; }
+if (G.Greet && G.Greet.lines) { const gl0 = G.Greet.lines; G.Greet.lines = function (n) { const ls = gl0.apply(this, arguments); try { const w = n && n.d && n.d.folk && Lv.why(n), t = w && TALK[w] && one(n, TALK[w]); if (t && Array.isArray(ls)) return [{ n: n.name, t }].concat(ls.slice(0, 1)); } catch (e) { } return ls; }; }
 
 // ------------------------------------------------------------------ travelers between the villages
 const ROUTES = [
@@ -88,12 +90,12 @@ const LOOKS = [{ skin: 0xa86a40, top: 0xe8dcc0, trim: 0x3a6a8a, belt: 0x6a4428, 
   { skin: 0xb07a4e, fem: true, long: true, top: 0xe6dcc6, under: 0xe6dcc6, trim: 0x2f8a77, hair: 0x15100c, hairStyle: 'braid', headwear: 'veil', clothCol: 0xece6d6 },
   { skin: 0xc08a5a, top: 0x8a7a60, trim: 0x4a3a2a, hair: 0x2a1c14, beard: 'short', beardCol: 0x2a1c14, headwear: 'turban', clothCol: 0xb8a888, bandCol: 0x6a3a22, long: true }];
 const KINDS = [
-  { n: '나귀 탄 장사꾼', mount: 'donkey', pack: 0x8a6a48, look: 0, w: s => 1.2, why: (r, to) => `${to}에 보리 자루를 팔러 가는 길이오.` },
-  { n: '말 탄 전령', mount: 'horse', look: 1, sp: 3.4, w: s => 0.6, why: (r, to) => `총리님의 곳간 문서를 ${to}에 전하러 가오. 바쁘지만 인사는 해야지요.` },
+  { n: '나귀 탄 장사꾼', mount: 'donkey', pack: 0x8a6a48, look: 0, w: s => 1.2, why: (r, to) => after('c6_open') && !after('j_end') ? `${to}에 소금이랑 그릇을 팔러 가는 길이에요. 보리요? 요즘 보리는 총리님 곳간에만 있지요.` : `${to}에 보리 자루를 팔러 가는 길이에요.` },
+  { n: '말 탄 전령', mount: 'horse', look: 1, sp: 3.4, w: s => 0.6, why: (r, to) => `곳간 문서를 ${to}에 전하러 가는 길입니다. 바빠도 총리님께 인사는 드려야지요.` },
   { n: '길 가는 여인', look: 2, sp: 1.4, w: s => 0.9, why: (r, to) => `${to}에 사는 언니 집에 다니러 가요. 아기를 낳았대요!` },
-  { n: '지팡이 짚은 순례자', prop: 'staff', look: 3, sp: 1.2, w: s => 0.6, why: (r, to) => `${to}까지 걸어서 가는 길이오. 천천히 가면 해 지기 전엔 닿겠지.` },
-  { n: '곡식 사러 온 가나안 사람', mount: 'donkey', pack: 0x9a7a52, look: 3, w: s => after('c6_open') && !after('j_end') ? 2.2 : 0, why: (r, to) => '가나안에 기근이 심해서 애굽 총리에게 곡식을 사러 왔소. 듣자 하니 그분이 백성을 살린다더군.' },
-  { n: '고센의 히브리 목자', prop: 'staff', look: 3, sp: 1.5, w: s => s.q && s.q.goshen ? 1.1 : 0, why: (r, to) => `${to}에 양털을 팔러 가요. 우리 할아버지 야곱께서 안부 전하라셨어요.` }];
+  { n: '지팡이 짚은 순례자', prop: 'staff', look: 3, sp: 1.2, w: s => 0.6, why: (r, to) => `${to}까지 걸어서 가는 길이에요. 천천히 가도 해 지기 전엔 닿겠지요.` },
+  { n: '곡식 사러 온 가나안 사람', mount: 'donkey', pack: 0x9a7a52, look: 3, w: s => after('c6_open') && !after('j_end') ? 2.2 : 0, away: 1, why: (r, to) => '가나안에 흉년이 심해서 곡식을 사러 왔어요. 애굽 총리님이 곳간을 여셨다면서요? 어떤 분인지 얼굴이라도 한번 뵙고 싶네요.' },
+  { n: '고센의 히브리 목자', prop: 'staff', look: 3, sp: 1.5, w: s => s.q && s.q.goshen ? 1.1 : 0, why: (r, to) => `${to}에 양털을 팔러 가요. 고센 풀이 좋아서 올해는 털이 아주 보들보들해요.` }];
 let travT = 20, trN = 0; const RECENT = [];
 const travOn = s => !!s && after('c5_year1') && !Game.cineOn && !(s.q && s.q.finale) && !(G.DW && G.DW.on && G.DW.on()) && !(G.Byblos && G.Byblos.inBy && G.Byblos.inBy());
 function spawnTrav(s) { const p = P(); const near = ROUTES.map(r => ({ r, d: Math.min(...r.pts.map(q => Math.hypot(q[0] - p.x, q[1] - p.z))) })).filter(o => o.d < 70).sort((a, b) => a.d - b.d); if (!near.length) return;
@@ -112,12 +114,12 @@ Lv.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play') return;
   /* bubbles: why someone is where they are */
   Lv._bt = (Lv._bt || 0) - dt; if (Lv._bt <= 0) { Lv._bt = 0.8; if (!G.UI.busy() && !Game.cineOn) { const ENT = Game.ENT.npcs; let said = 0;
       for (const id in ENT) { const n = ENT[id]; if (said || !n.vis || !n.d.folk || n.walk || n.talking || n.schedHidden) continue; if (Math.hypot(n.x - p.x, n.z - p.z) > 14) continue; const w = Lv.why(n), k = s.day + ':' + n.schedSlot;
-        if (!w || !BUB[w] || n._lvSaid === k) continue; n._lvSaid = k; if (Math.random() < 0.55) { const L = BUB[w], i0 = Math.floor(hash(id + k) * L.length); let line = null; for (let j = 0; j < L.length; j++) { const c = L[(i0 + j) % L.length]; if (!RECENT.includes(c)) { line = c; break; } } if (!line) continue; RECENT.push(line); if (RECENT.length > 6) RECENT.shift(); G.Life && G.Life.bubble && G.Life.bubble(id, line, 3); said = 1; } } } } /* (two people side by side never say the same thing) */
+        if (!w || !BUB[w] || n._lvSaid === k) continue; n._lvSaid = k; if (Math.random() < 0.55) { const L = (n.d.folk.age === 'kid' && BUBK[w]) || BUB[w], i0 = Math.floor(hash(id + k) * L.length); let line = null; for (let j = 0; j < L.length; j++) { const c = L[(i0 + j) % L.length]; if (!RECENT.includes(c)) { line = c; break; } } if (!line) continue; RECENT.push(line); if (RECENT.length > 6) RECENT.shift(); G.Life && G.Life.bubble && G.Life.bubble(id, line, 3); said = 1; } } } } /* (two people side by side never say the same thing) */
   /* travelers */
   const on = travOn(s); if (!on) { for (const T of Lv.trav.slice()) { const n = Game.npc(T.id); if (!n || Math.hypot(n.x - p.x, n.z - p.z) > 40) dropTrav(T); } return; }
   if ((travT -= dt) <= 0) { travT = 35 + Math.random() * 40; if (Lv.trav.length < 3 && !(s.q && s.q.riding)) try { spawnTrav(s); } catch (e) { console.error('livelife trav', e); } }
   for (const T of Lv.trav.slice()) { const n = Game.npc(T.id); if (!n) { dropTrav(T); continue; } T.life -= dt; const d = Math.hypot(n.x - p.x, n.z - p.z);
-    if (!T.waved && d < 9 && !n.talking && !G.UI.busy()) { T.waved = true; n.emote = { k: 'wave', t: 0, dur: 1.6, amb: true, idle: true }; G.Life && G.Life.bubble && G.Life.bubble(T.id, rnd(['평안하시오!', '안녕하시오, 길손!', '좋은 날이오!', '총리님 아니시오? 평안하소서!']), 2.6); }
+    if (!T.waved && d < 9 && !n.talking && !G.UI.busy()) { T.waved = true; n.emote = { k: 'wave', t: 0, dur: 1.6, amb: true, idle: true }; G.Life && G.Life.bubble && G.Life.bubble(T.id, rnd(T.K.away ? ['안녕하세요!', '말씀 좀 여쭐게요!'] : ['안녕하세요!', '좋은 날이에요!', '총리님 아니세요? 안녕하세요!']), 2.6); }
     if (T.st === 'rest') { T.restT -= dt; if (T.restT <= 0 && !n.talking) { T.st = 'back'; n.act = null; const pts = T.R.pts.slice(); if (Math.hypot(pts[0][0] - n.x, pts[0][1] - n.z) < 5) pts.reverse(); [T.from, T.to] = [T.to, T.from];
         Game.npcWalk(T.id, pts[pts.length - 1][0], pts[pts.length - 1][1], () => { T.st = 'gone'; }, T.K.sp || (T.K.mount ? 2.6 : 1.5), pts.slice(1, -1)); } }
     if ((T.st === 'gone' || T.life <= 0) && !n.talking && d > 30) { dropTrav(T); continue; } if (d > 160) dropTrav(T); } };
@@ -125,9 +127,9 @@ Lv.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play') return;
 { const lt0 = G.Life.talk; G.Life.talk = function (id) { const T = Lv.trav.find(x => x.id === id); if (!T) return lt0.apply(this, arguments); const n = Game.npc(id), fin = () => { if (n) n.talking = false; }, nm = n ? n.name : T.K.n;
     n.face = Math.atan2(P().x - n.x, P().z - n.z);
     const fem = !!(n.d.look && n.d.look.fem);
-    G.UI.say([{ n: nm, t: rnd(fem ? ['평안하세요!', '좋은 날이에요. 어디 가세요?', '아, 안녕하세요. 이 길로 가면 장터가 나오지요?'] : ['평안하시오, 길손!', '아, 마침 잘 만났소. 이 길이 맞소?', '좋은 날이오! 쉬어 가는 중이오?']), choices: [
-      { t: '인사하기', then: () => { P().emote = { k: 'bow', t: 0, dur: 1.4 }; n.emote = { k: 'bow', t: 0, dur: 1.4, amb: true, idle: true }; setTimeout(() => G.UI.say([{ n: '요셉', t: '평안히 가시오. 가는 길에 하나님이 함께하시기를.' }, { n: nm, t: rnd(fem ? ['고마워요! 당신도 평안하세요.', '좋은 하루 되세요!'] : ['고맙소! 총리님 덕에 이 길이 편안하오.', '당신도 평안하시오. 좋은 하루 되시오!', '허허, 인사를 다 받는구려. 기분이 좋소!']) }], fin), 300); } },
-      { t: '어디로 가시오?', then: () => setTimeout(() => G.UI.say([{ n: nm, t: `${T.from}에서 오는 길이${fem ? '에요' : '오'}. ` + T.K.why(T, T.to) }], fin), 30) },
+    G.UI.say([{ n: nm, t: rnd(fem ? ['안녕하세요!', '좋은 날이에요. 어디 가세요?', '아, 안녕하세요. 먼 길 다니시느라 힘드시지요?'] : T.K.away ? ['아, 마침 잘 만났네요. 이 길이 맞나 모르겠어요.', '안녕하세요. 이 땅은 처음이라 어리둥절하네요.'] : ['안녕하세요!', '좋은 날이에요! 쉬었다 가시는 길이에요?', '아이고, 길에서 다 뵙네요.']), choices: [
+      { t: '인사하기', then: () => { P().emote = { k: 'bow', t: 0, dur: 1.4 }; n.emote = { k: 'bow', t: 0, dur: 1.4, amb: true, idle: true }; setTimeout(() => G.UI.say([{ n: '요셉', t: rnd(['평안히 가세요.', '살펴 가세요. 해 지기 전에 닿으시길 바라요.']) }, { n: nm, t: rnd(T.K.away ? ['고맙습니다! 좋은 하루 보내세요!'] : fem ? ['고마워요! 총리님도 평안하세요!', '좋은 하루 보내세요!'] : ['고맙습니다! 요즘은 이 길이 참 편안해요.', '총리님도 좋은 하루 보내세요!', '하하, 총리님께 인사를 다 받네요!']) }], fin), 300); } },
+      { t: '어디로 가는지 묻기', then: () => setTimeout(() => G.UI.say([{ n: nm, t: (T.K.away ? '' : `${T.from}에서 오는 길이에요. `) + T.K.why(T, T.to) }], fin), 30) },
       { t: '떠나기', then: fin }] }], null); return true; }; }
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; try { Lv.tick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); } catch (e) { console.error('livelife', e); } return r; };
 { const st0 = Game.start; Game.start = function () { for (const T of Lv.trav.slice()) { try { Game.removeNPC(T.id); } catch (e) { } } Lv.trav = []; SHADE.clear(); CACHE.clear(); return st0.apply(this, arguments); }; }

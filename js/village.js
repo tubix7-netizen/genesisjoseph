@@ -83,24 +83,31 @@ if (G.Weather && G.Weather.weights) { const w0 = G.Weather.weights; G.Weather.we
   else { o.dust = 0.2; o.wind = 0.22; o.cloudy = 0.05; o.fog = 0; } // shemu: hot, the khamsin brings sand
   return o; }; }
 // ------------------------------------------------------------------ villagers talk to each other
-const VZ = () => after('c5_patrol'), FAM = () => after('c6_open');
+const VZ = () => after('c5_patrol'), when = () => G.Persona && G.Persona.times ? G.Persona.times() : '';
 const TALK = {
-  0: [['물이 올해도 높이 올라왔네!', '밭이 다 잠겼으니 그물이나 손봐야지.'], ['강이 붉게 불어났어요.', '물이 빠지면 검은 흙이 남을 거예요. 풍년이겠지요.'], ['오늘 큰 고기 잡았소?', '팔뚝만 한 놈으로 둘!'], ['물 빠지기 전에 벽돌을 많이 찍어 둬야지.', '올해는 지붕도 새로 얹어야겠어요.']],
-  1: [['씨는 다 뿌렸소?', '보리는 다 뿌렸고 이제 아마 차례요.'], ['아침이 제법 쌀쌀하네요.', '그래도 일하기엔 딱 좋아요.'], ['새싹이 올라왔어요!', '올해도 잘 자라야 할 텐데.'], ['돼지 떼를 몰아 씨를 밟게 했지요.', '그래야 씨가 흙에 잘 묻혀요.']],
-  2: [['모래바람이 부니 눈을 조심해요.', '수건으로 얼굴을 꼭 싸매요.'], ['보리가 누렇게 익었어요.', '내일부터 다 같이 거두세!'], ['타작 마당이 북적이네.', '소들이 하루 종일 돌고 있어요.']],
-  any: [['안녕하세요!', '평안하신가요?'], ['빵이 잘 구워졌어요. 하나 드실래요?', '고마워요, 저녁에 들를게요.'], ['장터에 새 항아리가 들어왔대요.', '토기장이 솜씨겠지요.'], ['애들 또 강가에 갔대요.', '어이쿠, 악어 조심해야 할 텐데.'], ['나귀가 또 고집을 부려요.', '당근 하나 주면 금방 말 들을걸요.']],
-  vz: [['총리님 수레 봤어요?', '봤지요! 금빛 굴레가 번쩍번쩍!'], ['오분의 일은 곳간으로 가야지요.', '총리님이 흉년을 대비하신대요.'], ['곳간이 또 새로 섰대요.', '저렇게 큰 곳간은 처음 봐요.']],
-  fam: [['올해도 강물이 낮아요…', '밭이 쩍쩍 갈라졌어요.'], ['총리님 곳간 덕에 살았어요.', '미리 모아 두신 게 얼마나 다행인지.'], ['가나안에서도 곡식 사러 온대요.', '온 땅에 흉년이 들었나 봐요.'], ['빵 한 덩이도 아껴 먹어야지요.', '그래도 굶지는 않으니 감사해요.']],
+  0: [['물이 올해도 높이 올라왔네!', '밭이 다 잠겼으니 그물이나 손봐야지.'], ['강이 붉게 불어났어요.', '물이 빠지면 검은 흙이 남을 거예요. 풍년이겠지요.'], ['오늘 큰 고기 잡았어요?', '팔뚝만 한 놈으로 둘이나요!'], ['물 빠지기 전에 벽돌을 많이 찍어 둬야지.', '올해는 지붕도 새로 얹어야겠어요.'], ['어제는 이웃집에 배 타고 다녀왔어요.', '문 앞에서 배를 타다니, 이맘때만의 재미지요.']],
+  1: [['씨는 다 뿌렸어요?', '보리는 다 뿌렸고, 이제 아마 차례예요.'], ['아침이 제법 쌀쌀하네요.', '그래도 일하기엔 딱 좋아요.'], ['새싹이 올라왔어요!', '올해도 잘 자라야 할 텐데요.'], ['돼지 떼를 몰아서 씨를 밟게 했어요.', '그래야 씨가 흙에 잘 묻히지요.'], ['새들이 자꾸 씨를 쪼아 먹어요.', '우리 집 애들 보낼게요. 소리 지르는 건 자신 있거든요.']],
+  2: [['모래바람이 부네요. 눈 조심하세요.', '수건으로 얼굴을 꼭 싸매야겠어요.'], ['보리가 누렇게 익었어요.', '내일부터 다 같이 거둬요!'], ['타작마당이 북적이네요.', '소들이 하루 종일 돌고 있어요.'], ['낫은 다 갈아 뒀어요?', '어젯밤에요. 손만 안 베이면 돼요.']],
+  any: [['안녕하세요!', '네, 안녕하세요. 얼굴 좋아 보이시네요.'], ['빵이 잘 구워졌어요. 하나 드실래요?', '고마워요. 저녁에 들를게요.'], ['장터에 새 항아리가 들어왔대요.', '바닥 두께부터 봐야 해요. 겉만 보면 속아요.'], ['애들이 또 강가에 갔대요.', '어이쿠, 악어 조심해야 할 텐데.'], ['나귀가 또 고집을 부려요.', '오이 하나 주면 금방 말 들을걸요.'], ['어제 그 집 잔치 다녀왔어요?', '그럼요. 노래하다가 목이 다 쉬었어요.'], ['허리는 좀 어떠세요?', '일할 땐 아픈데 놀 땐 멀쩡하네요.']],
+  vz: [['총리님 수레 봤어요?', '봤지요! 해가 두 개인 줄 알았어요.'], ['오분의 일은 곳간으로 간대요.', '남는 해에 모아 둬야지요. 저는 찬성이에요.'], ['곳간이 또 새로 섰대요.', '저렇게 큰 곳간은 처음 봐요.'], ['곡식을 세다가 서기들이 두 손 들었대요.', '바다 모래를 세는 게 빠르겠지요.']],
+  fam: [['올해도 강물이 낮아요…', '밭이 쩍쩍 갈라졌어요.'], ['총리님 곳간 덕에 살았어요.', '미리 모아 둔 게 얼마나 다행인지 몰라요.'], ['가나안에서도 곡식을 사러 온대요.', '온 땅에 흉년이 들었나 봐요.'], ['빵 한 덩이도 아껴 먹어야겠어요.', '우리 집은 반은 저녁에, 반은 아침에 먹어요.'], ['그 집은 자루가 얼마나 남았어요?', '보름치요. 모자라면 말해요. 나눠 먹어요.'], ['오늘 줄이 어디까지 섰어요?', '성문까지요. 그래도 다들 받아 갔어요.'], ['갈대 뿌리도 삶으니까 먹을 만해요.', '소금 있어요? 좀 드릴게요.']],
+  after: [['강물이 다시 붉어졌어요!', '이 색을 얼마나 기다렸는지 몰라요.'], ['우리 밭에 싹이 났어요.', '그 말을 이렇게 들으니 눈물이 다 나네요.'], ['오늘은 빵을 두 덩이 구웠어요.', '한 덩이는 이웃 거지요?'], ['고센 사람들이 양털을 가져왔대요.', '올겨울은 따뜻하겠어요.']],
+  kid: [['저기까지 달리기 시합할래?', '좋아! 지는 사람이 술래!'], ['그 돌멩이 어디서 주웠어?', '비밀이야. 강가는 아니야!'], ['우리 집 고양이가 새끼 낳았어!', '진짜? 보러 가도 돼?'], ['어제 하마 봤다!', '거짓말! 얼마나 컸는데?'], ['숨바꼭질하자!', '내가 먼저 숨을래!']],
+  both: [['어디를 그렇게 뛰어가니?', '강가요! 금방 올게요!'], ['엄마 심부름 가니?', '네! 소금 사러 가요!'], ['그 무릎은 또 왜 그러니?', '넘어졌어요. 하나도 안 아파요!'], ['너무 멀리 가지 마라.', '네에!']],
 };
 G.VillageTalk = TALK;
-function talkPool() { const se = TALK[season()]; if (FAM()) return TALK.fam.concat(TALK.fam, TALK.any); return se.concat(TALK.any, VZ() ? TALK.vz : []); }
-const cool = {}; let tT = 0;
+const kidN = n => !!(n.d.folk && n.d.folk.age === 'kid');
+/* what two neighbours say: by the season, by the times, and by who they are ([grown-up, child]) */
+function talkPool(a, b) { if (a && b && (kidN(a) || kidN(b))) return kidN(a) && kidN(b) ? TALK.kid : TALK.both; const w = when(); if (w === 'famine') return TALK.fam; if (w === 'after' || w === 'goshen' && after('g9_land')) return TALK.after.concat(TALK.any); if (w === 'goshen') return TALK.fam; return TALK[season()].concat(TALK.any, VZ() ? TALK.vz : []); }
+const cool = {}, saidL = []; let tT = 0;
 function talkTick(dt) { tT -= dt; if (tT > 0) return; tT = 5 + Math.random() * 5; if (!egypt() || G.UI.busy() || Game.cineOn || Game.SET.chatty === 'off' || !G.Street) return; const p = P(), now = performance.now() / 1000;
   const folk = Object.values(Game.ENT.npcs).filter(n => n.vis && n.d.folk && !n.talking && !n.sleep && !n.schedHidden && !n._inCart && Math.hypot(n.x - p.x, n.z - p.z) < 26);
   for (let i = 0; i < folk.length; i++) for (let j = i + 1; j < folk.length; j++) { const a = folk[i], b = folk[j], k = a.id < b.id ? a.id + b.id : b.id + a.id; if ((cool[k] || 0) > now) continue;
     if (Math.hypot(a.x - b.x, a.z - b.z) > 3.6) continue;
-    const pool = talkPool(), L = pool[Math.floor(Math.random() * pool.length)];
-    if (G.Street.exchange(a, b, L)) { cool[k] = now + 90; return; }
+    const pool = talkPool(a, b), F0 = pool.filter(q => !saidL.includes(q)), L = (F0.length ? F0 : pool)[Math.floor(Math.random() * (F0.length || pool.length))], kidFirst = kidN(a) && !kidN(b);
+    if (G.Street.exchange(kidFirst ? b : a, kidFirst ? a : b, L)) { saidL.push(L); if (saidL.length > 8) saidL.shift(); }
+    else continue;
+    if (true) { cool[k] = now + 90; return; }
   }
 }
 // ------------------------------------------------------------------ travellers on Egypt's roads too
