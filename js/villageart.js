@@ -312,11 +312,11 @@ function wellSet(g,m) {
     rod(g,m,cedar,s*1.47,2.326,.012,s*.92,2.984,.017,.049);
   }
   rod(g,m,dark,-1.808,3.002,0,1.812,3.002,0,.091,8);
-  // The bucket is drawn by hand. Loose rope hangs from the crosspiece.
+  // The water is drawn by hand. The spare rope is tied up on the crosspiece, its end well clear of the opening (v59 it hung down through the middle of the shaft).
   for(let i=0;i<6;i++){
     handle(g,m,-.515+i*.036,2.662,.153,.136,.419,.013,sand,.028,TAU+.028);
   }
-  rod(g,m,sand,-.269,2.85,.117,-.146,.455,.124,.014);
+  rod(g,m,sand,-.269,2.85,.117,-.246,2.31,.124,.014);
   g.surf((u,v)=>[(u-.5)*3.81,3.118-.416*Math.pow(Math.abs(v-.5)*2,1.2)-.02*cos(u*60),1.783*(v-.5)],
     29,6,{m,cuv:(u,v)=>v<.1 || v>.91 ? indigo : Math.floor(11*u)%3===0?sand:linen,ds:true});
   for(const s of [-1,1])for(let j=-8;j<=8;j++){

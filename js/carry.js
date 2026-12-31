@@ -21,7 +21,7 @@ Ca.jarLabel = () => { const k = jarK(); return k === 'water' ? `물 ${S().water}
 // ------------------------------------------------------------------ drinking from the jar in your hand
 function breath(gain) { const p = P(), H = S().hero, cap = (G.Vitals && G.Vitals.cap) || (H.stamMax || 140); p.stam = Math.min(cap, p.stam + gain); p.exhausted = false; }
 Ca.drink = function () { const s = S(), k = jarK(); if (Game.P.act || G.UI.busy()) return;
-  if (k === 'water') { if (s.water <= 0) { G.UI.toast('항아리가 비었어요 · 우물이나 물가에서 길어요'); return; } s.water--; breath(35); if (G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); pop('꿀꺽!', `물 · 기력 +35`, 'drop'); }
+  if (k === 'water') { if (s.water <= 0) { G.UI.toast('항아리가 비었어요 · 우물이나 물가에서 길어요'); return; } s.water--; breath(35); if (!(G.DrawWater && G.DrawWater.sip()) && G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); pop('꿀꺽!', `물 · 기력 +35`, 'drop'); }
   else { Game.eat(k); if (G.Acts) G.Acts.play('drink', { quiet: true }); pop('꿀꺽!', Game.ITEMS[k].n, 'drop'); }
   G.UI.hud(); };
 Ca.cycle = function () { const L = Ca.liquids(), i = L.indexOf(jarK()), k = L[(i + 1) % L.length]; S().jarK = k; sfx('water', { vol: 0.35, pitch: 1.3 });
