@@ -83,8 +83,8 @@ function cinDays(S,G,done){
     { cut:true, fadeIn:.7, hour:9.3, fn:()=>{S.day=(S.day||1)+1;S.q.empty=0;cpose(null);PUT(G,-28.10,55.40,1.34);FOLK.forEach(off);
         const a=who('ameni',-26.92,55.68,-1.80),w=who('wife',-29.10,46.12,.15);
         hers=actorPath(w,[[0,-29.10,46.12,.15,1.0],[3.1,-28.5,50.1,.1,1.1],[3.9,-28.39,50.77,0,0]]);eyes(w,'hero');eyes(P,a,4);eyes(a,'hero',4);
-        go=actorPath(P,[[0,-28.10,55.40,0,0],[.9,-27.75,55.95,.8,.6],[4.4,-23.3,57.5,1.3,.35]]);
-        am=actorPath(a,[[0,-26.92,55.68,0,0],[.9,-26.4,56.1,.9,.45],[4.4,-22.0,57.6,1.3,.35]]);},
+        go=actorPath(P,[[0,-28.10,55.40,0,0],[1.0,-27.45,55.62,.95,.25],[4.4,-23.3,57.3,1.3,.45]],q=>lerp(1.34,1.25,sst(0,1.2,q))); /* (he goes the way he stands: no turn on the spot) */
+        am=actorPath(a,[[0,-26.92,55.68,0,0],[.9,-26.4,56.1,.9,.45],[4.4,-22.0,57.6,1.3,.35]],q=>-1.80+3.08*sst(0,.85,q));}, /* (the old man turns round as he sets off) */
       each:t=>{hers(t);if(t>1.3&&t<1.4)eyes(P,her(),5);if(t>2.5){if(t<2.6){eyes(P,[-20,yh+1.3,58],6);eyes(G.npc('ameni'),[-20,yh+1.3,58.4],6);}go(t-2.5);am(Math.max(0,t-2.75));}},
       keepFrame:true, cam:[-26.6,yh+1.55,60.2], cam2:[-26.75,yh+1.5,59.7], look:[-28.6,yh+1.05,50], fov:.86, dur:7.2, min:3, fadeOut:.5, music:'j_dread',
       t:V3910[0], ref:'창세기 39:10' },
@@ -203,7 +203,7 @@ const HOUSE=[['ameni',-37.5,50.6,-31.5,47.65],['weaver',-34.6,53.2,-31.05,48.65]
 const SHOWN=[11,1]; // held up by the neck: the whole garment falls from her hand
 function cinAccuse(S,G,next){
   const P=G.P,hh=hAt(-28,43),yh=hAt(-28,54),gx=SPOTS.pGate[0],gz=SPOTS.pGate[1],AT=[-30.5,45.7],jh=hAt(-30,20),ch=hAt(-18.4,-7),SIDE=[-28.85,41.0],HIM=[-28.5,43.1];
-  let go=null;GRAB.rest=1;GRAB.show=GRAB.point=GRAB.k=GRAB.u=0;
+  let go=null,go2=()=>{},walked=0;GRAB.rest=1;GRAB.show=GRAB.point=GRAB.k=GRAB.u=0;
   if(S.time>=16.6||S.time<13)thatDay(S); /* (a save from before stood here in the evening) */
   const set=(id,x,z,f,o)=>{const n=place(id,x,z,f,o);if(n){n.homeFace=f;n.cineSpeed=0;n.atWork=false;n.noSit=true;n.walk=null;}return n;};
   const eyes=(id,at,s)=>{const n=id==='hero'?P:G.npc(id);if(n)GG.Gaze?.at(n,at,s||30);};
@@ -248,9 +248,10 @@ function cinAccuse(S,G,next){
     { cut:true, hour:19.2, fn:()=>{CLK.next(()=>CLK.stop());const p=G.npc('potiphar');if(p){p.forceVis=false;p.act=null;}go=escort(G,[-30,21.6],[-30,16.6],1.05,{on:true});}, each:t=>go(t), keepFrame:true, cam:[-29.6,jh+1.72,25.4], look:[-30,jh+1.45,17], fov:.95, dur:6, fadeOut:1.4,
       t:'그 옥은 왕의 죄수를 가두는 곳이었더라. 요셉이 옥에 갇혔으나', ref:'창세기 39:20' },
     { black:true, title:'2장 · 왕의 옥', sub:'창세기 39:20–41:14', cam:[-30,4,10], look:[-30,1,0], dur:4, fn:()=>{cast();cpose(null);CLK.stop();G.setOutfit('josephFettered');stage(S,G);if(S.outfit!=='josephFettered')G.setOutfit('josephFettered');} },
-    { hour:21.4, fn:()=>{G.sfx('door');G.sfx('chain',{vol:.5});go=actorPath(P,[[0,-18.45,-5.98,0,0],[.7,-18.44,-6.1,0,-.36],[2.7,-18.4,-6.82,0,-.3],[3.3,-18.4,-6.9,0,0]],()=>Math.PI);PUT(G,-18.45,-5.98,Math.PI);cpose(null);}, each:t=>go(t), fadeIn:1.2, music:'j_prison', keepFrame:true,
+    { hour:21.4, fn:()=>{G.sfx('door');G.sfx('chain',{vol:.5});go=actorPath(P,[[0,-18.45,-5.98,0,0],[.7,-18.44,-6.1,0,-.36],[2.7,-18.4,-6.82,0,-.3],[3.3,-18.4,-6.9,0,0]],()=>Math.PI);PUT(G,-18.45,-5.98,Math.PI);cpose(null);}, each:t=>{walked=t;go(t);}, fadeIn:1.2, music:'j_prison', keepFrame:true,
       cam:[-17.5,ch+.4,-8.35], look:[-18.42,ch+.2,-6.5], fov:.66, dur:3.3, min:1.4 },
-    { cut:true, fn:()=>{PUT(G,-18.4,-6.9,Math.PI);eyes('hero',[-18.3,ch+2.5,-9.7],20);}, keepFrame:true, cam:[-17.62,ch+1.4,-9.05], cam2:[-17.75,ch+1.38,-8.75], look:[-18.42,ch+1.16,-6.9], fov:.84, dur:8, mood:{'요셉':['sad',.6]}, t:'「그의 발은 차꼬를 차고, 그의 몸은 쇠사슬에 매였으니」', ref:'시편 105:18' },
+    /* one take with the last: the picture rises from the irons to his face (he ends his steps if the take before was cut short) */
+    { fn:()=>{const w=walked;walked=-1;eyes('hero',[-18.3,ch+2.5,-9.7],20);go2=t=>go(Math.min(3.3,w+t));}, each:t=>go2(t), keepFrame:true, cam:[-17.62,ch+1.4,-9.05], cam2:[-17.75,ch+1.38,-8.75], look:[-18.42,ch+1.16,-6.9], fov:.84, dur:8, mood:{'요셉':['sad',.6]}, t:'「그의 발은 차꼬를 차고, 그의 몸은 쇠사슬에 매였으니」', ref:'시편 105:18' },
   ],()=>{ cast();CLK.stop();GG.Game.musicOverride=null;next(); });
 }
 
