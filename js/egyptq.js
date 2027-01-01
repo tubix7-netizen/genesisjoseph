@@ -77,12 +77,22 @@ function huntWait() { const f = E('hunt'); WT = null; waitAt(BLIND, 4.5, 14, 6, 
       { t: '저는 하나도 잃지 않으려고 새웠어요', then: () => setTimeout(() => say([L('hunterE', '하나도요. …저는 하나를 얻으려고 새웁니다. 밤은 똑같이 긴데 말이지요.')]), 40) },
       { t: '기다리는 건 똑같던데요', then: () => setTimeout(() => say([L('hunterE', '(소리 없이 웃으며) 하기야, 모기한테 뜯기는 것도 똑같겠습니다.')]), 40) }] }]) });
   WT.key = 'hunt'; toast('갈대 뒤에 몸을 낮추고 기다려요 · 세넵이 곁에 있어요'); }
+/* v58p 교훈 · 올무에 걸린 것을 먼저 눈으로 봐요: 갈대 뒤의 두 사람, 올무의 어미, 풀 속의 새끼. 말 없는 짧은 영화 뒤에 고르게 돼요. */
+function doeFilm(done) { const f = E('hunt'), p = P(), wild = () => (C && C.wild ? C.wild() : []), A = () => wild().find(w => w.id === f.wid), B = () => wild().find(w => w.id === f.kid);
+  if (!(G.Cine && G.Cine.play) || !A()) { done && done(); return; }
+  const a = A(), k = B() || a, y = (x, z, up) => [x, hAt(x, z) + up, z], dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; /* (u: from the doe toward the two men) */
+  sideFilm([
+    { cam: y(p.x + ux * 2.6 - uz * 0.5, p.z + uz * 2.6 + ux * 0.5, 1.45), cam2: y(p.x + ux * 2.3 - uz * 0.5, p.z + uz * 2.3 + ux * 0.5, 1.4), look: y(a.x, a.z, 0.5), fov: 0.62, dur: 3.0, min: 1.2, keepFrame: true },
+    { cam: y(a.x + ux * 3.4 - uz * 0.6, a.z + uz * 3.4 + ux * 0.6, 0.85), cam2: y(a.x + ux * 3.0 - uz * 0.5, a.z + uz * 3.0 + ux * 0.5, 0.85), look: () => { const q = A() || a; return y(q.x, q.z, 0.62); }, fov: 0.62, dur: 3.0, min: 1.2, cut: true, keepFrame: true, sfx: ['rustle', { vol: 0.4 }] },
+    { cam: y(k.x + ux * 2.4 + uz * 0.5, k.z + uz * 2.4 - ux * 0.5, 0.5), cam2: y(k.x + ux * 2.1 + uz * 0.4, k.z + uz * 2.1 - ux * 0.4, 0.5), look: () => { const q = B() || k; return y(q.x, q.z, 0.36); }, fov: 0.6, dur: 3.2, min: 1.2, cut: true, keepFrame: true },
+    { cam: y(p.x + ux * 2.3 - uz * 0.5, p.z + uz * 2.3 + ux * 0.5, 1.4), look: y(a.x, a.z, 0.5), fov: 0.62, dur: 2.2, min: 0.8, cut: true, home: true }
+  ], done); }
 function huntDoe() { const f = E('hunt'), go = () => { f.s = 3; G.UI.quest(); Game.save && Game.save(true); };
   if (!Dp) { go(); return; }
-  Dp.ask('e_hunt', 'doe', [L('hunterE', '(속삭이며) …걸렸습니다.', 'awe'), T('올무에 걸린 것은 젖이 불은 어미 가젤이었어요. 마른 풀 속에서 다리도 다 여물지 않은 새끼 하나가 달아나지도 못하고 이쪽을 보고 있었어요.'),
+  doeFilm(() => Dp.ask('e_hunt', 'doe', [L('hunterE', '(속삭이며) …걸렸습니다.', 'awe'), T('어미는 젖이 불어 있었어요. 다리도 다 여물지 않은 새끼는 달아나지도 못하고 이쪽만 보고 있었어요.'),
     L('hunterE', '낮에 본 작은 발자국이 저 녀석이었군요. 잡으라고 하시면 잡겠습니다. 페피네 밀도 사람이 먹을 거니까요. 다만 저 어린 것은 어미 없이 오늘 밤을 못 넘깁니다.'), { n: '요셉', t: '(어떻게 할까?)' }],
     [{ t: '풀어 줘요. 울타리를 더 높이 세우면 되지요', v: 'free', r: [L('hunterE', '(한참 요셉을 보다가) …예. 제가 눈을 가리고 있을 테니, 발목의 매듭을 풀어 주십시오.')] },
-     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡읍시다', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go); }
+     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡읍시다', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go)); }
 function huntFree() { mg('balance', { title: '올무 풀기', hint: '세넵이 어미의 눈을 가리고 있어요. 발버둥 치지 않게 살살, 가운데를 지키며 매듭을 풀어요.', dur: 7 }, () => { const f = E('hunt'), wild = C && C.wild ? C.wild() : [];
     for (const id of [f.kid, f.wid]) { const a = wild.find(w => w.id === id); if (a) { a.st = 'flee'; a.t = 7; a.alert = 1.4; } } sfx('hoof', { vol: 0.6, pitch: 1.3 }); f.s = 4; spawnFarmer(); G.UI.quest();
     say([T('매듭이 풀리자 어미는 한 번에 울타리를 넘었어요. 그러고는 저만치 서서, 새끼가 비틀비틀 따라올 때까지 기다렸어요.'), L('ehFarmer', '(횃불을 들고 달려와) 잡으셨습니까?'), L('hunterE', '놓아주셨네. 대신 울타리를 같이 세워 주신다네.'), L('ehFarmer', '…총리님께서 제 울타리를요?')]); }); }
@@ -606,5 +616,5 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
       { const k = LOAD === 'pots' ? 0.7 : LOAD === 'nest' ? 0.95 : 0.8; G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, k, k, k); } list.push({ mesh: LOAD === 'pots' ? MS.pots : LOAD === 'nest' ? MS.nest : LOAD === 'slabL' ? MS.slabL : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
-G.EgyptQ = { E, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm } };
+G.EgyptQ = { E, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm, doe: doeFilm, pair: huntPair } };
 })(window.G);
