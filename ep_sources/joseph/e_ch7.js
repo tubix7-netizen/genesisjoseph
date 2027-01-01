@@ -30,7 +30,7 @@ function cinSpiesB(S, G, next) { /* 42:18–24 · on the third day, at the priso
 }
 const spyLeft7 = S => { const d = SPY7(S).day; return d === undefined ? 0 : Math.max(0, d + 2 - S.day); };
 Object.assign(steps.g1_spy, {
-  obj: S => { const c = SPY7(S); if (c.day === undefined) return '정탐이라 하기'; if (!c.b) return spyLeft7(S) ? '집 침상에서 사흘째 되는 날 기다리기' : '사흘째 · 옥으로 가서 형들 앞에 서기'; return '청지기에게 형들의 자루를 채우라 이르기'; },
+  obj: S => { const c = SPY7(S); if (c.day === undefined) return '엎드린 형들에게 「너희는 정탐들이라」 하고 말하기'; if (!c.b) return spyLeft7(S) ? '집 침상에서 사흘째 되는 날 기다리기' : '사흘째 · 옥으로 가서 형들 앞에 서기'; return '청지기에게 형들의 자루를 채우라 이르기'; },
   list: S => { const c = SPY7(S); return [{ t: '사흘 동안 기다리기', ok: c.day !== undefined && !spyLeft7(S) }, { t: '사흘째 옥으로 가기', ok: !!c.b }, { t: '청지기에게 이르기', ok: qd(S, 'sacks') }]; },
   enter(S, G, re) { ageBrothers(); const c = SPY7(S); if (c.day === undefined) /* v58z also when the game was closed during this film: without it nothing could start the three days */ cinSpies(S, G, () => G.teleport(SPOTS.josephHouse[0] + 3, SPOTS.josephHouse[1] + 6, 0)); else if (!c.b) { S.q.broShow = 1; prisonRow7(); } },
   target: S => { const c = SPY7(S); if (!c.b) return spyLeft7(S) ? { x: 10, z: -141.2 } : { x: GATE3[0], z: GATE3[1] - 2 }; return 'npc:steward2'; },

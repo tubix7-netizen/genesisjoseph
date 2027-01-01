@@ -13,7 +13,7 @@ const css = document.createElement('style'); css.textContent = IDS.map(i => `bod
 body.first #dreamBtn{display:none!important}
 .fNew{animation:fIn .5s ease-out!important;border-color:#ffd257!important;color:#fff0c4!important;box-shadow:0 0 0 4px rgba(255,210,87,.36),0 0 20px rgba(255,205,80,.6)!important}
 #fThumb{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle,rgba(255,236,190,.85),rgba(255,226,160,.12) 70%);pointer-events:none;animation:fSlide 2.1s ease-in-out infinite;transition:opacity .5s}
-@keyframes fSlide{0%{transform:none;opacity:0}18%{opacity:1}62%{transform:translateY(-62%);opacity:1}100%{transform:translateY(-62%);opacity:0}}
+@keyframes fSlide{0%,to{transform:none}58%,80%{transform:translateY(-62%)}}
 @media (prefers-reduced-motion:reduce){.fNew{animation:none!important}#fThumb{animation:none;transform:translateY(-40%)}}`; document.head.appendChild(css);
 let live = false, gap = 0, walked = 0, px = 0, pz = 0, sec = 0, rec = null, stepWas = '', stepWalk = 0, stepSec = 0, hitT = 0, thumb = null, glow = [];
 const idx = s => { const o = Game.stepOrder(); return o.indexOf(s); };
