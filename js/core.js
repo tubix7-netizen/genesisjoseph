@@ -30,6 +30,8 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1,
   /* v66 fireSoft = pale cloth beside a fire takes its colour, not a white glare (0 = as before) */
   fireSoft: 1,
+  /* v66 live = pollen, falling leaves, sand streams, dawn mist on the river, fireflies (js/livingair.js) */
+  live: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
@@ -2092,9 +2094,9 @@ const FS_RAIN = `in float vA;in vec3 vW;uniform vec3 uRainCol;out vec4 o;void ma
 const VS_FLAT = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;uniform mat4 uVP,uModel;out vec4 vC;out vec3 vW;
 void main(){vec4 w=uModel*vec4(aPos,1.0);vW=w.xyz;vC=aCol;gl_Position=uVP*w;}`;
 const FS_FLAT = `in vec4 vC;in vec3 vW;uniform vec4 uColor;out vec4 o;void main(){o=vec4(vC.rgb*uColor.rgb,vC.a*uColor.a);}`;
-const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;layout(location=3) in float aSize;uniform mat4 uVP;uniform float uScale;out vec4 vC;
-void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float ps=aSize*uScale/max(p.w,0.1);gl_PointSize=clamp(ps,1.0,256.0);vC=aCol;vC.a*=1.0-smoothstep(170.0,330.0,ps);}`; /* v65 a puff right before the lens thins out instead of filling the screen */ // (v64 256: the soft glow round a flame is a wide sprite)
-const FS_PTS = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
+const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;layout(location=3) in float aSize;uniform mat4 uVP;uniform float uScale;out vec4 vC;flat out vec2 vT;
+void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float ps=aSize*uScale/max(p.w,0.1);gl_PointSize=clamp(ps,1.0,256.0);vC=aCol;vT=vec2(0.0);if(aCol.a>=2.0){vec2 q=floor(aCol.xy*0.5);vC=vec4(aCol.xy-q*2.0,aCol.z,aCol.a-2.0);vT=vec2(q.x*0.10134,max(q.y*0.05,0.12));}vC.a*=1.0-smoothstep(170.0,330.0,ps);}`; /* v65 a puff right before the lens thins out instead of filling the screen */ // (v64 256: the soft glow round a flame is a wide sprite)
+const FS_PTS = `in vec4 vC;flat in vec2 vT;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;if(vT.y>0.0){ /* v66 a falling leaf: turned by x, tipped to the lens by y */ d=vec2(cos(vT.x)*d.x-sin(vT.x)*d.y,(sin(vT.x)*d.x+cos(vT.x)*d.y)/vT.y)*2.0;float w=0.52*(1.0-d.x*d.x)*(1.0-0.28*d.x);if(abs(d.x)>1.0||abs(d.y)>w)discard;o=vec4(vC.rgb*(d.y>0.0?1.0:0.74),vC.a);return;}float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
 const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
 
