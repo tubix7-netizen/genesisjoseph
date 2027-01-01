@@ -13,7 +13,9 @@ layout(location=2) in vec3 aLayer;
 uniform mat4 uVP;
 uniform vec3 uCamPos,uSunDir,uSunCol,uSkyAmb,uTop,uFogCol;
 uniform float uAir;
+uniform vec4 uGfxD;
 out vec3 vPaint;
+`+(G.AIRCOL||'vec3 airCol(vec3 b,vec3 s,vec3 L,vec3 d,float k){return b;}')+`
 void main(){
   vec3 to=aPos-uCamPos;
   vec3 ray=normalize(to);
@@ -39,6 +41,21 @@ void main(){
   vPaint=mix(mist,pigment,uAir*base);
   // Light just catches the exposed lip, with no line on the sky.
   vPaint+=uSunCol*max(0.,height-.897)*bright*uAir*.425;
+  if(uGfxD.y>0.){
+    // v62 clean ridges: one broad light and shade instead of streaks, the foot of each range sunk in the air of the plain,
+    // and every range paler and bluer than the one in front of it (the same air colour the near land and the foot of the sky take)
+    vec3 inw=normalize(vec3(-aPos.x,0.,-aPos.z));
+    vec3 nS=normalize(mix(aFace,inw+vec3(0.,.55,0.),.86));
+    float sun2=smoothstep(-.25,.6,dot(nS,uSunDir));
+    vec3 body=mix(vec3(.29,.42,.54),vec3(.53,.44,.50),arid);
+    vec3 warm=mix(vec3(.56,.64,.48),vec3(.80,.62,.46),arid);
+    vec3 rock2=body*(uSkyAmb*1.05+uTop*.30)+warm*uSunCol*(.40*sun2);
+    vec3 air=airCol(uFogCol,uSunCol,uSunDir,ray,uGfxD.w)+uSunCol*vista*.6;
+    vec3 far=mix(air,uTop,.16+.18*scale);
+    float clar=mix(.80,.40,scale)*(.52+.48*smoothstep(0.,.9,height));
+    vec3 p2=mix(air,mix(far,rock2,clar*uAir),uAir*base);
+    vPaint=mix(vPaint,p2,uGfxD.y);
+  }
   gl_Position=uVP*vec4(aPos,1.);
   // The hills never displace a playable object or enter the shadow map.
   gl_Position.z=gl_Position.w*(.99988+scale*.000067);

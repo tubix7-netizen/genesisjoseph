@@ -567,65 +567,6 @@ function reedPen(list,P){
     g.cyl(.009,.008,.023,9,{at:[0,.177,0],c:0x713322});
   }),m:mat('reedPen',h[0]-.018,y,h[2]-.064,.84,.526,0,1,l/.089,1)});
 }
-function pulledBack(r,p,t) {
-  const u=Math.sin(t*2.64)*.013;
-  bset(r,B.pelvis,.109);
-  bset(r,B.chest,.16+u,.226+u*2,-.048);
-  bset(r,B.head,-.109+u,-.42+.085*Math.sin(t*1.15),.082);
-  bset(r,B.thighL,-.31,0,.081); bset(r,B.shinL,.464);
-  bset(r,B.thighR,.083,0,-.072); bset(r,B.shinR,.176);
-  r.off[1]=-.03;
-  handIK(r,'R',-.168,1.227+u,.297,1,[1,-.45,-.52]);
-  handIK(r,'L',.276,.993+u,-.036,1,[1,-.27,-1]);
-}
-function flightSteps(G,x,z,J,W1,gx,gz) {
-  const P=G.P, wife=()=>G.npc('wife');
-  let pass,step,start,pen=false;
-  const run=actorPath(P,[[0,...J,0,0],[1.17,-24.6,42.3,-3.36,0],
-    [1.92,-27.03,42.87,-2.854,2.348],[2.61,-28.002,45.34,-.09,4.172],
-    [3.97,-28,50.714,0,3.91],[6.361,gx,60.762,0,4.525],
-    [8.702,gx,gz-.36,0,4.16],[10.035,gx,gz+3.93,0,1.436],
-    [10.476,gx,gz+4.2,0,0]]);
-  const out=()=>run(Math.max(0,GG.Cine.T-start));
-  return {
-    desk(){
-      const n=place('wife',-29,42.3,Math.PI/2);
-      if(n)n.atWork=true;
-      pass=actorPath(n,[[0,-29,42.3,0,0],[1.115,-28.058,42.3,1.28,0],
-        [4.88,-23.881,42.544,1.102,.123],[6.386,-22.108,42.784,1.112,-.169],
-        [7.332,...W1,0,0]],t=>Math.PI/2+Math.PI*.968*sst(5.75,7.402,t));
-      if(Math.hypot(P.x-x,P.z-z)>2.75){G.teleport(x,z,Math.PI);cpose('atDesk',0,true);pen=true;}
-      else step=followThrough(P,x,z,0,1.427,Math.PI,true);
-    },
-    work(t){
-      if(pen)return;
-      step(t);
-      if(t>=1.44){pen=true;cpose('atDesk',0,true);}
-    },
-    arrive(){start=GG.Cine.T;},
-    enter(){pass(GG.Cine.T-start);},
-    leave(){cpose(null);step=actorPath(P,[[0,x,z,0,0],[1.2,x,z,0,0],[2.865,...J,0,0]],
-      a=>-Math.PI+1.123*sst(.05,1.204,a)+.448*sst(1.9,2.83,a));},
-    turn(t){
-      pass(GG.Cine.T-start);
-      step(t);
-      const n=wife();
-      if(t>2.406 &&n)n.act='holdCloak';
-    },
-    pull(){
-      if(wife())wife().act='holdCloak';
-      cpose('pullAway',0,true);RT.pull=1;
-    },
-    flee(){
-      start=GG.Cine.T;
-      if(wife())wife().act='holdCloak';
-    },
-    out,
-    dust(){out();
-      if(P.spd>1.5 && Math.random()<.3) GG.FX.burst(P.x,P.y+.08,P.z,2,{c:[.85,.76,.6],sp:.6,up:.5,size:.14,a:.34,life:.5});},
-    stop(){const n=wife();if(n){n.atWork=false;n.cineSpeed=0;} P.spd=P.travelSpeed=0;}
-  };
-}
 
 // 창 37. His heel slips, the right knee goes down and the left hand takes
 // weight. Play back up from the same footholds when the two brothers move in.
@@ -663,6 +604,7 @@ function beside(r,side,t) {
 }
 addPose('leadLeft',true,(r,p,t)=>beside(r,'L',t));
 addPose('leadRight',true,(r,p,t)=>beside(r,'R',t));
+const turnBy=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 function dothanSteps(G,px,pz,face) {
   const P=G.P,ax=px-PIT.x,az=pz-PIT.z,d=Math.hypot(ax,az)||1;
   const ux=ax/d,uz=az/d,sx=-uz,sz=ux,angle=Math.atan2(-ux,-uz);
@@ -671,7 +613,7 @@ function dothanSteps(G,px,pz,face) {
   const sign=i=>i?-1:1;
   const grab=[];
   const toMark=followThrough(P,px,pz,0,Math.min(4,Math.max(.56,Math.hypot(P.x-px,P.z-pz)/1.88)),face,true);
-  let step;
+  let step,from=face;
   function atSide(i) {
     const s=sign(i);
     return [px+s*sx*.555+ux*.054,pz+s*sz*.555+uz*.054];
@@ -694,9 +636,10 @@ function dothanSteps(G,px,pz,face) {
     freeArms(){
       crew.forEach(id=>{const n=G.npc(id);if(n){n.act=null;n.atWork=false;n.cineSpeed=0;}});
     },
-    face(){P.face=angle;},
+    /* they pull him up and round toward the pit: his whole body comes round with them (he used to face the other way from one picture to the next) */
+    face(t){P.face=turnBy(from,angle,sst(.62,2.34,t));},
     rise(){
-      cpose('onHisFeet',2.023,true);
+      from=P.face;cpose('onHisFeet',2.023,true);
       crew.forEach((id,i)=>{
         const q=atSide(i);
         walkTo(id,q[0],q[1],1.2,n=>{n.face=n.homeFace=angle;});
@@ -882,8 +825,11 @@ function soldSteps(S,G,top,car){
     },
     leave(){
       clock=GG.Cine.T;cpose('riseBound',1.277,true);
-      away=actorPath(P,[[0,...top,0,0],[1.337,...top,0,0],[3.4,x+5.415,z-2.065,-.355,-1.936],
+      /* he gets up from his knees and is turned by the rope as he takes the first step */
+      const f0=P.face,aim=Math.atan2(x+5.415-top[0],z-2.065-top[1]);
+      const steps=actorPath(P,[[0,...top,0,0],[1.337,...top,0,0],[3.4,x+5.415,z-2.065,-.355,-1.936],
         [5.891,x+2.178,z-6.461,-1.94,-.913],[9.26,x-5.326,z-6.187,-2.24,.656],[12.842,x-12.662,z-3.428,-1.836,.828]]);
+      away=d=>{steps(d);if(d<2.24)P.face=turnBy(f0,d<1.52?aim:P.face,sst(.46,2.2,d));};
       // A single file advances along the south edge of the well, keeping
       // the camels in front and Joseph with the men at the rear.
       procession=car.map((id,i)=>{

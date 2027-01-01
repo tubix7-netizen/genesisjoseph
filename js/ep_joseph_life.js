@@ -22,7 +22,7 @@ const prevLoad = EP.onLoad; EP.onLoad = function (S, G2) { if (S.feat) { delete 
 EP.canBuild = (x, z, S) => between(S, 'c1_pit', 'c4_answer') ? '지금은 지을 수 없어요' : settled(x, z) ? '마을과 집터 가까이에는 지을 수 없어요' : Math.hypot(x - 168, z + 140) < 10 ? '여기에는 지을 수 없어요' : null;
 EP.featText = Object.assign({}, EP.featText, {
   surv: { n: '배고픔과 기력', ic: 'bread', d: '걷고 일하면 배가 고파져요. 배가 고프면 기력(머리 위 동그라미)이 끝까지 차오르지 않아요. 왼쪽 위 빵 표시를 누르거나 가방에서 먹으세요. 들에서 약초·열매·새알을 찾고, 모닥불에서 요리할 수 있어요.' },
-  build: { n: '들판의 쉼터', ic: 'fire', d: '메뉴 → 짓기에서 모닥불과 움막을 길가 들판에 지을 수 있어요. 크기와 색을 고를 수 있고, 지은 모닥불에서 요리하고 몸을 녹여요.' },
+  build: { n: '들판의 쉼터', ic: 'fire', d: '메뉴 → 만들기 → 짓기에서 모닥불과 움막을 길가 들판에 지을 수 있어요. 크기와 색을 고를 수 있고, 지은 모닥불에서 요리하고 몸을 녹여요.' },
   hunt: { n: '지팡이와 사냥', ic: 'star', d: '목자의 지팡이를 챙겼어요. 가까이 다가가 휘둘러요. 짐승은 발소리를 듣고 눈으로 봐요 · 「앉기」를 누르고 살금살금 다가가면 들키지 않아요. 잡은 짐승은 손질해 모닥불에서 구워요. 밤에는 늑대를 조심하세요.' },
   fish: { n: '나일 강 낚시', ic: 'fish', d: '낚싯대를 얻었어요. 물가에서 A로 던지고, 톡톡 건드릴 땐 기다렸다가 찌가 쑥 들어가면 A! 물고기가 도는 반대쪽으로 스틱을 밀면서 A를 누르고 감아요.' },
 });
@@ -78,8 +78,10 @@ EP.build = function (W, G2) {
   G.Wilds.scatter(W, zones, 3711);
   // v12 landscape: the wilderness between Canaan and Egypt gets shrubs, outcrops and lone acacias; the hill country gets real groves
   { const rr = G.rng(9071), okD = (x, z) => roadD(x, z) > 4 && !settled(x, z) && Math.hypot(x - 168, z + 140) > 16 && (!W.water || W.heightAt(x, z) > W.water.level + 0.5) && W.slopeAt(x, z) < 0.5;
+    /* 들풀과 나무는 집이 다 선 뒤에 심는다: 집 안, 문 앞, 계단 발치에 걸리는 것은 빼고 (자리 계산에 쓰는 충돌 원은 그대로 두었다가 끈다) */
+    const wild = (fn, x, z, o) => { const c = o.col && W.addCol(Object.assign({ x, z }, o.col)); const put = () => { if (W.inBuilding(x, z, 0.3) || G.Homes?.doors?.inWay?.(x, z, 0.5)) { if (c) c.on = false; return; } W.place(fn, x, z, Object.assign({}, o, { col: null })); }; if (W._defer) W._defer.push(put); else put(); };
     for (let i = 0, n = 0; i < 1400 && n < 360; i++) { const x = -60 + rr() * 300, z = -200 + rr() * 400; if (!okD(x, z)) continue; const ar = EP.aridAt ? EP.aridAt(x, z) : 0.5; if (ar < 0.45 || rr() > ar) continue;
-      const k = rr(); if (k < 0.62) W.place('desertShrub', x, z, { ry: rr() * 6, s: 0.8 + rr() * 0.6, detail: true }); else if (k < 0.86) W.place('rockField', x, z, { ry: rr() * 6, s: 0.6 + rr() * 0.8, col: { r: 1.1, h: 1 } }); else W.place('acacia', x, z, { ry: rr() * 6, s: 0.8 + rr() * 0.3, col: { r: 0.35, h: 3 } }); n++; }
+      const k = rr(); if (k < 0.62) wild('desertShrub', x, z, { ry: rr() * 6, s: 0.8 + rr() * 0.6, detail: true }); else if (k < 0.86) wild('rockField', x, z, { ry: rr() * 6, s: 0.6 + rr() * 0.8, col: { r: 1.1, h: 1 } }); else wild('acacia', x, z, { ry: rr() * 6, s: 0.8 + rr() * 0.3, col: { r: 0.35, h: 3 } }); n++; }
     for (const [cx, cz, R0, N0] of [[150, 128, 26, 26], [205, 128, 22, 20], [150, 30, 24, 22], [214, -60, 24, 22], [150, -96, 20, 16], [210, 70, 20, 16]]) for (let i = 0, n = 0; i < N0 * 6 && n < N0; i++) {
       const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * R0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!okD(x, z) || W.cols.some(c => c.t === 'c' && Math.hypot(c.x - x, c.z - z) < 4)) continue;
       W.place(rr() < 0.55 ? 'oak' : rr() < 0.6 ? 'olive' : 'fig', x, z, { ry: rr() * 6, s: 0.85 + rr() * 0.35, col: { r: 0.45, h: 4 } }); n++; } }
@@ -144,7 +146,7 @@ EP.noClimb = (x, z, S) => !(between(S, 'p_wake', 'p_approach') || between(S, 'c5
   const TOWNS = [[176, 152, 0, 9], [158, -150, 3, 7], [-8, 118, 6, 10], [-10, 45, 3, 4.5], [-12, 64, 3, 3], [-39, 67, 2, 2.5], [-32, 3, 3, 6],
     [-22, -72, 6, 12], [16, -64, 4, 7], [10, -140, 3, 7], [-140, -40, 5, 13], [-145, 128, 5, 13]]; // v16.1: only where people live
   EP.loot = function (W) { const out = [], r = G.rng(4242), spots = Object.values(EP.spots);
-    const free = (x, z, rr, md) => { if (x > -50.5 && x < -41 && z > 43 && z < 61.5) return false; /* v18.47 nothing to trip over in the servants' quarters */ if ([[-10.4, 50, 3], [-25.8, 42.3, 2], [-30.5, 34, 2], [-35.6, 42.5, 2], [-18, 64.5, 2.2], [-28, 58, 3], [-28, 66, 3], [-28, 50, 3], [-30, 15, 3]].some(([a, b, c]) => Math.hypot(a - x, b - z) < c)) return false; /* v18.39 nothing in a doorway or on the path to it */ if (spots.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)) return false; if (W.water && W.heightAt(x, z) < W.water.level + 0.2) return false; if (W.slopeAt(x, z) > 0.35) return false;
+    const free = (x, z, rr, md) => { if (x > -50.5 && x < -41 && z > 43 && z < 61.5) return false; /* v18.47 nothing to trip over in the servants' quarters */ if ([[-10.4, 50, 3], [-25.8, 42.3, 2], [-30.5, 34, 2], [-35.6, 42.5, 2], [-18, 64.5, 2.2], [-28, 58, 3], [-28, 66, 3], [-28, 50, 3], [-30, 15, 3]].some(([a, b, c]) => Math.hypot(a - x, b - z) < c)) return false; /* v18.39 nothing in a doorway or on the path to it */ if (spots.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)) return false; if (G.Homes?.doors?.inWay?.(x, z, 0.4)) return false; /* 집 문 앞과 바깥 계단은 비워 둔다 */ if (W.water && W.heightAt(x, z) < W.water.level + 0.2) return false; if (W.slopeAt(x, z) > 0.35) return false;
       if (out.some(o => Math.hypot(o.x - x, o.z - z) < (md || 1.3))) return false; const q = { x, z }; W.collide(q, rr, W.heightAt(x, z)); return Math.hypot(q.x - x, q.z - z) < 0.01; };
     SITES.forEach(s => { let x = s.x + s.hide[0], z = s.z + s.hide[1]; for (let i = 0; i < 30 && !free(x, z, 0.6); i++) { x = s.x + s.hide[0] + (r() - 0.5) * 2.4; z = s.z + s.hide[1] + (r() - 0.5) * 2.4; }
       out.push({ id: 'ch_' + s.id, k: 'chest', x, z, ry: r() * 6, table: 'treasure', rich: s.rich, insight: s.insight || 0, n: s.n }); });

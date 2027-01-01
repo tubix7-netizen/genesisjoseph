@@ -16,7 +16,7 @@ def check(page, port):
     run(BOOT.replace('Q.my=k;', 'if(k!=null)Q.my=k;'))
     run("""async()=>{
       const g=G.Game,P=g.P,s=g.S(),w=g.W();
-      s.done=true;s.step="j_end";s.flags.dlcCanaan=1;s.time=14;
+      s.done=true;s.step="j_end";s.flags.freeIntro=1;s.flags.dlcCanaan=1;s.time=14;
       const ready=async()=>{
         for(let i=0;i<200&&G.Beast.busy();i++)await new Promise(r=>setTimeout(r,30));
         if(G.Beast.busy())throw Error('animal file timed out');

@@ -2,7 +2,7 @@
 // ------------------------------------------------------------------ 3장 · the king's prison
 NM.prisD = '죄수 네헤시';
 npcs.push({ id: 'prisD', name: NM.prisD, look: Object.assign({}, LOOK.prisoner, { skin: 0x7a4a2a, hairStyle: 'bald', beard: null }), x: CELL[3][0], z: CELL[3][1], face: 0, talkR: 4.2,
-  show: S => between(S, 'c3_cell', 'c3_charge'), chat: ['나는 곧 풀려난다. 남쪽 마을에 가족이 있지.', '히브리 사람, 너는 왜 그리 평안하냐?'] });
+  show: S => between(S, 'c3_cell', 'c3_fire'), chat: ['나는 곧 풀려난다. 남쪽 마을에 가족이 있지.', '히브리 사람, 너는 왜 그리 평안하냐?'] });
 { const pot = npcs.find(n => n.id === 'potiphar'); const s0 = pot.show; pot.show = S => s0(S) || !!S.q.potPrison; delete pot.sched; delete pot.sit;
   const wf = npcs.find(n => n.id === 'wife'); delete wf.sched; const sc = npcs.find(n => n.id === 'scribe'); delete sc.sched; delete sc.sit;
   BRO.forEach(id => { const b = npcs.find(n => n.id === id); delete b.sit; }); }
@@ -29,24 +29,6 @@ function windowPray(S, G) {
     ], () => { cpose(null); RT.grace = 0; S.q.wReady = 0; waitNext(S, G); });
   }
 }
-const GIVE_T = { prisA: ['…고맙다. 너 같은 녀석은 처음 본다.', '떡이다! 오늘은 좀 크구나.'], prisB: ['물이다! 살겠다…', '고맙다, 히브리 사람.'], oldP: ['…물… 고맙구나…', '…떡…'], prisD: ['고맙소. 나는 곧 나간다오.', '마지막 떡이로군. 고맙소.'] };
-function cellGive(S, G, i) {
-  const id = CELL_IDS[i], keeper = S.step === 'c3_keeper';
-  if (keeper) { if (S.water < 1) { G.UI.toast('물이 없어요 · 마당의 대야에서 물을 길어 오세요'); return; } S.water--; (S.q.gave = S.q.gave || {})[i] = 1; act('water', 0.7, 'jar'); G.UI.hud(); }
-  else { (S.q.fed = S.q.fed || {})[i] = 1; act('pick', 0.7); if (Object.keys(S.q.fed).length >= 4) { G.P.carry = null; } }
-  bubble(id, GIVE_T[id][keeper ? 0 : 1], 3); G.UI.quest(); G.checkStep();
-}
-function fight(S, G) { /* v18.73 no made-up words of Joseph's: he settles it as the one in charge (39:22), the narration tells it
-     · v18.75 a quarrel that can happen between two locked cells: right after the bread is handed out, each thinks the other got more.
-       They stand at the bars facing each other (e_ch3.js fightPose3); Joseph sets the two portions side by side */
-  if (typeof fightPose3 === 'function') fightPose3(true);
-  say([N('prisA', '어이! 네 떡이 내 것보다 크잖아! 총무가 너만 챙겨 줬지?', '', 'angry'), N('prisB', '무슨 소리야! 네 물그릇이 더 가득했다고!', '', 'angry'),
-    { n: '', t: '요셉이 두 감방의 떡과 물그릇을 창살 앞에 나란히 놓고 견주어 보았습니다. 떡도 물도 똑같았습니다.', fn: () => { G.P.emote = { k: 'pick', t: 0, dur: 1.4 }; } },
-    T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22'),
-    N('prisA', '……똑같네. 배가 고프니 남의 떡이 커 보였나 보다. 미안하다.', '', 'sad'), N('prisB', '…나도 소리친 거 미안하다.', '', 'sad')], () => { tick(S, 'fight'); if (typeof fightPose3 === 'function') fightPose3(false); });
-}
-
-
 function cinOfficers(S, G) {
   const gx = -30, gz = 14, gh = hAt(gx, gz);
   cine([
@@ -138,17 +120,14 @@ steps.c3_wait.talk = {
         { t: '"원망 같은 건 해 본 적 없어요."', ok: false, fb: '그건 정직한 대답이 아니었어요. 요셉도 사람이었고, 울며 기도한 밤들이 있었습니다.' }] },
       N('keeper', '…네 하나님이 부럽구나. 애굽의 신들은 옥에 갇힌 자를 찾아오지 않는다.', '', 'tender'), T('그 밤, 나일 강 건너 바로의 궁에서는 한 왕이 잠 못 이루고 있었습니다.', '창세기 41:1')], () => waitNext(S, G)); },
 };
-function scratchWall(S, G) {
-  G.P.face = -1.57;
-  GG.UI.minigame('count', { title: '벽에 날들을 새기기', hint: '돌 조각으로 벽에 금을 그어 지난 달들을 세어요.', need: 8, btn: '새기기', onPress: () => { cpose('scratchWall', 0.6); G.sfx('scratch'); } }, () => {
-    say([T('여덟 줄, 또 여덟 줄, 그리고 또 여덟 줄. 벽은 금으로 가득했습니다. 스물넷 · 두 해가 지났습니다.')], () => { S.q.wReady = 1; G.UI.quest(); }); });
-}
 // Pharaoh's dreams and the cupbearer remembers (창 41:1–14)
 function cinPharaohDream(S, G) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1;
   const [bx,bz]=SPOTS.basin,by=hAt(bx,bz);
   let water=false,heard=false;
-  cine([
+  /* v59 seen exactly once: a save made in the two years by an older version has had it already (it came before them then) */
+  const seen = !!S.flags.dream41 || (S.step === 'f_years' && !S.flags.yearsFirst);
+  const L = [
     { hour: 5.6, fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('magician', -36.5, -171, 0.7); place('sage', -23.5, -171, -0.7); place('cupbearerC', -26, -169, -0.4); },
       cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
     { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
@@ -196,8 +175,9 @@ function cinPharaohDream(S, G) {
         p.spd=p.travelSpeed=6*k*(1-k)*Math.hypot(7.962,dz)/4.125;
       },
       t: '바로가 보내어 요셉을 부르매, 그들이 급히 그를 옥에서 낸지라.', ref: '창세기 41:14' },
-    { black: true, title: '3장 · 바로의 꿈', sub: '창세기 41:14–45', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
-  ], () => { cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
+    { black: true, title: '3장 · 바로의 꿈, 풍년과 흉년', sub: '창세기 41:14–42:9', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
+  ]; if (seen) { L[6].t = '이튿날 아침, 요셉은 여느 날처럼 대야에서 물을 긷고 있었습니다.'; L[6].fadeIn = 1; }
+  cine(seen ? L.slice(6) : L, () => { S.flags.dream41 = 1; cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
     S.q.pharShow = 0; GG.Game.musicOverride = null; G.go('c4_shave'); });
 }
 
@@ -268,7 +248,7 @@ function cinInvest(S, G) {
     { cam: t => { const [x, z] = along((t + 9) / 16); return [x - 5, hAt(x, z) + 1.8, z + 7]; }, look: t => { const [x, z] = along((t + 9) / 16); return [x, hAt(x, z) + 1.6, z]; }, dur: 7, sfx: 'cheerC',
       each: t => { const [x, z, f] = along((t + 9) / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; }, t: '아브렉! 아브렉!', n: '애굽 백성', e: 'shout' },
     { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -66], dur: 8, t: '바로가 그로 애굽 전국을 총리하게 하였더라. 요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:43, 46', fadeOut: 1.6 },
-    { black: true, title: '4장 · 일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { S.q.parade = 0; crowdLine(G, road, false); } },
+    { black: true, title: '일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { S.q.parade = 0; crowdLine(G, road, false); } },
   ], () => { S.q.chariotOk = 1; S.q.riding = 0; S.q.needCart = 1; S.q.cartAt = { x: -20.6, z: -25.6, f: Math.PI }; G.teleport(-25, -29.5, 1.2); /* v18.47 further out from the town (the market setting up beside it was too much at once) */ GG.Game.musicOverride = null; G.go('c5_patrol'); }); /* v18.35 the wagon is handed over outside the town by its keeper: the patrol is where you learn to drive it */
 }
 function crowdLine(G, road, on) {
@@ -306,7 +286,7 @@ function plentyMontage(S, G) {
     { fn: () => { RT.sacks = 3; }, cam: [gs[2][0] + 8, gs[2][2] + 4, gs[2][1] + 9], look: [gs[2][0], gs[2][2] + 2, gs[2][1]], dur: 6, t: '언덕 위 곳간은 물 한 방울 들지 않았고, 곳간마다 곡식이 천장까지 쌓였습니다.' },
     { fn: () => { LAND = 'famine'; G.W().recolor(color); }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind',
       t: '애굽 땅에 일곱해 풍년이 그치고, 요셉의 말과 같이 일곱해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
-    { black: true, title: '5장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
+    { black: true, title: '일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
   ], () => { GG.Game.musicOverride = null; S.day += 7 * 360; G.go('c6_open'); });
 }
 

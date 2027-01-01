@@ -29,7 +29,7 @@ void main(){float c=iz(v);if(c<1e-5){o=vec4(0.0);return;}float z=uPj.x/c;float s
 const FS_SMEAR = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec4 uC,uV;void main(){vec2 d=(v-uC.xy)*uC.z+uV.xy;float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 s=vec3(0.0);float t=0.0;for(int i=0;i<11;i++){float u=(float(i)+j)/11.0-0.35,w=1.0-abs(u-0.1)*0.9;s+=vec3(texture(uA,v-d*(u+0.05)).r,texture(uA,v-d*u).g,texture(uA,v-d*(u-0.05)).b)*w;t+=w;}o=vec4(s/t,1.0);}`;
 const FS_LAY = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec4 uC,uV;void main(){vec2 q=(v-uC.xy)*vec2(uC.w,1.0);float r=length(q),m=max(smoothstep(0.09,0.40,r)*min(uC.z*4.5,1.0),smoothstep(0.05,0.30,r)*uV.w);
   vec2 e=v-0.5;float ed=smoothstep(0.16,0.62,dot(e,e)*1.5+dot(e,-uV.xy)*3.2*step(0.0001,dot(uV.xy,uV.xy))*0.5)*uV.z;vec3 c=texture(uA,v).rgb;float l=dot(c,vec3(0.3,0.59,0.11));c=mix(c,vec3(l*0.95+0.10,l*0.22,l*0.18),ed*0.8);o=vec4(c,clamp(max(m,ed),0.0,0.96));}`;
-const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;uniform vec4 uWarp;
+const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;uniform vec4 uWarp;uniform vec4 uGfx; // v61 G.GFX (js/core.js): x = the line, y = the contact shade; 0 = as before
 float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 /* v50 between waking and dreaming the picture itself ripples like water and slowly turns (uWarp.x), and in a dream its edges stay soft (uWarp.y) */
 vec2 warpV(vec2 p){if(uWarp.x<0.002)return p;vec2 a=vec2(uPx.y/uPx.x,1.0),q=(p-vec2(0.5,0.54))*a;float r=length(q),k=uWarp.x;q+=q/max(r,0.001)*sin(r*34.0-uWarp.z*5.5)*0.022*k*smoothstep(0.0,0.12,r);float t=k*k*1.15*exp(-r*2.0),c=cos(t),s=sin(t);q=mat2(c,s,-s,c)*q*(1.0-0.3*k*k);return clamp(q/a+vec2(0.5,0.54),0.001,0.999);}
@@ -56,7 +56,7 @@ void main(){
   { // v41 a fine drawn line where one thing ends in front of another (1/z again: a flat floor never makes a line), and the soft contact shade
     float zc=1.0-texture(uZ,v).r;float sky=texture(uA,v).a;
 #ifdef AO
-    float ao=texture(uO,v).r;c*=mix(vec3(1.0),vec3(0.56,0.50,0.60),ao*0.72);
+    float ao=texture(uO,v).r;c*=mix(vec3(1.0),mix(vec3(0.56,0.50,0.60),vec3(0.66,0.62,0.80),uGfx.y),ao*mix(0.72,0.58,uGfx.y)); // (v61 the contact shade is lighter and cooler: a clean blue-violet, not soot)
 #endif
     vec2 e=uPj.w*uPx;float l=1.0-texture(uZ,v-vec2(e.x,0.0)).r,r=1.0-texture(uZ,v+vec2(e.x,0.0)).r,u=1.0-texture(uZ,v+vec2(0.0,e.y)).r,d=1.0-texture(uZ,v-vec2(0.0,e.y)).r;
     float m=max(zc,1e-6),z=uPj.x/m,pxa=uPj.w*uPx.y/uPj.y*0.5; // (size of a pixel at one metre)
@@ -69,7 +69,10 @@ void main(){
     sil=mix(sil,smoothstep(0.25,1.6,gap)*smoothstep(8.0,22.0,cv/pxa)*0.42,max(leaf,grn*0.7));
     sil*=1.0-.73*smoothstep(.019,.116,c.g-max(c.r*.967,c.b));
     float k=sil*(1.0-grass)*(1.0-smoothstep(26.0,60.0,z))*uPj2;
-    c=mix(c,c*vec3(0.40,0.30,0.30)+vec3(0.020,0.008,0.012),k*0.80);
+    vec3 ik=c*vec3(0.40,0.30,0.30)+vec3(0.020,0.008,0.012);float ka=k*0.80;
+    if(uGfx.x>0.0){ // v61 the line: a third as strong, gone by the middle distance, and a darker, fuller tone of what lies under it instead of one brown-violet
+      float li=lum(c);ik=mix(ik,clamp(mix(vec3(li),c,1.7),0.0,1.0)*vec3(0.50,0.46,0.56),uGfx.x);ka*=mix(1.0,0.40*(1.0-smoothstep(12.0,34.0,z)),uGfx.x);}
+    c=mix(c,ik,ka);
   }
 #endif
   if(uWarp.x+uWarp.y>0.002){vec2 q=v-0.5;float k=clamp(uWarp.x*0.85+uWarp.y*smoothstep(0.10,0.42,dot(q,q)*1.6),0.0,1.0);c=mix(c,texture(uD,v).rgb,k);c+=vec3(0.30,0.22,0.36)*uWarp.x*uWarp.x*0.6;}
@@ -83,6 +86,7 @@ void main(){
     float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.24);
     c*=mix(vec3(0.95,0.975,1.07),vec3(1.035,1.0,0.955),smoothstep(0.10,0.66,l));
     float st=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);c=mix(vec3(lum(c)),c,1.0+0.14*(1.0-st));
+    if(uGfx.z>0.0)c=c*(1.0-0.034*uGfx.z)+vec3(0.026,0.029,0.038)*uGfx.z; // v62 by day the darks are lifted a little, toward the sky's blue: nothing in daylight goes near black
     vec2 q=v-0.5;c*=1.0-(uK.z+0.05)*smoothstep(0.25,1.0,dot(q,q)*2.0);
     c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;
     o=vec4(clamp(c,0.0,1.0),1.0);return;
@@ -186,8 +190,8 @@ Post.end = function (W, H, S) {
   if (ink && full) { pass(Pg.ao, T.fa, T.w4, T.h4, T.dep, 1 / T.w4, 1 / T.h4, u => gl.uniform4fv(u.uPj, pj)); pass(Pg.blur, T.fa2, T.w4, T.h4, T.ao, 0.9 / T.w4, 0); pass(Pg.blur, T.fa, T.w4, T.h4, T.ao2, 0, 0.9 / T.h4); }
   const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
-  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, (Post.ink === undefined ? 1 : Post.ink) * (Im && Im.on ? 1 - 0.85 * Math.min(1, (Im.rad + Im.dir) * 2.2) : 1)); } gl.activeTexture(gl.TEXTURE0);
-  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
+  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (U.uGfx) { const g = G.GFX || {}, on = g.on ? 1 : 0; gl.uniform4f(U.uGfx, on * (g.ink || 0), on * (g.ao || 0), on * (g.glow || 0) * (1 - (env.night || 0)) * (S.indoor ? 0.4 : 1), 0); } if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, (Post.ink === undefined ? 1 : Post.ink) * (Im && Im.on ? 1 - 0.85 * Math.min(1, (Im.rad + Im.dir) * 2.2) : 1)); } gl.activeTexture(gl.TEXTURE0);
+  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1) * (G.GFX && G.GFX.on && G.GFX.glow ? 1 + 0.18 * G.GFX.glow : 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);

@@ -38,25 +38,26 @@ function seedFires(S) { const Bd = G.Build; if (!Bd || !Bd.check || !Bd.prebuild
 // ------------------------------------------------------------------ what people say by the fire
 const STORIES = [
   { k: 'stars', n: '아브라함과 하늘의 별', t: ['우리 증조할아버지 아브라함은 자식이 없었어요. 그런데 하나님이 그분을 밖으로 데리고 나가 말씀하셨지요.', '「하늘을 우러러 뭇별을 셀 수 있나 보라. 네 자손이 이와 같으리라.」 아브라함은 그 말씀을 믿었고, 하나님은 그 믿음을 의로 여기셨어요.'],
-    kid: ['저 별들을 다 세요? 하나, 둘, 셋… 너무 많아요!', '그럼 저도 그 별 중에 하나예요?'], wife: '별을 볼 때마다 그 약속이 떠오르겠네요.', man: '하늘의 별만큼이라니… 그런 약속을 하는 신은 처음 들어 보오.' },
+    kid: ['저 별들을 다 세요? 하나, 둘, 셋… 너무 많아요!', '그럼 저도 그 별 중에 하나예요?'], wife: '별을 볼 때마다 그 약속이 떠오르겠네요.', man: { adult: ['별만큼 많은 자손이라… 그런 약속을 하는 신은 처음 들어 봐요.'], old: ['별만큼 많은 자손이라… 그런 약속을 하는 신은 처음 들어 보네.'] } },
   { k: 'moriah', n: '모리아 산의 숫양', t: ['하나님이 할아버지 이삭을 바치라 하셨을 때, 아브라함은 새벽같이 일어나 산으로 갔어요.', '칼을 든 그 순간 하나님이 멈추게 하셨고, 덤불에 뿔이 걸린 숫양이 있었어요. 그래서 그곳을 「여호와 이레」, 하나님이 준비하신다고 불렀대요.'],
-    kid: ['휴… 다행이다! 이삭 할아버지 무서웠겠어요.', '하나님이 양을 미리 숨겨 두셨어요?'], wife: '준비하시는 하나님… 우리 집에도 그러셨어요.', man: '아들을 아끼는 신이라… 이 땅의 신들과는 다르구려.' },
+    kid: ['휴… 다행이다! 이삭 할아버지 무서웠겠어요.', '하나님이 양을 미리 숨겨 두셨어요?'], wife: '준비하시는 하나님… 우리 집에도 그러셨어요.', man: { adult: ['아들을 아끼는 신이라… 우리 신들하고는 다르네요.'], old: ['아들을 아끼는 신이라… 우리 신들하고는 다르구먼.'] } },
   { k: 'ladder', n: '벧엘의 사다리', t: ['우리 아버지 야곱은 형을 피해 홀로 길을 떠났어요. 돌을 베개 삼아 잠들었는데, 꿈에 땅에서 하늘까지 닿는 사다리가 보였대요.', '하나님의 사자들이 오르락내리락하고, 하나님이 말씀하셨어요. 「내가 너와 함께 있어 네가 어디로 가든지 너를 지키리라.」'],
-    kid: ['사다리가 하늘까지요? 저도 올라가 보고 싶어요!', '할아버지도 혼자 무서웠어요? 그래도 하나님이 계셨네요.'], wife: '당신이 구덩이에서도, 옥에서도 그 말씀을 붙들었던 거군요.', man: '어디로 가든 함께한다… 나도 그런 말을 들어 보고 싶구려.' },
+    kid: ['사다리가 하늘까지요? 저도 올라가 보고 싶어요!', '할아버지도 혼자 무서웠어요? 그래도 하나님이 계셨네요.'], wife: '당신이 구덩이에서도, 옥에서도 그 말씀을 붙들었던 거군요.', man: { adult: ['어디로 가든 함께한다… 저도 그런 말 한번 들어 보고 싶네요.'], old: ['어디로 가든 함께한다… 나도 그런 말 한번 들어 보고 싶구먼.'] } },
   { k: 'jabbok', n: '얍복 나루의 씨름', t: ['형 에서를 만나기 전날 밤, 아버지는 얍복 나루에서 어떤 분과 밤새 씨름했어요. 「축복하지 않으면 보내지 않겠습니다!」', '그분이 아버지의 이름을 바꿔 주셨어요. 하나님과 겨루어 이긴 사람, 이스라엘. 그날부터 아버지는 다리를 절며 걸으셨지요.'],
-    kid: ['밤새 씨름을요? 저도 아빠랑 씨름할래요!', '이스라엘… 멋진 이름이에요!'], wife: '축복을 놓지 않은 사람… 당신 아버지를 꼭 뵙고 싶어요.', man: '신과 씨름을 하다니, 대단한 사람이구려.' },
+    kid: ['밤새 씨름을요? 저도 아빠랑 씨름할래요!', '이스라엘… 멋진 이름이에요!'], wife: '축복을 놓지 않은 사람… 당신 아버지를 꼭 뵙고 싶어요.', man: { adult: ['밤새 씨름을 했다고요? 대단한 분이셨네요.'], old: ['밤새 씨름을 했다고? 대단한 양반이구먼.'] } },
   { k: 'rainbow', n: '노아와 무지개', t: ['오래전 온 땅이 물에 잠겼을 때, 하나님은 노아의 가족과 짐승들을 방주로 지키셨어요.', '물이 걷히자 하늘에 무지개를 두시고 약속하셨지요. 다시는 물로 땅을 멸하지 않겠다고. 그래서 비 갠 뒤 무지개를 보면 그 약속이 생각나요.'],
-    kid: ['짐승들이 다 배에 탔어요? 낙타도요? 하마도요?', '다음에 무지개 뜨면 꼭 알려 주세요!'], wife: '비 온 뒤에 그 이야기를 다시 들려주세요. 아이들이 좋아할 거예요.', man: '나일이 넘칠 때마다 무서웠는데… 그런 약속이 있었구려.' },
+    kid: ['짐승들이 다 배에 탔어요? 낙타도요? 하마도요?', '다음에 무지개 뜨면 꼭 알려 주세요!'], wife: '비 온 뒤에 그 이야기를 다시 들려주세요. 아이들이 좋아할 거예요.', man: { adult: ['강이 넘칠 때마다 무서웠는데… 그런 약속이 있었군요.'], old: ['강이 넘칠 때마다 무서웠는데… 그런 약속이 있었구먼.'] } },
   { k: 'dreams', n: '요셉의 두 꿈', t: ['어릴 적 저는 꿈을 꾸었어요. 밭에서 곡식단을 묶는데 형들의 단이 제 단에 절을 하는 꿈, 해와 달과 열한 별이 제게 절하는 꿈.', '그 꿈을 형들에게 말하자 형들이 저를 더욱 미워했지요. 구덩이에 던져지고 종으로 팔렸어요. 그런데 지금 돌아보면… 그 모든 길에 하나님이 계셨어요.'],
-    kid: ['아빠 형들 나빠요! …그래도 지금은 용서했어요?', '아빠 꿈이 진짜가 됐어요?'], wife: '그 길 끝에서 우리가 만났네요. 저는 그 길이 고마워요.', man: '그런 길을 걸어오셨다니… 그래서 우리 같은 사람 마음을 아시는구려.' }];
+    kid: ['아빠 형들 나빠요! …그래도 지금은 용서했어요?', '아빠 꿈이 진짜가 됐어요?'], wife: '그 길 끝에서 우리가 만났네요. 저는 그 길이 고마워요.', man: { adult: ['그런 길을 걸어오셨군요… 그래서 남의 마음을 잘 아시나 봐요.'], old: ['그런 길을 걸어왔구먼… 그래서 남의 마음을 잘 아는 게야.'] } }];
 const TALK = [ /* (people of the Bible say nothing by the fire: js/quiet.js) */
-  [/어부|그물|나루|사공/, ['나일 강은 밤이 되면 소리가 달라지오. 하마가 숨 쉬는 소리가 들리지.', '오늘은 메기 한 마리를 놓쳤는데 팔뚝만 했다오. 정말이오!']],
-  [/농부|일꾼|밭|감독/, ['올해 물이 알맞게 넘쳐서 밭이 검게 기름졌소. 감사한 일이지.', '하루 종일 흙을 만지다 이렇게 불가에 앉으면 세상 부러울 게 없소.']],
-  [/상인|장사/, ['나는 남쪽 누비아까지 다녀왔소. 거기 사람들은 상아로 빗을 만든다오.', '장사는 믿음이 반이오. 당신 같은 사람과 거래하면 마음이 편하지.']],
-  [/노인|장로|할아버지|할머니|제사장/, ['내 아버지의 아버지 때도 이 불가에서 이야기를 나눴다오. 불은 늘 사람을 모으지.', '젊은이, 사람은 등불 같아서 바람 앞에 설 때 밝기가 드러난다오.']],
-  [/여인|물 긷|베 짜/, ['베틀 앞에 종일 앉아 있으면 어깨가 굳어요. 불 쬐니 좀 풀리네요.', '우리 딸이 오늘 처음으로 물동이를 혼자 이었어요.']],
-  [/./, ['불을 보고 있으면 걱정이 타서 날아가는 것 같소.', '이런 밤엔 고향 생각이 나지. 당신도 그렇소?', '당신 하나님 이야기를 하나 더 해 주시오. 듣고 싶구려.']]];
+  [/어부|그물|나루|사공/, { adult: ['밤이 되면 강물 소리가 달라져요. 하마 숨 쉬는 소리도 들려요.', '오늘 메기 한 마리를 놓쳤는데 팔뚝만 했어요. 진짜예요!', '그물은 낮에 찢어지고 밤에 기워요. 어부는 반이 바느질이에요.'], old: ['밤이 되면 강물 소리가 달라진다네. 하마 숨 쉬는 소리도 들리지.', '젊을 때 놓친 메기가 아직도 꿈에 나온다네. 해마다 조금씩 커지지.'] }],
+  [/농부|일꾼|벽돌|밭|감독/, { adult: ['하루 종일 흙 만지다가 불가에 앉으면 세상 부러울 게 없어요.', '손에 밴 흙냄새는 안 빠져요. 이젠 그게 제 냄새 같아요.', '씨 뿌린 날은 자다가도 깨요. 새들이 다 파먹을까 봐요.'], old: ['하루 종일 흙 만지다가 불가에 앉으면 세상 부러울 게 없다네.', '내 평생 뒤집은 흙을 쌓으면 저 언덕만 할 걸세.'] }],
+  [/상인|장사|짐꾼/, { adult: ['저는 남쪽 구스까지 다녀왔어요. 거기 사람들은 상아로 빗을 만들어요.', '장사는 믿음이 반이에요. 한 번 속이면 그 길로는 다시 못 가거든요.', '길에서 자다 보면 불 하나에 모르는 사람 여섯이 둘러앉아요. 아침엔 다 벗이 되고요.'], old: ['젊을 땐 남쪽 구스까지 다녀왔다네. 거기 사람들은 상아로 빗을 만들지.', '장사는 믿음이 반이라네. 한 번 속이면 그 길로는 다시 못 가지.'] }],
+  [/노인|장로|할아버지|할머니|영감|제사장/, { adult: ['제 할아버지 때도 이 불가에서 이야기를 나눴어요. 불은 늘 사람을 모으지요.', '나이가 들면 잠은 줄고 이야기만 늘어요. 그래서 불가가 좋아요.', '사람은 등불 같아서 바람 앞에 설 때 얼마나 밝은지 드러나요.'], old: ['내 할아버지 때도 이 불가에서 이야기를 나눴다네. 불은 늘 사람을 모으지.', '나이가 들면 잠은 줄고 이야기만 는다네. 그래서 불가가 좋아.', '사람은 등불 같아서 바람 앞에 설 때 얼마나 밝은지 드러난다네.'] }],
+  [/여인|물 긷|베 짜|아낙/, { adult: ['베틀 앞에 종일 앉아 있으면 어깨가 굳어요. 불 쬐니 좀 풀리네요.', '오늘 우리 딸이 처음으로 물동이를 혼자 이었어요. 반은 쏟았지만요.', '아이들 재우고 나면 이 불가가 제 시간이에요.'] }],
+  [/./, { adult: ['불을 보고 있으면 걱정이 타서 날아가는 것 같아요.', '이런 밤엔 고향 생각이 나요. 안 그래요?', '낮엔 할 말이 많은데, 불 앞에 앉으면 아무 말 안 해도 편해요.'], old: ['불을 보고 있으면 걱정이 타서 날아가는 것 같다네.', '이런 밤엔 고향 생각이 나지. 안 그런가?'] }]];
 const talkOf = n => { const s = n.name + ' ' + (n.d.role || ''); for (const [rx, l] of TALK) if (rx.test(s)) return l; return TALK[TALK.length - 1][1]; };
+const one = (n, T) => G.NpcAI && G.NpcAI.by ? G.NpcAI.by(n, T) : rnd(Array.isArray(T) ? T : T.adult), vzNow = () => !!(G.NpcAI && G.NpcAI.vz && G.NpcAI.vz());
 /* v18.73 Joseph's own made-up thoughts by the fire are gone: only what is seen and heard */
 const ALONE = ['요셉은 한동안 말없이 타는 불을 바라보았습니다.', '불똥이 하늘로 올라가 별 사이로 사라졌습니다.', '장작이 타닥타닥 타는 소리만 들렸습니다.', '불빛이 일렁이며 둘레의 어둠을 밀어냈습니다.'];
 
@@ -71,7 +72,7 @@ const quiet = id => !!(G.Quiet && G.Quiet.is(id)); /* v18.73 a person of the Bib
 const silent = id => { const n = npc(id), nt = n && n.d.noTalk; return typeof nt === 'function' ? !!nt(Game.S(), Game) : !!nt; };
 const castFire = id => { const v = Cs() ? Cs().fire(id) : undefined; return v && quiet(id) ? { quiet: 1 } : v; }; /* v18.56 who this person is, by the fire (js/cast.js) · v18.73 no words for people of the Bible */
 const kinNow = id => FAM.includes(id) || !!(Cs() && Cs().kin(id));
-const nameGa = nm => G.Quiet ? G.Quiet.ga(nm) : nm + '이(가)';
+const nameGa = nm => G.Quiet ? G.Quiet.ga(nm) : nm + ((c => c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28)(nm.charCodeAt(nm.length - 1)) ? '이' : '가');
 function companions(f, S) { const P = Game.P, out = [];
   for (const id of FAM) { const n = npc(id); if (n && n.vis && (n.follow || Math.hypot(n.x - P.x, n.z - P.z) < 25)) out.push(id); }
   /* v18.56 Joseph's own people come first: in Hebron his father, Benjamin, Leah and Dinah; in Goshen his father and brothers */
@@ -97,12 +98,12 @@ function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c
     }
   }
   if(!s||G.Seats&&!G.Seats.reserve(n,s)){c.gone=1;c.walking=false;return;}
-  c.spot=s; const st = s.stool ? 0.5 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
+  c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
   Game.npcWalk(c.id, s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
 function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
   if (G.Seats?.busy(s.x,s.z,n) || Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
-  n.face = s.a + Math.PI; n.homeFace = n.face; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s); n.sit = false; r.ids.push(c.id); c.sat = 1;
-  const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : rnd(['불 좀 같이 쬐어도 되겠소?', '아, 당신도 불 쬐러 오셨구려. 앉으시오.', '이 불은 우리 마을 사람 누구나 쬐는 불이라오.']);
+  const f0 = n.face; n.homeFace = s.a + Math.PI; if (!s.stool) n.face = n.homeFace; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s, f0); n.sit = false; r.ids.push(c.id); c.sat = 1;
+  const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : one(npc(c.id), { adult: ['불 좀 같이 쬐어도 될까요?', '아, 불 쬐러 오셨네요. 저도 좀 앉을게요.', '이 불은 누구나 쬐는 불이에요. 편히 앉아 계세요.'], old: ['불 좀 같이 쬐어도 되겠나?', '늙은 무릎엔 불이 약이지. 나도 좀 앉겠네.'], kid: ['저도 불 쬘래요!'] });
   r.news.push({ n: '', t: `${nameGa(nm)} 불가로 와서 곁에 앉았어요.` }); if (line) r.news.push({ n: nm, t: line });
   /* v18.56 「아버지와 저녁 이야기」 (a request of Jacob's) ends here at the fire */
   const L = G.Life, S0 = Game.S(), QS = Game.EP().quests || {}; if (c.id === 'jacob' && L && L.active) for (const qid of L.active(S0)) { const q = QS[qid]; if (!q || q.giver !== 'jacob' || !L.qOk || !L.qOk(S0, qid) || !q.done) continue; r.doneQ = qid; break; }
@@ -175,7 +176,7 @@ const VERSE = { stars: [['그를 이끌고 밖으로 나가 가라사대 하늘�
 function reactOf(id, k) { if (quiet(id)) return []; const n = npc(id), cf = castFire(id); if (cf && cf.react) { const r = cf.react[k] || cf.react['*']; if (r) return r.map(x => typeof x === 'string' ? { n: n.name, t: x } : Object.assign({ n: x.n === '' ? '' : n.name }, x)); }
   if (cf && Cs().kin(id)) return []; /* Joseph's own family with nothing to add just listens */
   const s = STORIES.find(q => q.k === k), p = G.Persona && G.Persona.of && G.Persona.of(id);
-  return [{ n: n.name, t: p && p.age === 'kid' ? EGK[k] : p && p.fem ? EGW[k] : s.man }]; }
+  return [{ n: n.name, t: p && p.age === 'kid' ? EGK[k] : p && p.fem ? EGW[k] : one(n, s.man) }]; }
 /* v18.56 Egyptian women and children hear the old stories too (no 「…들어 보오」 from a girl) */
 const EGW = { stars: '별만큼 많은 자손이라니… 그런 약속을 해 주는 신도 있군요.', moriah: '아들을 아끼는 신이라니, 마음이 놓여요.', ladder: '어디로 가든 함께해 준다니… 그런 말 한 번 들어 보고 싶네요.', jabbok: '신과 씨름을 하다니, 무서웠겠어요.', rainbow: '나일이 넘칠 때마다 무서웠는데… 그런 약속이 있었군요.', dreams: '그런 길을 걸어오셨군요. 그래서 그렇게 다정하신가 봐요.' };
 const EGK = { stars: '별을 다 셀 수 있어요? 나도 세 볼래요!', moriah: '휴… 다행이다! 양이 숨어 있었어요?', ladder: '하늘까지 닿는 사다리요? 나도 올라가 보고 싶다!', jabbok: '밤새 씨름을요? 우와, 힘세다!', rainbow: '하마도 배에 탔어요? 진짜요?', dreams: '꿈이 진짜가 됐어요? 우와!' };
@@ -194,15 +195,15 @@ function tell(s) { const S = Game.S(), r = ring, told = S.flags.told = S.flags.t
 function listen(id) { const n = npc(id), B = G.Bond, cf = castFire(id); const lv = B ? B.level(id).i : 0, pool = talkOf(n), nod = { n: '', t: '요셉이 고개를 끄덕이며 귀 기울였습니다.' }; /* v18.73 Joseph listens (no made-up replies) */
   if (cf && cf.listen) { const ls = [{ n: n.name, t: Cs().next(id, 'fire:' + era(), cf.listen) }, nod];
     G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); return; }
-  const ls = [{ n: n.name, t: rnd(pool) }]; if (lv >= 2 && !FAM.includes(id)) ls.push({ n: n.name, t: rnd(['당신이랑 이렇게 앉아 있으니 오래된 친구 같구려.', '이건 아무한테나 하는 얘기가 아니오. 당신이니까 하는 거요.']) });
+  const ls = [{ n: n.name, t: one(n, pool) }]; if (lv >= 2 && !FAM.includes(id)) ls.push({ n: n.name, t: one(n, { adult: ['이렇게 앉아 있으니까 오래된 벗 같아요.', '이건 아무한테나 하는 얘기 아니에요.'], old: ['이렇게 앉아 있으니 오래된 벗 같구먼.', '이건 아무한테나 하는 얘기가 아닐세.'] }) });
   ls.push(nod);
   G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); }
 /* v18.73 the prayer: Joseph prays without made-up words of his (the narration only); people not of the Bible keep their own way of waiting */
-function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.emote = { k: 'pray', t: 0, dur: 4 }; const ls = [{ n: '', t: '요셉이 눈을 감고 조용히 기도했습니다.' }];
+function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.emote = r && r.seat && G.Motion.POSES.stoolPray ? { k: 'stoolPray', t: 0, dur: 1e4 } : { k: 'pray', t: 0, dur: 4 }; const ls = [{ n: '', t: '요셉이 눈을 감고 조용히 기도했습니다.' }];
   const others = r.ids.filter(id => !quiet(id));
   for (const id of others) { const cf = castFire(id); if (cf && cf.amen) ls.push({ n: npc(id).name, t: cf.amen }); }
   if (r.ids.some(quiet)) ls.push({ n: '', t: '불가에 앉은 가족도 고개를 숙였습니다.' });
-  if (others.length && !others.some(id => castFire(id) && castFire(id).amen)) ls.push({ n: npc(others[0]).name, t: G.Cast && G.Cast.gentile && G.Cast.gentile(npc(others[0])) ? rnd(['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는구려. 처음 보오.', '당신의 신은 이름도 형상도 없다지요. 그런데도 듣는다니, 신기한 일이오.']) : rnd(['…아멘.', '(조용히 눈을 감고 함께 기도한다)']) });
+  if (others.length && !others.some(id => castFire(id) && castFire(id).amen)) ls.push({ n: npc(others[0]).name, t: G.Cast && G.Cast.gentile && G.Cast.gentile(npc(others[0])) ? one(npc(others[0]), { adult: ['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는군요. 처음 봐요.', vzNow() ? '총리님이 섬기시는 신은 형상이 없다면서요. 그런데도 들으신다니 신기해요.' : '히브리 사람의 신은 형상이 없다면서요? 그런데도 듣는다니 신기하네요.'], old: ['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는구먼. 처음 보네.'] }) : rnd(['…아멘.', '(조용히 눈을 감고 함께 기도한다)']) });
   G.UI.say(ls, () => { P.emote = null; P.emote = { k: sitK(), t: 0, dur: 1e4 }; if (S.flags.fsPray !== r.key) { S.flags.fsPray = r.key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); G.UI.toast('마음이 고요해졌어요 · 정신력 +20'); } menu(); }); }
 /* 요리하기: get up quietly, open the cooking sheet; when the dish is done (or the sheet is closed) sit back down by the same fire (the others stay seated) */
 function cook() { const r = ring; if (!r) return; const f = r.f; stand(true, true); G.Hearth.open(f); let n = 0, free = 0;
@@ -221,13 +222,13 @@ Game.CTX.push(function (S) { const P = Game.P, C = G.Climate; if (S.step === 'p_
   return null; });
 
 // ------------------------------------------------------------------ midday thirst
-const ASK = ['물… 물 한 모금만…', '아이고, 목이 타네…', '이 땡볕에 물 한 바가지면 살겠는데…', '누가 물 좀 주시오…'];
+const ASK = ['물… 물 한 모금만…', '아이고, 목이 타네…', '이 땡볕에 물 한 바가지면 살겠는데…', '누가 물 좀 주세요…'];
 const GIFT = [['dates', 2, '대추야자'], ['bread', 1, '빵'], ['fig', 2, '무화과'], ['onion', 2, '양파'], [null, 8, '은 8']];
 let tT = 0, bT = 0, cd = 40;
 F.thirst = function (force) { const S = Game.S(), P = Game.P;
   const ids = near(P.x, P.z, 34).filter(id => !FAM.includes(id) && !kidOf(npc(id)) && Math.hypot(npc(id).x - P.x, npc(id).z - P.z) > (force ? 0 : 6));
   if (!ids.length) return null; const id = rnd(ids), n = npc(id); S.flags.thirst = { id, until: absH(S) + 2.5 }; bT = 0;
-  G.UI.toast(`땡볕에 지친 ${n.name}이(가) 물을 찾아요 · 물항아리에 물을 담아 건네 보세요`); sfx('quest', { pitch: 0.8, vol: 0.5 }); return id; };
+  G.UI.toast(`땡볕에 지친 ${nameGa(n.name)} 물을 찾아요 · 물항아리에 물을 담아 건네 보세요`); sfx('quest', { pitch: 0.8, vol: 0.5 }); return id; };
 F.update = function (dt) { const S = Game.S(); if (!S || !S.flags || Game.mode !== 'play' || Game.EP() !== EPJ()) return; arrTick(dt); /* v18.73 people walking over to the fire */
   if (ring && !G.UI.busy() && !(G.Cine && G.Cine.on) && !(G.Opening && G.Opening.on)) { if ((idleT += dt) > 0.6) { idleT = 0; inTalk = 0; menu(); } } else idleT = 0; /* v18.78 still seated but no menu (another line — e.g. after eating from the bag — took the dialog): the menu comes back */
   tT -= dt; if (tT > 0) return; tT = 1;
@@ -243,10 +244,10 @@ const talk0 = G.Life && G.Life.talk;
 if (G.Life) G.Life.talk = function (id) { const S = Game.S(), th = S && S.flags && S.flags.thirst; if (!th || th.id !== id) return talk0.apply(this, arguments);
   const n = npc(id), done = () => { n.talking = false; }, has = S.water > 0;
   const give = () => { S.water--; S.flags.thirst = null; n.emote = { k: 'drink', t: 0, dur: 2.5 }; sfx('water', { vol: 0.5 }); const g = rnd(GIFT);
-    setTimeout(() => G.UI.say([{ n: '', t: `${n.name}이(가) 물을 벌컥벌컥 들이켭니다.` }, { n: n.name, t: rnd(['살았다! 이 은혜를 어떻게 갚지요?', '아이고, 시원하다! 당신은 하늘이 보낸 사람이오.', '고맙소, 정말 고맙소. 이거라도 받아 주시오.']) }], () => {
+    setTimeout(() => G.UI.say([{ n: '', t: `${nameGa(n.name)} 물을 벌컥벌컥 들이켭니다.` }, { n: n.name, t: one(n, { adult: ['살았다! 이 은혜를 어떻게 갚지요?', '아이고, 시원해라! 이제 정신이 좀 드네요.', '고마워요, 정말 고마워요. 이거라도 받아 주세요.'], old: ['아이고, 시원하다! 이제 살겠네.', '고맙네, 정말 고마워. 이거라도 받게.'] }) }], () => {
       if (g[0]) { Game.give(g[0], g[1], true); G.UI.gain && G.UI.gain(g[0], g[1]); } else Game.silver(g[1]); G.Bond && G.Bond.add(id, 6, '물 한 모금');
       const k = S.flags.thirstN = (S.flags.thirstN || 0) + 1; if (k % 5 === 0) { Game.insight && Game.insight(1, '목마른 이에게 물을'); G.UI.featCard && G.UI.featCard('water', { kick: '한낮의 물 한 모금', n: `목마른 이웃 ${k}명에게 물을 건넸어요`, ic: 'drop', d: '작은 친절이 쌓여 깨달음 +1' }); }
       done(); }), 30); };
   const ch = has ? [{ t: `물 건네기 (물 ${S.water})`, then: give }, { t: '나중에요', then: done }] : [{ t: '우물에서 길어 올게요', then: () => { G.UI.toast(Game.tool('jar') || Game.tool('bigjar') ? '가까운 우물에서 「물 긷기」로 물항아리를 채워 오세요' : '물항아리가 있어야 물을 길어 올 수 있어요 (만들기 · 장터)'); done(); } }, { t: '미안해요', then: done }];
-  G.UI.say([{ n: n.name, t: rnd(['아, 젊은이… 물 좀 있소? 이 볕에 쓰러질 것 같구려.', '일을 하다 보니 물을 다 마셔 버렸소… 목이 타오.']), choices: ch }], null); return true; };
+  G.UI.say([{ n: n.name, t: one(n, { adult: ['혹시… 물 좀 있으세요? 이 볕에 쓰러질 것 같아요.', '일하다 보니 물을 다 마셔 버렸어요… 목이 타네요.'], old: ['젊은이… 물 좀 있는가? 이 볕에 쓰러질 것 같네.', '일하다 보니 물을 다 마셔 버렸네… 목이 타는구먼.'] }), choices: ch }], null); return true; };
 })(window.G);

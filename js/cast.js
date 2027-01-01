@@ -17,6 +17,7 @@ const idx = k => Game.stepOrder().indexOf(k);
 C.era = () => { const s = S(); if (!s || !s.step) return 'canaan'; const i = idx(s.step); return i < idx('c1_pit') ? 'canaan' : i < idx('c3_cell') ? 'slave' : i < idx('c4_answer') ? 'prison' : i < idx('g1_spy') ? 'vizier' : i < idx('g6_wagons') ? 'brothers' : 'goshen'; };
 C.before = k => { const s = S(); return !!s && idx(s.step) < idx(k); };
 const N = t => ({ n: '', t }); /* a narration line */
+const jong = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
 
 // =================================================================== 헤브론 · 야곱의 집
 const BROS = ['reuben', 'simeon', 'levi', 'judah', 'dan', 'naphtali', 'gad', 'asher', 'issachar', 'zebulun'];
@@ -184,58 +185,66 @@ for (const id of BROS) { const b = BRO[id]; CAST[id] = { who: b.who, call: '요�
 const HOUSE = {
   ameni: { who: '보디발 집에서 가장 오래된 종. 히브리 소년 요셉에게 애굽 말을 가르쳤다. 청지기 네브를 어린 종 시절부터 길렀다.', call: '얘야', me: '아메니 할아버지',
     ties: { neb: '어릴 때부터 길러 낸 제자', weaver: '손녀처럼 아끼는 아이', cook: '늘 간을 봐 주는 사이', potiphar: '섬기는 주인' },
-    join: '허허, 늙은 뼈에는 불이 약이지. 요셉, 이리 좀 당겨 앉거라.', listen: ['네브 녀석이 너한테 모질게 구는 거 안다. 그 애도 너만 할 때 히브리 종 못지않게 서러웠단다. 내가 그 애를 길렀지.', '애굽 말은 귀보다 마음으로 배우는 거라네. 너는 마음이 먼저 열렸지.', '이 집에서 오래 살아남는 법? 정직, 그리고 웃음이지.'] },
+    join: '허허, 늙은 뼈에는 불이 약이지. 요셉, 이리 좀 당겨 앉거라.', listen: ['네브 녀석이 너한테 모질게 구는 거 안다. 그 애도 너만 할 때 참 서러웠단다. 내가 그 애를 길렀지.', '남의 나라 말은 귀보다 마음으로 배우는 거란다. 너는 마음이 먼저 열렸지.', '이 집에서 오래 살아남는 법? 정직, 그리고 웃음이지.'] },
   neb: { who: '보디발 집 청지기. 가난한 집 아들로 팔려 와 아메니 손에 자랐다. 히브리 종이 자기 자리를 넘보는 것 같아 처음엔 모질게 군다.', call: '히브리 종', me: '네브 청지기님',
     ties: { ameni: '아버지 같은 스승', scribe: '장부를 두고 늘 다투는 사이', potiphar: '섬기는 주인' },
-    join: '…불은 누구 것도 아니지. 앉든지 말든지.', listen: ['나도 너만 할 때 팔려 왔다. 아메니 영감이 아니었으면 진작 쫓겨났겠지.', '서기관 이피는 숫자만 알지 사람은 몰라. …너도 그렇게 되지 마라.'] },
+    join: '…불은 누구 것도 아니지. 앉든지 말든지.', join2: '…불 좀 같이 쬡시다, 총무.', listen: ['나도 너만 할 때 팔려 왔다. 아메니 영감이 아니었으면 진작 쫓겨났겠지.', '서기관 이피는 숫자만 알지 사람은 몰라. …너도 그렇게 되지 마라.'],
+    listen2: ['나도 어릴 때 팔려 왔어요. 아메니 영감이 아니었으면 진작 쫓겨났겠지요.', '이렇게 나란히 불을 쬘 줄은 몰랐네요. …나쁘지 않아요.'] },
   cook: { who: '보디발 집 부엌을 맡은 요리사 헤누. 정원지기 앙쿠의 형. 큰 소리로 노래하며 요리하고, 동생과 연못 물을 두고 자주 다툰다.', call: '요셉', me: '헤누 아저씨',
     ties: { gardener: '하나뿐인 남동생', ameni: '간을 봐 주는 어르신', cowboy: '몰래 빵 쥐여 주는 아이' },
-    join: '오, 불 피웠나? 마침 잘됐군. 남은 타 좀 데워 먹세!', listen: ['내 동생 앙쿠는 꽃한테만 말을 건다네. 사람한테도 좀 걸면 좋으련만.', '부엌은 내 왕국이야. 함부로 들어오지 마! …아니, 맛은 봐도 되네.', '앙쿠랑 연못 물 때문에 또 다퉜지. 그래도 저녁엔 그 녀석 몫을 제일 크게 담는다네.'] },
+    join: '오, 불 피웠어? 마침 잘됐네. 남은 빵 좀 데워 먹자!', listen: ['내 동생 앙쿠는 꽃한테만 말을 걸어. 사람한테도 좀 걸면 좋겠는데.', '부엌은 내 왕국이야. 함부로 들어오지 마! …아니, 맛은 봐도 돼.', '앙쿠랑 연못 물 때문에 또 다퉜어. 그래도 저녁엔 그 녀석 몫을 제일 크게 담지.'] },
   gardener: { who: '정원지기 앙쿠. 요리사 헤누의 남동생. 말수가 적고 꽃과 나무에게 말을 건다.', call: '요셉', me: '앙쿠 아저씨',
     ties: { cook: '시끄럽지만 다정한 형' },
-    join: '…(말없이 옆에 앉아 손을 쬔다)', listen: ['종려나무는 발은 물에, 머리는 불에 두어야 열매를 맺지. …사람도 비슷해.', '형은 시끄럽지. 그래도 내가 아플 때 밤새 죽을 쑤어 준 사람이야.'] },
+    join: '…(말없이 옆에 앉아 손을 쬔다)', listen: ['종려나무는 발은 물에, 머리는 불에 두어야 열매를 맺어. …사람도 비슷해.', '형은 시끄럽지. 그래도 내가 아플 때 밤새 죽을 쑤어 준 사람이야.'] },
   cowboy: { who: '소 치는 아이 파이. 베 짜는 여인 타뮈의 아들. 송아지를 자기 동생처럼 돌본다.', call: '형', me: '파이',
-    ties: { weaver: '엄마', cook: '빵 몰래 주는 아주머니' },
-    join: '형! 나도 불 쬘래! 엄마가 형이랑 있으면 괜찮대.', listen: ['송아지가 나만 보면 음매 해요. 내가 엄마인 줄 아나 봐요.', '우리 엄마는 손가락이 아파도 밤새 베를 짜요. 내가 크면 엄마 손 쉬게 해 줄 거예요.'] },
+    ties: { weaver: '엄마', cook: '빵 몰래 주는 아저씨' },
+    join: '형! 나도 불 쬘래요! 엄마가 형이랑 있으면 괜찮대요.', listen: ['송아지가 나만 보면 음매 해요. 내가 엄마인 줄 아나 봐요.', '우리 엄마는 손가락이 아파도 밤새 베를 짜요. 내가 크면 엄마 손 쉬게 해 줄 거예요.'] },
   weaver: { who: '베 짜는 여인 타뮈. 소 치는 아이 파이의 어머니. 남편을 나일 범람 때 잃었다.', call: '요셉', me: '타뮈 아주머니',
     ties: { cowboy: '하나뿐인 아들', ameni: '아버지처럼 의지하는 어르신' },
     join: '저도 잠깐 앉을게요. 손가락이 얼어서 실이 안 감겨요.', listen: ['남편을 나일이 넘치던 해에 잃었어요. 그 뒤로 실 한 올 한 올이 파이 밥이에요.', '실이 엉키면 서두르지 말고 처음부터 풀어야 해요. 마음도 그렇고요.'] },
   scribe: { who: '서기관 이피. 장부를 맡았고, 숫자에 엄격하다. 청지기 네브와 늘 장부를 두고 다툰다.', call: '자네', me: '이피 서기관님',
     ties: { neb: '늘 다투는 동료' },
-    join: '흠, 불빛이 있으니 글자가 잘 보이는군.', listen: ['숫자는 거짓말을 하지 않지. 사람이 할 뿐. 네브는 그걸 몰라.', '파피루스는 귀하네. 한 글자도 헛되이 쓰지 말게.'] },
+    join: '흠, 불빛이 있으니 글자가 잘 보이는군.', listen: ['숫자는 거짓말을 하지 않네. 사람이 할 뿐이지. 네브는 그걸 몰라.', '파피루스는 귀하네. 한 글자도 헛되이 쓰지 말게.'] },
   maid: { who: '안채 여종. 마님 곁을 지키며 집안 소문을 가장 먼저 안다.', call: '요셉', me: '누님',
     ties: { wife: '모시는 마님' },
     join: '잠깐만 앉을게요. 마님이 주무셔야 저도 쉬어요.', listen: ['안채는 요즘 조용해요. 너무 조용해서 무서울 만큼요. 조심해서 다녀요.'] }
 };
 /* v18.56b 평소 말 · 안부 · 선물 · 기도 (종살이 때) — 테스터 보고: 이 집 사람들이 남의 말을 빌려 썼어요 */
 const HT = {
-  ameni: { talk: ['히브리 젊은이, 애굽 말은 귀보다 마음으로 배우는 거라네.', '이 집에서 오래 살아남는 법? 정직, 그리고 웃음이지.', '엠 헤테프, 요셉. 평안히. …따라 해 보거라.', '네브 녀석 말은 반만 들어라. 그 애 속은 그렇게 모질지 않단다.'],
-    ask: ['나야 늘 이렇지. 무릎이 날씨를 먼저 안다네.', '나도 젊을 때 누비아에서 팔려 왔단다. 그래서 너를 처음 봤을 때 눈을 못 떼겠더구나.', '네브를 내가 길렀지. 그 애가 모질게 구는 건, 자기 자리가 무너질까 무서워서란다.', '얘야, 네 하나님이 정말 너와 함께 계시는구나. 이 늙은이 눈에도 보인다.'],
+  ameni: { talk: ['남의 나라 말은 귀보다 마음으로 배우는 거란다.', '이 집에서 오래 살아남는 법? 정직, 그리고 웃음이지.', '엠 헤테프, 요셉. 평안히. …따라 해 보거라.', '네브 녀석 말은 반만 들어라. 그 애 속은 그렇게 모질지 않단다.'],
+    talk2: ['우리 총무 왔구나. 처음 온 날엔 물 달라는 말도 못 하더니.', '네가 맡은 뒤로 이 집에서 매질하는 소리가 사라졌다. 그게 제일 큰 복이지.', '밥은 먹고 다니느냐? 총무가 쓰러지면 이 집이 다 쓰러진다.'],
+    ask: ['나야 늘 이렇단다. 무릎이 날씨를 먼저 알지.', '나도 젊을 때 누비아에서 팔려 왔단다. 그래서 너를 처음 봤을 때 눈을 못 떼겠더구나.', '네브를 내가 길렀지. 그 애가 모질게 구는 건, 자기 자리가 무너질까 무서워서란다.', '얘야, 네 하나님이 정말 너와 함께 계시는구나. 이 늙은이 눈에도 보인다.'],
     gift: { like: ['bread', 'porridge', 'cheese', 'dates'], yes: '허허, 늙은이 입맛을 어찌 알았느냐.', ok: '고맙다, 얘야.', odd: '허허, 이걸 다… 마음만 받으마.' }, amen: '(말없이 듣고 있다) …네가 비는 신은 종의 말도 들으시는 모양이구나.' },
-  neb: { talk: ['…일이나 하라, 히브리 종.', '곳간 숫자는 틀리면 안 된다. 손가락으로 두 번 세라.', '주인님 집은 해 뜨기 전에 깨어 있어야 한다.'],
-    ask: ['내 걱정은 네가 할 일이 아니다.', '…아메니 영감이 너를 감싸는 걸 안다. 나도 그 영감 덕에 살았지.', '나도 너만 할 때 팔려 왔다. 그때 나는 고개를 들지 못했지. 너는 들더군.', '…총무, 이 집 대문은 내가 지키겠소. 그건 약속하지.'],
-    gift: { like: ['bread', 'onion', 'cheese'], yes: '…흥. 고맙다고는 해 두지.', ok: '…두고 가라.', odd: '이걸 나더러 어쩌라고?' }, amen: '…(눈을 감았다가, 아무 말 없이 고개를 끄덕인다)' },
-  cook: { talk: ['타! 오늘은 마늘을 듬뿍 넣었지. 냄새 좋지?', '오늘은 손님상에 낼 거위를 굽는다네.', '앙쿠 녀석이 또 연못 물을 정원에 다 끌어갔어! 부엌 물은 어쩌라고!'],
-    ask: ['배고프지? 부엌 뒤로 오게. 누룽지 남았네.', '내 노래가 시끄럽다고? 노래 없이 구운 빵은 맛이 없다네.', '앙쿠랑 나는 고아로 자랐지. 둘이서 이 집에 들어온 지 스무 해야.', '요셉, 자네가 오고부터 이 부엌 곳간이 비지를 않아. 이상한 일이지.'],
-    gift: { like: ['onion', 'herb', 'honey', 'fish'], yes: '오, 이거 좋은 재료로군! 오늘 저녁에 자네 몫으로 내가 구워 주지!', ok: '고맙네!', odd: '이걸로 뭘 만들라고? 하하.' }, amen: '…히브리 사람은 밥 앞에서도, 불 앞에서도 비는구먼. 별일이야.' },
-  gardener: { talk: ['연꽃이 올해는 유난히 많이 피었어.', '종려나무는 발은 물에, 머리는 불에 두어야 열매를 맺지.', '…(꽃에게) 오늘은 물이 좀 적지? 미안해.'],
+  neb: { talk: ['…일이나 해라, 히브리 종.', '곳간 숫자는 틀리면 안 된다. 손가락으로 두 번 세라.', '주인어른 집은 해 뜨기 전에 깨어 있어야 한다.'],
+    talk2: ['곳간 문은 해 지기 전에 잠가 뒀어요, 총무.', '오늘 들어온 보리는 두 번 세었어요. 한 번은 총무 몫, 한 번은 내 버릇이지요.', '총무도 좀 자요. 새벽마다 그 방 등잔이 켜져 있더군요.'],
+    ask: ['내 걱정은 네가 할 일이 아니다.', '…아메니 영감이 너를 감싸는 걸 안다. 나도 그 영감 덕에 살았지.', '나도 너만 할 때 팔려 왔다. 그때 나는 고개를 들지 못했지. 너는 들더군.'],
+    ask2: ['나야 늘 그렇지요. 총무야말로 밥은 먹고 다녀요?', '처음에 모질게 군 거… 두고두고 마음에 걸렸어요. 미안했어요.', '나도 어릴 때 팔려 왔어요. 그땐 고개도 못 들었는데, 총무는 들고 다니더군요. 그게 얄미웠나 봐요.', '이 집 대문은 내가 지킬게요. 그건 약속해요.'],
+    gift: { like: ['bread', 'onion', 'cheese'], yes: '…흠. 고맙다고는 해 두지.', ok: '…두고 가라.', odd: '이걸 나더러 어쩌라고?' }, gift2: { like: ['bread', 'onion', 'cheese'], yes: '…이런 걸 다 기억해요? 고마워요.', ok: '고마워요, 총무.', odd: '이걸… 어디에 쓰라고요?' }, amen: '…(눈을 감았다가, 아무 말 없이 고개를 끄덕인다)' },
+  cook: { talk: ['와서 냄새 맡아 봐! 오늘은 마늘을 듬뿍 넣었어. 좋지?', '오늘은 손님상에 낼 거위를 굽는 중이야. 뒤집다가 눈썹 태울 뻔했어.', '앙쿠 녀석이 또 연못 물을 정원에 다 끌어갔어! 부엌 물은 어쩌라고!'],
+    talk2: ['총무! 오늘 저녁은 뭘 할까? 양파는 넘치고 생선은 두 마리뿐이야.', '총무가 됐다고 안 먹으면 안 돼. 자, 이 국물부터 한 숟갈 떠 봐.'],
+    ask: ['배고프지? 부엌 뒤로 와. 빵 귀퉁이 남은 거 있어.', '내 노래가 시끄럽다고? 노래 없이 구운 빵은 맛이 없어.', '앙쿠랑 나는 고아로 자랐어. 둘이서 이 집에 들어온 지 스무 해야.', '요셉, 네가 오고부터 이 부엌 곳간이 비지를 않아. 이상한 일이지.'],
+    gift: { like: ['onion', 'herb', 'honey', 'fish'], yes: '오, 이거 좋은 재료네! 오늘 저녁에 네 몫으로 구워 줄게!', ok: '고마워!', odd: '이걸로 뭘 만들라고? 하하.' }, amen: '…히브리 사람은 밥 앞에서도, 불 앞에서도 비는구나. 별일이야.' },
+  gardener: { talk: ['연꽃이 올해는 유난히 많이 피었어.', '종려나무는 발은 물에, 머리는 불에 두어야 열매를 맺어.', '…(꽃에게) 오늘은 물이 좀 적지? 미안해.'],
     ask: ['…괜찮아.', '…형은 시끄럽지만, 내가 아플 때 밤새 죽을 쑤어 줬어.', '꽃은 말이 없어서 좋아. 그런데 너랑 있으면 말이 좀 하고 싶어.', '…네 하나님은 꽃도 만드셨지? 그럼 좋은 분일 거야.'],
-    gift: { like: ['flower', 'herb', 'fig', 'water'], yes: '…(활짝 웃는다) 이거, 좋아해.', ok: '…고마워.', odd: '…흙에 묻어 볼까.' }, amen: '…아멘.' },
-  cowboy: { talk: ['형! 송아지가 형만 졸졸 따라다녀요!', '카! 카! (소야! 소야!)', '엄마가 형 옷 기워 준대요. 찢어졌다고.'],
+    gift: { like: ['flower', 'herb', 'fig', 'water'], yes: '…(활짝 웃는다) 이거, 좋아해.', ok: '…고마워.', odd: '…흙에 묻어 볼까.' }, amen: '…(조용히 손을 모은다)' },
+  cowboy: { talk: ['형! 송아지가 형만 졸졸 따라다녀요!', '카! 카! 소야, 이리 와!', '엄마가 형 옷 기워 준대요. 찢어졌다고요.'],
     ask: ['형, 나 오늘 소 세 마리 혼자 몰았어요!', '우리 아빠는 나일 물이 넘치던 해에 돌아오지 않았어요. 엄마는 그 얘기 하면 울어요.', '형도 엄마 보고 싶어요? …형네 엄마는 어디 있어요?', '형, 나 크면 형처럼 일 잘하는 사람 될래요.'],
     gift: { like: ['dates', 'honey', 'fig', 'sweetCake'], yes: '와아! 형 최고! 엄마한테 반 줘야지!', ok: '고마워요, 형!', odd: '…이거 뭐예요? 헤헤.' }, amen: '형, 방금 누구한테 말한 거예요? 아무도 안 보이는데.' },
-  weaver: { talk: ['아마 세 단이면 세마포 한 필이에요.', '마님은 세마포를 아주 곱게만 입으시죠.', '파이가 송아지 이야기만 해요. 요셉 덕분이래요.'],
-    ask: ['저야 괜찮아요. 손가락만 좀 아프지요.', '실이 엉키면 서두르지 말고 처음부터 풀어야 해요. 마음도 그렇고요.', '남편을 나일이 넘치던 해에 잃었어요. 그 뒤로 실 한 올 한 올이 파이 밥이에요.', '파이가 요즘 밤마다 네 흉내를 내요. 눈을 감고 뭐라 중얼거리지요. …그 애가 웃는 게 고마워요.'],
-    gift: { like: ['thread', 'linen', 'honey', 'flower'], yes: '어머, 이거 정말 쓸모 있겠어요! 고마워요.', ok: '고마워요, 요셉.', odd: '이건… 호호, 마음만 받을게요.' }, amen: '…네 신이 정말 듣는다면, 파이 이야기도 한마디 해 줘요.' },
-  scribe: { talk: ['숫자는 거짓말을 하지 않지. 사람이 할 뿐.', '자네 덕분에 눈이 덜 아프구먼.', '파피루스는 귀하네. 한 글자도 헛되이 쓰지 말게.'],
-    ask: ['장부가 맞으면 나도 맞네.', '네브가 또 장부를 고치려 들더군. 숫자를 고치면 사람이 틀어지는 법인데.', '자네, 글을 배워 볼 생각 없나? 손이 곧아서 잘 쓸 걸세.', '자네 하나님은 셈도 하시나? 이 집 곳간이 자네 손에서 불어나는 걸 보면 그런 것 같네.'],
-    gift: { like: ['linen', 'reed', 'bread'], yes: '오, 이건 쓸모가 있겠군. 고맙네.', ok: '고맙네.', odd: '흠… 장부에 적어 두지. 「알 수 없는 선물 하나」.' }, amen: '…아멘.' },
-  maid: { talk: ['마님 심기가 요즘 편치 않으세요.', '요셉, 오늘 빨래는 내가 할게요. 대신 물 좀 길어 줄래요?'],
+  weaver: { talk: ['아마 세 단이면 세마포 한 필이에요.', '마님은 세마포를 아주 고운 것만 입으세요.', '파이가 하루 종일 송아지 이야기만 해요. 요셉 덕분이래요.'],
+    ask: ['저야 괜찮아요. 손가락만 좀 아프지요.', '실이 엉키면 서두르지 말고 처음부터 풀어야 해요. 마음도 그렇고요.', '남편을 나일이 넘치던 해에 잃었어요. 그 뒤로 실 한 올 한 올이 파이 밥이에요.', '파이가 요즘 밤마다 요셉 흉내를 내요. 눈을 감고 뭐라 중얼거리지요. …그 애가 웃는 게 고마워요.'],
+    gift: { like: ['thread', 'linen', 'honey', 'flower'], yes: '어머, 이거 정말 쓸모 있겠어요! 고마워요.', ok: '고마워요, 요셉.', odd: '이건… 호호, 마음만 받을게요.' }, amen: '…그분이 정말 들으신다면, 우리 파이 이야기도 한마디 해 줘요.' },
+  scribe: { talk: ['숫자는 거짓말을 하지 않네. 사람이 할 뿐이지.', '자네 덕분에 눈이 덜 아프구먼.', '파피루스는 귀하네. 한 글자도 헛되이 쓰지 말게.'],
+    ask: ['장부가 맞으면 나도 잘 지내는 걸세.', '네브가 또 장부를 고치려 들더군. 숫자를 고치면 사람이 틀어지는 법인데.', '자네, 글을 배워 볼 생각 없나? 손이 곧아서 잘 쓸 걸세.', '자네 하나님은 셈도 하시나? 이 집 곳간이 자네 손에서 불어나는 걸 보면 그런 것 같네.'],
+    gift: { like: ['linen', 'reed', 'bread'], yes: '오, 이건 쓸모가 있겠군. 고맙네.', ok: '고맙네.', odd: '흠… 장부에 적어 두지. 「알 수 없는 선물 하나」.' }, amen: '…(붓을 내려놓고 기도가 끝나기를 기다린다)' },
+  maid: { talk: ['마님 심기가 요즘 편치 않으세요.', '요셉, 오늘 빨래는 제가 할게요. 대신 물 좀 길어 줄래요?'],
     ask: ['저야 늘 바쁘죠.', '안채는 요즘 조용해요. 너무 조용해서 무서울 만큼요.', '마님이 요셉 이름을 자주 부르세요. …조심해요.', '무슨 일이 있어도, 저는 요셉이 정직한 사람인 걸 알아요.'],
-    gift: { like: ['flower', 'honey', 'linen'], yes: '어머, 저한테요? 고마워요!', ok: '고마워요.', odd: '…이건 어디다 쓰죠?' }, amen: '…아멘.' } };
+    gift: { like: ['flower', 'honey', 'linen'], yes: '어머, 저한테요? 고마워요!', ok: '고마워요.', odd: '…이건 어디다 쓰죠?' }, amen: '…(고개를 숙이고 가만히 듣는다)' } };
 for (const id in HOUSE) { const h = HOUSE[id], x = HT[id] || {}; CAST[id] = { who: h.who, call: h.call, me: h.me, kin: {}, ties: h.ties,
-  talk: x.talk ? { slave: x.talk } : undefined, ask: x.ask ? { slave: x.ask } : undefined, gift: x.gift,
-  fire: { slave: { join: [h.join], listen: h.listen, reply: ['그랬군요. 들려줘서 고마워요.', '(고개를 끄덕이며 귀 기울인다)', '하나님이 그 마음을 아실 거예요.'], amen: x.amen } } }; }
+  talk: x.talk ? { slave: x.talk, steward: x.talk2 } : undefined, ask: x.ask ? { slave: x.ask, steward: x.ask2 } : undefined, gift: x.gift, gift2: x.gift2,
+  fire: { slave: { join: [h.join], listen: h.listen, reply: ['그랬군요. 들려줘서 고마워요.', '(고개를 끄덕이며 귀 기울인다)'], amen: x.amen }, steward: h.join2 ? { join: [h.join2], listen: h.listen2 || h.listen, amen: x.amen } : undefined } }; }
+/* v58m once he is set over the house (창 39:4), the same people speak to him as such where it matters */
+C.stage = () => { const e = C.era(); return e === 'slave' && !C.before('c2_seasons') ? 'steward' : e; };
+const now = m => m && (m[C.stage()] || m[C.era()] || m.any);
 
 // 옥 (죄수 때)
 const JAIL = {
@@ -244,16 +253,16 @@ const JAIL = {
     ask: ['내 걱정은 말고 네 일이나 해라.', '이 일을 스무 해 했다. 억울한 놈도 많이 봤지. …너도 그중 하나라는 걸 안다.', '보디발 장군이 너를 여기 넣으며 아무 말도 하지 않더군. 그게 무슨 뜻인지 나는 안다.', '요셉, 너 없이는 이 옥이 돌아가지 않는다. 고맙다는 말은 한 번만 하마.'],
     gift: { like: ['bread', 'cheese', 'onion'], yes: '…흠. 이건 받아 두지. 고맙다.', ok: '두고 가라. 고맙다.', odd: '이걸 왜 나한테 주는 거냐?' } },
   prisA: { who: '키 큰 죄수. 장터에서 싸움을 하다 갇혔다. 옆 감방 사람과 늘 으르렁댄다.', call: '요셉', me: '키 큰 죄수', ties: { prisB: '원수 같던 옆 감방 사람' },
-    talk: ['요셉, 오늘 떡은 좀 더 크더라.', '너는 왜 그렇게 평안해 보이지?', '옆 칸 저 녀석 코 고는 소리 때문에 잠을 못 잤어.'],
+    talk: ['요셉, 오늘 떡은 좀 더 크더라.', '너는 어쩜 그렇게 편안해 보이냐?', '옆 칸 저 녀석 코 고는 소리 때문에 잠을 못 잤어.'],
     ask: ['살 만해. 네가 떡을 나눠 주니까.', '장터에서 주먹 한 번 잘못 휘둘렀다가 여기까지 왔어.', '옆 칸 녀석이랑은… 원래 같은 마을 사람이야. 우물 하나 가지고 싸우다 이렇게 됐지.', '나가면 저 녀석이랑 우물부터 같이 파야겠다. 네 덕분에 그런 생각이 들었어.'],
     gift: { like: ['bread', 'onion'], yes: '오! 이거 진짜 나 줘? 고마워!', ok: '고마워.', odd: '…이걸 옥에서 어디 써?' } },
   prisB: { who: '수염 긴 죄수. 옆 감방 사람과 같은 마을에서 왔다. 우물 다툼 끝에 함께 갇혔다.', call: '요셉', me: '수염 긴 죄수', ties: { prisA: '원수 같던 같은 마을 사람' },
-    talk: ['밖은 지금 나일 강이 불어났겠지…', '네 하나님은 이 옥에도 계시냐?', '벽에 줄을 그어 날을 세. 오늘이 이백열하루째야.'],
+    talk: ['밖은 지금 나일 강이 불어났겠지…', '네 하나님은 이 옥에도 계시냐?', '벽에 줄을 그어서 날을 세. 며칠째인지는 묻지 마. 세다 보면 울컥하거든.'],
     ask: ['그럭저럭 버티지.', '옆 칸 녀석이랑 우물 하나 때문에 싸웠어. 지금 생각하면 우물 물보다 아까운 게 많았는데.', '우리 집 애들이 아빠 얼굴 잊었을까 봐 그게 제일 무서워.', '요셉, 네가 비는 소리를 나도 몰래 듣는다. 듣고 있으면 이상하게 잠이 와.'],
     gift: { like: ['bread', 'fig'], yes: '이걸 나한테? …고맙다, 요셉.', ok: '고마워.', odd: '허, 이걸 어디다 쓰라고.' } },
   oldP: { who: '옥에서 가장 오래 갇힌 늙은 죄수. 벽돌을 세며 날을 보낸다. 어린 죄수를 손자처럼 아낀다.', call: '젊은이', me: '할아버지', ties: { youngP: '손자처럼 아끼는 아이' },
-    talk: ['…고맙다, 히브리 청년.', '이 벽 돌을 다 세어 봤지. 삼백일흔둘. 내일은 다시 세어야지.', '젊은이, 기다림도 일이라네.'],
-    ask: ['살아 있으니 됐지.', '내가 왜 여기 있는지 이제는 나도 잊었네. 허허.', '저 어린것이 밤에 울면 내가 옛날이야기를 해 주지. 다 지어낸 거라네.', '젊은이, 자네 하나님 이야기를 해 다오. 애굽의 신들은 이 옥까지 내려와 본 적이 없거든.'],
+    talk: ['…고맙네, 젊은이.', '이 벽돌을 다 세어 봤다네. 삼백일흔두 장. 내일은 다시 세어야지.', '젊은이, 기다림도 일이라네.'],
+    ask: ['살아 있으니 됐지.', '내가 왜 여기 있는지 이제는 나도 잊었네. 허허.', '저 어린것이 밤에 울면 내가 옛날이야기를 해 주지. 다 지어낸 거라네.', '젊은이, 자네 하나님 이야기를 해 주게. 애굽의 신들은 이 옥까지 내려와 본 적이 없거든.'],
     gift: { like: ['bread', 'porridge'], yes: '허허, 이 늙은이를 다 챙기는구먼.', ok: '고맙네.', odd: '허허, 이걸 다…' } },
   youngP: { who: '물건을 훔치다 갇힌 어린 죄수. 늙은 죄수를 할아버지처럼 따른다.', call: '형', me: '얘', ties: { oldP: '할아버지처럼 따르는 사람' },
     talk: ['형, 오늘도 기도해요?', '엄마 꿈을 꿨어요.', '형, 여기 쥐가 있어요! …근데 좀 귀엽다.'],
@@ -267,7 +276,7 @@ const JAIL = {
     talk: ['꿈에 새들이 내 광주리를 쪼아 먹었어… 무슨 뜻일까.', '갓 구운 빵 냄새가 그리워.'],
     ask: ['…잠을 못 자.', '바로의 떡에 돌가루가 섞였다더군. 내가 그런 게 아닌데.', '술 맡은 친구는 늘 웃어. 나는 그게 부러워.', '…자네는 왜 그렇게 평안한가?'],
     gift: { like: ['bread', 'honey'], yes: '…고맙네. 정말로.', ok: '고맙네.', odd: '…이건?' } } };
-for (const id in JAIL) { const j = JAIL[id]; CAST[id] = { who: j.who, call: j.call, me: j.me, kin: {}, ties: j.ties, talk: { prison: j.talk }, ask: { prison: j.ask }, gift: j.gift, more: { keeper: '또 뭐냐.', youngP: '형, 또 뭐 얘기해요?' }[id] || '또 할 이야기 있나?' }; }
+for (const id in JAIL) { const j = JAIL[id]; CAST[id] = { who: j.who, call: j.call, me: j.me, kin: {}, ties: j.ties, talk: { prison: j.talk }, ask: { prison: j.ask }, gift: j.gift, more: { keeper: '또 뭐냐.', youngP: '형, 또 뭐 얘기해요?', oldP: '또 무슨 이야기를 할까?' }[id] || '또 할 얘기 있어?' }; }
 
 // 이야기 속 높은 사람들: 요셉 곁 모닥불에 오지 않아요
 for (const id of ['potiphar', 'wife', 'pharaoh', 'magician', 'sage', 'auctioneer', 'ishmael', 'midian', 'ishBoy', 'messenger', 'guest1', 'guest2', 'guest3']) CAST[id] = Object.assign(CAST[id] || {}, { kin: {}, fire: { canaan: false, slave: false, prison: false, vizier: false, brothers: false, goshen: false } });
@@ -283,7 +292,7 @@ CAST.steward2 = { who: '총리 요셉의 집 청지기 메루카. 형들의 자�
   talk: { vizier: ['총리님, 집안일은 염려 마십시오.', '은잔은 늘 깨끗이 닦아 두었습니다.', '도련님들이 오늘도 마당에서 수레 놀이를 하셨습니다.', '오늘 들어온 곡식 장부입니다. 한 톨도 틀림없습니다.'], brothers: ['분부대로 했습니다. …총리님 눈가가 붉으십니다.', '가나안 사람들이 또 문 앞에 와 있습니다. 어떻게 할까요?', '은잔은 제가 직접 넣었습니다. 아무도 보지 못했습니다.'], goshen: ['고센으로 보낼 수레를 손보아 두었습니다, 총리님.', '총리님 가족분들이 오신 뒤로 집이 환해졌습니다.'] },
   ask: { vizier: ['저야 늘 똑같습니다, 총리님.', '아들놈이 저보다 키가 커졌습니다. 기쁘면서도 허전하더군요.', '저는 애굽 사람이라 총리님의 신을 잘 모릅니다. 다만 총리님 같은 주인을 섬기게 된 것이 제 복이라는 것은 압니다.', '총리님, 언젠가 가나안 이야기를 들려주십시오. 밤에 홀로 우시는 걸 압니다.'], brothers: ['저는 괜찮습니다. 총리님이 걱정입니다.', '그 가나안 사람들을 보실 때마다 총리님 손이 떨리십니다.', '분부는 따르겠습니다. 다만 그 막내를 보시던 눈빛은 잊지 못하겠습니다.', '총리님, 무슨 일이든 저는 총리님 편입니다.'], goshen: ['좋습니다, 총리님. 모두가 웃는 집은 처음입니다.', '총리님 아버님께서 제게 축복을 해 주셨습니다. 종인 저에게요.'] },
   gift: { like: ['linen', 'bread', 'cheese'], yes: '총리님께서 제게 이런 것을… 황송합니다.', ok: '감사합니다, 총리님.', odd: '…잘 간수해 두겠습니다, 총리님.', again: '오늘은 이미 받았습니다, 총리님.' }, more: '또 분부하실 것이 있으십니까?',
-  fire: { vizier: { join: ['총리님, 불을 좀 돋워 드리겠습니다.'], listen: ['저는 온에서 태어났습니다. 아버지도 청지기였지요. 「주인의 눈물은 못 본 척하라」 그게 아버지의 가르침이었습니다.', '아내를 역병에 잃고 아들 하나만 남았습니다. 그 아이가 총리님 이야기를 좋아합니다.'], reply: ['고맙소. 그대 같은 사람이 곁에 있어 다행이오.', '(고개를 끄덕인다)'], react: { '*': ['…그런 하나님이시라면, 총리님이 왜 그렇게 견디셨는지 알겠습니다.'] }, amen: '(고개를 숙이고 기도가 끝나기를 기다린다)' } } };
+  fire: { vizier: { join: ['총리님, 불을 좀 돋워 드리겠습니다.'], listen: ['저는 온에서 태어났습니다. 아버지도 청지기였지요. 「주인의 눈물은 못 본 척하라」 그게 아버지의 가르침이었습니다.', '아내를 역병에 잃고 아들 하나만 남았습니다. 그 아이가 총리님 이야기를 좋아합니다.'], reply: ['(고개를 끄덕인다)'], react: { '*': ['…그런 하나님이시라면, 총리님이 왜 그렇게 견디셨는지 알겠습니다.'] }, amen: '(고개를 숙이고 기도가 끝나기를 기다린다)' } } };
 CAST.steward2.fire.brothers = CAST.steward2.fire.vizier; CAST.steward2.fire.goshen = CAST.steward2.fire.vizier;
 CAST.asenath.gift = { like: ['flower', 'linen', 'honey', 'fig', 'milkHoney'], yes: '어머, 여보… 이걸 기억하고 있었어요?', ok: '고마워요, 여보.', odd: '호호, 이건 어디에 쓰라는 거예요?', again: '오늘은 벌써 받았어요. 당신 마음이면 충분해요.' }; CAST.asenath.more = '또 무슨 이야기 할까요, 여보?';
 CAST.manasseh.gift = { like: ['dates', 'honey', 'sweetCake', 'fig'], yes: '와아! 아빠 최고! 에브라임한테 반 줄게요!', ok: '고마워요, 아빠!', odd: '…아빠, 이걸로 뭐 해요?', again: '아빠, 오늘은 벌써 받았잖아요. 헤헤.' }; CAST.manasseh.more = '아빠, 또 뭐 얘기해요?';
@@ -304,20 +313,20 @@ const FOLK_TALK = [ /* [a, b, lines] lines: [who(0=a,1=b), text] — said when b
   ['ct_wat', 'ct_kid', [[0, '케티, 수레 따라가지 말랬지!'], [1, '엄마, 딱 한 번만요! 바퀴 도는 것만 볼게요!']]],
   ['ct_wat', 'ct_wea', [[0, '메리트, 오늘 물동이 하나 더 길어 둘게.'], [1, '고마워, 언니. 베틀 앞에선 일어날 틈이 없어.']]],
   ['ct_eld', 'ct_kid', [[1, '할아버지, 옛날 이야기 해 주세요!'], [0, '허허, 오늘은 나일 강이 하늘까지 넘친 해 이야기를 해 주마.']]],
-  ['ct_mer', 'ct_pot', [[0, '아문, 이번 항아리는 값을 좀 깎아 주게.'], [1, '세네브, 자네는 늘 깎자고만 하는군. 바닥 두께를 보게!']]],
+  ['ct_mer', 'ct_pot', [[0, '아문, 이번 항아리는 값 좀 깎아 줘.'], [1, '세네브, 또 깎자고? 바닥 두께부터 보고 말해!']]],
   ['w_far', 'w_wat', [[1, '여보, 밭에서 점심은 드셨어요?'], [0, '…응. 당신이 싸 준 빵, 맛있었어.']]],
   ['w_wat', 'w_kid', [[1, '엄마, 오늘 바크 삼촌이 새끼 양 안게 해 줬어!'], [0, '어머, 좋았겠네. 삼촌한테 고맙다고 했니?']]],
   ['w_far', 'w_shep', [[1, '형, 오늘은 양들이 동쪽 언덕까지 갔어.'], [0, '…해 지기 전에 돌아와라.']]],
   ['s_far', 's_old', [[0, '어머니, 다리는 좀 어떠세요?'], [1, '아이고, 괜찮다. 케케나 잘 챙기거라.']]],
   ['s_kid', 's_old', [[0, '할머니, 그 이야기 또 해 주세요. 하마가 왕관 쓴 거!'], [1, '호호, 그건 지어낸 이야기란다. 그래도 또 해 주마.']]],
-  ['s_far', 's_pot', [[1, '앙쿠, 어릴 때 같이 나일에서 멱 감던 거 기억나?'], [0, '기억나지! 자네가 악어인 줄 알고 통나무 보고 도망쳤잖나!']]],
+  ['s_far', 's_pot', [[1, '앙쿠, 어릴 때 같이 나일에서 멱 감던 거 기억나?'], [0, '기억나지! 네가 통나무 보고 악어인 줄 알고 도망쳤잖아!']]],
   ['py_bak', 'py_kid', [[1, '엄마, 나 서기 아저씨한테 글자 세 개 배웠어!'], [0, '아이고, 우리 아누. 빵 하나 더 먹어라.']]],
   ['py_cut1', 'py_bak', [[0, '사트, 오늘은 손가락이 좀 덜 아파.'], [1, '다행이에요. 저녁엔 기름 발라 줄게요.']]],
-  ['py_cut1', 'py_cut2', [[0, '켄티, 자네 또 강 쪽만 보고 있군.'], [1, '…아무것도 아니야. 줄이나 당기세.']]],
+  ['py_cut1', 'py_cut2', [[0, '켄티, 또 강 쪽만 보고 있네.'], [1, '…아무것도 아니야. 줄이나 당기자.']]],
   ['py_ovr', 'py_kid', [[1, '감독관 아저씨! 나도 커서 아저씨처럼 될 거예요!'], [0, '허허, 그럼 먼저 일꾼들 밥부터 챙기는 법을 배워라.']]],
   ['fv_unas', 'fv_keti', [[1, '할아버지! 나 악어 하나도 안 무서워!'], [0, '허허, 그 말을 악어 앞에서 해 보거라.']]],
   ['fv_fish', 'fv_iset', [[0, '오늘은 메기가 잘 물었어.'], [1, '그럼 내일은 소금을 더 받아 와야겠네요.']]],
-  ['fv_unas', 'fv_merti', [[0, '메르티, 그물 다 기웠소?'], [1, '우나스 영감, 당신네가 찢어 오는 속도를 따라갈 수가 있어야지!']]],
+  ['fv_unas', 'fv_merti', [[0, '메르티, 그물 다 기웠어?'], [1, '우나스 영감, 그 집에서 찢어 오는 속도를 따라갈 수가 있어야지!']]],
   ['fv_pepi', 'fv_merti', [[0, '할머니, 새 배 갈대 묶는 거 봐 주실래요?'], [1, '…그래. 우리 켄티 배도 그렇게 묶었었지.']]]
 ];
 C.FOLK = FOLK;
@@ -330,7 +339,7 @@ const PAIRS = [ /* [a, b, era, lines] — lines: [0|1, text] (0 = a, 1 = b) */
   ['jacob', 'benjamin', 'canaan', [[1, '아버지, 엄마도 별 세는 거 좋아했어요?'], [0, '…그래. 네 어미는 별 중에 제일 밝은 걸 늘 먼저 찾았지.']]],
   ['leah', 'benjamin', 'canaan', [[0, '베냐민, 꿀단지 뚜껑이 또 열려 있더구나.'], [1, '…바람이 열었나 봐요, 레아 어머니.']]],
   ['dinah', 'benjamin', 'canaan', [[0, '베냐민, 실은 살살 감는 거야.'], [1, '꼭 쥐어야 안 도망가잖아, 누나!']]],
-  ['jacob', 'leah', 'canaan', [[1, '여보, 무릎은 좀 어떠세요?'], [0, '괜찮소. 당신 빵 냄새를 맡으면 다 낫는 것 같구려.']]],
+  ['jacob', 'leah', 'canaan', [[1, '여보, 무릎은 좀 어떠세요?'], [0, '괜찮소.']]],
   ['hServ', 'jacob', 'canaan', [[0, '어르신, 장막 끈 다시 매 두었습니다.'], [1, '고맙네. 자네 아니면 이 장막이 벌써 날아갔을 걸세.']]],
   ['hServ', 'benjamin', 'canaan', [[1, '아저씨, 목말! 목말 태워 줘!'], [0, '허허, 도련님. 이 늙은 허리가 남아나질 않겠습니다.']]],
   ['jacob', 'benjamin2', 'goshen', [[0, '베냐민아, 이제는 네 형 곁에 가 있어도 된다.'], [1, '아버지… 이제야 손을 놓으시네요.']]],
@@ -346,12 +355,12 @@ const PAIRS = [ /* [a, b, era, lines] — lines: [0|1, text] (0 = a, 1 = b) */
 // 「또 무슨 이야기를 할까?」도 그 사람 말투로
 Object.assign(CAST.jacob, { more: '그래, 또 무슨 이야기를 하련?' }); Object.assign(CAST.benjamin, { more: '형, 또 뭐 얘기할까?' }); Object.assign(CAST.benjamin2, { more: '형, 또 할 얘기 있어?' });
 Object.assign(CAST.leah, { more: '또 무슨 이야기를 할까?' }); Object.assign(CAST.dinah, { more: '또 무슨 얘기 할까?' }); Object.assign(CAST.hServ, { more: '또 여쭈실 것이 있으십니까, 도련님?' }); Object.assign(CAST.shepBoy, { more: '형, 또 뭐?' });
-for (const id of BROS) CAST[id].more = '또 할 말 있느냐?'; for (const id in HOUSE) CAST[id].more = { ameni: '또 무엇이 궁금하냐?', neb: '…또 뭐냐.', cowboy: '형, 또 뭐 얘기해요?', scribe: '또 묻고 싶은 게 있나?' }[id] || '또 무슨 이야기를 할까요?';
+CAST.neb.more2 = '더 하실 말씀 있어요?'; for (const id of BROS) CAST[id].more = '또 할 말 있느냐?'; for (const id in HOUSE) CAST[id].more = { ameni: '또 무엇이 궁금하냐?', neb: '…또 뭐냐.', cowboy: '형, 또 뭐 얘기해요?', scribe: '또 묻고 싶은 게 있나?', cook: '또 뭐? 말해 봐!', gardener: '…또 할 얘기 있어?' }[id] || '또 무슨 이야기를 할까요?';
 // =================================================================== API
 C.of = id => CAST[id] || null;
 C.all = CAST;
 C.kin = id => { const c = CAST[id], e = C.era(); if (EP.family && EP.family[id] && (!c || !c.kin || c.kin[e] !== 0)) return true; return !!(c && c.kin && c.kin[e]); };
-C.fire = id => { const c = CAST[id]; if (!c || !c.fire) return undefined; const e = C.era(); return c.fire[e]; }; /* undefined: no entry · false: never at Joseph's fire in this era */
+C.fire = id => { const c = CAST[id]; if (!c || !c.fire) return undefined; const e = C.era(); return c.fire[C.stage()] || c.fire[e]; }; /* undefined: no entry · false: never at Joseph's fire in this era */
 C.tie = (a, b) => (CAST[a] && CAST[a].ties && CAST[a].ties[b]) || (FOLK[a] && FOLK[a][b]) || null;
 C.me = id => { const c = CAST[id], n = Game.ENT.npcs[id]; return (c && c.me) || (n ? n.name : id); };
 C.pair = (a, b) => { const e = C.era(), out = []; for (const p of PAIRS) if (p[2] === e && ((p[0] === a && p[1] === b) || (p[0] === b && p[1] === a))) out.push(p[0] === a ? p[3] : p[3].map(([w, t]) => [1 - w, t])); return out.length ? rnd(out) : null; };
@@ -361,10 +370,10 @@ C.next = said;
 
 // 평소 말: 사전에 그 시기 말이 있으면 그 사람 말만(남의 말·지어낸 취미 이야기 없이) 차례로
 const Pe = G.Persona;
-if (Pe && Pe.lines) { const lines0 = Pe.lines; Pe.lines = function (n) { try { const id = n.id || (n.d && n.d.id), c = CAST[id], e = C.era(), pool = c && c.talk && (c.talk[e] || c.talk.any);
+if (Pe && Pe.lines) { const lines0 = Pe.lines; Pe.lines = function (n) { try { const id = n.id || (n.d && n.d.id), c = CAST[id], e = C.stage(), pool = c && now(c.talk);
     if (pool && pool.length) { const t = said(id, 'talk:' + e, pool); return [{ n: n.name, t }]; } } catch (er) { console.error('cast', er); } return lines0.apply(this, arguments); }; }
 // 안부 묻기: 친한 만큼 깊어지는 그 사람의 진짜 사연
-if (Pe && Pe.story) { const story0 = Pe.story; Pe.story = function (n, lv) { try { const id = n.id || (n.d && n.d.id), c = CAST[id], e = C.era(), a = c && c.ask && (c.ask[e] || c.ask.any);
+if (Pe && Pe.story) { const story0 = Pe.story; Pe.story = function (n, lv) { try { const id = n.id || (n.d && n.d.id), c = CAST[id], e = C.stage(), a = c && now(c.ask);
     if (a && a.length) { const s = S(), m = s.flags.castAsk = s.flags.castAsk || {}, k = id + ':' + e, cap = C.kin(id) ? a.length - 1 : Math.min(a.length - 1, lv | 0), i = m[k] === undefined ? 0 : (m[k] + 1 > cap ? 0 : m[k] + 1); m[k] = i; return a[i]; /* v18.56 family open up as you keep asking; at the end it goes round again */ } } catch (er) { console.error('cast', er); } return story0.apply(this, arguments); }; }
 
 // 친밀도: 가족은 「처음 보는 사이」가 아니라 그 관계의 이름으로
@@ -372,7 +381,7 @@ const B = G.Bond;
 if (B && B.level) { const level0 = B.level; B.level = function (id) { const l = level0.apply(this, arguments), c = CAST[id]; if (c && c.ladder && C.kin(id)) return Object.assign({}, l, { name: c.ladder[Math.min(c.ladder.length - 1, [0, 0, 0, 2, 4][l.i] || 0)] }); return l; };
   const get0 = B.get; B.get = function (id) { const s = Game.S(), had = s && s.bond && s.bond[id]; const b = get0.apply(this, arguments); if (!had && CAST[id] && CAST[id].ladder && C.kin(id) && b.p < 20) { b.p = 20; b.lv = 2; } else if (!had && CAST[id] && CAST[id].known && b.p < 15) { b.p = 15; b.lv = 2; } return b; }; /* kin start close (no 「아는 사이가 되었어요」 gift from your own father) */
   const rew0 = B.rewardOf; B.rewardOf = function (id, lv) { const c = CAST[id]; if (c && C.kin(id)) return (c.rew && c.rew[lv]) || null; return rew0.apply(this, arguments); };
-  const gift0 = B.giftPick; B.giftPick = function (n, done) { const id = n.id, c = CAST[id], g = c && c.gift; if (!g) return gift0.apply(this, arguments);
+  const gift0 = B.giftPick; B.giftPick = function (n, done) { const id = n.id, c = CAST[id], g = c && (C.stage() === 'steward' && c.gift2 || c.gift); if (!g) return gift0.apply(this, arguments);
     const s = Game.S(), b = B.get(id), I = Game.ITEMS; if (b.gift === s.day) { G.UI.say([{ n: n.name, t: g.again || '오늘은 벌써 받았어요.' }], done); return; }
     const ks = Object.keys(s.inv).filter(k => s.inv[k] > 0 && I[k] && ['food', 'good', 'crop', 'fish', 'mat'].includes(I[k].cat) && !I[k].tool).sort((a, x) => (g.like.includes(x) ? 1 : 0) - (g.like.includes(a) ? 1 : 0)).slice(0, 6);
     if (!ks.length) { G.UI.say([{ n: '요셉', t: '(줄 만한 것이 없다…)' }], done); return; }
@@ -392,9 +401,9 @@ C.gentile = n => { if (!n) return false; const id = n.id || (n.d && n.d.id) || '
 C.memory = id => !!(CAST[id] && CAST[id].memory);
 const inDream = () => !!(G.DW && G.DW.on && G.DW.on());
 /* 평소 인사: 사전에 말이 있는 사람은 「총리 나리!」 같은 아무나 인사를 하지 않아요. 꿈의 세계에서 사전에 없는 이는 말없이 미소만 지어요. */
-if (G.Greet && G.Greet.lines) { const gl0 = G.Greet.lines; G.Greet.lines = function (n) { try { const id = n.id || (n.d && n.d.id), c = CAST[id], e = C.era(), pool = c && c.talk && (c.talk[e] || c.talk.any);
+if (G.Greet && G.Greet.lines) { const gl0 = G.Greet.lines; G.Greet.lines = function (n) { try { const id = n.id || (n.d && n.d.id), c = CAST[id], e = C.stage(), pool = c && now(c.talk);
     if (pool && pool.length) return [{ n: n.name, t: said(id, 'talk:' + e, pool) }];
-    if (inDream()) return [{ n: '', t: `(${n.name}이(가) 말없이 미소 짓는다. 꿈속의 사람은 요셉이 기억하는 만큼만 말한다.)` }]; } catch (er) { console.error('cast', er); } return gl0.apply(this, arguments); }; }
+    if (inDream()) return [{ n: '', t: `(${n.name}${jong(n.name) ? '이' : '가'} 말없이 미소 짓는다. 꿈속의 사람은 요셉이 기억하는 만큼만 말한다.)` }]; } catch (er) { console.error('cast', er); } return gl0.apply(this, arguments); }; }
 if (Pe && Pe.story) { const story1 = Pe.story; Pe.story = function (n, lv) { const id = n.id || (n.d && n.d.id), c = CAST[id]; if (inDream() && !(c && c.ask)) return '(대답 대신 고요한 물소리만 들린다.)'; return story1.apply(this, arguments); }; }
 if (G.Bond && G.Bond.giftPick) { const gp0 = G.Bond.giftPick; G.Bond.giftPick = function (n, done) { if (C.memory(n.id) || (inDream() && !CAST[n.id])) { G.UI.say([{ n: '', t: C.memory(n.id) ? '(기억 속의 어머니께는 아무것도 건넬 수 없다. 요셉은 대신 두 손을 모아 하나님께 감사드렸다.)' : '(꿈속에서는 손에 든 것을 건넬 수 없다.)' }], done); return; } return gp0.apply(this, arguments); }; }
 

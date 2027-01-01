@@ -864,7 +864,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   if (st.ride || st.sit) {
     rig.set(B.thighL, -1.45, 0, 0.12); rig.set(B.thighR, -1.45, 0, -0.12); rig.set(B.shinL, 1.3, 0, 0); rig.set(B.shinR, 1.3, 0, 0);
     rig.set(B.uArmL, -0.5, 0, 0.1); rig.set(B.uArmR, -0.5, 0, -0.1); rig.set(B.fArmL, -0.8, 0, 0); rig.set(B.fArmR, -0.8, 0, 0);
-    if (st.sit) rig.off[1] = -0.5; rig.set(B.chest, Math.sin(t * 2) * 0.02, 0, 0); return true;
+    if (st.sit) rig.off[1] = st.seatH === undefined ? -0.5 : st.seatH + 0.085 - (rig.def[B.thighL][3] + rig.def[B.thighR][3]) / 2; /* v60 (seatH: the real top of the log or stool under them) */ rig.set(B.chest, Math.sin(t * 2) * 0.02, 0, 0); return true;
   }
   // locomotion — stride-matched legs, pelvis bob/roll/twist, counter-rotating shoulders, lagging arm swing, a head that
   // stays level, lean into acceleration and turns, breathing and weight shifts at rest
@@ -1579,22 +1579,26 @@ env.window = function (g, M, x, y, z, w, h, o) { o = o || {}; const sg = o.sg ||
 env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   o = o || {}; const w = o.w || 6, d = o.d || 5, h = o.h || 3, c = o.c || 0xcfb48c;
   const hollow = G.Homes && G.Homes.doors && G.Homes.doors.shell(g, M, o);
+  /* 집 앞에 세우는 것(차양 기둥, 항아리)은 그 자리의 진짜 땅에 선다. 기운 터에서는 문턱 높이와 다르다. */
+  const gy = (x, z) => hollow && hollow.ground ? Math.min(0.1, hollow.ground(x, z)) : 0;
   if (!hollow) g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
     c: (x,y) => mixHex(mixHex(c,0x896747,0.24),mixHex(c,0xffe4b4,0.21),clamp(y/h+0.5,0,1)) });
   g.box(w + 0.24, 2.6, d + 0.24, { m: M, at: [0, -1.22, 0], c: mixHex(c, 0x5a4a3a, 0.35), j: 0.04 }); /* v18.34 a footing of packed stone that goes down into the ground: on a slope the low side shows a plinth instead of a gap under the house */
   if(hollow && o.retreat==='woolRuin')G.Shelters.roof(g,M,o);
   else g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
-  for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.6, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.25], rx: PI / 2, c: 0x7a5a3a });
-  if (!hollow) doorway(g, M, o.doorX || 0, d / 2, o.doorC);
+  for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.42, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.16], rx: PI / 2, c: 0x7a5a3a });
+  if (!hollow) { doorway(g, M, o.doorX || 0, d / 2, o.doorC);
+    /* 지붕 둘레의 낮은 담 (문단속한 집들은 doors.js가 사다리와 계단 자리를 비워 쌓는다) */
+    const top = mixHex(c, 0xffffff, 0.1), ox = w / 2 + 0.13, oz = d / 2 + 0.13; for (const s of [1, -1]) { g.box(2 * ox, 0.42, 0.19, { m: M, at: [0, h + 0.415, s * (oz - 0.095)], c: top, j: 0.03 }); g.box(0.19, 0.42, 2 * oz - 0.38, { m: M, at: [s * (ox - 0.095), h + 0.415, 0], c: top, j: 0.03 }); } }
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
-  if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); if(!hollow)g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
-    for (let i = 0; i < 3; i++) g.box(0.12, 0.12, 0.5, { m: M, at: [-w / 2 + 0.6 + i * 0.4, 0.8 + i * 0.05, d / 2 + 0.3], c: 0x7a5a3a }); }
+  if (h > 3.6) for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); // upper windows
   if (o.awning) { g.surf((u,v) => [(o.doorX || 0)+(u-0.5)*2.2,
       2.43 - 0.22*v - 0.13*Math.sin(PI*u)*v + 0.035*Math.cos(PI*6*u)*v,
       d/2 + 1.42*v], 8, 2, { m:M, ds:true,
-      cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) }); for (const s of [1, -1]) g.cyl(0.04, 0.04, 2.2, 5, { m: M, at: [(o.doorX || 0) + 1.0 * s, 1.1, d / 2 + 1.3], c: 0x7a5a3a }); }
-  if (o.stair) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
-  for (let i = 0; i < 3; i++) g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [w / 2 - 0.4 - i * 0.45, 0, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] });
+      cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) });
+    for (const s of [1, -1]) { const x = (o.doorX || 0) + s, y = gy(x, d / 2 + 1.3) - 0.12; g.cyl(0.04, 0.045, 2.2 - y, 5, { m: M, at: [x, (2.2 + y) / 2, d / 2 + 1.3], c: 0x7a5a3a }); } }
+  if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
+  for (let i = 0; i < (w < 5.4 ? 2 : 3); i++) { const x = w / 2 - 0.4 - i * 0.45; g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [x, gy(x, d / 2 + 0.45) - 0.01, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); }
 };
 /* v59 the measures of a well, shared by the mesh, its collider and the people who draw from it (js/drawwater.js):
    r the opening · out the outer edge of the wall · top the height of the lip · col the collider · stand how far from the middle one stands to draw */
@@ -1678,7 +1682,7 @@ env.granary = function (g, M, r, built, p, opt) {
     if (wallH > 1) { const z = 1.2, h = Math.min(1.15, wallH - 0.15), y = 0.88 + h / 2; g.box(0.82, h, 0.3, { m: M, at: [ox, y, z - 0.09], c: 0x3a281a, j: 0 }); for (const s of [1, -1]) g.box(0.16, h + 0.06, 0.4, { m: M, at: [ox + s * 0.46, y, z - 0.08], c: fin ? shade(W0, -0.07) : BR[1], j: 0.03 }); g.box(1.24, 0.17, 0.44, { m: M, at: [ox, 0.9 + h + 0.06, z - 0.07], c: WD, j: 0.04 });
       if (fin) { for (let i = 0; i < 3; i++) g.box(0.245, h - 0.06, 0.06, { m: M, at: [ox - 0.25 + i * 0.25, y, z + 0.09], c: i % 2 ? shade(WD, 0.04) : shade(WD, -0.06), j: 0.03 }); for (const k of [-0.33, 0.33]) g.box(0.74, 0.08, 0.05, { m: M, at: [ox, y + k * h, z + 0.13], c: shade(WD, -0.2) }); g.cyl(0.04, 0.04, 0.42, 7, { m: M, at: [ox, y, z + 0.16], rz: PI / 2, c: 0xb08040 }); g.sph(0.055, 7, 5, { m: M, at: [ox, y, z + 0.19], c: 0xc8502e }); }
       if (dome) env.window(g, M, ox, 3.2, 1.12, 0.36, 0.3, { c: fin ? W0 : BR[2] }); } }
-  if (fin) { for (let i = 0; i < 12; i++) { const H = 0.3 + i * 0.32; g.box(0.8, H, 0.36, { m: M, at: [-5.35, 0.76 + H / 2, 1.9 - i * 0.34], c: shade(W0, i % 2 ? -0.1 : -0.05), j: 0.02 }); } g.box(0.8, 0.16, 1.0, { m: M, at: [-5.35, 4.5, -2.3], c: WD, j: 0.04 }); g.box(10.4, 0.12, 0.7, { m: M, at: [-0.5, 4.52, -2.0], c: WD, j: 0.05 }); for (const x of [-1.6, 1.6, 4.4]) g.cyl(0.07, 0.09, 4, 7, { m: M, at: [x, 2.8, -2.6], c: shade(WD, -0.1) });
+  if (fin) { /* the side stair stands on the ground and climbs to the walk behind the domes (it hung beside the platform, 0.8 m up, and nobody could use it); ep_sources/joseph/d_world.js GRAN_PARTS is the same flight for the feet */ for (let i = 0; i < 15; i++) { const T = (i + 1) * 4.58 / 15; g.box(0.8, T + 1.2, 0.36, { m: M, at: [-5.35, (T - 1.2) / 2, 2.92 - i * 0.34], c: shade(W0, i & 1 ? -0.1 : -0.05), j: 0.02 }); } g.box(0.8, 0.16, 1.0, { m: M, at: [-5.35, 4.5, -2.3], c: WD, j: 0.04 }); g.box(10.4, 0.12, 0.7, { m: M, at: [-0.5, 4.52, -2.0], c: WD, j: 0.05 }); for (const x of [-4.6, -1.6, 1.6, 4.4]) g.cyl(0.07, 0.09, 4.9, 7, { m: M, at: [x, 3.25, -2.6], c: shade(WD, -0.1) }); g.box(9.6, 0.07, 0.07, { m: M, at: [-0.1, 5.5, -2.6], c: WD, j: 0.03 }); /* the posts carry a hand rail along the open side of the walk */
     G.StoreYard?.awning(g,M,r,W0,BAND);
     return;
   }
@@ -1698,16 +1702,16 @@ env.baby = function (g, M, skin, cry) { const L = 0xf6eedd, S = skin || 0xecb48c
   g.sph(0.108, 30, 22, { m: M, at: [X0, Y0, 0], s: [0.98, 0.86, 1.04], c: S });
   const up = (x, z, k) => { const q = 1 - (x / 0.106) ** 2 - (z / 0.112) ** 2; return Y0 + 0.093 * Math.sqrt(Math.max(0.05, q)) + (k || 0); }, dot = (x, z, r, c, o) => g.sph(r, r > 0.012 ? 18 : 9, r > 0.012 ? 12 : 7, Object.assign({ m: M, at: [X0 + x, up(x, z, (o && o.k) || 0), z], s: [1, 0.45, 1], c }, o && o.s ? { s: o.s } : {}));
   const line = (P, r, c) => { for (let i = 0; i < P.length; i++) dot(P[i][0], P[i][1], r * (P[i][2] || 1), c, { s: [1, 0.6, 1] }); };
-  for (const s of [1, -1]) { g.sph(0.036, 14, 10, { m: M, at: [X0 - 0.034, Y0 + 0.058, s * 0.058], s: [0.95, 0.7, 1], c: mixHex(S, PK, 0.35) }); dot(-0.03, s * 0.064, 0.02, PK, { k: 0.012, s: [0.8, 0.3, 1] });
-    const E = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; E.push([(cry ? 0.012 - 0.013 * u * u : -0.006 + 0.014 * u * u) + (cry ? -s * u * 0.004 : 0), s * 0.041 + u * 0.021, 1 - 0.35 * u * u]); } line(E, 0.0052, 0x3a2218);
-    if (!cry) for (const u of [0.55, 0.95]) line([[-0.006 + 0.014 * u * u - 0.004, s * (0.041 + u * 0.021)], [-0.006 + 0.014 * u * u - 0.009, s * (0.041 + u * 0.024)]], 0.0034, 0x3a2218);
-    const W = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; W.push([0.038 - 0.006 * u * u + (cry ? -s * u * 0.007 : 0), s * 0.04 + u * 0.014]); } line(W, 0.0036, 0xb07a58);
+  const EYE = mixHex(S, 0x5a3420, 0.72);
+  for (const s of [1, -1]) { g.sph(0.036, 14, 10, { m: M, at: [X0 - 0.036, Y0 + 0.056, s * 0.058], s: [0.95, 0.7, 1], c: mixHex(S, PK, 0.16) }); dot(-0.034, s * 0.064, 0.015, mixHex(S, PK, 0.42), { k: 0.0115, s: [0.8, 0.3, 1] }); /* v60 a soft flush, not two pink discs */
+    const E = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; E.push([(cry ? 0.002 - 0.011 * u * u : -0.015 + 0.011 * u * u) + (cry ? -s * u * 0.004 : 0), s * 0.04 + u * 0.017, 1 - 0.4 * u * u]); } line(E, 0.0036, EYE); /* v60 lower on the face (a newborn's brow is high), thin and warm brown: the thick black arcs with lashes made the face a mask */
+    const W = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; W.push([0.022 - 0.005 * u * u + (cry ? -s * u * 0.007 : 0), s * 0.04 + u * 0.012]); } line(W, 0.0026, mixHex(S, 0x8a5a3c, 0.45));
     if (cry) dot(-0.018, s * 0.05, 0.007, 0xd8f0ff, { k: 0.01, s: [1.5, 0.7, 0.8] }); }
   g.sph(0.0125, 12, 9, { m: M, at: [X0 - 0.02, up(-0.02, 0, 0.002), 0], s: [0.85, 0.8, 1.15], c: mixHex(S, PK, 0.3) });
   if (cry) { dot(-0.056, 0, 0.019, 0xe08a74, { k: 0.0005, s: [0.95, 0.4, 1.15] }); dot(-0.056, 0, 0.0165, 0x6a201c, { k: 0.004, s: [0.9, 0.4, 1.1] }); dot(-0.064, 0, 0.01, 0xf08a80, { k: 0.006, s: [0.7, 0.4, 1.1] }); }
-  else { const K = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; K.push([-0.058 + 0.007 * u * u, u * 0.015, 1 - 0.3 * u * u]); } line(K, 0.0046, 0xc8604e); }
+  else { const K = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; K.push([-0.06 + 0.005 * u * u, u * 0.011, 1 - 0.3 * u * u]); } line(K, 0.0034, mixHex(S, 0xc8604e, 0.7)); }
   /* a curl of new hair */
-  for (const [x, z, r] of [[0.078, 0, 0.016], [0.076, 0.02, 0.012], [0.076, -0.02, 0.012], [0.064, 0.005, 0.009], [0.055, 0.01, 0.006]]) dot(x, z, r, 0x4a2a1a, { k: 0.002, s: [1, 0.5, 1] });
+  for (const [x, z, r] of [[0.08, 0, 0.013], [0.078, 0.018, 0.01], [0.078, -0.018, 0.01], [0.068, 0.004, 0.007]]) dot(x, z, r, mixHex(S, 0x4a2a1a, 0.62), { k: 0.0012, s: [1, 0.38, 1] });
   /* one small fist out of the linen, under the chin */
   g.sph(0.027, 14, 10, { m: M, at: [0.088, 0.108, 0.036], s: [1.05, 0.85, 1], c: S }); for (let i = 0; i < 4; i++) g.sph(0.0095, 9, 7, { m: M, at: [0.108, 0.114 - Math.abs(i - 1.5) * 0.002, 0.02 + i * 0.0115], c: mixHex(S, PK, 0.12) }); g.sph(0.01, 9, 7, { m: M, at: [0.098, 0.128, 0.03], s: [1.3, 0.9, 0.9], c: S }); };
 env.column = function (g, M, r, h) { h = h || 7.5; g.cyl(0.75, 0.8, h, 12, { m: M, at: [0, h / 2, 0], c: 0xe4d2a9, j: 0.02 }); g.cyl(1.15, 0.75, 1.0, 12, { m: M, at: [0, h + 0.4, 0], c: 0x2f8a77 }); g.cyl(0.78, 0.78, 0.35, 12, { m: M, at: [0, h * 0.72, 0], c: 0xb3472e }); g.cyl(0.78, 0.78, 0.25, 12, { m: M, at: [0, h * 0.62, 0], c: 0x2f8a77 }); };

@@ -131,7 +131,7 @@ F.update = function (dt) { const S = Game.S(), P = Game.P, W = Game.W(), CAM = G
   // treasure glints
   const se = F.sense; if (se) { se.t += dt; const els = marks.children, a = se.t < 0.4 ? se.t / 0.4 : se.t > se.dur - 1 ? Math.max(0, se.dur - se.t) : 1;
     se.list.forEach((o, i) => { const el = els[i]; if (!el) return; const q = G.R.project(o.x, o.y + (o.k === 'chest' ? 1.1 : 0.8), o.z, G.UI.W, G.UI.H); if (!q) { el.style.opacity = 0; return; } el.style.opacity = a; el.style.transform = `translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`; });
-    if ((se.pT = (se.pT || 0) - dt) <= 0) { se.pT = 0.45; for (const o of se.list) if (o.k === 'chest') G.FX.burst(o.x, o.y + 0.5, o.z, 3, { c: [1, 0.85, 0.3], sp: 0.3, up: 1.6, g: -0.3, life: 1.1, size: 0.12 }); }
+    if ((se.pT = (se.pT || 0) - dt) <= 0) { se.pT = 0.15; /* 한 알씩 고르게 (깜빡이지 않게) */ for (const o of se.list) if (o.k === 'chest') G.FX.burst(o.x, o.y + 0.5, o.z, 1, { c: [1, 0.85, 0.3], sp: 0.3, up: 1.6, g: -0.3, life: 1.1, size: 0.12 }); }
     if (se.t > se.dur) { F.sense = null; marks.innerHTML = ''; } } };
 
 // ------------------------------------------------------------------ 정신력 from food, help and sleep
@@ -155,8 +155,7 @@ body.desk #btnFocus span::after{content:' Q';font-size:9px;opacity:.7}
 #slowFx{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(circle at 50% 42%,rgba(0,0,0,0) 38%,rgba(16,34,80,.55) 100%);box-shadow:inset 0 0 0 2px rgba(122,184,255,.35)}
 #senseMarks{position:fixed;left:0;top:0;pointer-events:none;z-index:6}
 #senseMarks .sm{position:absolute;left:0;top:0;display:block;width:14px;height:14px;border-radius:50%;background:#ffb84a;border:2px solid #fff4dc;box-shadow:0 0 10px #ffb84a;opacity:0}
-#senseMarks .sm.chest{width:20px;height:20px;border-radius:3px;background:#ffd24a;rotate:45deg;box-shadow:0 0 16px #ffd24a,0 0 30px rgba(255,210,74,.6);animation:smb 1s ease-in-out infinite alternate}
-#senseMarks .sm.drop{width:10px;height:10px;background:#fff4dc}
-@keyframes smb{from{scale:.85}to{scale:1.15}}`;
+#senseMarks .sm.chest{width:20px;height:20px;border-radius:3px;background:#ffd24a;rotate:45deg;box-shadow:0 0 16px #ffd24a,0 0 30px rgba(255,210,74,.6)}
+#senseMarks .sm.drop{width:10px;height:10px;background:#fff4dc}`;
 document.head.appendChild(css);
 })(window.G);

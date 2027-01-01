@@ -26,7 +26,7 @@ const B = Ba.list = [
     lamp: [[-31.8, 51], [-39.6, 57.4], [-31.8, 57.6], [-41, 52]], herb: [-32.2, 48.5, 0], shade: [-40.9, 66.4, PI], geese: [-47.4, 65.2], view: [0.25, 27, 15, 14, 6], cast: ['ameni', 'cook', 'weaver', 'gardener', 'neb', 'scribe'], fam: [],
     show: [['ameni', '늙은 종 아메니. 이 집에서 가장 먼저 일어나 불을 지핍니다.'], ['weaver', '베 짜는 여인 타뮈. 팔려 온 지 열두 해가 되었습니다.'], ['cook', '요리사 헤누. 솥 앞에서는 청지기도 그의 말을 듣습니다.']], home: '팔려 온 땅에서도 해가 뜨고, 할 일이 있고, 함께 밥을 먹는 사람들이 있습니다.' },
   { id: 'jail', n: '옥 마당', place: '왕의 옥', ref: '창세기 39:20–23', v: ['여호와께서 그의 범사에 형통케 하셨더라', '창세기 39:23'], from: 'c3_keeper', to: 'f_years', x: -30.5, z: 0.6, fire: [-30.5, -1.6], own: 1, at: [-44.3, 2.4, PI / 2], chop: [-24.6, 1.8], pile: [-26.4, 9.4], rugR: 1.92, fac: { water: 0.8, bread: 0.55, wood: 0.6, grain: 22 },
-    lamp: [[-34.8, -4.2], [-26.2, -4.2], [-34.6, 2.2], [-27.4, 3.6]], herb: [-16.6, 4.4, -PI / 2], shade: [-36.6, 9.8, PI], view: [0.4, 24, 14, 13, 6.2], cast: ['bcHanu', 'bcSenu'], fam: [], bars: ['oldP', 'prisD', 'prisB', 'prisA'], after: 'c3_charge',
+    lamp: [[-34.8, -4.2], [-26.2, -4.2], [-34.6, 2.2], [-27.4, 3.6]], herb: [-16.6, 4.4, -PI / 2], shade: [-36.6, 9.8, PI], view: [0.4, 24, 14, 13, 6.2], cast: ['bcHanu', 'bcSenu'], fam: [], bars: ['oldP', 'prisD', 'prisB', 'prisA'], after: 'c3_officers',
     show: [['oldP', '늙은 죄수. 창살 너머로 해가 몇 번 졌는지 벽에 그어 두었습니다.'], ['keeper', '간수장. 옥의 열쇠가 그의 허리에 있습니다.'], ['pg1', '문은 밖에서만 열립니다.']], home: '갇힌 곳에서도 요셉에게는 돌볼 사람들이 있습니다.' },
   { id: 'vizier', n: '총리의 마당', place: '총리의 집', ref: '창세기 41:41–57', v: ['내가 너로 애굽 온 땅을 총리하게 하노라', '창세기 41:41'], from: 'c5_patrol', to: 'f_wagons', x: 11.4, z: -128, fire: [11.4, -127.2], own: 1, at: [2.6, -128.6, PI], chop: [20.6, -139.2], pile: [4.4, -123.2], rugR: 1.98,
     lamp: [[7.6, -130.6], [15, -130.4], [7.8, -123.8], [14.8, -123.6]], herb: [1.6, -138.8, 0], shade: [23.4, -129.6, -1.7], geese: [18.6, -124.2], view: [0.12, 36, 17, 17, 6.6], cast: ['stKeeper', 'bcInet', 'bcHapu', 'bcMeri'], fam: ['asenath', 'steward2', 'manasseh', 'ephraim'],
@@ -51,7 +51,7 @@ const heb = (k, o) => Object.assign(lk(k), o || {});
 add('bcNaara', '물 긷는 여종', heb('dinah', { top: 0xa88a5e, wrap: 0x8a5a3e, trim: 0x5a4030, yoke: 0xc0a070 }), 164.2, 151.4, 0.6, 'hebron', ['우물 줄이 또 닳았어요. 내일은 새로 꼬아야겠어요.', '도련님 옷은 냇물에서 봐도 금방 알아보겠어요. 색이 어찌나 고운지.', '새벽 우물물이 제일 달아요. 별이 아직 떠 있을 때요.'], { act: 'gather' });
 add('bcHelmon', '늙은 목자', heb('hServ', { hair: 0xd8d0c4, beardCol: 0xe6e0d6, beard: 'long', age: 'old', top: 0x8a7658, trim: 0x5a4630 }), 180.6, 160.6, -2.2, 'hebron', ['양은 목소리를 압니다. 낯선 이가 부르면 백 번을 불러도 안 와요.', '하란에서 이 골짜기까지, 새끼 밴 양들 걸음에 맞춰 천천히 왔지요.', '구름이 헤르몬 쪽에서 오면 사흘 안에 비가 옵니다.'], { prop: 'staff' });
 add('bcYoa', '목동 소년', heb('shepBoy', Object.keys(lk('shepBoy')).length ? {} : { kid: true, skin: 0xe2ab7c, top: 0xc8a878, trim: 0x6a4a30, hair: 0x2a1810, hairStyle: 'curly' }), 172.6, 165.4, 0, 'hebron', ['나도 크면 형들처럼 양 떼 몰고 세겜까지 갈 거예요!', '늑대 울음소리 흉내 내 볼까요? 아우우~!', '돌멩이로 저 그루터기 맞혔어요. 열 번에 한 번이지만요.'], { wander: 3.5 });
-add('bcHanu', '죄수 하누', heb('prisB'), -38.6, 2.6, 1.2, 'jail', ['마당에 나와 햇볕을 쬐다니. 자네가 맡은 뒤로 달라진 게 그걸세.', '세 해째 재판을 기다리네. 이젠 뭘 기다리는지도 잊었어.'], { act: 'gather' });
+add('bcHanu', '죄수 하누', heb('prisB'), -41.6, 0.6, 1.2, 'jail', ['마당에 나와 햇볕을 쬐다니. 자네가 맡은 뒤로 달라진 게 그걸세.', '세 해째 재판을 기다리네. 이젠 뭘 기다리는지도 잊었어.'], { act: 'gather' });
 add('bcSenu', '죄수 세누', heb('prisD', { hair: 0x5a3a24 }), -22.4, -1.8, -1.2, 'jail', ['빵 세 덩이 훔친 값으로 두 해일세. 비싼 빵이었지.', '짚을 엮고 있으면 하루가 조금 짧아져.'], { act: 'pick' });
 add('bcInet', '부엌어멈 타메트', heb('cook', { hairStyle: 'long', build: 1.12, fem: true, hair: 0x1c1412, top: 0xe6dac0 }), 7.6, -131.2, 0.4, 'vizier', ['총리님은 남기신 밥이 없어요. 남은 건 꼭 문 앞 사람들과 나누라 하세요.', '빵은 새벽에 반죽해야 해요. 해가 뜨면 반죽이 게을러지거든요.'], { act: 'pick' });
 add('bcHapu', '심부름 소년 하푸', heb('cowboy'), 7.4, -121, 0, 'vizier', ['편지 돌리고, 물 나르고, 거위 쫓고. 저 진짜 바빠요!', '도성에서 제일 빠른 길은 장터 뒤 골목이에요. 비밀이에요.'], { wander: 4 });
@@ -105,7 +105,7 @@ Ba.meshes = M_;
 
 // =================================================================== 자리 잡기: 부딪힘 · 불 · 통나무 자리
 let WW = null; const SEATS = {};
-function setup() { const W = Game.W(); if (!W || WW === W) return; WW = W; for (const b of B) { b.cols = []; const c = (x, z, o) => { const k = W.addCol(Object.assign({ x, z }, o)); b.cols.push(k); return k; }; SEATS[b.id] = null; b.cut = [];
+function setup() { const W = Game.W(); if (!W || WW === W) return; WW = W; for (const b of B) { b.cols = []; b.scol = null; const c = (x, z, o) => { const k = W.addCol(Object.assign({ x, z }, o)); b.cols.push(k); return k; }; SEATS[b.id] = null; b.cut = [];
     c(b.chop[0], b.chop[1], { r: 0.36, h: 0.6 }); if (b.own) c(b.fire[0], b.fire[1], { r: 0.75, h: 0.5 });
     b.ucol = { lamp: b.lamp.map(q => c(q[0], q[1], { r: 0.12, h: 1.8 })), herb: [c(b.herb[0], b.herb[1], { w: 1.9, d: 0.3, a: b.herb[2], h: 1.7 })], shade: [], geese: b.geese ? [c(b.geese[0], b.geese[1], { r: 1.75, h: 0.7 })] : [] };
     { const [x, z, a] = b.shade, C = Math.cos(a), s = Math.sin(a); for (const u of [-1.35, 1.35]) for (const v of [-0.95, 0.95]) b.ucol.shade.push(c(x + C * u + s * v, z - s * u + C * v, { r: 0.1, h: 2.2 })); b.ucol.shade.push(c(x - s * 0.55, z - C * 0.55, { w: 2.2, d: 0.45, a, h: 0.5 })); } } }
@@ -114,11 +114,13 @@ for (const b of B) if (b.own) (EP.stations = EP.stations || []).push({ type: 'fi
 function seats(b) { if (SEATS[b.id]) return SEATS[b.id]; const [fx, fz] = b.fire, L = []; for (let k = 0; k < 12 && L.length < 4; k++) { const a = (b.id==='hebron'?.936:.55) + [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11][k] * PI / 6, x = fx + Math.sin(a) * b.rugR, z = fz + Math.cos(a) * b.rugR; if (L.some(q => Math.abs(G.angDiff(q.a, a)) < 1.4)) continue; if ([-0.75, 0, 0.75].some(u => Game.solidAt(x + Math.cos(a) * u, z - Math.sin(a) * u, 0.3))) continue; L.push({ a, x, z }); }
   return SEATS[b.id] = L; }
 Ba.seats = seats;
+/* v60 the four logs are solid: people and children go round them, Joseph is stopped by them, vaults over or stands on top (js/world.js seat · js/jump.js rail) */
+function logCols(b, r) { const W = Game.W(); if (!b.scol) { b.scol = seats(b).map(q => W.addCol({ x: q.x, z: q.z, w: 1.72, d: 0.46, h: 0.44, a: q.a, seat: true, rail: 'log' })); b.cols.push(...b.scol); } const h = r && r.up.rug ? 0.5 : 0.44; for (const c of b.scol) c.y1 = c.y0 + h; }
 
 // ------------------------------------------------------------------ 그리기
 const chop = { b: null, n: 0, st: null, t: 0, bits: [] }, LT = { x: 0, z: 0 }; let sackB = null;
 const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); if (Game.mode !== 'play' || !mine() || P().x > 1000) { return; } setup(); const s = S(), C = Game.CAM, tt = performance.now() / 1000, h = s.time % 24, dark = h > 18 || h < 6;
-  for (const b of B) { const on = b.when(s), r = on && rec(b); if (b._on !== on || b._up !== (r ? Object.keys(r.up).length : -1)) { b._on = on; b._up = r ? Object.keys(r.up).length : -1; for (const c of b.cols || []) c.on = on; for (const k in b.ucol || {}) for (const c of b.ucol[k]) c.on = on && !!r.up[k]; } if (!on) continue; const d = hyp(b.x - C.x, b.z - C.z); if (d > 75) continue;
+  for (const b of B) { const on = b.when(s), r = on && rec(b); if (b._on !== on || b._up !== (r ? Object.keys(r.up).length : -1)) { b._on = on; b._up = r ? Object.keys(r.up).length : -1; for (const c of b.cols || []) c.on = on; for (const k in b.ucol || {}) for (const c of b.ucol[k]) c.on = on && !!r.up[k]; if (b.scol) logCols(b, r); } if (!on) continue; const d = hyp(b.x - C.x, b.z - C.z); if (d > 75) continue; if (!b.scol) logCols(b, r);
     const near = d < 40, put = (mesh, m, o) => list.push(Object.assign({ mesh, m, outline: near, shadow: near }, o || {})), K = b.id;
     if (b.own) put(M_.fire(), mat(K + 'f', b.fire[0], b.fire[1])); if (near) put(M_.pot(), mat(K + 'p', b.fire[0], b.fire[1], 0.4));
     seats(b).forEach((q, i) => { put(M_.bench(), mat(K + 'b' + i, q.x, q.z, q.a)); if (r.up.rug) put(M_.cushion(), mat(K + 'c' + i, q.x, q.z, q.a)); });
@@ -204,13 +206,13 @@ function gather(b) {
         if(next)return walk(next);
         n._chair=null;n._vil=null;n.schedSlot=-1;n.wander=o.back[5];return;
       }
-      Game.npcWalk(id,spot.x-Math.sin(spot.a)*.05,spot.z-Math.cos(spot.a)*.05,()=>{
+      Game.npcWalk(id,spot.x-Math.sin(spot.a)*.62,spot.z-Math.cos(spot.a)*.62,()=>{ /* v60 round the log to its front, then back onto it (they walked in through the wood) */
         if(n._vil!=='eve'||n._chair!==spot)return;
         if(G.Seats?.busy(spot.x,spot.z,n))return walk(spot);
         n._chair=null;
         if(hyp(n.x-spot.x,n.z-spot.z)>1.1){n._vil=null;n.schedSlot=-1;n.wander=o.back[5];return;}
-        n.face=n.homeFace=spot.a+PI;n.sit=true;n._eve=1;
-        n._benchSlide={x:n.x,z:n.z,t:0,spot};n._chair=spot;
+        n.homeFace=spot.a+PI;n.sit=true;n._eve=1;
+        n._benchSlide={x:n.x,z:n.z,f:n.face,t:0,spot};n._chair=spot;
       },1.2+(EVE.ids.indexOf(o)%3)*.2);
       if(S().npcPos)delete S().npcPos[id];
     };
@@ -221,8 +223,9 @@ function settleGuests(dt){
   for(const o of EVE.ids){
     const n=Game.ENT.npcs[o.id],m=n?._benchSlide;
     if(!m||!n._eve)continue;
-    m.t=Math.min(1,m.t+dt/.52);
+    m.t=Math.min(1,m.t+dt/.78);
     const k=m.t*m.t*(3-2*m.t);
+    n.face=m.f+G.angDiff(m.f,n.homeFace)*Math.min(1,k*1.7);
     const q={x:m.x+(m.spot.x-m.x)*k,z:m.z+(m.spot.z-m.z)*k};
     G.Seats?.approach(n,q,dt*.72);
     n.x=q.x;n.z=q.z;
@@ -237,15 +240,17 @@ function talk(b, dt) { const p = P(), near = hyp(p.x - b.fire[0], p.z - b.fire[1
   EVE.i++; EVE.w = 3.6 + l[1].length * 0.045; if (EVE.i >= EVE.sc.length) { EVE.sc = null; EVE.w = 14 + Math.random() * 12; } }
 
 // =================================================================== 처음 자리 잡는 장면
-const LAT = [], later = (t, f) => { LAT.push([t, f]); }; let calm = 0; const dir = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+const LAT = [], later = (t, f) => { LAT.push([t, f]); }; let calm = 0; const came = { b: null, st: '', out: false }; const dir = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
 const low = n => n.sit || n.d.sit || n.d.kneel ? 0.72 : 1.28 * (n.scale || 1);
-Ba.intro = function (id, then) { const b = BY[id] || Ba.cur(); if (!b || !G.Cine) return; const W = Game.W(), r = rec(b), y0 = W.heightAt(b.x, b.z), [va, R1, H1, R2, H2] = b.view, N = Game.ENT.npcs; r.seen = 1; const c1 = dir(va - 0.35, R1, H1), c2 = dir(va + 0.25, R2, H2), sh = [], k = b.a <= ix('p_wake') ? 0 : 1;
+/* brief: the first walk into a place in free time — the place, its fire, and back to him. The whole round (people, shares) is in 메뉴 → 거점 */
+Ba.intro = function (id, then, brief) { const b = BY[id] || Ba.cur(); if (!b || !G.Cine) return; const W = Game.W(), r = rec(b), y0 = W.heightAt(b.x, b.z), [va, R1, H1, R2, H2] = b.view, N = Game.ENT.npcs; r.seen = 1; const c1 = dir(va - 0.35, R1, H1), c2 = dir(va + 0.25, R2, H2), sh = [], k = b.a <= ix('p_wake') ? 0 : 1;
   sh.push({ cam: [b.x + c1[0], y0 + c1[1], b.z + c1[2]], cam2: [b.x + c2[0], y0 + c2[1], b.z + c2[2]], look: [b.x, y0 + 1.2, b.z], look2: [b.x, y0 + 0.9, b.z], fov: 0.8, dur: 7, ease: 'out', title: b.n, sub: `${b.place} · ${b.ref}`, fadeIn: 0.8, keepFrame: true });
   sh.push({ cam: [b.fire[0] + Math.sin(va + 1.2) * 4.6, y0 + 1.5, b.fire[1] + Math.cos(va + 1.2) * 4.6], cam2: [b.fire[0] + Math.sin(va + 0.7) * 3.9, y0 + 1.15, b.fire[1] + Math.cos(va + 0.7) * 3.9], look: [b.fire[0], y0 + 0.75, b.fire[1]], fov: 0.72, dur: 5.5, t: b.v[0], ref: b.v[1], keepFrame: true });
-  let m = 0; for (const [who, line] of b.show) { const n = N[who]; if (!n || !n.vis || m >= 3) continue; m++; let a = n.face; const sg = m % 2 ? 0.55 : -0.6; sh.push({ fn: () => { a = G.Cine.side ? G.Cine.side(n, 3, low(n), 1, sg) : n.face + sg; later(1.5, () => G.Gaze && G.Gaze.at(n, 'hero', 2.6)); if (m % 2 && !n.d.sit && !n.sit && !n.act && !G.Quiet.is(n)) n.emote = { k: 'think', t: 0, dur: 3.4, amb: true }; /* v48 (they used to bend down to the bare ground while being introduced) */ }, cam: () => [n.x + Math.sin(a) * 3, n.y + low(n), n.z + Math.cos(a) * 3], cam2: () => [n.x + Math.sin(a + 0.22) * 2.4, n.y + low(n) - 0.05, n.z + Math.cos(a + 0.22) * 2.4], look: () => [n.x, n.y + (n.sit || n.d.sit ? 0.85 : 1.12) * (n.scale || 1), n.z], fov: 0.66, dur: 4.4, t: line, keepFrame: true }); }
-  if (b.when(S())) { const L = Co.places().find(l => l.v === b); if (L) { const s = Math.sin(L.a), c = Math.cos(L.a), y = W.heightAt(L.x, L.z), at2 = (u, v, h) => [L.x + c * u + s * v, y + h, L.z - s * u + c * v]; sh.push({ cam: at2(-3.4, 3.2, 1.7), cam2: at2(2.6, 3.4, 1.55), look: at2(-1.5, 0, 0.45), look2: at2(1.6, 0, 0.45), fov: 0.72, dur: 5, ease: 'lin', t: '물독과 빵, 장작과 곡식. 이곳의 살림은 함께 채우고 함께 씁니다.', keepFrame: true }); } }
-  sh.push({ shot: { type: 'MS', a: 'hero', side: 'auto', lens: 'normal', move: 'pullOut' }, who: 'hero', dur: 4.8, t: b.home, fadeOut: 0.5 });
-  G.Cine.play(sh, () => { Game.save && Game.save(true); UI.toast && !document.body.classList.contains('first') && UI.firstLesson('findBase') && UI.toast('메뉴 → 「거점」에서 이곳의 살림과 사람들을 볼 수 있어요'); then && then(); }); };
+  if (brief) sh[0].dur = 5.4;
+  let m = 0; for (const [who, line] of brief ? [] : b.show) { const n = N[who]; if (!n || !n.vis || m >= 3) continue; m++; let a = n.face; const sg = m % 2 ? 0.55 : -0.6; sh.push({ fn: () => { a = G.Cine.side ? G.Cine.side(n, 3, low(n), 1, sg) : n.face + sg; later(1.5, () => G.Gaze && G.Gaze.at(n, 'hero', 2.6)); if (m % 2 && !n.d.sit && !n.sit && !n.act && !G.Quiet.is(n)) n.emote = { k: 'think', t: 0, dur: 3.4, amb: true }; /* v48 (they used to bend down to the bare ground while being introduced) */ }, cam: () => [n.x + Math.sin(a) * 3, n.y + low(n), n.z + Math.cos(a) * 3], cam2: () => [n.x + Math.sin(a + 0.22) * 2.4, n.y + low(n) - 0.05, n.z + Math.cos(a + 0.22) * 2.4], look: () => [n.x, n.y + (n.sit || n.d.sit ? 0.85 : 1.12) * (n.scale || 1), n.z], fov: 0.66, dur: 4.4, t: line, keepFrame: true }); }
+  if (!brief && b.when(S())) { const L = Co.places().find(l => l.v === b); if (L) { const s = Math.sin(L.a), c = Math.cos(L.a), y = W.heightAt(L.x, L.z), at2 = (u, v, h) => [L.x + c * u + s * v, y + h, L.z - s * u + c * v]; sh.push({ cam: at2(-3.4, 3.2, 1.7), cam2: at2(2.6, 3.4, 1.55), look: at2(-1.5, 0, 0.45), look2: at2(1.6, 0, 0.45), fov: 0.72, dur: 5, ease: 'lin', t: '물독과 빵, 장작과 곡식. 이곳의 살림은 함께 채우고 함께 씁니다.', keepFrame: true }); } }
+  sh.push(brief ? { home: true, dur: 2.6 } : { shot: { type: 'MS', a: 'hero', side: 'auto', lens: 'normal', move: 'pullOut' }, who: 'hero', dur: 4.8, t: b.home, fadeOut: 0.5 });
+  G.Cine.play(sh, () => { Game.save && Game.save(true); UI.toast && !document.body.classList.contains('first') && UI.firstLesson('findBase') && UI.toast('메뉴 → 만들기 → 「거점」에서 이곳의 살림과 사람들을 볼 수 있어요'); then && then(); }); };
 
 // ------------------------------------------------------------------ 시간
 function tick(dt) { Ba._dt = dt; if(EVE.on)settleGuests(dt); for (let i = LAT.length - 1; i >= 0; i--) if ((LAT[i][0] -= dt) <= 0) { const f = LAT[i][1]; LAT.splice(i, 1); f(); } chopTick(dt); const s = S(), b = Ba.cur(), p = P(); if (p.carry === 'sack' && sackB /* a sack of the camp's own: the story's sacks are not touched */ && (!b || b !== sackB || p.swim || p.ride)) { p.carry = null; if (sackB) { const r = rec(sackB); r.sn = Math.max(0, (r.sn || 1) - 1); } if (sackB && G.Chore) G.Chore.end('sack'); sackB = null; }
@@ -254,10 +259,14 @@ function tick(dt) { Ba._dt = dt; if(EVE.on)settleGuests(dt); for (let i = LAT.le
   // used to steal control on the first walk to Jacob. Keep the complete
   // introduction in the Base menu, also for saves made before this change.
   const d=hyp(p.x-b.x,p.z-b.z),h=s.time%24,r=rec(b);
-  if(b.id==='hebron'&&s.step==='p_wake')r.seen=1;
+  if(b.id==='hebron'&&s.step==='p_wake'||b.id==='goshen'&&s.step==='j_end')r.seen=1; /* (the first morning · the epilogue have shown it) */
+  /* v54 a look round never cuts into the story any more (it came up in the middle of the prison and of Potiphar's house, right after loading): only in free time, when he has
+     walked in from outside and stands still */
+  if(came.b!==b||came.st!==s.step){came.b=b;came.st=s.step;came.out=false;}
+  if(d>38)came.out=true;
   const still=p.grounded&&p.spd<.09&&!p.emote&&!p.act&&!p.cpose&&!p.magnet&&!p.board&&!p.swim&&!p.climb;
   calm=still?calm+dt:0;
-  if (calm > 2.375 && s.step !== 'c3_fire' && !r.seen && d < 32 && !p.ride && !p.carry && !p.act && !(G.Combat && G.Combat.inCombat) && !(G.Mission && G.Mission.show && G.Mission.show())) { Ba.intro(b.id); return; }
+  if (calm > 1.6 && came.out && !r.seen && d < 26 && G.Mission && G.Mission.free() && !p.ride && !p.carry && !p.act && !p.talkTo && !(G.Combat && G.Combat.inCombat) && !(G.Mission.show && G.Mission.show())) { Ba.intro(b.id, null, true); return; }
   if ((EVE.t -= dt) <= 0) { EVE.t = 1; const late = r.up.lamp ? 22 : 21.2, eve = h >= 18.4 && h < late; if (eve && !EVE.on && d < 40 && b.when(s) && !(G.Weather && G.Weather.rainy && G.Weather.rainy())) gather(b); else if (EVE.on && (!eve || d > 60)) scatter(d > 60); } if (EVE.on && EVE.b === b || (b.bars && h > 18.4 && h < 21.5)) talk(b, dt); }
 const u0 = EP.update; EP.update = function (dt) { const r = u0 ? u0.apply(this, arguments) : undefined; if (Game.mode === 'play' && mine()) try { tick(typeof dt === 'number' && dt < 0.2 ? dt : 1 / 60); } catch (e) { console.error('base', e); } return r; };
 const st0 = Game.start; Game.start = function () { EVE.on = false; EVE.ids = []; EVE.sc = null; LAT.length = 0; chop.b = null; chop.st = null; sackB = null; calm = 0; const r = st0.apply(this, arguments); try { const s = S(); if (s && s.bld) s.bld = s.bld.filter(b => !(b.pre && /^(총리의 집 마당|일꾼 마당) 모닥불$/.test(b.name || ''))); } catch (e) { } return r; };

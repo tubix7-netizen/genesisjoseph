@@ -66,11 +66,11 @@ C.bench=(g,M)=>{
     g.cyl(.012,.012,.005,8,{m:M,at:[s*.64,.44,k*.083],c:0x654126});
 };
 C.seat=(g,M)=>{
-  C.block(g,M,.213,.437);
+  C.block(g,M,.213,.365); // the seated pose rests on a .46 m seat
   const stripes=[0x873829,0xbd8b49,0xe1c296,0x425874,0xd9bd91,0xbc8835,0x903f2e];
-  g.sph(.25,23,12,{m:M,at:[0,.474,0],s:[1,.242,.948],fibre:textile,
+  g.sph(.25,23,12,{m:M,at:[0,.402,0],s:[1,.242,.948],fibre:textile,
     c:(x,y,z)=>stripes[Math.floor((x+.3)*17.4)%7],j:.007});
-  ring(g,M,[0,.47,0],.238,.01,0x743b2e);
+  ring(g,M,[0,.398,0],.238,.01,0x743b2e);
 };
 C.woodpile=(g,M,r=rng(925),hatchet=true)=>{
   for(let k=0;k<3;k++)for(let i=0;i<(k===2?2:3);i++){
@@ -173,6 +173,8 @@ function bale(g,m,r,c,cord,small=false) {
     A.spray(g,m,[x*u*.804,y*u*.804,.13*end],[x*v,y*v,z+end*r()*.153],.067,a,c[i%c.length],0,5,false,[x,y,.24]);
   }
 }
+// One bundle by itself: carried on a shoulder, stacked one by one.
+C.bale=(g,M,r,burnt,small)=>bale(g,M,r,burnt?[0x2c2620,0x3a322a,0x4a3e32]:strawC,burnt?0x261a13:0x816031,small);
 C.bales=(g,M,r,burnt)=>{
   const c=burnt?[0x2c2620,0x3a322a,0x4a3e32]:strawC;
   const bundles=[[-.592,.267,.05,.08],[0,.266,-.03,-.06],[.594,.27,.04,.05],

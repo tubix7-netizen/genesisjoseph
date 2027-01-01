@@ -154,7 +154,7 @@ function handsTick(dt) {
 const FEATS = Game.FEATS = {
   surv: { n: '배고픔', ic: 'bread', d: '일하고 걸으면 배가 고파져요. 가방이나 왼쪽 위 빵 표시를 눌러 먹을 것을 드세요.' },
   warm: { n: '체온', ic: 'fire', d: '밤과 비바람에는 몸이 식어요. 모닥불 곁이나 장막 안에서 몸을 녹이세요. 털겉옷을 지으면 덜 추워요.' },
-  build: { n: '짓기', ic: 'hammer', d: '메뉴 → 짓기에서 모닥불과 움막을 원하는 곳에 지을 수 있어요.' },
+  build: { n: '짓기', ic: 'hammer', d: '메뉴 → 만들기 → 짓기에서 모닥불과 움막을 원하는 곳에 지을 수 있어요.' },
   build2: { n: '집과 농장 짓기', ic: 'house', d: '이제 장막과 흙벽돌 집, 가축 우리, 밭, 우물, 마구간까지 지을 수 있어요.' },
   herd2: { n: '내 가축', ic: 'wool', d: '내 우리를 지으면 가축 상인에게 양과 염소, 소를 사서 직접 키울 수 있어요.' },
   ride: { n: '탈것', ic: 'donkey', d: '나귀나 낙타 곁에서 A를 누르면 올라타요. 달리기 버튼으로 빨리 달리고, 왼쪽 아래 버튼으로 내려요.' },
@@ -191,7 +191,8 @@ Game.saveKey = KEY;
 Game.setSlot = n => { Game.slot = n; try { localStorage.setItem('genesisSlot', String(n)); } catch (e) { } };
 Game.readSlot = (id, n) => { try { return JSON.parse(localStorage.getItem(KEY(id, n)) || 'null'); } catch (e) { return null; } };
 Game.hasSave = (id, n) => { try { return !!localStorage.getItem(KEY(id, n)); } catch (e) { return false; } };
-Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); try { localStorage.setItem(KEY(S.ep), JSON.stringify(S)); if (!quiet) G.UI.toast('저장했어요'); } catch (e) { console.warn(e); if (!quiet) G.UI.toast('저장하지 못했어요 · 저장 공간이 부족해요'); } };
+Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); const put = () => localStorage.setItem(KEY(S.ep), JSON.stringify(S)); /* v59 no room: pictures and old chapter copies make way (js/steady.js), and he is told when even that does not help */
+  let ok = true; try { put(); } catch (e) { ok = !!(G.Steady && G.Steady.room && G.Steady.room(put)); if (!ok) { console.warn(e); if (quiet && G.Steady && G.Steady.full) G.Steady.full(); } } if (!quiet) G.UI.toast(ok ? '저장했어요' : '저장하지 못했어요 · 저장 공간이 부족해요'); };
 Game.deleteSave = (id, n) => { try { localStorage.removeItem(KEY(id, n)); } catch (e) { } };
 
 // =================================================================== WORLD SETUP
@@ -206,9 +207,10 @@ let meshBudget = 0;
    (js/meshworker.js) instead of on the main thread, and are asked for early (LOD 0 from 24 m, LOD 1 from 50 m) so they are ready by the
    time someone walks up. Until a finer mesh is ready the coarser one is drawn, as before. Without a worker (file://, ?mw=0, an error)
    the old one-build-per-frame path is used. Game.mw holds the counters (also in the ?perf=1 report). */
-const MW = Game.mw = { ok: false, w: null, q: [], pend: new Map(), busy: 0, frame: 0, done: 0, ms: 0, fail: 0 };
+const MW = Game.mw = { ok: false, w: null, up: false, q: [], pend: new Map(), busy: 0, frame: 0, done: 0, ms: 0, fail: 0 };
 function mwPump() {
-  while (MW.ok && MW.busy < 2 && MW.q.length) {
+  if (MW.ok && MW.q.length && !MW.w) mwWake();
+  while (MW.ok && MW.up && MW.busy < 2 && MW.q.length) {
     let bi = -1, bs = 1e9; for (let i = 0; i < MW.q.length; i++) { const r = MW.q[i], s = (MW.frame - r.hot < 12 ? 0 : 1000) + r.d; if (s < bs) { bs = s; bi = i; } }
     const r = MW.q.splice(bi, 1)[0]; r.t0 = performance.now(); r.sent = true; MW.busy++; MW.w.postMessage({ key: r.key, look: r.look, lod: r.lod });
   }
@@ -217,13 +219,17 @@ function mwAsk(key, look, lod, d, hot) {
   let r = MW.pend.get(key); if (!r) { r = { key, look, lod, d, hot: -99, sent: false }; MW.pend.set(key, r); MW.q.push(r); }
   if (d < r.d || !r.sent) r.d = d; if (hot) r.hot = MW.frame; mwPump();
 }
-(function mwStart() {
-  if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
+/* v59 a worker that has nothing to do still holds 20–35 MB (the scripts it read, the pieces it sorted). Both are started by the first thing asked of them and closed after a while without work. */
+const WK = typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search) ? null : n => { const s = document.querySelector('script[src*="js/' + n + '.js"]'); return s && s.src; };
+const workerURL = core => new URL('meshworker.js', core).href + (core.match(/\?.*$/) || [''])[0];
+MW.ok = !!(WK && WK('core') && WK('models'));
+function mwRest() { if (MW.pend.size || !MW.w) return; MW.w.terminate(); MW.w = null; MW.up = false; MW.busy = 0; }
+function mwWake() {
   try {
-    const sc = n => { const s = document.querySelector('script[src*="js/' + n + '.js"]'); return s && s.src; }, core = sc('core'), models = sc('models'); if (!core || !models) return;
-    const w = MW.w = new Worker(new URL('meshworker.js', core).href + (core.match(/\?.*$/) || [''])[0]);
-    w.onmessage = e => { const m = e.data;
-      if (m.ready) { MW.ok = true; mwPump(); return; }
+    const core = WK('core'), models = WK('models'), w = MW.w = new Worker(workerURL(core)); MW.up = false;
+    w.onmessage = e => { const m = e.data; if (w !== MW.w) return;
+      clearTimeout(MW.nap); MW.nap = setTimeout(mwRest, 30000);
+      if (m.ready) { MW.up = true; mwPump(); return; }
       const r = MW.pend.get(m.key); MW.pend.delete(m.key); MW.busy = Math.max(0, MW.busy - 1);
       if (m.err || !r) { if (m.err && ++MW.fail > 3) { MW.ok = false; console.warn('mesh worker off:', m.err); } }
       else { const pm = meshCache[m.key] = R.meshWelded(m, m.bs); pm.person = true; pm.use = MW.frame; pm.bytes = m.verts.byteLength + m.ind.byteLength; MW.done++; MW.ms += performance.now() - r.t0; }
@@ -231,21 +237,22 @@ function mwAsk(key, look, lod, d, hot) {
     w.onerror = e => { MW.ok = false; console.warn('mesh worker failed', e && e.message); };
     w.postMessage({ init: 1, core, models });
   } catch (e) { MW.ok = false; }
-})();
+}
 /* v17.3 P13: static chunks are sorted into cells (see R.applyCells) by a second worker, so the one that builds people is never kept waiting. */
 const CW = Game.cw = { w: null, id: 0, pend: new Map(), done: 0 };
 Game.cellAsk = function (m, g) {
-  if (!CW.w || g.length < 6000 * 33) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0 }, [data.buffer]);
+  if (g.length < 6000 * 33 || !cwWake()) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0, q16: R.q16 && !m.leaf }, [data.buffer]);
 };
 Game.cellAskBlocks = function (m, q) { // v18.12 same as cellAsk, but the chunk is sent as the blocks it was built in
-  if (!CW.w || q.n < 6000 * 33) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0 }, q.blocks.map(b => b.buffer)); return true;
+  if (q.n < 6000 * 33 || !cwWake()) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0, q16: R.q16 && !m.leaf }, q.blocks.map(b => b.buffer)); return true;
 };
-(function cwStart() {
-  if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
-  try { const s = document.querySelector('script[src*="js/core.js"]'); if (!s) return; const w = CW.w = new Worker(new URL('meshworker.js', s.src).href + (s.src.match(/\?.*$/) || [''])[0]);
-    w.onmessage = e => { const r = e.data, m = CW.pend.get(r.cell); CW.pend.delete(r.cell); if (m && r.out) { R.applyCells(m, r.out, r.cells, r.lod); CW.done++; } };
-    w.onerror = () => { CW.w = null; }; } catch (e) { CW.w = null; }
-})();
+function cwWake() {
+  if (CW.w) return true; if (CW.off || !WK || !WK('core')) return false;
+  try { const w = CW.w = new Worker(workerURL(WK('core')));
+    w.onmessage = e => { const r = e.data, m = CW.pend.get(r.cell); CW.pend.delete(r.cell); if (m && r.out) { R.applyCells(m, r.out, r.cells, r.lod, r.q); CW.done++; }
+      clearTimeout(CW.nap); CW.nap = setTimeout(() => { if (CW.pend.size || !CW.w) return; CW.w.terminate(); CW.w = null; }, 4000); }; /* (the whole land is sorted: the worker and all it still held go) */
+    w.onerror = () => { CW.off = true; CW.w = null; }; return true; } catch (e) { CW.off = true; CW.w = null; return false; }
+}
 function npcLook(n) {
   if (n.meshLook && n.meshLookOf === n.d.look) return n.meshLook;
   const look = n.meshLook = { ...n.d.look, faceSeed: n.d.faceId || n.id };
@@ -288,7 +295,7 @@ Game.start = function (epId, fresh, preview) {
   let saved = null; if (!fresh) { try { saved = JSON.parse(localStorage.getItem(KEY(epId)) || 'null'); } catch (e) { } }
   const reuse = sameEp && (saved && saved.v === 2 ? Game.worldSaved : !Game.worldSaved);
   if (W && !reuse) Game.dispose();
-  else if (W) { for (const n of ENT.nodes) if (n.col) n.col.on = false; for (const k in ENT.npcs) { const n = ENT.npcs[k]; if (n && n.col) n.col.on = false; } for (const s of ENT.sites || []) if (s._col) s._col.on = false; for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {}; if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = []; ENT.animals = []; ENT.nodes = []; }
+  else if (W) { for (const n of ENT.nodes) if (n.col) n.col.on = false; for (const k in ENT.npcs) { const n = ENT.npcs[k]; if (n && n.col) n.col.on = false; } for (const s of ENT.sites || []) { if (s._col) s._col.on = false; for (const q of s._parts || []) { q.on = false; if (q.col) q.col.on = false; } } for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {}; if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = []; ENT.animals = []; ENT.nodes = []; }
   S = saved && saved.v === 2 ? saved : newState(EP);
   // world
   { const lm = /[?&]lod=(\d+)\b/.exec(location.search); R.lodDist = lm ? +lm[1] : (COARSE ? 48 : 110); /* v24 desktops too, from 110 m (deep in the haze) */ R.lodGs = 0.8; } // v18.9 far LOD (phones): cells beyond 75 m are drawn simplified; ?lod=0 off, ?lod=70 on desktop
@@ -308,7 +315,7 @@ Game.start = function (epId, fresh, preview) {
   for (const pen of EP.pens || []) { if (!S.herds[pen.id]) S.herds[pen.id] = { list: (pen.init || []).map(a => a.slice()), trough: pen.trough0 || 0, hay: 0, rods: 0, joy: 0, woolDays: 0, milk: false, wool: false }; }
   for(const p of EP.pens||[])stockRack(p,S.herds[p.id]);
   refreshAnimals();
-  ENT.sites = EP.sites || []; ENT.specials = EP.specials || []; ENT.dyn = []; for (const s of ENT.sites) s._col = null;
+  ENT.sites = EP.sites || []; ENT.specials = EP.specials || []; ENT.dyn = []; for (const s of ENT.sites) s._col = s._parts = null;
   for (const s of ENT.sites) if (S.built[s.id]) applySiteFx(s);
   buildSiteMeshes();
   ENT.plotsDirty = true;
@@ -335,7 +342,7 @@ function poolMesh(list) { if (!list || !list.length) return null; const d = []; 
   return R.mesh(new Float32Array(d)); }
 Game.dispose = function () {
   painted=null;
-  if (!W) return; W.terrain.forEach(R.free); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
+  if (!W) return; W.terrain.forEach(R.free); if (W.gIdx) for (const e of W.gIdx.values()) R.gl.deleteBuffer(e.b); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
   for (const k in ENT.nodeSets) R.free(ENT.nodeSets[k]); ENT.nodeSets = {}; for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {};
   if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = [];
   R.gl.deleteTexture(W.heightTex); R.gl.deleteTexture(W.colTex); W = null; ENT.animals = []; ENT.nodes = [];
@@ -358,6 +365,10 @@ Game.replayFrame=()=>{
   return true;
 };
 function snapCam() { CAM.tx = P.x; CAM.ty = P.y + camCfg().piv; CAM.tz = P.z; updateCamera(0, true); }
+/* the picture the walking camera would show if he stood at (x, z) looking that way: a film can end exactly where play goes on (js/life.js shot.home) */
+Game.playView = function (x, z, face) { if (!W || !S || (S.q && S.q.riding) || P.ride) return null; const c0 = Object.assign({}, CAM), p0 = [P.x, P.y, P.z, P.face, P.indoor], g0 = [Game.cineCam, Game.camBlend, Game.cineOn]; let r = null;
+  try { P.x = x; P.z = z; P.y = W.heightAt(x, z); if (face !== undefined) P.face = face; Game.cineCam = null; Game.camBlend = null; Game.cineOn = false; CAM.yaw = P.face + PI; CAM.pitch = camCfg().pRest; CAM.cDist = CAM.cOff = CAM.gy = CAM.leafK = undefined; CAM.shake = 0; snapCam(); r = { cam: [CAM.x, CAM.y, CAM.z], look: [CAM.lx, CAM.ly, CAM.lz], fov: CAM.fov }; } catch (e) { console.error('playView', e); }
+  for (const k in CAM) if (!(k in c0)) delete CAM[k]; Object.assign(CAM, c0); [P.x, P.y, P.z, P.face, P.indoor] = p0; [Game.cineCam, Game.camBlend, Game.cineOn] = g0; return r && r.cam.every(Number.isFinite) && r.look.every(Number.isFinite) ? r : null; };
 /* camera presets. Portrait phones get a farther, nearly centred over-the-shoulder view with the hero in the middle of the
    screen (above the thumb controls); landscape keeps the classic left-of-centre shoulder framing, a bit farther than before. */
 const CAM_P = { dist: 3.9, run: 0.55, off: 0.30, piv: 1.36, pMin: -0.38, pMax: 0.95, pRest: 0.10, fov: 1.06 }; /* v34 lower and closer: he fills the picture, the land stands behind him */
@@ -861,6 +872,8 @@ function buildSiteMeshes() {
       meshCache[key] = R.mesh(g); const op = 'site:' + s.id + ':'; for (const k in meshCache) if (k !== key && k.startsWith(op)) { R.free(meshCache[k]); delete meshCache[k]; } /* v50 the earlier stages of the same building are not kept */ }
     ENT.dyn.push({ site: s.id, mesh: meshCache[key], m: m4trs(m4(), s.x, W.heightAt(s.x, s.z) + (s.dy || 0), s.z, s.ry || 0) });
     if (built && s.col && !s._col) s._col = W.addCol(Object.assign({ x: s.x, z: s.z, a: s.ry || 0, cam: s.col.h > 2.5 }, s.col));
+    /* a finished building's own stairs, walks and rails (parts: metres of the model, heights above its base) */
+    if (built && s.parts && !s._parts) { const a = s.ry || 0, ca = Math.cos(a), sa = Math.sin(a), y = W.heightAt(s.x, s.z); s._parts = s.parts.map(q => q.stair ? W.addStair(Object.assign({}, q, { x: s.x, z: s.z, a, y })) : W.addCol(Object.assign({}, q, { x: s.x + q.u * ca + q.v * sa, z: s.z - q.u * sa + q.v * ca, a, y0: y + q.y0, y1: y + q.y1 }))); }
   }
 }
 Game.buildSiteMeshes = buildSiteMeshes;
@@ -895,6 +908,7 @@ Game.go = function (id, resume) {
   const st = EP.steps[id]; if (!st) { console.warn('no step', id); return; }
   S.step = id; Q.cur = st; Q.doneFor = null; if (G.UI && G.UI.hint) G.UI.hint(null);
   /* v47 a step that opens with a scene used to start it 0.03–1.2 s later, and the bare map stood there until then: scenes set off by enter() now start at once (under the black, after a load) */
+  if (!resume && G.Veil && G.Veil.guard) G.Veil.guard(); /* whoever takes a new place in sight does so under the last picture */
   if (st.enter) { const T0 = window.setTimeout; window.setTimeout = function (f, ms) { if (typeof f === 'function' && ms > 0 && ms <= 1500 && OPENS.test(String(f))) arguments[1] = 0; return T0.apply(window, arguments); }; try { st.enter(S, Game, !!resume); } finally { window.setTimeout = T0; } }
   if (!resume) featCheck(false);
   if (!resume) Game.sendHome(); G.UI.quest(); Game.save(true);
@@ -904,7 +918,7 @@ function checkStep() {
   if (Game.mode !== 'play' || !S) return; const st = EP.steps[S.step]; if (!st || !st.check) return; if (G.UI.busy() || (G.Cine && G.Cine.on)) return;
   // a step's done() often plays a cutscene and only calls next() at its end: run it once, never again while it is still playing
   if (Q.doneFor === S.step) return;
-  if (st.check(S, Game)) { const nx = st.next, me = S.step; Q.doneFor = me; if (st.done) st.done(S, Game, () => { if (S.step === me) { Q.doneFor = null; nx && Game.go(nx); } }); else if (nx) Game.go(nx); else Q.doneFor = null; }
+  if (st.check(S, Game)) { const nx = st.next, me = S.step; Q.doneFor = me; if (G.Veil && G.Veil.guard) G.Veil.guard(); if (st.done) st.done(S, Game, () => { if (S.step === me) { Q.doneFor = null; nx && Game.go(nx); } }); else if (nx) Game.go(nx); else Q.doneFor = null; }
 }
 Game.checkStep = checkStep; Game.stepEnding = () => !!S && Q.doneFor === S.step;
 Game.step = () => EP.steps[S.step];
@@ -1223,10 +1237,11 @@ function updatePlayer(dt) {
   let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.knock || P.landT > 0.25 || (P.stag && P.stag.t < 0.3)) mag = 0;
   if (G.Lock && G.Lock.aim && !busy && G.Lock.steer(mx, my, dt)) mag = 0; // aiming a throw: the stick moves the landing mark
   if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
+  seatTrack(P, !!(P.emote && SITS.test(P.emote.k)));
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
   const underground = inCave();
   const wO = !underground && EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
-  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */
+  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */ if (P.swim && W.stairAt) { const st = W.stairAt(P.x, P.z); if (st !== null && st > wl - 0.75 && P.y > st - 0.4) P.swim = false; } /* steps that go down into the river: he walks on them until the water is deep over the step itself, whatever the river bed below is */
   P.sIdle = mag > 0 ? 0 : (P.sIdle || 0) + dt; if (P.exhausted || P.sIdle > 0.7) P.sprint = false; /* v18.34 달리기 pressed before moving still runs (it switched off on the next frame) */ /* v18.34 달리기 in deep water = a fast crawl stroke */
   townTick(dt); if (P.chaseT > 0) P.chaseT -= dt; const XS = G.Extras, town = P.town && !P.ride && !(S.q && S.q.riding) && !(P.chaseT > 0) && S.step !== 'c2_flee' && !(S.q && S.q.flee) && !(XS && ((XS.hide && XS.hide.on) || (XS.herd && XS.herd.on))); /* v18.24 inside a village: 달리기 is only a brisk walk, and it costs no breath */
   let target = 0;
@@ -1285,7 +1300,10 @@ function updatePlayer(dt) {
     P.x += P.vx * dt / nSub; P.z += P.vz * dt / nSub;
     const fl = (x, z) => EP.floor ? EP.floor(x, z, S) : null;
     // v16.9 a floor more than a step above your feet is a wall (you can't walk up out of the pit onto its collar)
-    const steep = (x, z) => { const f = fl(x, z); if (f !== null && f !== undefined) return f > P.y + 0.6; return W.heightAt(x, z) > oh + 0.01 && W.slopeAt(x, z) > 0.6; };
+    const steep = (x, z) => { const f = fl(x, z); if (f !== null && f !== undefined ? f > P.y + 0.6 : W.heightAt(x, z) > oh + 0.01 && W.slopeAt(x, z) > 0.6) return true;
+      /* a stair's flank and back are walls: the flight is entered at its foot or from its landing, and the body stops a hand's breadth before its side (js/world.js stairWall) */
+      if (W.stairWall && W.stairWall(ox, oz, x, z, P.y)) return true;
+      return false; };
     if (steep(P.x, P.z)) { // too steep: keep whichever axis still goes somewhere, so the hero slides along the hillside instead of sticking
       const ax = !steep(P.x, oz), az = !steep(ox, P.z);
       if (ax && (!az || Math.abs(P.vx) >= Math.abs(P.vz))) { P.z = oz; P.vz *= 0.5; } else if (az) { P.x = ox; P.vx *= 0.5; } else { P.x = ox; P.z = oz; P.vx *= 0.3; P.vz *= 0.3; } }
@@ -1293,6 +1311,9 @@ function updatePlayer(dt) {
       G.Flock.pass(P,ENT.animals,ox,oz);
     W.settle(P, 0.38, P.y);
   }
+  if (P.onSeat && seatRise(P, dt, 0.38)) W.settle(P, 0.38, P.y);
+  /* nobody is pushed into the side of a flight of stairs (by a passer-by's shoulder, a wall's corner): being inside it would put him on its top in one frame */
+  if (W.stairAt && !underground) { const sy = W.stairAt(P.x, P.z); if (sy !== null && sy > P.y + 0.75) { const s0 = W.stairAt(stepStartX, stepStartZ); if (s0 === null || s0 <= P.y + 0.75) { P.x = stepStartX; P.z = stepStartZ; } } }
   for (const n of P.follow) { } // followers don't block
   if (!underground && G.Climb && P.hit) G.Climb.tryGrab(P, dt, mag, dx, dz); else P.grabT = 0;
   const h = W.half - 6; if (!(EP.waterAt && EP.waterAt(P.x, P.z, S)) && !((Math.abs(P.x) > h || Math.abs(P.z) > h) && EP.floor && typeof EP.floor(P.x, P.z, S) === 'number')) { /* v50 nor on a pier or floor of its own: he stopped dead half way along the quay of Byblos */ P.x = clamp(P.x, -h, h); P.z = clamp(P.z, -h, h); } /* v18.34 a sea of its own (Byblos) reaches past the map's edge */
@@ -1303,7 +1324,7 @@ function updatePlayer(dt) {
   // vertical
   const terrainY = W.heightAt(P.x, P.z);
   let gnd = terrainY; if (EP.floor) { const f2 = EP.floor(P.x, P.z, S); if (f2 !== null && f2 > gnd - 0.3) gnd = Math.max(gnd, f2); }
-  if (!underground && G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
+  if (!underground && G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y, P._rest || !!P.onSeat); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
   // Give the pose solver the resolved surface too. A roof may be several
   // metres above the ground sampled from the terrain height field.
   P.supportY=floor;
@@ -1357,11 +1378,17 @@ const C_fishing = () => !!(G.Combat && G.Combat.fish);
 
 // =================================================================== NPC / ANIMAL UPDATE
 /* v18.24 walkers look ahead: if a wall, house or stall stands in the next 1.6 m they turn aside (keeping to one side) instead of walking into it */
-function solidAt(x, z, pad, self) { const L = W.near(x, z); for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c.on || c === self || (c.y1 !== undefined && c.y1 - (c.y0 || 0) < 0.7)) continue;
+function inCol(c, x, z, pad) { const dx = x - c.x, dz = z - c.z; return c.t === 'b' ? Math.abs(dx * c.ca - dz * c.sa) < c.hw + pad && Math.abs(dx * c.sa + dz * c.ca) < c.hd + pad : dx * dx + dz * dz < (c.r + pad) * (c.r + pad); }
+/* v60 goal: [x, z] a walker is heading for. Then the low things count too (a log, a stool, a fire ring): people and children walk round them,
+   except the very thing they are walking to. Without a goal it is the old question (is there a wall here?). */
+const ANYWHERE = [1e6, 1e6];
+function solidAt(x, z, pad, self, goal) { const L = W.near(x, z); for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c.on || c === self) continue; const low = c.y1 !== undefined && c.y1 - (c.y0 || 0) < 0.7;
+    if (low && (!goal || c.y1 - c.y0 < 0.25 || inCol(c, goal[0], goal[1], 0.24))) continue;
     if (c.t === 'b') { const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + pad && Math.abs(lz) < c.hd + pad) return true; }
-    else if (c.r && c.r > 0.45 && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; } return false; }
-function aheadFree(n, a, L) { const s = Math.sin(a), c = Math.cos(a); return !solidAt(n.x + s * 0.55, n.z + c * 0.55, 0.3, n.col) && !solidAt(n.x + s, n.z + c, 0.3, n.col) && !solidAt(n.x + s * L, n.z + c * L, 0.3, n.col); }
-function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.min(1.6, d);
+    else if (c.r && c.r > (low ? 0.15 : 0.45) && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; } return false; }
+const GO = [0, 0];
+function aheadFree(n, a, L) { const s = Math.sin(a), c = Math.cos(a); return !solidAt(n.x + s * 0.55, n.z + c * 0.55, 0.3, n.col, GO) && !solidAt(n.x + s, n.z + c, 0.3, n.col, GO) && !solidAt(n.x + s * L, n.z + c * L, 0.3, n.col, GO); }
+function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.min(1.6, d); GO[0] = n.x + dx; GO[1] = n.z + dz;
   if (w.yieldT > 0 && !Game.cineOn) {
     w.yieldT -= dt;
     const pass = a0 + w.yieldAngle;
@@ -1374,7 +1401,20 @@ function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.mi
   const sd = w.side || (w.side = Math.random() < 0.5 ? 1 : -1);
   for (const o of [0.5, 0.95, 1.4, 1.9, 2.5]) for (const s2 of [sd, -sd]) { const a = a0 + o * s2; if (aheadFree(n, a, 1.3)) { w.det = { a, t: 0.5 }; if (s2 !== sd) w.side = s2; return a; } }
   return a0; }
-Game.solidAt = (x, z, pad) => solidAt(x, z, pad || 0.3, null);
+Game.solidAt = (x, z, pad, low) => solidAt(x, z, pad || 0.3, null, low ? ANYWHERE : undefined); /* (low: logs, stools and fire rings count too) */
+/* v60 앉는 자리(통나무 의자 · 걸상 · 불가의 통나무)는 이제 몸을 막는다. 앉은 사람만 그 안에 있고, 일어나면 보던 쪽으로 한 걸음 나와 선다:
+   뒤로 통나무를 뚫고 걸어 나가지 않는다. */
+const SITS = /^(stool|sit|savor|shareTake)/;
+const npcRests = n => !n.walk && !n.follow && !!(n.sit || n.d.sit || n._eve || n._seat || (n.act && SITS.test(n.act)));
+function seatTrack(p, rest) { if (p._rest && !rest) { p.onSeat = null; p._up = null; for (const c of W.near(p.x, p.z)) if (c.on && c.seat && inCol(c, p.x, p.z, 0.3)) { p.onSeat = c; break; } } p._rest = rest; }
+/* how high the seat under them is, in their own size: hips rest on the wood, neither in it nor above it (children's feet hang) */
+function seatPose(p, st, sc) { if (!p._rest) { if (st.seatH !== undefined) st.seatH = undefined; return; }
+  if (p._shx !== p.x || p._shz !== p.z || p._sh === undefined) { p._shx = p.x; p._shz = p.z; let b = null, bd = 0.5; for (const c of W.near(p.x, p.z)) { if (!c.on || !c.seat) continue; const dx = p.x - c.x, dz = p.z - c.z, d = c.t === 'b' ? Math.max(Math.abs(dx * c.ca - dz * c.sa) - c.hw, Math.abs(dx * c.sa + dz * c.ca) - c.hd) : Math.hypot(dx, dz) - c.r; if (d < bd) { bd = d; b = c; } } p._sh = b; }
+  st.seatH = p._sh ? clamp((p._sh.y1 - (p.y === undefined ? p._sh.y0 : p.y)) / (sc || 1), 0.2, 1.1) : undefined; }
+function seatRise(p, dt, r) { const c = p.onSeat; if (!c) return false; if (!c.on || !inCol(c, p.x, p.z, r)) { p.onSeat = p._up = null; return false; }
+  const u = p._up || (p._up = { x: Math.sin(p.face), z: Math.cos(p.face), d: -9, t: 0 }); if (c.t === 'b' && !u.set) { u.set = 1; const k = u.x * c.sa + u.z * c.ca < 0 ? -1 : 1; u.x = c.sa * k; u.z = c.ca * k; }
+  const d = (p.x - c.x) * u.x + (p.z - c.z) * u.z, need = (c.t === 'b' ? c.hd : c.r) + r + 0.01; u.t += dt; u.d = Math.min(need, Math.max(u.d, d) + 1.35 * dt); p.x += u.x * (u.d - d); p.z += u.z * (u.d - d);
+  if (u.d >= need || u.t > 1.4) p.onSeat = p._up = null; return true; }
 // A conversation borrows the actor. Keep their live walk (including
 // intermediate path, callback, wait and destination) and their work clock.
 function converse(n,dist,dt){
@@ -1448,11 +1488,12 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     const n = ENT.npcs[id]; n.vis = npcVisible(n); n.col.on = n.vis && !n.follow && !n.pass; if (!n.vis) continue;
     const dist = Math.hypot(n.x - P.x, n.z - P.z); const cc = Game.cineCam; n.near = dist < 90 || (!!cc && Math.hypot(n.x - cc.x, n.z - cc.z) < 90); if (!n.near) continue;
     const startX = n.x, startZ = n.z;
-    let speed = 0;
+    let speed = 0; seatTrack(n, npcRests(n));
     const pause=(n.exchange||n.talking)&&converse(n,dist,dt);
     const pace=n.exchange?.returning?n.exchange.pace:1;
     if(pause){speed=dt?Math.hypot(n.x-startX,n.z-startZ)/dt:0;}
     else if (n._inCart) { /* v18.23 seated in the chariot: cart.js places them */ }
+    else if (n.onSeat && !n.pass && seatRise(n, dt, 0.32)) speed = 0.9; /* v60 up from the log, forwards, before they walk off */
     else if (n.follow) {
       const idx = P.follow.indexOf(n); const back = 2.4 + Math.floor(idx / 2) * 1.6; const lat = (idx % 2 ? 1 : -1) * (SET.view === 'classic' ? 0.9 : 1.6); const sl = G.Companion && !n.d.animal ? G.Companion.slot(n, idx, dt) : null; // v17.8 P7: the best of eight spots (js/companion.js)
       const tx = sl ? sl[0] : P.x - Math.sin(P.face) * back + Math.cos(P.face) * lat, tz = sl ? sl[1] : P.z - Math.cos(P.face) * back - Math.sin(P.face) * lat;
@@ -1476,7 +1517,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       }
       else if (d < (w.job ? .052 : .3) && !det) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); }
       else { speed = w.sp*pace; const st = Math.min(speed * dt, d), q = { x: n.x, z: n.z };
-        let mdx = dx, mdz = dz; if (!Game.cineOn && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
+        let mdx = dx, mdz = dz; if ((!Game.cineOn || w.dodge || (w.dodge = w.stuck > 0.12)) && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
         /* walkers always respect walls now (cutscene walkers used to glide through them). If one is truly wedged for a moment,
            it slips sideways along the wall first and only as a last resort steps through, so a story beat can never stall */
         if (dist < 70 || (Game.cineCam && Math.hypot(n.x - Game.cineCam.x, n.z - Game.cineCam.z) < 70)) { n.col.on = false; W.move(q, mdx / d * st, mdz / d * st, 0.32); n.col.on = true; const mv = Math.hypot(q.x - n.x, q.z - n.z);
@@ -1498,14 +1539,14 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
         }
         { const mx2 = q.x - n.x, mz2 = q.z - n.z; n.x = q.x; n.z = q.z; const fa = Math.hypot(mx2, mz2) > st * 0.2 ? Math.atan2(mx2, mz2) : Math.atan2(mdx, mdz); n.face += angDiff(n.face, fa) * Math.min(1, dt * 8); } } /* (they face where they actually go) */
     } else if (n.wander && !n.talking && (dist > 3 || n.finishStroll)) {
-      const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
+      const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col, ANYWHERE) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
       if (w.wait > 0) w.wait -= dt; else { const dx = w.tx - n.x, dz = w.tz - n.z, d = Math.hypot(dx, dz); if (d < 0.4) {w.tx = null;n.finishStroll=false;} else { speed = (n.d.animal ? 0.9 : 1.3)*pace; const q = { x: n.x, z: n.z }; const sa = steer(n, w, dx, dz, d, dt); n.col.on = false; W.move(q, Math.sin(sa) * speed * dt, Math.cos(sa) * speed * dt, 0.35); n.col.on = true; if (W.avoids.length) W.avoid(q, n.x, n.z); if (Math.hypot(q.x - n.x, q.z - n.z) < speed * dt * 0.4) w.stuck += dt; n.x = q.x; n.z = q.z; n.face += angDiff(n.face, sa) * Math.min(1, dt * 6); } }
     } else {
       // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
       const atPost = n.atWork || (n._chore && !n.talking && !n.exchange && n._chore.phase!=='finished') || (n.d.folk && n.act && !n.talking && !Game.cineOn);
       const seated = rooted(n), look = n._chatFace !== undefined ? n._chatFace : (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
       /* v59 의자는 가만히 있는데 앉은 몸만 빙글 돌았다: 앉거나 무릎 꿇은 사람은 자리를 지키고 고개와 눈으로만 본다 (어깨가 조금 따라간다) */
-      const want = atPost ? n.homeFace : seated ? n.homeFace + clamp(angDiff(n.homeFace, look) * .12, -.1, .1) : look;
+      const want = atPost || seated ? n.homeFace : look; /* the hips and the seat do not turn at all; head and shoulders follow through Gaze (the chest takes about a quarter of the turn) */
       if (seated && !atPost && look !== n.homeFace && n._chatFace === undefined && !Game.cineOn && !(n.rig.gz?.ft > 0)) G.Gaze?.at(n, 'hero', .3);
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
     }
@@ -1533,6 +1574,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       const vx = -Math.sin(CAM.yaw), vz = -Math.cos(CAM.yaw), bx = n.x - CAM.x, bz = n.z - CAM.z, behind = dist > 7 && vx * bx + vz * bz < -0.25 * Math.hypot(bx, bz);
       const lk = PERF.lod, k = behind ? 4 : dist > 55 * lk ? 3 : dist > 28 * lk ? 2 : 1; /* v26 (lk: the distance detail, 1 = as before) */ if (k > 1 && (npcFrame + n._ah) % k) { const M = n.M; if (M[12] === Math.fround(n.x) && M[13] === Math.fround(n.y + (n.d.dy || 0) + (n.hopY || 0)) && M[14] === Math.fround(n.z) && n._uf === n.face) continue; /* v48 (standing still: the bones are already there) */ n._uf = n.face; n.rig.update(m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); continue; } } /* (only the pose maths is skipped; the bones follow the body every frame) */
     if(n._chore){n.st.pole=false;n.st.tool=null;}
+    if (n._rest || n.st.seatH !== undefined) seatPose(n, n.st, n.scale);
     if (G.Gaze) G.Gaze.npc(n, dist, dt, t);
     if (n.d.grainClerk && n.st.sit && !n.walk && !n.pass && !n.st.sleep && !n.st.ride)
       G.Labor?.clerk?.(n,dt);
@@ -1978,7 +2020,7 @@ function render(dt) {
   pst.strideLength=G.strideLength(poseSpeed,P.rig.cut?0:pst.strideLength,strideDt);
   P.phase+=G.stepRate(poseSpeed,pst.strideLength)*strideDt;
   handsTick(dt); /* v59 */
-  Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carry === 'sack' ? 'shoulder' : P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && !Game.cineOn, long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
+  Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carry === 'sack' ? 'shoulder' : P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && (!Game.cineOn || !!(G.Cine && G.Cine.on && G.Cine.home)), long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
   { pst.vy = P.vy; pst.hero = true; pst.sprint = P.sprint && P.spd > 5.8; // v16.7 야숨: the hero glances at what he could use / who he could talk to
     let lk = 0; const c = ctx; P.gazeC = c && c.x !== undefined && !G.UI.busy() ? c : null; if (c && c.x !== undefined && !P.act && !P.ride && !Game.cineOn && !G.UI.busy()) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d > 0.4 && d < 7) lk = clamp(angDiff(P.face, Math.atan2(c.x - P.x, c.z - P.z)), -1.05, 1.05); }
     P.lookS = lerp(P.lookS || 0, lk, 1 - Math.exp(-dt * 6.3)); /* v26 the same ease at any frame rate (was 0.1 per frame) */ if (Math.abs(P.lookS) > 0.02) pst.look = P.lookS; else delete pst.look; }
@@ -2004,15 +2046,16 @@ function render(dt) {
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
-  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
-  const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
+  const homing = Game.cineOn && !!(G.Cine && G.Cine.on && G.Cine.home); /* the shot that ends in the picture of play already shows what he carries (js/life.js shot.home) */
+  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && (!Game.cineOn || homing) && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
+  const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && !homing && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = P.knock?.brace&&G.Struggle?.current?.staff ? 'staff' : Game.mode !== 'play' || P.knock?.brace || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' || pst.act==='rackHay' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
   pst.tool = P.knock?.brace?null:gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
   heroAsset();
   if (G.Gaze) { G.Gaze.tick(dt); G.Gaze.hero(pst, dt, tAll); }
-  pst.frameDt=dt;
+  pst.frameDt=dt; if (P._rest || pst.seatH !== undefined) seatPose(P, pst, P.scale);
   const drawnFace=G.Continuity?G.Continuity.begin(P,pst,dt):P.face;
   pst.petting=pst.act==='pet'&&P.petTarget?.pen?P.petTarget:null;
   pst.flight=G.JumpMotion?.frame(P,pst,strideDt);
@@ -2127,7 +2170,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face) { G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face, own) { /* own = the caller shows the move itself (he climbs down, he is carried): no dissolve over it */ if (!own && G.Veil && G.Veil.guard && Math.hypot(P.x - x, P.z - z) > 0.8) G.Veil.guard(); G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });

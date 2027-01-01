@@ -49,7 +49,7 @@ const Q9 = (n, t, e) => ({ n, t, e }), LEAD = {
 const FREE = [
   ['f_servant', 'c2_store', [-24.6, 47.4], '보디발의 집에서 지내는 날들'],
   ['f_steward', 'c2_tempt1', [-38.5, 54.5], '가정 총무의 날들'],
-  ['f_years', 'c4_shave', [-34, 6], '잊힌 두 해', S => { S.q.youngIn = 1; }, (S, G) => cinPharaohDream(S, G)], /* 40:23 → 41:1 「만 이 년 후에」: the two years are his own to live through now */
+  ['f_years', 'c4_shave', [LEAN3[0] - 1.3, LEAN3[1]], '잊힌 두 해', S => { S.q.youngIn = 1; }, (S, G) => yearsEnd(S, G)], /* 40:23 → 41:1 「만 이 년 후에」: the two years are his own to live through now */
   ['f_year1', 'c5_manasseh', [21.6, -54.6], '풍년의 날들'],
   ['f_year2', 'c5_ephraim', [21.6, -54.6], '풍년의 날들'],
   ['f_full', 'c5_years', [16, -56.4], '풍년의 날들'],
@@ -58,13 +58,13 @@ const FREE = [
   ['f_wagons', 'g7_goshen', [20, -129.4], '아버지를 기다리는 동안'],
   ['f_goshen', 'g8_pharaoh', [72, 44], '고센의 날들', S => { S.q.goshen = 1; ageBrothers(); goshenCamp(S); placeGoshen(S); }],
 ];
-steps.c3_wait.done = (S, G) => say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => { if (GG.Mission && !GG.Mission.bypass) G.go('f_years'); else cinPharaohDream(S, G); });
+steps.c3_wait.done = (S, G) => say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => yearsBegin(S, G));
 { const all = Object.entries(steps), at = {}; for (const f of FREE) at[f[1]] = f; for (const k of Object.keys(steps)) delete steps[k];
   for (const [k, v] of all) { const f = at[k]; if (f) { const [id, to, [x, z], n, en, run] = f, m = MISSIONS.find(o => o.a === to);
-      steps[id] = { ch: v.ch, free: to, name: n, who: LEAD[id] && LEAD[id].who, hail: LEAD[id] && LEAD[id].hail, lead: LEAD[id] ? LEAD[id].npc || 'lead_' + id : null, obj: () => LEAD[id] ? `${LEAD[id].who}에게 가 보기 · 「${m.t}」` : `해 질 녘 마당에 앉아 쉬기 · 「${m.t}」`, list: S => GG.Mission ? GG.Mission.around(S) : [], target: LEAD[id] ? 'npc:' + (LEAD[id].npc || 'lead_' + id) : { x, z }, enter(S, G, re) { if (en) en(S, G, re); const c = LEAD[id] && LEAD[id].call; if (c && !re) setTimeout(() => { if (G.S().step === id && !GG.UI.busy() && !(GG.Cine && GG.Cine.on)) say(c(S)); }, 900); } };
+      steps[id] = { ch: id === 'f_years' ? 4 : v.ch, /* v54 the two forgotten years are still 2장 (39:20–41:14): 3장 opens when he is called out */ free: to, name: n, who: LEAD[id] && LEAD[id].who, hail: LEAD[id] && LEAD[id].hail, lead: LEAD[id] ? LEAD[id].npc || 'lead_' + id : null, obj: () => LEAD[id] ? `${LEAD[id].who}에게 가 보기 · 「${m.t}」` : `해 질 녘 담에 기대어 쉬기 · 「${m.t}」`, list: S => GG.Mission ? GG.Mission.around(S) : [], target: LEAD[id] ? 'npc:' + (LEAD[id].npc || 'lead_' + id) : { x, z }, enter(S, G, re) { if (en) en(S, G, re); const c = LEAD[id] && LEAD[id].call; if (c && !re) setTimeout(() => { if (G.S().step === id && !GG.UI.busy() && !(GG.Cine && GG.Cine.on)) say(c(S)); }, 900); } };
       if (LEAD[id]) { const L9 = LEAD[id], who = L9.npc || 'lead_' + id; if (!L9.npc) npcs.push({ id: who, name: L9.who, look: LOOK[L9.look], x, z, face: 0.4, noBond: true, show: S => S.step === id });
         steps[id].talk = { [who](S, G) { say(L9.ask.concat([{ n: '요셉', t: '', choices: [{ t: L9.yes, then: () => { if (S.step !== id) return; if (GG.Life) GG.Life.goal(null); S.wp = null; run ? run(S, G) : G.go(to); } }, { t: '조금 뒤에 가겠소', then: () => { } }] }])); } }; steps[k] = v; continue; }
-      specials.push({ id: 'mis_' + id, x, z, r: 3.4, y: 1.5, reach: 0.3, label: '벽에 기대어 해 지는 것 보기', on: S => S.step === id, use: (S, G) => { if (S.step === id) run ? run(S, G) : G.go(to); } }); }
+      specials.push({ id: 'mis_' + id, x, z, r: 3.4, y: 1.5, reach: 0.3, label: '담에 기대어 해 지는 것 보기', on: S => S.step === id, use: (S, G) => { if (S.step === id) run ? run(S, G) : G.go(to); } }); }
     steps[k] = v; }
   ORDER = Object.keys(steps); }
 /* what people say to one another about it all, while the story rests: servants, prisoners, villagers and their children (never anyone of the Bible) */

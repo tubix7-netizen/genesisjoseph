@@ -14,7 +14,7 @@ Object.assign(AI.ROUT, { fisher: [[5, 'home:wake'], [5.6, 'work:act:gather'], [1
 const homes = []; [[-1.1, 12], [-0.4, 14], [0.4, 12], [1.1, 14], [1.9, 12.5], [2.6, 13.5]].forEach(([a, d]) => homes.push([+(CX + Math.cos(a) * d).toFixed(2), +(CZ + Math.sin(a) * d).toFixed(2), 0, -a - Math.PI / 2]));
 const V = { id: 'fish', n: '갈대 어촌', x: CX, z: CZ, r: 20, when,
   spots: { hub: [CX, CZ, 3], well: [CX + 3, CZ + 2, 2.5], market: [CX - 6, CZ - 4, 2.5], fire: [CX - 2, CZ + 6, 2], play: [CX + 6, CZ - 6, 3], work: [BANK - 2, CZ, 4], shade: [CX - 9, CZ + 7, 2.5], gate: [CX + 13, CZ, 2] },
-  homes: homes.map(h => h.slice(0, 3)), about: ['우리 마을은 나일 강이 먹여 살린다오. 아침엔 그물, 낮엔 볕, 저녁엔 말린 고기.', '강물이 넘치는 철엔 갈대배를 타고 이웃 마을까지 고기를 팔러 다니지.'], folk: [] };
+  homes: homes.map(h => h.slice(0, 3)), about: ['우리 마을은 나일 강이 먹여 살려요. 아침엔 그물, 낮엔 볕, 저녁엔 말린 고기예요.', '강물이 넘치는 철엔 갈대배를 타고 이웃 마을까지 고기를 팔러 다녀요.'], folk: [] };
 (EP.villages = EP.villages || []).push(V);
 const vl = id => { for (const v of EP.villages) { const f = (v.folk || []).find(q => q.id === id); if (f) return f.look; } return null; };
 const tw = (b, o) => Object.assign({}, b || {}, o);
@@ -31,7 +31,7 @@ for (const f of FOLK) if (f.look) AI.addFolk(EP, V, f);
 (EP.places = EP.places || []).push({ n: '갈대 어촌', x: CX, z: CZ, k: 'town', when });
 if (G.VillageTalk && G.VillageTalk.any) G.VillageTalk.any.push(['오늘 아침 그물에 메기가 셋!', '저녁엔 구워 먹자!'], ['강 건너 갈대숲에 하마가 나왔대.', '배 띄울 때 조심해야겠네.']);
 // ------------------------------------------------------------------ things to do
-const RACK = [BANK + 4, CZ - 6], NET = [BANK + 3, CZ + 5], YARD = [BANK + 1, CZ - 14];
+const RACK = [BANK + 4, CZ - 6], NET = [BANK - 0.4, CZ + 2.2], YARD = [BANK + 1, CZ - 14];
 const giveFish = n => { const k = Game.ITEMS.tilapia ? 'tilapia' : Game.ITEMS.mullet ? 'mullet' : null; if (k) Game.give(k, n); return k; };
 Game.CTX.push(function (s) { const p = Game.P; if (!when() || p.ride || p.swim || Game.cineOn || G.UI.busy() || (s.q && s.q.riding) || (G.Byblos && G.Byblos.inBy())) return null; const out = [];
   { const d = Math.hypot(p.x - NET[0], p.z - NET[1]); if (d < 2.6) out.push(s.flags.fvNetDay === s.day ? { d: d - 1.4, label: '그물 · 오늘은 다 기웠어요', disabled: true, x: NET[0], z: NET[1], y: 1, key: 'fvNet' } : { d: d - 1.4, label: '그물 깁기 돕기', x: NET[0], z: NET[1], y: 1, key: 'fvNet', use: () => mend(s) }); }

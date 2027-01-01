@@ -237,6 +237,7 @@ function cinCup8(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh = h
 }
 
 // ------------------------------------------------------------------ 7장 · 넷째 마디 · 「나는 요셉이라」 (45:1–15) · redeclared: 45:9–13 added
+const OUT8 = [HX8 - 3.4, HZ8 + 3.4, -2.05]; /* 집 앞마당에서 궁을 바라보고 선 자리 */
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   const jHead = () => { const P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head]; return w && isFinite(w[13]) && Math.hypot(w[12] - P.x, w[14] - P.z) < 1.5 ? [w[12], w[13] + 0.08, w[14]] : [P.x, P.y + 1.5, P.z]; };
   let jA, jT = 0; const onJ = (dx, dy, dz) => () => { const eye = () => { const h = jHead(), P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head], a = w && isFinite(w[8]) ? Math.atan2(w[8], w[10]) : P.face; /* v32 the lens looks into his face, wherever he turns it */ const tn = performance.now(), dj = Math.min(0.5, (tn - jT) / 1000); jA = jA === undefined || tn - jT > 900 ? a : jA + Math.atan2(Math.sin(a - jA), Math.cos(a - jA)) * (1 - Math.exp(-dj * 2.6)); jT = tn; const D = Math.hypot(dx, dz) * 1.05, b = jA + 0.3; return { look: [h[0], h[1] - 0.06, h[2]], cam: [h[0] + Math.sin(b) * D, h[1] + dy, h[2] + Math.cos(b) * D] }; }; return { cam: () => eye().cam, look: () => eye().look }; };
@@ -255,14 +256,19 @@ function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 
       cam:[hx-2.475,hh+2.088,hz-2.27],cam2:[hx-2.134,hh+1.42,hz-.555],fov:.805,
       look:()=>[hx+.067,hh+1.24,hz+Math.max(.367,Math.min(3,3.49-GG.Cine.t*.636))] },
     { keepFrame:true, fov:.641, e:'cry',cam:[hx-2.36,hh+1.538,hz+1.55],
-      cam2:[hx-1.93,hh+1.661,hz+2.02],look:[hx,hh+1.358,hz+.36],dur:8,
+      cam2:[hx-1.93,hh+1.661,hz+2.02],look:[hx,hh+1.358,hz+.36],dur:8, fadeOut: 1.6,
       t: '자기 아우 베냐민의 목을 안고 우니 베냐민도 요셉의 목을 안고 우니라. 요셉이 또 형들과 입맞추며 안고 우니 형들이 그제야 요셉과 말하니라.', ref: '창세기 45:14–15' },
-  ], () => { meet.done(); cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); next && next(); });
+    /* 소문은 궁으로 가고, 요셉도 궁으로 길을 나서요. 형들은 집 안에 남아요 (예전에는 껴안고 있던 형들이 눈앞에서 사라졌다) */
+    { fn: () => { meet.done(); cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); hide(BRO11); place('pharaoh', -30, -177.2, 0, { sit: true, vis: true }); }, hour: 16.4, fadeIn: 1.2, keepFrame: true, music: 'j_court',
+      cam: [COURT8[0] - 5.4, hAt(COURT8[0], COURT8[1]) + 2.5, COURT8[1] + 5.2], cam2: [COURT8[0] - 4.2, hAt(COURT8[0], COURT8[1]) + 2.3, COURT8[1] + 2.6], look: [COURT8[0] + 0.6, hAt(COURT8[0], COURT8[1]) + 1.7, COURT8[1] - 8], fov: 0.86, dur: 7.5,
+      t: '요셉의 형들이 왔다는 소문이 바로의 궁에 들리매 바로와 그 신복이 기뻐하고', ref: '창세기 45:16' },
+    { fn: () => { const p = G.npc('pharaoh'); if (p) p.forceVis = undefined; }, home: OUT8, dur: 2.8 },
+  ], () => { meet.done(); cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); { const p = G.npc('pharaoh'); if (p) p.forceVis = undefined; } G.teleport(OUT8[0], OUT8[1], OUT8[2]); next && next(); });
 }
 
 // ------------------------------------------------------------------ 8장 · 첫째 마디 · 바로의 명령과 수레 (45:16–24)
 S8.g6_palace = { ch: 9, obj: '바로의 궁으로 · 바로 앞에 서기', target: { x: COURT8[0], z: COURT8[1] + 2 },
-  enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } showAt('steward2', 15, -138.6, -0.6); /* (he was sent out for 45:1) */ if (!re) narr([{ kick: '창세기 45:16', title: '바로의 궁에 들린 소문', t: '요셉의 형들이 왔다는 소문이 바로의 궁에 들리매 바로와 그 신복이 기뻐하고', ref: '창세기 45:16' }]); },
+  enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } showAt('steward2', 15, -138.6, -0.6); /* (he was sent out for 45:1) */ /* (45:16은 앞 장면의 끝에서 들려줘요) */ },
   check: S => !!C8(S).order, next: 'g6_wagons' };
 function cine8Command(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).orderGo = 1;
   cine([
@@ -382,15 +388,67 @@ S8.g10_famine = {
   ch: 9, obj: '기근 속의 애굽',
   enter(S, G) { stage8(S, true); S.q.c8carry = null; G.P.carry = null; },
   check: () => true,
-  done(S, G, next) {
-    narr([
-      { kick: '창세기 47:13–17', title: '기근이 더욱 심하여', t: '곡식을 사고 은이 동나자, 백성은 가축을 내어 양식과 바꾸었습니다.', ref: '창세기 47:13–17' },
-      { kick: '창세기 47:23–26', title: '씨앗과 양식', t: '요셉은 백성에게 씨앗을 주었습니다. 수확의 오분의 일을 바로에게 바치고, 나머지는 다음 씨앗과 가족의 양식으로 남겨 두었습니다.', ref: '창세기 47:23–26' },
-      { kick: '창세기 47:27', title: '고센 땅', t: '이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', ref: '창세기 47:27' }
-    ], next);
-  },
+  done(S, G, next) { cineFamine8(S, G, next); },
   next: 'j_end'
 };
+/* 곳간 앞에 소를 끌고 온 사람들 → 씨앗을 이고 밭으로 나가는 사람들 → 마른 바람이 불던 바로 그 밭(e_plenty.js)에 다시 돋은 싹. 기근이 물러가요 */
+function cineFamine8(S, G, next) { const A = GR5('granA'), ah = hAt(A.x, A.z), F = field5(), fh = hAt(F.x, F.z);
+  const field = { cam: [F.x + 10, fh + 2, F.z + 8], cam2: [F.x + 6, fh + 3.4, F.z + 9], look: [F.x - 2, fh + 0.7, F.z], fov: 0.95, keepFrame: true };
+  const soil = st => { for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) delete S.plots[k]; if (st !== undefined) { ripe(S, FIELD5, 'wheat'); for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) S.plots[k] = st < 0 ? { s: 1 } : { s: 2, c: 'wheat', st, g: 0, w: 1 }; } G.ENT.plotsDirty = true; };
+  const clean = () => { kill8(/^(ppl8|cow8|far8)/); noPorters5(); };
+  cine([
+    { fn: () => { G.teleport(A.x - 2.1, A.z + 6.7, 0.86);
+        [[-0.4, 8.1, -2.27, 'farmerThin'], [2.9, 9.6, -2.3, 'farmer'], [5.2, 8.6, -2.1, 'farmerThin']].forEach(([x, z, f, l], i) => { const n = spawn8('ppl8_' + i, { name: '백성', look: LOOK[l] || LOOK.farmer, x: A.x + x, z: A.z + z, face: f }); if (n) { n.wander = null; if (!i) n.emote = { k: 'bow', t: 0, dur: 2.4 }; } });
+        [[0.9, 6.9, -1.9], [3.9, 7.6, -2.1]].forEach(([x, z, f], i) => { const n = spawn8('cow8_' + i, { name: '소', animal: 'cow', x: A.x + x, z: A.z + z, face: f }); if (n) n.wander = null; }); },
+      hour: 14, fadeIn: 1, keepFrame: true, cam: [A.x - 2.5, ah + 2.4, A.z + 15.6], cam2: [A.x - 2.1, ah + 2.1, A.z + 14.2], look: [A.x - 0.9, ah + 1.7, A.z + 6.6], fov: 0.9, dur: 7, music: 'j_famine', title: '기근이 더욱 심하여', sub: '', part: 1,
+      t: '곡식을 사고 은이 동나자, 백성은 가축을 내어 양식과 바꾸었습니다.', ref: '창세기 47:13–17' },
+    { fn: () => { kill8(/^(ppl8|cow8)/); soil(-1); porters5([F.x + 11, F.z + 5.6], [F.x + 1.5, F.z + 4.6], 1.8, 1.15);
+        [[-3.6, -0.8], [0.6, 0.9]].forEach(([x, z], i) => { const n = spawn8('far8_' + i, { name: '농부', look: i ? LOOK.farmerThin : LOOK.farmer, x: F.x + x, z: F.z + z, face: -1.4 + i * 0.5 }); if (n) { n.wander = null; n.act = 'gather'; } }); },
+      each: sacks5, hour: 8.2, ...field, cam: [F.x + 9, fh + 2.2, F.z + 10], cam2: [F.x + 7, fh + 2.6, F.z + 10], look: [F.x - 0.5, fh + 0.8, F.z + 1], dur: 9,
+      t: '요셉은 백성에게 씨앗을 주었습니다. 수확의 오분의 일을 바로에게 바치고, 나머지는 다음 씨앗과 가족의 양식으로 남겨 두었습니다.', ref: '창세기 47:23–26' },
+    { fn: () => { clean(); LAND = 'normal'; G.W().recolor(color); soil(1); }, hour: 6.9, ...field, dur: 5.6, music: 'j_hope', fadeOut: 1.4 }
+  ], () => { clean(); if (LAND !== 'normal') { LAND = 'normal'; G.W().recolor(color); } soil(1); GG.Game.musicOverride = null; next && next(); });
+}
+
+// ------------------------------------------------------------------ 에필로그 · 고센의 이스라엘 (47:27) 그리고 맺음
+/* 카드(장 끝의 물음)가 접히면 고센의 아침 → 할아버지에게 달려가는 두 아이 → 열두 형제의 모닥불 → 별이 뜬 하늘에 「꿈꾸는 자 · 요셉 편 끝」 → 다시 아침, 장막 앞에서 자유 여행이 시작돼요.
+   말은 성경의 구절뿐이에요 (47:27 · 50:20). */
+const HOME9 = [GOSHEN[0] - 7.5, GOSHEN[1] + 11, 2.6], CART9 = { x: GOSHEN[0] - 14.5, z: GOSHEN[1] + 12.6, f: 2.2 }; /* 장막들과 모닥불, 그 너머 종려나무가 한눈에 들어오는 어귀 */
+function epilogue8(S, G, done) { goshenCamp(S); const [x0, z0] = GOSHEN, C = GG.Cine, at = (dx, dz, y) => [x0 + dx, hAt(x0 + dx, z0 + dz) + y, z0 + dz], kin = ['asenath', 'manasseh', 'ephraim'], ids = BRO11.concat('jacob');
+  const f = (S.bld || []).find(b => b.name === '고센 모닥불'), fx = f ? f.x : x0 - 3.1, fz = f ? f.z : z0 + 1.3, fh = hAt(fx, fz);
+  /* the tents stand where the ground let them: the side of the fire that is open is looked for, not assumed */
+  const open = (R, y, ly) => { for (const a of [0.8, 0.5, 1.1, 0, -0.35, 4.8, 3.9, 2.2]) { const c = [fx + Math.sin(a) * R, hAt(fx + Math.sin(a) * R, fz + Math.cos(a) * R) + y, fz + Math.cos(a) * R], l = [fx, fh + ly, fz]; if (C.clearAt(c, l) && !(C.blocked && C.blocked(c, l))) return a; } return 0.8; };
+  const a1 = open(7.4, 2.4, 0.8), a2 = open(9, 1.5, 1.4), aF = open(9.4, 1.5, 1), on = (r, d) => [fx + Math.sin(aF) * r + Math.cos(aF) * d, fz + Math.cos(aF) * r - Math.sin(aF) * d] /* on the open grass before the fire: so far out, so far to the side */, eye = (r, d, y) => { const [x, z] = on(r, d); return [x, hAt(x, z) + y, z]; }, J = on(4.3, 0), arc = (a, R, y) => [fx + Math.sin(a) * R, hAt(fx + Math.sin(a) * R, fz + Math.cos(a) * R) + y, fz + Math.cos(a) * R], sky = y => [fx, fh + y, fz];
+  const kept = kin.map(id => { const n = G.npc(id); return n && [id, n.x, n.z, n.face, n.wander]; }).filter(Boolean);
+  const back = () => { kept.forEach(([id, x, z, f, w]) => { const n = G.npc(id); if (!n) return; place(id, x, z, f); n.forceVis = undefined; n.wander = w; }); ids.forEach(id => { const n = G.npc(id); if (n) n.act = n.emote = null; }); cpose(null); placeGoshen(S); };
+  const ring = () => { const R = 2.75, a0 = a1 - 0.25; place('jacob', x0 - 6, z0 - 3, 2.9, { vis: false }); kin.forEach(id => { const n = G.npc(id); if (n) n.forceVis = false; });
+    BRO11.forEach((id, i) => { const a = a0 + (i + 1) / 12 * Math.PI * 2; place(id, fx + Math.sin(a) * R, fz + Math.cos(a) * R, a + Math.PI, { act: 'sitg', vis: true }); }); G.teleport(fx + Math.sin(a0) * R, fz + Math.cos(a0) * R, a0 + Math.PI); cpose('sitg', 60); };
+  cine([
+    { fn: () => { placeGoshen(S); if (S.q.chariotOk && !S.q.riding) S.q.cartAt = Object.assign({}, CART9); G.teleport(HOME9[0], HOME9[1], HOME9[2]); }, hour: 7.4, fadeIn: 1.2, keepFrame: true, cam: at(-27, -19, 5.4), cam2: at(-20, -21, 4.4), look: at(0, 0, 1.4), fov: 0.9, dur: 8.5, music: 'j_finale',
+      t: '이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', ref: '창세기 47:27' },
+    { fn: () => { BRO11.forEach(id => { const n = G.npc(id); if (!n) return; n.wander = null; if (Math.hypot(n.x - J[0], n.z - J[1]) < 5.5) n.forceVis = false; }); place('jacob', J[0], J[1], aF, { act: 'stoolWarm', vis: true });
+        const go = (id, a, b, sp) => { const [x, z] = on(...a), [u, w] = on(...b); place(id, x, z, aF + Math.PI, { vis: true }); walkTo(id, u, w, sp, () => face(id, J[0], J[1])); }; go('manasseh', [8.4, -0.5], [5, -0.5], 1.9); go('ephraim', [8.8, 0.45], [4.95, 0.52], 1.7); go('asenath', [10.2, 0.5], [8.7, 0.15], 0.9);
+        const [x, z] = on(9.3, -1); G.teleport(x, z, aF + Math.PI); },
+      hour: 8.6, keepFrame: true, cam: eye(1.9, 0.8, 1.75), cam2: eye(2.2, 0.72, 1.62), look: eye(8, -0.2, 0.85), fov: 0.82, dur: 3.8 },
+    { fn: () => { const j = G.npc('jacob'), m = G.npc('manasseh'), Z = GG.Gaze; if (Z && Z.at && j && m) Z.at(j, m, 3); }, each: (() => { let k = 0; return t => { if (!k && t > 3.2) { k = 1; const j = G.npc('jacob'), e = G.npc('ephraim'), Z = GG.Gaze; if (Z && Z.at && j && e) Z.at(j, e, 4); emote('ephraim', 'cheer', 1.4); } }; })(),
+      keepFrame: true, cam: eye(9.1, 0.9, 1.45), cam2: eye(8.5, 0.75, 1.38), look: eye(4.3, 0, 0.92), fov: 0.72, dur: 6.6, voiceOver: true, t: '내가 네 얼굴을 보리라고는 뜻하지 못하였더니 하나님이 내게 네 소생까지 보이셨도다.', ref: '창세기 48:11' },
+    { fn: ring, hour: 19.1, keepFrame: true, cam: arc(a1, 7.6, 2.5), cam2: arc(a1 - 0.12, 6.7, 2.2), look: [fx, fh + 0.85, fz], fov: 0.88, dur: 7.4, t: '당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사', ref: '창세기 50:20' },
+    { hour: 20.6, keepFrame: true, cam: arc(a2, 9, 1.5), look: sky(1.7), look2: sky(4.6), fov: 0.95, dur: 7, t: '오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니', ref: '창세기 50:20' },
+    { keepFrame: true, cam: arc(a2, 9, 1.5), look: sky(4.6), look2: sky(5), fov: 0.95, dur: 5.6, music: 'j_theme', title: '꿈꾸는 자', sub: '요셉 편 · 끝' },
+    { keepFrame: true, cam: arc(a2, 9, 1.5), look: sky(5), look2: sky(5.3), fov: 0.95, dur: 6.4, title: '여기까지 함께 걸어 주셔서 고마워요', sub: '본문 · 개역한글 성경\n음악 · 0 A.D. (Wildfire Games, CC BY-SA 3.0)', part: 1, fadeOut: 1.4 },
+    { fn: () => { back(); S.day++; }, hour: 7.6, fadeIn: 1.4, home: HOME9, dur: 3 }
+  ], () => { back(); S.time = 7.6; GG.Game.musicOverride = null; G.teleport(HOME9[0], HOME9[1], HOME9[2]); done && done(); }, { cart: true });
+}
+/* 이 길에서 고른 마음들을 한 장에 모아요 (예전에는 하나마다 카드가 한 장씩, 여섯 장이 이어졌다) */
+const HEART9 = { coat: { care: '세겜 들판에서는 낯선 이의 말을 귀담아듣고 몸을 조심했어요.', pride: '아버지의 사랑을 자랑스럽게 입고 걸었어요.' }, arrive: { honest: '낯선 애굽에서는 아프다고 숨김없이 말했어요.', hope: '가장 낯선 곳에서도 하나님이 함께하신다고 말했어요.' },
+  jail: { trust: '옥에서는 억울함 속에서도 하나님께 맡겼어요.', protest: '옥에서는 억울한 마음을 솔직하게 토해 냈어요.' }, credit: { god: '바로 앞에서는 모든 것을 하나님께 돌렸어요.', duty: '바로 앞에서는 맡은 일을 힘을 다해 해내겠다고 답했어요.' },
+  harvest: { prepare: '풍년에도 다가올 흉년을 잊지 않았어요.', share: '곡식이 남는 해에도 가난한 이웃부터 살폈어요.' }, brothers: { mercy: '누가 오든 굶는 사람이면 먼저 먹이자고 했어요.', test: '형들이 달라졌는지 먼저 지켜보고 나서 마음을 열었어요.' } };
+function heart9(S) { const c = Object.assign({ jail: S.flags.char }, S.flags.chars), L = Object.keys(HEART9).map(k => HEART9[k][c[k]]).filter(Boolean);
+  return { kick: '요셉의 마음', title: '모든 길 위에', t: (L.length ? '이 길에서 요셉은 이런 마음을 골랐어요. ' + L.join(' ') + ' ' : '') + '「그런즉 나를 이리로 보낸 자는 당신들이 아니요 하나님이시라.」 그 모든 길 위에 하나님이 계셨습니다.', ref: '창세기 45:8' }; }
+function close9(S) { narr([
+  { reunion: true, kick: '창세기 37–47장', title: '여기까지가 성경의 이야기', t: '요셉은 형들과 화해했고, 아버지 야곱과 온 집안이 고센 땅에 자리 잡았습니다. 성경의 이야기는 창세기 50장까지 이어지지만, 이 편은 여기서 막을 내립니다.', ref: '' }, heart9(S),
+  { kick: '자유 여행', title: '이제부터는 마음껏', t: '이제 어디든 마음껏 다녀도 좋아요. 고센 마을에서 아버지와 형제들의 부탁을 들어주고, 총리의 집에서 아스낫과 므낫세, 에브라임을 만나요. 집을 짓고, 밭을 갈고, 가축을 기르고, 외딴 곳의 보물상자와 새로운 곳도 찾아보세요. 옷장에서 옷도 갈아입을 수 있어요.', ref: '' },
+  { kick: 'IF 이야기', title: '성경 밖의 이야기', t: '지금부터 펼쳐지는 이야기는 성경에 기록되지 않은 「만약에(IF)」 이야기예요. 성경과 옛 애굽의 역사 자료를 바탕으로 상상해 꾸민 것이라, 실제와 다를 수 있어요.', ref: '' }]); }
 
 // ------------------------------------------------------------------ who stands where (called on entering a step and when a save loads)
 function stage8(S, force) { const G = Gm(), st = S.step, c = C8(S); if (!force && RT.st8 === st) return; RT.st8 = st;

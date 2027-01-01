@@ -226,7 +226,8 @@ Game.CTX.push(function () { const pl = Bd.placing; if (!pl || Game.P.act) return
 let frameMesh = null; const ghostM = m4(), frameM = m4();
 Bd.dyn = function (list, S) {
   const P = Game.P;
-  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120) continue; list.push(b.d || (b.d = { mesh: b.k==='pen'?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
+  const Q = Game.cineCam; /* (a film that looks at a camp far from him shows its tents too) */
+  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120 && !(Q && Math.hypot(b.x - Q.x, b.z - Q.z) < 90)) continue; list.push(b.d || (b.d = { mesh: b.k==='pen'?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
   const pl = Bd.placing; if (pl) { const y = groundY(pl.k, pl.x, pl.z, pl.ry), ks = SIZES[pl.size][0]; m4trs(ghostM, pl.x, y + 0.02, pl.z, pl.ry, 0, 0, ks, ks, ks);
     list.push({ mesh: meshOf(pl.k), m: ghostM, tint: pl.msg ? [1.5, 0.55, 0.5] : [0.7, 1.45, 0.75], emis: pl.msg ? [0.25, 0.02, 0] : [0.02, 0.2, 0.05], shadow: false, outline: true }); }
 };
@@ -254,9 +255,11 @@ Bd.renderMenu = function (body, rerender) {
   const cost = c => `<div class="cost">${Object.keys(c).map(i => `<em class="${Game.have(i, c[i]) ? '' : 'no'}">${esc(Game.ITEMS[i] ? Game.ITEMS[i].n : i)} ${Game.inv(i)}/${c[i]}</em>`).join('')}</div>`;
   const open = keys.filter(k => Bd.avail(k, S)), locked = keys.filter(k => !Bd.avail(k, S));
   const mine = bld(S);
-  body.innerHTML = `<div class="row"><div class="t"><b>원하는 곳에 지어요</b><span>설계도를 고르면 요셉 앞에 초록 그림자가 보여요. 걸어서 자리를 잡고 「돌리기」로 방향을 바꾼 뒤 A를 누르면 지어요.</span></div></div>` +
-    open.map(k => { const b = B[k], ok = canPay(b.cost); return `<div class="row">${UI.icon(b.ic || 'tool', ok ? '#e5b552' : '#8a8070')}<div class="t"><b>${esc(b.n)}${Bd.count(S, k) ? ` · ${Bd.count(S, k)}개 지음` : ''}</b><span>${esc(b.d0 || '')}</span>${cost(b.cost)}</div><button class="sbtn ${ok ? 'pri' : ''}" data-bp="${k}" ${ok ? '' : 'disabled'}>자리 잡기</button></div>`; }).join('') +
-    (locked.length ? `<div class="sec">아직 모르는 설계도 ${locked.length}개</div><div class="row"><div class="t"><span>이야기가 이어지면 더 많은 것을 지을 수 있어요.</span></div></div>` : '') +
+  const calm = !!(UI.menuTip && UI.menuState && UI.menuState()); /* v58n in the journey menu: how to build is said on ⓘ, what he can pay for comes first, a button only where it would work */
+  if (calm) open.sort((x, y) => canPay(B[y].cost) - canPay(B[x].cost));
+  body.innerHTML = (calm ? `<div class="jmH"><b>원하는 곳에 지어요</b>${UI.menuTip('build', '설계도를 고르면 요셉 앞에 초록 그림자가 보여요. 걸어서 자리를 잡고 「돌리기」로 방향을 바꾼 뒤 A를 누르면 지어요.')}</div>` : `<div class="row"><div class="t"><b>원하는 곳에 지어요</b><span>설계도를 고르면 요셉 앞에 초록 그림자가 보여요. 걸어서 자리를 잡고 「돌리기」로 방향을 바꾼 뒤 A를 누르면 지어요.</span></div></div>`) +
+    open.map(k => { const b = B[k], ok = canPay(b.cost); return `<div class="row">${UI.icon(b.ic || 'tool', ok ? '#e5b552' : '#8a8070')}<div class="t"><b>${esc(b.n)}${Bd.count(S, k) ? ` · ${Bd.count(S, k)}개 지음` : ''}</b><span>${esc(b.d0 || '')}</span>${cost(b.cost)}</div>${calm && !ok ? '' : `<button class="sbtn ${ok ? 'pri' : ''}" data-bp="${k}" ${ok ? '' : 'disabled'}>자리 잡기</button>`}</div>`; }).join('') +
+    (locked.length ? (calm ? `<p class="jmNote">이야기가 이어지면 설계도 ${locked.length}개를 더 알게 돼요.</p>` : `<div class="sec">아직 모르는 설계도 ${locked.length}개</div><div class="row"><div class="t"><span>이야기가 이어지면 더 많은 것을 지을 수 있어요.</span></div></div>`) : '') +
     (mine.length ? `<div class="sec">내가 지은 것</div>` + mine.map(b => { const bp = B[b.k]; const dd = Math.round(Math.hypot(b.x - Game.P.x, b.z - Game.P.z)); return `<div class="row">${UI.icon(bp ? bp.ic || 'tool' : 'tool', '#c8c0b0')}<div class="t"><b>${esc(bp ? bp.n : b.k)}</b><span>${dd}m 떨어져 있어요 · ${b.day}일째에 지음</span></div><button class="sbtn" data-rm="${b.id}">허물기</button></div>`; }).join('') : '');
   body.onclick = e => { const t = e.target.closest('button'); if (!t || t.disabled) return; if (t.dataset.bp) Bd.start(t.dataset.bp);
     if (t.dataset.rm) { if (t.dataset.sure) { Bd.remove(t.dataset.rm); rerender && rerender(); } else { t.dataset.sure = 1; t.textContent = '정말 허물기'; } } };

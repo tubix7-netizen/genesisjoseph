@@ -27,14 +27,10 @@ const height = EP.spec.height;
 const floors = B.list.filter(b => b.kind !== 'hall').map(b => ({
   ...b, y:height(b.x,b.z), sin:Math.sin(b.ry), cos:Math.cos(b.ry)
 }));
-// A flat footing on the steep approaches to the quarry and two hillside
-// houses. The terrain grid has two-metre cells, so include the doorstep.
+// A flat footing for the two hillside houses. The terrain grid has
+// two-metre cells, so include the doorstep.
 function footing(x,z,r) {
   floors.push({x,z,w:2*r,d:2*r,y:height(x,z),sin:0,cos:1,margin:2.2});
-}
-const quarry = V('pyr');
-if (quarry) for(const i of [0,1,4,5,6]) {
-  const [x,z] = quarry.homes[i]; footing(x,z,2.85);
 }
 footing(-46,-98,3.6);
 footing(-136.67,-25.37,2.9);

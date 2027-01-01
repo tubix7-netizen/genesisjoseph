@@ -2,7 +2,7 @@
 'use strict';
 // v16.1: solid by default — trees, rocks, tents, wells, pyramids… that were placed without a collider (you walked through them like
 // a painted backdrop) get one sized to the model. An explicit col: null still means "no collider" (rugs, things you walk into).
-const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, h: 0.45 }), fan: () => ({ r: 0.15, h: 2 }), throne: () => ({ w: 1.4, d: 1.3, h: 3 }), oak: k => ({ r: 0.5 * k, h: 4 }), olive: k => ({ r: 0.35 * k, h: 3 }), fig: k => ({ r: 0.35 * k, h: 3 }), acacia: k => ({ r: 0.3 * k, h: 3 }), tamarisk: k => ({ r: 0.35 * k, h: 3 }),
+const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, h: 0.45 }), fan: () => ({ r: 0.15, h: 2 }), throne: () => ({ w: 1.4, d: 1.3, h: 3 }), oak: k => ({ r: 0.8 * k, h: 4 }), olive: k => ({ r: 0.35 * k, h: 3 }), fig: k => ({ r: 0.35 * k, h: 3 }), acacia: k => ({ r: 0.3 * k, h: 3 }), tamarisk: k => ({ r: 0.35 * k, h: 3 }),
   datePalm: k => ({ r: 0.32 * k, h: 5 }), palm: k => ({ r: 0.32 * k, h: 5 }), opuntia: k => ({ r: 0.5 * k, h: 1.2 }), retama: k => ({ r: 0.45 * k, h: 1.2 }), bush: k => ({ r: 0.45 * k, h: 1 }),
   rock: k => ({ r: 1.0 * k, h: 1.2 }), outcrop: k => ({ r: 1.7 * k, h: 2 }), rockField: k => ({ r: 1.1 * k, h: 1 }), cliff: k => ({ r: 3.4 * k, h: 5 }), honeyRock: k => ({ r: 0.9 * k, h: 1 }),
   tent: (k, o) => ({ w: 5.6 * k, d: 3.6 * k, h: 2.6, cam: true, a: o.ry || 0 }), well: k => ({ r: 1.5 * k, h: 1 }), trough: (k, o) => ({ w: 2.2 * k, d: 0.8 * k, h: 0.6, a: o.ry || 0 }),
@@ -12,7 +12,13 @@ const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, 
   jars: (k, o) => { const n = (o.args && o.args[0]) || 4; return { w: n * 0.62 * k, d: 0.7 * k, h: 1, a: o.ry || 0 }; }, shelves: (k, o) => ({ w: 2.5 * k, d: 0.6 * k, h: 1.9, a: o.ry || 0 }),
   chestEg: (k, o) => ({ w: 0.95 * k, d: 0.6 * k, h: 0.7, a: o.ry || 0 }), bedEg: (k, o) => ({ w: 1.9 * k, d: 0.8 * k, h: 0.6, a: o.ry || 0 }), offering: (k, o) => ({ w: 1.8 * k, d: 0.8 * k, h: 0.9, a: o.ry || 0 }),
   potPlant: k => ({ r: 0.32 * k, h: 1 }), scribeDesk: (k, o) => ({ w: 1.2 * k, d: 0.6 * k, h: 0.6, a: o.ry || 0 }), tableEg: (k, o) => ({ w: 1.8 * k, d: 0.8 * k, h: 0.9, a: o.ry || 0 }), couch: (k, o) => ({ w: 2 * k, d: 0.8 * k, h: 0.8, a: o.ry || 0 }),
-  fence: (k, o) => ({ w: ((o.args && o.args[0]) || 4) * k, d: 0.3, h: 1.35, a: o.ry || 0 }), /* v18.42 0.95 → 1.35: a fence is not jumped over */ brazier: k => ({ r: 0.32 * k, h: 1.2 }), lampStand: k => ({ r: 0.22 * k, h: 1.6 }), bales: k => ({ r: 0.8 * k, h: 1 }), baskets: k => ({ r: 0.45 * k, h: 0.6 }), stool: k => ({ r: 0.24 * k, h: 0.5 }), felucca: (k, o) => ({ w: 1.6 * k, d: 4.8 * k, h: 1.2, below:.43, a: o.ry || 0 }), woodStack: (k, o) => ({ w: 0.6 * k, d: 0.9 * k, h: 0.4, a: o.ry || 0 }) };
+  fence: (k, o) => ({ w: ((o.args && o.args[0]) || 4) * k, d: 0.3, h: 1.35, a: o.ry || 0 }), /* v18.42 0.95 → 1.35: a fence is not jumped over */ brazier: k => ({ r: 0.32 * k, h: 1.2 }), lampStand: k => ({ r: 0.22 * k, h: 1.6 }), bales: k => ({ r: 0.8 * k, h: 1 }), baskets: k => ({ r: 0.45 * k, h: 0.6 }), stool: k => ({ r: 0.22 * k, h: 0.45, seat: true }), felucca: (k, o) => ({ w: 1.6 * k, d: 4.8 * k, h: 1.2, below:.43, a: o.ry || 0 }), woodStack: (k, o) => ({ w: 0.6 * k, d: 0.9 * k, h: 0.4, a: o.ry || 0 }),
+  /* v60 통나무 의자 · 쓰러진 통나무 · 모닥불 돌 · 장작더미 · 항아리 시렁: 그려진 만큼 몸도 막아요 (seat: 거기 앉는 사람은 지나가요) */
+  logSeat: k => ({ r: 0.24 * k, h: 0.46, seat: true }), seatEg: (k, o) => ({ w: 0.58 * k, d: 0.54 * k, h: 0.45, a: o.ry || 0, seat: true }), logX: (k, o) => ({ w: 7.4 * k, d: 0.8 * k, h: 0.76 * k, a: o.ry || 0, rail: 'log' }),
+  campfire: k => ({ r: 0.62 * k, h: 0.45 }), fireWood: k => ({ r: 0.34 * k, h: 0.45 }), ampRack: (k, o) => ({ w: 1.8 * k, d: 0.5 * k, h: 1.1, a: o.ry || 0 }), loomX: (k, o) => ({ w: 1.9 * k, d: 0.24 * k, h: 2.2, a: o.ry || 0 }) };
+/* v60 a prop handed over as a function (W.place(E.logX, …)) is known by its name too: such logs, wood piles and bales had no body at all */
+const KINDS = new Map(); let kindsN = 0;
+function kindOf(fn) { const E = window.G, L = [E.env, E.EP && E.EP.joseph && E.EP.joseph.envx], n = L.reduce((q, o) => q + (o ? Object.keys(o).length : 0), 0); if (n !== kindsN) { kindsN = n; KINDS.clear(); for (const o of L) for (const k in o || {}) if (typeof o[k] === 'function' && !KINDS.has(o[k])) KINDS.set(o[k], k); } return KINDS.get(fn) || null; }
 const ROCKY = { rock: 1.2, outcrop: 2.4, rockField: 3.4, cliff: 4.5, honeyRock: 1.2 }; // footprint radius (m) of rock-like props
 (function (G) {
 const { GB, R, m4, m4trs, clamp, lerp, smooth, rng, hexRGB, fbm, vnoise } = G;
@@ -60,21 +66,22 @@ class World {
       this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42] };
     }
   }
+  /* v59 the ground: every corner once (25 × 25 a piece) with one index list that all pieces share. Written out triangle by triangle it was 9.7 MB, made anew at every change
+     of the land's colours; now 1.8 MB, and a change of colours only writes the corners again. The picture is the same. */
   rebuildTerrainMesh() {
-    const N = this.N, h = this.h, C = 24; // cells per chunk
-    if (this.terrain) this.terrain.forEach(m => R.free(m));
-    this.terrain = [];
+    const N = this.N, h = this.h, C = 24, half = this.half, cell = this.cell, old = this.terrain && this.terrain.length ? this.terrain : null, L = []; let q = 0; // cells per chunk
+    const idx = (this.gIdx || (this.gIdx = new Map()));
+    const ind = (w, d, odd) => { const key = w + ',' + d + ',' + odd; let e = idx.get(key); if (e) return e; const a = new Uint16Array(w * d * 6); let k = 0; const V = (x, z) => { a[k++] = z * (w + 1) + x; };
+      for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if ((x + z + odd) % 2) { V(x, z + 1); V(x + 1, z + 1); V(x + 1, z); V(x, z + 1); V(x + 1, z); V(x, z); } else { V(x, z + 1); V(x + 1, z + 1); V(x, z); V(x + 1, z + 1); V(x + 1, z); V(x, z); } }
+      e = R.groundIdx(a); idx.set(key, e); return e; };
     for (let cz = 0; cz < N - 1; cz += C) for (let cx = 0; cx < N - 1; cx += C) {
-      const d = []; let y0 = 1e9, y1 = -1e9;
-      const v = (ix, iz) => { const i = iz * N + ix; const y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y; d.push(-this.half + ix * this.cell, y, -this.half + iz * this.cell, this.nx[i], this.ny[i], this.nz[i], this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2], 0, 0); };
-      for (let iz = cz; iz < Math.min(cz + C, N - 1); iz++) for (let ix = cx; ix < Math.min(cx + C, N - 1); ix++) {
-        if ((ix + iz) % 2) { v(ix, iz + 1); v(ix + 1, iz + 1); v(ix + 1, iz); v(ix, iz + 1); v(ix + 1, iz); v(ix, iz); }
-        else { v(ix, iz + 1); v(ix + 1, iz + 1); v(ix, iz); v(ix + 1, iz + 1); v(ix + 1, iz); v(ix, iz); }
-      }
-      const m = R.mesh(new Float32Array(d)); const w = C * this.cell / 2;
-      m.bs = [-this.half + (cx + C / 2) * this.cell, (y0 + y1) / 2, -this.half + (cz + C / 2) * this.cell, Math.hypot(w, w, (y1 - y0) / 2) + 1];
-      this.terrain.push(m);
+      const w = Math.min(C, N - 1 - cx), d = Math.min(C, N - 1 - cz), f = new Float32Array((w + 1) * (d + 1) * 11); let y0 = 1e9, y1 = -1e9, o = 0;
+      for (let z = 0; z <= d; z++) for (let x = 0; x <= w; x++, o += 11) { const i = (cz + z) * N + cx + x, y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        f[o] = -half + (cx + x) * cell; f[o + 1] = y; f[o + 2] = -half + (cz + z) * cell; f[o + 3] = this.nx[i]; f[o + 4] = this.ny[i]; f[o + 5] = this.nz[i]; f[o + 6] = this.col[i * 3]; f[o + 7] = this.col[i * 3 + 1]; f[o + 8] = this.col[i * 3 + 2]; }
+      let m = old && old[q++]; if (m && !m.freed) R.groundSet(m, f); else { m = R.ground(f, ind(w, d, (cx + cz) % 2)); const r = C * cell / 2; m.bs = [-half + (cx + C / 2) * cell, (y0 + y1) / 2, -half + (cz + C / 2) * cell, Math.hypot(r, r, (y1 - y0) / 2) + 1]; }
+      L.push(m);
     }
+    this.terrain = L;
   }
   recolor(fn) { // recompute colors with new color function
     const N = this.N, s = this.spec, tex = this.colTexData;
@@ -106,7 +113,8 @@ class World {
     if (!(typeof fn === 'string' && G.FieldPlants.place(this,fn,x,z,o,r))) {
       (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
     }
-    const kind = o.kind || (typeof fn === 'string' ? fn : null);
+    const kind = o.kind || (typeof fn === 'string' ? fn : kindOf(fn));
+    if (kind === 'oak' && o.col && o.col.r) o = Object.assign({}, o, { col: Object.assign({}, o.col, { r: Math.max(o.col.r, 0.8 * (o.s || 1)) }) }); /* v60 the trunk grew (models.js ×1.85–2.2) and its body did not: people stood half inside it */
     if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
       const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
       if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
@@ -123,8 +131,8 @@ class World {
     // v18.5: a chunk's vertices are plain JS numbers (8 bytes each); on a phone holding all of them while the GPU copies are made crashed the tab (iOS memory limit).
     // So each chunk is converted to one Float32Array, uploaded, handed to the cell-sort worker, and its JS array is released before the next chunk starts.
     for (const map of [this.chunks, this.dchunks]) for (const [k, g] of map) { const L = g.leaf; if (!L || !L.count) continue; const bs = L.bounds(), q = L.takeBlocks(), m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.leaf = true; m.leafR = L.leafR || 2; m.shadow = true; if (map === this.dchunks) m.cullDist = 75; this.statics.push(m); if (map === this.dchunks || !(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; }
-    for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
-    for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
+    for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
+    for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
     G.FieldPlants.finish(this);
     this.chunks.clear(); this.dchunks.clear();
   }
@@ -140,6 +148,7 @@ class World {
     }
     this.cols.push(c); return c;
   }
+  dropCol(c) { c.on = false; const i = this.cols.indexOf(c); if (i < 0) return; this.cols.splice(i, 1); const H = this.HC, ext = (c.t === 'c' ? c.r : Math.hypot(c.hw, c.hd)) + 0.9; for (let gx = Math.floor((c.x - ext) / H); gx <= Math.floor((c.x + ext) / H); gx++) for (let gz = Math.floor((c.z - ext) / H); gz <= Math.floor((c.z + ext) / H); gz++) { const a = this.hash.get(gx * 10007 + gz), j = a ? a.indexOf(c) : -1; if (j >= 0) a.splice(j, 1); } }
   /* v18.85 is (x, z) inside a building, tent, pyramid or cave mouth (a solid box wider than a fence), or under a walk-in roof? (m: how far outside it still counts · above: only walls that reach higher than this, for a tree's crown) */
   inBuilding(x, z, m, above) { m = m || 0; const H = this.HC, seen = new Set(); for (let gx = Math.floor((x - m) / H); gx <= Math.floor((x + m) / H); gx++) for (let gz = Math.floor((z - m) / H); gz <= Math.floor((z + m) / H); gz++) for (const c of this.hash.get(gx * 10007 + gz) || []) { if (seen.has(c)) continue; seen.add(c); if (!c.on || c.t !== 'b' || c.hw < 0.3 || c.hd < 0.3 || c.npcOnly || (above !== undefined && c.y1 < above)) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m) return true; }
     for (const r of this.roofs || []) { if (above !== undefined && r.y < above) continue; const dx = x - r.x, dz = z - r.z, ca = Math.cos(r.a || 0), sa = Math.sin(r.a || 0), lx = dx * ca - dz * sa, lz = dx * sa + dz * ca; if (Math.abs(lx) < r.w / 2 + m && Math.abs(lz) < r.d / 2 + m) return true; } return false; }
@@ -147,7 +156,7 @@ class World {
   collide(p, r, y) {
     const list = this.near(p.x, p.z);
     for (const c of list) {
-      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c)) continue; if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue;
+      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c) || (c.seat && (p._rest || p.onSeat === c))) continue; /* v60 seat: whoever sits on it, or is just getting up (js/seats.js) */ if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue;
       if (c.t === 'c') { const dx = p.x - c.x, dz = p.z - c.z, R2 = r + c.r; const d2 = dx * dx + dz * dz; if (d2 < R2 * R2 && d2 > 1e-8) { const d = Math.sqrt(d2); p.x = c.x + dx / d * R2; p.z = c.z + dz / d * R2; p.hit = c; } }
       else {
         const dx = p.x - c.x, dz = p.z - c.z; const lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca;
@@ -177,6 +186,32 @@ class World {
   /* v18.85 something overhead that keeps the rain off but is no room (an awning, a booth's leafy top): rain cover only, the camera ignores it */
   addCover(x, z, w, d, a, y) { const c = { x, z, w, d, hw: w / 2, hd: d / 2, a: a || 0, ca: Math.cos(a || 0), sa: Math.sin(a || 0), y }; (this.covers || (this.covers = [])).push(c); return c; }
   coverAt(x, z, y) { for (const c of this.covers || []) { if (c.y < y + 1.3 || c.y > y + 5) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) return c; } return null; }
+  /* stairs and ramps: a drawn flight is a surface you really walk up and down. (x, z, a) is where the model stands and how it is turned
+     (the same turn as a collider's a); u0..u1 x va..vb is the footprint in the model's own metres; the flight rises from (v0, y0) to (v1, y1)
+     and is level beyond both ends (a landing). n: the number of steps, the first riser at v0, the last tread ending at v1 (without n: a plain ramp). y: the height the model stands on. The hero's ground comes from stairAt() (through the
+     episode's floor, so "a floor more than a step above your feet is a wall" keeps the flank and the back solid); the world's other
+     walkers go round it (npc: true lets them use it). */
+  addStair(o) { const s = Object.assign({ a: 0, y: 0 }, o); s.ca = Math.cos(s.a); s.sa = Math.sin(s.a); if (s.va > s.vb) { const t = s.va; s.va = s.vb; s.vb = t; } s.y0 += s.y; s.y1 += s.y;
+    const cu = (s.u0 + s.u1) / 2, cv = (s.va + s.vb) / 2, w = s.u1 - s.u0, d = s.vb - s.va; s.cx = s.x + cu * s.ca + cv * s.sa; s.cz = s.z - cu * s.sa + cv * s.ca; s.r = Math.hypot(w, d) / 2 + 0.35;
+    const H = this.stairHash || (this.stairHash = new Map()), C = 8; (this.stairs || (this.stairs = [])).push(s);
+    for (let gx = Math.floor((s.cx - s.r) / C); gx <= Math.floor((s.cx + s.r) / C); gx++) for (let gz = Math.floor((s.cz - s.r) / C); gz <= Math.floor((s.cz + s.r) / C); gz++) { const k = gx * 10007 + gz; let a = H.get(k); if (!a) H.set(k, a = []); a.push(s); }
+    if (!s.npc) s.col = this.addCol({ x: s.cx, z: s.cz, w, d, a: s.a, y0: Math.min(s.y0, s.y1) - 0.5, y1: Math.max(s.y0, s.y1), npcOnly: true, cam: false, noTop: true, noClimb: true });
+    return s; }
+  stairY(s, v) { if (s.n) { /* n steps: level on each tread, rising over the last part of it before the next riser: feet on the treads, and the body goes up without a jolt (the top tread is the landing's own height) */
+      const L = (s.v1 - s.v0) / s.n, q = (v - s.v0) / L, e = 0.7; if (q >= s.n) return s.y1; if (q <= -e) return s.y0; const k = Math.floor(q); let r = k >= s.n - 1 ? 0 : (q - k - (1 - e)) / e; r = r <= 0 ? 0 : r * r * (3 - 2 * r); return s.y0 + (k + 1 + r) * (s.y1 - s.y0) / s.n; }
+    const t = s.v1 === s.v0 ? 1 : (v - s.v0) / (s.v1 - s.v0); return s.y0 + (s.y1 - s.y0) * (t < 0 ? 0 : t > 1 ? 1 : t); }
+  stairAt(x, z) { const H = this.stairHash; if (!H) return null; const L = H.get(Math.floor(x / 8) * 10007 + Math.floor(z / 8)); if (!L) return null; let best = null;
+    for (let i = 0; i < L.length; i++) { const s = L[i]; if (s.on === false) continue; const ex = x - s.x, ez = z - s.z, u = ex * s.ca - ez * s.sa, v = ex * s.sa + ez * s.ca; if (u < s.u0 || u > s.u1 || v < s.va || v > s.vb) continue;
+      const y = this.stairY(s, v); if (best === null || y > best) best = y; }
+    return best; }
+  /* would a walker with his feet at y, going from (ox, oz) to (x, z), walk into a flight from outside? Its flank is a wall (past the flank only what is level with the feet is
+     open: a roof's landing), its two ends let him on where they are no more than a step high. */
+  stairWall(ox, oz, x, z, y) { const H = this.stairHash; if (!H) return false; const L = H.get(Math.floor(x / 8) * 10007 + Math.floor(z / 8)); if (!L) return false; const M = 0.25; /* how far the body stays from it */
+    for (let i = 0; i < L.length; i++) { const s = L[i]; if (s.on === false) continue; const ex = x - s.x, ez = z - s.z, u = ex * s.ca - ez * s.sa, v = ex * s.sa + ez * s.ca; if (u < s.u0 - M || u > s.u1 + M || v < s.va - M || v > s.vb + M) continue;
+      const fx = ox - s.x, fz = oz - s.z, ou = fx * s.ca - fz * s.sa, ov = fx * s.sa + fz * s.ca, side = ou < s.u0 || ou > s.u1; if (!side && ov >= s.va && ov <= s.vb) continue; /* he is on it already */
+      if (side) { if (v < s.va || v > s.vb) continue; const d1 = u < s.u0 ? s.u0 - u : u > s.u1 ? u - s.u1 : 0, d0 = ou < s.u0 ? s.u0 - ou : ou - s.u1; if (d1 < d0 - 1e-4 && this.stairY(s, v) > y + 0.12) return true; } /* only a step that goes closer is stopped: he can always walk away */
+      else { if (u < s.u0 || u > s.u1) continue; const d1 = v < s.va ? s.va - v : v > s.vb ? v - s.vb : 0, d0 = ov < s.va ? s.va - ov : ov - s.vb; if (d1 < d0 - 1e-4 && this.stairY(s, v < s.va ? s.va : v > s.vb ? s.vb : v) > y + 0.4) return true; } }
+    return false; }
   addRoof(o) { const r = Object.assign({ a: 0 }, o); r.ca = Math.cos(r.a); r.sa = Math.sin(r.a); r.hw = r.w / 2; r.hd = r.d / 2; this.roofs.push(r); return r; }
   roofAt(x, z, y) { // the lowest roof above a standing person at (x, y, z), or null
     let best = null;
@@ -247,7 +282,7 @@ class World {
 }
 
 // =================================================================== ENVIRONMENT LIGHTING (time of day)
-const KEYS = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
+const KEYS1 = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
   [0, [0.10, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]],
   [3.9, [0.11, 0.135, 0.23], [0.165, 0.2, 0.32], [0.08, 0.08, 0.12], [0.04, 0.06, 0.15], [0.12, 0.14, 0.24], [0.12, 0.13, 0.21], [0.26, 0.27, 0.37]], /* v18.35 a longer dawn: night → blue hour → sunrise */
   [5.0, [0.34, 0.3, 0.4], [0.26, 0.27, 0.38], [0.14, 0.13, 0.16], [0.14, 0.2, 0.36], [0.52, 0.42, 0.46], [0.44, 0.38, 0.42], [0.58, 0.5, 0.56]],
@@ -260,13 +295,33 @@ const KEYS = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
   [20.8, [0.22, 0.19, 0.3], [0.2, 0.21, 0.33], [0.1, 0.09, 0.13], [0.06, 0.08, 0.2], [0.24, 0.2, 0.3], [0.18, 0.16, 0.26], [0.34, 0.3, 0.4]],
   [21.9, [0.1, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]],
   [24, [0.10, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]]];
+/* v62 the colour script by hour (G.GFX.hours): every hour a picture of its own. Dawn soft pink and pale gold with blue shade, a clear morning, a bright noon under a
+   deep blue zenith, a golden hour that is really golden with violet-blue shade and a glowing horizon, dusk from rose to violet, a deep blue night under a cool bright moon.
+   The fog column is the sky's foot: the air and the sky are one colour. These are final: the v41 pull toward cream and grey is not laid over them. */
+const KEYS2 = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
+  [0, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]],
+  [3.9, [0.12, 0.15, 0.255], [0.155, 0.195, 0.33], [0.07, 0.075, 0.12], [0.035, 0.055, 0.16], [0.11, 0.14, 0.27], [0.11, 0.13, 0.23], [0.26, 0.28, 0.40]],
+  [5.0, [0.36, 0.30, 0.42], [0.27, 0.28, 0.42], [0.14, 0.13, 0.17], [0.14, 0.22, 0.46], [0.62, 0.40, 0.50], [0.52, 0.37, 0.47], [0.66, 0.50, 0.60]],
+  [6.0, [1.10, 0.74, 0.50], [0.53, 0.48, 0.62], [0.34, 0.27, 0.24], [0.26, 0.44, 0.82], [1.00, 0.66, 0.56], [0.95, 0.65, 0.58], [1.00, 0.80, 0.72]],
+  [7.0, [1.12, 0.90, 0.66], [0.53, 0.56, 0.70], [0.38, 0.32, 0.27], [0.18, 0.46, 0.88], [0.96, 0.82, 0.72], [0.93, 0.81, 0.73], [1.00, 0.93, 0.86]],
+  [8.5, [1.12, 0.98, 0.80], [0.53, 0.60, 0.72], [0.39, 0.35, 0.29], [0.12, 0.42, 0.88], [0.70, 0.86, 0.96], [0.72, 0.86, 0.94], [1.00, 0.99, 0.97]],
+  [12, [1.14, 1.05, 0.90], [0.54, 0.62, 0.75], [0.41, 0.38, 0.31], [0.08, 0.36, 0.86], [0.62, 0.84, 0.98], [0.66, 0.85, 0.97], [1.00, 1.00, 1.00]],
+  [15.5, [1.14, 1.00, 0.80], [0.53, 0.59, 0.72], [0.40, 0.36, 0.29], [0.11, 0.38, 0.84], [0.74, 0.85, 0.92], [0.76, 0.85, 0.91], [1.00, 0.98, 0.95]],
+  [17.3, [1.20, 0.84, 0.50], [0.47, 0.48, 0.66], [0.38, 0.29, 0.23], [0.15, 0.39, 0.82], [1.00, 0.82, 0.56], [0.97, 0.79, 0.57], [1.00, 0.88, 0.70]],
+  [18.5, [1.16, 0.58, 0.30], [0.43, 0.38, 0.56], [0.33, 0.23, 0.21], [0.20, 0.29, 0.70], [1.00, 0.62, 0.36], [0.94, 0.59, 0.40], [1.00, 0.68, 0.50]],
+  [19.4, [0.56, 0.32, 0.42], [0.33, 0.28, 0.46], [0.18, 0.14, 0.18], [0.14, 0.16, 0.44], [0.80, 0.42, 0.48], [0.60, 0.36, 0.48], [0.78, 0.50, 0.58]],
+  [20.6, [0.22, 0.20, 0.34], [0.21, 0.22, 0.37], [0.10, 0.09, 0.14], [0.06, 0.08, 0.24], [0.26, 0.21, 0.40], [0.20, 0.17, 0.32], [0.36, 0.31, 0.44]],
+  [21.9, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]],
+  [24, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]]];
 function envAt(hour, mood) {
+  const GX = G.GFX && G.GFX.on ? G.GFX : null, HR = !!(GX && GX.hours && G.PAINT), KEYS = HR ? KEYS2 : KEYS1; // v62 the look table of js/core.js (air, hours)
   let a = KEYS[0], b = KEYS[1];
   for (let i = 0; i < KEYS.length - 1; i++) if (hour >= KEYS[i][0] && hour <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   const t = (hour - a[0]) / (b[0] - a[0] || 1), L = (i) => [lerp(a[i][0], b[i][0], t), lerp(a[i][1], b[i][1], t), lerp(a[i][2], b[i][2], t)];
   const e = { sunCol: L(1), skyAmb: L(2), gndAmb: L(3), skyTop: L(4), skyHor: L(5), fogCol: L(6), cloudCol: L(7) };
-  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour));
-    e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
+  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), f0 = e.fogCol;
+    if (!HR) { e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
+    if (GX && GX.air) e.fogCol = m3(e.fogCol, m3(f0, e.skyHor, 0.8), Math.min(1, GX.air)); /* v62 the air is the colour of the sky's foot, not a grey-white veil */ }
   else if (G.REAL) { /* v34 dust in the air, a deeper and quieter blue overhead */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), gr = c => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [l, l, l]; };
     e.skyTop = m3(m3(e.skyTop, gr(e.skyTop), 0.22), [0.16, 0.34, 0.60], 0.5 * dy); e.skyHor = m3(e.skyHor, [0.80, 0.79, 0.74], 0.52 * dy); e.fogCol = m3(e.fogCol, [0.70, 0.69, 0.65], 0.55 * dy); e.sunCol = m3(e.sunCol, [1.12, 0.90, 0.64], 0.5 * dy); e.skyAmb = m3(e.skyAmb, gr(e.skyAmb), 0.25); if (dy < 1) { const k = 0.42 * (1 - dy); e.skyTop = m3(e.skyTop, gr(e.skyTop), k); e.skyHor = m3(e.skyHor, gr(e.skyHor), k * 0.6); } }
   // sun position: rises east (+x) at 6, sets west at 18.6
@@ -278,6 +333,12 @@ function envAt(hour, mood) {
   else if (G.REAL) { /* the film curve sinks the dark: a moon and an open dusk sky bright enough to read a face by */ const lo = 1 - smooth(5.0, 6.8, hour) * (1 - smooth(17.2, 19.0, hour)), up = (c, k) => c.map(v => v * (1 + k)); e.sunCol = up(e.sunCol, 1.3 * e.night); e.skyAmb = up(e.skyAmb, 0.85 * lo); e.gndAmb = up(e.gndAmb, 0.9 * lo); e.skyHor = up(e.skyHor, 0.35 * e.night); }
   if (e.night > 0.5) { const nt = ((hour + 24 - 19.5) % 24) / 10.5; const na = nt * Math.PI; sx = -Math.cos(na); sy = Math.sin(na) * 0.8 + 0.2; sz = -0.3; }
   const l = Math.hypot(sx, sy, sz); e.sunDir = [sx / l, Math.max(0.08, sy / l), sz / l];
+  if (HR) { /* v62 the sun hands over to the moon without a jump: round the moment the light changes its side the direct light sinks away (the sky carries the picture),
+               the shadows shorten under their things as the light swings overhead, and grow out again on the moon's side; the discs in the sky fade out first */
+    const w = smooth(0, 0.2, Math.abs(e.night - 0.5));
+    if (w < 1) { const k = w * w, lost = e.sunCol.map(v => v * (1 - k)), b = smooth(0, 0.5, w), d = e.sunDir, T = [-0.196, 0.981, 0.0], x = T[0] + (d[0] - T[0]) * b, y = T[1] + (d[1] - T[1]) * b, z = T[2] + (d[2] - T[2]) * b, n = Math.hypot(x, y, z) || 1;
+      e.sunCol = e.sunCol.map(v => v * k); e.skyAmb = e.skyAmb.map((v, i) => v + lost[i] * 0.42); e.gndAmb = e.gndAmb.map((v, i) => v + lost[i] * 0.18); e.sunDir = [x / n, Math.max(0.08, y / n), z / n]; }
+    e.swap = smooth(0.45, 0.9, w); }
   e.fogDen = (1 + 0.64 * (1 - sy) * (1 - e.night)) / (G.REAL ? 400 : 295); e.wind = 1; e.cloud = 0.5; e.rock = [0.66, 0.58, 0.48];
   if (mood && mood.mod) mood.mod(e, hour);
   return e;
