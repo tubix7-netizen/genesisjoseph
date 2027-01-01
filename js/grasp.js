@@ -37,6 +37,7 @@ const K = {
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, r = i ? 0.115 : 0; g.sph(1, 12, 8, { at: [cos(a) * r, 0.175 + (i ? 0 : 0.03), sin(a) * r], s: [0.062, 0.036, 0.062], c: (x, y) => y > 0.45 ? 0xb87a40 : 0xdcae6e, j: 0.04 }); } for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a = i / 5 * PI; g.sph(0.011, 6, 5, { at: [s * (0.222 + 0.022 * sin(a)), 0.15 + 0.045 * sin(a), 0.055 * cos(a)], c: 0x8a6236, ol: 0 }); } },
   sheaf(g) { const n = 74; for (let i = 0; i < n; i++) { const a = i * 2.4, q = 0.0098 * Math.sqrt(i) * 1.15, s = sin(i * 7.1), x0 = -0.46 + 0.05 * s, t = 0.02 + 0.07 * (q / 0.1); g.cyl(0.0055, 0.0075, 0.86, 5, { at: [x0 + 0.42, cos(a) * q * 1.5, sin(a) * q * 1.5], rz: PI / 2 + cos(a) * t, ry: sin(a) * t, c: [0xd9b04a, 0xe6c264, 0xc99a3a][i % 3], ol: i > 30 ? 1 : 0 }); if (i > 5) g.sph(1, 7, 5, { at: [-0.44 + 0.04 * s, cos(a) * (q * 1.5 + 0.045), sin(a) * (q * 1.5 + 0.045)], s: [0.06, 0.017, 0.017], rz: cos(a) * t, c: i % 2 ? 0xe8c468 : 0xd2a444, ol: 0 }); } for (const x of [0, 0.02, 0.04]) g.cyl(0.15, 0.15, 0.013, 16, { at: [x, 0, 0], rz: PI / 2, c: 0xa87c3a, ol: 0 }); },
   straw(g) { if (G.CampProps && G.CampProps.bale) G.CampProps.bale(g, G.m4trs(G.m4(), 0, 0, 0, PI / 2, 0, 0, 0.8, 0.8, 0.8), G.rng(5), false, true); else K.sheaf(g); }, // (a tied bundle of dry straw, along x)
+  bowl(g) { g.lathe([[0.001, 0.006], [0.035, 0.006], [0.07, 0.035], [0.088, 0.075], [0.084, 0.078], [0.066, 0.04], [0.001, 0.016]], 16, { c: 0xb0683e, ds: true, j: 0.02 }); g.cyl(0.074, 0.07, 0.004, 14, { at: [0, 0.056, 0], c: 0x7fa9b4 }); }, /* (a bowl of water) */
   claylamp(g) { g.lathe([[0.001, 0.004], [0.034, 0.006], [0.062, 0.03], [0.058, 0.05], [0.036, 0.052], [0.024, 0.044], [0.001, 0.042]], 18, { c: 0xb0603a, j: 0.03 }); g.tube(z => [0.02 - 0.05 * Math.max(0, z - 0.08), 0.014, 0, 0], 0.045, 0.105, 8, 5, { at: [0, 0.036, 0], rx: PI / 2 - 0.25, c: 0xa85a36, cap0: 0.004, cap1: 0.006 }); g.sph(0.008, 6, 5, { at: [0, 0.052, 0.1], c: 0x2a1c12, ol: 0 }); }, // (the wick toward +Z)
 };
 /* a self bow, one smooth limb: thick at the grip, thin and turned forward at the tips */
@@ -84,6 +85,7 @@ const IDLE = {
   basket: (rig, st, t, k) => { const y = 1.0 + 0.008 * swing(st); add(rig, B.chest, -0.07, 0, 0, k); H.both(rig, 'c', [0.185, y, 0.235], k, [1, -0.7, -0.35]); }, // against the belly, a hand under each side
   sheaf: (rig, st, t, k) => { add(rig, B.chest, 0.06, 0, 0.05, k); add(rig, B.head, 0, 0.05, 0.1, k); R(rig, [-0.23, 1.4, 0.27], k, [1, -0.9, 0.1]); },
   straw: (rig, st, t, k) => { add(rig, B.chest, 0.09, 0, 0.06, k); add(rig, B.head, 0, 0.06, 0.13, k); R(rig, [-0.25, 1.47, 0.3], k, [1, -0.8, 0.15]); }, // on the shoulder, the hand over the front of it
+  bowl: (rig, st, t, k) => { const s = 0.006 * swing(st); R(rig, [-0.07, 1.06 + s, 0.38], k, [0.7, -1, -0.1]); H.reach(rig, 'L', 'c', [0.07, 1.05 + s, 0.37], k, [1, -0.7, -0.3]); }, // both hands round it, level
   claylamp: (rig, st, t, k) => { const s = 0.012 * swing(st); R(rig, [-0.17, 1.13 + s, 0.4], k, [0.7, -1, -0.1]); rig.rot[B.handR * 3] = lerp(rig.rot[B.handR * 3], -0.25, k); }, // held out before the chest, level
   jar: (rig, st, t, k) => { add(rig, B.chest, 0.02, 0, 0.07, k); add(rig, B.head, 0, 0.03, 0.09, k); R(rig, [-0.29, 1.52, 0.17], k, [1, -0.9, 0.35]); rig.rot[B.handR * 3] = lerp(rig.rot[B.handR * 3], 0.35, k); }, // on the shoulder, a hand on its side
   jarHead: (rig, st, t, k) => { add(rig, B.chest, -0.03, 0, 0, k); H.reach(rig, 'R', 'h', [-0.185, 1.8, 0.03], k, [1, -0.15, 0.25]); } };
@@ -123,6 +125,7 @@ GR.place = function (out, o) { const k = o.kind, w = o.rig.world, sc = o.scale |
   if (k === 'basket') { const p = fistW(hr), l = fistW(w[HBI.handL], true), f = o.face; upright(out, [(p[0] + l[0]) / 2 + sin(f) * 0.03 * sc, (p[1] + l[1]) / 2 - 0.06 * sc, (p[2] + l[2]) / 2 + cos(f) * 0.03 * sc], f, sc, -0.05); return k; }
   if (k === 'sheaf') { G.m4mul(out, w[HBI.chest], G.m4trs(loc, -0.2, 0.41, 0.0, PI / 2 + PI, 0, -0.16, 1, 1, 1)); return k; }
   if (k === 'straw') { G.m4mul(out, w[HBI.chest], G.m4trs(loc, -0.25, 0.43, 0.02, PI / 2, 0, -0.08, 1, 1, 1)); return k; }
+  if (k === 'bowl') { const hl = o.rig.world[B.handL], f = o.face; upright(out, [(hr[12] + hl[12]) / 2 + sin(f) * 0.05, (hr[13] + hl[13]) / 2 - 0.02, (hr[14] + hl[14]) / 2 + cos(f) * 0.05], f, sc); return k; }
   if (k === 'claylamp') { const f = o.face; upright(out, [hr[12] + sin(f) * 0.05, hr[13] + 0.005, hr[14] + cos(f) * 0.05], f, sc); return k; }
   if (k === 'jar') { G.m4mul(out, w[HBI.chest], G.m4trs(loc, -0.225, 0.315, -0.01, 0.4, 0, 0.12, 1, 1, 1)); return k; }
   if (k === 'jarHead') { G.m4mul(out, w[HBI.head], G.m4trs(loc, 0, 0.385, -0.01, 0.4, 0, 0, 1, 1, 1)); return 'jar'; }
