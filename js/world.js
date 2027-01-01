@@ -156,7 +156,7 @@ class World {
   collide(p, r, y) {
     const list = this.near(p.x, p.z);
     for (const c of list) {
-      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c) || (c.seat && (p._rest || p.onSeat === c))) continue; /* v60 seat: whoever sits on it, or is just getting up (js/seats.js) */ if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue;
+      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c) || (c.seat && (p._rest || p.onSeat === c))) continue; /* v60 seat: whoever sits on it, or is just getting up (js/seats.js) */ if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue; /* on a flight of steps the platform they lead onto is not a wall: its edge is the next riser (a dais, a quay) */ if (y !== undefined && c.t === 'b' && !c.noTop && c.y1 - y < 0.75 && this.stairHash && this.stairAt(p.x, p.z) !== null) continue;
       if (c.t === 'c') { const dx = p.x - c.x, dz = p.z - c.z, R2 = r + c.r; const d2 = dx * dx + dz * dz; if (d2 < R2 * R2 && d2 > 1e-8) { const d = Math.sqrt(d2); p.x = c.x + dx / d * R2; p.z = c.z + dz / d * R2; p.hit = c; } }
       else {
         const dx = p.x - c.x, dz = p.z - c.z; const lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca;
