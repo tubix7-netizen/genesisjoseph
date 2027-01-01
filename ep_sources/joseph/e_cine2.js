@@ -48,7 +48,7 @@ function cinOfficers(S, G) {
 function cupDream(S, G) {
   say([J('오늘 어찌하여 근심 빛이 있나이까?', '창세기 40:7', 'tender'), N('cupbearer', '우리가 꿈을 꾸었으나 이를 해석할 자가 없도다.', '창세기 40:8', 'sad'),
     { n: '', t: '요셉은 무엇이라 대답했을까요?', choices: [{ t: '해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', ok: true, ref: '창세기 40:8' },
-      { t: '"제가 꿈을 잘 풉니다. 말씀해 보세요."', ok: false, fb: '요셉은 알고 있었습니다. 꿈을 푸는 지혜는 자기 것이 아니라 하나님께 있다는 것을.' }] },
+      { t: '"제가 꿈을 잘 풉니다. 말씀해 보세요."', ok: false, fb: '요셉은 「해석은 하나님께 있지 아니하니이까」 하고 말했어요(창 40:8). 다시 골라 보세요.' }] },
     J('해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', '창세기 40:8'),
     T('관원장이 꿈을 이야기하는 동안, 요셉은 눈을 감고 귀를 기울였습니다. 그 꿈이 눈앞에 펼쳐지는 듯했습니다.')], () => intoDream(S, G, 'vine')); }
 function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say([
@@ -309,7 +309,7 @@ steps.c6_sell.talk = {
     J('한 자루를 가져가세요. 모자라는 값은 아이들이 자라서 갚으면 돼요.', '', 'tender'), N('woman', '…한 자루를요? 총리님, 이 은혜를 어찌 갚을까요.', '', 'cry')]); },
   buyElder(S, G) { return sellTo(S, G, 'buyElder', [N('overseerW', '총리님! 저를 기억하십니까? 오분의 일이 웬 말이냐고 대들던 서쪽 마을 촌장입니다.', '', 'happy'),
     N('overseerW', '그때 총리님이 「지금 쌓은 곡식이 당신의 아이들을 살릴 거예요」 하셨지요. 제 손녀가… 살았습니다. 이제 다섯 살이에요.', '', 'cry'), J('하나님이 하신 일이에요, 촌장.', '', 'tender')]); },
-  bySidon(S, G) { return sellTo(S, G, 'bySidon', [N('sidon', '바다 건너 시돈에서 왔소. 온 세상에 기근이 심하여, 각국 백성이 다 애굽으로 곡식을 사러 온다오.', '창세기 41:57'),
+  bySidon(S, G) { return sellTo(S, G, 'bySidon', [N('sidon', '바다 건너 시돈에서 왔습니다. 온 세상에 기근이 심하여, 각국 백성이 다 애굽으로 곡식을 사러 옵니다.', '창세기 41:57'),
     J('먼 길 오셨어요. 정한 값에 파세요. 이방인이라고 값을 더 받지 마세요.', '', 'calm')]); },
   byEdom(S, G) { return sellTo(S, G, 'byEdom', [N('edom', '에돔 땅에서 왔습니다. 가나안도 기근이 아주 심하지요.', '', 'weary'),
     N('edom', '헤브론 골짜기의 늙은 족장 집안도 곧 애굽으로 곡식을 사러 올 거라더군요. 아들이 열하나라던가…', '', 'calm'),
@@ -348,7 +348,7 @@ function cinBrothers(S, G, next) {
     { cam: [gx + 14, gh + 8, gz + 14], cam2: [gx + 20, gh + 16, gz + 20], look: [gx, gh + 1, gz + 2], dur: 10, fadeOut: 2.4,
       t: '스무 해 전 도단의 구덩이에서 울던 소년이, 이제 애굽의 총리가 되어 형들 앞에 서 있었습니다. 그리고 이야기는 이제, 용서와 화해를 향해 나아갑니다.', ref: '창세기 42–45장' },
   ], () => { GG.Game.musicOverride = 'j_finale'; const H = S.hero || { lvl: 1 };
-    narr([{ kick: '창세기 42:9', title: '형들의 마음', t: '요셉은 곧바로 자기를 밝히지 않았습니다. 스무 해 전 자기를 팔았던 형들의 마음이 정말 변했는지, 아우 베냐민은 무사한지 알고 싶었습니다.', ref: '창세기 42:7–9' },
+    narr([{ kick: '창세기 42:9', title: '모르는 체하고', t: '요셉은 곧바로 자기를 밝히지 않았습니다. 성경은 「요셉이 보고 형들인 줄 아나, 모르는 체하고 엄한 소리로 그들에게 말하여」라고 전합니다.', ref: '창세기 42:7–9' },
       { kick: '나의 여정', title: `${S.day}일의 기록`, t: `배운 애굽 말 ${Object.keys(S.q.words || {}).length}개 · 지은 곳간 ${['granA', 'granB', 'granC'].filter(k => S.built[k]).length}채 · 곡식을 판 사람 ${Object.keys(S.q.sold || {}).length}명 · 살펴서 알아낸 것 ${Object.keys(S.flags.lore || {}).length}개 · 만들어 본 요리 ${Object.keys(S.flags.dishes || {}).length}가지 · 체력 Lv ${H.lvl}`, ref: '' }], () => {
       S.q.broShow = 0; GG.Game.musicOverride = null; npcSet('jacob', { look: LOOK.jacob }); BRO.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); next(); }); });
 }
