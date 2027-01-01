@@ -194,12 +194,12 @@ if (G.Acts && G.Acts.photo) { const ph0 = G.Acts.photo; G.Acts.photo = function 
 // =================================================================== 6 총리의 만찬 손님맞이
 const CU = G.Cuisine, HH = G.Hearth, cls = k => (CU && CU.CLS[k] ? CU.CLS[k][0] : 'mixed'), tier = k => (CU && CU.CLS[k] ? CU.CLS[k][1] : 1);
 const GUESTS = [
-  { n: '이스마엘 대상의 상인', line: '먼 길을 오느라 배가 고프오. 들짐승 고기 요리가 있으면 좋겠소만.', want: '고기 요리', ok: k => cls(k) === 'meat' },
+  { n: '이스마엘 대상의 상인', line: '먼 길을 오느라 배가 고파요. 들짐승 고기 요리가 있으면 좋겠는데요.', want: '고기 요리', ok: k => cls(k) === 'meat' },
   { n: '온의 제사장', line: '오늘은 고기를 먹지 않는 날이랍니다. 곡식이나 채소로 만든 요리면 고맙겠어요.', want: '고기 없는 요리', ok: k => ['grain', 'veg', 'bean', 'milk', 'drink', 'sweet'].includes(cls(k)) },
   { n: '나일의 늙은 어부', line: '평생 생선만 잡았지만, 남이 구워 준 생선은 처음이랍니다.', want: '생선 요리', ok: k => cls(k) === 'fish' },
   { n: '궁정의 아이들', line: '총리님, 달콤한 거 있어요? 꿀이나 과자요!', want: '달콤한 먹거리', ok: k => cls(k) === 'sweet' },
   { n: '먼 나라의 사신', line: '애굽 총리의 식탁이 어떤지 우리 왕께 전해야 해요. 가장 공들인 요리를 보여 주세요.', want: '3단계 이상 요리', ok: k => tier(k) >= 3 },
-  { n: '왕의 사냥꾼 세넵', line: '나으리, 요즘 무엇을 잡으셨습니까? 새로 잡은 짐승 요리가 궁금합니다.', want: '새 사냥감 요리', ok: k => !!(G.Hunt && G.Hunt.NEW && G.Hunt.NEW[k]) } ];
+  { n: '왕의 사냥꾼 세넵', line: '총리님, 요즘 무엇을 잡으셨습니까? 새로 잡은 짐승 요리가 궁금합니다.', want: '새 사냥감 요리', ok: k => !!(G.Hunt && G.Hunt.NEW && G.Hunt.NEW[k]) } ];
 function host() { const s = S(), f = F(), gi = (s.day * 7 + (f.host || 0)) % GUESTS.length, g = GUESTS[gi];
   const dishes = HH ? HH.ALL.filter(k => Game.inv(k) > 0).sort((a, b) => (g.ok(b) - g.ok(a)) || (tier(b) - tier(a))).slice(0, 4) : [];
   const serve = k => { Game.take(k, 1); f.host = (f.host || 0) + 1; f.hostDay = s.day; const good = g.ok(k), t = tier(k), n = Game.ITEMS[k].n;
@@ -242,18 +242,18 @@ function hideStart() { const n = Game.npc('manasseh'); if (!n) return; const w =
   for (let i = 0; i < 90; i++) { const a = Math.random() * PI * 2, r = 7 + Math.random() * 15, x = HOUSE[0] + Math.cos(a) * r, z = HOUSE[1] + 4 + Math.sin(a) * r, q = { x, z };
     if (w.water && w.heightAt(x, z) < w.water.level + 0.3) continue; w.collide(q, 0.35, w.heightAt(x, z)); if (Math.hypot(q.x - x, q.z - z) > 0.05) continue; let cover = 0; for (let k = 0; k < 8; k++) if (Game.solidAt(x + Math.sin(k * 0.785) * 0.95, z + Math.cos(k * 0.785) * 0.95, 0.05)) cover++; if (!cover) continue;
     const hy = w.heightAt(x, z) + 0.7, pp = P(), los = w.ray ? w.ray(pp.x, pp.y + 1.4, pp.z, x, hy, z) : 1, sc = cover + (los < 0.97 ? 6 : 0) + Math.min(3, Math.hypot(x - pp.x, z - pp.z) / 6); if (sc > bs) { bs = sc; best = q; } }
-  if (!best) { toast('숨을 곳이 없대요'); return; }
-  G.UI.say([{ n: '므낫세', t: '아빠, 숨바꼭질 해요! 열 셀 동안 눈 감아요! 하나, 둘…' }], () => {
+  if (!best) { toast('여기는 숨을 곳이 없어요 · 마당이나 길가로 나가서 해 봐요'); return; }
+  G.UI.say([{ n: '', t: '므낫세가 두 손으로 눈을 가려 보이고는 쪼르르 달려가요. 열을 세고 찾아봐요. 하나, 둘…' }], () => {
     const home = n.wander ? { cx: n.wander.cx, cz: n.wander.cz, r: n.wander.r } : null; Game.npcTo('manasseh', best.x, best.z, Math.random() * 6); if (n.wander) { n.wander.cx = best.x; n.wander.cz = best.z; n.wander.r = 0.01; }
     hide.on = { n, home, t: 0, g: 0, x: best.x, z: best.z }; n.noTagNow = true; n.act = 'sitHug'; G.FX.burst(P().x, P().y + 1.6, P().z, 6, { c: [1, 1, 1], sp: 0.4, up: 0.6, life: 0.6, size: 0.1 }); toast('므낫세가 숨었어요 · 가까이 가면 킥킥 웃음소리가 들려요 (60초)'); }); }
 function hideEnd(found) { const h = hide.on; if (!h) return; hide.on = null; hud.hidden = true; h.n.noTagNow = false; if (h.n.act === 'sitHug') h.n.act = null; if (h.n.wander && h.home) { h.n.wander.cx = h.home.cx; h.n.wander.cz = h.home.cz; h.n.wander.r = h.home.r; }
-  if (found) { const f = F(); f.hide = (f.hide || 0) + 1; sfx('quest'); h.n.emote = { k: 'clap', t: 0, dur: 2, amb: true }; G.UI.say([{ n: '므낫세', t: ['찾았다! 아빠 어떻게 알았어요?', '으앗, 또 들켰다! 한 번만 더 해요!', '아빠는 꿈도 잘 풀고 숨은 것도 잘 찾네!'][f.hide % 3] }], () => { const V = G.Vitals; if (V && V.mindGain) V.mindGain(15); toast('마음이 따뜻해졌어요 · 정신력 +15'); }); }
-  else G.UI.say([{ n: '므낫세', t: '아빠, 못 찾았지? 히히, 내가 이겼다!' }]); }
+  if (found) { const f = F(); f.hide = (f.hide || 0) + 1; sfx('quest'); h.n.emote = { k: 'clap', t: 0, dur: 2, amb: true }; G.UI.say([{ n: '', t: ['므낫세가 까르르 웃으며 튀어나와 요셉에게 안겨요.', '므낫세가 펄쩍 뛰며 일어나요. 손가락 하나를 세워 한 번 더 하자고 졸라요.', '므낫세가 들킨 줄도 모르고 눈을 꼭 감고 있다가, 깜짝 놀라 웃어요.'][f.hide % 3] }], () => { const V = G.Vitals; if (V && V.mindGain) V.mindGain(15); toast('마음이 따뜻해졌어요 · 정신력 +15'); }); }
+  else G.UI.say([{ n: '', t: '므낫세가 제 발로 걸어 나와 배를 잡고 웃어요. 이번에는 므낫세가 이겼어요.' }]); }
 function hideTick(dt) { const h = hide.on; if (!h) return; h.t += dt; h.g -= dt; const d = Math.hypot(P().x - h.x, P().z - h.z); h.n.x = h.x; h.n.z = h.z;
   if (d < 9 && h.g <= 0) { h.g = d < 4 ? 1.2 : 2.6; sfx('blip', { pitch: 1.8 + Math.random() * 0.3, vol: 0.5, x: h.x, z: h.z }); }
-  hud.hidden = false; hud.textContent = `숨바꼭질 · ${Math.max(0, Math.ceil(60 - h.t))}초${d < 9 ? ' · 킥킥… 가까워요!' : ''}`;
+  hud.hidden = G.UI.busy(); hud.textContent = `숨바꼭질 · ${Math.max(0, Math.ceil(60 - h.t))}초${d < 9 ? ' · 킥킥… 가까워요!' : ''}`;
   if (d < 2.2) hideEnd(true); else if (h.t > 60) hideEnd(false); }
-ctx.push({ id: 'hide', get x() { const n = Game.npc('manasseh'); return n ? n.x : 0; }, get z() { const n = Game.npc('manasseh'); return n ? n.z : 0; }, label: '므낫세와 숨바꼭질', on: () => { const n = Game.npc('manasseh'); return !!n && n.vis && !!S().q.born1 && !X.busy(); }, use: hideStart });
+ctx.push({ id: 'hide', get x() { const n = Game.npc('manasseh'); return n ? n.x : 0; }, get z() { const n = Game.npc('manasseh'); return n ? n.z : 0; }, label: '므낫세와 숨바꼭질', on: () => { const n = Game.npc('manasseh'); return !!n && n.vis && !!S().q.born1 && !/^(g10_|j_end)/.test(S().step || '') && !X.busy(); }, use: hideStart });
 
 // =================================================================== 10 옛 애굽 말 모으기
 const WORDS = X.WORDS = [['앙크', '생명'], ['우자', '번성'], ['세네브', '건강'], ['이테루', '큰 강'], ['페르', '집'], ['사', '아들'], ['세누', '형제'], ['이브', '마음'], ['렌', '이름'], ['이트', '보리'], ['베데트', '밀'], ['헤메트', '아내']];

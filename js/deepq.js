@@ -73,8 +73,8 @@ function pitScene() { const f = F(); f.pit = 1.5; const r = Game.npc('dqReuben')
 
 // ------------------------------------------------------------------ ② 장터의 히브리 소년
 QS.dq_boy = { giver: 'dqBoy', title: '장터의 히브리 소년', when: s => vizier(s),
-  offer: S => [{ n: '묶인 히브리 소년', t: '(줄에 묶인 채 고개를 들고, 히브리 말로) …물… 물 좀 주세요…', e: 'weary' }, T('요셉은 걸음을 멈췄습니다. 고향 말이었습니다. 스무 해 전 이 장터에 묶여 서 있던 열일곱 살 소년이 떠올랐습니다.'),
-    J('(히브리 말로) 얘야, 이름이 무엇이냐? 어디서 왔느냐?', 'tender'), { n: '묶인 히브리 소년', t: '…엘리압이에요. 브엘세바 근처에서 흉년에 어머니랑 같이 팔려 왔어요. 어머니는 어제 다른 사람이 데려갔어요…', e: 'cry' }],
+  offer: S => [{ n: '묶인 히브리 소년', t: '(줄에 묶인 채 고개를 들고, 히브리 말로) …물… 물 좀 주세요…', e: 'weary' }, T('요셉이 걸음을 멈췄어요. 고향 말이었어요.'),
+    J('(히브리 말로) 얘야, 이름이 뭐니? 어디서 왔니?', 'tender'), { n: '묶인 히브리 소년', t: '…엘리압이에요. 브엘세바 근처에서 흉년에 어머니랑 같이 팔려 왔어요. 어머니는 어제 다른 사람이 데려갔어요…', e: 'cry' }],
   start(s) { F().boy = 1; },
   obj: [{ t: '노예 상인 하르웨와 이야기하기', ok: s => (F().boy | 0) >= 2 }, { t: '남쪽 마을에서 엘리압의 어머니 찾기', ok: s => (F().boy | 0) >= 3 }],
   loc: s => { const b = F().boy | 0; return b < 2 ? { x: MARKET[0] + 6, z: MARKET[1] + 3.6 } : b < 3 ? { x: SOUTH[0] - 3, z: SOUTH[1] + 2 } : null; },
@@ -82,22 +82,21 @@ QS.dq_boy = { giver: 'dqBoy', title: '장터의 히브리 소년', when: s => vi
   done: s => [{ n: '엘리압', t: '(어머니 치마폭에 매달려) 총리님… 어머니를 찾아 주셔서 고맙습니다.', e: 'cry' }, L('dqMother', '나리, 우리 같은 사람을 위해 이 먼 길을… 나리도 히브리 사람이라 들었습니다.', 'cry'),
     J('나도 열일곱에 저 장터에 묶여 서 있었어요. 은 이십에 팔려서.', 'tender'), L('dqMother', '…그런데 지금은 온 애굽을 먹이시는군요.', 'awe'),
     { n: '요셉', t: '(두 사람의 앞날을 어떻게 할까?)', choices: [
-      { t: '"고센에 우리 히브리 사람들이 살고 있어요. 거기로 가세요."', then: () => { F().boyWay = 'goshen'; }, lines: [L('dqMother', '고센… 우리 말을 하는 사람들 곁에서 살 수 있다니요.', 'happy'), T('엘리압과 어머니는 고센으로 떠났습니다. 훗날 고센의 아이들 가운데 엘리압이라는 목동이 있었다고 해요.')] },
-      { t: '"이 마을 베 짜는 집에서 품삯을 받으며 자유롭게 일하세요."', then: () => { F().boyWay = 'south'; }, lines: [L('dqMother', '종이 아니라 품꾼으로요? …네, 나리. 이 손으로 엘리압을 먹이겠어요.', 'tender'), T('아다는 남쪽 마을에서 품삯을 받는 베 짜는 여인이 되었습니다. 엘리압은 마을 아이들과 나일 강에서 헤엄을 배웠어요.')] }] },
+      { t: '"고센에 우리 히브리 사람들이 살고 있어요. 거기로 가세요."', then: () => { F().boyWay = 'goshen'; }, lines: [L('dqMother', '고센… 우리 말을 하는 사람들 곁에서 살 수 있다니요.', 'happy'), T('엘리압과 어머니는 고센으로 떠났어요. 훗날 고센의 아이들 가운데 엘리압이라는 목동이 있었다고 해요.')] },
+      { t: '"이 마을 베 짜는 집에서 품삯을 받으며 자유롭게 일하세요."', then: () => { F().boyWay = 'south'; }, lines: [L('dqMother', '종이 아니라 품꾼으로요? …네, 나리. 이 손으로 엘리압을 먹이겠어요.', 'tender'), T('아다는 남쪽 마을에서 품삯을 받는 베 짜는 여인이 되었어요. 엘리압은 마을 아이들과 나일 강에서 헤엄을 배웠어요.')] }] },
     { n: '엘리압', t: '총리님, 저도 크면 총리님처럼 묶인 사람을 풀어 주는 사람이 될래요!', e: 'happy' }],
   finish(s) { F().boy = 4; }, reward: { insight: 2, items: { flower: 1 } } };
 function haggle() { const s = S(), f = F(); say([L('dqTrader', '아, 총리님! 이 히브리 아이 말씀이십니까? 튼튼하고 말도 잘 듣습니다. 은 서른이면 드리지요.', 'happy'),
   { n: '요셉', t: `(가진 은 ${s.silver})`, choices: [
-    { t: s.silver >= 30 ? '"은 서른을 치르겠어요. 이 아이는 오늘부터 자유예요."' : '"은 서른을 치르겠어요." (은이 모자라요)', then: () => { if (s.silver < 30) { setTimeout(() => say([J('(은이 모자라다. 곡식이나 다른 것으로 치를 수도 있겠다.)')], () => fin('dqTrader')), 30); return; } Game.silver(-30); free('silver'); } },
-    { t: Game.have('grain', 2) ? '"곡식 자루 둘로 치르겠어요. 흉년엔 은보다 귀하지."' : '"곡식 자루로 치르겠어요." (곡식 자루 2개가 필요해요)', then: () => { if (!Game.have('grain', 2)) { setTimeout(() => say([J('(곡식 자루가 모자라다. 곳간이나 장터에서 구해 와야겠다.)')], () => fin('dqTrader')), 30); return; } Game.take('grain', 2); free('grain'); } },
-    { t: '"이 아이를 판 값은 누가 받았어요?" (따져 묻는다)', then: () => setTimeout(() => say([L('dqTrader', '…흉년에 제 발로 팔려 온 어미와 아이입니다, 나리. 저도 값을 치르고 샀어요. 억울하면 값을 치르시지요.', 'cold'), J('(…법대로라면 그의 말이 맞다. 값을 치러 자유를 사 주자.)')], () => haggle()), 30) }] }], null);
-  function free(how) { f.boy = 2; sfx('coins'); setTimeout(() => say([L('dqTrader', how === 'grain' ? '곡식 두 자루라… 이 흉년에 아주 후하십니다. 가거라, 꼬마야.' : '거래 끝! 가거라, 꼬마야.', 'happy'), T('요셉이 소년의 줄을 손수 풀었습니다.'),
-    { n: '엘리압', t: '…저 이제 어디로 가요?', e: 'fear' }, J('네 어머니를 찾으러 가자. 데려간 사람이 남쪽 마을 사람이라 했지? 내 청지기가 너를 먼저 그리 데려갈 것이다. 나도 곧 가마.', 'tender')],
+    { t: s.silver >= 30 ? '"은 서른을 치르겠어요. 이 아이는 오늘부터 자유예요."' : '"은 서른을 치르겠어요." (은이 모자라요)', then: () => { if (s.silver < 30) { setTimeout(() => say([T('은이 모자라요. 곡식 자루로도 치를 수 있어요.')], () => fin('dqTrader')), 30); return; } Game.silver(-30); free('silver'); } },
+    { t: Game.have('grain', 2) ? '"곡식 자루 둘로 치르겠어요. 흉년엔 은보다 귀하잖아요."' : '"곡식 자루로 치르겠어요." (곡식 자루 2개가 필요해요)', then: () => { if (!Game.have('grain', 2)) { setTimeout(() => say([T('곡식 자루가 모자라요. 곳간이나 장터에서 구할 수 있어요.')], () => fin('dqTrader')), 30); return; } Game.take('grain', 2); free('grain'); } },
+    { t: '"이 아이를 판 값은 누가 받았어요?" (따져 묻는다)', then: () => setTimeout(() => say([L('dqTrader', '…흉년에 제 발로 팔려 온 어미와 아이입니다, 나리. 저도 값을 치르고 샀어요. 억울하면 값을 치르시지요.', 'cold'), T('애굽 법으로는 상인의 말이 맞아요. 값을 치르면 소년은 자유예요.')], () => haggle()), 30) }] }], null);
+  function free(how) { f.boy = 2; sfx('coins'); setTimeout(() => say([L('dqTrader', how === 'grain' ? '곡식 두 자루라… 이 흉년에 아주 후하십니다. 가거라, 꼬마야.' : '거래 끝! 가거라, 꼬마야.', 'happy'), T('요셉이 소년의 줄을 손수 풀었어요.'),
+    { n: '엘리압', t: '…저 이제 어디로 가요?', e: 'fear' }, J('남쪽 마을로 가자. 데려간 사람이 그 마을 사람이래. 내 청지기가 먼저 데려다줄 거야. 나도 곧 갈게.', 'tender')],
     () => { fin('dqTrader'); fin('dqBoy'); const b = Game.npc('dqBoy'); if (b) { b.d.x = SOUTH[0] - 1.8; b.d.z = SOUTH[1] + 3.4; b.x = b.d.x; b.z = b.d.z; b.face = b.homeFace = 0.4; } G.UI.quest(); pop('엘리압이 자유가 되었어요', '남쪽 마을에서 어머니를 찾아요', 'star'); }), 40); } }
 function mother() { const f = F(); if ((f.boy | 0) !== 2) { say([L('dqMother', (f.boy | 0) > 2 ? '엘리압이 옆에 있으니 이 베틀이 하나도 무겁지 않아요.' : '(베를 짜며) …', 'tender')], () => fin('dqMother')); return; }
-  say([L('dqMother', '(베를 짜다 고개를 든다) …누구신지요? 이 마을에 나리 같은 분이 무슨 일로…', 'fear'), J('브엘세바에서 온 아다요? 엘리압의 어머니?'), L('dqMother', '…엘리압을 아세요? 그 아이가 살아 있어요? 어제 장터에서 떨어진 뒤로…', 'cry'),
-    { n: '엘리압', t: '어머니!!', e: 'cry' }, T('소년이 마당으로 뛰어 들어왔습니다. 여인은 베틀을 밀치고 아들을 끌어안았습니다. 한참 동안 아무도 말을 하지 못했습니다.'),
-    J('(…아버지도 나를 이렇게 안고 싶으셨겠지.)', 'tender')], () => { fin('dqMother'); f.boy = 3; G.UI.quest(); pop('어머니를 찾았어요', '엘리압에게 말을 걸어요', 'star'); }); }
+  say([L('dqMother', '(베를 짜다 고개를 든다) …누구신지요? 이 마을에 나리 같은 분이 무슨 일로…', 'fear'), J('브엘세바에서 온 아다예요? 엘리압이 찾고 있어요.'), L('dqMother', '…엘리압을 아세요? 그 아이가 살아 있어요? 어제 장터에서 떨어진 뒤로…', 'cry'),
+    { n: '엘리압', t: '어머니!!', e: 'cry' }, T('소년이 마당으로 뛰어 들어왔어요. 여인은 베틀을 밀치고 아들을 끌어안았어요. 한참 동안 아무도 말을 하지 못했어요.')], () => { fin('dqMother'); f.boy = 3; G.UI.quest(); pop('어머니를 찾았어요', '엘리압에게 말을 걸어요', 'star'); }); }
 
 // ------------------------------------------------------------------ ③ 온 신전의 물음
 QS.dq_on = { giver: 'asenath', title: '온 신전의 물음', when: s => vizier(s),
@@ -131,19 +130,19 @@ QS.dq_sack = { giver: 'dqClerk', title: '모자란 곡식 자루', when: s => vi
   prog: s => (F().sack | 0) < 4 ? '무엇이든 알아내시면 말씀해 주십시오.' : '…누구였습니까, 총리님?',
   done: s => [L('dqClerk', '세티였군요… 이 곳간에서 제일 성실한 짐꾼인데. 법대로라면 곡식 도둑은 옥으로 갑니다. 어떻게 할까요?', 'sad'),
     { n: '요셉', t: '(어떻게 처리할까?)', choices: [
-      { t: '"법대로 하라. 그러나 메레트의 아이들은 내 집에서 먹이겠다."', then: () => { F().sackWay = 'law'; }, lines: [L('dqClerk', '…분부대로 하겠습니다.', ''), T('세티는 옥으로 갔습니다. 요셉은 그 옥의 간수장에게 세티를 잘 대해 달라고 일렀습니다. 그 옥이 어떤 곳인지 요셉보다 잘 아는 사람은 없었으니까요.'), J('(공의도, 긍휼도… 둘 다 붙드는 것은 왜 이리 어려울까.)', 'sad')] },
-      { t: '"모자란 자루 값은 내가 치르겠다. 세티에게는 곳간 일을 더 맡겨 갚게 하라."', then: () => { F().sackWay = 'pay'; Game.silver(-Math.min(S().silver, 15)); }, lines: [L('dqClerk', '총리님께서 손수…! 세티가 들으면 평생 이 곳간을 지킬 겁니다.', 'awe'), L('dqW2', '(뒤에서 듣고 무릎을 꿇으며) 총리님… 이 은혜를 갚을 때까지 한 톨도 흘리지 않겠습니다.', 'cry')] },
-      { t: '"곳간 문 앞에서 과부와 고아에게 곡식을 나누는 날을 정하라."', then: () => { F().sackWay = 'gate'; }, lines: [L('dqClerk', '나누는 날을…? 훔칠 까닭이 없게 만드시는군요.', 'awe'), T('그달부터 성읍 곳간 앞에는 이레마다 과부와 고아에게 곡식을 나누는 날이 생겼습니다. 세티는 그 줄을 세우는 일을 맡았습니다.'), L('dqClerk', '장부에 새 줄을 하나 만들겠습니다. 「나눔」이라고요.', 'happy')] }] }],
+      { t: '"법대로 하세요. 그리고 메레트의 아이들은 내 집에서 먹일게요."', then: () => { F().sackWay = 'law'; }, lines: [L('dqClerk', '…분부대로 하겠습니다.', ''), T('세티는 옥으로 갔어요. 요셉은 간수장에게 세티를 잘 대해 달라고 일렀어요.')] },
+      { t: '"모자란 자루 값은 내가 치를게요. 세티는 곳간 일을 더 해서 갚게 하세요."', then: () => { F().sackWay = 'pay'; Game.silver(-Math.min(S().silver, 15)); }, lines: [L('dqClerk', '총리님께서 손수…! 세티가 들으면 평생 이 곳간을 지킬 겁니다.', 'awe'), L('dqW2', '(뒤에서 듣고 무릎을 꿇으며) 총리님… 이 은혜를 갚을 때까지 한 톨도 흘리지 않겠습니다.', 'cry')] },
+      { t: '"곳간 문 앞에서 과부와 고아에게 곡식을 나누는 날을 정합시다."', then: () => { F().sackWay = 'gate'; }, lines: [L('dqClerk', '나누는 날을…? 훔칠 까닭이 없게 만드시는군요.', 'awe'), T('그달부터 성읍 곳간 앞에는 이레마다 과부와 고아에게 곡식을 나누는 날이 생겼어요. 세티는 그 줄을 세우는 일을 맡았어요.'), L('dqClerk', '장부에 새 줄을 하나 만들겠습니다. 「나눔」이라고요.', 'happy')] }] }],
   finish(s) { F().sack = 5; }, reward: { insight: 2, silver: 6 } };
 function workerTalk(id) { const f = F(); if ((f.sack | 0) < 1) { say([L(id, '(자루를 메고 지나간다) 바쁩니다, 나리.', '')], () => fin(id)); return; }
   if (id === 'dqW1') { say([L('dqW1', '자루요? 저는 아니에요! 맹세해요. 저는 새벽에 와서 해 지면 바로 집에 가요.', 'fear'), L('dqW1', '…그런데 세티는 요즘 해가 지고도 곳간에 남더라고요. 꼼꼼해서 그런가 했는데.', ''),
       { n: '요셉', t: '(무엇을 더 물을까?)', choices: [{ t: '"세티는 어떤 사람이에요?"', lines: [L('dqW1', '좋은 사람이죠. 남쪽 길가에 혼자 아이 셋 키우는 과부 집이 있는데, 거기 지붕도 세티가 고쳐 줬어요.', '')] }, { t: '"고마워요. 그만 가 보세요."' }] }], () => { fin('dqW1'); f.w1 = 1; G.UI.quest(); }); return; }
   say([L('dqW2', '(자루를 내려놓고 허리를 편다) 자루가 모자란다고요? …저도 들었습니다.', ''), L('dqW2', '저는 맡은 자루를 다 날랐습니다. 장부에 하나도 빠짐없이…', 'fear'),
-    { n: '요셉', t: '(세티의 눈을 본다)', choices: [{ t: '"그대 손에 낟알이 묻어 있어요."', lines: [L('dqW2', '…곳간 일을 하면 다 묻지요.', 'cold'), J('(그는 눈을 피했다. 곳간 뒤를 살펴봐야겠다.)')] }, { t: '"알겠어요. 수고하세요."', lines: [J('(그는 눈을 피했다. 곳간 뒤를 살펴봐야겠다.)')] }] }], () => { fin('dqW2'); f.w2 = 1; if ((f.sack | 0) < 2) f.sack = 2; G.UI.quest(); }); }
+    { n: '요셉', t: '(세티의 눈을 본다)', choices: [{ t: '"그대 손에 낟알이 묻어 있어요."', lines: [L('dqW2', '…곳간 일을 하면 다 묻지요.', 'cold'), T('세티가 눈을 피했어요. 곳간 뒤를 살펴봐요.')] }, { t: '"알겠어요. 수고하세요."', lines: [T('세티가 눈을 피했어요. 곳간 뒤를 살펴봐요.')] }] }], () => { fin('dqW2'); f.w2 = 1; if ((f.sack | 0) < 2) f.sack = 2; G.UI.quest(); }); }
 function widow() { const f = F(); if ((f.sack | 0) !== 3) { say([L('dqWidow', (f.sack | 0) > 3 ? '총리님, 아이들이 오늘은 배불리 먹고 잠들었어요.' : '…', 'tender')], () => fin('dqWidow')); return; }
   say([L('dqWidow', '(아이를 끌어안으며) 나리…! 우리는 아무것도 안 했어요.', 'fear'), J('겁내지 마세요. 이 낟알이 곳간에서 여기까지 떨어져 있었어요.', 'tender'),
     L('dqWidow', '(한참 울다가) …세티가 밤마다 자루를 하나씩 놓고 갔어요. 남편이 큰물에 죽은 뒤로 아이들이 사흘을 굶었거든요. 저는 그게 어디서 오는지 묻지 않았어요. 묻고 싶지 않았어요…', 'cry'),
-    { n: '요셉', t: '(무엇이라 말할까?)', choices: [{ t: '"아이들 이름이 무엇이에요?"', lines: [L('dqWidow', '…메리, 테티, 그리고 막내 아누예요.', 'cry'), J('(굶는 아이들 앞에서 곳간의 장부는 무엇이어야 할까.)')] }, { t: '"오늘 밤은 굶지 않게 할게요."', then: () => { Game.take('bread', Math.min(2, Game.inv('bread') || 0)); }, lines: [T('요셉은 가진 떡을 꺼내 아이들 손에 쥐여 주었습니다.')] }] }],
+    { n: '요셉', t: '(무엇이라 말할까?)', choices: [{ t: '"아이들 이름이 뭐예요?"', lines: [L('dqWidow', '…메리, 테티, 그리고 막내 아누예요.', 'cry')] }, { t: '"오늘 밤은 굶지 않게 할게요."', then: () => { Game.take('bread', Math.min(2, Game.inv('bread') || 0)); }, lines: [T('요셉은 가진 떡을 꺼내 아이들 손에 쥐여 주었어요.')] }] }],
   () => { fin('dqWidow'); f.sack = 4; G.UI.quest(); pop('까닭을 알았어요', '곳간 서기 네페르에게 돌아가 결정해요', 'star'); }); }
 
 // ------------------------------------------------------------------ 말 걸기 · 손으로 하는 일 · 자리
@@ -157,9 +156,9 @@ function widow() { const f = F(); if ((f.sack | 0) !== 3) { say([L('dqWidow', (f
     return lt0.apply(this, arguments); }; }
 Game.CTX.push(function (s) { const p = P(); if (p.ride || p.act || Game.cineOn || G.UI.busy() || (s.q && s.q.riding)) return null; const f = F(), a = s.side && s.side.act;
   if (a && a.dq_sack) { if ((f.sack | 0) < 1 && near(GRAN[0], GRAN[1] + 3, 4)) return [{ d: -0.5, label: '곳간 자루 세어 보기', x: GRAN[0], z: GRAN[1] + 3, y: 1, key: 'dqCount', noMagnet: true, use: () => {
-      p.emote = { k: 'think', t: 0, dur: 2 }; say([T('요셉은 서기의 장부를 들고 곳간 안의 자루를 하나하나 세었습니다. 장부에는 삼백열 자루, 곳간에는 삼백일곱 자루.'), J('세 자루… 하루 한 자루씩이라 했지. 곳간 문은 하나뿐이고, 짐꾼은 둘이다.', 'think')], () => { f.sack = 1; G.UI.quest(); }); } }];
+      p.emote = { k: 'think', t: 0, dur: 2 }; say([T('요셉은 서기의 장부를 들고 곳간 안의 자루를 하나하나 세었어요. 장부에는 삼백열 자루, 곳간에는 삼백일곱 자루예요.'), T('하루에 한 자루씩, 세 자루가 없어졌어요. 곳간 문은 하나뿐이고 짐꾼은 둘이에요.')], () => { f.sack = 1; G.UI.quest(); }); } }];
     if ((f.sack | 0) === 2 && f.w1 && f.w2 && near(GRAN[0] + 9, GRAN[1] + 9, 3.6)) return [{ d: -0.5, label: '곳간 뒤 흘린 낟알 살피기', x: GRAN[0] + 9, z: GRAN[1] + 9, y: 0.6, key: 'dqTrail', noMagnet: true, use: () => {
-      p.emote = { k: 'squat', t: 0, dur: 2 }; say([T('곳간 뒤 흙바닥에 밀 낟알이 한 줄로 떨어져 있었습니다. 자루 구멍에서 흘렀는지, 낟알은 남쪽 길을 따라 이어졌습니다.'), J('…밤에 누군가 자루를 메고 이 길로 갔구나. 따라가 보자.', 'think')], () => { f.sack = 3; G.UI.quest(); pop('낟알이 남쪽 길로 이어져요', '낟알을 따라가요', 'star'); }); } }]; }
+      p.emote = { k: 'squat', t: 0, dur: 2 }; say([T('곳간 뒤 흙바닥에 밀 낟알이 한 줄로 떨어져 있었어요. 자루 구멍에서 흘렀는지, 낟알은 남쪽 길을 따라 이어졌어요.')], () => { f.sack = 3; G.UI.quest(); pop('낟알이 남쪽 길로 이어져요', '낟알을 따라가요', 'star'); }); } }]; }
   return null; });
 { const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(this, arguments) : undefined; try { if (!s || Game.mode !== 'play') return r; const f = s.flags.dq; if (!f) return r;
     /* Reuben goes ahead to Dothan: he is not in Goshen while he waits at the pit */ const ru = Game.npc('reuben'); if (ru) { const away = s.step === 'j_end' && f.pit === 1; if (away && ru.forceVis !== false) ru.forceVis = false; else if (!away && ru.forceVis === false) ru.forceVis = undefined; }

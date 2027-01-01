@@ -93,7 +93,7 @@ addPose('pleadFamily',false,(r,p,t)=>{
   handIK(r,'R',-.073,.639,.229,.94*v);
   handIK(r,'L',.179,.222,.264,.82);
 },true);
-function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah');
+function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah'), as = G.npc('asenath'), av = as && as.forceVis; /* (she stood half cut off at the edge of his close take) */
   cine([
     { fn:()=>{
         BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act='kneelRest';});
@@ -109,9 +109,9 @@ function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), j
       fn:()=>{if(jd())jd().act='pleadFamily';},
       cam:[hx+1.352,hh+1.118,hz+1.629],cam2:[hx+1.241,hh+1.023,hz+1.792],
       look:[hx+.416,hh+.788,hz+3.192],fov:.689,dur:9,n:'유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
-    { fn:()=>{GG.Gaze?.at(G.P,jd(),6.4);},keepFrame:true,
-      cam:[hx+.634,hh+1.599,hz+2.726],look:[hx+.026,hh+1.481,hz+1.214],dur:7,fov:.56,t:'스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
-  ],()=>{BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act=null;}); next?.();});
+    { fn:()=>{GG.Gaze?.at(G.P,jd(),6.4);if(as)as.forceVis=false;},keepFrame:true,
+      cam:[hx+1.02,hh+1.56,hz+2.49],look:[hx+.03,hh+1.46,hz+1.21],dur:7,fov:.56,t:'스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
+  ],()=>{if(as)as.forceVis=av;BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act=null;}); next?.();});
 }
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   /* v18.58 when Joseph speaks the lens finds his real head (he weeps bent over, so a fixed height looked over the top of it or cut him off at the edge) */
@@ -317,7 +317,7 @@ const QUESTS = {
     offer: ['총리 나으리, 동쪽 들의 들짐승이 곡식 밭을 자꾸 헤집어 놓습니다. 저와 함께 사냥해 주시겠습니까?', '이건 제가 쓰던 물매입니다. 목자 출신이시라니 금방 손에 익으실 겁니다. 돌도 몇 개 챙겨 드리지요.'],
     obj: [{ t: (S, G2, st) => `동쪽 들에서 토끼나 가젤 사냥 (${Math.min(2, GG.Life.killsSince(st, ['hare', 'gazelle']))}/2)`, ok: (S, G2, st) => GG.Life.killsSince(st, ['hare', 'gazelle']) >= 2 }], loc: () => ({ x: 48, z: -40 }),
     start(S) { S.flags.slingOK = 1; const C = GG.Combat; if (C) { C.giveGear('sling'); S.hero.mode = 'ranged'; if (!Gm().hand()) Gm().hold('weapon'); } if ((S.inv.stone || 0) < 8) Gm().give('stone', 8 - (S.inv.stone || 0), true); GG.UI.featCard && GG.UI.featCard('sling', { kick: '새 무기', n: '물매', ic: 'star', d: '왼쪽 무기 단추로 근접 ↔ 물매를 바꿔요 · 「쏘기」를 누르고 있다가 놓아요' }); GG.UI.hud(); },
-    prog: '동쪽 들입니다. 몸을 낮추고 바람을 안고 다가가십시오.', done: ['목자 출신이라 하시더니 솜씨가 과연 대단하십니다!', '이제 물매와 활 만드는 법도 알려 드리지요. 메뉴 → 만들기에서 만들 수 있습니다.'],
+    prog: '동쪽 들입니다. 몸을 낮추고 바람을 안고 다가가십시오.', done: ['목자 출신이라 하시더니 솜씨가 과연 대단하십니다!', '이제 물매와 활 만드는 법도 알려 드리지요.', { n: '', t: '물매와 활은 메뉴의 「만들기」에서 만들어요.' }],
     reward: { silver: 12, items: { meat: 2, sinew: 2, smooth: 3 }, xp: 24 } },
   g_lamb: { giver: 'reuben', title: '르우벤의 길 잃은 어린양', when: goshenOn, repeat: 5,
     offer: ['아우야, 어린양 한 마리가 무리에서 떨어져 나갔다. 저 광야 쪽으로… 가 줄 수 있겠느냐?', '…예전 같으면 내가 너를 찾으러 갔어야 했는데. 이젠 네게 부탁하는구나.'],

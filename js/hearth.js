@@ -176,7 +176,7 @@ H.cook = function (pick, r, st) {
   if (H.extraShots) H.extraShots(shots, { fx, fy, fz, hx, hz, face, side, a, top, FXK, em, r, pick, m, name, inN }); // v16.9 cuisine.js: seasoning, happenings, more angles
   shots.push({ fn: () => { em('eat'); sfx('eat'); Game.give(r.out, r.n, true); sfx('craft'); S.stats.crafted['cook_' + r.out] = (S.stats.crafted['cook_' + r.out] || 0) + 1; const kn = S.flags.dishes = S.flags.dishes || {}; if (!kn[r.out]) { kn[r.out] = 1; H.newDish = r.out; } },
     cam: [hx + Math.sin(a) * 1.6 + Math.sin(side) * 0.6, fy + 1.45, hz + Math.cos(a) * 1.6 + Math.cos(side) * 0.6], look: [hx, fy + 1.35, hz], dur: 2.6, fov: 0.62,
-    n: G.Quiet && G.Quiet.hero() ? '' : '요셉', t: G.Quiet && G.Quiet.hero() ? `${G.Quiet.ga(name)} 알맞게 익었습니다.` /* v18.76 no made-up words of Joseph's (js/quiet.js) */ : TASTE[r.out] || ['음… 맛있다!', '따뜻하다… 살 것 같아.', '아버지가 해 주시던 맛이 나.'][Math.floor(Math.random() * 3)], each: t => { if (P.emote) P.emote.t = t * 0.7; } });
+    n: G.Quiet && G.Quiet.hero() ? '' : '요셉', t: G.Quiet && G.Quiet.hero() ? `${G.Quiet.ga(name)} 알맞게 익었어요.` /* v18.76 no made-up words of Joseph's (js/quiet.js) */ : TASTE[r.out] || ['음… 맛있다!', '따뜻하다… 살 것 같아.', '아버지가 해 주시던 맛이 나.'][Math.floor(Math.random() * 3)], each: t => { if (P.emote) P.emote.t = t * 0.7; } });
   G.Cine.play(shots, () => { P.emote = null; H.ware = null; H.slab = null; G.UI.gain && G.UI.gain(r.out, r.n);
     if (H.newDish === r.out) { H.newDish = null; const n = H.ALL.filter(k => H.known()[k]).length, d = DISH[r.out]; G.UI.featCard && G.UI.featCard('dish', { kick: `새 요리 · ${n} / ${H.ALL.length}`, n: name, ic: 'bread', d: d && d.ref ? d.ref : '요리 비법에 적어 두었어요' }); }
     G.UI.status('cookBag',`${name} ×${r.n}`,'가방에서 먹을 수 있어요'); Game.checkStep(); H.fireDone(r.out); });

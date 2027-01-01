@@ -73,7 +73,7 @@ NP('sgKeep', '늙은 여종', Lk('fv_merti', Object.assign({ top: 0x8a7a68, trim
 NP('sgTrade', '가나안에서 온 장사꾼', Lk('hServ', { top: 0x8a5a3a, trim: 0xc8a060 }), 1, 62, -1.2, { show: here(s => house(s)), chat: ['유향에 몰약, 올리브기름까지! 다 사흘 길을 걸어온 것들이에요.'] });
 NP('sgBroA', '담 쌓는 사내', Lk('hServ', { skin: 0xa8703f, top: 0xa87a54, trim: 0x5a3a28, headwear: null, hairStyle: 'wild', beard: 'full' }), 45.7, -62, 1.57, { show: here(plenty), chat: ['담이 있던 자리에 상을 놓았습니다. 두 집 식구가 다 앉으면 좁아요. 그게 좋습니다.'] });
 NP('sgBroB', '담 너머의 아우', Lk('hServ', { skin: 0xa8703f, top: 0x5a7a8a, trim: 0x2a4a5a, headwear: null, hairStyle: 'curly', beard: 'chin', age: 'young' }), 50.6, -60.4, -1.57, { show: here(plenty), chat: ['형이 아침마다 먼저 부릅니다. 밥 먹자고요. 별것 아닌 말인데… 참 오래 기다렸어요.'] });
-NP('sgBlind', '눈먼 할머니', Lk('fv_merti', Object.assign({ top: 0xb89a78, trim: 0x8a4a4a, sash: 0x8a4a4a }, oldS)), 24, -37, 0.3, { act: 'sitg', show: here(plenty), chat: ['꽃 냄새가 바뀌었구나. 누가 왔는지도 알겠고. 총리님이지?', '눈이 어두우니 봄이 코로 오고 귀로 와. 나쁘지 않아.'] });
+NP('sgBlind', '눈먼 할머니', Lk('fv_merti', Object.assign({ top: 0xb89a78, trim: 0x8a4a4a, sash: 0x8a4a4a }, oldS)), 24, -37, 0.3, { act: 'sitg', show: here(plenty), chat: ['꽃 냄새가 바뀌었네요. 누가 오셨는지도 알겠고요. 총리님이지요?', '눈이 어두우니 봄이 코로 오고 귀로 와요. 나쁘지 않아요.'] });
 NP('sgMom', '아이를 찾는 어머니', Lk('dinah', { top: 0xc08a5a, wrap: 0xe0d0b0, age: 'adult' }), -20, -36, -1.2, { show: here(plenty), chat: ['이제는 갈대밭에 갈 때 꼭 말하고 가요. 송아지도 데리고요.'] });
 NP('sgKid', '잃어버린 아이', Lk('bcTirza', { top: 0xd8a060 }), -58, -55, 1, { scale: 0.62, act: 'sitHug', show: here(s => at('sg_child', 1, 4)), noTalk: true });
 NP('sgCalf', '길 잃은 송아지', null, -59.2, -54.4, 1.4, { animal: 'cow', pattern: 'spot', scale: 0.5, show: here(s => at('sg_child', 1, 4)), noTalk: true, noTag: true });
@@ -87,7 +87,7 @@ NP('sgBMom', '아이의 어머니', Lk('dinah', { top: 0x8a7a70, wrap: 0xb8a890,
 
 /* 그발 항구 */
 const BXZ = G.Byblos ? G.Byblos.stage() : { x: 100, z: -200 }, B = (x, z) => [BXZ.x + x, BXZ.z + z], OLD = B(12, -25.6), BOY = B(15.4, -27.4), PIER = B(-14, -43.3), FIREP = B(13.6, -27.2), sea = f => s => inBy() && f(s);
-NP('sgSea', '바다를 등진 어부', Lk('bcHelmon', { skin: 0xa8683c, top: 0x5a7284, trim: 0xd8c8a0, headwear: null, hairStyle: 'swept', hair: 0xd8d0c0, beard: 'full', age: 'old' }), OLD[0], OLD[1], 0.3, { act: 'sitg', show: sea(plenty), face0: 0.3, chat: ['아침마다 물빛을 본답니다. 아들이 좋아하던 빛깔이 하루에 한 번은 지나가거든.', '손자 녀석이 도미를 놓쳤어요. 세상 떠나가게 울더니, 바로 또 던지더군요. 제 아비하고 똑같지.'] });
+NP('sgSea', '바다를 등진 어부', Lk('bcHelmon', { skin: 0xa8683c, top: 0x5a7284, trim: 0xd8c8a0, headwear: null, hairStyle: 'swept', hair: 0xd8d0c0, beard: 'full', age: 'old' }), OLD[0], OLD[1], 0.3, { act: 'sitg', show: sea(plenty), face0: 0.3, chat: ['아침마다 물빛을 본답니다. 아들이 좋아하던 빛깔이 하루에 한 번은 지나가거든요.', '손자 녀석이 도미를 놓쳤어요. 세상 떠나가게 울더니, 바로 또 던지더군요. 제 아비하고 똑같지요.'] });
 NP('sgSeaKid', '바늘 없는 아이', Lk('bcYoa', { top: 0x3a8a9a, trim: 0xe8d8a8 }), BOY[0], BOY[1], PI, { scale: 0.68, show: sea(plenty), prop: 'fishrod', chat: ['이제 바늘도 있어요! 할아버지가 깎아 주셨어요, 뼈로요!', '저기 끝까지 가면 바람 냄새가 달라요. 아빠가 좋아하던 바람이래요.'] });
 
 // =================================================================== 물건이 놓인 자리
@@ -127,7 +127,7 @@ story('sg_old', { giver: 'sgKeep', title: '고향을 잊은 늙은 종', when: h
     { t: '해 질 녘 등잔 곁에 앉기', at: [-44, 56], do: '곁에 앉기', run: nx => UI.fade(() => { time(19); stand(-42.7, 57.4, -44, 56, 'sitg'); }, () => { const a = [-43.5, 56.6]; st('sg_old').k = 3; film([
       shot(a[0], a[1], { d: 4.2, up: 1.3, lo: 0.7, a: 0.9, x: { fadeIn: 0.8, music: 'j_night', t: '등잔 하나가 켜졌습니다. 좁은 마당이 그만큼만 밝아졌습니다.' } }),
       shot(-44, 56, { d: 1.9, up: 1.05, lo: 0.82, a: 0.7, fov: 0.62, x: { dur: 8, each: () => hold('sgKeep', 0.8), n: '늙은 여종', t: '“…달이 언덕에 앉으면, 양들도 눈을 감고… 그다음이, 그다음이…” 아, 생각났다. 생각났어.' } }),
-      shot(-42.7, 57.4, { d: 2, up: 1.1, lo: 0.85, a: -0.6, fov: 0.62, x: { dur: 7, t: '요셉은 불꽃을 오래 바라보았습니다. 그에게도 저녁마다 불이 켜지던 장막이 있었습니다.' } }),
+      shot(-42.7, 57.4, { d: 2, up: 1.1, lo: 0.85, a: -0.6, fov: 0.62, x: { dur: 7, t: '요셉은 그 곁에서 불꽃을 오래 바라보았습니다.' } }),
       shot(a[0], a[1], { d: 6, up: 2.6, lo: 0.6, a: 0.9, in: 1.25, x: { dur: 7, t: '노래는 끝까지 이어졌습니다. 아무도 모르는 말로 된, 두 사람만 아는 노래였습니다.', fadeOut: 1.4 } }) ], nx); }) }] });
 
 // =================================================================== ② 담 하나 사이
@@ -139,12 +139,12 @@ story('sg_wall', { giver: 'sgBroA', title: '담 하나 사이', when: plenty, de
     { t: '담 허물기', at: [46.9, -62], do: '함께 담 허물기', run: nx => mg('push', '담의 밑돌 밀어내기', '어깨를 대고 함께 밀어요', { btn: '밀기' }, () => { st('sg_wall').k = 4; pose('sgBroA', null, 47.35, -62.1, 1.57); pose('sgBroB', null, 50.6, -61.6, -1.57); stand(45.2, -59.6, 48, -62); G.FX && G.FX.burst && G.FX.burst(48, h(48, -62) + 0.7, -62, 50, { c: [0.72, 0.58, 0.4], sp: 1.8, up: 1.4, size: 0.12 }); sfx('thud'); film([
       shot(48.6, -62, { d: 5.4, up: 1.9, lo: 0.9, a: 2.8, x: { t: '흙먼지가 가라앉자, 두 사람은 처음으로 서로의 얼굴을 보았습니다. 둘 다 아버지를 닮아 가고 있었습니다.', each: t => { if (t > 1.6) { const n = Game.npc('sgBroB'); if (n && !n.walk && n.x > 48.5) Game.npcWalk('sgBroB', 48.05, -62.1, null, 1.1); } } } }),
       Object.assign(shot(47.7, -62.1, { d: 2.7, up: 1.6, lo: 1.3, a: 2.9, fov: 0.7 }), { dur: 7, fn: () => { pose('sgBroA', 'hug', 47.42, -62.1, 1.57); pose('sgBroB', 'hug', 47.98, -62.1, -1.57); sfx('cloth'); }, each: () => { hold('sgBroA', 1.57); hold('sgBroB', -1.57); }, music: 'j_hope', n: '아우', t: '형. …무화과 익었어.' }),
-      shot(45.2, -59.6, { d: 2.1, up: 1.6, lo: 1.42, a: 2.2, fov: 0.62, x: { dur: 8, t: '요셉은 한 걸음 떨어져 서 있었습니다. 그에게도 등을 돌린 형들이 있었습니다. 얼굴을 본 지 스무 해가 되어 가는 형들이.' } }),
+      shot(45.2, -59.6, { d: 2.1, up: 1.6, lo: 1.42, a: 2.2, fov: 0.62, x: { dur: 8, t: '요셉은 한 걸음 떨어져 서서, 두 형제가 먼저 입을 열기를 기다렸습니다.' } }),
       shot(48, -62, { d: 8.5, up: 3.6, lo: 0.7, a: -0.6, in: 1.15, x: { dur: 6, fadeOut: 1.4 } }) ], () => { pose('sgBroA', null); pose('sgBroB', null); nx(); }); }) }], reward: { items: { figs: 3 } } });
 
 // =================================================================== ③ 눈먼 할머니의 봄
 story('sg_spring', { giver: 'sgBlind', title: '눈먼 할머니의 봄', when: s => plenty(s) && !dry(s), desc: '성문 곁의 눈먼 할머니가 지나는 사람의 냄새를 맡고 있어요.', mem: '눈먼 할머니에게 혼인날의 봄을 다시 가져다주었다',
-  offer: ['누구요? …삼베 냄새, 먹 냄새. 높은 사람이구먼. 그런데 발소리는 목자 같네.', '나는 봄을 기다리는 중이랍니다. 다들 봄이 왔다는데, 눈이 먼 뒤로는 통 모르겠어.', '혼인하던 날이 봄이었지. 들꽃 냄새, 이웃집 빵 굽는 냄새, 그리고 영감이 불던 갈대 피리.', '그 셋이 한꺼번에 있으면… 아마 보일 것도 같은데.'],
+  offer: ['누구요? …삼베 냄새, 먹 냄새. 높은 분이시군요. 그런데 발소리는 목자 같네요.', '나는 봄을 기다리는 중이랍니다. 다들 봄이 왔다는데, 눈이 먼 뒤로는 통 모르겠어요.', '혼인하던 날이 봄이었지요. 들꽃 냄새, 이웃집 빵 굽는 냄새, 그리고 영감이 불던 갈대 피리.', '그 셋이 한꺼번에 있으면… 아마 보일 것도 같은데요.'],
   st: [{ t: '성문 밖 들꽃 꺾기', at: [38, -36], do: '들꽃 꺾기', y: 0.5, run: nx => { const p = P(); p.emote = { k: 'pick', t: 0, dur: 0 }; sfx('rustle'); film([shot(38, -36, { d: 2.6, up: 1.2, lo: 0.6, x: { dur: 5.5, t: '손을 대자 향이 먼저 흩어졌습니다. 이슬이 남은 것으로만 한 줌 골랐습니다.' } })], nx); } },
     { t: '이웃집 화덕에서 빵 굽기', at: [29, -42], do: '빵 구워 가기', run: nx => mg('rhythm', '빵 굽기', '노릇해질 때까지 뜨거운 벽에 붙여요', { need: 4 }, nx) },
     { t: '할머니 곁에서 갈대 피리 깎기', at: [24, -37], do: '갈대 피리 깎기', run: nx => say('눈먼 할머니', ['꽃이구나… 그리고 빵이네. 뜨끈한 걸 품에 안고 왔어.', '피리는 이걸로 만들어 주겠어요? 영감이 마지막으로 꺾어 온 갈대야. 버리질 못했지.'], () => mg('rhythm', '갈대 피리 깎기', '구멍을 하나씩, 숨이 지나가게 다듬어요', { need: 5, lab: ['whittle', { o: 'stake', bt: '깎기', say: ['마른 갈대 속이 비어 있어요. 거기로 숨이 지나가요', '후. 작고 맑은 소리가 났어요'] }] }, nx)) },
@@ -165,7 +165,7 @@ story('sg_child', { giver: 'sgMom', title: '갈대밭의 발자국', when: s => 
     { t: '아이와 송아지를 어머니에게 데려가기', at: [-20, -36], do: '아이를 어머니에게', r: 4.5, ok: () => { const n = Game.npc('sgKid'); return n && hyp(n.x + 20, n.z + 36) < 9; }, run: nx => { Game.npcFollow('sgKid', false); pose('sgKid', null, -22.4, -36.6, 1.3); pose('sgCalf', null, -24.4, -37.6, 1.3); pose('sgMom', null, -20, -36, -1.8); stand(-23.4, -33.8, -20.6, -36.2); film([
       shot(-20.7, -36.3, { d: 4.6, up: 1.5, lo: 0.8, a: 0, x: { each: t => { if (t > 0.7) { const n = Game.npc('sgKid'); if (n && !n.walk && n.x < -21) Game.npcWalk('sgKid', -20.75, -36.2, null, 2.4); } }, n: '어머니', t: '아가! …아가!' } }),
       Object.assign(shot(-20.4, -36.1, { d: 2.4, up: 1.1, lo: 0.75, a: 0.1, fov: 0.68 }), { dur: 7, fn: () => { pose('sgMom', 'kneelRest', -20, -36, -1.8); pose('sgKid', 'hug', -20.6, -36.16, 1.35); }, each: () => { hold('sgMom', -1.8); hold('sgKid', 1.35); }, music: 'j_hope', t: '어머니는 혼내지 못했습니다. 진흙 묻은 머리를 자꾸 쓸어 넘기기만 했습니다.' }),
-      shot(-23.4, -33.8, { d: 2.2, up: 1.6, lo: 1.42, a: 2.4, fov: 0.62, x: { dur: 7, t: '집을 나간 아들을 기다리는 사람이 또 한 명 있습니다. 요셉은 북쪽 하늘을 잠깐 올려다보았습니다.', fadeOut: 1.3 } }) ], () => { pose('sgMom', null); nx(); }); } }]), reward: { items: { cheese: 2 } } });
+      shot(-23.4, -33.8, { d: 2.2, up: 1.6, lo: 1.42, a: 2.4, fov: 0.62, x: { dur: 7, t: '집을 나간 아들을 기다리는 사람이 또 한 명 있습니다.', fadeOut: 1.3 } }) ], () => { pose('sgMom', null); nx(); }); } }]), reward: { items: { cheese: 2 } } });
 
 // =================================================================== ⑤ 떨리는 붓
 story('sg_paint', { giver: 'sgPaint', title: '떨리는 붓', when: s => plenty(s) && !dry(s), desc: '늙은 화공이 얼굴 없는 그림 앞에서 붓을 들었다 놓아요.', mem: '손 떨리는 화공과 함께 그의 아내의 얼굴을 그렸다',
@@ -218,7 +218,7 @@ story('sg_bowl', { giver: 'sgBowl', title: '빈 그릇', when: dry, desc: '한 �
 // =================================================================== ⑨ 바다를 등진 어부 (그발 항구)
 let CATCH = null; { const o0 = EP.onFish; EP.onFish = function (k) { const r = o0 ? o0.apply(this, arguments) : undefined; if (CATCH) CATCH.got = k; return r; }; }
 story('sg_sea', { giver: 'sgSea', by: 1, title: '바다를 등진 어부', when: plenty, desc: '바닷가의 늙은 어부가 바다를 등지고 앉아 그물을 만지작거려요.', mem: '그발의 늙은 어부와 손자 곁에서 바다 낚시를 했다',
-  offer: ['…애굽 말씨군. 먼 데서 온 손님이 볼 것도 없는 늙은이한테 왜.', '바다? 등지고 앉으면 안 보이지. 그래서 이렇게 앉는 거예요.', '저 녀석은 내 손자요. 하루 종일 저기 서 있지. 줄 끝에 바늘도 없는데.', '가르쳐 달라고 조르지만… 나는 바다 일은 이제 모르오.'],
+  offer: ['…애굽 말씨군. 먼 데서 온 손님이 볼 것도 없는 늙은이한테 웬일이세요.', '바다요? 등지고 앉으면 안 보이지요. 그래서 이렇게 앉는 거예요.', '저 녀석은 내 손자예요. 하루 종일 저기 서 있지요. 줄 끝에 바늘도 없는데.', '가르쳐 달라고 조르지만… 나는 바다 일은 이제 몰라요.'],
   st: [{ t: '물가의 아이에게 말 걸기', at: B(15.4, -26.4), do: '아이 곁에 서기', run: nx => say('바늘 없는 아이', ['쉿, 고기가 놀라요. …바늘이 없어서 안 물긴 해요.', '아빠가 저기 끝에서 고기를 잡았대요. 저는 너무 어려서 기억이 안 나요.', '할아버지는 다 아는데 안 알려 줘요. 제가 바다 얘기를 하면 그물만 만져요. 다 떨어진 그물인데.', pick('바늘 없는 아이', '', [['할아버지께 같이 여쭤보자', ['정말요? …아저씨가 먼저 말해 주세요. 저는 뒤에 있을게요.'], nx], ['(곁에 서서 함께 바다를 본다)', ['아저씨도 누구 기다려요? …저는 가끔 그래요.'], nx]])]) },
     { t: '늙은 어부 곁에서 그물 깁기', at: OLD, do: '그물 함께 깁기', run: nx => mg('rhythm', '그물 깁기', '해진 그물코를 하나씩 매듭으로 이어요', { need: 5, lab: ['tie', { o: 'net', bt: '매듭', say: ['끊어진 코가 하나씩 이어져요', '손끝이 옛 매듭을 기억해 내요'] }] }, () => say('바다를 등진 어부', ['…매듭을 아는 손이군. 양을 치던 손인가.', '이건 아들 그물이에요. 세 해 전 봄에 배를 타고 나갔지. 그물만 물결에 밀려왔어요.', '그날 아침에 내가 그랬거든. 바람이 좋으니 좀 멀리 나가 보라고.', pick('바다를 등진 어부', '', [['아이는 바다가 아니라 아버지를 보고 있습니다', ['…알고 있어요. 알고 있어서 못 보는 거예요. 저 뒷모습이 꼭 제 아비라서.', '(어부가 품에서 작은 뼈바늘을 꺼내요) 아들이 쓰던 거예요. 저 녀석 줄에… 달아 주세요.'], nx], ['(말없이 매듭을 하나 더 묶는다)', ['…고마워요. 다들 바람 탓이라고, 잊으라고만 하던데.', '(어부가 품에서 작은 뼈바늘을 꺼내요) 아들이 쓰던 거예요. 저 녀석 줄에… 달아 주세요.'], nx]])])) },
     { t: '방파제 끝에서 아이와 바다 낚시하기', at: PIER, do: '바다에 줄 던지기', r: 3.4, ok: () => !CATCH || !!CATCH.idle, run: nx => UI.fade(() => { const k = Game.npc('sgSeaKid'); if (k) pose('sgSeaKid', null, PIER[0] + 1.5, PIER[1] + 0.5, PI - 0.5); stand(PIER[0], PIER[1], PIER[0], PIER[1] - 9); Game.CAM.yaw = 0.25; Game.snapCam && Game.snapCam(); }, () => { CATCH = { nx, got: null, t: 0, tries: (CATCH && CATCH.tries) | 0 }; if (!CATCH.tries) UI.toast('아이가 숨을 죽여요 · 찌가 쑥 들어가면 그때!'); G.Combat.startFish(PIER[0], PIER[1] - 4); }) },
@@ -228,7 +228,7 @@ story('sg_sea', { giver: 'sgSea', by: 1, title: '바다를 등진 어부', when:
       Object.assign(shot(OLD[0], OLD[1] - 0.6, { d: 4.6, up: 1.7, lo: 1, a: -0.9 }), { dur: 8, fadeOut: 1, fn: () => pose('sgSea', null, OLD[0], OLD[1], 0.3), each: t => { hold('sgSea', 0.3 + Math.min(1, Math.max(0, t - 1) / 3.2) * (PI - 0.3)); hold('sgSeaKid', -2.2); }, t: '그리고 천천히 몸을 돌렸습니다. 바다는 그 자리에 그대로 있었습니다.' }),
       Object.assign(shot(FIREP[0], FIREP[1], { d: 5.2, up: 1.7, lo: 0.6, a: 0.5 }), { fadeIn: 1, dur: 8, fn: () => { time(18.5); pose('sgSea', 'sitg', FIREP[0] - 1.3, FIREP[1] + 0.75, 2.35); pose('sgSeaKid', 'sitHug', FIREP[0] + 0.1, FIREP[1] + 1.35, PI); stand(FIREP[0] + 1.45, FIREP[1] + 0.6, FIREP[0], FIREP[1], 'sitg'); }, each: () => { hold('sgSea', 2.35); hold('sgSeaKid', PI); }, music: 'j_hope', n: '바늘 없는 아이', t: '할아버지, 저 끝까지 가면 뭐가 있어요?' }),
       shot(FIREP[0] - 1.3, FIREP[1] + 0.75, { d: 2.1, up: 1.1, lo: 0.85, a: 2.0, fov: 0.62, x: { dur: 7, each: () => hold('sgSea', 2.35), n: '바다를 등진 어부', t: '네 아비가 좋아하던 바람이 있지. …내일 아침에, 같이 나가 보자.' } }),
-      shot(FIREP[0] + 1.45, FIREP[1] + 0.6, { d: 2.1, up: 1.1, lo: 0.85, a: -2.1, fov: 0.62, x: { dur: 9, t: '요셉은 불을 들여다보았습니다. 그도 어느 장막에서는 돌아오지 않은 아들이었습니다. 바다 건너, 그 땅에도 지금쯤 저녁 불이 켜졌을 것입니다.' } }),
+      shot(FIREP[0] + 1.45, FIREP[1] + 0.6, { d: 2.1, up: 1.1, lo: 0.85, a: -2.1, fov: 0.62, x: { dur: 9, t: '요셉은 말없이 불을 들여다보았습니다. 파도 소리만 들렸습니다.' } }),
       shot(FIREP[0], FIREP[1], { d: 9, up: 3.2, lo: 0.6, a: 0.35, in: 1.2, x: { dur: 7, fadeOut: 1.4 } }) ], () => { pose('sgSea', 'sitg', OLD[0], OLD[1], PI); pose('sgSeaKid', null, BOY[0], BOY[1], PI); nx(); }); } }], reward: { items: { bream: 2 } } });
 
 // =================================================================== 매 순간: 벽의 부딪힘 켜고 끄기 · 아이와 송아지가 따라오기 · 하프 소리

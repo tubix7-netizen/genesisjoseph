@@ -210,7 +210,9 @@ function cartSolid() { const s = S(), p = P(), W = Game.W(); if (!W || p.board |
       for (const [lz, r] of PROBE) { const q = { x: p.x + fx * lz, z: p.z + fz * lz }, x0 = q.x, z0 = q.z; W.collide(q, r, p.y + 0.2); const ddx = q.x - x0, ddz = q.z - z0; if (Math.abs(ddx) + Math.abs(ddz) > 1e-4) { hit = true; if (Math.abs(ddx) > Math.abs(mx)) mx = ddx; if (Math.abs(ddz) > Math.abs(mz)) mz = ddz; } }
       if (!hit) break; p.x += mx; p.z += mz; const vn = p.vx * fx + p.vz * fz; if (vn * (mx * fx + mz * fz) < 0) { p.vx *= 0.3; p.vz *= 0.3; D.v *= 0.3; D.hv *= 0.3; D.sx = 0; D.thr = Math.min(D.thr, WALKP); } } return; }
   const c = parked(); if (!c || Math.hypot(c.x - p.x, c.z - p.z) > 8) return; const [fx, fz] = fwd(c.f), sx = fz, sz = -fx; /* (sx, sz) = the wagon's right */
-  for (const [z0, z1, hw] of [[-TAIL - 0.05, 0.5, VH().hw], [1.6, 3.9, 0.95]]) { const dx = p.x - c.x, dz = p.z - c.z, lx = dx * sx + dz * sz, lz = dx * fx + dz * fz, r = 0.32;
+  /* v62 with a sack on his shoulders he may step right up to the open back, and stays there until he walks off by himself */
+  { const bz = (p.x - c.x) * fx + (p.z - c.z) * fz, bx = (p.x - c.x) * sx + (p.z - c.z) * sz; if (p.carry === 'sack' && (p.magnet || p.act === 'sackDown')) Ct._ld = 1; else if (Ct._ld && !p.act && (bz < -TAIL - 0.35 || bz > 0.2 || Math.abs(bx) > 1.2)) Ct._ld = 0; }
+  for (const [z0, z1, hw] of [[Ct._ld ? -0.42 : -TAIL - 0.05, 0.5, VH().hw], [1.6, 3.9, 0.95]]) { const dx = p.x - c.x, dz = p.z - c.z, lx = dx * sx + dz * sz, lz = dx * fx + dz * fz, r = 0.32;
     if (lx > -hw - r && lx < hw + r && lz > z0 - r && lz < z1 + r) { const pen = [hw + r - lx, lx + hw + r, z1 + r - lz, lz - z0 + r], m = Math.min(...pen); let nx = lx, nz = lz;
       if (m === pen[0]) nx = hw + r; else if (m === pen[1]) nx = -hw - r; else if (m === pen[2]) nz = z1 + r; else nz = z0 - r; p.x = c.x + nx * sx + nz * fx; p.z = c.z + nx * sz + nz * fz; } } }
 // ------------------------------------------------------------------ people in the cart: one beside Joseph, the loaded ones (and caught prisoners) in the back
@@ -497,6 +499,7 @@ const GEARV0 = GEARV.slice(); let curVK = null; const VMESH = {}, WMESH = {};
 const vk = () => { const s = S(), k = s && s.flags && s.flags.veh; return k && VEH[k] && (k === 'chariot' || (s.flags.vehOwn && s.flags.vehOwn[k])) ? k : 'chariot'; };
 function VH() { return VEH[vk()]; }
 function applyVeh() { const k = vk(); if (k === curVK) return; curVK = k; const v = VEH[k]; TAIL = v.tail; BENCH_Y = v.bench; BED_Y = v.bed; PROBE = v.probe; WHEELS = v.wheels; for (let i = 0; i < GEARV.length; i++) GEARV[i] = GEARV0[i] * v.spd; G.Nav && G.Nav.reset && G.Nav.reset(); }
+/* v62 where the cart stands now and how high its floor is (the story lays sacks on it) */ Ct.pose = () => { const s = S(), c = cartPos(); return c ? { x: c.x, z: c.z, f: c.f, bed: BED_Y, pitch: s.q.riding ? D.pitch || 0 : 0 } : null; };
 Ct.VEH = VEH; Ct.veh = vk; Ct.beast = () => VH().beast; Ct.camUp = () => VH().camUp;
 Ct.setVeh = function (k) { const s = S(); if (!VEH[k]) return false; if (s.q.riding) { G.UI.toast('수레에서 내린 뒤에 바꿔요'); return false; } if (k !== 'chariot' && !(s.flags.vehOwn && s.flags.vehOwn[k])) return false;
   const paxN = (s.q.cartPax ? 1 : 0) + (s.q.cartPax2 || []).length; if (paxN) { G.UI.toast('태운 사람을 먼저 내려 주세요'); return false; }

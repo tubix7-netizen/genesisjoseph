@@ -52,8 +52,8 @@ const EV = {
       ch.push({ t: ch.length ? '나중에요' : '먹을 것과 물을 구해 올게요', then: () => done(id) });
       G.UI.say([{ n: '길 잃은 나그네', t: '모래바람에 일행을 놓쳤어요… 사흘째 이 천막 그늘에 숨어 있었답니다. 물이든 먹을 것이든, 조금만 나눠 줄 수 있겠어요?', choices: ch }], null); return true; },
     reward(c) { const S = Game.S(), f = S.flags.found || {}, h = S.flags.heard = S.flags.heard || {}; let k = 0; for (const p of Game.EP().places2 || []) if (!f[p.id] && !h[p.id]) { h[p.id] = 1; k++; } Game.silver(10);
-      return [{ n: '', t: `나그네가 ${c.gave}을(를) 받아 들고 한참을 말없이 있었습니다.` }, { n: '길 잃은 나그네', t: '당신 덕에 살았어요. 나는 이 광야를 이십 년 넘게 다녔어요. 내가 아는 곳들을 알려 줄게요.' },
-        { n: '', t: k ? `지도에 나그네가 들려준 곳 ${k}곳이 표시되었어요 · 은 10` : '나그네가 은 10을 쥐여 줍니다. 「당신은 벌써 다 다녀 봤네요!」' }]; } },
+      return [{ n: '', t: `나그네가 ${c.gave}을(를) 받아 들고 한참을 말없이 있었어요.` }, { n: '길 잃은 나그네', t: '당신 덕에 살았어요. 나는 이 광야를 이십 년 넘게 다녔어요. 내가 아는 곳들을 알려 줄게요.' },
+        { n: '', t: k ? `지도에 나그네가 들려준 곳 ${k}곳이 표시되었어요 · 은 10` : '나그네가 은 10을 쥐여 줘요. 「당신은 벌써 다 다녀 봤네요!」' }]; } },
   boat: { site: 'boat', n: '갈대에 걸린 배', cool: 72,
     setup(c, p) { const [x, z] = spotNear(p.x, p.z, 2.5, 7, 3); c.man = 'sv_fish'; Game.spawnNPC({ id: c.man, name: '늙은 어부', look: FISH, x, z, face: 0, talkR: 2.8, noBond: true }); c.ids = [c.man]; },
     talk(c, id) { const P = Game.P, ok = P.stam >= 40;
@@ -68,7 +68,7 @@ const EV = {
   stars: { site: 'dune', n: '별 바라보기', night: true, cool: 20, noNpc: true,
     setup(c) { c.ids = []; }, talk() { return false; },
     reward(c) { const S = Game.S(), first = !S.flags.starsSeen; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(25); if (first) { S.flags.starsSeen = 1; Game.insight && Game.insight(1, '모래 언덕의 별'); }
-      return [{ n: '', t: '모래 언덕에 누워 하늘을 올려다봅니다. 별이 쏟아질 듯 많습니다.' }, { n: '', t: '「하늘을 우러러 뭇별을 셀 수 있나 보라… 네 자손이 이와 같으리라」 (창 15:5)' },
+      return [{ n: '', t: '모래 언덕에 누워 하늘을 올려다봐요. 별이 쏟아질 듯 많아요.' }, { n: '', t: '「하늘을 우러러 뭇별을 셀 수 있나 보라… 네 자손이 이와 같으리라」 (창 15:5)' },
         { n: '요셉', t: '할아버지 아브라함도 이 별을 보셨겠지. 하나님, 저는 아직 다 알 수 없지만, 그 약속 안에 제가 있어요.' }, { n: '', t: '마음이 고요해졌어요 · 정신력 +25' + (first ? ' · 깨달음 +1' : '') }]; } } };
 SI.EV = EV;
 const QUIZ = [['바로의 꿈에 나일 강에서 올라온 살진 소는 몇 마리였을까요?', ['일곱', '셋', '열둘'], 0], ['애굽 사람들이 글을 쓰는, 갈대로 만든 종이는?', ['양피지', '파피루스', '점토판'], 1],

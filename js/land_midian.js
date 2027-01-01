@@ -64,14 +64,14 @@ Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7,
   // ----------------------------------------------------------------- talk
   talk: {
     mdOld(s, done, K) { const N = '늙은 미디안 상인 야틸';
-      if (s.flags.mdForgive) { K.say([K.Ln(N, '총리님… 아니, 요셉. 그날 이후로 나는 길에서 만나는 아이마다 물 한 모금씩 건넸다오.')], done); return; }
-      K.say([K.Ln(N, '애굽의 총리가 히브리 사람이라더니… 가까이 와 보시오. 늙은이 눈이 어두워서.'), K.Ln(N, '…그 얼굴. 그 옛날 도단 들판에서… 구덩이에서 끌어올린 그 소년!', 'fear'),
-        K.Ln(N, '은 스물에 너를 사서, 줄에 묶어 애굽까지 끌고 간 대상에 내가 있었다. 밤마다 우는 소리를 들었지만… 장사꾼은 짐을 동정하지 않는 법이라 여겼지.', 'cry'),
-        { n: N, t: '이제 너는 온 애굽의 총리. 이 늙은이를 어떻게 하겠느냐…', choices: [
-          { t: '"두려워하지 마십시오. 하나님이 생명을 구하시려고 저를 앞서 보내셨습니다."', then: () => setTimeout(() => forgive(s, K, done), 60) },
-          { t: '"…그 밤들을 저는 잊지 못합니다."', then: () => setTimeout(() => K.say([{ n: '요셉', t: '…그래도 그날 줄을 풀어 물을 준 아이가 대상에 있었어요. 하나님은 그 길에도 계셨지요.' }, K.Ln(N, '…그 아이는 내 손자였다.')], () => forgive(s, K, done)), 60) }] }], done); },
+      if (s.flags.mdForgive) { K.say([K.Ln(N, '총리님, 그날 이후로 저는 길에서 만나는 아이마다 물 한 모금씩 건넸답니다.')], done); return; }
+      K.say([K.Ln(N, '애굽의 총리가 히브리 사람이라더니… 가까이 와 보세요. 늙은이 눈이 어두워서요.'), K.Ln(N, '…그 얼굴. 그 옛날 도단 들판에서… 구덩이에서 끌어올린 그 소년!', 'fear'),
+        K.Ln(N, '은 스물에 총리님을 사서 애굽까지 끌고 간 대상에 저도 있었어요. 장사꾼은 짐을 동정하지 않는 법이라고, 그렇게 여기며 걸었지요.', 'cry'),
+        { n: N, t: '이제 온 애굽의 총리가 되셨군요. 이 늙은이를 어떻게 하시겠어요…', choices: [
+          { t: '"두려워하지 마세요. 하나님이 생명을 구하시려고 저를 앞서 보내셨어요."', then: () => setTimeout(() => forgive(s, K, done), 60) },
+          { t: '"…그 길을 저도 기억해요."', then: () => setTimeout(() => K.say([{ n: '요셉', t: '…그래도 그날 줄을 풀어 물을 준 아이가 대상에 있었어요. 하나님은 그 길에도 계셨지요.' }, K.Ln(N, '…그 아이는 제 손자였어요.')], () => forgive(s, K, done)), 60) }] }], done); },
     mdChief(s, done, K) { const N = '천막 마을 어른 호밥';
-      K.say([K.Ln(N, '광야에 오신 것을 환영하오. 천막은 좁아도 손님 자리는 늘 있지.'), K.Ln(N, '우리 미디안은 아브라함 어른의 아들 미디안의 자손이오. 그러니 총리와 우리는 먼 친척인 셈이지!'), { n: '', t: '그가 시므란과 욕산과 므단과 미디안과… 를 낳았고.', ref: '창세기 25:2' }], () => { if (!s.flags.mdChief) { s.flags.mdChief = 1; Game.give('dates', 4); K.pop('광야의 환대', '대추야자 4', 'star'); } done(); }); },
+      K.say([K.Ln(N, '광야에 오신 것을 환영해요. 천막은 좁아도 손님 자리는 늘 있지요.'), K.Ln(N, '우리 미디안은 아브라함 어른의 아들 미디안의 자손이에요. 그러니 총리님과 우리는 먼 친척인 셈이지요!'), { n: '', t: '그가 시므란과 욕산과 므단과 미디안과… 를 낳았고.', ref: '창세기 25:2' }], () => { if (!s.flags.mdChief) { s.flags.mdChief = 1; Game.give('dates', 4); K.pop('광야의 환대', '대추야자 4', 'star'); } done(); }); },
     mdSpice(s, done, K) { K.say([K.Ln('향품 장수 나하라', '향품과 유향과 몰약! 길르앗에서 애굽까지, 우리 낙타가 실어 나르는 귀한 것들이에요.')], () => { done(); G.UI.shop('mdShop'); }); },
     mdHerd(s, done, K) { const N = '낙타 몰이 소년 에벨', n = Object.keys(s.flags.mdCamels || {}).length;
       if (s.flags.mdCamelDone) { K.say([K.Ln(N, '낙타들이 총리님을 알아봐요! 침도 안 뱉어요. 하하!')], done); return; }
@@ -83,7 +83,7 @@ Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7,
     if (s.flags.mdCamelQ && !s.flags.mdCamelDone) { const got = (s.flags.mdCamels = s.flags.mdCamels || {}); CAMELS.forEach(([x, z], i) => { if (got[i]) return; const d = Math.hypot(lx - x, lz - z); if (d < 3.2) out.push({ d: d - 2, label: '낙타 고삐 잡기', x: K.BX + x, z: K.BZ + z, yAbs: K.BY + 2.2, key: 'mdCamel' + i, use: () => { got[i] = 1; const m = Game.npc('mdLost' + i); if (m) m.vis = false; G.Audio && G.Audio.sfx('pickup'); const n = Object.keys(got).length; K.pop(`낙타 ${n}/3`, n >= 3 ? '천막 마을의 에벨에게 돌아가요' : '낙타가 마을로 걸어가요', 'star'); G.UI.quest && G.UI.quest(); } }); }); }
     return out; } });
 function forgive(s, K, done) { const N = '늙은 미디안 상인 야틸';
-  K.say([K.Ln(N, '…이 늙은이를, 용서한다는 말이냐.', 'cry'), { n: '요셉', t: '「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」. 그 길 끝에서 저는 온 땅을 먹였습니다.', ref: '창세기 50:20' },
-    K.Ln(N, '…', 'cry'), K.Ln(N, '그날 대상에서 네 줄을 몰래 풀어 물을 먹인 아이가 있었지. 그 아이가 내 손자 르우다. 너를 이리로 데려온 그 사람이야.'), { n: '요셉', t: '…하나님은 그 길에도 계셨군요.' }],
+  K.say([K.Ln(N, '…이 늙은이를, 용서하신다는 말씀이세요?', 'cry'), { n: '요셉', t: '「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」. 그 길 끝에서 저는 온 땅을 먹였습니다.', ref: '창세기 50:20' },
+    K.Ln(N, '…', 'cry'), K.Ln(N, '그날 대상에서 몰래 줄을 풀어 물을 드린 아이가 있었지요. 그 아이가 제 손자 르우예요. 총리님을 이리로 모셔 온 그 사람이요.'), { n: '요셉', t: '…하나님은 그 길에도 계셨군요.' }],
     () => { s.flags.mdForgive = 1; if (Game.insight) Game.insight(1, '광야의 용서'); const H = s.hero; if (H) H.mind = H.mindMax || 100; K.pop('옛 상인과 다시 만났어요', '깨달음 1 · 정신력이 가득', 'star'); done && done(); }); }
 })(window.G);

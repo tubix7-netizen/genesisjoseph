@@ -295,7 +295,9 @@ let toastT = 0;
 // every popup; on desktop the on-screen sticks and buttons are hidden and a key legend is shown instead.
 UI.isDesk = () => { const m = Game.SET.input || 'auto'; return m === 'desk' || (m === 'auto' && !matchMedia('(pointer:coarse)').matches && !/[?&]coarse=1\b/.test(location.search)); }; /* v18.29 ?coarse=1 is the phone layout: no keyboard legend */
 const KEYRX = /(?:키보드|Shift|스페이스|WASD|방향키|Space|Enter|Tab|Esc|Ctrl|마우스|[A-Z] ?키|\b[A-Z]\b(?= ?(?:키|로|를|·|\))))/;
-UI.txt = s => { if (!s) return s; if (UI.isDesk()) return String(s).replace(/(^|[^A-Za-z])A\s?키/g, '$1E 키').replace(/(^|[^A-Za-z])B\s?키/g, '$1F 키').replace(/(^|[^A-Za-z])A 버튼으로/g, '$1E 키로').replace(/(^|[^A-Za-z])A 버튼/g, '$1E 키') /* v18.56 「E 키로」, not 「E 키으로」 */.replace(/(^|[^A-Za-z])A(를|로|만|!)/g, '$1E$2'); s = String(s); // v16.9: A = the action button (the keyboard's E)
+const JOSA = { '이(가)': ['이', '가'], '을(를)': ['을', '를'], '은(는)': ['은', '는'], '과(와)': ['과', '와'] }; /* v58v a name put into a sentence takes the right particle */
+UI.josa = s => String(s).replace(/([가-힣])([」)’”]*)(이\(가\)|을\(를\)|은\(는\)|과\(와\))/g, (m, c, q, j) => c + q + JOSA[j][(c.charCodeAt(0) - 0xac00) % 28 ? 0 : 1]);
+UI.txt = s => { if (!s) return s; s = UI.josa(s); if (UI.isDesk()) return String(s).replace(/(^|[^A-Za-z])A\s?키/g, '$1E 키').replace(/(^|[^A-Za-z])B\s?키/g, '$1F 키').replace(/(^|[^A-Za-z])A 버튼으로/g, '$1E 키로').replace(/(^|[^A-Za-z])A 버튼/g, '$1E 키') /* v18.56 「E 키로」, not 「E 키으로」 */.replace(/(^|[^A-Za-z])A(를|로|만|!)/g, '$1E$2'); s = String(s); // v16.9: A = the action button (the keyboard's E)
   s = s.replace(/(^|[^A-Za-z])([AB])\s?키(로|를|는|가|와)?/g, (m, a, b, j) => a + b + ' 버튼' + (j ? ({ '로': '으로', '를': '을', '는': '은', '가': '이', '와': '과' })[j] : '')); /* v18.42 the particle follows the word: 「A 버튼로」 → 「A 버튼으로」 */ /* v18.29 on a phone they are buttons, not keys */
   s = s.replace(/\s*\(([^()]*)\)/g, (m, inner) => KEYRX.test(inner) || /^\s*[A-Z][a-z]{0,5}\s*$/.test(inner) ? '' : m); s = s.replace(/\s*·\s*키보드[^·]*/g, ''); s = s.replace(/\s*키보드\s*:[^·)]*/g, ''); return s.trim(); };
 UI.applyMode = () => { const d = UI.isDesk(); const pk = $('promptK'); if (pk) pk.textContent = d ? 'E' : 'A'; document.body.classList.toggle('desk', d); let lg = $('keyLegend'); if (d && !lg) { lg = document.createElement('div'); lg.id = 'keyLegend'; document.body.appendChild(lg); }
@@ -537,7 +539,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmList{display:flex;flex-direction:column;gap:8px;flex:none}
 #panel.jm .jmMoreB{grid-column:1/-1;flex:none;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,238,208,.24);background:transparent;color:var(--muted);font-size:13.5px;font-weight:700}
 #panel.jm .jmSteps{display:flex;flex-direction:column;gap:3px;margin-top:8px}#panel.jm .qgoal.main .t>.jmSteps span{color:var(--muted);font-size:13.5px;font-weight:400;line-height:1.5}#panel.jm .qgoal.main .t>.jmSteps span.ok{color:var(--leaf)}
-#panel.jm .jmSk{align-items:center}#panel.jm .jmSk .jmMore{margin-top:2px}#panel.jm .trRow{cursor:pointer}#panel.jm .trRow:not(.open):not(:last-child) .trT b+span{display:none}
+#panel.jm .jmSk{align-items:center}#panel.jm .jmSk .jmMore{margin-top:2px}#panel.jm .trRow{cursor:pointer}#panel.jm .trRow:not(.open) .trT b+span{display:none}
 #panel.jm .jmHid{display:none!important}#panel.jm .set.jm4 .seg{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel.jm .sbtn,#panel.jm .seg button,#panel.jm .p-body .chip{min-height:44px}#panel.jm .card .bb .sbtn{font-size:13px}
 #panel.jm .card[data-lore] .bb{display:none}#panel.jm .card[data-lore].loreOn .bb{display:flex}

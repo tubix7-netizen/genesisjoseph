@@ -59,8 +59,8 @@ const freed = () => chose('e_hunt', 'doe') === 'free';
     loc: () => { const k = E('hunt').s | 0; return [{ x: FIELD[0], z: FIELD[1] }, { x: SNARE[0], z: SNARE[1] }, { x: BLIND[0], z: BLIND[1] }, { x: SNARE[0], z: SNARE[1] }, { x: FENCE[0], z: FENCE[1] }][k] || 'npc:hunterE'; },
     prog: () => ['동쪽 밭으로 가시지요. 발자국부터 봐야 합니다.', '들어온 길목이 저 울타리 틈입니다. 거기 올무를 놓지요.', '해가 지면 옵니다. 갈대 뒤에 몸을 낮추고 기다리시지요.', freed() ? '제가 눈을 가리고 있겠습니다. 발목의 매듭을 풀어 주십시오.' : '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.', '페피네 울타리도 손봐 주시지요. 다른 짐승이 또 들지 않게요.', '다 되었습니다, 총리님.'][Math.min(5, E('hunt').s | 0)],
     done: () => freed()
-      ? [L('hunterE', '사냥꾼 노릇 서른 해에, 다 잡은 걸 놓아준 밤은 처음입니다.'), L('hunterE', '빈손인데 이상하게 발걸음이 가볍네요. 총리님도 그러십니까?', 'happy'), L('hunterE', '물매와 활 만드는 법은 약속대로 알려 드리겠습니다. 메뉴 → 만들기에서 만들 수 있습니다.')]
-      : [L('hunterE', '한 번에 맞히셨습니다. 사냥꾼이 짐승한테 할 수 있는 마지막 예의가 그겁니다.'), T('세넵의 품에서 어린 가젤이 요셉의 옷자락을 킁킁거렸어요.'), L('hunterE', '이 녀석은 제가 키우겠습니다. 물매와 활 만드는 법도 약속대로 알려 드리지요. 메뉴 → 만들기에서 만들 수 있습니다.')],
+      ? [L('hunterE', '사냥꾼 노릇 서른 해에, 다 잡은 걸 놓아준 밤은 처음입니다.'), L('hunterE', '빈손인데 이상하게 발걸음이 가볍네요. 총리님도 그러십니까?', 'happy'), L('hunterE', '물매와 활 만드는 법은 약속대로 알려 드리겠습니다.'), T('물매와 활은 메뉴의 「만들기」에서 만들어요.')]
+      : [L('hunterE', '한 번에 맞히셨습니다. 사냥꾼이 짐승한테 할 수 있는 마지막 예의가 그겁니다.'), T('세넵의 품에서 어린 가젤이 요셉의 옷자락을 킁킁거렸어요.'), L('hunterE', '이 녀석은 제가 키우겠습니다. 물매와 활 만드는 법도 약속대로 알려 드리지요.'), T('물매와 활은 메뉴의 「만들기」에서 만들어요.')],
     rewardOf: () => ({ silver: 12, items: freed() ? { barley: 4, sinew: 2, smooth: 3 } : { meat: 2, sinew: 2, smooth: 3 }, xp: 24 }),
     finish() { sendHome('hunterE'); kill('ehFarmer'); kill('ehFawn'); } }); }
 function huntTracks() { say([L('hunterE', '보세요. 이삭이 이렇게 뜯겨 나갔습니다. 그리고 여기, 발자국이요.'), T('부드러운 흙에 작고 뾰족하게 둘로 갈라진 굽 자국이 찍혀 있어요. 뛴 자국은 길고 가벼워요.')],
@@ -94,7 +94,7 @@ function huntDoe() { const f = E('hunt'), go = () => { f.s = 3; G.UI.quest(); Ga
   doeFilm(() => Dp.ask('e_hunt', 'doe', [L('hunterE', '(속삭이며) …걸렸습니다.', 'awe'), T('어미는 젖이 불어 있었어요. 다리도 다 여물지 않은 새끼는 달아나지도 못하고 이쪽만 보고 있었어요.'),
     L('hunterE', '낮에 본 작은 발자국이 저 녀석이었군요. 잡으라고 하시면 잡겠습니다. 페피네 밀도 사람이 먹을 거니까요. 다만 저 어린 것은 어미 없이 오늘 밤을 못 넘깁니다.'), { n: '요셉', t: '(어떻게 할까?)' }],
     [{ t: '풀어 줘요. 울타리를 더 높이 세우면 되지요', v: 'free', r: [L('hunterE', '(한참 요셉을 보다가) …예. 제가 눈을 가리고 있을 테니, 발목의 매듭을 풀어 주십시오.')] },
-     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡읍시다', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go)); }
+     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡아요', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go)); }
 function huntFree() { mg('balance', { title: '올무 풀기', hint: '세넵이 어미의 눈을 가리고 있어요. 발버둥 치지 않게 살살, 가운데를 지키며 매듭을 풀어요.', dur: 7 }, () => { const f = E('hunt'), wild = C && C.wild ? C.wild() : [];
     for (const id of [f.kid, f.wid]) { const a = wild.find(w => w.id === id); if (a) { a.st = 'flee'; a.t = 7; a.alert = 1.4; } } sfx('hoof', { vol: 0.6, pitch: 1.3 }); f.s = 4; spawnFarmer(); G.UI.quest();
     say([T('매듭이 풀리자 어미는 한 번에 울타리를 넘었어요. 그러고는 저만치 서서, 새끼가 비틀비틀 따라올 때까지 기다렸어요.'), L('ehFarmer', '(횃불을 들고 달려와) 잡으셨습니까?'), L('hunterE', '놓아주셨네. 대신 울타리를 같이 세워 주신다네.'), L('ehFarmer', '…총리님께서 제 울타리를요?')]); }); }
@@ -196,11 +196,11 @@ const lowBoard = () => chose('x_photo', 'board') === 'low';
 { const X = G.Extras || {}, PH = X.PHOTO; if (Array.isArray(PH)) for (let i = PH.length - 1; i >= 0; i--) if (!['pyramid', 'goose'].includes(PH[i].id)) PH.splice(i, 1); /* the two she asks for now */
   const ph = () => ((S().flags.ex || {}).photo) || {}, q0 = QS.x_photo || {};
   if (PH) QS.x_photo = Object.assign({}, q0, { title: '티티의 그림 공책', desc: '담 밑에 앉아 사람들의 발을 그리는 아이 티티에게, 멀리 있는 것을 보여 줘요.',
-    offer: ['총리님! 저는 그림 그리는 걸 좋아해요. 그런데 다리가 약해서 멀리는 못 가요.', '하루 종일 여기 앉아 있으면요, 사람이 발부터 와요. 그래서 발은 잘 그리는데 다른 건 잘 못 그려요.', '피라미드랑 나일 거위를 보고 와 주실래요? 사진 모드에서 「찍기」를 누르면 제가 그대로 그려 볼게요.', '…그리고 언젠가는, 제 눈으로 보고 그리고 싶어요.'],
+    offer: ['총리님! 저는 그림 그리는 걸 좋아해요. 그런데 다리가 약해서 멀리는 못 가요.', '하루 종일 여기 앉아 있으면요, 사람이 발부터 와요. 그래서 발은 잘 그리는데 다른 건 잘 못 그려요.', '피라미드랑 나일 거위를 보고 와 주실래요? 보신 걸 담아 오시면 제가 그대로 그려 볼게요.', '…그리고 언젠가는, 제 눈으로 보고 그리고 싶어요.'],
     start() { E('titi').s = 0; if (Dp) { const r = Dp.rec('x_photo'); delete r.board; } },
     obj: PH.map(p => ({ t: `${p.n} 찍기`, ok: () => !!ph()[p.id] })).concat(stageObj('titi', [['티티와 함께 강가 갈대밭으로 (수레에 태우거나 함께 걷기)', 2], ['바람에 종이 잡아 주며 티티 곁에서 기다리기', 3], ['티티의 집 담에 그림판 세우기', 4]])),
     loc: () => { const p = PH.find(q => !ph()[q.id]); if (p) return p.at(); const k = E('titi').s | 0; return k <= 1 ? (k === 0 ? 'npc:painter' : { x: RIVER3[0], z: RIVER3[1] }) : k === 2 ? { x: RIVER3[0], z: RIVER3[1] } : k === 3 ? { x: BOARD[0], z: BOARD[1] } : 'npc:painter'; },
-    prog: () => { if (PH.some(q => !ph()[q.id])) return '사진 모드(동작 → 돌보기 → 사진 모드)에서 「찍기」를 눌러 주세요!'; const k = E('titi').s | 0; return ['우와… 거위 목이 이렇게 길어요? 저는 발만 봐서 몰랐어요. 총리님, 저… 직접 가서 그려 보고 싶어요. 데려가 주실래요?', '수레에 태워 주시면 좋겠어요. 성 밖에서 불러 주세요! 걸어가도 괜찮아요. 조금 느리지만요.', '바람이 종이를 자꾸 들어 올려요. 끝을 좀 잡아 주세요!', '이 그림, 우리 집 담에 세울래요. 제가 맨날 앉아 있는 데요!', '보세요, 벌써 누가 멈췄어요!'][Math.min(4, k)]; },
+    prog: () => { if (PH.some(q => !ph()[q.id])) return T('동작 → 돌보기 → 사진 모드에서 「찍기」를 누르면 담을 수 있어요.'); const k = E('titi').s | 0; return ['우와… 거위 목이 이렇게 길어요? 저는 발만 봐서 몰랐어요. 총리님, 저… 직접 가서 그려 보고 싶어요. 데려가 주실래요?', '수레에 태워 주시면 좋겠어요. 성 밖에서 불러 주세요! 걸어가도 괜찮아요. 조금 느리지만요.', '바람이 종이를 자꾸 들어 올려요. 끝을 좀 잡아 주세요!', '이 그림, 우리 집 담에 세울래요. 제가 맨날 앉아 있는 데요!', '보세요, 벌써 누가 멈췄어요!'][Math.min(4, k)]; },
     done: () => [L('painter', '총리님, 오늘은 제가 태어나서 제일 멀리 간 날이에요. 거위가 물을 차고 날아오르는 소리도 들었어요!', 'happy'), T(lowBoard()
       ? '무릎 높이의 그림 앞에서 짐꾼 하나가 멈춰 섰어요. 고개를 갸웃하더니, 짐을 내려놓고 쪼그려 앉았어요. 티티와 눈이 마주치는 높이였어요.'
       : '담 위로 높이 선 그림 앞에서 짐꾼 하나가 멈춰 섰어요. 짐을 진 채로 한참을 올려다보다가, 그제야 그 밑에 앉은 티티를 보았어요.')],
@@ -412,7 +412,7 @@ if (Dp) {
 const nestStay = () => chose('l_axe', 'nest') === 'stay', nestMove = () => chose('l_axe', 'nest') === 'move';
 const NESTH = 1.25, NESTW = G.BakeYard ? [G.BakeYard.x + 0.55, G.BakeYard.z + G.BakeYard.depth / 2 - 0.31] : [-10, -56]; /* the gap in the bread yard's back wall, between the oven and the table (v58p: it hung in the air on the open side of the yard; the wall is on the other side) */
 if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, { desc: '빵 굽는 여인 이네트의 화덕에 땔 마른 나무를 구해요.',
-    offer: ['총리님, 화덕 땔감이 다 떨어졌어요. 빵은 구워야 하는데요.', '아무 나무나 때면 연기가 나요. 바로 뒷집 할머니가 기침을 하셔서, 저는 꼭 바싹 마른 나무만 써요.', '손도끼부터 만들어 주세요. 가지 둘, 돌 셋을 모아서 모닥불 곁에서 「만들기」를 하면 돼요. 그다음엔 벨 나무를 잘 골라야 하고요.'],
+    offer: ['총리님, 화덕 땔감이 다 떨어졌어요. 빵은 구워야 하는데요.', '아무 나무나 때면 연기가 나요. 바로 뒷집 할머니가 기침을 하셔서, 저는 꼭 바싹 마른 나무만 써요.', '손도끼부터 만들어 주세요. 가지 둘, 돌 셋이면 모닥불 곁에서 금방 만들어요. 그다음엔 벨 나무를 잘 골라야 하고요.'],
     start(s) { if (q0.start) q0.start(s); const f = E('axe'); f.s = 0; f.put = 0; if (Dp) { const r = Dp.rec('l_axe'); delete r.nest; } },
     obj: [{ t: '손도끼 만들기 (가지 2 · 돌 3 · 모닥불 곁)', ok: s => !!s.tools.axe }].concat(stageObj('axe', [['벨 나무 고르기 (도성 밖 마른 아카시아)', 1], [() => nestStay() ? '마른 나무 밑에서 떨어진 가지 모으기' : '그 나무를 손도끼로 베기', 2], [() => nestMove() ? '담 구멍에 둥지를 넣어 주고 장작 쪼개기' : '이네트 화덕 곁에서 장작 쪼개기', 3], ['볕에 널어 반나절 말리기', 5]])),
     loc: s => { const k = E('axe').s | 0; if (!S().tools.axe) return null; return k <= 1 ? { x: DEADT[0], z: DEADT[1] } : k <= 4 ? { x: INETO[0], z: INETO[1] } : 'npc:ct_bak'; },
@@ -510,10 +510,10 @@ const dq = () => S().flags.dq || (S().flags.dq = {});
 if (QS.dq_boy) { const q0 = QS.dq_boy; QS.dq_boy = Object.assign({}, q0, {
     obj: [{ t: '엘리압에게 물 떠다 주기 (장터 물항아리)', ok: () => !!E('boy').water }].concat(q0.obj.slice(0, 1), [{ t: '엘리압과 함께 걸어 나루 그늘에서 쉬기', ok: () => !!E('boy').rest }], q0.obj.slice(1)),
     loc: s => { const b = dq().boy | 0, f = E('boy'); if (!f.water) return { x: JAR[0], z: JAR[1] }; if (b === 2 && !f.rest) return { x: REST[0], z: REST[1] }; return q0.loc(s); } }); }
-function boyWater() { P().emote = { k: 'gather', t: 0, dur: 1.2 }; sfx('pour'); setTimeout(() => { P().emote = null; E('boy').water = 1; G.UI.quest(); say([{ n: '묶인 히브리 소년', t: '(물그릇을 두 손으로 받아 단숨에 마신다) …고맙습니다, 나리.', e: 'cry' }, J('천천히 마셔라. 이제 저 상인과 이야기해 보마.', 'tender')]); }, 1100); }
+function boyWater() { P().emote = { k: 'gather', t: 0, dur: 1.2 }; sfx('pour'); setTimeout(() => { P().emote = null; E('boy').water = 1; G.UI.quest(); say([{ n: '묶인 히브리 소년', t: '(물그릇을 두 손으로 받아 단숨에 마신다) …고맙습니다, 나리.', e: 'cry' }, J('천천히 마시렴. 이제 저 상인하고 이야기해 볼게.', 'tender')]); }, 1100); }
 function boyRest() { const f = E('boy'); waitAt(REST, 6, 7, 2, () => { f.rest = 1; G.UI.quest();
     say([{ n: '엘리압', t: '우리 마을엔 아브라함 할아버지가 팠다는 우물이 있었어요. 흉년에 그 우물도 바닥이 보였어요.', e: 'sad' }, { n: '엘리압', t: '어머니가 그랬어요. 우물이 마르면 하나님이 다른 우물을 보여 주신다고요. …그게 애굽이었나 봐요.', e: 'tender' },
-      J('…그래. 나도 이 땅에서 그분이 보여 주신 우물을 여러 번 만났단다. 일어나자, 네 어머니가 기다리신다.', 'tender')]); }); WT.key = 'boy'; toast('나루 곁 그늘에 앉아 쉬어요 · 엘리압이 이야기를 꺼내요'); }
+      J('…이제 일어나자. 남쪽 마을까지 금방이야.', 'tender')]); }); WT.key = 'boy'; toast('나루 곁 그늘에 앉아 쉬어요 · 엘리압이 이야기를 꺼내요'); }
 if (QS.dq_on) { const q0 = QS.dq_on; QS.dq_on = Object.assign({}, q0, {
     offer: q0.offer.concat([{ n: '아스낫', t: '아버지는 저녁 제사를 마치시고야 손님을 만나세요. 이 등잔을 가져가세요. 돌아오는 길이 어두울 거예요.', e: 'tender' }]),
     obj: [{ t: '신전 앞뜰에서 해 질 때까지 기다리기', ok: () => !!E('on').dusk }].concat(q0.obj, [{ t: '등잔에 불을 붙여 밤길로 아스낫에게', ok: () => !!E('on').lamp }]),
@@ -525,10 +525,10 @@ if (QS.dq_sack) { const q0 = QS.dq_sack; QS.dq_sack = Object.assign({}, q0, {
     loc: s => { const f = E('sack'), d = dq(); if ((d.sack | 0) === 2 && d.w1 && d.w2 && !f.watch) return { x: BEHIND[0], z: BEHIND[1] }; if (f.watch && (d.sack | 0) < 3) { const n = Game.npc('eqSeti'); return n ? { x: n.x, z: n.z } : { x: WIDOW[0], z: WIDOW[1] }; } return q0.loc(s); } }); }
 let TRAIL = null;
 function sackWatch() { const f = E('sack'); waitAt(BEHIND, 4.5, 9, Math.max(1, 23 - hour()), () => { f.watch = 1; G.UI.quest(); const w2 = Game.npc('dqW2'); kill('eqSeti'); spawn('eqSeti', { name: '짐꾼 세티', look: Object.assign({}, (w2 && w2.d && w2.d.look) || {}, { top: 0x6a5a48 }), x: GRAN[0] + 10, z: GRAN[1] + 7, face: 0, act: 'carry' }); /* (a figure of his own: at night the real Seti is kept at home by the villagers' sleep) */
-    TRAIL = { t: 0, i: 0, seen: 0 }; say([T('달빛 아래 곳간 뒷문이 살짝 열렸어요. 작은 자루를 멘 그림자가 남쪽 길로 나가요.'), J('(…세티다. 들키지 않게 따라가 보자.)', 'think')], () => sackNext()); }, 23); WT.key = 'sack'; toast('곳간 뒤 그늘에 숨어 지켜봐요'); }
+    TRAIL = { t: 0, i: 0, seen: 0 }; say([T('달빛 아래 곳간 뒷문이 살짝 열렸어요. 작은 자루를 멘 그림자가 남쪽 길로 나가요.'), T('세티예요. 들키지 않게 따라가 봐요.')], () => sackNext()); }, 23); WT.key = 'sack'; toast('곳간 뒤 그늘에 숨어 지켜봐요'); }
 const SPATH = [[GRAN[0] + 9, GRAN[1] + 13], [10, -54], [3, -51], [WIDOW[0] + 1.2, WIDOW[1] - 1.4]];
 function sackNext() { const n = Game.npc('eqSeti'); if (!n || !TRAIL) return; const q = SPATH[TRAIL.i]; if (!q) return; Game.npcWalk('eqSeti', q[0], q[1], () => { if (!TRAIL) return; TRAIL.i++; if (TRAIL.i >= SPATH.length) sackHome(); else if (!TRAIL.hold) sackNext(); }, 1.25); }
-function sackHome() { TRAIL = null; const d = dq(); d.sack = 3; G.UI.quest(); say([T('세티는 길가 작은 집 문 앞에 자루를 내려놓고 가만히 문을 두드렸어요. 그리고 돌아보지도 않고 어둠 속으로 사라졌어요.'), J('(저 집은… 과부 메레트의 집이구나.)', 'think'),T('밤이 깊었어요. 날이 밝으면 그 집을 찾아가요.')], () => { kill('eqSeti'); Game.sleep && Game.sleep(); setTimeout(() => pop('아침이 되었어요', '어젯밤 그 집(과부 메레트의 집)을 찾아가요', 'star'), 1600); }); } /* (at night she sleeps: the visit is in the morning) */
+function sackHome() { TRAIL = null; const d = dq(); d.sack = 3; G.UI.quest(); say([T('세티는 길가 작은 집 문 앞에 자루를 내려놓고 가만히 문을 두드렸어요. 그리고 돌아보지도 않고 어둠 속으로 사라졌어요.'), T('과부 메레트의 집이에요.'), T('밤이 깊었어요. 날이 밝으면 그 집을 찾아가요.')], () => { kill('eqSeti'); Game.sleep && Game.sleep(); setTimeout(() => pop('아침이 되었어요', '어젯밤 그 집(과부 메레트의 집)을 찾아가요', 'star'), 1600); }); } /* (at night she sleeps: the visit is in the morning) */
 
 // ------------------------------------------------------------------ ⑪ 케티의 작은 바퀴 · ⑫ 총리의 유람 마차
 const DADAT = [-141.5, 131.5];
@@ -537,8 +537,8 @@ const DADAT = [-141.5, 131.5];
     if (id === 'dqPoti' && on('dq_on') && (dq().on | 0) === 1 && !E('on').dusk) { say([L('dqPoti', '저녁 제사를 마치고 이야기합시다. 앞뜰에서 기다려 주세요.')], () => fin('dqPoti')); return true; }
     return lt0.apply(this, arguments); }; }
 function ketiWheel() { const n = Game.npc('ketiDad'); if (n) n.talking = true;
-  say([{ n: '늙은 수레장이 세넵카', t: '…케티가 보냈다고요? (떨리는 손을 감추며) 그 녀석이 어릴 때 갖고 놀던 작은 바퀴, 하나 더 깎아 주고 싶었는데 이 손으로는…', e: 'sad' }, J('어르신, 제 손을 빌려 드리겠습니다. 가르쳐 주십시오.', 'tender')],
-    () => { const go = () => ask('바퀴통으로 어떤 나무를 쓸까?', ['단단하고 결이 고운 아카시아', ''], [['가볍고 무른 무화과나무', '세넵카: 무화과는 무르답니다. 바퀴통은 돌아가며 닳으니 단단해야지.'], ['물가의 갈대 묶음', '세넵카: 허허, 갈대로는 바구니를 엮지.']],
+  say([{ n: '늙은 수레장이 세넵카', t: '…케티가 보냈다고요? (떨리는 손을 감추며) 그 녀석이 어릴 때 갖고 놀던 작은 바퀴, 하나 더 깎아 주고 싶었는데 이 손으로는…', e: 'sad' }, J('어르신, 제 손을 빌려 드릴게요. 가르쳐 주세요.', 'tender')],
+    () => { const go = () => ask('바퀴통으로 어떤 나무를 쓸까?', ['단단하고 결이 고운 아카시아', ''], [['가볍고 무른 무화과나무', '세넵카: 무화과는 무르답니다. 바퀴통은 돌아가며 닳으니 단단해야지요.'], ['물가의 갈대 묶음', '세넵카: 허허, 갈대로는 바구니를 엮지요.']],
       () => mg('rhythm', { title: '작은 바퀴 깎기', hint: '세넵카가 손을 얹어 박자를 알려 줘요. 박자에 맞춰 자귀로 둥글게 깎아요.', need: 6, beats: 10, btn: '깎기' }, () => { E('keti').wheel = 1; sfx('craft'); if (n) n.talking = false;
         say([{ n: '늙은 수레장이 세넵카', t: '(작은 바퀴를 굴려 보며) …돈다, 잘 돈다. 이걸 케티에게 주세요. 그리고 내 자귀와 이 그림도.', e: 'tender' }], () => setTimeout(() => G.Life.talk('ketiDad'), 40)); }), () => go()); go(); }); }
 if (QS.coachQ) { const q0 = QS.coachQ; QS.coachQ = Object.assign({}, q0, {

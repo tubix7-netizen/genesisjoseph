@@ -163,7 +163,7 @@ function dreamTold(S, G) { DR.ph = 3; GG.DW.wake(); S.time = 7.6; const { x, z }
   place('benjamin', x - 3.4, z + 0.6, 1.5, { vis: true });
   cine([{ each:exchangeLooks('simeon','levi',2.3,1.76), cam: [x + 1.3, h + 1.75, z - 2.3], cam2: [x + 0.9, h + 1.65, z - 1.7], look: [x - 0.3, h + 1.2, z + 3], fov: 0.86, dur: 5.5, fadeIn: 1.4, music: 'j_canaan', t: '자기 형들에게 고하매 그들이 그를 더욱 미워하였더라.', ref: '창세기 37:5', e: 'solemn' },
     { cam: [x - 0.9, h + 1.2, z + 0.1], cam2: [x - 0.7, h + 1.25, z + 0.45], look: [x + 0.55, h + 1.42, z + 3.2], fov: 0.86, dur: 6.5, keepFrame:true, actorId:'judah', listeners:['levi','reuben','simeon'], n: '형들', t: '네가 참으로 우리의 왕이 되겠느냐? 참으로 우리를 다스리게 되겠느냐?', ref: '창세기 37:8', e: 'angry' },
-    { each:partWays(false), cam: [x - 0.9, h + 1.35, z + 1.9], cam2: [x - 0.6, h + 1.4, z + 1.5], look: [x, h + 1.32, z], fov: 0.6, dur: 6, t: '그 꿈과 그 말을 인하여 그를 더욱 미워하더니', ref: '창세기 37:8', e: 'sad', fadeOut: 1.2 }],
+    { each:partWays(false), cam: [x - 0.9, h + 1.35, z + 1.9], cam2: [x - 0.6, h + 1.4, z + 1.5], look: [x, h + 1.32, z], look2: [x, h + 1.44, z], fov: 0.6, dur: 6, t: '그 꿈과 그 말을 인하여 그를 더욱 미워하더니', ref: '창세기 37:8', e: 'sad', fadeOut: 1.2 }],
   () => dreamHill(S, G), { cut: true }); }
 function dreamHill(S, G) { Object.assign(DR, { ph: 4, lit: 0, cel: 0, celBow: 0, at: [] }); broFree(); G.npcShow('jacob', undefined); GG.DW.play(hillStage, DF.x, DF.z + 9, Math.PI);
   const x = DF.x, z = DF.z + 9, h = hAt(x, z);
