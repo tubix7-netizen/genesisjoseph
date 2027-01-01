@@ -571,4 +571,14 @@ E.dyn=function(list,s,g,time) {
   }
   if(active)H.drawRoom(list,active.h,active.r.inside);
 };
+/* v65 at dusk the houses light their lamps one after another: the two high windows glow and throw a warm pool on the wall and the ground behind the house;
+   late at night most go dark again, a few stay lit. (G.GFX.window; the light itself is one of the flames of js/firelight.js) */
+addEventListener('load',()=>{ try { if(!G.Light||!G.Light.add)return; G.Light.add(push=>{
+  const F=G.GFX||{}; if(!F.on||!F.window||active)return; const S=state(), p=player(); if(!S||!p||(S.flags&&S.flags.inHouse))return;
+  const t=((S.time%24)+24)%24;
+  for(const r of rooms){ if(r.retreat||!r.panes)continue; const dx=r.x-p.x, dz=r.z-p.z; if(dx*dx+dz*dz>2500)continue;
+    const h=Math.abs(Math.sin(r.x*12.9898+r.z*78.233)*43758.5453)%1, on=17.4+h*1.5, off=h<0.28?29.5:21.8+h*3.2, tt=t<6?t+24:t; if(tt<on||tt>off)continue;
+    const [x,z]=world(r,0,-r.hd-0.42), spots=r.panes.map(u=>{const [a,b]=world(r,u,-r.hd-0.06);return [a,r.y+2.11,b];});
+    push(x,r.y+1.95,z,5.2,1,spots); }
+}); } catch(e){} });
 })(window.G);
