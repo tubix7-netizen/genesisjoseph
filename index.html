@@ -408,7 +408,8 @@ body.dlcOn[data-story=lantern] #questBox{max-width:min(62vw,290px)}
   :root{--mw:100px;--mm:92px;--cs:36px}
   .tr{left:var(--gl)}.pills{row-gap:5px}
   .pills .mbtn{margin-left:0}
-  .quest{top:calc(var(--gt) + 50px);max-width:max(calc(100% - var(--gl) - var(--gr) - var(--mw) - 2 * var(--cs) - 14px),min(140px,calc(100% - var(--gl) - var(--gr) - var(--mw) - var(--cs) - 8px)))}
+  .quest{top:calc(var(--gt) + 50px);max-width:calc(100% - var(--gl) - var(--gr) - var(--mw) - var(--cs) - 12px)} /* only one ring (기력) stands left of the map at this height: the goal may use the room up to it, so a chapter title stays on one line on a 360 px phone */
+.quest .q-ch,.quest .q-obj{text-wrap:balance;word-break:keep-all} /* a long title breaks in the middle, never leaving one word alone on a line */
   .compass{left:auto;right:var(--gr);transform:none;top:calc(var(--gt) + var(--mw) + 66px)}
   #gains{top:calc(var(--gt) + 196px)}
   #bossBar{top:calc(var(--gt) + 72px)}
