@@ -403,7 +403,7 @@ const SFX = {
   moo: (d, t, p) => { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(140 * p, t); o.frequency.linearRampToValueAtTime(116 * p, t + 0.9); lp.type = 'lowpass'; lp.frequency.setValueAtTime(380, t); lp.frequency.linearRampToValueAtTime(900, t + 0.3); lp.frequency.linearRampToValueAtTime(340, t + 1.0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.15); g.gain.linearRampToValueAtTime(0, t + 1.1); o.connect(lp); lp.connect(g); g.connect(d); o.start(t); o.stop(t + 1.2); },
   bell2: (d, t, p) => { bell(d, t, 79 * (p || 1), 1.2); bell(d, t + 0.02, 86, 0.6); },
   water: (d, t) => { for (let i = 0; i < 6; i++) osc(d, t + i * 0.07 + Math.random() * 0.03, 'sine', 600 + Math.random() * 700, 1100 + Math.random() * 400, 0.06, 0.04); },
-  wind: (d, t) => { nz(d, t, 'bandpass', 400, 0.8, 2.2, 0.25, 900, 0.8); },
+  wind: (d, t) => { if (G.RealSfx && G.RealSfx.gust && G.RealSfx.gust(d, t)) return; nz(d, t, 'bandpass', 300, 0.6, 4.6, 0.05, 480, 1.8); }, /* v58 a soft gust that rises and dies away, not a two-second hiss as loud as the music */
   stamp: (d, t) => { osc(d, t, 'sine', 140, 60, 0.12, 0.6); nz(d, t, 'bandpass', 900, 1.5, 0.08, 0.35); },
 };
 
@@ -414,16 +414,18 @@ function ambInit() {
   amb = { wind: loopNoise('bandpass', 420, 0.6, 0), water: loopNoise('lowpass', 1100, 0.5, 0), rain: loopNoise('highpass', 900, 0.4, 0), rainLo: loopNoise('lowpass', 500, 0.6, 0), crick: null, nextBird: 0, nextCrick: 0, nextFire: 0, nextAnimal: 0 };
   const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 220; lfo.connect(lg); lg.connect(amb.wind.fl.frequency); lfo.start();
 }
+/* v58 how much wind there is to hear, 0 … 1.1: a hush on a still day, a little more on open sand and hilltops, and only a real blow is a sound of its own */
+Au.windBed = o => (0.1 + 0.12 * (o.arid || 0) + 0.1 * (o.high || 0) + 0.42 * Math.pow(clamp(((o.wind === undefined ? 1 : o.wind) - 1) / 1.9, 0, 1), 1.5)) * (o.indoor ? 0.35 : 1);
 /* o: {hour, arid (0..1), water (distance), fire (distance), pens (distance), night} */
 Au.ambient = function (o, dt) {
   if (!amb || !ctx || ctx.state !== 'running') return; const now = ctx.currentTime;
   if (o.cave) o = Object.assign({}, o, { arid: 0.1, water: 99, high: 0, rain: 0, wind: 0.6, indoor: true }); /* v50 underground: no river, rain, birds or gale from the land outside */
   const night = o.hour < 5.3 || o.hour > 20.4, R = Au.realAmb ? Au.realAmb(o, ambBus) : {}; /* v50 recorded wind, water, rain, birds, crickets and fire take over once they are loaded */
-  amb.wind.g.gain.setTargetAtTime(R.wind ? 0 : (0.05 + 0.13 * o.arid + (o.high || 0) * 0.08 + Math.max(0, (o.wind || 1) - 1) * 0.12) * (o.indoor ? 0.3 : 1), now, 0.8);
-  amb.rain.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.32 * (o.indoor ? 0.5 : 1), now, 0.8); amb.rainLo.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.22, now, 0.8);
-  amb.water.g.gain.setTargetAtTime(R.water ? 0 : clamp(1 - o.water / 22, 0, 1) * 0.22, now, 0.5);
+  amb.wind.g.gain.setTargetAtTime(R.wind ? 0 : Au.windBed(o) * 0.07, now, 2.5); /* v58 these stand-ins (until the recordings are there) were as loud as the music; now a bed under the footsteps */
+  amb.rain.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.026 * (o.indoor ? 0.45 : 1), now, 1.6); amb.rainLo.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.09 * (o.indoor ? 0.45 : 1), now, 1.6);
+  amb.water.g.gain.setTargetAtTime(R.water ? 0 : Math.pow(clamp(1 - o.water / 22, 0, 1), 1.8) * 0.05, now, 1.4);
   if (!o.cave && !R.birds && !night && now > amb.nextBird && o.arid < 0.75 && !(o.rain > 0.3)) { amb.nextBird = now + 9 + Math.random() * 14 * (0.5 + o.arid); const P = G.Game && G.Game.P; if (P && Math.random() < 0.7) { const a = Math.random() * 6.283, r = 8 + Math.random() * 18; Au.sfx('chirp', { x: P.x + Math.sin(a) * r, z: P.z + Math.cos(a) * r, y: (P.y || 0) + 3 + Math.random() * 4, vol: 0.7, pitch: 0.8 + Math.random() * 0.5 }); } } /* v18.52d fewer birds, each from a tree somewhere round Joseph */
-  if (!o.cave && !R.night && night && now > amb.nextCrick) { amb.nextCrick = now + 0.4 + Math.random() * 0.5; const t = now + 0.01, g = ctx.createGain(); g.gain.value = 0.05; g.connect(ambBus); for (let i = 0; i < 3; i++) { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = 4400 + Math.random() * 300; g2.gain.setValueAtTime(0, t + i * 0.05); g2.gain.linearRampToValueAtTime(1, t + i * 0.05 + 0.01); g2.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.035); o2.connect(g2); g2.connect(g); o2.start(t + i * 0.05); o2.stop(t + i * 0.05 + 0.05); } }
+  if (!o.cave && !R.night && night && now > amb.nextCrick) { amb.nextCrick = now + 0.4 + Math.random() * 0.5; const t = now + 0.01, g = ctx.createGain(); g.gain.value = 0.02; g.connect(ambBus); for (let i = 0; i < 3; i++) { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = 4400 + Math.random() * 300; g2.gain.setValueAtTime(0, t + i * 0.05); g2.gain.linearRampToValueAtTime(1, t + i * 0.05 + 0.01); g2.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.035); o2.connect(g2); g2.connect(g); o2.start(t + i * 0.05); o2.stop(t + i * 0.05 + 0.05); } }
   if (!R.fire && o.fire < 14 && now > amb.nextFire) { amb.nextFire = now + 0.15 + Math.random() * 0.35; Au.sfx('fire', { vol: clamp(1 - o.fire / 14, 0, 1) * 0.8, gap: 0.05 }); }
   /* v18.52 pen animals now call by their own kind, from where they stand (js/voice.js) */
 };
