@@ -55,7 +55,7 @@ function walkTo(id, x, z, sp, cb) { const n = Gm().npc(id); if (!n) return; n.si
 function emote(id, k, dur) { const n = Gm().npc(id); if (n) n.emote = { k, t: 0, dur: dur || 2.5 }; }
 function face(id, x, z) { const n = Gm().npc(id); if (n) { n.face = n.homeFace = Math.atan2(x - n.x, z - n.z); } }
 const bubble = (id, t, d) => GG.Life && GG.Life.bubble(id, t, d || 3);
-const cine = (shots, done, o) => { if (o && o.cut && GG.Life && GG.Life.hush) GG.Life.hush(); /* v59 what somebody was just saying in the yard stays in the yard */ return GG.Cine.play(shots, done, o); };
+const cine = (shots, done, o) => { if (GG.Life && GG.Life.hush) GG.Life.hush(); /* always: a worker's shout used to hang over the title of the next scene */ /* v59 what somebody was just saying in the yard stays in the yard */ return GG.Cine.play(shots, done, o); };
 const fade = (mid, after) => GG.UI.fade(mid, after);
 const RT = { crumbs: [], car: null, cows: [], tw: [], t: 0, grace: 0 };
 const OUTFIT_AT = [['p_wake', 'josephCoat'], ['c1_pit', 'josephPlain'], ['c2_arrive', 'josephSlave'], ['c2_store', 'josephServant'], ['c2_manage', 'josephSteward'], ['c2_flee', 'josephFled'], ['c3_cell', 'josephPrisoner'],
