@@ -144,9 +144,9 @@ function phrase(pt, notes) {
     fn: () => beat(v), cam: [pt[0] + (v ? .33 : -.33), height(pt) + 1.55, pt[1] + 1.2] }));
 }
 add({
-  id: 'yardBeat', title: '노를 놓은 날', who: '뱃사공 케무', giver: 'yardKemu', model: 'ameni', look: { bottom: 0xb99861 },
+  id: 'yardBeat', title: '노를 놓은 날', who: '옛 뱃사공 네히', giver: 'yardKemu', model: 'ameni', look: { bottom: 0xb99861 },
   at: [-26, 53.1], face: -1.7, when: house, xp: 26, hail: '둥, 딱, 둥… 거기서 누가 받아야지.',
-  desc: '노를 놓고 뜰에서 일하는 케무에게 뱃노래를 배운다.',
+  desc: '노를 놓고 뜰에서 일하는 네히에게 뱃노래를 배운다.',
   offer: ['이 손이 굽은 뒤론 배에 못 타네. 그런데 물동이 나르는 사람들을 보면 자꾸 장단을 치고 싶어.',
     '내가 먼저 칠 테니 자네가 받아 주겠나? 손이 좀 느려도 괜찮지?'],
   open: q => [portrait(q,'노를 젓는 놈마다 팔 길이가 다른데 어떻게 배가 똑바로 가는 줄 아나?'),

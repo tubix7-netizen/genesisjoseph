@@ -16,6 +16,7 @@ const Game = G.Game, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = a => 
 const D = G.Deeds = { on: !/[?&]deeds=0\b/.test(location.search), stats: { rec: 0, seen: 0, unseen: 0, told: 0, remarks: 0 } };
 const S = () => Game.S(), hero = () => { const e = G.Cast && G.Cast.era(); if (e && /vizier|brothers|goshen/.test(e) && Game.P.x < 112) return '총리님'; return (Game.EP() && Game.EP().hero) || '요셉'; }; /* v18.56 Egyptians don't call the vizier by his Hebrew name */
 const hasJong = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c % 28 !== 0; }, J = (w, a, b) => w + (hasJong(w) ? a : b); // Korean particles follow the last sound: 요셉이/가, 은/는, 을/를
+const say = (n, T) => T ? (G.NpcAI && G.NpcAI.by ? G.NpcAI.by(n, T) : rnd(T.adult)) : '';
 const store = () => { const s = S(); if (!s) return null; s.deeds = s.deeds || []; s.rep = s.rep || {}; return s; };
 
 // ------------------------------------------------------------------ where / who
@@ -42,10 +43,10 @@ D.char = function (k, slot) { const s = store(); if (!s) return; if (slot) { (s.
 
 // ------------------------------------------------------------------ the rumour
 const TOLD = {
-  help: (nm, tn) => [`${J(nm, '이', '가')} ${tn}의 부탁을 들어줬다지 뭐요.`, `${J(nm, '은', '는')} 이웃의 부탁을 마다하지 않는다더군.`],
-  share: (nm, tn) => [`${J(nm, '이', '가')} ${tn}에게 선물을 줬대요.`, `${J(nm, '은', '는')} 인심이 후하다던데.`],
-  honest: (nm) => [`${J(nm, '이', '가')} 잃은 양을 그대로 돌려줬다더군.`, `${J(nm, '은', '는')} 남의 것에 손을 대지 않는 사람이래요.`],
-  harm: (nm) => [`${J(nm, '이', '가')} 남의 항아리를 깨뜨렸다던데…`, `${J(nm, '을', '를')} 조금 조심해야겠어. 물건을 함부로 다룬다던데.`]
+  help: (nm, tn) => [`${J(nm, '이', '가')} ${tn}네 부탁을 들어줬대요.`, `${J(nm, '은', '는')} 이웃 부탁을 마다하지 않는대요.`],
+  share: (nm, tn) => [`${J(nm, '이', '가')} ${tn}네에 선물을 줬대요.`, `${J(nm, '은', '는')} 인심이 후하다면서요?`],
+  honest: (nm) => [`${J(nm, '이', '가')} 잃은 양을 찾아서 그대로 돌려줬대요.`, `${J(nm, '은', '는')} 남의 것에 손을 안 대는 사람이래요.`],
+  harm: (nm) => [`${J(nm, '이', '가')} 남의 항아리를 깨뜨렸다던데요…`, '물건 좀 조심히 다뤘으면 좋겠어요. 항아리가 또 깨졌대요.']
 };
 let tT = 4, rr = 0;
 D.update = function (dt) {
@@ -60,8 +61,9 @@ D.update = function (dt) {
 D.remark = function (n) {
   const s = store(); if (!D.on || !s) return ''; const nm = hero();
   const d = s.deeds.find(x => (x.seen.includes(n.id) || x.knows.includes(n.id)) && !x.rem.includes(n.id) && x.kind !== 'patience' && s.day - x.day <= 14);
-  if (d) { d.rem.push(n.id); D.stats.remarks++; return ' ' + ({ help: `소문 들었소. 이웃의 부탁을 들어주셨다지요? 고맙소.`, share: `선물을 나눠 주고 다니신다는 소문이 자자하오.`, honest: `남의 양을 그대로 돌려주셨다지요. 요즘 보기 드문 일이오.`, harm: `…항아리를 깨뜨리셨다는 말을 들었소. 조심해 주시오.` }[d.kind] || '').replace(/요셉/g, nm); }
-  const r = D.rep(n.village ? n.village.id : undefined), key = 'rep:' + n.id; if (s.flags[key] !== s.day && n.d.folk) { if (r.kind - r.bad * 1.5 >= 3) { s.flags[key] = s.day; return ' 이 마을에서 당신 평이 아주 좋소.'; } if (r.bad >= 2 && r.bad > r.kind) { s.flags[key] = s.day; return ' …듣자 하니 말썽이 있었다더군요.'; } }
+  if (d) { d.rem.push(n.id); D.stats.remarks++; return ' ' + say(n, { help: { adult: ['이웃 부탁을 들어주셨다면서요? 소문 다 났어요.'], old: ['이웃 부탁을 들어줬다지? 소문 다 났네.'], kid: ['저 들었어요! 옆집 도와줬다면서요?'] }, share: { adult: ['선물을 나눠 주셨다면서요? 다들 그 이야기예요.'], old: ['선물을 나눠 줬다지? 다들 그 이야기라네.'], kid: ['선물 나눠 줬다면서요? 우와.'] },
+      honest: { adult: ['남의 양을 찾아서 그대로 돌려주셨다면서요? 쉬운 일이 아닌데요.'], old: ['남의 양을 찾아서 그대로 돌려줬다지? 쉬운 일이 아닌데.'], kid: ['잃어버린 양을 찾아 줬다면서요? 멋지다!'] }, harm: { adult: ['저… 항아리가 깨졌다는 이야기를 들었어요. 조금만 조심해 주세요.'], old: ['항아리를 깨뜨렸다지? 조금만 조심하게.'], kid: ['항아리 깼다면서요? 저도 지난번에 깼어요. 헤헤.'] } }[d.kind]); }
+  const r = D.rep(n.village ? n.village.id : undefined), key = 'rep:' + n.id; if (s.flags[key] !== s.day && n.d.folk) { if (r.kind - r.bad * 1.5 >= 3) { s.flags[key] = s.day; return ' ' + say(n, { adult: ['우리 마을에선 다들 좋은 분이라고 해요.'], old: ['우리 마을에선 다들 자네를 좋게 본다네.'], kid: ['우리 동네 사람들이 다 좋아해요!'] }); } if (r.bad >= 2 && r.bad > r.kind) { s.flags[key] = s.day; return ' ' + say(n, { adult: ['요즘 우리 마을에 깨진 항아리가 많아요…'], old: ['요즘 우리 마을에 깨진 항아리가 많구먼.'], kid: ['엄마가 항아리 옆에선 뛰지 말래요.'] }); } }
   return '';
 };
 // a line for the free-conversation prompt

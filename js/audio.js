@@ -57,6 +57,8 @@ Au.init = function () {
   sched = setInterval(tick, 60);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => { }); else ctx.resume().catch(() => { }); });
   ambInit();
+  /* v59 the four strings of the 「새 할 일」 tune, one at a time: they used to be worked out together in the very frame a chapter changes */
+  [62, 66, 69, 74].forEach((m, i) => setTimeout(() => { try { pluckBuf(m, 1); } catch (e) { } }, 5000 + i * 700));
 };
 let ducked = false;
 Au.applyVolume = function () { if (!ctx) return; const s = SETV(); musicBus.gain.setTargetAtTime(0.5 * (s.music === undefined ? 0.6 : s.music) * (ducked ? 0.58 : 1) * (Au.roam === undefined ? 1 : Au.roam), ctx.currentTime, ducked ? 0.25 : Au.roam < 1 ? 5 : 0.9); sfxBus.gain.setTargetAtTime(s.sfx === undefined ? 0.8 : s.sfx, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(0.75 * (s.sfx === undefined ? 0.8 : s.sfx) * (ducked ? 0.7 : 1), ctx.currentTime, 0.3); };
@@ -156,39 +158,77 @@ const DRUMS = { // per 8 eighth-notes of a 4-beat bar
 };
 let seq = null;
 // ------------------------------------------------------------------ recorded music (rendered orchestral tracks)
-/* Episodes register files: Au.addTracks({ key: { url, loop (seconds of one cycle), gain, once } }). A track plays as
-   cycles started exactly `loop` seconds apart, so the reverb tail of one cycle rings into the next (seamless). Only a few
-   decoded buffers are kept; if a file can't load, the procedural score below takes over for that mood. */
-const TR = Au.TRACKS = {}, BUF = new Map(); let fileCur = null, fileGen = 0;
+/* Episodes register files: Au.addTracks({ key: { url, loop (seconds until the next one starts), gain, once } }) or { list: [{ url, loop }, …] } (songs that take
+   turns); if a file can't load, the procedural score below takes over for that mood.
+   v59 A song decoded whole is 30–54 MB of plain samples. From the wedding over the chapter card to the patrol four of them were alive within a minute, and walking
+   up to the overseer crossed a music border that decoded one more: phones closed the game there, every time. Now a song is kept as its file (1–2 MB) and only
+   pieces of ~10 s are decoded, shortly before they are heard: cut at MP3 frame borders with a few frames of run-up and laid over each other sample by sample.
+   Two or three pieces (~4 MB each) are alive at a time. A file that is not a plain MP3 is still decoded whole. */
+const TR = Au.TRACKS = {}, FILES = new Map(); let fileCur = null, fileGen = 0, LAG = 0;
+const FRM = 1152, SEG = 392 /* frames = 10.24 s: a whole number of samples at 44.1 and at 48 kHz */, RUN = 4, XF = 0.03, AHEAD = 7;
 Au.addTracks = function (map) { Object.assign(TR, map || {}); };
 Au.hasTrack = k => !!TR[k];
-function getBuf(url) {
-  if (BUF.has(url)) { const p = BUF.get(url); BUF.delete(url); BUF.set(url, p); return p; } // LRU touch
-  const p = fetch(url).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => { try { const q = ctx.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); } catch (e) { rej(e); } }));
-  p.catch(() => BUF.delete(url)); BUF.set(url, p);
-  while (BUF.size > 2) BUF.delete(BUF.keys().next().value);
+const align = t => Math.ceil(t * ctx.sampleRate) / ctx.sampleRate;
+const decode = ab => new Promise((res, rej) => { try { const q = ctx.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); } catch (e) { rej(e); } });
+/* gives the samples of a finished buffer back at once instead of whenever the garbage collector comes by (where the browser allows it) */
+Au.letGo = function (buf) { try { for (let i = 0; i < buf.numberOfChannels; i++) { const ab = buf.getChannelData(i).buffer; if (ab.transfer) ab.transfer(0); } } catch (e) { } };
+function mp3Frames(u) { // where every frame starts (and the last one ends); null when it is not a plain MPEG-1 layer III file
+  let p = 0, sr = 0; if (u[0] === 73 && u[1] === 68 && u[2] === 51) p = 10 + ((u[6] & 127) << 21 | (u[7] & 127) << 14 | (u[8] & 127) << 7 | (u[9] & 127));
+  const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000], at = [];
+  while (p + 4 <= u.length) { if (u[p] !== 255 || (u[p + 1] & 254) !== 250) break; const b = BR[u[p + 2] >> 4], s = SR[(u[p + 2] >> 2) & 3]; if (!b || !s || (sr && s !== sr)) break; sr = s; at.push(p); p += Math.floor(144000 * b / s) + ((u[p + 2] >> 1) & 1); }
+  if (at.length < 3 || p < u.length - 4096) return null;
+  let tag = ''; for (let i = at[0] + 4; i < at[0] + 44; i++) tag += String.fromCharCode(u[i]); if (/Xing|Info/.test(tag)) at.shift(); // the encoder's own note, not music
+  at.push(Math.min(p, u.length)); return { at: Uint32Array.from(at), n: at.length - 1, sr };
+}
+function openFile(url) { // the last three files stay
+  if (FILES.has(url)) { const p = FILES.get(url); FILES.delete(url); FILES.set(url, p); return p; }
+  const p = fetch(url).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(ab => { const u = new Uint8Array(ab); return Object.assign({ u, whole: false }, mp3Frames(u) || { whole: true }); });
+  p.catch(() => FILES.delete(url)); FILES.set(url, p); while (FILES.size > 3) FILES.delete(FILES.keys().next().value);
   return p;
 }
-Au.prefetch = function (k) { if (ctx && TR[k]) getBuf((TR[k].list || [TR[k]])[0].url).catch(() => { }); };
+async function piece(f, k) {
+  if (f.whole) { const buf = await decode(f.u.slice().buffer); return { buf, lead: 0, dur: buf.duration, end: true }; }
+  const a = k * SEG, b = Math.min(f.n, a + SEG), p = Math.max(0, a - RUN), q = Math.min(f.n, b + RUN), buf = await decode(f.u.slice(f.at[p], f.at[q]).buffer);
+  return { buf, lead: (a - p) * FRM / f.sr, dur: (b - a) * FRM / f.sr, end: b >= f.n };
+}
+Au.files = { open: openFile, piece, frames: mp3Frames, get cur() { return fileCur; } }; // (for tests)
+Au.prefetch = function (k) { if (ctx && TR[k]) openFile((TR[k].list || [TR[k]])[0].url).catch(() => { }); };
+/* both pieces hold the music around their border: how many samples the new one lies off (0 with every decoder seen so far; one that cuts its run-up differently is followed) */
+function fit(A, ta, B, tb) {
+  const a = A.getChannelData(0), b = B.getChannelData(0), n = 640, ia = Math.round(ta * A.sampleRate), ib = Math.round(tb * B.sampleRate); let p = 0; for (let i = 0; i < n; i++) p += (a[ia + i] || 0) ** 2; if (!(p > 1e-4) || ia + n > a.length) return LAG;
+  const err = l => { if (ib + l < 0 || ib + l + n > b.length) return 9; let e = 0; for (let i = 0; i < n; i++) { const x = a[ia + i] - b[ib + l + i]; e += x * x; } return e / p; };
+  if (err(LAG) < 0.05) return LAG; let bl = 0, be = 9; for (let l = -2700; l <= 2700; l++) { const e = err(l); if (e < be) { be = e; bl = l; } } if (be < 0.15) LAG = bl; return LAG;
+}
+function lay(c, s, q) { // puts one piece on the time line
+  const P = s.last, first = !P && s.k === 0, now = ctx.currentTime; if (first && s.fresh) { s.t0 = align(now + 0.06); s.fresh = false; const tr = TR[c.key] || {}; c.g.gain.setValueAtTime(0, s.t0); c.g.gain.linearRampToValueAtTime(tr.gain || 1, s.t0 + (tr.fadeIn || 2.0)); c.next = s.t0 + s.loop; }
+  const ts = s.t0 + s.at, late = Math.max(0, now + 0.01 - ts), t = ts + late, off = Math.max(0, q.lead + (P ? fit(P.buf, P.off + P.dur, q.buf, q.lead) / q.buf.sampleRate : 0));
+  s.k++; s.at += q.dur; if (q.end) s.done = true; if (late >= q.dur) { Au.letGo(q.buf); return; }
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = q.buf; src.connect(g); g.connect(c.g); src.start(t, off + late);
+  if (P) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + XF); P.g.gain.setValueAtTime(1, t); P.g.gain.linearRampToValueAtTime(0, t + XF); try { P.src.stop(t + XF + 0.02); } catch (e) { } }
+  const r = s.last = { src, g, buf: q.buf, off, dur: q.dur, end: t + q.buf.duration - off - late }; c.srcs.push(r);
+}
+const drop = r => { try { r.src.stop(); } catch (e) { } try { r.src.disconnect(); r.g.disconnect(); r.src.buffer = null; } catch (e) { } Au.letGo(r.buf); r.gone = true; };
 function fileStop(fade) {
   if (!fileCur) return; const old = fileCur; fileCur = null; old.dead = true; const now = ctx.currentTime, f = fade === undefined ? 2.4 : fade;
   old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now); old.g.gain.linearRampToValueAtTime(0, now + f);
-  setTimeout(() => { old.srcs.forEach(x => { try { x.s.stop(); } catch (e) { } }); try { old.g.disconnect(); } catch (e) { } }, f * 1000 + 200);
+  setTimeout(() => { old.srcs.forEach(drop); old.srcs = []; old.songs = []; try { old.g.disconnect(); } catch (e) { } }, f * 1000 + 200);
 }
-/* v53 a track may be a list of songs ({ list: [{ url, loop }, …] }): they take turns, and the next one is fetched a little before the last ends.
-   Two moods that share their song don't start it over. */
+/* v53 a track may be a list of songs: they take turns, and the next one is fetched a little before the last ends. Two moods that share their song don't start it over. */
 function filePlay(k) {
   const tr = TR[k], my = ++fileGen, L = tr.list || [tr]; if (fileCur && !fileCur.dead && fileCur.L[0].url === L[0].url) { fileCur.key = k; return; } fileStop(tr.xfade || 2.4);
   const g = ctx.createGain(); g.gain.value = 0; g.connect(musicBus);
-  const cur = fileCur = { key: k, g, srcs: [], next: 0, L, i: 0, loop: L[0].loop, buf: null, gen: my, once: !!tr.once };
-  getBuf(L[0].url).then(buf => { if (fileCur !== cur) return; cur.buf = buf; const t = ctx.currentTime + 0.06; cur.next = t; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(tr.gain || 1, t + (tr.fadeIn || 2.0)); fileTick(); })
-    .catch(() => { if (fileCur !== cur) return; fileCur = null; try { g.disconnect(); } catch (e) { } const fb = tr.fallback || (MOODS[k] ? k : 'haran'); curMood = null; procMood(fb); curMood = k; });
+  const cur = fileCur = { key: k, g, srcs: [], songs: [], next: 0, L, i: 0, gen: my, once: !!tr.once };
+  cur.fail = () => { if (fileCur !== cur) return; fileCur = null; cur.dead = true; try { g.disconnect(); } catch (e) { } const fb = tr.fallback || (MOODS[k] ? k : 'haran'); curMood = null; procMood(fb); curMood = k; };
+  openFile(L[0].url).then(f => { if (fileCur !== cur) return; cur.songs.push({ f, t0: ctx.currentTime, at: 0, k: 0, loop: L[0].loop, fresh: true, last: null }); cur.next = Infinity; fileTick(); }).catch(cur.fail);
 }
 function fileTick() {
   const c = fileCur; if (!c || c.dead) return; const now = ctx.currentTime;
-  if (!c.buf) { if (c.want && !c.asked && c.next < now + 14) { c.asked = true; const e = c.L[c.i]; getBuf(e.url).then(b => { c.buf = b; c.want = c.asked = false; c.loop = e.loop; c.next = Math.max(c.next, ctx.currentTime + 0.1); }).catch(() => { c.asked = false; c.i = (c.i + 1) % c.L.length; c.next = Math.max(c.next, ctx.currentTime + 20); /* (tried again in a few seconds) */ }); } if (!c.buf) return; }
-  while (c.buf && c.next < now + 1.2 && !(c.once && c.srcs.length)) { const s = ctx.createBufferSource(); s.buffer = c.buf; s.connect(c.g); s.start(Math.max(c.next, now + 0.01)); c.srcs.push({ s, end: c.next + c.buf.duration }); c.next += c.loop; if (c.L.length > 1) { c.i = (c.i + 1) % c.L.length; c.buf = null; c.want = true; } }
-  c.srcs = c.srcs.filter(x => x.end > now - 0.5);
+  for (const s of c.songs) { if (s.done || s.busy || (!s.fresh && s.t0 + s.at - now > AHEAD)) continue; s.busy = true;
+    piece(s.f, s.k).then(q => { s.busy = false; if (c.dead) Au.letGo(q.buf); else lay(c, s, q); }).catch(() => { s.busy = false; if (!s.k && !s.f.whole) { s.f.whole = true; return; } /* (tried once more in one go) */ s.done = true; if (s.fresh) c.fail(); }); }
+  if (!c.once && !c.ask && c.next - now < AHEAD + 2) { c.ask = true; const i = (c.i + 1) % c.L.length, e = c.L[i];
+    openFile(e.url).then(f => { c.ask = false; c.i = i; if (c.dead) return; const t0 = align(Math.max(c.next, ctx.currentTime + 0.5)); c.songs.push({ f, t0, at: 0, k: 0, loop: e.loop, last: null }); c.next = t0 + e.loop; }).catch(() => { c.ask = false; c.i = i; c.next = Math.max(c.next, ctx.currentTime + 20 + AHEAD); /* (tried again in a while) */ }); }
+  if (c.srcs.length) c.srcs = c.srcs.filter(r => { if (r.end > now - 0.3) return true; for (const s of c.songs) if (s.last === r) s.last = null; drop(r); return false; });
+  c.songs = c.songs.filter(s => !(s.done && s.t0 + s.at < now - 1));
 }
 Au.setMood = function (m) {
   if (!ctx || !m || m === curMood) return;

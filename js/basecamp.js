@@ -240,14 +240,16 @@ function talk(b, dt) { const p = P(), near = hyp(p.x - b.fire[0], p.z - b.fire[1
   EVE.i++; EVE.w = 3.6 + l[1].length * 0.045; if (EVE.i >= EVE.sc.length) { EVE.sc = null; EVE.w = 14 + Math.random() * 12; } }
 
 // =================================================================== 처음 자리 잡는 장면
-const LAT = [], later = (t, f) => { LAT.push([t, f]); }; let calm = 0; const dir = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+const LAT = [], later = (t, f) => { LAT.push([t, f]); }; let calm = 0; const came = { b: null, st: '', out: false }; const dir = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
 const low = n => n.sit || n.d.sit || n.d.kneel ? 0.72 : 1.28 * (n.scale || 1);
-Ba.intro = function (id, then) { const b = BY[id] || Ba.cur(); if (!b || !G.Cine) return; const W = Game.W(), r = rec(b), y0 = W.heightAt(b.x, b.z), [va, R1, H1, R2, H2] = b.view, N = Game.ENT.npcs; r.seen = 1; const c1 = dir(va - 0.35, R1, H1), c2 = dir(va + 0.25, R2, H2), sh = [], k = b.a <= ix('p_wake') ? 0 : 1;
+/* brief: the first walk into a place in free time — the place, its fire, and back to him. The whole round (people, shares) is in 메뉴 → 거점 */
+Ba.intro = function (id, then, brief) { const b = BY[id] || Ba.cur(); if (!b || !G.Cine) return; const W = Game.W(), r = rec(b), y0 = W.heightAt(b.x, b.z), [va, R1, H1, R2, H2] = b.view, N = Game.ENT.npcs; r.seen = 1; const c1 = dir(va - 0.35, R1, H1), c2 = dir(va + 0.25, R2, H2), sh = [], k = b.a <= ix('p_wake') ? 0 : 1;
   sh.push({ cam: [b.x + c1[0], y0 + c1[1], b.z + c1[2]], cam2: [b.x + c2[0], y0 + c2[1], b.z + c2[2]], look: [b.x, y0 + 1.2, b.z], look2: [b.x, y0 + 0.9, b.z], fov: 0.8, dur: 7, ease: 'out', title: b.n, sub: `${b.place} · ${b.ref}`, fadeIn: 0.8, keepFrame: true });
   sh.push({ cam: [b.fire[0] + Math.sin(va + 1.2) * 4.6, y0 + 1.5, b.fire[1] + Math.cos(va + 1.2) * 4.6], cam2: [b.fire[0] + Math.sin(va + 0.7) * 3.9, y0 + 1.15, b.fire[1] + Math.cos(va + 0.7) * 3.9], look: [b.fire[0], y0 + 0.75, b.fire[1]], fov: 0.72, dur: 5.5, t: b.v[0], ref: b.v[1], keepFrame: true });
-  let m = 0; for (const [who, line] of b.show) { const n = N[who]; if (!n || !n.vis || m >= 3) continue; m++; let a = n.face; const sg = m % 2 ? 0.55 : -0.6; sh.push({ fn: () => { a = G.Cine.side ? G.Cine.side(n, 3, low(n), 1, sg) : n.face + sg; later(1.5, () => G.Gaze && G.Gaze.at(n, 'hero', 2.6)); if (m % 2 && !n.d.sit && !n.sit && !n.act && !G.Quiet.is(n)) n.emote = { k: 'think', t: 0, dur: 3.4, amb: true }; /* v48 (they used to bend down to the bare ground while being introduced) */ }, cam: () => [n.x + Math.sin(a) * 3, n.y + low(n), n.z + Math.cos(a) * 3], cam2: () => [n.x + Math.sin(a + 0.22) * 2.4, n.y + low(n) - 0.05, n.z + Math.cos(a + 0.22) * 2.4], look: () => [n.x, n.y + (n.sit || n.d.sit ? 0.85 : 1.12) * (n.scale || 1), n.z], fov: 0.66, dur: 4.4, t: line, keepFrame: true }); }
-  if (b.when(S())) { const L = Co.places().find(l => l.v === b); if (L) { const s = Math.sin(L.a), c = Math.cos(L.a), y = W.heightAt(L.x, L.z), at2 = (u, v, h) => [L.x + c * u + s * v, y + h, L.z - s * u + c * v]; sh.push({ cam: at2(-3.4, 3.2, 1.7), cam2: at2(2.6, 3.4, 1.55), look: at2(-1.5, 0, 0.45), look2: at2(1.6, 0, 0.45), fov: 0.72, dur: 5, ease: 'lin', t: '물독과 빵, 장작과 곡식. 이곳의 살림은 함께 채우고 함께 씁니다.', keepFrame: true }); } }
-  sh.push({ shot: { type: 'MS', a: 'hero', side: 'auto', lens: 'normal', move: 'pullOut' }, who: 'hero', dur: 4.8, t: b.home, fadeOut: 0.5 });
+  if (brief) sh[0].dur = 5.4;
+  let m = 0; for (const [who, line] of brief ? [] : b.show) { const n = N[who]; if (!n || !n.vis || m >= 3) continue; m++; let a = n.face; const sg = m % 2 ? 0.55 : -0.6; sh.push({ fn: () => { a = G.Cine.side ? G.Cine.side(n, 3, low(n), 1, sg) : n.face + sg; later(1.5, () => G.Gaze && G.Gaze.at(n, 'hero', 2.6)); if (m % 2 && !n.d.sit && !n.sit && !n.act && !G.Quiet.is(n)) n.emote = { k: 'think', t: 0, dur: 3.4, amb: true }; /* v48 (they used to bend down to the bare ground while being introduced) */ }, cam: () => [n.x + Math.sin(a) * 3, n.y + low(n), n.z + Math.cos(a) * 3], cam2: () => [n.x + Math.sin(a + 0.22) * 2.4, n.y + low(n) - 0.05, n.z + Math.cos(a + 0.22) * 2.4], look: () => [n.x, n.y + (n.sit || n.d.sit ? 0.85 : 1.12) * (n.scale || 1), n.z], fov: 0.66, dur: 4.4, t: line, keepFrame: true }); }
+  if (!brief && b.when(S())) { const L = Co.places().find(l => l.v === b); if (L) { const s = Math.sin(L.a), c = Math.cos(L.a), y = W.heightAt(L.x, L.z), at2 = (u, v, h) => [L.x + c * u + s * v, y + h, L.z - s * u + c * v]; sh.push({ cam: at2(-3.4, 3.2, 1.7), cam2: at2(2.6, 3.4, 1.55), look: at2(-1.5, 0, 0.45), look2: at2(1.6, 0, 0.45), fov: 0.72, dur: 5, ease: 'lin', t: '물독과 빵, 장작과 곡식. 이곳의 살림은 함께 채우고 함께 씁니다.', keepFrame: true }); } }
+  sh.push(brief ? { home: true, dur: 2.6 } : { shot: { type: 'MS', a: 'hero', side: 'auto', lens: 'normal', move: 'pullOut' }, who: 'hero', dur: 4.8, t: b.home, fadeOut: 0.5 });
   G.Cine.play(sh, () => { Game.save && Game.save(true); UI.toast && !document.body.classList.contains('first') && UI.firstLesson('findBase') && UI.toast('메뉴 → 「거점」에서 이곳의 살림과 사람들을 볼 수 있어요'); then && then(); }); };
 
 // ------------------------------------------------------------------ 시간
@@ -257,10 +259,14 @@ function tick(dt) { Ba._dt = dt; if(EVE.on)settleGuests(dt); for (let i = LAT.le
   // used to steal control on the first walk to Jacob. Keep the complete
   // introduction in the Base menu, also for saves made before this change.
   const d=hyp(p.x-b.x,p.z-b.z),h=s.time%24,r=rec(b);
-  if(b.id==='hebron'&&s.step==='p_wake')r.seen=1;
+  if(b.id==='hebron'&&s.step==='p_wake'||b.id==='goshen'&&s.step==='j_end')r.seen=1; /* (the first morning · the epilogue have shown it) */
+  /* v54 a look round never cuts into the story any more (it came up in the middle of the prison and of Potiphar's house, right after loading): only in free time, when he has
+     walked in from outside and stands still */
+  if(came.b!==b||came.st!==s.step){came.b=b;came.st=s.step;came.out=false;}
+  if(d>38)came.out=true;
   const still=p.grounded&&p.spd<.09&&!p.emote&&!p.act&&!p.cpose&&!p.magnet&&!p.board&&!p.swim&&!p.climb;
   calm=still?calm+dt:0;
-  if (calm > 2.375 && s.step !== 'c3_fire' && !r.seen && d < 32 && !p.ride && !p.carry && !p.act && !(G.Combat && G.Combat.inCombat) && !(G.Mission && G.Mission.show && G.Mission.show())) { Ba.intro(b.id); return; }
+  if (calm > 1.6 && came.out && !r.seen && d < 26 && G.Mission && G.Mission.free() && !p.ride && !p.carry && !p.act && !p.talkTo && !(G.Combat && G.Combat.inCombat) && !(G.Mission.show && G.Mission.show())) { Ba.intro(b.id, null, true); return; }
   if ((EVE.t -= dt) <= 0) { EVE.t = 1; const late = r.up.lamp ? 22 : 21.2, eve = h >= 18.4 && h < late; if (eve && !EVE.on && d < 40 && b.when(s) && !(G.Weather && G.Weather.rainy && G.Weather.rainy())) gather(b); else if (EVE.on && (!eve || d > 60)) scatter(d > 60); } if (EVE.on && EVE.b === b || (b.bars && h > 18.4 && h < 21.5)) talk(b, dt); }
 const u0 = EP.update; EP.update = function (dt) { const r = u0 ? u0.apply(this, arguments) : undefined; if (Game.mode === 'play' && mine()) try { tick(typeof dt === 'number' && dt < 0.2 ? dt : 1 / 60); } catch (e) { console.error('base', e); } return r; };
 const st0 = Game.start; Game.start = function () { EVE.on = false; EVE.ids = []; EVE.sc = null; LAT.length = 0; chop.b = null; chop.st = null; sackB = null; calm = 0; const r = st0.apply(this, arguments); try { const s = S(); if (s && s.bld) s.bld = s.bld.filter(b => !(b.pre && /^(총리의 집 마당|일꾼 마당) 모닥불$/.test(b.name || ''))); } catch (e) { } return r; };

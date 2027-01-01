@@ -95,21 +95,58 @@ const haptic = k => { if (SET.haptic === 'off' || !navigator.vibrate) return; co
 Game.haptic = haptic; G.haptic = haptic;
 function silver(n) { S.silver = Math.max(0, S.silver + n); if (n > 0) { S.stats.earned += n; sfx('coin'); } G.UI.hud(); }
 function stat(k, n) { S.stats[k] = (S.stats[k] || 0) + (n || 1); }
-// one hand, one tool: S.hand is what the hero visibly carries (or null = empty-handed). Actions that need another tool
-// use it only for the moment of the action; the chosen tool comes back to the hand afterwards.
+// one hand, one tool: S.hand is what the hero visibly carries (or null = empty-handed). What he is doing decides what may
+// stay in it: see HANDS below.
 const TOOL_PROP = { hoe: 'hoe', jar: 'jar', bigjar: 'jar', sickle: 'sickle', axe: 'axe', hammer: 'hammer', staff: 'staff', fishrod: 'fishrod' }; /* v18.21 the rod is held in the hand to fish */
 /* v18.14 'weapon' = the weapon from the gear menu (sword, spear, sling…) held in the hand; some story moments keep the hands empty */
 function handLock() { return !!(S && EP && EP.handLock && EP.handLock(S)); }
 function hand() { if (!S || !S.hand || handLock()) return null; { const only = EP.handOnly && EP.handOnly(S); if (only && !only.includes(S.hand)) return null; } if (S.hand === 'weapon') return G.Combat && G.Combat.hasWeapon() ? 'weapon' : null; return tool(S.hand) ? S.hand : null; }
 const handName = k => k === 'weapon' ? (G.Combat ? G.Combat.weaponName() : '무기') : TOOLS[k];
 function hold(k, quiet = false) {
-  if (k && G.Phys && G.Phys.held) { G.UI.toast('들고 있는 것을 먼저 내려놓아요'); return false; } /* v18.35 two hands, one thing */
+  if (k && (G.Phys && G.Phys.held || P.carry)) { G.UI.toast('들고 있는 것을 먼저 내려놓아요'); return false; } /* v18.35 two hands, one thing */
   if (k && EP.handOnly) { const only = EP.handOnly(S); if (only && !only.includes(k)) { G.UI.toast('지금은 항아리와 낫만 들 수 있어요'); return false; } }
   if (k && (k === 'weapon' ? !(G.Combat && G.Combat.hasWeapon()) : !tool(k))) return false; if (k && handLock()) { G.UI.toast('지금은 손에 아무것도 들 수 없어요'); return false; } const was = hand(); S.hand = k || null;
   if (!quiet && S.hand !== was) { G.UI.toast(S.hand ? `손에 들었다 · ${handName(S.hand)}` : `${handName(was) || '도구'}를 내려놓았다 · 빈손`); sfx('pickup', { pitch: S.hand ? 1.1 : 0.8 }); }
   G.UI.hud(); return true;
 }
 Object.assign(Game, { inv, have, give, take, tool, giveTool, silver, stat, hand, hold, handName, handLock, TOOL_PROP });
+/* v59 할 일이 손을 고른다. 하는 일(동작 · 몸짓 · 손일의 이름) → 그동안 손에 남아도 되는 도구. 도구로 하는 일만 적는다.
+   Work that brings its own tool (an action's `prop`) keeps that tool and nothing else. Whatever is not listed needs free hands (a lamp,
+   dishes, dough, a letter, a door, an animal, a load, the reins, a meal, a scene …): the tool is put away by itself, without a word, before the
+   first picture of it, and the hands stay empty afterwards. A tool taken up for the work itself (괭이 · 도끼 · 낫 · 항아리 …) stays while the next
+   thing in front of him needs it too, then goes back. All of it happens in one place, handsTick(), just before he is drawn. */
+const HANDS = Game.HANDS = {
+  hoe: ['hoe'], chop: ['axe'], mine: ['hammer', 'axe'], harvest: ['sickle'], fish: ['fishrod'], cast: ['fishrod'],
+  water: ['jar', 'bigjar'], drawWater: ['jar', 'bigjar'], drink: ['jar', 'bigjar'],
+  look: '*', lookAround: '*', nod: '*' };
+const NO_TOOL = [], GEAR_TOOL = { staff: 1, weapon: 1, torch: 1 }; // (gear a traveller has in his hand while he walks, climbs or crosses water; the rest are work tools)
+let workT = null; // the tool he took up for the work: { k, t }
+const toolsOf = prop => Object.keys(TOOL_PROP).filter(k => TOOL_PROP[k] === prop);
+/* the tools that may stay in the hand for this ('*' = whatever he holds) */
+Game.handsFor = (act, prop) => { const own = prop ? toolsOf(prop) : NO_TOOL; return own.length ? own : HANDS[act] || NO_TOOL; };
+/* put the tool away by himself, without a word */
+function freeHands() { workT = null; if (!S || !S.hand) return false; S.hand = null; sfx('pickup', { pitch: 0.75, vol: 0.22 }); G.UI.hud(); return true; }
+/* take up the tool the work needs (an axe at a tree, the jar at a well): it goes back by itself when the work is done */
+function takeUp(prop) { const ks = toolsOf(prop); if (ks.includes(S.hand)) { if (workT) workT.t = 0; return true; } const k = ks.find(q => q === 'jar' ? !tool('bigjar') && tool(q) : tool(q)); if (!k || handLock()) return false;
+  const only = EP.handOnly && EP.handOnly(S); if (only && !only.includes(k)) return false; S.hand = k; workT = { k, t: 0 }; G.UI.hud(); return true; }
+Object.assign(Game, { freeHands, takeUp });
+function handsTick(dt) {
+  if (!S || Game.mode !== 'play') return; const film = !!(G.Cine && G.Cine.on);
+  if (P.atk || P.atkPose || P.dodgeT > 0 || P.staffGuard || P.knock || P.stag || P.roll || P.downed || P.magnet || (G.Sling && G.Sling.on)) return; // a fight has its own hands
+  const prop = P.act ? P.actProp : P.holdProp; if (prop && !film && toolsOf(prop).length && !P.ride) { if (!takeUp(prop) && S.hand) freeHands(); return; }
+  const k = S.hand; if (!k) { workT = null; return; }
+  if (!hand()) { S.hand = workT = null; G.UI.hud(); return; } // (taken from him, or not allowed here)
+  let ok = true; const gear = GEAR_TOOL[k];
+  if (film) ok = gear; // between two scenes the work tools are put down
+  else if (P.carry || P.board || (G.Phys && G.Phys.held) || (G.Trap && G.Trap.held) || P.sleeping) ok = false;
+  else if (P.ride || (S.q && S.q.riding)) ok = k === 'weapon';
+  else if (P.climb || P.swim) ok = gear;
+  else if (k === 'torch' && inCave()) ok = true; // in the dark the light comes along
+  else { const act = P.act || (P.emote && P.emote.k) || (P.sit || P.kneel ? 'rest' : null); if (act) { const may = Game.handsFor(act); ok = may === '*' || may.includes(k); if (ok && workT) workT.t = 0; } }
+  if (!ok) { freeHands(); return; }
+  if (workT) { if (workT.k !== k) workT = null; else if (!P.act && !P.emote && !G.UI.busy()) { // the work is over when nothing near needs the tool any more; a jar with water in it is carried to where it is wanted
+    const c = ctx, need = c && !c.disabled && c.prop && toolsOf(c.prop).includes(k), full = TOOL_PROP[k] === 'jar' && S.water > 0; workT.t = need ? 0 : workT.t + dt; if (workT.t > (full ? 40 : 2.6)) freeHands(); } }
+}
 
 // =================================================================== FEATURES (opened one by one as the story goes on)
 /* Systems such as hunger, cold, building, riding or buying animals start hidden and are unlocked by the episode
@@ -154,7 +191,8 @@ Game.saveKey = KEY;
 Game.setSlot = n => { Game.slot = n; try { localStorage.setItem('genesisSlot', String(n)); } catch (e) { } };
 Game.readSlot = (id, n) => { try { return JSON.parse(localStorage.getItem(KEY(id, n)) || 'null'); } catch (e) { return null; } };
 Game.hasSave = (id, n) => { try { return !!localStorage.getItem(KEY(id, n)); } catch (e) { return false; } };
-Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); try { localStorage.setItem(KEY(S.ep), JSON.stringify(S)); if (!quiet) G.UI.toast('저장했어요'); } catch (e) { console.warn(e); if (!quiet) G.UI.toast('저장하지 못했어요 · 저장 공간이 부족해요'); } };
+Game.save = function (quiet) { if (!S || Game.mode !== 'play') return; S.player = { x: P.x, z: P.z, face: P.face }; if (inCave()) G.Caves?.savePosition(S.player); S.savedAt = Date.now(); if (G.Ride) G.Ride.save(); const put = () => localStorage.setItem(KEY(S.ep), JSON.stringify(S)); /* v59 no room: pictures and old chapter copies make way (js/steady.js), and he is told when even that does not help */
+  let ok = true; try { put(); } catch (e) { ok = !!(G.Steady && G.Steady.room && G.Steady.room(put)); if (!ok) { console.warn(e); if (quiet && G.Steady && G.Steady.full) G.Steady.full(); } } if (!quiet) G.UI.toast(ok ? '저장했어요' : '저장하지 못했어요 · 저장 공간이 부족해요'); };
 Game.deleteSave = (id, n) => { try { localStorage.removeItem(KEY(id, n)); } catch (e) { } };
 
 // =================================================================== WORLD SETUP
@@ -169,9 +207,10 @@ let meshBudget = 0;
    (js/meshworker.js) instead of on the main thread, and are asked for early (LOD 0 from 24 m, LOD 1 from 50 m) so they are ready by the
    time someone walks up. Until a finer mesh is ready the coarser one is drawn, as before. Without a worker (file://, ?mw=0, an error)
    the old one-build-per-frame path is used. Game.mw holds the counters (also in the ?perf=1 report). */
-const MW = Game.mw = { ok: false, w: null, q: [], pend: new Map(), busy: 0, frame: 0, done: 0, ms: 0, fail: 0 };
+const MW = Game.mw = { ok: false, w: null, up: false, q: [], pend: new Map(), busy: 0, frame: 0, done: 0, ms: 0, fail: 0 };
 function mwPump() {
-  while (MW.ok && MW.busy < 2 && MW.q.length) {
+  if (MW.ok && MW.q.length && !MW.w) mwWake();
+  while (MW.ok && MW.up && MW.busy < 2 && MW.q.length) {
     let bi = -1, bs = 1e9; for (let i = 0; i < MW.q.length; i++) { const r = MW.q[i], s = (MW.frame - r.hot < 12 ? 0 : 1000) + r.d; if (s < bs) { bs = s; bi = i; } }
     const r = MW.q.splice(bi, 1)[0]; r.t0 = performance.now(); r.sent = true; MW.busy++; MW.w.postMessage({ key: r.key, look: r.look, lod: r.lod });
   }
@@ -180,13 +219,17 @@ function mwAsk(key, look, lod, d, hot) {
   let r = MW.pend.get(key); if (!r) { r = { key, look, lod, d, hot: -99, sent: false }; MW.pend.set(key, r); MW.q.push(r); }
   if (d < r.d || !r.sent) r.d = d; if (hot) r.hot = MW.frame; mwPump();
 }
-(function mwStart() {
-  if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
+/* v59 a worker that has nothing to do still holds 20–35 MB (the scripts it read, the pieces it sorted). Both are started by the first thing asked of them and closed after a while without work. */
+const WK = typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search) ? null : n => { const s = document.querySelector('script[src*="js/' + n + '.js"]'); return s && s.src; };
+const workerURL = core => new URL('meshworker.js', core).href + (core.match(/\?.*$/) || [''])[0];
+MW.ok = !!(WK && WK('core') && WK('models'));
+function mwRest() { if (MW.pend.size || !MW.w) return; MW.w.terminate(); MW.w = null; MW.up = false; MW.busy = 0; }
+function mwWake() {
   try {
-    const sc = n => { const s = document.querySelector('script[src*="js/' + n + '.js"]'); return s && s.src; }, core = sc('core'), models = sc('models'); if (!core || !models) return;
-    const w = MW.w = new Worker(new URL('meshworker.js', core).href + (core.match(/\?.*$/) || [''])[0]);
-    w.onmessage = e => { const m = e.data;
-      if (m.ready) { MW.ok = true; mwPump(); return; }
+    const core = WK('core'), models = WK('models'), w = MW.w = new Worker(workerURL(core)); MW.up = false;
+    w.onmessage = e => { const m = e.data; if (w !== MW.w) return;
+      clearTimeout(MW.nap); MW.nap = setTimeout(mwRest, 30000);
+      if (m.ready) { MW.up = true; mwPump(); return; }
       const r = MW.pend.get(m.key); MW.pend.delete(m.key); MW.busy = Math.max(0, MW.busy - 1);
       if (m.err || !r) { if (m.err && ++MW.fail > 3) { MW.ok = false; console.warn('mesh worker off:', m.err); } }
       else { const pm = meshCache[m.key] = R.meshWelded(m, m.bs); pm.person = true; pm.use = MW.frame; pm.bytes = m.verts.byteLength + m.ind.byteLength; MW.done++; MW.ms += performance.now() - r.t0; }
@@ -194,21 +237,22 @@ function mwAsk(key, look, lod, d, hot) {
     w.onerror = e => { MW.ok = false; console.warn('mesh worker failed', e && e.message); };
     w.postMessage({ init: 1, core, models });
   } catch (e) { MW.ok = false; }
-})();
+}
 /* v17.3 P13: static chunks are sorted into cells (see R.applyCells) by a second worker, so the one that builds people is never kept waiting. */
 const CW = Game.cw = { w: null, id: 0, pend: new Map(), done: 0 };
 Game.cellAsk = function (m, g) {
-  if (!CW.w || g.length < 6000 * 33) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0 }, [data.buffer]);
+  if (g.length < 6000 * 33 || !cwWake()) return; const data = g, id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, data, C: 12, gs: R.lodDist ? R.lodGs : 0, q16: R.q16 && !m.leaf }, [data.buffer]);
 };
 Game.cellAskBlocks = function (m, q) { // v18.12 same as cellAsk, but the chunk is sent as the blocks it was built in
-  if (!CW.w || q.n < 6000 * 33) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0 }, q.blocks.map(b => b.buffer)); return true;
+  if (q.n < 6000 * 33 || !cwWake()) return false; const id = ++CW.id; CW.pend.set(id, m); CW.w.postMessage({ cell: id, blocks: q.blocks, C: 12, gs: R.lodDist && !m.leaf ? R.lodGs : 0, q16: R.q16 && !m.leaf }, q.blocks.map(b => b.buffer)); return true;
 };
-(function cwStart() {
-  if (typeof Worker === 'undefined' || location.protocol === 'file:' || /[?&]mw=0\b/.test(location.search)) return;
-  try { const s = document.querySelector('script[src*="js/core.js"]'); if (!s) return; const w = CW.w = new Worker(new URL('meshworker.js', s.src).href + (s.src.match(/\?.*$/) || [''])[0]);
-    w.onmessage = e => { const r = e.data, m = CW.pend.get(r.cell); CW.pend.delete(r.cell); if (m && r.out) { R.applyCells(m, r.out, r.cells, r.lod); CW.done++; } };
-    w.onerror = () => { CW.w = null; }; } catch (e) { CW.w = null; }
-})();
+function cwWake() {
+  if (CW.w) return true; if (CW.off || !WK || !WK('core')) return false;
+  try { const w = CW.w = new Worker(workerURL(WK('core')));
+    w.onmessage = e => { const r = e.data, m = CW.pend.get(r.cell); CW.pend.delete(r.cell); if (m && r.out) { R.applyCells(m, r.out, r.cells, r.lod, r.q); CW.done++; }
+      clearTimeout(CW.nap); CW.nap = setTimeout(() => { if (CW.pend.size || !CW.w) return; CW.w.terminate(); CW.w = null; }, 4000); }; /* (the whole land is sorted: the worker and all it still held go) */
+    w.onerror = () => { CW.off = true; CW.w = null; }; return true; } catch (e) { CW.off = true; CW.w = null; return false; }
+}
 function npcLook(n) {
   if (n.meshLook && n.meshLookOf === n.d.look) return n.meshLook;
   const look = n.meshLook = { ...n.d.look, faceSeed: n.d.faceId || n.id };
@@ -277,7 +321,7 @@ Game.start = function (epId, fresh, preview) {
   ENT.plotsDirty = true;
   G.JumpMotion.cancel(P);
   G.Continuity?.reset(P);
-  P.x = S.player.x; P.z = S.player.z; P.face = S.player.face; P.y = W.heightAt(P.x, P.z); P.vx = P.vz = P.vy = 0; P.stam = 100; P.follow = []; P.carry = P.holdProp = P.actProp = null; if (G.Chore) G.Chore.on = null; P.act = null; P.actFn = null; P.emote = P.petTarget = P.farewell = null; if (G.Chem) G.Chem.torchT = S.hand === 'torch' ? 90 : 0; if (S.flags && S.flags.handBack && !S.hand) { S.hand = S.flags.handBack; S.flags.handBack = undefined; } /* v18.34 nothing carried over from the game before; a saved torch is lit; a tool put away to carry a jar comes back */
+  P.x = S.player.x; P.z = S.player.z; P.face = S.player.face; P.y = W.heightAt(P.x, P.z); P.vx = P.vz = P.vy = 0; P.stam = 100; P.follow = []; P.carry = P.holdProp = P.actProp = null; if (G.Chore) G.Chore.on = null; P.act = null; P.actFn = null; P.emote = P.petTarget = P.farewell = null; if (G.Chem) G.Chem.torchT = S.hand === 'torch' ? 90 : 0; if (S.flags) S.flags.handBack = undefined; if (S.hand && !GEAR_TOOL[S.hand]) S.hand = null; workT = null; /* v18.34 nothing carried over from the game before; a saved torch is lit. v59 a work tool is not (the vizier went about the land for years with a clay jar in his hand) */
   setOutfit(S.outfit);
   if (G.Combat) G.Combat.reset(S); if (G.Vitals) G.Vitals.reset(); if (G.Phys) G.Phys.reset(); if (G.Loot) G.Loot.reset(); if (G.Lock) G.Lock.reset(); if (G.Life) G.Life.reset(); if (G.Ride) G.Ride.reset(S); if (G.NpcAI) G.NpcAI.reset(S); Q.firstFrame = true; Game.refreshLook();
   CAM.yaw = P.face + PI; CAM.pitch = camCfg().pRest; snapCam();
@@ -298,7 +342,7 @@ function poolMesh(list) { if (!list || !list.length) return null; const d = []; 
   return R.mesh(new Float32Array(d)); }
 Game.dispose = function () {
   painted=null;
-  if (!W) return; W.terrain.forEach(R.free); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
+  if (!W) return; W.terrain.forEach(R.free); if (W.gIdx) for (const e of W.gIdx.values()) R.gl.deleteBuffer(e.b); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);
   for (const k in ENT.nodeSets) R.free(ENT.nodeSets[k]); ENT.nodeSets = {}; for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {};
   if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = [];
   R.gl.deleteTexture(W.heightTex); R.gl.deleteTexture(W.colTex); W = null; ENT.animals = []; ENT.nodes = [];
@@ -321,6 +365,10 @@ Game.replayFrame=()=>{
   return true;
 };
 function snapCam() { CAM.tx = P.x; CAM.ty = P.y + camCfg().piv; CAM.tz = P.z; updateCamera(0, true); }
+/* the picture the walking camera would show if he stood at (x, z) looking that way: a film can end exactly where play goes on (js/life.js shot.home) */
+Game.playView = function (x, z, face) { if (!W || !S || (S.q && S.q.riding) || P.ride) return null; const c0 = Object.assign({}, CAM), p0 = [P.x, P.y, P.z, P.face, P.indoor], g0 = [Game.cineCam, Game.camBlend, Game.cineOn]; let r = null;
+  try { P.x = x; P.z = z; P.y = W.heightAt(x, z); if (face !== undefined) P.face = face; Game.cineCam = null; Game.camBlend = null; Game.cineOn = false; CAM.yaw = P.face + PI; CAM.pitch = camCfg().pRest; CAM.cDist = CAM.cOff = CAM.gy = CAM.leafK = undefined; CAM.shake = 0; snapCam(); r = { cam: [CAM.x, CAM.y, CAM.z], look: [CAM.lx, CAM.ly, CAM.lz], fov: CAM.fov }; } catch (e) { console.error('playView', e); }
+  for (const k in CAM) if (!(k in c0)) delete CAM[k]; Object.assign(CAM, c0); [P.x, P.y, P.z, P.face, P.indoor] = p0; [Game.cineCam, Game.camBlend, Game.cineOn] = g0; return r && r.cam.every(Number.isFinite) && r.look.every(Number.isFinite) ? r : null; };
 /* camera presets. Portrait phones get a farther, nearly centred over-the-shoulder view with the hero in the middle of the
    screen (above the thumb controls); landscape keeps the classic left-of-centre shoulder framing, a bit farther than before. */
 const CAM_P = { dist: 3.9, run: 0.55, off: 0.30, piv: 1.36, pMin: -0.38, pMax: 0.95, pRest: 0.10, fov: 1.06 }; /* v34 lower and closer: he fills the picture, the land stands behind him */
@@ -858,6 +906,7 @@ Game.go = function (id, resume) {
   const st = EP.steps[id]; if (!st) { console.warn('no step', id); return; }
   S.step = id; Q.cur = st; Q.doneFor = null; if (G.UI && G.UI.hint) G.UI.hint(null);
   /* v47 a step that opens with a scene used to start it 0.03–1.2 s later, and the bare map stood there until then: scenes set off by enter() now start at once (under the black, after a load) */
+  if (!resume && G.Veil && G.Veil.guard) G.Veil.guard(); /* whoever takes a new place in sight does so under the last picture */
   if (st.enter) { const T0 = window.setTimeout; window.setTimeout = function (f, ms) { if (typeof f === 'function' && ms > 0 && ms <= 1500 && OPENS.test(String(f))) arguments[1] = 0; return T0.apply(window, arguments); }; try { st.enter(S, Game, !!resume); } finally { window.setTimeout = T0; } }
   if (!resume) featCheck(false);
   if (!resume) Game.sendHome(); G.UI.quest(); Game.save(true);
@@ -867,7 +916,7 @@ function checkStep() {
   if (Game.mode !== 'play' || !S) return; const st = EP.steps[S.step]; if (!st || !st.check) return; if (G.UI.busy() || (G.Cine && G.Cine.on)) return;
   // a step's done() often plays a cutscene and only calls next() at its end: run it once, never again while it is still playing
   if (Q.doneFor === S.step) return;
-  if (st.check(S, Game)) { const nx = st.next, me = S.step; Q.doneFor = me; if (st.done) st.done(S, Game, () => { if (S.step === me) { Q.doneFor = null; nx && Game.go(nx); } }); else if (nx) Game.go(nx); else Q.doneFor = null; }
+  if (st.check(S, Game)) { const nx = st.next, me = S.step; Q.doneFor = me; if (G.Veil && G.Veil.guard) G.Veil.guard(); if (st.done) st.done(S, Game, () => { if (S.step === me) { Q.doneFor = null; nx && Game.go(nx); } }); else if (nx) Game.go(nx); else Q.doneFor = null; }
 }
 Game.checkStep = checkStep; Game.stepEnding = () => !!S && Q.doneFor === S.step;
 Game.step = () => EP.steps[S.step];
@@ -992,7 +1041,7 @@ function resolveContext() {
   return cands[0] || null;
 }
 function stationAction(st) {
-  if (st.type === 'well') { const mx = S.jarMax; if (!(tool('jar') || tool('bigjar'))) return { label: '물항아리가 없어요', disabled: true }; if (S.water >= mx) return { label: '항아리가 가득 찼어요', disabled: true }; const jk = tool('bigjar') ? 'bigjar' : 'jar'; if (hand() !== 'jar' && hand() !== 'bigjar') return { label: '항아리를 손에 들기', use: () => hold(jk) }; /* v18.35 water is drawn with the jar in the hand */ return { label: '물 긷기', anim: 'pick', dur: 1.1, hits: 2, prop: 'jar', well: st.rim || 1.75, fn: () => { /* v16.6: drawn over the rim (stand at the well, reach in) */ S.water = mx; G.UI.toast(`물을 길었다 (${mx}/${mx})`); G.UI.hud(); FX.burst(st.x, W.heightAt(st.x, st.z) + 0.8, st.z, 14, { c: [0.6, 0.8, 1], sp: 1, up: 1.5 }); checkStep(); } }; }
+  if (st.type === 'well') { if (G.DrawWater) return G.DrawWater.action(st); /* v59 js/drawwater.js: at the rim, over the opening, with the rope */ const mx = S.jarMax; if (!(tool('jar') || tool('bigjar'))) return { label: '물항아리가 없어요', disabled: true }; if (S.water >= mx) return { label: '항아리가 가득 찼어요', disabled: true }; return { label: '물 긷기', anim: 'pick', dur: 1.1, hits: 2, prop: 'jar', well: G.WELL.stand, fn: () => { S.water = mx; G.UI.toast(`물을 길었다 (${mx}/${mx})`); G.UI.hud(); checkStep(); } }; }
   if (st.type === 'bed') return { label: '잠자기', use: () => G.UI.sleepAsk() };
   if (st.torchOnly) return { label: '횃불기둥 · 횃불을 들면 불을 옮겨요', disabled: true }; /* v18.35 cave torch pillars: fire for a torch, nothing else */
   if (st.type === 'fire' && S.step === 'p_wake') return null; if (st.type === 'fire' && !st.oven && G.Fireside && G.Fireside.sit && G.EP && EP === G.EP.joseph) return { label: '모닥불가에 앉기', use: () => G.Fireside.sit(st) }; /* v18.23 sit first; cooking is in the fireside menu */
@@ -1070,7 +1119,7 @@ function magnetUpdate(dt) {
     if ((d<.068 && Math.abs(angle)<.105) || m.t>1.91 || P.climb || P.ride || Game.cineOn) {
       P.magnet=null; P.vx=P.vz=P.spd=0;
       if(P.climb || P.ride || Game.cineOn)return true;
-      if(d>(m.a.penFriend?.116:.24))G.UI.toast(m.a.penFriend?'곁에 설 자리가 좁아요':'입구 앞으로 조금 더 다가가세요');
+      if(d>(m.a.penFriend?.116:.24))G.UI.toast(m.a.penFriend?'곁에 설 자리가 좁아요':m.a.far||'입구 앞으로 조금 더 다가가세요');
       else Game.useAction(m.a,true);
     }
     return true;
@@ -1120,7 +1169,7 @@ Game.useAction = function (a, mag) {
   if (!a || a.disabled) { if (a && a.seedless) G.UI.toast('씨앗이 없어요. 상인에게 사거나 수확해서 얻을 수 있어요'); if (a && a.needWater) G.UI.toast('우물이나 물가에서 물을 길어 오세요'); return; }
   if (a.use) { a.use(); return; }
   if (P.act) return;
-  P.act = a.anim || 'gather'; P.actT = 0; P.actDur = a.dur || 0.6; P.actHits = a.hits || 1; P.actFn = a.fn; P.actProp = a.prop || null; P.fired = false; P.actRepeat = !!a.repeat;
+  P.act = a.anim || 'gather'; P.actT = 0; P.actDur = a.dur || 0.6; P.actHits = a.hits || 1; P.actFn = a.fn; P.actProp = a.prop || null; P.fired = false; P.actRepeat = !!a.repeat; P.actHit = a.hit || 0.55; /* v59 the moment of the deed within the movement */
   P.caveContainer=a.caveOpen?G.Caves?.current():null;
   P.actionTurn=null;
   if(!a.tile&&a.x!==undefined){
@@ -1302,7 +1351,7 @@ function updatePlayer(dt) {
   if (P.grounded && !P.ride && (P.rig.brk || 0) > 0.45 && P.spd > 2.2) { P.skidT = (P.skidT || 0) - dt; if (P.skidT < 0) { P.skidT = 0.07; FX.burst(P.x + Math.sin(P.face) * 0.35, P.y + 0.04, P.z + Math.cos(P.face) * 0.35, 2, { c: [0.8, 0.72, 0.58], sp: 0.7, up: 0.35, size: 0.22, a: 0.55, g: 0.4 }); } }
   // action
   if (P.act) {
-    P.actT += G.Continuity?G.Continuity.actionTime(P,dt):dt; const cycle = P.actDur; const hitT = cycle * 0.55;
+    P.actT += G.Continuity?G.Continuity.actionTime(P,dt):dt; const cycle = P.actDur; const hitT = cycle * (P.actHit || 0.55);
     const k2 = P.actT % cycle; const hitIdx = Math.floor(P.actT / cycle);
     if (!P.fired && P.actT >= hitT + (P.actHits - 1) * cycle) { P.fired = true; haptic('hit'); if (P.actFn) P.actFn(); G.UI.hud(); checkStep(); }
     if (P.act && Math.floor((P.actT - dt - hitT) / cycle) < Math.floor((P.actT - hitT) / cycle) && P.actT >= hitT) { const snd = { hoe: 'hoe', chop: 'chop', mine: 'mine', water: 'pour', plant: 'gather', harvest: 'gather', gather: 'gather', pick: 'gather', shear: 'bleat', milk: 'goat' }[P.act]; if (snd) sfx(snd, { pitch: 0.9 + Math.random() * 0.2 }); if (Game.addXP) Game.addXP(P.act === 'chop' || P.act === 'mine' || P.act === 'hoe' ? 2 : 1); }
@@ -1963,7 +2012,8 @@ function render(dt) {
   const strideDt=dt*(Game.cineOn?1:(Game.worldScale||1));
   pst.strideLength=G.strideLength(poseSpeed,P.rig.cut?0:pst.strideLength,strideDt);
   P.phase+=G.stepRate(poseSpeed,pst.strideLength)*strideDt;
-  Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carry === 'sack' ? 'shoulder' : P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && !Game.cineOn, long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
+  handsTick(dt); /* v59 */
+  Object.assign(pst, { talk: !!spk && (spk === EP.hero || spk === '이스라엘'), face: P.face, speed: poseSpeed, phase: P.phase, air: !P.grounded && !P.swim, act: P.act, actT: P.act ? (P.actT % P.actDur) / P.actDur : 0, idle: 1, limp: P.limp, carry: P.carry ? (P.carry === 'sack' ? 'shoulder' : P.carryArms ? 'arms' : 'head') : G.Phys && G.Phys.held ? (G.Phys.heavy(G.Phys.held) ? 'arms' : 'one') : null, staff: (hand() === 'staff' || hand() === 'hoe' || (P.atk && P.atk.k === 'staff')) && !P.act && !P.ride && !P.carry && !P.sit && !P.kneel && !P.sleeping && (!Game.cineOn || !!(G.Cine && G.Cine.on && G.Cine.home)), long: P.look.long, kneel: P.kneel, sleep: P.sleeping, sit: P.sit, ride: !!P.ride, rideSp: P.spd, ridePh: P.ride ? P.ride.ph || 0 : 0, shiver: G.Surv ? G.Surv.shiver : 0 });
   { pst.vy = P.vy; pst.hero = true; pst.sprint = P.sprint && P.spd > 5.8; // v16.7 야숨: the hero glances at what he could use / who he could talk to
     let lk = 0; const c = ctx; P.gazeC = c && c.x !== undefined && !G.UI.busy() ? c : null; if (c && c.x !== undefined && !P.act && !P.ride && !Game.cineOn && !G.UI.busy()) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d > 0.4 && d < 7) lk = clamp(angDiff(P.face, Math.atan2(c.x - P.x, c.z - P.z)), -1.05, 1.05); }
     P.lookS = lerp(P.lookS || 0, lk, 1 - Math.exp(-dt * 6.3)); /* v26 the same ease at any frame rate (was 0.1 per frame) */ if (Math.abs(P.lookS) > 0.02) pst.look = P.lookS; else delete pst.look; }
@@ -1989,8 +2039,9 @@ function render(dt) {
   const hold = !!(G.Seam && G.Seam.holding); if (!Game.cineOn && !hold) P.filmBare = false; else if (!Game.cineOn && P.filmBare) pst.staff = P.filmStaff; /* v47 his staff or tool used to jump back into his hand on the last picture of a scene */
   // held prop
   // only one thing in the hand: the action's own tool > a drawn weapon > the tool the player chose to hold
-  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && !Game.cineOn && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
-  const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
+  const homing = Game.cineOn && !!(G.Cine && G.Cine.on && G.Cine.home); /* the shot that ends in the picture of play already shows what he carries (js/life.js shot.home) */
+  const freeHand = !P.board && !P.carry && !(G.Trap && G.Trap.held) && !P.ride && !P.sleeping && (!Game.cineOn || homing) && !(hold && P.filmBare) && !(P.emote && (P.emote.k === 'handOver' || P.emote.k === 'eat' || P.emote.k === 'drink' || P.emote.k === 'sit_eat' || P.emote.k === 'sit_drink' || P.emote.k === 'sitg')) && !(pst.act && pst.act !== P.act && !(G.Acts && G.Acts.walkable(pst.act)));
+  const busyP = (P.act&&!P.actionTurn&&P.actProp) || P.holdProp || (G.Combat && !((P.ride && G.Reins && !(G.Saddle && G.Saddle.on())) || (G.Trap && G.Trap.held)) /* v45 both hands are on the reins */ && !(hold && P.filmBare) && !(Game.cineOn && !homing && G.UI.film && !pst.staff) /* v32 no weapon in the hand of a man in a scene */ && G.Combat.heldProp()), hk = !busyP && freeHand ? hand() : null;
   const hp = P.knock?.brace&&G.Struggle?.current?.staff ? 'staff' : Game.mode !== 'play' || P.knock?.brace || pst.act==='tapDoor' || pst.act==='latch' || pst.act==='pet' || pst.act==='rackHay' ? null : busyP || (hk && !(hk === 'staff' && !pst.staff) && !(hk === 'hoe' && pst.act && !(G.Acts && G.Acts.walkable(pst.act))) ? (hk === 'weapon' ? G.Combat.wProp() : TOOL_PROP[hk]) || null : null);
   if (Game.cineOn) { P.filmBare = !hp; P.filmStaff = pst.staff; }
   const gk = !G.Grasp || Game.mode !== 'play' ? null : hp === 'jar' ? 'jarHang' : hp && G.Grasp.K[hp] ? hp : P.carry && !P.carryArms ? G.Grasp.CARRY[P.carry] || null : null; /* v46 js/grasp.js: how the hand takes hold of it */
@@ -2112,7 +2163,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face) { G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face, own) { /* own = the caller shows the move itself (he climbs down, he is carried): no dissolve over it */ if (!own && G.Veil && G.Veil.guard && Math.hypot(P.x - x, P.z - z) > 0.8) G.Veil.guard(); G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });

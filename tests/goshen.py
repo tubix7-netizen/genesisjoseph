@@ -16,7 +16,7 @@ def check(page, port):
     run(BOOT.replace('Q.my=k;', 'if(k!=null)Q.my=k;'))
     run("""async()=>{
       const g=G.Game,P=g.P,s=g.S(),w=g.W();
-      s.done=true;s.step="j_end";s.flags.dlcCanaan=1;s.time=14;
+      s.done=true;s.step="j_end";s.flags.freeIntro=1;s.flags.dlcCanaan=1;s.time=14;
       const ready=async()=>{
         for(let i=0;i<200&&G.Beast.busy();i++)await new Promise(r=>setTimeout(r,30));
         if(G.Beast.busy())throw Error('animal file timed out');
@@ -29,7 +29,7 @@ def check(page, port):
       const E=g.EP(),D=E._dbg,C=G.Cine;
       Object.assign(s,{q:{youngIn:1},step:'g7_goshen',time:14,done:false});
       D.stage(s,g);D.cin('cinReunion',()=>{});C.skipAll();
-      s.q.goshen=1;s.done=true;s.step='j_end';s.time=11;
+      s.q.goshen=1;s.done=true;s.step='j_end';s.flags.freeIntro=1;s.time=11;
       const pens=()=>g.EP().pens.filter(a=>a.bld&&a.n.startsWith('고센'));
       const local=(a,u,v)=>[a.x+u*Math.cos(a.ry)+v*Math.sin(a.ry),a.z-u*Math.sin(a.ry)+v*Math.cos(a.ry)];
       const [ewes,goats]=pens();

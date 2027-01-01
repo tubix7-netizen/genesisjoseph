@@ -97,9 +97,12 @@ const ACT = {
   thrust: (rig, st, t, k) => { aim(rig, false, [0.02, 0.02, 1], k, 1.35); if (rig.tgK === 'spear') second(rig, 0.34, k); } };
 const HOE = two(2.0, -0.78, -0.3, [-0.13, 1.5, 0.2], [-0.06, 1.1, 0.45]); ACT.thrust2 = ACT.thrust3 = ACT.thrust;
 const FREE = /^(sling|dodge|climb|swim|fallen|sleep|lie|swingStaff)/;
+/* v59 the same turn of the arm can be written in two ways, half a turn apart on every axis. The holds below scale and mix the angles themselves, so they
+   need the near one: after a deed that ended on the far one the arm with the tool swung once round the shoulder on its way down */
+const wr = a => a - TAU * Math.round(a / TAU), near0 = (r, b) => { const o = b * 3, x = wr(r[o]); if (Math.abs(x) > PI / 2) { r[o] = wr(PI - x); r[o + 1] = wr(r[o + 1] + PI); r[o + 2] = wr(r[o + 2] + PI); } else { r[o] = x; r[o + 1] = wr(r[o + 1]); r[o + 2] = wr(r[o + 2]); } };
 const drag0 = M.drag; M.drag = function (rig, st, dt) { if (drag0) drag0(rig, st, dt); let k = st.tool && K[st.tool] && !st.ride && !st.sleep && !st.swim && !(st.act && FREE.test(st.act)) ? st.tool : null; if (k === 'staff') k = null;
   const fn = k && (st.act ? ACT[st.act] || (M.POSES[st.act] && !M.POSES[st.act].up ? null : /^(talk|look)/.test(st.act) ? IDLE[k] : null) : (st.sit || st.kneel || st.air && k !== 'jar') ? null : IDLE[k]);
-  if (k) rig.tgK = k; const z = rig.tgW = clamp((rig.tgW || 0) + (fn ? dt * 7 : -dt * 9), 0, 1); if (fn) rig.tgF = fn; if (z <= 0 || !rig.tgF) { rig.tgF = null; return; } if (!(st.act && !fn)) rig.tgF(rig, st, st.t || 0, z * z * (3 - 2 * z)); };
+  if (k) rig.tgK = k; const z = rig.tgW = clamp((rig.tgW || 0) + (fn ? dt * 7 : -dt * 9), 0, 1); if (fn) rig.tgF = fn; if (z <= 0 || !rig.tgF) { rig.tgF = null; return; } if (!(st.act && !fn)) { near0(rig.rot, B.uArmR); near0(rig.rot, B.uArmL); rig.tgF(rig, st, st.t || 0, z * z * (3 - 2 * z)); } };
 
 // =================================================================== 4. 그리기: 그 사람의 뼈에서 물건의 자리를
 const loc = G.m4(), mm = G.m4(), HBI = G.HBI;

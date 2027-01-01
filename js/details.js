@@ -17,6 +17,8 @@
         result = G.Fleece.build(input);
       } else if (kind === 'crown') {
         result = G.HeroAsset.crownGeometry(input, input.mask);
+      } else if (kind === 'cloth') {
+        result = G.HeroAsset.clothZones(input);
       } else if (kind === 'gear' || kind === 'flowers') {
         const g = kind === 'gear' ? G.Folk.fit(input.look, input.profiles) :
           G.FieldPlants.flowerBed(input.far);
@@ -30,12 +32,12 @@
 
   const url = document.currentScript && document.currentScript.src;
   const jobs = new Map();
-  let worker, sequence = 0, watchdog;
+  let worker, sequence = 0, watchdog, nap;
   const D = window.G.Details = {
     enabled: !!url && typeof Worker !== 'undefined' &&
       location.protocol !== 'file:' && !/[?&]mw=0\b/.test(location.search),
     get pending() { return jobs.size; },
-    completed: {coat: 0, crown: 0, gear: 0, flowers: 0}
+    completed: {coat: 0, crown: 0, cloth: 0, gear: 0, flowers: 0}
   };
   function failed() {
     clearTimeout(watchdog);
@@ -55,7 +57,16 @@
       const job = jobs.get(data.id);
       if (!job) return;
       jobs.delete(data.id);
-      if (!jobs.size) clearTimeout(watchdog);
+      if (!jobs.size) {
+        clearTimeout(watchdog);
+        // With nothing left to do it would only hold its scripts (some 20 MB).
+        clearTimeout(nap);
+        nap = setTimeout(() => {
+          if (jobs.size || !worker) return;
+          worker.terminate();
+          worker = null;
+        }, 20000);
+      }
       D.completed[job.kind]++;
       job.done(data.result);
     };

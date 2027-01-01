@@ -2,18 +2,19 @@
    단추의 자리와 크기는 그대로. 다만 그 순간에 쓰지 않는 것은 자리를 비워 줘요.
    · 싸울 때: 공격 · 막기 · 달리기 · 점프, 그리고 손에 든 것 하나. (가방 · 앉기 · 살피기는 싸움이 끝나면 다시, 조준은 물매나 활을 들었을 때만)
    · 시각 · 은 · 여행: 화면 맨 위를 누르면 나와요.  · 나머지 단추: 오른쪽 점 셋.
+   · 단추를 늘 보이는 화면(body.padAll, 1장부터 기본)에서는 「막기」만 싸울 때 나와요.
    끄기: ?tidy=0 */
 'use strict';
 (function (G) {
 const Game = G.Game, UI = G.UI; if (!Game || !UI || /[?&]tidy=0\b/.test(location.search)) return;
-const B = document.body.classList, $ = id => document.getElementById(id), n = s => s + ':not(.fNew)', on = (c, L, r, all) => L.map(s => `body.${c}:not(.busy):not(.photo) ${all ? s + s : n(s)}`).join(',') + r;
+const B = document.body.classList, $ = id => document.getElementById(id), n = s => s + ':not(.fNew)', on = (c, L, r, all) => L.map(s => `body.${c}:not(.busy):not(.photo):not(.padAll) ${all ? s + s : n(s)}`).join(',') + r;
 const css = document.createElement('style'), OUT = '{opacity:0!important;pointer-events:none!important}'; css.textContent = `
 ${on('tdOn:not(.tdPeek)', ['#clock', '#silverPill', '#tripBtn'], OUT)}
 ${on('tdFoe', ['#bagBtn', '#hotFoldBtn', '#btnCrouch', '#btnFocus', '#emoBtn', '#starBtn', '#btnQuick', '#stDot'], OUT, 1)}
 ${on('tdOn.tdMel', ['#btnLock'], OUT, 1)}
 body.tdOn:not(.tdFoe):not(.tdGrd) #controls #btnGuard#btnGuard{opacity:0!important;pointer-events:none!important}
-body.tdFoe.tdIdle:not(.busy) #controls #btnA{opacity:0!important;pointer-events:none!important}
-body.tdFoe.tdMel #zoneR .stick{opacity:0!important}
+body.tdFoe.tdIdle:not(.busy):not(.padAll) #controls #btnA{opacity:0!important;pointer-events:none!important}
+body.tdFoe.tdMel:not(.padAll) #zoneR .stick{opacity:0!important}
 #clock,#silverPill,#tripBtn,#bagBtn,#btnLock,#btnGuard,#btnA{transition:opacity .35s}`; document.head.appendChild(css);
 let peek = 0; const CALM = /앉|기도|눕|자기|쉬|먹|마시|이야기|말 걸|쓰다듬|보기|읽/;
 addEventListener('pointerdown', e => { if (e.clientY < innerHeight * 0.2) peek = 7; }, true);

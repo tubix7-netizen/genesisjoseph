@@ -7,7 +7,7 @@ BOOT = """()=>{
   G.Main.shouldRun=()=>false; G.Title.solo=0;
   const g=G.Game, ep=g.EP(), P=g.P, H=G.Homes, w=g.W(), Q=g.INPUT, U=G.UI;
   ep.start.step='p_wake'; g.start('joseph',false);
-  const s=g.S(); s.time=11; s.step='j_end';s.done=true;
+  const s=g.S(); s.time=11; s.step='j_end';s.done=true;s.flags.freeIntro=1;
   const render=G.R.render; G.R.render=(...args)=>{window.sceneArgs=args};
   window.photo=()=>{render.call(G.R,...sceneArgs);return view.toDataURL();};
   let stamp=performance.now();

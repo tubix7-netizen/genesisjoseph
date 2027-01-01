@@ -35,7 +35,7 @@ let walk = 0, turn = 0, yaw0 = null, cur = null;
 const TIPS = [
   { k: 'walk', when: () => true, t: () => touch() ? '왼쪽 아래 동그라미를 밀면 걸어요' : 'W A S D 로 걸어요', ic: 'move', ok: () => walk > 2.2 },
   { k: 'look', when: () => walk > 2.2, t: () => touch() ? '화면 오른쪽을 손가락으로 쓸면 둘러봐요' : '마우스로 끌면 둘러봐요', ic: 'move', ok: () => turn > 0.7 },
-  { k: 'act', when: () => fOn('btnA') && !$('btnA').classList.contains('off') && lab(), t: () => touch() ? `빛나는 「${lab().slice(0, 12)}」 단추를 눌러요` : `E 를 누르면 「${lab().slice(0, 12)}」`, ic: 'tap', ok: acted, live: 1 },
+  { k: 'act', when: () => fOn('btnA') && !$('btnA').classList.contains('off') && lab(), t: () => touch() ? `노란 테의 「${lab().slice(0, 12)}」 단추를 눌러요` : `E 를 누르면 「${lab().slice(0, 12)}」`, ic: 'tap', ok: acted, live: 1 },
   { k: 'goal', when: s => s.step === 'p_wake', t: () => '왼쪽 위 글이 지금 할 일이에요 · 빛바람을 따라가요', ic: 'star', ok: () => false, max: 7, gust: 1 },
   { k: 'run', when: s => idx(s.step) >= idx('p_road') && idx(s.step) < idx('c1_pit') && fOn('btnRun'), t: () => touch() ? '「달리기」를 누르면 더 빨리 가요' : 'Shift 를 누르면 달려요', ic: 'move', ok: () => (Game.P.spd || 0) > 4.2 },
   { k: 'jump', when: s => idx(s.step) >= idx('p_road') && idx(s.step) < idx('c1_pit') && fOn('btnJump') && Game.P.hit, t: () => touch() ? '막히면 「점프」로 넘거나 기어올라요' : '막히면 Space 로 넘거나 기어올라요', ic: 'jump', ok: () => jumped > 0 },

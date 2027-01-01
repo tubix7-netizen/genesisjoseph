@@ -25,9 +25,13 @@ Q.hero = () => joseph() && !dream(); /* Joseph's own everyday words (cooking, ea
 const jong = s => { const c = (s || '').charCodeAt((s || '').length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
 Q.ga = nm => nm + (jong(nm) ? '이' : '가');
 const era = () => (G.Cast && G.Cast.era) ? G.Cast.era() : 'vizier';
-/* a gesture instead of words, by who they are */
+/* a gesture instead of words, by who they are (only what anyone in the room could see) */
+const WHO = { pharaoh: ['{N} 보좌에 앉은 채 요셉을 바라봐요.', '{N} 천천히 고개를 끄덕여요.'], potiphar: ['{N} 하던 일을 멈추고 고개를 끄덕여요.', '{N} 말없이 요셉을 바라봐요.'],
+  keeper: ['{N} 열쇠 꾸러미를 고쳐 쥐며 고개를 끄덕여요.', '{N} 말없이 옥 안을 둘러봐요.'], cupbearer: ['{N} 고개를 들어 요셉을 바라봐요.', '{N} 길게 한숨을 내쉬어요.'], baker: ['{N} 두 손만 내려다봐요.', '{N} 고개를 들었다가 다시 숙여요.'],
+  messenger: ['{N} 서두르자는 손짓을 해요.'], magician: ['{N} 두루마리를 이리저리 넘겨 봐요.'], sage: ['{N} 수염을 쓸며 고개를 갸웃해요.'], steward2: ['{N} 허리를 굽혀 인사해요.', '{N} 두 손을 모으고 고개를 숙여요.'], potipherah: ['{N} 두 손을 모으고 고개를 숙여요.'], cupbearerC: ['{N} 고개를 숙여 인사해요.'], man: ['{N} 걸음을 멈추고 요셉을 바라봐요.'] };
+const known = () => { try { const o = Game.stepOrder(); return o.indexOf(Game.S().step) > o.indexOf('g5_reveal'); } catch (e) { return true; } }; /* (until then the brothers see only the governor of the land) */
 Q.nod = n => { const id = idOf(n), N = Q.ga((n && n.name) || '그'), e = era();
-  const pool = KID.has(id) ? ['{N} 요셉을 보고 방긋 웃어요.', '{N} 요셉에게 쪼르르 달려와 옷자락을 잡아요.', '{N} 요셉을 올려다보며 고개를 끄덕여요.']
+  const pool = WHO[id] ? WHO[id] : (BRO.has(id) || id === 'benjamin2') && e === 'brothers' && !known() ? ['{N} 고개를 깊이 숙여요.', '{N} 두 손을 모으고 서 있어요.'] : KID.has(id) ? ['{N} 요셉을 보고 방긋 웃어요.', '{N} 요셉에게 쪼르르 달려와 옷자락을 잡아요.', '{N} 요셉을 올려다보며 고개를 끄덕여요.']
     : BRO.has(id) ? (e === 'canaan' ? ['{N} 요셉을 힐끗 보고 하던 일을 계속해요.'] : ['{N} 요셉을 보고 말없이 고개를 끄덕여요.', '{N} 하던 일을 잠시 멈추고 요셉을 바라봐요.'])
     : id === 'wife' ? ['{N} 하던 일을 계속해요.']
     : id === 'ishmael' || id === 'midian' ? ['{N} 짐을 살피며 하던 일을 계속해요.']
@@ -48,7 +52,7 @@ Q.talk = function (n, done) { const B = G.Bond, S = Game.S(), id = n.id = idOf(n
   else if (F && F.walk && !(Game.questBusy && Game.questBusy())) ch.push({ t: '함께 걷기', then: () => { n.follow = true; G.UI.toast(`${Q.ga(n.name)} 함께 걸어요`); end(); } });
   if (F && F.meal && b.meal !== S.day) ch.push({ t: '함께 식사하기', then: () => B.meal(n, done) });
   if (F && F.play && b.play !== S.day) ch.push({ t: '함께 놀기', then: () => B.play(n, done) });
-  if (b.gift !== S.day && giftKeys().length) ch.push({ t: '선물 주기', then: () => setTimeout(() => B.giftPick(n, done), 30) });
+  if (b.gift !== S.day && !ROYAL.has(id) && id !== 'wife' && id !== 'ishmael' && id !== 'midian' && !((BRO.has(id) || id === 'benjamin2') && era() === 'brothers' && !known()) && giftKeys().length) ch.push({ t: '선물 주기', then: () => setTimeout(() => B.giftPick(n, done), 30) });
   if (!ch.length) { G.UI.say([{ n: '', t: Q.nod(n) }], end); return; }
   ch.push({ t: '떠나기', then: end });
   G.UI.say([{ n: '', t: Q.nod(n), choices: ch }], null); };
@@ -67,6 +71,7 @@ const B = G.Bond;
 if (B) {
   const talk0 = B.talk; B.talk = function (n, lines, done) { if (Q.is(n)) { n.id = idOf(n) || n.id; return Q.talk(n, done); } return talk0.apply(this, arguments); };
   const chat0 = B.chat; if (chat0) B.chat = function (n, done, again) { if (Q.is(n)) return Q.talk(n, done); return chat0.apply(this, arguments); };
+  const rew1 = B.rewardOf; if (rew1) B.rewardOf = function (id) { return ROYAL.has(id) || id === 'wife' ? null : rew1.apply(this, arguments); }; /* (no 「술 맡은 관원장의 선물」 in the prison) */
   const gift0 = B.giftPick; B.giftPick = function (n, done) { if (Q.is(n)) return Q.gift(n, done); return gift0.apply(this, arguments); };
 }
 const Pe = G.Persona;

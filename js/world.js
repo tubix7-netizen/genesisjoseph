@@ -66,21 +66,22 @@ class World {
       this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42] };
     }
   }
+  /* v59 the ground: every corner once (25 × 25 a piece) with one index list that all pieces share. Written out triangle by triangle it was 9.7 MB, made anew at every change
+     of the land's colours; now 1.8 MB, and a change of colours only writes the corners again. The picture is the same. */
   rebuildTerrainMesh() {
-    const N = this.N, h = this.h, C = 24; // cells per chunk
-    if (this.terrain) this.terrain.forEach(m => R.free(m));
-    this.terrain = [];
+    const N = this.N, h = this.h, C = 24, half = this.half, cell = this.cell, old = this.terrain && this.terrain.length ? this.terrain : null, L = []; let q = 0; // cells per chunk
+    const idx = (this.gIdx || (this.gIdx = new Map()));
+    const ind = (w, d, odd) => { const key = w + ',' + d + ',' + odd; let e = idx.get(key); if (e) return e; const a = new Uint16Array(w * d * 6); let k = 0; const V = (x, z) => { a[k++] = z * (w + 1) + x; };
+      for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if ((x + z + odd) % 2) { V(x, z + 1); V(x + 1, z + 1); V(x + 1, z); V(x, z + 1); V(x + 1, z); V(x, z); } else { V(x, z + 1); V(x + 1, z + 1); V(x, z); V(x + 1, z + 1); V(x + 1, z); V(x, z); } }
+      e = R.groundIdx(a); idx.set(key, e); return e; };
     for (let cz = 0; cz < N - 1; cz += C) for (let cx = 0; cx < N - 1; cx += C) {
-      const d = []; let y0 = 1e9, y1 = -1e9;
-      const v = (ix, iz) => { const i = iz * N + ix; const y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y; d.push(-this.half + ix * this.cell, y, -this.half + iz * this.cell, this.nx[i], this.ny[i], this.nz[i], this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2], 0, 0); };
-      for (let iz = cz; iz < Math.min(cz + C, N - 1); iz++) for (let ix = cx; ix < Math.min(cx + C, N - 1); ix++) {
-        if ((ix + iz) % 2) { v(ix, iz + 1); v(ix + 1, iz + 1); v(ix + 1, iz); v(ix, iz + 1); v(ix + 1, iz); v(ix, iz); }
-        else { v(ix, iz + 1); v(ix + 1, iz + 1); v(ix, iz); v(ix + 1, iz + 1); v(ix + 1, iz); v(ix, iz); }
-      }
-      const m = R.mesh(new Float32Array(d)); const w = C * this.cell / 2;
-      m.bs = [-this.half + (cx + C / 2) * this.cell, (y0 + y1) / 2, -this.half + (cz + C / 2) * this.cell, Math.hypot(w, w, (y1 - y0) / 2) + 1];
-      this.terrain.push(m);
+      const w = Math.min(C, N - 1 - cx), d = Math.min(C, N - 1 - cz), f = new Float32Array((w + 1) * (d + 1) * 11); let y0 = 1e9, y1 = -1e9, o = 0;
+      for (let z = 0; z <= d; z++) for (let x = 0; x <= w; x++, o += 11) { const i = (cz + z) * N + cx + x, y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        f[o] = -half + (cx + x) * cell; f[o + 1] = y; f[o + 2] = -half + (cz + z) * cell; f[o + 3] = this.nx[i]; f[o + 4] = this.ny[i]; f[o + 5] = this.nz[i]; f[o + 6] = this.col[i * 3]; f[o + 7] = this.col[i * 3 + 1]; f[o + 8] = this.col[i * 3 + 2]; }
+      let m = old && old[q++]; if (m && !m.freed) R.groundSet(m, f); else { m = R.ground(f, ind(w, d, (cx + cz) % 2)); const r = C * cell / 2; m.bs = [-half + (cx + C / 2) * cell, (y0 + y1) / 2, -half + (cz + C / 2) * cell, Math.hypot(r, r, (y1 - y0) / 2) + 1]; }
+      L.push(m);
     }
+    this.terrain = L;
   }
   recolor(fn) { // recompute colors with new color function
     const N = this.N, s = this.spec, tex = this.colTexData;
@@ -114,6 +115,9 @@ class World {
     }
     const kind = o.kind || (typeof fn === 'string' ? fn : kindOf(fn));
     if (kind === 'oak' && o.col && o.col.r) o = Object.assign({}, o, { col: Object.assign({}, o.col, { r: Math.max(o.col.r, 0.8 * (o.s || 1)) }) }); /* v60 the trunk grew (models.js ×1.85–2.2) and its body did not: people stood half inside it */
+    if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
+      const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
+      if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
     if (o.col) this.addCol(Object.assign({ x, z, a: o.ry || 0, y0: y - (o.col.below || 0), y1: y + (o.col.h || 3) }, o.col)); /* (below: reaches down into the ground) */
@@ -123,14 +127,17 @@ class World {
     /* v18.85 trees, bushes and rocks the map scattered are put down now that every house, tent and wall stands; then no gatherable plant grows inside a building */
     if (this._defer) { const d = this._defer; this._defer = null; for (const f of d) f(); }
     if (this.nodes && this.nodes.length) this.nodes = this.nodes.filter(n => /reed/.test(n.type) || !this.inBuilding(n.x, n.z, 0.3));
+    if (this.wells && this.colTexData) { for (const w of this.wells) this.bare(w.x, w.z, 2.4); if (this._bare) { this._bare = 0; R.texUpdate(this.colTex, this.N, this.N, this.colTexData); } } /* v59 no grass grows up through the shaft */
     // v18.5: a chunk's vertices are plain JS numbers (8 bytes each); on a phone holding all of them while the GPU copies are made crashed the tab (iOS memory limit).
     // So each chunk is converted to one Float32Array, uploaded, handed to the cell-sort worker, and its JS array is released before the next chunk starts.
     for (const map of [this.chunks, this.dchunks]) for (const [k, g] of map) { const L = g.leaf; if (!L || !L.count) continue; const bs = L.bounds(), q = L.takeBlocks(), m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.leaf = true; m.leafR = L.leafR || 2; m.shadow = true; if (map === this.dchunks) m.cullDist = 75; this.statics.push(m); if (map === this.dchunks || !(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; }
-    for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
-    for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
+    for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
+    for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
     G.FieldPlants.finish(this);
     this.chunks.clear(); this.dchunks.clear();
   }
+  /* v59 the grass is gone round a point (the ground texture says where it grows); k: how much of it is left */
+  bare(x, z, r, k = 0) { const N = this.N, T = this.colTexData, ix = Math.round((x + this.half) / this.cell), iz = Math.round((z + this.half) / this.cell), n = Math.ceil(r / this.cell) + 1; for (let j = iz - n; j <= iz + n; j++) for (let i = ix - n; i <= ix + n; i++) { if (i < 0 || j < 0 || i >= N || j >= N) continue; if (Math.hypot(i * this.cell - this.half - x, j * this.cell - this.half - z) > r) continue; const o = (j * N + i) * 4 + 3, v = Math.round(T[o] * k); if (T[o] > v) { T[o] = v; this._bare = 1; } } }
   // ------------------------------------------------ collision (circles & oriented boxes)
   addCol(c) {
     c.on = c.on !== false; if (c.r) c.t = 'c'; else { c.t = 'b'; c.hw = c.w / 2; c.hd = c.d / 2; c.ca = Math.cos(c.a || 0); c.sa = Math.sin(c.a || 0); }

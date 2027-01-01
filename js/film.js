@@ -1,7 +1,7 @@
 /* 약속의 길 — v32 영화 화면 (film.js)
    요셉의 이야기를 영화로 보는 느낌을 위해 화면에서 게임 창을 걷어내요.
    · 대화: 상자 없이 위아래 검은 띠와 자막. 이름은 작게, 말씀 자리는 그 아래에. 읽을 시간이 지나면 저절로 이어지고, 누르면 바로 넘어가요.
-   · 걷는 동안: 지도 · 할 일 · 시각이 천천히 사라져요. 멈춰 서거나, 화면 위쪽을 누르거나, 할 일이 바뀌거나, 위험하면 다시 나타나요.
+   · 걷는 동안(프롤로그, 또는 설정이 「필요할 때만」일 때): 지도 · 할 일 · 시각이 천천히 사라져요. 멈춰 서거나, 화면 위쪽을 누르거나, 할 일이 바뀌거나, 위험하면 다시 나타나요.
    · G.Film.sub(이름, 말, 초): 게임을 멈추지 않는 자막 (길동무 이야기 along.js 가 써요). `?film=0` 이면 예전 화면이에요. */
 'use strict';
 (function (G) {
@@ -22,7 +22,10 @@ body.film #cine .cbox{background:none;border:0;box-shadow:none;backdrop-filter:n
 body.film #cine .cbox b{font-size:12.5px;letter-spacing:.12em;font-weight:600;color:#e8c77e;text-shadow:0 1px 3px #000}body.film #cine .cbox p{font-size:17.5px;line-height:1.55;color:#fbf6ea;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.75);word-break:keep-all;text-wrap:balance}body.film #cine .cbox span{font-size:11.5px;color:#c9ad73}
 body.film #cine .ctap{top:auto;bottom:calc(18vh + 8px);animation:flOut 5s forwards}@keyframes flOut{0%,55%{opacity:.8}100%{opacity:0}}body.film #cineSkip{opacity:.55}@media (min-aspect-ratio:1/1){body.film #cine .bot{height:21vh}body.film #cine .cbox{min-height:18vh}}
 #flSub{position:fixed;left:7vw;right:7vw;bottom:calc(25.5vh + env(safe-area-inset-bottom));z-index:17;padding:10px 0;background:radial-gradient(closest-side,rgba(6,8,14,.62),rgba(6,8,14,.34) 60%,transparent);text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;font-family:var(--serif);color:#fbf6ea;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.85);font-size:16.5px;line-height:1.5;word-break:keep-all;text-wrap:balance}#flSub.on{opacity:1}#flSub b{display:block;font:600 12px/1.6 system-ui,sans-serif;letter-spacing:.1em;color:#e8c77e}
-@media (min-aspect-ratio:1/1){#flSub{bottom:9vh;left:22vw;right:22vw}}body.busy #flSub,body.cine #flSub,body.fTalk #flSub,body.photo #flSub{opacity:0}body.fTalk #helpC,body.fTalk #featCard,body.fSay #featCard,body.fSay #helpC,body.fSay #bubbles{visibility:hidden}body.fSay.fCalm #hot,body.fSay.fCalm #btnJump:not(.fNew),body.fSay.fCalm #btnRun:not(.fNew),body.fSay.fCalm #btnCrouch:not(.fNew),body.fSay.fCalm #btnLock:not(.fNew),body.fSay.fCalm #btnFocus:not(.fNew),body.fSay.fCalm #btnAtk:not(.fNew),body.fSay.fCalm #btnGuard:not(.fNew){opacity:.1}
+@media (min-aspect-ratio:1/1){#flSub{bottom:9vh;left:22vw;right:22vw}}
+/* 단추가 늘 보이는 화면에서는 자막이 단추와 요셉을 가리지 않게 할 일 · 지도 바로 아래, 하늘 자리에 놓여요 */
+body.padAll #flSub{bottom:auto;top:var(--laneH,26%);left:5vw;right:5vw}@media (min-aspect-ratio:1/1){body.padAll #flSub{top:calc(var(--laneH,56px) - 6px);left:29vw;right:max(29vw,calc(var(--gr) + 210px * var(--uikp,1)))}}body.padAll.padShort #flSub{padding:3px 0;font-size:14.5px;line-height:1.42}body.fSay.padAll.padShort :is(#btnJump,#btnRun,#btnQuick){opacity:.16} /* 아주 짧은 화면에서는 자막이 놓일 자리만 잠깐 비워요 */
+body.busy #flSub,body.cine #flSub,body.fTalk #flSub,body.photo #flSub{opacity:0}body.fTalk #helpC,body.fTalk #featCard,body.fSay #featCard,body.fSay #helpC,body.fSay #bubbles{visibility:hidden}body.fSay.fCalm #hot,body.fSay.fCalm #btnJump:not(.fNew),body.fSay.fCalm #btnRun:not(.fNew),body.fSay.fCalm #btnCrouch:not(.fNew),body.fSay.fCalm #btnLock:not(.fNew),body.fSay.fCalm #btnFocus:not(.fNew),body.fSay.fCalm #btnAtk:not(.fNew),body.fSay.fCalm #btnGuard:not(.fNew){opacity:.1}
 #questBox,#mapwrap,#clock,#silverPill,#compass,#hot,#btnJump,#btnRun,#btnCrouch,#btnLock,#btnFocus,#btnAtk,#btnGuard,#menuBtn{transition:opacity .8s}
 body.fCalm #questBox,body.fCalm #mapwrap,body.fCalm #clock,body.fCalm #silverPill{opacity:0}body.fCalm #compass,body.fCalm #menuBtn,body.fCalm #hot{opacity:.32}
 body.fCalm #btnJump:not(.fNew),body.fCalm #btnRun:not(.fNew),body.fCalm #btnCrouch:not(.fNew),body.fCalm #btnLock:not(.fNew),body.fCalm #btnFocus:not(.fNew),body.fCalm #btnAtk:not(.fNew),body.fCalm #btnGuard:not(.fNew){opacity:.3}`; document.head.appendChild(css);
@@ -35,6 +38,6 @@ const mine = () => Game.mode === 'play' && Game.EP() === EP;
 function tick(dt) { const m = mine(); B.toggle('film', m); const talk = m && UI.inDialog && UI.inDialog() && !(G.Cine && G.Cine.on); B.toggle('fTalk', !!talk); B.toggle('fPick', !!talk && !$('dChoices').hidden); if (!m) { B.remove('fCalm'); return; }
   if (subT > 0 && !UI.busy() && (subT = Math.max(G.Dub && G.Dub.speaking ? 0.2 : -1, subT - dt)) <= 0) FM.clear();
   const P = Game.P, q = $('qObj') ? $('qObj').textContent + (($('qList') || {}).textContent || '') : '', hp = S().hero ? S().hero.hp : 0; if (q !== lastQ) { lastQ = q; wake = Math.max(wake, 6); } if (hp < lastHp - 0.5) wake = Math.max(wake, 5); lastHp = hp;
-  if (UI.busy()) return; go = P.spd > 0.5 ? Math.min(3, go + dt) : Math.max(0, go - dt * 1.2); wake -= dt; if (danger()) wake = Math.max(wake, 3); B.toggle('fCalm', wake <= 0 && (go > 1.5 || B.contains('fCalm') && go > 0.1)); }
+  if (UI.busy()) return; go = P.spd > 0.5 ? Math.min(3, go + dt) : Math.max(0, go - dt * 1.2); wake -= dt; if (danger()) wake = Math.max(wake, 3); B.toggle('fCalm', (!UI.quietPad || UI.quietPad()) && wake <= 0 && (go > 1.5 || B.contains('fCalm') && go > 0.1)); }
 let last = 0; const u0 = UI.frame; void u0; (function loop(t) { const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; try { tick(dt); } catch (e) { } requestAnimationFrame(loop); })(0); FM.tick = tick;
 })(window.G);

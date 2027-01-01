@@ -82,12 +82,12 @@ const chip = document.createElement('div'); chip.id = 'climChip'; chip.hidden = 
 // v16.6 물 마시기: at any well (no jar needed), or from the water you carry in a jar — breath (기력) comes back
 (function (G) {
   const Game = G.Game, sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-  const drink = (gain, why) => { const P = Game.P, H = Game.S().hero, cap = (G.Vitals && G.Vitals.cap) || (H.stamMax || 140); P.stam = Math.min(cap, P.stam + gain); P.exhausted = false; if (G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); G.UI.toast(why); G.UI.hud(); };
+  const drink = (gain, why, cup) => { const P = Game.P, own = !cup && G.DrawWater && G.DrawWater.sip(() => sfx('water', { vol: 0.4, pitch: 1.2 })); /* v59 with a jar he drinks from the jar */ const H = Game.S().hero, cap = (G.Vitals && G.Vitals.cap) || (H.stamMax || 140); P.stam = Math.min(cap, P.stam + gain); P.exhausted = false; if (!own && G.Acts) G.Acts.play('drink', { quiet: true }); if (!own) sfx('water', { vol: 0.6 }); G.UI.toast(why); G.UI.hud(); };
   Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.swim || P.act || Game.cineOn) return null; const EP = Game.EP();
-    for (const st of EP.stations || []) { if (st.type !== 'well' || (st.on && !st.on(S, Game))) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d > (st.r || 2.6)) continue;
+    for (const st of G.DrawWater ? G.DrawWater.wells(S) : EP.stations || []) { if (st.type !== 'well' || (st.on && !st.on(S, Game))) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d > (st.r || 2.6)) continue;
       const day = S.day + Math.floor(S.time / 6); if (S.flags.wellDrink === day) continue;
-      { const hk = Game.hand(); if ((hk === 'jar' || hk === 'bigjar') && S.water < S.jarMax) continue; } /* v18.21 with the jar in hand at a well, A draws water (it used to offer only a drink) */
-      return [{ d: d - 0.9, label: '우물물 마시기', x: st.x, z: st.z, y: 1.2, key: 'drinkWell:' + st.id, well: st.rim || 1.75, use: () => { S.flags.wellDrink = day; drink(60, '시원한 우물물 · 기력이 차올라요'); } }]; }
+      if ((Game.tool('jar') || Game.tool('bigjar')) && S.water < S.jarMax) continue; /* v18.21 with a jar at a well, A draws water (it used to offer only a drink) */
+      return [{ d: d - 0.9, label: '우물물 마시기', x: st.x, z: st.z, y: 1.2, key: 'drinkWell:' + st.id, well: G.DrawWater ? G.DrawWater.geo(st).stand : 1.75, use: () => { S.flags.wellDrink = day; drink(60, '시원한 우물물 · 기력이 차올라요'); } }]; }
     return null; });
   setTimeout(() => { const EP = G.EP && G.EP.joseph; if (EP) (EP.extra = EP.extra || []).push({ id: 'drink', label: S => `물 마시기 (${S.water})`, ic: 'drop', on: S => S.water > 0 && (Game.tool('jar') || Game.tool('bigjar')),
     click: S => { if (G.UI.busy() || Game.P.act) return; S.water--; drink(35, `항아리 물을 마셨어요 · 기력 +35 (남은 물 ${S.water})`); } }); }, 0); // after the episode scripts have loaded
