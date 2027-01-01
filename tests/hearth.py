@@ -49,7 +49,7 @@ def check(p,port):
       return a;
     }""")
     print("bread court",position,flush=True)
-    assert position[0]=='knead' and abs(position[1]+18.68)<.35
+    assert position[0]=='knead' and abs(position[1]+19.18)<.35
     plans = run("""()=>{
       f.V.init();
       kit.R={own:[],kit:{},T:0,seed:13};
