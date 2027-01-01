@@ -109,6 +109,7 @@ X.make = function (spec) {
     id, dlc: true, dlcKey: story, hero: spec.hero || '', timeScale: 1, noSleepAnim: false,
     spec: { size: SIZE, cell: spec.cell || 1.5, seed: spec.seed || 7, height, color, water: spec.water || null },
     build(W) { build(W); },
+    floor: (x, z) => { const W = Game.W(), y = W && W.stairAt ? W.stairAt(x, z) : null; return y; }, /* steps in a side story are walked like those of the big map (world.js addStair) */
     npcs: (spec.people || []).map(d0 => Object.assign({ noBond: true }, d0, { show: d0.show || (() => true) })),
     steps: { play: { ch: 1, obj: s => { const r = rows(s); return r[0] ? r[0].t : ''; }, list: s => rows(s).slice(1),
       target: s => { const def = G.DLC && G.DLC.defs[story]; try { const v = def && def.target && def.target(G.DLC.st(story)); return v ? { x: v[0], z: v[1] } : null; } catch (e) { return null; } } } },
