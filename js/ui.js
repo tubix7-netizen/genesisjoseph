@@ -281,7 +281,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
 { const stop = e => {if(e.cancelable)e.preventDefault();};
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, stop, { passive: false });
   document.addEventListener('touchmove', e => { if (e.cancelable && e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-  let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (e.cancelable && t - lastTap < 350 && !(e.target && e.target.closest && e.target.closest('button,#dialog,#narr,#questBox,#minimap,#qSide,.slotAsk,[data-lore],.jmRow,summary'))) e.preventDefault(); lastTap = t; /* v18.34 never swallow a button tap · v58n nor a tap on a card that opens (one item after another in the bag) */ }, { passive: false });
+  let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (e.cancelable && t - lastTap < 350 && !(e.target && e.target.closest && e.target.closest('button,#dialog,#narr,#questBox,#minimap,#qSide,.slotAsk,[data-lore],.jmRow,.trRow,summary'))) e.preventDefault(); lastTap = t; /* v18.34 never swallow a button tap · v58n nor a tap on a card that opens (one item after another in the bag) */ }, { passive: false });
   document.addEventListener('dblclick', stop, { passive: false });
   const vp = document.querySelector('meta[name=viewport]'); let fixing = false;
   const unzoom = () => { if (fixing || !window.visualViewport || visualViewport.scale <= 1.02 || !vp) return; fixing = true; const c = vp.content; vp.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; scrollTo(0, 0); setTimeout(() => { vp.content = c; fixing = false; UI.resize(); }, 120); };
@@ -537,6 +537,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmList{display:flex;flex-direction:column;gap:8px;flex:none}
 #panel.jm .jmMoreB{grid-column:1/-1;flex:none;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,238,208,.24);background:transparent;color:var(--muted);font-size:13.5px;font-weight:700}
 #panel.jm .jmSteps{display:flex;flex-direction:column;gap:3px;margin-top:8px}#panel.jm .qgoal.main .t>.jmSteps span{color:var(--muted);font-size:13.5px;font-weight:400;line-height:1.5}#panel.jm .qgoal.main .t>.jmSteps span.ok{color:var(--leaf)}
+#panel.jm .jmSk{align-items:center}#panel.jm .jmSk .jmMore{margin-top:2px}#panel.jm .trRow{cursor:pointer}#panel.jm .trRow:not(.open):not(:last-child) .trT b+span{display:none}
 #panel.jm .jmHid{display:none!important}#panel.jm .set.jm4 .seg{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel.jm .sbtn,#panel.jm .seg button,#panel.jm .p-body .chip{min-height:44px}#panel.jm .card .bb .sbtn{font-size:13px}
 #panel.jm .card[data-lore] .bb{display:none}#panel.jm .card[data-lore].loreOn .bb{display:flex}
@@ -576,6 +577,7 @@ UI.menuState = () => MENU ? { page: MENU.page, door: MENU.door, doors: DOORS.fil
     const fh = e.target.closest('.jmDh'); if (fh) { const d = fh.parentNode, on = !d.classList.contains('open'); d.classList.toggle('open', on); fh.setAttribute('aria-expanded', on ? 'true' : 'false'); const el = d.querySelector(':scope > .jmDin'); if (el) el.hidden = !on; menuMem.open[d.dataset.k] = on ? 1 : 0; G.Audio && G.Audio.sfx('click'); e.stopPropagation(); if (on) { calm(); try { d.scrollIntoView({ block: 'nearest' }); } catch (er) { } } return; }
     const t = e.target.closest('.jmI'); if (t) { const p = t.nextElementSibling; if (p && p.classList.contains('jmTip')) { p.hidden = !p.hidden; menuMem.open['tip:' + t.dataset.tip] = p.hidden ? 0 : 1; } e.stopPropagation(); return; }
     const c = e.target.closest('[data-lore]'); if (c && !e.target.closest('button')) menuMem.lore = c.nextElementSibling && c.nextElementSibling.classList.contains('loreBox') ? null : c.dataset.lore; /* (js/lore.js opens the card right after this) */
+    const tw = e.target.closest('.trRow'); if (tw && !e.target.closest('button')) tw.classList.toggle('open');
     const r = e.target.closest('.jmRow'); if (r && !e.target.closest('button')) { const on = !r.classList.contains('open'); r.parentNode.querySelectorAll('.jmRow.open').forEach(x => x.classList.remove('open')); r.classList.toggle('open', on); menuMem.open['row'] = on ? r.dataset.q : null; } }, true);
   try { new MutationObserver(() => { if (MENU && !calming) calm(); }).observe(P, { childList: true, subtree: true }); } catch (e) { } }
 function renderMenu(tab, body) {
@@ -604,9 +606,9 @@ function renderMenu(tab, body) {
       renderMenu('gear', body); };
   } else if (tab === 'skill') { /* v58n 배움: what he can learn now on top, the field notes (관찰) folded under it */
     const C = G.Combat, H = S.hero, need = 40 + H.lvl * 25;
-    body.innerHTML = `<div class="jmH"><b>${H.ip > 0 ? `깨달음 ${H.ip} · 하나를 골라 배울 수 있어요` : '배움'}</b>${tip('skill', `깨달음은 이야기를 따라가고, 부탁을 들어주고, 하나님 앞에 엎드릴 때 얻어요. 하나를 써서 능력을 한 단계 올려요. 지금까지 모은 깨달음은 ${H.insight}이에요. 몸의 힘은 일하고 걷고 사냥하면 자라요.`)}</div>
+    body.innerHTML = `<div class="jmH"><b>배움</b>${H.ip > 0 ? `<span style="color:var(--gold)">깨달음 ${H.ip} · 하나를 골라 배워요</span>` : ''}${tip('skill', `깨달음은 이야기를 따라가고, 부탁을 들어주고, 하나님 앞에 엎드릴 때 얻어요. 하나를 써서 능력을 한 단계 올려요. 지금까지 모은 깨달음은 ${H.insight}이에요. 몸의 힘은 일하고 걷고 사냥하면 자라요.`)}</div>
       <div class="row jmLv"><div class="t"><b>몸의 힘 ${H.lvl}</b><span>체력 ${H.hpMax} · 기력 ${H.stamMax}</span><div class="bar"><i style="width:${H.xp / need * 100}%"></i></div></div></div>
-      ${Object.keys(C.SKILL).map(k => `<div class="row">${icon('star', H.sk[k] ? '#ffd24a' : '#8a8070')}<div class="t"><b>${esc(C.SKILL[k].n)} ${'●'.repeat(H.sk[k])}${'○'.repeat(5 - H.sk[k])}</b><span>${esc(C.SKILL[k].d)}</span></div>${H.ip > 0 && H.sk[k] < 5 ? `<button class="sbtn pri" data-sk="${k}">배우기</button>` : ''}</div>`).join('')}
+      ${Object.keys(C.SKILL).map(k => `<div class="row${H.ip > 0 ? '' : ' jmRow jmSk' + (menuMem.open.row === 'sk:' + k ? ' open' : '')}" data-q="sk:${k}">${icon('star', H.sk[k] ? '#ffd24a' : '#8a8070')}<div class="t"><b>${esc(C.SKILL[k].n)} ${'●'.repeat(H.sk[k])}${'○'.repeat(5 - H.sk[k])}</b>${H.ip > 0 ? `<span>${esc(C.SKILL[k].d)}</span>` : `<div class="jmMore"><span>${esc(C.SKILL[k].d)}</span></div>`}</div>${H.ip > 0 && H.sk[k] < 5 ? `<button class="sbtn pri" data-sk="${k}">배우기</button>` : ''}</div>`).join('')}
       ${xOn('watch') ? fold('watch', '관찰 수첩', '', 'watch') : ''}`;
     body.onclick = e => { const b = e.target.closest('[data-sk]'); if (!b || b.disabled) return; C.learn(b.dataset.sk); renderMenu('skill', body); };
   } else if (tab === 'quest') { /* v58n 할 일: the story goal as one card, under it the errands he took (one line each, the rest on a tap), then who is waiting nearby; what is over is folded away */
