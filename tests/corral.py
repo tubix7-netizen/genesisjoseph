@@ -87,14 +87,16 @@ def check(page, port):
       g.start('joseph',false);await ready();
       return [adult().mesh.coat.clip,baby().mesh.coat.clip,G.GATES.length];
     }""")==[2,0,4]
-    assert run("""async()=>{
+    growth=run("""async()=>{
       const h=g.herd(pen),out=[];
       for(const n of [0,7,7]){
-        h.trough=n;g.newDay();await ready();
+        // A calf born in the night can raise what the herd eats by a portion.
+        h.trough=n;h.hay=8;g.newDay();await ready();
         out.push([!!h.happyToday,adult().mesh.coat.clip,!!h.wool]);
       }
       return out;
-    }""")==[[False,2,False],[True,1,False],[True,0,True]]
+    }""")
+    assert growth==[[False,2,False],[True,1,False],[True,0,True]],(growth,run("[s.day,s.weather,s.step,h===g.herd(pen),JSON.stringify(g.herd(pen))]"))
     print('Sheared the adult only. Save/load, missed water and two days of growth passed',flush=True)
     assert not errors,errors[:4]
 

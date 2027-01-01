@@ -308,6 +308,6 @@ function ownerWatch(s) { const h = cur(), p = P();
   if (h && h.ow && !h.asked && !h.nightOut) { const v = allV().find(q => q.id === h.v), d = v && doorOf(v, h.i); if (!v || !d) return;
     if (ownerNear(v, h.i, d)) return; if (G.UI.busy() || Game.cineOn) return; h.asked = 1; h.lockReq = 1;
     G.UI.say([{ n: h.ow, t: '총리님, 저는 잠깐 일 보러 나가 봐야 해요. 편히 계시다 가세요!' }, { n: h.ow, t: '나가실 때 문단속만 부탁드려요!' }],
-      () => pop('문단속 부탁', '나갈 때 문 앞에서 B키 「문단속」', 'house')); return; }
+      () => pop('문단속 부탁', '문밖으로 걸어 나가면 빗장을 걸어요', 'house')); return; }
   s.flags.hLockReq = null; }
 })(window.G);
