@@ -20,6 +20,7 @@ const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, 
 const KINDS = new Map(); let kindsN = 0;
 function kindOf(fn) { const E = window.G, L = [E.env, E.EP && E.EP.joseph && E.EP.joseph.envx], n = L.reduce((q, o) => q + (o ? Object.keys(o).length : 0), 0); if (n !== kindsN) { kindsN = n; KINDS.clear(); for (const o of L) for (const k in o || {}) if (typeof o[k] === 'function' && !KINDS.has(o[k])) KINDS.set(o[k], k); } return KINDS.get(fn) || null; }
 const ROCKY = { rock: 1.2, outcrop: 2.4, rockField: 3.4, cliff: 4.5, honeyRock: 1.2 }; // footprint radius (m) of rock-like props
+const LEAN = { rock: 0.9, rockField: 0.9, honeyRock: 0.6, outcrop: 0.55 }; // how far each leans with a steep side
 (function (G) {
 const { GB, R, m4, m4trs, clamp, lerp, smooth, rng, hexRGB, fbm, vnoise } = G;
 
@@ -105,10 +106,16 @@ class World {
   place(fn, x, z, o) {
     o = o || {}; let y = o.y !== undefined ? o.y : this.heightAt(x, z) + (o.dy || 0);
     // v15: rocks, outcrops and scree must not hang in the air on a slope — sit them on the LOWEST ground under their footprint (the uphill side just sinks in)
-    if (o.y === undefined && typeof fn === 'string' && ROCKY[fn]) { const rad = ROCKY[fn] * (o.s || 1); let lo = y; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; lo = Math.min(lo, this.heightAt(x + Math.cos(a) * rad, z + Math.sin(a) * rad), this.heightAt(x + Math.cos(a) * rad * 0.5, z + Math.sin(a) * rad * 0.5)); } y = lo - 0.04 + (o.dy || 0); }
+    let lean = null;
+    if (o.y === undefined && typeof fn === 'string' && ROCKY[fn]) { const rad = ROCKY[fn] * (o.s || 1), h0 = this.heightAt(x, z), K = LEAN[fn] || 0; let gx = (this.heightAt(x + rad, z) - this.heightAt(x - rad, z)) / (2 * rad), gz = (this.heightAt(x, z + rad) - this.heightAt(x, z - rad)) / (2 * rad);
+      /* v66 on a steep side a level stone showed only its nose (a grey plate hanging on the green hill by Dothan): it leans with the ground it lies in, and lies as deep as the hollows under it ask */
+      const gl = Math.hypot(gx, gz), k = K * clamp((gl - 0.12) / 0.2, 0, 1); gx *= k; gz *= k; let lo = h0; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a) * rad, d = Math.sin(a) * rad; for (const f of [1, 0.5]) lo = Math.min(lo, this.heightAt(x + c * f, z + d * f) - (gx * c + gz * d) * f); } y = lo - 0.04 + (o.dy || 0); if (k > 0) lean = [gx, gz]; }
     /* v18.34 a pyramid sits on the lowest ground under its base (on a slope its far side stood above the sand and you could walk in under it) */
     if (o.y === undefined && fn === 'pyramid') { const rad = ((o.args && o.args[0]) || 20) * 0.7 * (o.s || 1); let lo = y; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; for (const f of [1, 0.6]) lo = Math.min(lo, this.heightAt(x + Math.cos(a) * rad * f, z + Math.sin(a) * rad * f)); } y = lo; }
     const M = m4trs(m4(), x, y, z, o.ry || 0, 0, 0, o.s || 1, o.s || 1, o.s || 1);
+    if (lean) { const q = 1 / Math.hypot(lean[0], 1, lean[1]), nx = -lean[0] * q, nz = -lean[1] * q, e = 1 / (1 + q); // the turn that takes straight up to the ground's own normal
+      const T = m4(); T[0] = q + nz * nz * e; T[1] = -nx; T[2] = -nx * nz * e; T[4] = nx; T[5] = q; T[6] = nz; T[8] = -nx * nz * e; T[9] = -nz; T[10] = q + nx * nx * e;
+      for (let c = 0; c < 3; c++) { const a = M[c * 4], b = M[c * 4 + 1], d = M[c * 4 + 2]; M[c * 4] = T[0] * a + T[4] * b + T[8] * d; M[c * 4 + 1] = T[1] * a + T[5] * b + T[9] * d; M[c * 4 + 2] = T[2] * a + T[6] * b + T[10] * d; } }
     const g = o.gb || this.gb(x, z, o.detail); const r = rng(o.seed || ((x * 73856093) ^ (z * 19349663)));
     if (!(typeof fn === 'string' && G.FieldPlants.place(this,fn,x,z,o,r))) {
       (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));

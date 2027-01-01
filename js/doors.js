@@ -28,14 +28,14 @@ function stairway(g,m,r,ca,cb) {
   let base=low; for(let k=0;k<=6;k++)base=Math.min(base,r.ground(x1,back+(front-back)*k/6));
   base-=.5;
   const n=Math.max(5,Math.round((top-low)/.245)), rise=(top-low)/n, tread=(front-back-land)/n;
-  const quad=(a,b,c,d,col)=>g.quadN(a,b,c,d,{m,c:col,j:.02});
+  const quad=(a,b,c,d,col,k)=>g.quadN(a,b,c,d,{m,c:col,j:k?0:.02,b:k||0}); // (the blind side is one wall of brick, not a row of tinted boards)
   for(let i=0;i<n;i++) {
     const z=front-i*tread, z2=i===n-1?back:z-tread, y=low+(i+1)*rise, c=i%2?cb:ca;
     quad([x0,i?y-rise:base,z],[x1,i?y-rise:base,z],[x1,y,z],[x0,y,z],G.mixHex(c,0x3a2a1c,.1));
     quad([x0,y,z],[x1,y,z],[x1,y,z2],[x0,y,z2],G.mixHex(c,0xfff0d4,.14));
-    quad([x1,base,z],[x1,base,z2],[x1,y,z2],[x1,y,z],c);
+    quad([x1,base,z],[x1,base,z2],[x1,y,z2],[x1,y,z],ca,-3);
   }
-  quad([x1,base,back],[x0,base,back],[x0,top,back],[x1,top,back],ca);
+  quad([x1,base,back],[x0,base,back],[x0,top,back],[x1,top,back],ca,-3);
   r.steps={x0,x1,front,back,land,low,top,rise,tread,n};
 }
 
@@ -69,7 +69,7 @@ D.shell = function (g, m, o) {
   const box=(X,Y,Z,W,A,B,C,rz=0)=>g.box(W,A,B,{m,at:[X,Y,Z],rz,c:C,j:0.02});
   const clay = (px,py) => G.mixHex(G.mixHex(c,0x896747,0.24),G.mixHex(c,0xffe4b4,0.21),Math.max(0,Math.min(1,py/h+0.5)));
   // One plastered surface: the pieces round the opening share their colour, so no seam shows beside the door.
-  const wall=(X,Y,Z,W,A,B)=>g.box(W,A,B,{m,at:[X,Y,Z],c:(px,py)=>clay(px,py+Y-h/2),j:0});
+  const wall=(X,Y,Z,W,A,B)=>g.box(W,A,B,{m,at:[X,Y,Z],c:(px,py)=>clay(px,py+Y-h/2),j:0,b:-3});
   wall(0,h/2,-hd+0.1,w,h,0.2);
   // A recessed reveal, painted lintel and narrow clerestory vents on the blind walls.
   for (const t of [-1,1]) {

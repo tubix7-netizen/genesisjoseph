@@ -784,6 +784,7 @@ function bakeFire(list,C,s,t){
         vz:breeze*dz,life:4.327,t:0,size:.392+.083*cos(t*8),c:[.817,.762,.691],g:-.096,drag:.025,a:.159});
     }
     if(Math.abs(C.z-z)>26)continue;
+    if(G.Fire?.mouths&&G.GFX?.on&&G.GFX.flame){ G.Fire.mouths.push([x,ground+k*.12,z-.69*k,.19*k]);continue; } // (the same living flame as every other fire, js/firesim.js)
     for(let j=-1;j<=1;j++) {
       const m=G.m4trs(G.m4(),x+j*.083*k,ground+k*.152,z-.672*k,t*2+j,.084,.19*sin(9*t+u+j),1.06*k,(j?1.22:1.957)*k*(1+.31*sin(13*t+x+j*4)),1.04*k);
       list.push({mesh:H.mk('ovenFlame',flare),m,shadow:false,emis:[.98,.207,.021]});
@@ -939,6 +940,7 @@ E.dyn=function(list,s,g,t){
   streets(list,C,t);
   bakeFire(list,C,s,t);
   const night=s.time%24<6.82 || s.time%24>17.61;
+  if(G.Fire)G.Fire.wicks=night?lampLights:null;
   if(night) for(const m of lampLights){
     if(Math.hypot(C.x-m[12],C.z-m[14])>32)continue;
     const k=.95+.08*sin(t*11+m[14]);

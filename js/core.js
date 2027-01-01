@@ -30,6 +30,12 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1,
   /* v66 fireSoft = pale cloth beside a fire takes its colour, not a white glare (0 = as before) */
   fireSoft: 1,
+  /* v66 live = pollen, falling leaves, sand streams, dawn mist on the river, fireflies (js/livingair.js) */
+  live: 1,
+  /* mirror = fires and lamps lie on the water as long trembling streaks */
+  mirror: 1,
+  /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8: whole, only the courses press through) */
+  wall: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
@@ -189,6 +195,7 @@ class GB {
         let ox = nm[0] * nx + nm[1] * ny + nm[2] * nz, oy = nm[3] * nx + nm[4] * ny + nm[5] * nz, oz = nm[6] * nx + nm[7] * ny + nm[8] * nz;
         const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l;
         let c = base; if (P.cols) c = hexRGB(P.cols[t / 3 + k]); else if (tc) c = tc; else if (fn) c = hexRGB(fn(x, y, z, wx, wy, wz));
+        if ((fn || P.cols || sw || o.ds) && !o.metal && c[0] > 0.68 && c[2] < c[0] * 0.342) c = [c[0], c[1], c[0] * 0.342]; // v66 a colour that changes from place to place (and a cloth that sways, a sheet with two sides) is dye, straw or paint, not metal: a hair less yellow, so that the shine of gold (known by its colour, FS_LIT) does not fall on it
         const swv = olv !== null ? olv : typeof sw === 'function' ? sw(x, y, z) : sw;
         const kk = (1 + jj) * (1 - (P.dk ? P.dk[t / 9 | 0] : dk));
         // Rigid props can use the two unused joint and sway channels
@@ -811,7 +818,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo; // uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -1326,10 +1333,11 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
         float some=noise(vW.xz*0.31+float(i)*9.0);if(r.x<(i==0?0.30:0.36)*smoothstep(0.50,0.82,some)*(1.0-0.6*green)){
           float rd=0.035+0.20*r.y*r.y*r.y+0.03*r.z;vec2 c0=vec2(0.28)+0.44*r.zw,dq=fq-c0;float an=r.y*19.0;dq=vec2(cos(an)*dq.x-sin(an)*dq.y,sin(an)*dq.x+cos(an)*dq.y)*vec2(1.0,1.35+r.z*0.5);
           float l=length(dq)*(1.0+0.10*sin(atan(dq.y,dq.x)*3.0+an)),aa=px/cs*0.8+0.004;
-          vec2 sq=fq-c0+sl*rd*0.55;float shd=(1.0-smoothstep(rd*0.9-aa,rd*1.35+aa,length(sq)));
-          col*=1.0-0.34*shd*near*flat0*smoothstep(rd,rd+aa,l)*(1.0-0.45*gq);
+          float tg=uGfxA.w;vec2 sq=fq-c0+sl*rd*mix(0.55,0.42,tg);if(tg>0.5)sq=vec2(cos(an)*sq.x-sin(an)*sq.y,sin(an)*sq.x+cos(an)*sq.y)*vec2(1.0,1.35+r.z*0.5); /* v66 the shade has the stone's own long shape and its blue: a round brown patch made it hover */
+          float shd=1.0-smoothstep(rd*mix(0.9,0.96,tg)-aa,rd*mix(1.35,1.22,tg)+aa,length(sq));
+          col*=mix(vec3(1.0),vec3(0.66,0.66,mix(0.66,0.80,tg)),shd*near*flat0*smoothstep(rd,rd+aa,l)*(1.0-0.45*gq*(1.0-tg)));
           float on=(1.0-smoothstep(rd-aa,rd+aa,l))*near*flat0,li=dot(normalize(fq-c0+1e-4),sl)*l/rd;
-          vec3 st0=mix(vec3(0.70,0.655,0.60),vec3(0.80,0.70,0.56),r.w)*mix(0.86,1.12,smoothstep(-0.05,0.12,li+0.15))*(1.0+0.12*smoothstep(0.42,0.5,li));
+          vec3 st0=mix(vec3(0.70,0.655,0.60),vec3(0.80,0.70,0.56),r.w)*mix(mix(0.86,0.74,tg),1.12,smoothstep(-0.05,0.12,li+0.15))*(1.0+0.12*smoothstep(0.42,0.5,li));
           st0=mix(st0,st0*0.66,smoothstep(rd-aa*2.6,rd-aa*0.6,l)*0.8);col=mix(col,mix(col*1.04,st0*(0.55+0.6*dot(col,vec3(0.34))),0.78),on);}}
       if(gq<0.5){vec2 e3=vec2(noise(vW.xz*3.1+vec2(0.22,0.0))-noise(vW.xz*3.1),noise(vW.xz*3.1+vec2(0.0,0.22))-noise(vW.xz*3.1))*0.75;N=normalize(N-vec3(e3.x,0.0,e3.y)*(0.35/(1.0+14.0*slope))*near*(1.0-2.0*gq));} // (v61 bare ground: no bent light)
     }
@@ -1515,6 +1523,18 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col*=mix(1.0,1.075,smoothstep(0.55-e0,0.55+e0,k1))*mix(1.0,0.90,smoothstep(0.41+e0,0.41-e0,k1));
     col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr;
     }
+    if(vSoft>-3.5&&vSoft<-2.5&&an.y<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
+      each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
+      vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
+      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?9.0:0.655;
+      float mk=vSoft<-3.1?1.0:smoothstep(wl-e,wl+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      vec4 rb=texelFetch(uNoise,ivec2(mod(id,256.0)),0);vec2 ed=min(f,1.0-f)*sz;float jw=0.011+pw*0.5,jt=1.0-smoothstep(jw*0.55,jw*1.25,min(ed.x,ed.y));
+      vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
+      float lip=mk*(1.0-smoothstep(0.0,0.05+pw,abs(mk-0.5)))*bn;
+      vec2 tilt=vec2(smoothstep(0.045,0.0,(1.0-f.x)*sz.x)-smoothstep(0.045,0.0,f.x*sz.x),smoothstep(0.045,0.0,(1.0-f.y)*sz.y)-smoothstep(0.045,0.0,f.y*sz.y))*0.42+(rb.yz-0.5)*0.22;
+      float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
+      col=mix(col,br,mk*uWall);col*=1.0-(0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0))+0.22*lip)*uWall;
+    }
     if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
   }
 #elif defined(REAL)&&!defined(LEAF)
@@ -1609,7 +1629,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.25);
 #ifndef TERRAIN
   if(uGlo>0.0&&vC.r>0.70&&vC.b<vC.r*0.335){ // v66 gold and polished brass (known by their colour) shine: one clean highlight of the sun, a band of the sky, the lamps in it
-    float au=uGlo*smoothstep(0.335,0.30,vC.b/vC.r)*smoothstep(0.075,0.05,abs(vC.g/vC.r-0.775));vec3 R2=reflect(-V,N);
+    float au=uGlo*smoothstep(0.335,0.30,vC.b/vC.r)*smoothstep(0.742,0.757,vC.g/vC.r)*smoothstep(0.85,0.825,vC.g/vC.r) /* (ochre dye lies just below; woven patterns are kept out where they are made: GB._emit) */;vec3 R2=reflect(-V,N);
     float sl=dot(uSkyAmb,vec3(0.3,0.5,0.2));c+=au*(uSunCol*vec3(1.0,0.90,0.62)*(smoothstep(0.90,0.945,max(dot(N,normalize(uSunDir+V)),0.0))*0.85*sh)+vec3(0.95,0.62,0.16)*(sl*(0.20*(1.0-lit)+0.42*smoothstep(0.10,0.22,R2.y)*smoothstep(0.50,0.38,R2.y))));
     if(uPtN>0){vec3 pl=ptL(vW,R2,1.0);c+=au*pl*pl*vec3(1.5,1.3,1.0);}}
 #endif
@@ -1785,7 +1805,7 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
    Ocean Water"; Finch 2004, GPU Gems ch.1) plus fine ripples that fade with distance, Schlick's Fresnel with water's F0 ≈ 0.02,
    Beer–Lambert absorption through the water depth (red goes first, so deep water turns blue-green), sun caustics on a shallow bed,
    a light scattered through wave crests, a sharp sun glint and foam broken up along the shore. */
-const FS_WATER = `uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
+const FS_WATER = `uniform float uMir;uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
 uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
 in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
@@ -1910,6 +1930,12 @@ void main(){
     float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
     vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
     c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)*(1.0+1.5*uRoad)+pow(rdd,7.0)*0.30*uRoad+pow(nh,mix(220.0,120.0,uRoad))*1.8*kN)*mix(sh,1.0,0.3));
+    if(uPtN>0&&uGfxE.z>0.0&&uMir>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
+      vec2 hr=-V.xz/max(length(V.xz),0.05);float up=V.y/max(length(V.xz),0.05);
+      for(int i=0;i<4;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
+        float sd=(dot(d.xz,vec2(-hr.y,hr.x))+(n1-n2)*(0.5+al*0.10)*kN+hs*al*0.5)/(0.16+al*0.035),tl=(up-d.y/al)/(0.10+up*0.55);
+        if(abs(sd)>2.6)continue;float fs=exp(-sd*sd)*exp(-tl*tl)*(0.34+0.9*spk)*(1.0-smoothstep(18.0,34.0,al))*uMir;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);}
+    }
     // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
     float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
     float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
@@ -2091,9 +2117,9 @@ const FS_RAIN = `in float vA;in vec3 vW;uniform vec3 uRainCol;out vec4 o;void ma
 const VS_FLAT = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;uniform mat4 uVP,uModel;out vec4 vC;out vec3 vW;
 void main(){vec4 w=uModel*vec4(aPos,1.0);vW=w.xyz;vC=aCol;gl_Position=uVP*w;}`;
 const FS_FLAT = `in vec4 vC;in vec3 vW;uniform vec4 uColor;out vec4 o;void main(){o=vec4(vC.rgb*uColor.rgb,vC.a*uColor.a);}`;
-const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;layout(location=3) in float aSize;uniform mat4 uVP;uniform float uScale;out vec4 vC;
-void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float ps=aSize*uScale/max(p.w,0.1);gl_PointSize=clamp(ps,1.0,256.0);vC=aCol;vC.a*=1.0-smoothstep(170.0,330.0,ps);}`; /* v65 a puff right before the lens thins out instead of filling the screen */ // (v64 256: the soft glow round a flame is a wide sprite)
-const FS_PTS = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
+const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;layout(location=3) in float aSize;uniform mat4 uVP;uniform float uScale;out vec4 vC;flat out vec2 vT;
+void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float ps=aSize*uScale/max(p.w,0.1);gl_PointSize=clamp(ps,1.0,256.0);vC=aCol;vT=vec2(0.0);if(aCol.a>=2.0){vec2 q=floor(aCol.xy*0.5);vC=vec4(aCol.xy-q*2.0,aCol.z,aCol.a-2.0);vT=vec2(q.x*0.10134,max(q.y*0.05,0.12));}vC.a*=1.0-smoothstep(170.0,330.0,ps);}`; /* v65 a puff right before the lens thins out instead of filling the screen */ // (v64 256: the soft glow round a flame is a wide sprite)
+const FS_PTS = `in vec4 vC;flat in vec2 vT;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;if(vT.y>0.0){ /* v66 a falling leaf: turned by x, tipped to the lens by y */ d=vec2(cos(vT.x)*d.x-sin(vT.x)*d.y,(sin(vT.x)*d.x+cos(vT.x)*d.y)/vT.y)*2.0;float w=0.52*(1.0-d.x*d.x)*(1.0-0.28*d.x);if(abs(d.x)>1.0||abs(d.y)>w)discard;o=vec4(vC.rgb*(d.y>0.0?1.0:0.74),vC.a);return;}float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
 const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
 
@@ -2565,6 +2591,7 @@ function setCommon(P, S) {
   if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
+  if (u.uMir) gl.uniform1f(u.uMir, GFX.on ? GFX.mirror : 0);
   if (u.uGlo) gl.uniform1f(u.uGlo, GFX.on ? GFX.gloss || 0 : 0);
   if (u.uGfxN) gl.uniform1f(u.uGfxN, GFX.on && GFX.moonCool ? 0.58 * GFX.moonCool * smooth(0.45, 0.85, S.env.night || 0) * (1 - Math.min(1, R.gfxRoom || 0)) : 0); /* (not under a roof: there the lamp colours the floor) */
   if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 + (g.fireSoft || 0) : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
@@ -2681,7 +2708,7 @@ R.render = function (S, W, H) {
   frustum(VP);
   // terrain (v26: the sky is drawn after the solid things, below, so its clouds and stars are worked out only where the sky shows)
   // statics + dynamic
-  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
+  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1); if (P.U.uWall) gl.uniform1f(P.U.uWall, GFX.on ? GFX.wall : 0);
   gl.disable(gl.CULL_FACE); UQ = P.U.uQ;
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.leaf) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist); }
   let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
