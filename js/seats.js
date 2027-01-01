@@ -94,4 +94,9 @@ Se.together = (ids, done) => { const P = Game.P, W = Game.W(), f = G.Fireside.fi
   const D = 4.6; Se.meal = 1; Se.last = [bs, who.length]; Se.bc = bc; P.emote = { k: seat ? 'stoolEat' : 'sit_eat', t: 0, dur: 1e4 }; if (P.rig) P.rig.cut = 1; for (const n of who) n.act = Se.sits(n) ? 'stoolEat' : 'sit_eat';
   let t1 = 0; Cine.play([{ cam: () => [bc.x + (bc.mx - bc.x) * 0.05 * t1, bc.y - 0.04 * t1, bc.z + (bc.mz - bc.z) * 0.05 * t1], look: () => [bc.mx, gy + 0.78, bc.mz], fov, dur: D, still: true, keepFrame: true, fadeIn: 0.25, bars: true, each: t => { t1 = Math.min(1, t / D); } }], () => { Se.meal = 0; P.emote = was && was.k !== 'savor' ? was : null; done(); }, { cut: true }); };
 Se.sits = n => /^stool/.test(n.act || '');
+/* v61 after a meal or a film on a seat he was lifted onto its top and stood there like a statue on a stump: the moment he is free again he stands in front of it, on the ground */
+let satX = 0, satZ = 0, satF = 0, satN = 0; const u1 = EP.update; EP.update = function (dt) { const r = u1 ? u1.apply(this, arguments) : undefined, P = Game.P, k = P.emote && P.emote.k;
+  if (k && (k === 'savor' || MO.isRest(k)) || Cine.on && hyp(P.x - satX, P.z - satZ) < 0.3) { satX = P.x; satZ = P.z; satF = P.face; satN = 20; return r; }
+  if (satN > 0 && !Game.cineOn && !P.ride && !P.act) { satN--; const g = Game.W().heightAt(P.x, P.z); if (hyp(P.x - satX, P.z - satZ) < 0.3 && P.y > g + 0.2 && P.y < g + 0.8) { satN = 0; for (const o of [0, 0.7, -0.7, 1.4, -1.4]) { const x = satX + sin(satF + o) * 0.64, z = satZ + cos(satF + o) * 0.64; if (Game.solidAt(x, z, 0.28)) continue; P.x = x; P.z = z; P.y = Game.W().heightAt(x, z); P.vx = P.vz = P.vy = 0; P.grounded = true; if (P.rig) P.rig.cut = 1; break; } } }
+  return r; };
 })(window.G);
