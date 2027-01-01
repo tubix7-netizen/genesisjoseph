@@ -124,15 +124,15 @@ steps.c3_wait.talk = {
 function cinPharaohDream(S, G) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1;
   const [bx,bz]=SPOTS.basin,by=hAt(bx,bz);
-  let water=false,heard=false;
+  let water=false,heard=false,shook=false;
   /* v59 seen exactly once: a save made in the two years by an older version has had it already (it came before them then) */
   const seen = !!S.flags.dream41 || (S.step === 'f_years' && !S.flags.yearsFirst);
   const L = [
-    { hour: 5.6, fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('magician', -36.5, -171, 0.7); place('sage', -23.5, -171, -0.7); place('cupbearerC', -26, -169, -0.4); },
-      cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
-    { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
-    { cam: [-35, hAt(-36, -171) + 1.6, -168.6], look: [-36.5, hAt(-36, -171) + 1.5, -171], dur: 5, n: '애굽의 점술가', t: '…바로여, 그 꿈은 저희 지혜로는…', e: 'fear', fn: () => emote('magician', 'bow', 3) },
-    { fn: () => { place('cupbearerC',px+1.9,-169.7,-2.51);
+    { hour: 5.6, fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('magician', px - 1.25, -170.3, Math.atan2(1.25, pz + 170.3)); place('sage', px + 1.45, -169.9, Math.atan2(-1.45, pz + 169.9)); place('cupbearerC', -26, -169, -0.4); },
+      cam: [px - 0.95, ph + 1.2, pz + 4.3], cam2: [px - 0.75, ph + 1.12, pz + 3.1], look: [px, ph + 0.95, pz], fov: 0.66, keepFrame: true, /* (between the posts of the canopy, not behind one) */ dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
+    { cam: [px + 0.5, ph + 2.0, -163.2], cam2: [px + 0.35, ph + 1.8, -164.2], look: [px, ph + 0.35, pz + 3], fov: 0.86, dur: 7, each: t => { if (t > 2.4 && !shook) { shook = true; emote('sage', 'bow', 2.6); } }, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나', ref: '창세기 41:8' },
+    { cam: [px + 0.35, hAt(px, -171) + 1.75, -172.7], cam2: [px + 0.2, hAt(px, -171) + 1.7, -172.4], look: [px - 0.35, hAt(px, -171) + 1.3, -170.2], fov: 0.84, dur: 5, t: '그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8', fn: () => emote('magician', 'bow', 3.2) },
+    { fn: () => { place('sage', px + 3.4, -169.2, Math.atan2(-3.4, pz + 169.2)); place('cupbearerC',px+1.9,-169.7,-2.51);
         walkTo('cupbearerC',px+1,-170.9,1.31,n=>{
           n.homeFace=Math.atan2(px-n.x,pz-n.z);
           n.emote={k:'bow',t:0,dur:1.84,amb:true};
@@ -142,7 +142,7 @@ function cinPharaohDream(S, G) {
       look:[px+1.32,ph-.045,-170.46],look2:[px+1.04,ph+.116,-170.637],fov:.758,dur:6, n: '술 맡은 관원장', t: '내가 오늘날 나의 허물을 추억하나이다.', ref: '창세기 41:9', e: 'solemn' },
     { actorId:'cupbearerC',address:'pharaoh',listeners:['pharaoh','magician','sage'],
       cam:[px-.376,ph+.69,-171.99],cam2:[px-.252,ph+.624,-171.834],
-      look:[px+.996,ph+.296,-170.601],fov:.661,dur:10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
+      look:[px+1.16,ph+.296,-170.601],fov:.7,dur:10, n: '술 맡은 관원장', t: '그곳에 시위대장의 종된 히브리 소년이 우리와 함께 있기로, 우리가 그에게 고하매 그가 우리의 꿈을 풀되 그 꿈대로 각인에게 해석하더니, 그 해석한대로 되어 나는 복직하고 그는 매여 달렸나이다.', ref: '창세기 41:12–13' },
     { address:'cupbearerC',listeners:['cupbearerC'],cam:[px-1.28,ph+.99,pz+2.134],look:[px,ph+.958,pz],dur:5, fov: 0.6, fadeOut:.53, n: '바로', t: '그를 부르라.', ref: '창세기 41:14', e: 'solemn' },
     { hour: 6.6, fn:()=>{
         S.q.pharShow=0;G.teleport(bx+1.631,bz,-Math.PI/2);cpose('drawBasin',6.5,true);
