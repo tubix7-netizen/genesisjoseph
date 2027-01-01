@@ -179,7 +179,9 @@ CH5.c5_count = { ch: 6, obj: S => '성읍 곳간에서 서기관과 곡식 세�
   done(S, G, next) { next(); }, next: 'c5_years' };
 function count5(S, G) { const s = GR5('granA'), h = hAt(s.x, s.z);
   MG5('count', { title: '곡식 세기', hint: '서기관이 부르는 대로 자루를 세어요.', need: 12, dur: 14, btn: '하나', unit: '자루' }, () => {
-    say([T('열둘, 스물넷, 백… 서기관의 장부가 금세 가득 찼어요.'), T('그날 들어온 수레가 또 줄지어 섰어요.')], () => {
+    const sc = G.npc('scribeR'), q = sc ? [sc.x, sc.z] : [s.x - 4, s.z + 5.4], jx = q[0] + 1.5, jz = q[1] - 0.1; /* (the clerk and his roll are in the picture, Joseph stands by him and counts on) */
+    cine([{ cut: true, fn: () => { G.teleport(jx, jz, -0.25); cpose('countOff', 3.2); if (sc) sc.emote = { k: 'tally', t: 0, dur: 6, amb: true }; }, cam: [q[0] + 1.6, h + 1.75, q[1] + 3.9], cam2: [q[0] + 1.4, h + 1.7, q[1] + 3.5], look: [q[0] + 0.9, h + 0.95, q[1]], fov: 0.95, dur: 4.4, t: '열둘, 스물넷, 백… 서기관의 장부가 금세 가득 찼어요.' },
+      { fn: () => cpose(null), cam: [q[0] + 1.4, h + 1.7, q[1] + 3.5], look: [q[0] + 0.9, h + 0.95, q[1]], fov: 0.95, dur: 3.4, t: '그날 들어온 곡식이 또 곳간 앞에 쌓였어요.' }], () => {
       MG5('count', { title: '곡식 세기 · 또', hint: '수레가 끝없이 들어와요. 계속 세어요.', need: 16, dur: 14, btn: '하나', unit: '자루' }, () => {
         cine([{ cam: [s.x + 10, h + 5, s.z + 12], cam2: [s.x + 16, h + 9, s.z + 18], look: [s.x, h + 2, s.z], dur: 8, t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' }], () => { C5(S).counted = 1; GG.UI.quest(); G.checkStep(); }); }); }); }); }
 
