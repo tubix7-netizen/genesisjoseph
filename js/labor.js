@@ -302,6 +302,8 @@ LB.find = (kind, opt) => { const t = opt.title || ''; if (kind === 'memory' || /
 LB.kit = { M, KD, K, F, X, mk, obj, strands, coil, box, rock, hs, hr, rnd, kf, clamp, lerp, ease, l3, add, sub, app, eulA, mW, toW, W3, palmTo, PALM, legs, knee1, knees, seat, tors, both, PO, PF, br, palmW, mid, put, putW, seg, curve, fx, dust, chips, wet, smoke, fire, sfx };
 /* v60 what a work scene leaves behind (js/staywork.js): the things of a task drawn once more as they stood, into a list of their own */
 LB.still = (q, c, t) => { const d0 = D, q0 = Q, out = []; D = out; Q = q; try { q.K.draw(q, c, t); } finally { D = d0; Q = q0; } return out; };
+/* v62 괭이로 일군 이랑 하나 (n번 찍은 길이): 일하는 장면의 흙과 같은 흙, 같은 간격 */
+LB.ridge = n => mk('ridge' + n, b => { for (let j = 0; j < n; j++) { const x = (j - (n - 1) / 2) * 2.1; b.sph(1.6, { at: [x, 0.2, hr(j + 3, -0.12, 0.12)], s: [1.15, 0.42, 1.1], n: 0.3, nf: 2.4, c: 0x6a4a2e }); for (let i = 0; i < 3; i++) b.sph(0.28, { at: [x + hr(j * 3 + i, -1, 1), 0.38, hr(j * 5 + i, -1.3, 1.3)], n: 0.3, c: MUD }); } });
 LB.ghost = r => ({ K: Object.assign(Object.create(KD[r.k] || {}), (VAR[r.k] || {})[r.m && r.m.o]), kd: r.k, m: Object.assign({}, r.m), opt: {}, drops: [] });
 // ------------------------------------------------------------------ 몸짓 잇기
 const REST = { stack: 1, heave: 1, pull: 1, pound: 0 }, rest = (rig, t) => { legs(rig, 0.05, 0.07, 0.07, 0.02); tors(rig, 0.03 + br(t) * 1.6, 0.05 * sin(t * 0.5), 0, 0.3 + 0.03 * sin(t * 0.8), 0.06 * sin(t * 0.45)); for (const s of [1, -1]) palmTo(rig, s > 0 ? 'L' : 'R', [0.27 * s, 0.84, 0.09], PALM, 1, [s, 0, -0.5]); };
