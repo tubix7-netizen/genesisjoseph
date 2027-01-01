@@ -57,6 +57,8 @@ L.update = function (dt) { const P = Game.P, CAM = Game.CAM, IN = Game.INPUT;
   if (L.aim && !(G.Phys && G.Phys.held)) L.aim = null;
   if (L.target && !(L.target.K ? !L.target.gone && L.target !== (G.Phys && G.Phys.held) : alive(L.target))) L.target = null;
   if (L.target && Math.hypot(L.target.x - P.x, L.target.z - P.z) > 34) L.target = null;
+  /* 달아난 짐승은 놓아줘요: 멀어졌거나 시야에서 벗어난 채 잠시 지나면 이름도 조준도 조용히 사라져요 (물매를 돌리는 동안은 그대로) */
+  if (L.target && !L.target.K && L.target.st === 'flee' && !(G.Sling && G.Sling.on)) { const d = Math.hypot(L.target.x - P.x, L.target.z - P.z); L.gone = d > 17 ? (L.gone || 0) + dt * (d > 24 ? 2 : 1) : 0; if (L.gone > 1.1) { L.target = null; L.gone = 0; } } else L.gone = 0;
   if (L.pick && (!L.pick.vis || L.pick._inCart || L.pick._board || Math.hypot(L.pick.x - P.x, L.pick.z - P.z) > 16)) L.pick = null;
   const cart = carting(); if (cart && L.pick && G.Cart.paxWhy(L.pick) !== null) L.pick = null; if (L.none && (!cart || Math.hypot(P.x - L.none.x, P.z - L.none.z) > 6)) L.none = null; const auto = cart && !L.target && !L.none ? G.Cart.cand() : null; /* v60 */
   const p = L.target ? posOf(L.target) : L.aim ? L.point() : null;

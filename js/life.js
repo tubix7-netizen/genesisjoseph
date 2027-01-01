@@ -17,7 +17,17 @@ L.bubble = function (who, text, dur) { if (/^Z+/i.test(text) && G.DW && G.DW.on 
   for (const b of bubbles) if (b.who === who && b.t > 0.4) b.t = 0.4; /* one bubble per speaker: the old one makes way */
   bubbles.push({ who, el, t: dur });
 };
-function drawBubbles(dt) {
+/* 많아야 둘, 가까운 사람부터. 자리를 못 얻은 말은 잠깐 기다렸다가 (그사이 시간이 가지 않아요) 차례가 오면 보여요 */
+function roomBubbles(dt) { const R = G.R, UI = G.UI, Rm = G.Room, P = Game.P, L1 = []; Rm.bubs.length = 0;
+  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], n = typeof b.who === 'string' ? Game.ENT.npcs[b.who] : b.who; if (b.t <= 0 || !n || n.vis === false || UI.busy()) { b.el.remove(); bubbles.splice(i, 1); continue; } b.n = n; b.d = Math.hypot(n.x - P.x, n.z - P.z); L1.push(b); }
+  L1.sort((a, b) => a.d - (a.up ? 3 : 0) - b.d + (b.up ? 3 : 0)); let k = 0;
+  for (const b of L1) { const n = b.n; let q = null; if (k < Rm.n && b.d < (k ? 11 : Rm.far) + (b.up ? 2 : 0)) { const s = R.project(n.x, n.y + (n.bubY || 2.55) * (n.scale || 1), n.z, UI.W, UI.H);
+      if (s && s[0] > -60 && s[0] < UI.W + 60 || s && b.d < 6) { b.el.hidden = false; if (!b.w) { b.el.style.opacity = 0; const r = b.el.getBoundingClientRect(); if (r.width) { b.w = r.width; b.h = r.height; } }
+        const w = b.w || 120, h = b.h || 30; let x = s[0], y = x < -20 || x > UI.W + 20 ? Math.min(s[1], UI.H * 0.42) : s[1]; const tg = typeof b.who === 'string' && UI.tagOf && UI.tagOf(b.who); if (tg && !tg.hidden && tg.style.opacity !== '0') y -= 30;
+        q = Rm.seat(b.st || (b.st = {}), Math.max(w / 2 + 6, Math.min(UI.W - w / 2 - 6, x)), y - 8, w / 2, h + 8 /* 꼬리까지 */, [Rm.prompt].concat(Rm.bubs), 240, dt);
+        if (q) { const tx = Math.max(20 - w / 2, Math.min(w / 2 - 20, s[0] - q.x)) | 0; if (b.tx !== tx) { b.tx = tx; b.el.style.setProperty('--tx', tx + 'px'); } b.el.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%) scale(var(--uik,1))`; } } }
+    if (q) { k++; b.up = 1; b.t -= dt; b.o = Math.min(1, (b.o || 0) + dt * 6); b.el.style.opacity = Math.min(b.o, b.t * 2); Rm.bubs.push(q); } else { b.el.hidden = true; if (b.st) b.st.on = 0; b.o = 0; b.wait = (b.wait || 0) + dt; if (b.up || b.wait > 2.5) b.t -= dt; b.up = 0; } } }
+function drawBubbles(dt) { if (G.Room && G.Room.on) return roomBubbles(dt);
   const mr = ['mapwrap', 'compass', 'toast'].map(k => { const e = bubbles.length && $(k); if (!e || (k === 'toast' ? !e.classList.contains('show') : !e.offsetParent)) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }).filter(Boolean); /* v49 nor under the map */
   const R = G.R, UI = G.UI, placed = [], qe = bubbles.length ? $('questBox') : null, qb = qe && !qe.hidden && qe.offsetParent ? qe.getBoundingClientRect() : null;
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; const n = typeof b.who === 'string' ? Game.ENT.npcs[b.who] : b.who;
