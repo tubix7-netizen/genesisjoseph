@@ -115,16 +115,16 @@ function kaShow() { const n = Game.npc('culKa'); if (n) { n.talking = true; n.fa
         { t: '버리지는 않았네요', v: 'kept', r: [N('가짜 저울 상인 카', '버리면 정말 도둑이 될 것 같아서요. …벌써 도둑이었는데.', 'sad')] },
         { t: '그 추는 여기 두고 가요', v: 'leave', r: [N('가짜 저울 상인 카', '예. 이 나루에서 저보다 오래 장사한 추예요.', 'tender')] }], go); })); }
 /* 교훈 · 품속의 추: 깎은 추를 올리면 저울이 기울고, 품에서 꺼낸 아버지의 추를 올리면 저울대가 반듯해져요 */
-let BEAM = null; const TBL = [KAST[0] + 0.8, KAST[1] + 0.4];
+let BEAM = null, DADH = null; const TBL = [KAST[0] + 0.8, KAST[1] + 0.4];
 function stoneFilm(done) { const p = P(), [X, Z] = TBL; let n = null, k = 0; const q = Game.npc('culKa'); if (q) q._cartBack = 1;
   const beam = (tilt, ka, dad) => { BEAM = { tilt, ka, dad }; };
   film([
     { fn: () => { Game.teleport(X + 1.5, Z + 1.35, Math.atan2(-1.5, -1.35)); p.emote = null; p.cpose = null; n = put1('culKa', [X, Z - 0.72], 0); beam(0.2, 1, 0); k = 0; }, cam: up(X - 1.5, Z + 2.2, 1.5), cam2: up(X - 1.3, Z + 1.95, 1.42), look: up(X, Z - 0.3, 1.08), fov: 0.85, dur: 3.0, min: 1.2, each: t => beam(0.2 + 0.015 * Math.sin(t * 3), 1, 0) },
-    { fn: () => { em(n, 'fromChest', 3.4); }, cam: up(X + 0.45, Z + 1.0, 1.5), cam2: up(X + 0.4, Z + 0.9, 1.46), look: up(X, Z - 0.72, 1.3), fov: 0.72, dur: 3.2, min: 1.4, each: t => { beam(0.2, 1, 0); HANDM = 'stoneD'; HAND = t > 0.9 ? n : null; if (t > 0.5 && !k) { k = 1; sfx('cloth', { vol: 0.35 }); } } },
-    { fn: () => { k = 0; em(n, 'handOver', 1.6); }, cam: up(X - 0.3, Z + 2.5, 1.35), cam2: up(X - 0.25, Z + 2.25, 1.3), look: up(X, Z - 0.1, 1.06), fov: 0.86, dur: 4.2, min: 2.2, each: t => { const on0 = t > 0.9, u = Math.max(0, t - 0.9); HAND = on0 ? null : n; beam(on0 ? 0.2 * Math.exp(-u * 1.5) * Math.cos(u * 4.2) : 0.2, on0 ? 0 : 1, on0 ? 1 : 0); if (on0 && !k) { k = 1; sfx('click', { vol: 0.5, pitch: 0.6 }); } } },
-    { fn: () => { HAND = null; beam(0, 0, 1); }, cam: up(X + 1.0, Z + 1.3, 1.5), cam2: up(X + 0.9, Z + 1.15, 1.48), look: up(X, Z - 0.72, 1.35), fov: 0.72, dur: 2.6, min: 1.1 },
+    { fn: () => { em(n, 'fromChest', 3.4); }, cam: up(X + 0.45, Z + 1.0, 1.5), cam2: up(X + 0.4, Z + 0.9, 1.46), look: up(X, Z - 0.72, 1.3), fov: 0.72, dur: 3.2, min: 1.4, each: t => { beam(0.2, 1, 0); DADH = t > 0.8 ? n : null; if (t > 0.5 && !k) { k = 1; sfx('cloth', { vol: 0.35 }); } } },
+    { fn: () => { k = 0; em(n, 'handOver', 1.6); }, cam: up(X - 0.3, Z + 2.5, 1.35), cam2: up(X - 0.25, Z + 2.25, 1.3), look: up(X, Z - 0.1, 1.06), fov: 0.86, dur: 4.2, min: 2.2, each: t => { const on0 = t > 0.9, u = Math.max(0, t - 0.9); DADH = on0 ? null : n; beam(on0 ? 0.2 * Math.exp(-u * 1.5) * Math.cos(u * 4.2) : 0.2, on0 ? 0 : 1, on0 ? 1 : 0); if (on0 && !k) { k = 1; sfx('click', { vol: 0.5, pitch: 0.6 }); } } },
+    { fn: () => { DADH = null; beam(0, 0, 1); }, cam: up(X + 1.0, Z + 1.3, 1.5), cam2: up(X + 0.9, Z + 1.15, 1.48), look: up(X, Z - 0.72, 1.35), fov: 0.72, dur: 2.6, min: 1.1 },
     { cam: up(X + 3.2, Z + 3.9, 2.0), look: up(X + 0.3, Z, 1.0), fov: 0.95, dur: 1.3, min: 0.5, home: true }
-  ], () => { HAND = null; HANDM = 'cup'; BEAM = { tilt: 0, ka: 0, dad: 1 }; if (n) { n.emote = null; n._cartBack = null; } done(); }); }
+  ], () => { DADH = null; BEAM = { tilt: 0, ka: 0, dad: 1 }; if (n) { n.emote = null; n._cartBack = null; } done(); }); }
 function kaReturn() { mg('count', { title: '곡식 되돌려 주기', hint: '카의 곳간에서 속인 만큼 됫박으로 달아, 줄 선 사람들에게 한 몫씩 돌려줘요.', need: 6, btn: '한 됫박', onPress: () => sfx('pickup', { vol: 0.4 }) },
   () => { E('ka').s = 4; G.UI.quest(); say([N('나루의 아낙', '모자랐던 만큼 꼭 맞게 돌아왔어요! …어머, 이 추는 카네 아버지가 쓰시던 거네요. 어릴 때 여기서 콩을 달았어요.'), J('누구든 이 추로 달아 보세요.'), T('간수장에게 알려요')]); }); }
 
@@ -330,13 +330,14 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (g('mer') >= 4 && within(OVENW)) put(list, MS.basket, [OVENW[0] + 1.1, OVENW[1] + 0.6], 0.4);
     if (on('x_jail2') && g('seb') < 2 && within(STASH)) put(list, MS.sacksO, STASH, 0.3);
     if (g('seb') >= 2 && within(TRK)) put(list, MS.sacks, [TRK[0] - 1.6, TRK[1] - 0.8], 0.2);
+    if (DADH) { const q = handsMid(DADH); if (q) putAt(list, MS.stoneD, q[0] + Math.sin(DADH.face) * 0.05, q[1] + 0.005, q[2] + Math.cos(DADH.face) * 0.05, DADH.face + 0.3); }
     if ((on('x_jail3') || g('ka') >= 3) && within(KAST)) { const q = TBL, y = hAt(q[0], q[1]), a = BEAM || (g('ka') >= 3 ? { tilt: 0, ka: 0, dad: 1 } : { tilt: 0.2, ka: 1, dad: 0 }), t = a.tilt, L0 = 0.36, c = Math.cos(t) * L0, h = Math.sin(t) * L0, Y = y + 1.3; put(list, MS.scaleT, q, 0); putAt(list, MS.beam, q[0], Y, q[1], 0, 0, t);
       for (const sd of [-1, 1]) putAt(list, MS.pan, q[0] + sd * c, Y + sd * h, q[1], 0); /* (+ side: the palace's true stone is at −, so + t lifts the other) */ putAt(list, MS.stone, q[0] - c, Y - h - 0.405, q[1], 0.3); if (a.ka) putAt(list, MS.stoneK, q[0] + c, Y + h - 0.405, q[1], 0); if (a.dad) putAt(list, MS.stoneD, q[0] + c, Y + h - 0.405, q[1], 0.2); }
     if (g('keys') >= 3 && within(HOOK)) { put(list, MS.hook, HOOK, Math.PI); /* (the hooks toward the yard) */ put(list, MS.dedi, HOOK, Math.PI); }
     { const w = pq.wrong; if (w) { const gone = F().freed || w.out;
       if ((on('x_wrong') || w.water) && !gone && w.grass !== 2 && within(SPR)) put(list, MS.grass, SPR, 0);
       if (PUP) { const q = handsMid(PUP); if (q) putAt(list, MS.pup, q[0] + Math.sin(PUP.face) * 0.03, q[1] + 0.03, q[2] + Math.cos(PUP.face) * 0.03, PUP.face); }
-      if (HAND) { const q = handsMid(HAND, HAND.emote && HAND.emote.k === 'drink'), T = TILTB; if (q) putAt(list, MS[HANDM], q[0] + Math.sin(HAND.face) * TILTB * 0.07, q[1] - (HANDM === 'bowl' ? 0.03 : HANDM === 'stoneD' ? -0.035 : 0), q[2] + Math.cos(HAND.face) * TILTB * 0.07, HAND.face, T); if (q && TILTB > 0.45 && TILTB < 0.86) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; const fx = Math.sin(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13), fz = Math.cos(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13); G.m4trs(m, q[0] + fx, q[1] - 0.06, q[2] + fz, HAND.face, 0, 0, 1, Math.max(0.1, q[1] - 0.1 - hAt(q[0], q[2]) - (HANDM === 'bowl' ? 0 : 0.72)), 1); list.push({ mesh: MS.water, m }); } }
+      if (HAND) { const q = handsMid(HAND, HAND.emote && HAND.emote.k === 'drink'), T = TILTB; if (q) putAt(list, MS[HANDM], q[0] + Math.sin(HAND.face) * TILTB * 0.07, q[1] - (HANDM === 'bowl' ? 0.03 : 0), q[2] + Math.cos(HAND.face) * TILTB * 0.07, HAND.face, T); if (q && TILTB > 0.45 && TILTB < 0.86) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; const fx = Math.sin(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13), fz = Math.cos(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13); G.m4trs(m, q[0] + fx, q[1] - 0.06, q[2] + fz, HAND.face, 0, 0, 1, Math.max(0.1, q[1] - 0.1 - hAt(q[0], q[2]) - (HANDM === 'bowl' ? 0 : 0.72)), 1); list.push({ mesh: MS.water, m }); } }
       if (within(STAND)) { if (w.stand) { put(list, w.way === 'plant' ? MS.standP : MS.standD, STAND, 0.2); if (w.way !== 'plant') { const y = hAt(STAND[0], STAND[1]); putAt(list, MS.pot, STAND[0] - 0.078, y + 0.74, STAND[1] + 0.016, 0.2); if (!HAND) putAt(list, MS.cup, STAND[0] + 0.1, y + 0.702, STAND[1] - 0.02, 0); } } else if (w.met) put(list, MS.stand0, STAND, 0.2); else if (on('x_wrong')) put(list, MS.standE, STAND, 0.2); } } }
     if (BOWL) putAt(list, MS.bowl, BOWL.x, BOWL.y, BOWL.z, 0.4, BOWL.rx, BOWL.rz);
     if (CHAFF >= 0) for (let i = 0; i < 5; i++) { const u = (CHAFF * (2.6 + i * 0.5) + i * 2.3) % 11, x = -10.5 - u, z = -73.6 + i * 0.8; putAt(list, MS.chaff, x, hAt(x, z) + 0.15 + i * 0.3 + Math.sin(CHAFF * 2 + i) * 0.15, z, u * 0.6, u * 0.3, 0); }
