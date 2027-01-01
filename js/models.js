@@ -1579,22 +1579,26 @@ env.window = function (g, M, x, y, z, w, h, o) { o = o || {}; const sg = o.sg ||
 env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   o = o || {}; const w = o.w || 6, d = o.d || 5, h = o.h || 3, c = o.c || 0xcfb48c;
   const hollow = G.Homes && G.Homes.doors && G.Homes.doors.shell(g, M, o);
+  /* 집 앞에 세우는 것(차양 기둥, 항아리)은 그 자리의 진짜 땅에 선다. 기운 터에서는 문턱 높이와 다르다. */
+  const gy = (x, z) => hollow && hollow.ground ? Math.min(0.1, hollow.ground(x, z)) : 0;
   if (!hollow) g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
     c: (x,y) => mixHex(mixHex(c,0x896747,0.24),mixHex(c,0xffe4b4,0.21),clamp(y/h+0.5,0,1)) });
   g.box(w + 0.24, 2.6, d + 0.24, { m: M, at: [0, -1.22, 0], c: mixHex(c, 0x5a4a3a, 0.35), j: 0.04 }); /* v18.34 a footing of packed stone that goes down into the ground: on a slope the low side shows a plinth instead of a gap under the house */
   if(hollow && o.retreat==='woolRuin')G.Shelters.roof(g,M,o);
   else g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
-  for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.6, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.25], rx: PI / 2, c: 0x7a5a3a });
-  if (!hollow) doorway(g, M, o.doorX || 0, d / 2, o.doorC);
+  for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.42, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.16], rx: PI / 2, c: 0x7a5a3a });
+  if (!hollow) { doorway(g, M, o.doorX || 0, d / 2, o.doorC);
+    /* 지붕 둘레의 낮은 담 (문단속한 집들은 doors.js가 사다리와 계단 자리를 비워 쌓는다) */
+    const top = mixHex(c, 0xffffff, 0.1), ox = w / 2 + 0.13, oz = d / 2 + 0.13; for (const s of [1, -1]) { g.box(2 * ox, 0.42, 0.19, { m: M, at: [0, h + 0.415, s * (oz - 0.095)], c: top, j: 0.03 }); g.box(0.19, 0.42, 2 * oz - 0.38, { m: M, at: [s * (ox - 0.095), h + 0.415, 0], c: top, j: 0.03 }); } }
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
-  if (h > 3.6) { for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); if(!hollow)g.box(w + 0.32, 0.4, 0.12, { m: M, at: [0, h + 0.4, d / 2 + 0.1], c: mixHex(c, 0xffffff, 0.1), j: 0.03 }); // upper windows + parapet
-    for (let i = 0; i < 3; i++) g.box(0.12, 0.12, 0.5, { m: M, at: [-w / 2 + 0.6 + i * 0.4, 0.8 + i * 0.05, d / 2 + 0.3], c: 0x7a5a3a }); }
+  if (h > 3.6) for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); // upper windows
   if (o.awning) { g.surf((u,v) => [(o.doorX || 0)+(u-0.5)*2.2,
       2.43 - 0.22*v - 0.13*Math.sin(PI*u)*v + 0.035*Math.cos(PI*6*u)*v,
       d/2 + 1.42*v], 8, 2, { m:M, ds:true,
-      cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) }); for (const s of [1, -1]) g.cyl(0.04, 0.04, 2.2, 5, { m: M, at: [(o.doorX || 0) + 1.0 * s, 1.1, d / 2 + 1.3], c: 0x7a5a3a }); }
-  if (o.stair) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
-  for (let i = 0; i < 3; i++) g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [w / 2 - 0.4 - i * 0.45, 0, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] });
+      cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) });
+    for (const s of [1, -1]) { const x = (o.doorX || 0) + s, y = gy(x, d / 2 + 1.3) - 0.12; g.cyl(0.04, 0.045, 2.2 - y, 5, { m: M, at: [x, (2.2 + y) / 2, d / 2 + 1.3], c: 0x7a5a3a }); } }
+  if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
+  for (let i = 0; i < (w < 5.4 ? 2 : 3); i++) { const x = w / 2 - 0.4 - i * 0.45; g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [x, gy(x, d / 2 + 0.45) - 0.01, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); }
 };
 /* v59 the measures of a well, shared by the mesh, its collider and the people who draw from it (js/drawwater.js):
    r the opening · out the outer edge of the wall · top the height of the lip · col the collider · stand how far from the middle one stands to draw */
@@ -1678,7 +1682,7 @@ env.granary = function (g, M, r, built, p, opt) {
     if (wallH > 1) { const z = 1.2, h = Math.min(1.15, wallH - 0.15), y = 0.88 + h / 2; g.box(0.82, h, 0.3, { m: M, at: [ox, y, z - 0.09], c: 0x3a281a, j: 0 }); for (const s of [1, -1]) g.box(0.16, h + 0.06, 0.4, { m: M, at: [ox + s * 0.46, y, z - 0.08], c: fin ? shade(W0, -0.07) : BR[1], j: 0.03 }); g.box(1.24, 0.17, 0.44, { m: M, at: [ox, 0.9 + h + 0.06, z - 0.07], c: WD, j: 0.04 });
       if (fin) { for (let i = 0; i < 3; i++) g.box(0.245, h - 0.06, 0.06, { m: M, at: [ox - 0.25 + i * 0.25, y, z + 0.09], c: i % 2 ? shade(WD, 0.04) : shade(WD, -0.06), j: 0.03 }); for (const k of [-0.33, 0.33]) g.box(0.74, 0.08, 0.05, { m: M, at: [ox, y + k * h, z + 0.13], c: shade(WD, -0.2) }); g.cyl(0.04, 0.04, 0.42, 7, { m: M, at: [ox, y, z + 0.16], rz: PI / 2, c: 0xb08040 }); g.sph(0.055, 7, 5, { m: M, at: [ox, y, z + 0.19], c: 0xc8502e }); }
       if (dome) env.window(g, M, ox, 3.2, 1.12, 0.36, 0.3, { c: fin ? W0 : BR[2] }); } }
-  if (fin) { for (let i = 0; i < 12; i++) { const H = 0.3 + i * 0.32; g.box(0.8, H, 0.36, { m: M, at: [-5.35, 0.76 + H / 2, 1.9 - i * 0.34], c: shade(W0, i % 2 ? -0.1 : -0.05), j: 0.02 }); } g.box(0.8, 0.16, 1.0, { m: M, at: [-5.35, 4.5, -2.3], c: WD, j: 0.04 }); g.box(10.4, 0.12, 0.7, { m: M, at: [-0.5, 4.52, -2.0], c: WD, j: 0.05 }); for (const x of [-1.6, 1.6, 4.4]) g.cyl(0.07, 0.09, 4, 7, { m: M, at: [x, 2.8, -2.6], c: shade(WD, -0.1) });
+  if (fin) { /* the side stair stands on the ground and climbs to the walk behind the domes (it hung beside the platform, 0.8 m up, and nobody could use it); ep_sources/joseph/d_world.js GRAN_PARTS is the same flight for the feet */ for (let i = 0; i < 15; i++) { const T = (i + 1) * 4.58 / 15; g.box(0.8, T + 1.2, 0.36, { m: M, at: [-5.35, (T - 1.2) / 2, 2.92 - i * 0.34], c: shade(W0, i & 1 ? -0.1 : -0.05), j: 0.02 }); } g.box(0.8, 0.16, 1.0, { m: M, at: [-5.35, 4.5, -2.3], c: WD, j: 0.04 }); g.box(10.4, 0.12, 0.7, { m: M, at: [-0.5, 4.52, -2.0], c: WD, j: 0.05 }); for (const x of [-4.6, -1.6, 1.6, 4.4]) g.cyl(0.07, 0.09, 4.9, 7, { m: M, at: [x, 3.25, -2.6], c: shade(WD, -0.1) }); g.box(9.6, 0.07, 0.07, { m: M, at: [-0.1, 5.5, -2.6], c: WD, j: 0.03 }); /* the posts carry a hand rail along the open side of the walk */
     G.StoreYard?.awning(g,M,r,W0,BAND);
     return;
   }
