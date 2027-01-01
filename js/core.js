@@ -25,7 +25,9 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   /* v64 part 3b, shadows and lights: soft = soft shadows (tight at the caster's foot, wider with the distance to it; they thin out toward the rim of the map; 0 = the old four taps)
      pen = how fast the edge widens and how wide it gets, x · fringe = a thin warm edge where sun meets shade on pale ground · lowSh = the lowest tier gets a small shadow map too (0 = none, as before)
      lamp = every flame its own colour, a long soft reach, lamps that burn in films and in dim rooms (0 = one colour, as before) · halo = the soft glow one sees round a flame */
-  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1 }; /* moonSh = shadows by moonlight through the whole night */
+  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1,
+  /* v65 part 3b finished and part four: cshadow = cloud shadows one sees, on every tier (0 = the faint old ones) */
+  cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -657,9 +659,10 @@ float wbN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch
 // phase change. Soft edges do not shimmer on thin moving geometry.
 float cloudLight(vec2 p,float cover,float mobile){
   if(cover<.01)return 1.;
-  vec2 a=(p-uBreeze.xy*uBreeze.z*1.425)*.0228;
+  vec2 a=(p-uBreeze.xy*uBreeze.z*1.425)*(cover>=2.?.041:.0228);
   float big=wbN(a+vec2(3.5,7.16));
   float soft=mobile>.5?.5:wbN(a*2.342+5.17);
+  if(cover>=2.){float cv=cover-2.,n=big*.813+.187*soft,th=mix(.66,.40,cv);return 1.-smoothstep(th,th+.19,n)*mix(.42,.58,cv);} // v65 cloud shadows one sees: under a clear sky a few dark, soft-edged islands drift over the land; more and wider ones as it clouds over
   return 1.-smoothstep(.427,.704,big*.813+.187*soft)*cover*.542;
 }
 float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
@@ -727,6 +730,7 @@ float shadowF0(vec4 S){
   return mix(s*0.083333,1.0,e);
 }
 float shadowF(vec4 S){float s=shadowF0(S);return uGfxE.w>0.0?mix(s,1.0,uGfxE.w):s;} // v64 by moonlight a shadow is faint (uGfxE.w: how much of it the night takes away)
+uniform float uGfxN;vec3 moonC(vec3 c){if(uGfxN<=0.0)return c;float l=dot(c,vec3(0.3,0.55,0.15));return mix(c,l*vec3(0.74,0.95,1.36),uGfxN);} // v65 by moonlight open ground and grass are silver-blue, not the yellow-green of sand under a blue light (G.GFX.moonCool); the warm pool of a lamp is laid on after it
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
 uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp; uGfxE.z = 0: the one colour uPtC, as before)
@@ -1590,6 +1594,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #elif defined(LEAF)
   if(uPtN>0)c+=col*ptL(vW,N,leaf?0.35:0.72);
 #else
+#ifdef TERRAIN
+  c=moonC(c);
+#endif
   if(uPtN>0)c+=col*ptL(vW,N,0.72);
 #endif
 #if defined(SKIN) && !defined(TEX)
@@ -1749,6 +1756,7 @@ void main(){
   }
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
+  c=moonC(c);
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
 #ifdef PAINT
   o=vec4(tone(fog(c,vW)),.778);
@@ -2069,7 +2077,7 @@ const VS_FLAT = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol
 void main(){vec4 w=uModel*vec4(aPos,1.0);vW=w.xyz;vC=aCol;gl_Position=uVP*w;}`;
 const FS_FLAT = `in vec4 vC;in vec3 vW;uniform vec4 uColor;out vec4 o;void main(){o=vec4(vC.rgb*uColor.rgb,vC.a*uColor.a);}`;
 const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;layout(location=3) in float aSize;uniform mat4 uVP;uniform float uScale;out vec4 vC;
-void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;gl_PointSize=clamp(aSize*uScale/max(p.w,0.1),1.0,256.0);vC=aCol;}`; // (v64 256: the soft glow round a flame is a wide sprite)
+void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float ps=aSize*uScale/max(p.w,0.1);gl_PointSize=clamp(ps,1.0,256.0);vC=aCol;vC.a*=1.0-smoothstep(170.0,330.0,ps);}`; /* v65 a puff right before the lens thins out instead of filling the screen */ // (v64 256: the soft glow round a flame is a wide sprite)
 const FS_PTS = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
 const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
@@ -2517,7 +2525,7 @@ function setCommon(P, S) {
     else gl.uniform4f(u.uBreeze,.905,.425,S.time||0,S.env.wind||1);
   }
   if (u.uCloudLo) gl.uniform1f(u.uCloudLo, R.cloudLo ? 1 : 0); // v18.11 phones: one noise layer instead of two
-  if (u.uCloudSh) gl.uniform1f(u.uCloudSh, R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2));
+  if (u.uCloudSh) { const cs = GFX.on && GFX.cshadow && R.skyOn && !S.indoor; gl.uniform1f(u.uCloudSh, cs ? 2 + Math.min(1, (S.env.cloud || 0) * 1.1) * GFX.cshadow : R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2)); } /* v65 on every tier: the lowest pays one noise fetch (uCloudLo) */
   if (u.uTime) gl.uniform1f(u.uTime, S.time);
   if (u.uWind) gl.uniform1f(u.uWind, S.env.wind);
   if (u.uShadowOn) gl.uniform1f(u.uShadowOn, R.shadowSize && S.shadowOn ? 1 : 0);
@@ -2527,6 +2535,7 @@ function setCommon(P, S) {
   if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
+  if (u.uGfxN) gl.uniform1f(u.uGfxN, GFX.on && GFX.moonCool ? 0.58 * GFX.moonCool * smooth(0.45, 0.85, S.env.night || 0) * (1 - Math.min(1, R.gfxRoom || 0)) : 0); /* (not under a roof: there the lamp colours the floor) */
   if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
   if (u.uShN) { const d = S.env.sunDir; gl.uniform4f(u.uShN, d[0], d[1], d[2], GFX.on && GFX.soft > 0 && R.shadowSize ? 2 * 2 * (R.shadowExtNow || S.shadowExt || 30) / R.shadowSize : 0); }
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); gl.uniform1f(u.uA2C, R.a2c ? 1 : 0); }

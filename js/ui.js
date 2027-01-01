@@ -539,7 +539,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmList{display:flex;flex-direction:column;gap:8px;flex:none}
 #panel.jm .jmMoreB{grid-column:1/-1;flex:none;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,238,208,.24);background:transparent;color:var(--muted);font-size:13.5px;font-weight:700}
 #panel.jm .jmSteps{display:flex;flex-direction:column;gap:3px;margin-top:8px}#panel.jm .qgoal.main .t>.jmSteps span{color:var(--muted);font-size:13.5px;font-weight:400;line-height:1.5}#panel.jm .qgoal.main .t>.jmSteps span.ok{color:var(--leaf)}
-#panel.jm .jmSk{align-items:center}#panel.jm .jmSk .jmMore{margin-top:2px}#panel.jm .trRow{cursor:pointer}#panel.jm .trRow:not(.open):not(:last-child) .trT b+span{display:none}
+#panel.jm .jmSk{align-items:center}#panel.jm .jmSk .jmMore{margin-top:2px}#panel.jm .trRow{cursor:pointer}#panel.jm .trRow:not(.open) .trT b+span{display:none}
 #panel.jm .jmHid{display:none!important}#panel.jm .set.jm4 .seg{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel.jm .sbtn,#panel.jm .seg button,#panel.jm .p-body .chip{min-height:44px}#panel.jm .card .bb .sbtn{font-size:13px}
 #panel.jm .card[data-lore] .bb{display:none}#panel.jm .card[data-lore].loreOn .bb{display:flex}
