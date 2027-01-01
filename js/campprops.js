@@ -173,6 +173,8 @@ function bale(g,m,r,c,cord,small=false) {
     A.spray(g,m,[x*u*.804,y*u*.804,.13*end],[x*v,y*v,z+end*r()*.153],.067,a,c[i%c.length],0,5,false,[x,y,.24]);
   }
 }
+// One bundle by itself: carried on a shoulder, stacked one by one.
+C.bale=(g,M,r,burnt,small)=>bale(g,M,r,burnt?[0x2c2620,0x3a322a,0x4a3e32]:strawC,burnt?0x261a13:0x816031,small);
 C.bales=(g,M,r,burnt)=>{
   const c=burnt?[0x2c2620,0x3a322a,0x4a3e32]:strawC;
   const bundles=[[-.592,.267,.05,.08],[0,.266,-.03,-.06],[.594,.27,.04,.05],

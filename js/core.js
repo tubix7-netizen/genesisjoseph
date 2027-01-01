@@ -11,7 +11,11 @@ window.G = window.G || {};
    ink/ao = the drawn line and the contact shade of js/post.js (thinner, in the colour of what lies under it)
    dream  = how much of shade, bounce, ground and cel reaches the dream and vision lands (their moods are painted light: mostly left alone)
    sGain, sViolet, sVeil, bK: the numbers behind shade and bounce (level of the shade light, its violet, the sky veil laid into it, strength of the bounce). */
-const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1 };
+const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1,
+  /* v62 part two: water = clear stylised water (colour by depth, calm far water, the sun's road, a foam line, the sky in it) · caustic = the net of light on a shallow bed
+     air = the distance fades into the colour the sky has in that direction, low land hazier than heights, clean far ridges · hours = the colour script by hour (js/world.js)
+     cloud = clouds with a lit edge and a cool underside, a soft sun with a wide glow · grass = blades that grow out of the ground's own colour · glow = the soft glow of js/post.js */
+  water: 1, caustic: 1, air: 1, hours: 1, cloud: 1, grass: 1, glow: 1 };
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -641,9 +645,19 @@ float cloudLight(vec2 p,float cover,float mobile){
 }
 float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
 `;
+/* v62 the colour the air has at the horizon in one direction: warmer and brighter toward the sun, a little rose-violet away from a low sun.
+   The far land (fog), the far ridges (js/vista.js), the foot of the sky and the sky mirrored in water all take it, so they sit in one air. */
+const AIRCOL = G.AIRCOL = `vec3 airCol(vec3 base,vec3 sunCol,vec3 L,vec3 dir,float day){
+  float side=dot(normalize(dir.xz+vec2(1e-4)),normalize(L.xz+vec2(1e-4)))*0.5+0.5;float low=pow(1.0-clamp(L.y,0.0,1.0),5.0)*day;
+  vec3 c=mix(base,base*vec3(1.08,1.0,0.92)+vec3(0.04,0.028,0.01),side*0.55*day);
+  c+=sunCol*vec3(1.0,0.5,0.26)*(low*side*side*side*0.42);
+  c+=vec3(0.18,0.08,0.22)*(low*(1.0-side)*(1.0-side)*0.30);
+  return c;}
+`;
 const FS_COMMON = `
 uniform vec3 uSunDir,uSunCol,uSkyAmb,uGndAmb,uFogCol,uCamPos;uniform float uFogDen,uShadowOn,uShadowTexel;
 uniform float uValley;
+uniform vec4 uGfxD; // v62 G.GFX part two: water, air, grass, day (1 - night)
 uniform vec4 uGfxA,uGfxB,uGfxC; // v61 G.GFX: A = shade, bounce, flat, ground · B = cel, rim, room (already × indoors), 0 · C = sGain, sViolet, sVeil, bK. All 0 = the old picture
 uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m full-fog band, 0.7 = 74–119 m)  // v18.3 P10: x = how much the haze glows towards the sun, y = how fast the air thins with height (0, 0 = the old fog exactly)
 uniform highp sampler2DShadow uShadow;
@@ -668,12 +682,15 @@ vec3 tone(vec3 c){c*=0.92;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1
 #else
 vec3 tone(vec3 c){c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);}
 #endif
+` + AIRCOL + `
 vec3 fog(vec3 c,vec3 w){
   vec3 rv=w-uCamPos;float d=length(rv);
   float hk=exp(-max(rv.y,0.0)*uFogX.y); // things above the eye stand in thinner air (a valley is hazier than a ridge)
+  if(uGfxD.y>0.0)hk*=mix(1.0,0.66+0.52*exp(-max(w.y+0.5,0.0)*0.10),uGfxD.y); // v62 and low land lies in thicker air than the heights, by its own height: the river plain hazy, the ridges clear
   float f=1.0-exp(-d*uFogDen*hk);f=f*f*(3.0-2.0*f);f=max(f,smoothstep(105.0*uFogX.z,170.0*uFogX.z,d));
   float sc=pow(max(dot(rv/max(d,1e-3),uSunDir),0.0),5.0); // looking towards the sun the haze glows with its light
   vec3 haze=uFogCol+uSunCol*(uFogX.x*sc);
+  if(uGfxD.y>0.0)haze=mix(haze,airCol(uFogCol,uSunCol,uSunDir,rv,uGfxD.w)+uSunCol*(uFogX.x*sc),uGfxD.y); // v62 the far land fades into the colour the sky has in that direction
   // The high edge of the playable hills used to turn solid white
   // against the sky. Use the sky light on that side of the valley.
   float shoulder=smoothstep(.012,.196,rv.y/max(1.,d))*uValley;
@@ -1564,6 +1581,7 @@ layout(location=0) in vec3 aPos;layout(location=1) in vec3 aBlade;layout(locatio
 uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uGrassH;uniform vec4 uMap;uniform vec3 uCamPos;
 uniform sampler2D uHeight,uColTex,uPress;uniform vec4 uField;
 uniform float uCloudSh,uCloudLo;
+uniform vec4 uGfxB; // v62 w = G.GFX.grass
 out float vSun;
 out vec3 vC;out vec3 vW;out vec4 vS;out float vY;out vec2 vBrush;
 ` + WIND_BAND + `
@@ -1617,6 +1635,14 @@ void main(){
   vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*1.5+vec3(0.05,0.035,0.0)*(iA.w-0.5);
   vC=mix(gc*0.99+vec3(0.075,0.085,0.02)*band,tip,smoothstep(0.05,1.0,y01));
   vC*=1.-.138*sink+.033*(iA.w-.5);
+  if(uGfxB.w>0.0){ // v62 a carpet, not blades on a floor: the root has the colour the ground is painted with under it (its broad patches too), the tip is lighter and warmer, and the wind's light band runs over both
+    float n1g=wbN(base*0.35),brg=wbN(base*0.13+7.0);vec3 g0=ct.rgb*(0.955+0.11*n1g);
+    float grn=clamp((g0.g-max(g0.r*0.94,g0.b))*7.0,0.0,1.0);
+    g0=mix(g0,g0*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,brg)),0.75*grn);
+    vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+vec3(0.075,0.085,0.02)*band*2.0+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+    vec3 v2=mix(g0+vec3(0.075,0.085,0.02)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
+    vC=mix(vC,v2,uGfxB.w);
+  }
   if(spike>.5){
     // A few pale seeds at the top of a darker stem.
     vec3 straw=gc*vec3(1.185,1.041,.86)+vec3(.217,.118,.047);
@@ -1644,6 +1670,14 @@ void main(){
   float fil=clamp(vBrush.y,0.,1.)*(1.0-smoothstep(.18,.92,span));
   float rib=1.0-smoothstep(.014,.119+span*.45,abs(vBrush.x));
   c*=1.0+fil*(.079*sign(vBrush.x)+.085*rib+.026*sin(vBrush.x*21.0+vY*2.0));
+  if(uGfxB.w>0.0){ // v62 the root is lit exactly as the open ground under it (js: the v61 shade), so blade and ground are one surface; the tip is lighter, warmer in the sun, and glints
+    vec3 gcol=mix(vC,pow(vC,vec3(1.30)),0.8);float nd=uSunDir.y,tl=(0.60*smoothstep(-0.04,0.18,nd)+0.40*smoothstep(0.04,0.38,nd))*sh;
+    float al=dot(uSkyAmb,vec3(0.30,0.59,0.11));vec3 cool=mix(vec3(1.0),uSkyAmb/max(al,0.02),0.7)*mix(vec3(1.0),vec3(0.97,0.95,1.11),uGfxC.y);
+    vec3 aS=mix(uSkyAmb*vec3(0.86,0.91,1.13)*1.10,al*cool*uGfxC.x,uGfxA.x);aS=mix(aS,mix(uSkyAmb*0.92,al*cool*0.92,uGfxA.x),tl);
+    float tip=smoothstep(0.22,1.0,vY);
+    vec3 g2=gcol*(aS+uSunCol*1.24*tl)*(1.0+0.38*tip)+gcol*uSunCol*vec3(1.0,0.93,0.55)*(tl*(0.20*tip+0.30*smoothstep(0.80,1.0,vY)));
+    c=mix(c,g2*(1.0+fil*(.079*sign(vBrush.x)+.085*rib+.026*sin(vBrush.x*21.0+vY*2.0))),uGfxB.w);
+  }
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
@@ -1665,9 +1699,22 @@ in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float 
 ` + NOISE + FS_COMMON + `
 void main(){
   vec2 uv=(vW.xz-uMap.xy)/uMap.z;float th=texture(uHeight,uv).r;float depth=uPool>0.5?uPool:uLevel-th; /* a pool: a fixed depth (uPool metres) over its tiled bed */
+  float px=length(fwidth(vW.xz))+1e-4,dg=fwidth(depth); // v62 metres of water under one pixel
   if(depth<-0.03)discard;
   vec3 V=normalize(uCamPos-vW);float dist=length(uCamPos-vW);vec2 p=vW.xz;
   vec2 g=vec2(0.0);float hs=0.0;
+  float gx=uGfxD.x,n1=0.5,n2=0.5,kN=0.0;
+  if(gx>0.5){ /* v62 clear stylised water: a slow swell and small ripples whose every wave dies away before it gets smaller than a pixel, so the far river
+                 lies calm and mirrors the sky instead of breaking into blocks; two drifting layers of the shared noise bend the ripples out of their grid
+                 and serve the net of light on the bed and the glints as well (the same two look-ups on phones and on a desk) */
+    kN=1.0-smoothstep(0.16,0.55,px);
+    n1=noise(p*1.35+uTime*vec2(0.33,0.21));n2=noise(p*1.8-uTime*vec2(0.24,0.30));
+    for(int i=0;i<3;i++){float fi=float(i);float an=fi*2.39996+0.6;vec2 D=vec2(cos(an),sin(an));float L=6.5/(1.0+fi*0.9);float k=6.2832/L;
+      float A=0.034/(1.0+fi*0.9)*(1.0-smoothstep(0.10*L,0.40*L,px));
+      float ph=k*dot(D,p)-sqrt(9.8*k)*0.30*uTime+fi*1.7+(n1-0.5)*1.4;g+=D*(A*k*cos(ph));hs+=A*sin(ph);}
+    float f1=1.0-smoothstep(0.08,0.34,px);vec2 q=p*1.9;
+    float a1=dot(q,vec2(0.8,0.6))*3.1-uTime*2.3+n1*5.0,a2=dot(q,vec2(-0.5,0.86))*2.7-uTime*1.9+n2*5.0;g+=(vec2(0.8,0.6)*cos(a1)+vec2(-0.5,0.86)*cos(a2))*0.075*f1;
+  }else{
 #ifdef LITE
   for(int i=0;i<4;i++){float fi=float(i);
 #else
@@ -1683,6 +1730,7 @@ void main(){
   vec2 q=p*1.9+uTime*vec2(0.42,0.27);float e=0.05;
   float n0=noise(q),nx=noise(q+vec2(e,0.0)),nz=noise(q+vec2(0.0,e));g+=vec2(n0-nx,n0-nz)*(0.85/e)*0.05*fine;
 #endif
+  }
   // Radial displacement at a foot, oar, breathing animal or float.
   float ripple=0.0;
   if(uPool<.5&&dist<38.){
@@ -1705,17 +1753,21 @@ void main(){
   vec3 N=normalize(vec3(-g.x,1.0,-g.y));
   float cv=max(dot(N,V),0.0);float F=0.055+0.945*pow(1.0-cv,4.2);
   vec3 R=reflect(-V,N);R.y=abs(R.y);
-  vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(R,uSunDir),0.0),20.0)*0.22;
+  if(gx>0.5){vec3 Ns=normalize(vec3(-g.x*0.30,1.0,-g.y*0.30));F=min(0.03+0.97*pow(1.0-max(dot(Ns,V),0.0),5.0),0.80);R=reflect(-V,Ns);R.y=abs(R.y);} // (the mirror follows a gentler surface than the glints: soft ripples, no stripes at a flat angle)
+  vec3 sky=mix(gx>0.5?airCol(uSkyHor,uSunCol,uSunDir,R,uGfxD.w):uSkyHor,uSkyTop,pow(clamp(R.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(R,uSunDir),0.0),20.0)*0.22;
   float sh=shadowF(uShadowVP*vec4(vW,1.0));
-  vec3 T=exp(-vec3(0.55,0.2,0.12)*max(depth,0.0)*2.6);
-  vec3 bed=uShallow*(uSkyAmb+uSunCol*0.62*sh);
+  vec3 T=vec3(1.0),bed=vec3(0.0),body=vec3(0.0);
+  if(gx<0.5){
+  T=exp(-vec3(0.55,0.2,0.12)*max(depth,0.0)*2.6);
+  bed=uShallow*(uSkyAmb+uSunCol*0.62*sh);
 #ifdef LITE
   float ca=noise(p*1.35+uTime*vec2(0.33,0.21));ca*=ca;
 #else
   float ca=noise(p*1.35+uTime*vec2(0.33,0.21))*noise(p*1.8-uTime*vec2(0.24,0.3));
 #endif
   bed+=uSunCol*sh*pow(ca,2.0)*1.5*(1.0-smoothstep(0.0,1.8,depth));
-  vec3 body=uDeep*(uSkyAmb*0.85+uSunCol*0.3*sh);
+  body=uDeep*(uSkyAmb*0.85+uSunCol*0.3*sh);
+  }
   // A broken reflection of the adjacent vessel, in hull coordinates.
   // Two projected silhouettes suffice. No colour-buffer copy on mobile.
   float shade=0.;
@@ -1750,6 +1802,31 @@ void main(){
       F=max(F,ragged*(.426*board+.234*sail));
     }
   }
+  if(gx>0.5){
+    float dp=max(depth,0.0),own=uPool>0.5?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
+    float kd=1.0-exp(-dp*0.95);kd=kd*kd*(3.0-2.0*kd);
+    // colour by depth: clear at the very edge, light turquoise over the shelf, a deeper blue in the channel
+    vec3 wc=mix(mix(uShallow,vec3(0.30,0.82,0.76),own),mix(uDeep,vec3(0.09,0.38,0.66),own),kd)*(uSkyAmb*0.95+uSunCol*0.60*sh);
+    wc*=1.0+(hs*2.2+(n1-0.5)*0.10*kN)*own; // the swell shows as broad soft bands of lighter and deeper colour
+    // the net of light the ripples throw on a shallow bed, by day
+    float net=(1.0-smoothstep(0.012,0.095,abs(n1-n2)))*kN*(1.0-smoothstep(0.1,1.5,dp))*smoothstep(0.02,0.22,dp);
+    wc+=uSunCol*vec3(0.62,0.80,0.62)*(net*0.40*sh*uGfxD.w*uGfxD.z);
+    vec3 c=mix(wc*(1.0-shade*0.337),sky,F);
+    // the sun's road: one long soft streak under the sun, broken into glints near the eye, and sharp glints on the ripples
+    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float road=pow(max(dot(normalize(Rf),normalize(Ls)),0.0),110.0);
+    float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
+    vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
+    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)+pow(nh,220.0)*1.8*kN)*mix(sh,1.0,0.3));
+    // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
+    float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
+    float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
+    float w2=0.30+0.07*sin(uTime*0.9+n2*5.0);
+    float lace=(1.0-smoothstep(0.015,0.05+dg,abs(dp-w2)))*0.5*smoothstep(0.30,0.62,n1)*kN;
+    float foam=max(edge,lace),contact=clamp(ripple*0.72,0.0,1.0);
+    c=mix(c,vec3(0.93,0.985,0.98)*(uSkyAmb+uSunCol*0.71*sh),max(foam*0.88,contact*0.78));
+    float a=uPool>0.5?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.24,0.95,smoothstep(0.0,1.1,dp));a=clamp(a+F*0.5,0.0,0.97);a=max(a,foam*0.9);
+    o=vec4(tone(fog(c,vW)),a);return;
+  }
   vec3 c=mix((bed*T+body*(1.0-T))*(1.-shade*.337),sky,F);
   float shelf=(1.0-smoothstep(0.2,2.3,depth))*smoothstep(0.0,0.36,depth);
   c+=vec3(0.018,0.105,0.083)*shelf*uSunCol*sh;
@@ -1774,7 +1851,8 @@ void main(){
 }`;
 const VS_SKY = `layout(location=0) in vec3 aPos;out vec2 vP;void main(){vP=aPos.xy;gl_Position=vec4(aPos.xy,0.99999,1.0);}`;
 const FS_SKY = `in vec2 vP;out vec4 o;uniform mat4 uInvVP;uniform vec3 uCamPos,uSunDir,uSunCol,uTop,uHor,uGround,uCloudCol;uniform float uTime,uNight,uCloud,uFlash;
-` + NOISE + `
+uniform vec4 uGfxS; // v62 G.GFX for the sky: x = clouds and sun, y = air, z = how much of the sun or moon disc shows (0 while one hands over to the other), w = free
+` + NOISE + AIRCOL + `
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+vec2(3.1,1.7);a*=0.5;}return s/0.875;}
 void main(){
@@ -1790,8 +1868,11 @@ void main(){
   c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
-  c+=uSunCol*(pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18)*day*(1.0-uCloud*0.55);
-  c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6);
+  float sunT=0.0;
+  if(uGfxS.x>0.0)sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+pow(sd,64.0)*0.46+pow(sd,9.0)*0.15+low*pow(sd,3.5)*0.24; // v62 a soft round sun inside a wide glow
+  else sunT=pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18;
+  c+=uSunCol*sunT*day*(1.0-uCloud*0.55)*uGfxS.z;
+  c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6)*uGfxS.z;
   // stars + milky way
   if(uNight>0.01&&h>0.0){
     vec3 sp=floor(dir*270.0);float r=h3(sp);float st=step(0.9972,r)*(0.45+0.55*h3(sp+3.0));
@@ -1827,6 +1908,7 @@ void main(){
 #endif
       vec3 shC=mix(uCloudCol*vec3(0.66,0.76,0.95),uHor,0.30),liC=uCloudCol*1.06+uSunCol*vec3(0.10,0.07,0.03);
       liC+=uSunCol*vec3(0.20,0.06,0.0)*low;shC+=vec3(0.10,0.02,0.05)*low;
+      if(uGfxS.x>0.0){liC+=uSunCol*vec3(0.16,0.03,0.0)*(low*uGfxS.x);shC+=vec3(0.06,0.01,0.07)*(low*uGfxS.x);} // v62 warmer at dawn and dusk
       for(int ly=0;ly<2;ly++){
         float n=ly==0?11.0:7.0,far=ly==0?1.0:0.0;
         float u=(az+3.14159265)/6.2831853*n+uTime*(ly==0?0.0011:0.0019),ci0=floor(u),best=0.0,bn=0.0,by=0.0;vec2 bd=vec2(0.0);
@@ -1855,6 +1937,9 @@ void main(){
           li+=(fz.x-fz.y)*9.0;band=0.50*smoothstep(-0.30,0.10,li)+0.30*smoothstep(0.10,0.42,li)+0.20*smoothstep(0.45,0.70,li);
 #endif
           vec3 cc=mix(shC,liC,band);cc+=uSunCol*pow(sd,8.0)*0.35*day;
+          if(uGfxS.x>0.0){ // v62 a lit edge on the side toward the sun, a cooler underside
+            float rimc=(1.0-smoothstep(0.0,0.32,best))*smoothstep(-0.1,0.7,dot(bd,ld));cc+=uSunCol*vec3(1.0,0.92,0.80)*(rimc*0.50*day*uGfxS.x);
+            float under=(1.0-smoothstep(-0.02,0.42,by))*(1.0-band);cc=mix(cc,cc*vec3(0.80,0.88,1.05)+uTop*0.05,under*0.55*uGfxS.x);}
           cc=mix(cc,mix(uHor,uGround,0.35),far*0.30+(1.0-smoothstep(0.0,0.16,h))*0.35);
           float al=smoothstep(0.0,0.07,best)*foot*(1.0-0.75*uNight);
 #ifdef PAINT
@@ -1873,9 +1958,12 @@ void main(){
     }
     c=mix(c,mix(uHor,uGround,0.35),(1.0-smoothstep(0.0,0.1,h))*0.35);
   }
+  float hzb=0.0;
+  if(uGfxS.y>0.0){ // v62 the foot of the sky is the same air the far land fades into, so there is no band where they meet
+    hzb=(1.0-smoothstep(-0.01,0.085,h))*uGfxS.y;c=mix(c,airCol(uGround,uSunCol,L,dir,day)+uSunCol*(0.6*pow(sd,5.0)),hzb*0.94);}
   c+=vec3(0.75,0.8,1.0)*uFlash;
 #ifdef PAINT
-  c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.10),0.0,1.0);
+  c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,mix(1.10,1.16,hzb)),0.0,1.0);
 #elif defined(REAL)
   c*=0.94;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);
 #else
@@ -2329,8 +2417,9 @@ function setCommon(P, S) {
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
   if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; // v61 the look table (top of this file); the dream and vision lands (x > 1500) keep most of the light their moods were painted with
     if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade * dk, on * g.bounce * dk, on * g.flat, on * g.ground * dk);
-    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), 0);
+    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), on * g.grass * dk);
     if (u.uGfxC) gl.uniform4f(u.uGfxC, g.sGain, g.sViolet, g.sVeil, g.bK); }
+  if (u.uGfxD) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(u.uGfxD, on * g.water, on * g.air * dk, on * g.caustic, 1 - (S.env.night || 0)); } // v62 (z: the net of light in the water; the grass has its own uniform)
   if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
   if(u.uBreeze){
@@ -2570,6 +2659,7 @@ R.render = function (S, W, H) {
   P = R.P.sky; gl.useProgram(P.p); gl.depthMask(false);
   gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
   gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
+  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, 0); }
   gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
   gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   // water
