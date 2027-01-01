@@ -176,7 +176,7 @@ Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.ci
   const vis = out.filter(o => !o.hide); return vis.length ? vis : null; });
 
 // ------------------------------------------------------------------ 기다림 · 저절로 넘어가는 것
-let tk = 0, catMesh = null;
+let tk = 0, catMesh = null, catT = 0;
 const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode !== 'play' || !s || !s.q || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60, p = P();
   try {
     if (WT && !G.UI.busy() && !(G.Cine && G.Cine.on)) { const dd = Math.hypot(p.x - WT.at[0], p.z - WT.at[1]);
@@ -189,9 +189,9 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
     /* ⑤ fish grilled → to the feast table */
     if (on('d_cook')) { const f = E('cook'); if (f.s === 3 && Game.have('garlicFish', 1)) { f.s = 4; G.UI.quest(); toast('잘 구웠어요 · 회랑의 잔치 상으로 이고 가요'); } }
     /* ④ the cat follows to the storeroom, then curls up on the sacks · after: it sleeps there */
-    { const f = hq.ipi || {}; let c = Game.npc('hqCat'); if (on('d_store') && (f.s | 0) >= 2 && !catMesh) catMesh = Game.animalMesh('cat', 'plain'); /* (the fur is modelled in the background: ask for it in good time) */
+    { const f = hq.ipi || {}; let c = Game.npc('hqCat'); if (on('d_store') && !catMesh) catMesh = Game.animalMesh('cat', 'plain'); /* (the fur is modelled in the background: ask for it in good time) */
       if (on('d_store') && f.cat && (f.s | 0) === 3) { if (!c) { c = Game.spawnNPC({ id: 'hqCat', name: '부엌 고양이', animal: 'cat', x: p.x + 1, z: p.z + 1, face: 0, noTalk: true, noTag: true, noBond: true, show: () => true }); Game.npcFollow('hqCat', true); }
-        if (c && !(catMesh && catMesh.wait) && Math.hypot(c.x - SACKS[0], c.z - SACKS[1]) < 3.2 && Math.hypot(p.x - SACKS[0], p.z - SACKS[1]) < 4 && !G.UI.busy() && !(G.Cine && G.Cine.on)) { Game.npcFollow('hqCat', false); E('ipi').s = 4; catFilm(() => { G.UI.quest(); toast('이피에게 말해요'); }); } }
+        if (c && !(catMesh && catMesh.wait && (catT += 0.3) < 12) && Math.hypot(c.x - SACKS[0], c.z - SACKS[1]) < 3.2 && Math.hypot(p.x - SACKS[0], p.z - SACKS[1]) < 4 && !G.UI.busy() && !(G.Cine && G.Cine.on)) { Game.npcFollow('hqCat', false); E('ipi').s = 4; catFilm(() => { G.UI.quest(); toast('이피에게 말해요'); }); } }
       else if ((f.s | 0) >= 4) { /* (from now on it sleeps on the ledger) */ if (c) Game.removeNPC('hqCat'); const q = Game.npc('scribe'), here = Math.hypot(p.x - DESKC[0], p.z - DESKC[1]);
         if (on('d_store') && q && here < 40) { q.forceVis = true; q.schedHidden = false; if (!q.talking && Math.hypot(q.x - DESKC[0], q.z - DESKC[1]) > 2) Game.npcTo('scribe', DESKC[0] - 0.72, DESKC[1] + 0.05, Math.PI / 2, false); }
         if (here < 30 && !(G.Cine && G.Cine.on)) CAT = Object.assign(CAT || { phase: 0 }, { x: DESKC[0], z: DESKC[1] + 0.1, y: hAt(DESKC[0], DESKC[1]) + 0.53, f: 3.64, speed: 0, pose: here < 2.4 ? 'loaf' : 'curl', on: 1 }); else if (CAT && here > 30) CAT.on = 0; } }

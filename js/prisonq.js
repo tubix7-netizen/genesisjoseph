@@ -245,7 +245,7 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
         if (npcNear('hapi', 4.5) && Math.hypot(n.x - p.x, n.z - p.z) < 6) { w.met = 1; standAt('nebka', NEBST, 2.6); const h = Game.npc('hapi'); if (h) h.face = Math.atan2(NEBST[0] - h.x, NEBST[1] - h.z);
           say([N('은잔 주인 하피', '…네브카? 자네가 어찌…'), J('어르신의 잔은 바람에 떨어져 바구니 속에 있었어요. 이 사람은 아무 죄가 없어요.'), T('네브카에게 말을 걸어 마무리해요')], () => G.UI.quest()); } } }
     /* after: Nebka works beside Hapi's stall (also after a reload) */
-    if (f.freed && !on('x_wrong')) { const n = Game.npc('nebka'); if (n && !n.follow && !n.walk && !n.talking && Math.hypot(n.x - NEBST[0], n.z - NEBST[1]) > 2.5) standAt('nebka', NEBST, 2.6); }
+    if (f.freed && !on('x_wrong')) { const n = Game.npc('nebka'); if (n) n.name = '네브카'; if (n && !n.follow && !n.walk && !n.talking && Math.hypot(n.x - NEBST[0], n.z - NEBST[1]) > 2.5) standAt('nebka', NEBST, 2.6); }
   } catch (e) { console.error('prisonq', e); }
   return r; };
 /* (the old finish walked Nebka out through the gate and away: he stays at the market now) */

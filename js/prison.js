@@ -34,7 +34,7 @@ for (const c of CUL) EP.npcs.push({ id: c.id, name: c.n, look: c.look, x: c.at[0
 EP.npcs.push(
   { id: 'grdSeti', name: '간수 앙쿠', look: tint(GUARD, { skin: 0xb07a4a }), x: -27.6, z: 9.2, face: 2.6, prop: 'spear', show: () => viz(), chat: ['옥 문은 해가 지면 닫습니다, 총리님.', '간수장님은 총리님 이야기만 나오면 눈시울이 붉어지세요.'] },
   { id: 'grdPaneb', name: '간수 데디', look: tint(GUARD, { skin: 0x8a5a36, build: 1.1 }), x: -38.6, z: 2.4, face: 1.2, prop: 'spear', show: () => viz(), chat: ['감방 순찰 중입니다!', '앙쿠 녀석은 꼼꼼한 척만 해요.'] },
-  { id: 'nebka', name: '죄수 네브카', look: tint(PRIS, { skin: 0xa86a3a, hairStyle: 'short', beard: 'short' }), x: CELL[1][0], z: CELL[1][1], face: 0, talkR: 3.8, noBond: true, show: () => viz() && !F().gone, chat: () => F().freed ? ['총리님, 이 은혜를 잊지 않겠습니다!'] : ['…'] },
+  { id: 'nebka', name: '죄수 네브카', look: tint(PRIS, { skin: 0xa86a3a, hairStyle: 'short', beard: 'short' }), x: CELL[1][0], z: CELL[1][1], face: 0, talkR: 3.8, noBond: true, show: () => viz() && !F().gone, chat: () => F().freed ? ['차양 줄은 단단히 매 두었습니다. 오늘은 바람이 불어도 괜찮습니다.', '풀이 밤새 반 뼘은 자랐습니다. 하피 어른은 아니라고 하시지만요.', '여기 서 있으면 누가 제 이름을 불러 줍니다. 그게 참 좋습니다.'] : ['…'] },
   { id: 'hapi', name: '은잔 주인 하피', look: tint(KEEP, { top: 0xe8dcc0, skin: 0xc89060 }), x: -14.6, z: -70.6, face: -1.6, show: () => viz(), chat: ['좋은 날이네요, 총리님.', '은잔은 우리 집안 대대로 내려온 것이랍니다.'] });
 // the old keeper is back at the prison once Joseph is vizier
 { const k = EP.npcs.find(n => n.id === 'keeper'); if (k) { const sh = k.show, ch = k.chat; k.show = s => sh(s) || viz(); k.chat = s => viz() ? ['총리님! 이 옥에서 나가신 분이 총리가 되시다니… 아직도 꿈만 같습니다.', '죄수들에게 물 나눠 주던 그 손이 이제 온 애굽을 먹이시는군요.'] : typeof ch === 'function' ? ch(s) : ch; } }
