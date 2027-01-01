@@ -508,7 +508,7 @@ const stepFilm=Cine.update=function stepFilm(dt, again) {
   /* (the last line: as long as a slow reader needs, no longer. It used to stand seven seconds more on a face or an empty wall, whatever its length) */
   /* v18.52 a spoken line always gets time to be read (about 9 letters a second, at least 2.4 s); the last line of a scene waits for a tap (▼),
      or 7 s more, so a scene never closes on a line nobody could finish reading */
-  const D0 = sh.t ? Math.max(dur, 1.2 + String(sh.t).length * 0.11, 2.4, G.Actor && G.Actor.len ? G.Actor.len(sh.n, sh.t, sh.ref, sh.e) : 0) : dur, D = sh.t && G.Dub && G.Dub.speaking && Cine.t < D0 + 10 ? Math.max(D0, Cine.t + 0.4) : D0, lastLine = sh.t && !sh.black && !Cine.shots.slice(Cine.i + 1).some(q => q && q.t);
+  const D0 = sh.t ? Math.max(dur, 1.2 + String(sh.t).length * 0.11, 2.4, G.Actor && G.Actor.len ? G.Actor.len(sh.n, sh.t, sh.ref, sh.e) : 0) : dur, D = sh.t && G.Dub && G.Dub.speaking && Cine.t < D0 + 10 ? Math.max(D0, Cine.t + 0.4) : D0, lastLine = sh.t && !sh.black && !sh.flow /* v59 a small hand-over in the middle of the work goes on by itself */ && !Cine.shots.slice(Cine.i + 1).some(q => q && q.t);
   let fo = 0; if (sh.black) fo = 1; if (sh.fadeIn) fo = Math.max(fo, 1 - Cine.t / sh.fadeIn); if (sh.fadeOut) fo = Math.max(fo, (Cine.t - (D - sh.fadeOut)) / sh.fadeOut); setFade(fo);
   if (Cine.T > 1.6 && $('cineSkip').hidden && !Cine.opt.noSkip) $('cineSkip').hidden = false;
   const box = $('cineBox'), wait = lastLine && !sh.fadeOut && Cine.t >= D; if (box && box.classList.contains('wait') !== wait) box.classList.toggle('wait', wait);

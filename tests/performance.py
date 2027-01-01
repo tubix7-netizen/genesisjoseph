@@ -28,6 +28,9 @@ PLAY = """([name,step,first,last,hz,start])=>{
  if(name==='cinAccuse'){S.q.empty=1;gotoPoint(-28,75.2);}
  if(name==='cinPit')gotoPoint(...(start||[153.7,-141.9]));
  if(name==='cinSold'){S.q.inPit=1;gotoPoint(167.737,-140.226);}
+ // 창 41: the dream comes once, after the two years have been lived (S.flags.yearsFirst);
+ // a save from an older version that stands in those years has seen it already.
+ if(name==='cinPharaohDream')S.flags.yearsFirst=1;
  const officers=name==='vineVision'||name==='basketVision';
  if(officers){
    G.DW.ensure();

@@ -291,8 +291,9 @@ const ENVX = {
   cellRow(g, M, r, n, w, d, h, doorCell) { // prison cells: back wall, side walls, roof, iron/wood bars in front (v18.35 doorCell: that cell has a barred door, drawn apart)
     h = h || 2.8; const W2 = n * w; g.box(W2, h, 0.5, { m: M, at: [0, h / 2, -d / 2], c: 0xb8a888, j: 0.03 }); g.box(W2 + 0.5, 0.25, d + 0.3, { m: M, at: [0, h + 0.05, 0], c: 0xa89878, j: 0.03 });
     for (let i = 0; i <= n; i++) g.box(0.4, h, d, { m: M, at: [-W2 / 2 + i * w, h / 2, 0], c: 0xb0a080, j: 0.03 });
-    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) { if (i === doorCell && k >= 2 && k <= 5) continue; g.cyl(0.035, 0.035, h - 0.2, 4, { m: M, at: [-W2 / 2 + i * w + 0.5 + k * (w - 1) / 8, (h - 0.2) / 2, d / 2 - 0.1], c: 0x4a3a2a, j: 0 }); }
-    for (let i = 0; i < n; i++) if (i !== doorCell) g.box(w - 0.4, 0.12, 0.12, { m: M, at: [-W2 / 2 + (i + 0.5) * w, 1.9, d / 2 - 0.1], c: 0x4a3a2a }); },
+    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) { if ((doorCell === 'all' || i === doorCell) && k >= 2 && k <= 5) continue; g.cyl(0.035, 0.035, h - 0.2, 4, { m: M, at: [-W2 / 2 + i * w + 0.5 + k * (w - 1) / 8, (h - 0.2) / 2, d / 2 - 0.1], c: 0x4a3a2a, j: 0 }); }
+    if (doorCell === 'all') for (let i = 0; i < n; i++) { const x0 = -W2 / 2 + (i + 0.5) * w; for (const [x, l] of [[-2.02, 1.06], [1.76, 1.58]]) g.box(l, 0.12, 0.12, { m: M, at: [x0 + x, 1.9, d / 2 - 0.1], c: 0x4a3a2a, j: 0 }); for (const x of [-1.5, 0.94]) g.box(0.11, h - 0.15, 0.13, { m: M, at: [x0 + x, (h - 0.15) / 2, d / 2 - 0.1], c: 0x54402c, j: 0 }); } /* v59 every cell has a door of its own, hung on two posts */
+    else for (let i = 0; i < n; i++) if (i !== doorCell) g.box(w - 0.4, 0.12, 0.12, { m: M, at: [-W2 / 2 + (i + 0.5) * w, 1.9, d / 2 - 0.1], c: 0x4a3a2a }); },
   straw(g,M,r){ GG.CampProps.straw(g,M,r); },
   dais(g, M, r, w, d, h) { g.box(w, h, d, { m: M, at: [0, h / 2, 0], c: SAND, j: 0.02 }); for (let i = 0; i < 3; i++) g.box(w * 0.5, h / 3, 0.4, { m: M, at: [0, h / 6 + i * h / 3 - 0.02, d / 2 + 0.6 - i * 0.4], c: 0xd8c49a }); band(g, M, w, h - 0.2, 0, d / 2 + 0.02); },
   throne(g, M) { g.box(1.2, 0.42, 0.74, { m: M, at: [0, 0.21, -0.13], c: GOLD }); g.box(1.2, 1.5, 0.15, { m: M, at: [0, 1.0, -0.45], c: GOLD }); for (const s of [1, -1]) g.box(0.12, 0.45, 0.9, { m: M, at: [s * 0.55, 0.7, 0], c: LAPIS });
@@ -491,8 +492,8 @@ function build(W, Game) {
     wallL(x0, z0, x1, z0, 3.4, 'prisonWall'); wallL(x0, z0, x0, z1, 3.4, 'prisonWall'); wallL(x1, z0, x1, z1, 3.4, 'prisonWall'); wallL(x0, z1, gx - 1.6, z1, 3.4, 'prisonWall'); wallL(gx + 1.6, z1, x1, z1, 3.4, 'prisonWall');
     P('gatePosts', gx, z1, { args: [3.2] }); for (const s of [1, -1]) { P('brickTower', gx + s * 4.4, z1 + 0.2, { args: [3.4, 1.3, 3.6], col: { w: 3.6, d: 1.3, h: 3.8, cam: true } }); P('banner', gx + s * 8, z1 - 0.42, { ry: -PI / 2, args: [2.2, s > 0 ? LAPIS : OCHRE] }); P('banner', gx + s * 8, z1 + 0.42, { ry: PI / 2, args: [2.2, s > 0 ? LAPIS : OCHRE] }); P('lampStand', gx + s * 2.4, z1 - 1.6, { col: { r: 0.22, h: 1.6 } }); P('potPlant', x0 + 2 + (s > 0 ? 26 : 0), 12.2, { args: ['palm'], col: { r: 0.32, h: 1 } }); }
     P('tileFloor', gx, 2.5, { args: [29, 15, 0xd8ccb0, 0xc4b696, 1.8], col: null }); P('tileFloor', gx, 11.5, { args: [3, 4.6, 0xd8ccb0, 0xc4b696, 1.5], col: null }); P('flowers', -41, 3, { args: [0xd86a8a] }); P('flowers', -19, 3, { args: [0xe8c850] }); P('datePalm', -42.4, -2.4); P('datePalm', -17.6, 0.4);
-    P('cellRow', -30, -7.6, { args: [5, 5.5, 4.4, 2.8, 4] }); W.addCol({ x: -32.175, z: -5.55, w: 23.55, d: 0.4, h: 2.8, cam: false }); W.addCol({ x: -17.1, z: -5.55, w: 2.1, d: 0.4, h: 2.8, cam: false }); GG.CELLDOOR = W.addCol({ x: -19.275, z: -5.55, w: 2.25, d: 0.4, h: 2.8, cam: false }); /* v18.35 Joseph is one prisoner among the others: the same row, the same bars, a door of his own */
-    for (const x of [-41, -35.5, -30, -24.5]) P('straw', x, -8.8);
+    P('cellRow', -30, -7.6, { args: [5, 5.5, 4.4, 2.8, 'all'] }); for (const [x, w] of [[-43.175, 1.55], [-38.525, 3.25], [-33.025, 3.25], [-27.525, 3.25], [-22.025, 3.25]]) W.addCol({ x, z: -5.55, w, d: 0.4, h: 2.8, cam: false }); GG.CELLDOORS = [-41, -35.5, -30, -24.5].map(x => W.addCol({ x: x - 0.275, z: -5.55, w: 2.25, d: 0.4, h: 2.8, cam: false })); /* v59 an open door can be walked through */ W.addCol({ x: -17.1, z: -5.55, w: 2.1, d: 0.4, h: 2.8, cam: false }); GG.CELLDOOR = W.addCol({ x: -19.275, z: -5.55, w: 2.25, d: 0.4, h: 2.8, cam: false }); /* v18.35 Joseph is one prisoner among the others: the same row, the same bars, a door of his own */
+    for (const x of [-41, -35.5, -24.5]) P('straw', x, -8.8); /* (the old man's bed of straw: e_prison.js) */
     W.addCol({ x: -19, z: -9.85, w: 5.9, d: 0.5, h: 2.9, cam: true }); W.addCol({ x: -21.75, z: -7.6, w: 0.5, d: 4.4, h: 2.9, cam: true }); W.addCol({ x: -16.25, z: -7.6, w: 0.5, d: 4.4, h: 2.9, cam: true });
     if (W.addRoof) W.addRoof({ x: -19, z: -7.6, w: 5.3, d: 4.2, y: W.heightAt(-19, -7.6) + 2.8, k: 'jcell' }); P('straw', -20.2, -8.6); P('egHouse', -20, 8.6, { ry: PI, args: [{ w: 6, d: 4.4, h: 2.8 }], col: { w: 6, d: 4.4, h: 3, a: PI, cam: true } });
     P('tableEg', SPOTS.yard[0] - 2, SPOTS.yard[1] + 4, { col: { w: 1.8, d: 0.8, h: 0.9 } }); P('well', SPOTS.basin[0], SPOTS.basin[1], { args: [{ r: 0.8, posts: false, basin: true }], col: { r: 1.2, h: 1 } }); P('jars', -43, 12.5, { args: [3] }); P('brazier', -26, 9); P('brazier', -34, 9); }
@@ -1130,9 +1131,8 @@ const specials = [
   SP('potDoor', -30.5, 33.6, '안방 문', S => between(S, 'c2_arrive', 'c2_tempt3') && !(S.step === 'c2_tempt3' && S.q.called), (S, G) => { G.sfx('thud', { vol: 0.4, pitch: 1.4 }); GG.UI.toast('주인 내외의 안방이에요 · 부르시기 전엔 들어갈 수 없어요'); }, { r: 1.5, y: 1.3 }),
   SP('prayWin', -18.4, -8.2, '달빛 아래 무릎 꿇고 기도하기', S => S.step === 'c3_cell' || (S.step === 'c3_wait' && S.q.wReady), (S, G) => windowPray(S, G), { r: 1.8, y: 1.0 }),
   ...CELL.map(([x, z], i) => SP('cw' + i, x, -4.9, S => S.step === 'c3_keeper' ? (S.water > 0 ? '창살 너머로 물 건네기' : '물이 없어요 (대야에서 길어 와요)') : '창살 너머로 떡 건네기',
-    S => (S.step === 'c3_keeper' && !(S.q.gave || {})[i]) || (S.step === 'c3_charge' && Gm().P.carry === 'basket' && !(S.q.fed || {})[i]), (S, G) => cellGive(S, G, i), { r: 1.9, y: 1.2 })),
+    S => (S.step === 'c3_keeper' && i !== 2 && !(S.q.gave || {})[i] && gave3(S) < 3) || (S.step === 'c3_charge' && Gm().P.carry === 'basket' && !(S.q.fed || {})[i]), (S, G) => cellGive(S, G, i), { r: 1.9, y: 1.2 })),
   SP('breadT', -33.7, 7, '탁자의 떡 바구니 들기', S => S.step === 'c3_charge' && Gm().P.carry !== 'basket' && Object.keys(S.q.fed || {}).length < 4, (S, G) => { act('pick', 0.7); setTimeout(() => { G.P.carry = 'basket'; G.P.carryArms = false; G.sfx('gather'); G.UI.toast('떡 바구니를 머리에 이었다 · 감방마다 나눠 주세요'); G.UI.quest(); }, 450); }, { r: 2, y: 1.2 }),
-  SP('scratch', -20.4, -6.4, '벽에 지난 날들을 새기기', S => S.step === 'c3_wait' && (S.q.wait || 0) === 2 && !S.q.wReady, (S, G) => scratchWall(S, G), { r: 1.6, y: 1.3 }),
   SP('shave', SPOTS.basin[0], SPOTS.basin[1], '물로 씻고 수염 깎기', S => S.step === 'c4_shave', (S, G) => shaveScene(S, G), { r: 2.4 }),
   SP('rodeChk', 0, 0, '', S => false, () => { }),
   ...['A', 'B', 'C'].map(k => { const g = sites.find(s => s.id === 'gran' + k); return SP('open' + k, g.x, g.z + 4, '곳간 문 열기', S => S.step === 'c6_open' && !(S.q.opened || {})[k], (S, G) => openGranary(S, G, k), { r: 3.2 }); }),
@@ -1245,7 +1245,7 @@ function walkTo(id, x, z, sp, cb) { const n = Gm().npc(id); if (!n) return; n.si
 function emote(id, k, dur) { const n = Gm().npc(id); if (n) n.emote = { k, t: 0, dur: dur || 2.5 }; }
 function face(id, x, z) { const n = Gm().npc(id); if (n) { n.face = n.homeFace = Math.atan2(x - n.x, z - n.z); } }
 const bubble = (id, t, d) => GG.Life && GG.Life.bubble(id, t, d || 3);
-const cine = (shots, done, o) => GG.Cine.play(shots, done, o);
+const cine = (shots, done, o) => { if (o && o.cut && GG.Life && GG.Life.hush) GG.Life.hush(); /* v59 what somebody was just saying in the yard stays in the yard */ return GG.Cine.play(shots, done, o); };
 const fade = (mid, after) => GG.UI.fade(mid, after);
 const RT = { crumbs: [], car: null, cows: [], tw: [], t: 0, grace: 0 };
 const OUTFIT_AT = [['p_wake', 'josephCoat'], ['c1_pit', 'josephPlain'], ['c2_arrive', 'josephSlave'], ['c2_store', 'josephServant'], ['c2_manage', 'josephSteward'], ['c2_flee', 'josephFled'], ['c3_cell', 'josephPrisoner'],
@@ -1684,7 +1684,7 @@ const runHero = (P, a, b, k, v) => { P.x = lerp(a[0], b[0], k); P.z = lerp(a[1],
 // ------------------------------------------------------------------ 3장 · the king's prison
 NM.prisD = '죄수 네헤시';
 npcs.push({ id: 'prisD', name: NM.prisD, look: Object.assign({}, LOOK.prisoner, { skin: 0x7a4a2a, hairStyle: 'bald', beard: null }), x: CELL[3][0], z: CELL[3][1], face: 0, talkR: 4.2,
-  show: S => between(S, 'c3_cell', 'c3_charge'), chat: ['나는 곧 풀려난다. 남쪽 마을에 가족이 있지.', '히브리 사람, 너는 왜 그리 평안하냐?'] });
+  show: S => between(S, 'c3_cell', 'c3_fire'), chat: ['나는 곧 풀려난다. 남쪽 마을에 가족이 있지.', '히브리 사람, 너는 왜 그리 평안하냐?'] });
 { const pot = npcs.find(n => n.id === 'potiphar'); const s0 = pot.show; pot.show = S => s0(S) || !!S.q.potPrison; delete pot.sched; delete pot.sit;
   const wf = npcs.find(n => n.id === 'wife'); delete wf.sched; const sc = npcs.find(n => n.id === 'scribe'); delete sc.sched; delete sc.sit;
   BRO.forEach(id => { const b = npcs.find(n => n.id === id); delete b.sit; }); }
@@ -1711,24 +1711,6 @@ function windowPray(S, G) {
     ], () => { cpose(null); RT.grace = 0; S.q.wReady = 0; waitNext(S, G); });
   }
 }
-const GIVE_T = { prisA: ['…고맙다. 너 같은 녀석은 처음 본다.', '떡이다! 오늘은 좀 크구나.'], prisB: ['물이다! 살겠다…', '고맙다, 히브리 사람.'], oldP: ['…물… 고맙구나…', '…떡…'], prisD: ['고맙소. 나는 곧 나간다오.', '마지막 떡이로군. 고맙소.'] };
-function cellGive(S, G, i) {
-  const id = CELL_IDS[i], keeper = S.step === 'c3_keeper';
-  if (keeper) { if (S.water < 1) { G.UI.toast('물이 없어요 · 마당의 대야에서 물을 길어 오세요'); return; } S.water--; (S.q.gave = S.q.gave || {})[i] = 1; act('water', 0.7, 'jar'); G.UI.hud(); }
-  else { (S.q.fed = S.q.fed || {})[i] = 1; act('pick', 0.7); if (Object.keys(S.q.fed).length >= 4) { G.P.carry = null; } }
-  bubble(id, GIVE_T[id][keeper ? 0 : 1], 3); G.UI.quest(); G.checkStep();
-}
-function fight(S, G) { /* v18.73 no made-up words of Joseph's: he settles it as the one in charge (39:22), the narration tells it
-     · v18.75 a quarrel that can happen between two locked cells: right after the bread is handed out, each thinks the other got more.
-       They stand at the bars facing each other (e_ch3.js fightPose3); Joseph sets the two portions side by side */
-  if (typeof fightPose3 === 'function') fightPose3(true);
-  say([N('prisA', '어이! 네 떡이 내 것보다 크잖아! 총무가 너만 챙겨 줬지?', '', 'angry'), N('prisB', '무슨 소리야! 네 물그릇이 더 가득했다고!', '', 'angry'),
-    { n: '', t: '요셉이 두 감방의 떡과 물그릇을 창살 앞에 나란히 놓고 견주어 보았습니다. 떡도 물도 똑같았습니다.', fn: () => { G.P.emote = { k: 'pick', t: 0, dur: 1.4 }; } },
-    T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22'),
-    N('prisA', '……똑같네. 배가 고프니 남의 떡이 커 보였나 보다. 미안하다.', '', 'sad'), N('prisB', '…나도 소리친 거 미안하다.', '', 'sad')], () => { tick(S, 'fight'); if (typeof fightPose3 === 'function') fightPose3(false); });
-}
-
-
 function cinOfficers(S, G) {
   const gx = -30, gz = 14, gh = hAt(gx, gz);
   cine([
@@ -1820,17 +1802,14 @@ steps.c3_wait.talk = {
         { t: '"원망 같은 건 해 본 적 없어요."', ok: false, fb: '그건 정직한 대답이 아니었어요. 요셉도 사람이었고, 울며 기도한 밤들이 있었습니다.' }] },
       N('keeper', '…네 하나님이 부럽구나. 애굽의 신들은 옥에 갇힌 자를 찾아오지 않는다.', '', 'tender'), T('그 밤, 나일 강 건너 바로의 궁에서는 한 왕이 잠 못 이루고 있었습니다.', '창세기 41:1')], () => waitNext(S, G)); },
 };
-function scratchWall(S, G) {
-  G.P.face = -1.57;
-  GG.UI.minigame('count', { title: '벽에 날들을 새기기', hint: '돌 조각으로 벽에 금을 그어 지난 달들을 세어요.', need: 8, btn: '새기기', onPress: () => { cpose('scratchWall', 0.6); G.sfx('scratch'); } }, () => {
-    say([T('여덟 줄, 또 여덟 줄, 그리고 또 여덟 줄. 벽은 금으로 가득했습니다. 스물넷 · 두 해가 지났습니다.')], () => { S.q.wReady = 1; G.UI.quest(); }); });
-}
 // Pharaoh's dreams and the cupbearer remembers (창 41:1–14)
 function cinPharaohDream(S, G) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1;
   const [bx,bz]=SPOTS.basin,by=hAt(bx,bz);
   let water=false,heard=false;
-  cine([
+  /* v59 seen exactly once: a save made in the two years by an older version has had it already (it came before them then) */
+  const seen = !!S.flags.dream41 || (S.step === 'f_years' && !S.flags.yearsFirst);
+  const L = [
     { hour: 5.6, fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('magician', -36.5, -171, 0.7); place('sage', -23.5, -171, -0.7); place('cupbearerC', -26, -169, -0.4); },
       cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
     { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
@@ -1879,7 +1858,8 @@ function cinPharaohDream(S, G) {
       },
       t: '바로가 보내어 요셉을 부르매, 그들이 급히 그를 옥에서 낸지라.', ref: '창세기 41:14' },
     { black: true, title: '3장 · 바로의 꿈, 풍년과 흉년', sub: '창세기 41:14–42:9', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
-  ], () => { cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
+  ]; if (seen) { L[6].t = '이튿날 아침, 요셉은 여느 날처럼 대야에서 물을 긷고 있었습니다.'; L[6].fadeIn = 1; }
+  cine(seen ? L.slice(6) : L, () => { S.flags.dream41 = 1; cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
     S.q.pharShow = 0; GG.Game.musicOverride = null; G.go('c4_shave'); });
 }
 
@@ -3247,9 +3227,7 @@ function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) ret
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c3_/.test(S.step)) return null; const st = S.step, c = C3(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   const bed = (label, text, nap, after) => at(BED3[0], BED3[1], 1.6, { label, key: 'c3Bed', use: () => prisonSleep(text, nap, after) });
-  if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기', key: 'c3Fight', use: () => fight(S, G) });
-    if (S.q.fight && !c.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '짚 갈기', key: 'c3Straw', use: () => GG.UI.minigame('count', { title: '짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요. 두 죄수도 거들어요.', need: 6, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, ok => { if (!ok) return;
-      say([N('prisA', '어이, 그쪽 짚 좀 넘겨.'), N('prisB', '여기 있다. …어제 일은 잊자.'), N('oldP', '짚이 마르면 병도 덜 나지.', '', 'tender')], () => { c.straw = 1; GG.UI.quest(); G.checkStep(); }); }) }); }
+  if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기', key: 'c3Fight', use: () => fight(S, G) }); }
   if (st === 'c3_days') { const D = DAYS3[c.d3 || 0], [bx, bz] = bars3(3);
     if (D && !c.d3done) at(bx, bz, 2.4, { label: D.t, key: 'c3Day', use: () => { act('pick', 0.7); say(D.lines, () => { c.d3done = 1; GG.UI.quest(); if ((c.d3 || 0) === 2) toTime(S, 23.5, () => say([T('한밤중이 되었어요. 등잔을 들고 감방을 둘러봐요.')])); }); } });
     if (c.d3done && (c.d3 || 0) === 2 && !c.patrol) at(bx, bz, 2.4, { label: '등잔 들고 밤 순찰 · 관원장들의 감방 살피기', key: 'c3Pat', use: () => say([T('한밤중, 요셉은 등잔을 들고 감방을 돌았습니다.'), T('두 관원장이 끙끙 앓는 소리를 내며 뒤척이고 있었습니다.'), T('옥에 갇힌 애굽 왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니, 각기 몽조가 다르더라.', '창세기 40:5')], () => { c.patrol = 1; GG.UI.quest(); }) });
@@ -3317,11 +3295,15 @@ function waitSetup(S, G, re) { S.q.wait = S.q.wait || 0; if (S.q.wait === 0) S.q
 function waitNextGate(S, G) { const W = C3(S).w; if (W._tahu) { W._tahu = 0; W.tahu = 1; GG.UI.quest(); return true; }
   if (W._pan) { W._pan = 0; W.going = 1; GG.UI.quest(); escort('oldP', [[-34, 6.4], [GATE3[0], GATE3[1] + 0.8, 1.4, '…잘 있거라, 요셉.'], [-30, 17.5]], () => { G.npcShow('oldP', false); S.q.oldGone = 1; W.gone = 1; W.going = 0; GG.UI.quest(); say([T('파네브는 웃으며 옥 문을 나섰습니다. 문이 닫히고, 마당이 조용해졌습니다.')], () => toTime(S, 19.5)); }); return true; }
   return false; }
+/* v59 창 40:23 → the two forgotten years are lived first (free time f_years: the night ends, a morning like any other) → its last evening → Pharaoh's night (41:1), seen once.
+   (It used to play here AND again from the free time's own end.) Without free time the story goes straight on. */
+function yearsBegin(S, G) { if (!(GG.Mission && !GG.Mission.bypass && steps.f_years)) { cinPharaohDream(S, G); return; }
+  fade(() => { S.day++; S.time = 6.8; cpose(null); G.teleport(-19.2, -3.4, 0); }, () => { S.flags.yearsFirst = 1; G.go('f_years'); }); }
 /* the old waitNext (e_cine2.js), with the gate in front: a later declaration of the same name wins in the whole episode */
 function waitNext(S, G) { if (waitNextGate(S, G)) return;
   S.q.wait = (S.q.wait || 0) + 1; G.UI.quest();
-  if (S.q.wait >= 4) { cinPharaohDream(S, G); return; }
-  if (S.q.wait === 3) { fade(() => { S.day += 60; S.time = 20.4; }, () => narr([SEASON[3]], () => { S.q.wait = 4; cinPharaohDream(S, G); })); return; } /* (v18.72 the jailer's night talk was not in Scripture: two full years, then Pharaoh's dream) */
+  if (S.q.wait >= 4) { yearsBegin(S, G); return; }
+  if (S.q.wait === 3) { fade(() => { S.day += 60; S.time = 20.4; }, () => narr([SEASON[3]], () => { S.q.wait = 4; yearsBegin(S, G); })); return; } /* (v18.72 the jailer's night talk was not in Scripture: two full years, then Pharaoh's dream) */
   fade(() => { S.day += 60; S.time = GG.Game.clockTo(S, (S.q.wait === 3 ? 20.4 : 8.5), S.q.wait !== 3); if (S.q.wait === 2) S.q.oldGone = 1; }, () => narr([SEASON[S.q.wait]], () => G.UI.quest()));
 }
 
@@ -3410,20 +3392,17 @@ function daysTick3(S, c) { if (!c.d3done || S.day <= (c.d3At || 0) || GG.UI.busy
 
 // ------------------------------------------------------------------ hooks: chains, the neighbour's voice, escorts
 { const j0 = GG.Game.jump; GG.Game.jump = function () { const S = GG.Game.S && GG.Game.S(); if (S && S.q && S.q.chain) return; return j0.apply(this, arguments); }; }
-/* v18.75 the quarrel after the bread: Keti and Meru get up, come to the bars of their cells and face each other, shouting (bubbles);
-   Joseph comes between them in the corridor (「다툼 말리기」). Afterwards they go back into their cells. */
-const FIGHT3 = { a: [-39.1, -5.95, 0.78], b: [-37.4, -5.95, -0.78], mid: [-38.25, -4.3] }; let FQ3 = 0, FQ3t = 0, FQ3i = 0;
-const FQ3L = [['prisA', '네 떡이 내 것보다 크잖아!'], ['prisB', '무슨 소리! 네 물그릇이 더 가득했어!'], ['prisA', '총무가 너만 챙겨 줬지?'], ['prisB', '눈이 어떻게 된 거 아냐?'], ['prisA', '내 떡 좀 봐라, 이게 떡이냐?'], ['prisB', '내 것도 똑같거든!']];
+/* v59 the quarrel after the bread: the tall one and the bearded one stand at the bars on both sides of the pier and pull at the same dry bundle (tug3 in e_prison.js),
+   until Joseph comes to them in the corridor (「다툼 말리기」) */
+const FIGHT3 = { a: [-39.25, -5.73, 0.12], b: [-37.25, -5.73, -0.12], mid: [-38.25, -4.3] }; let FQ3 = 0, FQ3t = 0, FQ3i = 0;
+const FQ3L = [['prisA', '이 마른 짚은 내가 먼저 봤어!'], ['prisB', '내 자리엔 물이 고였다니까!'], ['prisA', '놔! 끈 끊어져!'], ['prisB', '자네나 놓게!'], ['prisA', '어젯밤에도 내가 떨었어!'], ['prisB', '떤 건 나도 마찬가지야!']];
 const fed3 = S => Object.keys(S.q.fed || {}).length >= 4;
-function fightPose3(on) { const G = Gm(), s = G.S(); for (const [id, p] of [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]]) { const n = G.npc(id); if (!n) continue;
-    if (on) { if (Math.hypot(n.x - p[0], n.z - p[1]) > 0.7) G.npcTo(id, p[0], p[1], p[2], false); n.walk = null; n.face = n.homeFace = p[2]; n.act = 'point'; n.sit = false; }
-    else { n.act = null; const home = CELL[id === 'prisA' ? 0 : 1]; G.npcWalk(id, home[0], home[1], () => { n.face = n.homeFace = 0; }, 1.2); } if (s && s.npcPos) delete s.npcPos[id]; }
-  if (!on) FQ3 = 0; }
-function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) return;
-  if (!FQ3) { FQ3 = 1; FQ3t = 2; for (const [id, p] of [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]]) { const n = G.npc(id); if (!n) continue; n.sit = false; n.act = null;
-      G.npcWalk(id, p[0], p[1], () => { n.face = n.homeFace = p[2]; n.act = 'point'; }, 1.6); if (S.npcPos) delete S.npcPos[id]; }
-    GG.UI.toast('두 죄수가 창살 앞에서 다투고 있어요'); GG.UI.quest(); return; }
-  if (GG.UI.busy() || GG.Cine.on || (FQ3t -= dt) > 0) return; FQ3t = 3.4; if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
+function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) return; const men = [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]];
+  if (!FQ3) { FQ3 = 1; FQ3t = 2; for (const [id, p] of men) { const n = G.npc(id); if (!n) continue; n.sit = false; n.act = null; n.emote = null;
+      G.npcWalk(id, p[0], p[1], () => { n.face = n.homeFace = p[2]; n.act = 'hand3'; }, 1.6); if (S.npcPos) delete S.npcPos[id]; }
+    GG.UI.toast('두 죄수가 마른 짚 한 단을 붙들고 다투고 있어요'); GG.UI.quest(); return; }
+  if (GG.UI.busy() || GG.Cine.on) return; if (men.every(([id]) => { const n = G.npc(id); return n && !n.walk && n.act === 'hand3'; })) tug3(RT.t);
+  if ((FQ3t -= dt) > 0) return; FQ3t = 3.4; if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
   const [id, t] = FQ3L[FQ3i++ % FQ3L.length]; GG.Life.bubble(id, t, 2.8); }
 function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
     if (S.q.chain && !GG.Cine.on && S.outfit !== 'josephFettered') G.setOutfit('josephFettered');
@@ -3434,7 +3413,7 @@ function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
 function ch3Build(W, P) { try { /* v18.76 the 「손바닥만 한 창」 of Joseph's cell: a small barred window high in the back wall, where the sleep and prayer scenes look (there was only plain wall) */
     { const wy = W.heightAt(-18.2, -9.5) + 1.85; P((g, M) => { g.box(0.78, 0.66, 0.1, { m: M, at: [0, 0.33, 0], c: 0x8a6a48, j: 0 }); g.box(0.56, 0.44, 0.04, { m: M, at: [0, 0.33, 0.04], c: 0xa9c8e8, j: 0 });
       for (const bx of [-0.17, 0, 0.17]) g.box(0.045, 0.46, 0.05, { m: M, at: [bx, 0.33, 0.07], c: 0x3a2a1a, j: 0 }); g.box(0.6, 0.06, 0.08, { m: M, at: [0, 0.05, 0.06], c: 0x6a5038, j: 0 }); }, -18.2, -9.6, { y: wy, col: null }); }
-    P('bales', STRAW3[0], STRAW3[1], { ry: 0.3, col: { r: 0.9, h: 1 } }); P('crops', PATCH3[0], PATCH3[1], { args: [3, 2, false] }); P('tableEg', LAMP3[0] - 0.6, LAMP3[1] - 0.8, { ry: 0.2, col: { w: 1.8, d: 0.8, h: 0.9, a: 0.2 } }); P('jugBowl', LAMP3[0] - 1, LAMP3[1] - 0.8, { dy: 0.86 }); P('oilLamp', LAMP3[0] - 0.1, LAMP3[1] - 0.7, { dy: 0.86 }); /* the jailer's table: porridge and lamps */ } catch (e) { console.error('ch3Build', e); } }
+    P('bales', STRAW3[0], STRAW3[1], { ry: 0.3, col: { r: 0.9, h: 1 } }); P('tableEg', LAMP3[0] - 0.6, LAMP3[1] - 0.8, { ry: 0.2, col: { w: 1.8, d: 0.8, h: 0.9, a: 0.2 } }); P('jugBowl', LAMP3[0] - 1, LAMP3[1] - 0.8, { dy: 0.86 }); P('oilLamp', LAMP3[0] - 0.1, LAMP3[1] - 0.7, { dy: 0.86 }); /* the jailer's table: porridge and lamps */ } catch (e) { console.error('ch3Build', e); } }
 /* put the new steps in order */
 { const keys = Object.keys(steps), cut = keys.indexOf('c3_officers'), tail = keys.slice(cut + 1).map(k => [k, steps[k]]); for (const [k] of tail) delete steps[k];
   steps.c3_days = CH3.c3_days; for (const [k, v] of tail) { steps[k] = v; if (k === 'c3_dreams') steps.c3_three = CH3.c3_three; } /* (c3_three is kept only for old saves) */
@@ -3457,142 +3436,517 @@ Object.assign(steps.c3_wait, {
     say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => cinPharaohDream(S, G));
   }
 });
-// =================================================================== v50 왕의 옥 · 손으로 사는 나날 (e_prison.js)
-/* 「2장에서 하는 게 너무 적다」: the prison had shrunk to one prayer, one talk and films. Now every verse has something to do with his own hands:
-   39:20 첫날 밤     감방 살피기 · 창가 기도 · 짚자리
-   39:21 이튿날      대야에서 물을 길어 감방마다 · 앓는 노인 돌보기
-   39:22 옥중의 제반 사무  떡 바구니 이고 감방마다 · 다툼 말리기 · 짚 갈기
-   39:23 불이 난 밤   물을 끼얹고, 감방 문을 열고, 함께 끄기 (달아난 사람은 없다)
-   40:4  여러 날      흙 묻은 잔 씻어 드리기 · 떡 · 등잔 · 밤 순찰
-   40:23 잊힌 두 해   스며든 강물 퍼내기 · 채소밭 · 노인 배웅 · 벽의 금 · 기도
+// =================================================================== v59 왕의 옥 · 한곳에서 이어지는 나날 (e_prison.js)
+/* 「너무 다 동작이 어색하고 매끄럽지 않아요 · 연계성도 부족하고요 · 왜 갑자기 거기에 짚이 있는 거예요」 (v50 → v59)
+   One place, one chain of causes, everything seen with the eyes:
+   39:20 첫날 밤     감방 살피기 · 창가 기도 · 젖은 짚자리
+   39:21 이튿날      대야에서 물을 길어 감방마다 · 앓는 노인 돌보기 (「짚이 젖어서 등이 시리구나」)
+   39:22 옥중의 제반 사무  떡 나누기 · 마른 짚 한 단을 두고 다투는 두 죄수 · 셋이서 짚단을 감방 앞으로 나르기 · 노인의 젖은 짚 갈기 · 기둥의 등잔 켜기
+   39:23 불이 난 밤   그 등잔이 그 짚으로 떨어진다. 물을 끼얹고, 감방 문을 열고, 함께 끈다 (달아난 사람은 없다)
+   40:4  여러 날      그을린 기둥, 젖은 재, 팔에 감은 베. 이제 등잔은 손에 들고 다닌다
+   40:23 잊힌 두 해   스며든 강물 · 재를 섞은 채소밭 · 노인 배웅 · 벽에 늘어 가는 금 · 기도
    No scores, nothing can be failed. The jailer and the two officers say only what Scripture gives them; the nameless prisoners talk. */
 const PB = S => { const c = C3(S), p = c.pb || (c.pb = {}); return p[S.step] || (p[S.step] = { i: 0, d: {} }); };
-const YARD3 = [[-33.4, -0.6], [-31.6, 1.6], [-28.2, 0.4], [-27.6, 2.6]];
-const HOME3 = () => { ['prisA', 'prisB', 'oldP', 'prisD'].forEach((id, i) => { const n = Gm().npc(id); if (n) { place(id, CELL[i][0], CELL[i][1], 0); n.col && (n.col.x = n.x, n.col.z = n.z); } }); };
+const C3X = [-41, -35.5, -30, -24.5, -19]; // the middles of the five cells (z -9.5 … -5.5)
 const near3 = (S, pts, d) => { const p = Gm().P; let b = null, m = 1e9; pts.forEach((q, i) => { if (d && d[i]) return; const r = Math.hypot(q[0] - p.x, q[1] - p.z); if (r < m) { m = r; b = q; } }); return b; };
 const barsAll = [0, 1, 2, 3].map(bars3);
+const N3 = (id, t, d) => bubble(id, t, d || 3.2);
+/* where each of them lives. (npcWalk writes a place into the save: after the fire two of them kept standing on the camp-fire logs) */
+const REST3 = { prisA: [-42.6, -8.1, 0.9, 'sitg'], prisB: [-36.9, -8.2, 0.7, 'sitg'], oldP: [-30.1, -7.7, -Math.PI / 2, 'sick3'], prisD: [-23.2, -8.2, -0.6, 'sitg'] };
+function forget3(S) { if (S.npcPos) for (const id of ['prisA', 'prisB', 'oldP', 'prisD', 'keeper']) delete S.npcPos[id]; }
+function HOME3() { const G = Gm(), S = G.S(); forget3(S); for (const id in REST3) { const n = G.npc(id), q = REST3[id]; if (!n) continue; if (id === 'oldP' && S.q.oldGone) continue; place(id, q[0], q[1], q[2], { act: id === 'oldP' && !between(S, 'c3_keeper', 'c3_charge') ? 'sitg' : q[3] }); n.emote = null; n.homeFace = q[2]; if (n.d.prop) npcSet(id, { prop: null }); if (n.col) { n.col.x = n.x; n.col.z = n.z; } } }
+
+// ------------------------------------------------------------------ hands that go exactly where they should
+const body3 = w => w === 'hero' ? P_() : Gm().npc(w);
+/* a world point in the body space of a person */
+const inBody = (o, w) => { const s = o.scale || 1, dx = (w[0] - o.x) / s, dy = (w[1] - o.y) / s, dz = (w[2] - o.z) / s, c = Math.cos(o.face), q = Math.sin(o.face); return [dx * c - dz * q, dy, dx * q + dz * c]; };
+/* hands3(who, [x, y, z] of the right wrist | null, the left one | null, how far 0..1, how far 0..1) */
+/* { p: [x, y, z] }: that is where the palm goes (the wrist gives way) */
+const toWrist3 = (who, side, q) => { if (!q || !q.p) return q; const o = body3(who), w = o.rig.world && o.rig.world[side === 'L' ? HBI.handL : HBI.handR], a = palm3(who, side); return a ? q.p.map((v, i) => v - (a[i] - w[12 + i])) : q.p; };
+const on3 = (who, bone, p) => { const o = body3(who), w = o && o.rig && o.rig.world && o.rig.world[HBI[bone]]; return w && isFinite(w[13]) ? [0, 1, 2].map(i => w[12 + i] + w[i] * p[0] + w[4 + i] * p[1] + w[8 + i] * p[2]) : null; }, mouth3 = who => on3(who, 'head', [0, 0.085, 0.13]);
+function hands3(who, Rw, Lw, kR, kL) { const o = body3(who); if (!o || !o.rig) return; const h = o.rig.ht3 || (o.rig.ht3 = {}); h.o = o; h.R = toWrist3(who, 'R', Rw); h.L = toWrist3(who, 'L', Lw); h.kR = kR === undefined ? 1 : kR; h.kL = kL === undefined ? 1 : kL; }
+const jarOn3 = k => { const p = P_(); if (k) p.holdProp = 'jar'; else if (p.holdProp === 'jar') p.holdProp = null; }; // (in a film, and in a pose of the story, the hand is empty unless the scene says so)
+function free3(...who) { for (const w of who) { const o = body3(w); if (o && o.rig) o.rig.ht3 = null; if (w === 'hero') { cpose(null); jarOn3(0); } else if (o) { o.act = null; } } RT.it3 = null; }
+const reach3 = r => { const h = r.ht3; if (!h || !h.o) return 0; if (h.R && h.kR > 0.004) handIK(r, 'R', ...inBody(h.o, h.R), h.kR, [0.75, -1, -0.25]); if (h.L && h.kL > 0.004) handIK(r, 'L', ...inBody(h.o, h.L), h.kL, [0.75, -1, -0.25]); return Math.max(h.R ? h.kR : 0, h.L ? h.kL : 0); };
+const palm3 = (who, side) => { const o = body3(who), w = o && o.rig && o.rig.world && o.rig.world[side === 'L' ? HBI.handL : HBI.handR]; if (!w || !isFinite(w[13])) return null; const p = [0, -0.115, 0.03]; return [0, 1, 2].map(i => w[12 + i] + w[i] * p[0] + w[4 + i] * p[1] + w[8 + i] * p[2]); };
+const kneel3 = (r, lean) => { r.off[1] = -0.66; bset(r, B.thighL, -1.42, 0, 0.12); bset(r, B.thighR, -1.42, 0, -0.12); bset(r, B.shinL, 2.85); bset(r, B.shinR, 2.85); bset(r, B.pelvis, 0.06); bset(r, B.chest, lean); };
+addPose('hand3', true, (r, p, t) => { const h = r.ht3, k = h ? Math.max(h.R ? h.kR : 0, h.L ? h.kL : 0) : 0; r.rot[B.chest * 3] += 0.12 * k; bset(r, B.head, 0.14 * k, 0, 0); reach3(r); }, true);
+addPose('tend3', false, (r, p, t) => { kneel3(r, 0.34 + 0.015 * Math.sin(t * 1.5)); bset(r, B.head, 0.36, 0, 0); reach3(r); }, true);
+/* the sick man: on his back, one hand on the belly, breathing hard; sip3: his head and shoulders lifted by another's hand */
+const lying3 = (r, t, up) => { MP.lie(r, 0, t, {}); const br = Math.sin(t * 2.1); bset(r, B.chest, 0.05 + 0.03 * br + 0.3 * up); bset(r, B.head, 0.2 + 0.3 * up, 0.12 * (1 - up), 0); bset(r, B.thighR, -0.28, -0.06, -0.03); bset(r, B.shinR, 0.5); bset(r, B.uArmL, 0.12, 0, 0.2); bset(r, B.fArmL, -0.3); r.faceE = 0.75 - 0.4 * up; };
+addPose('sick3', false, (r, p, t) => lying3(r, t, 0), true);
+addPose('sip3', false, (r, p, t) => lying3(r, t, r.sip3 === undefined ? 1 : r.sip3), true);
+/* the jar in both hands: the right at its neck, the left under its foot (js/grasp.js turns the jar along the line of the two hands) */
+const jarHands = (r, R, L, k, pole) => { handIK(r, 'R', ...R, k, pole || [0.9, -0.9, -0.2]); handIK(r, 'L', ...L, k, [0.8, -1, -0.1]); };
+const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), path3 = (t, K) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return mix3(K[i - 1][1], K[i][1], sst(K[i - 1][0], K[i][0], t)); return K[K.length - 1][1]; };
+addPose('pour3', true, (r, p) => { const k = sst(0, 0.18, p) * (1 - sst(0.86, 1, p)), tip = sst(0.26, 0.44, p) * (1 - sst(0.72, 0.84, p));
+  r.rot[B.chest * 3] += 0.1 * k + 0.08 * tip; bset(r, B.head, 0.2 * k, 0, 0); jarHands(r, mix3([-0.14, 1.14, 0.3], [-0.07, 1.1, 0.46], tip), mix3([0.03, 0.83, 0.28], [0.08, 1.22, 0.18], tip), k); });
+/* a whole jar of water thrown on the fire: wound up at the right hip, a step into it, the arms follow the water */
+addPose('douse3', false, (r, p, t) => { const wind = sst(0.02, 0.26, p) * (1 - sst(0.3, 0.44, p)), go = sst(0.3, 0.46, p) * (1 - sst(0.74, 1, p)), k = sst(0, 0.14, p) * (1 - sst(0.9, 1, p));
+  r.off[1] = -0.03 - 0.1 * wind - 0.07 * go; r.off[2] = -0.05 * wind + 0.13 * go; bset(r, B.pelvis, 0.05 * wind + 0.12 * go, -0.22 * wind + 0.12 * go, 0); bset(r, B.chest, 0.16 * wind + 0.14 * go, -0.42 * wind + 0.2 * go, 0); bset(r, B.head, 0.04, 0.4 * wind - 0.2 * go, 0);
+  GG.Human.plant(r, 'L', [0.12, 0.085, 0.05 + 0.3 * sst(0.28, 0.42, p) * (1 - sst(0.8, 1, p))], 1); GG.Human.plant(r, 'R', [-0.14, 0.085, -0.02 - 0.16 * sst(0.05, 0.25, p) * (1 - sst(0.8, 1, p))], 1);
+  jarHands(r, path3(p, [[0, [-0.25, 0.8, 0.1]], [0.26, [-0.33, 1.0, 0.0]], [0.32, [-0.3, 0.98, 0.08]], [0.46, [-0.03, 1.27, 0.62]], [0.68, [-0.03, 1.2, 0.64]], [1, [-0.25, 0.8, 0.1]]]), path3(p, [[0, [-0.02, 0.62, 0.2]], [0.26, [-0.2, 0.72, 0.13]], [0.32, [-0.18, 0.74, 0.18]], [0.46, [0.06, 1.05, 0.36]], [0.68, [0.07, 1.04, 0.36]], [1, [0.02, 0.62, 0.2]]]), k); }, true);
+/* a bundle of straw: from the ground to the shoulder (lift) and back (the same film backwards) */
+const bundlePose = (r, u, t) => { const dn = sst(0, 0.3, u) * (1 - sst(0.42, 0.72, u)); r.off[1] = -0.36 * dn; r.off[2] = -0.1 * dn; bset(r, B.pelvis, 0.55 * dn); bset(r, B.chest, 0.42 * dn + 0.05); bset(r, B.head, 0.1 * dn);
+  GG.Human.plant(r, 'L', [0.13, 0.085, 0.1], 1); GG.Human.plant(r, 'R', [-0.13, 0.085, -0.06], 1);
+  const k = sst(0, 0.22, u); handIK(r, 'R', ...path3(u, [[0.1, [-0.24, 0.3, 0.5]], [0.4, [-0.24, 0.3, 0.5]], [0.68, [-0.26, 1.12, 0.36]], [1, [-0.25, 1.45, 0.29]]]), k, [0.9, -0.8, 0]); handIK(r, 'L', ...path3(u, [[0.1, [0.24, 0.3, 0.5]], [0.4, [0.24, 0.3, 0.5]], [0.68, [0.2, 1.1, 0.38]], [0.84, [0.06, 1.36, 0.36]], [1, [0.2, 0.92, 0.18]]]), k * (1 - 0.6 * sst(0.86, 1, u)), [0.8, -1, 0]); };
+addPose('lift3', false, (r, p, t) => bundlePose(r, p, t), true); addPose('put3', false, (r, p, t) => bundlePose(r, 1 - p, t), true);
+/* the back against a wall, one knee drawn up, the forearm on it, the face lifted to the light */
+addPose('leanSit3', false, (r, p, t) => { const br = Math.sin(t * 1.25); r.off[1] = -0.765; bset(r, B.pelvis, -0.16); bset(r, B.chest, -0.02 + 0.02 * br); bset(r, B.head, -0.02 + 0.03 * Math.sin(t * 0.31), 0.1 * Math.sin(t * 0.23), 0.02);
+  GG.Human.plant(r, 'L', [0.14, 0.075, 0.44], 1, [0.1, 1, 0.35]); bset(r, B.thighR, -1.36, 0.02, -0.12); bset(r, B.shinR, 0.12); handIK(r, 'L', 0.16, 0.58, 0.36, 1, [1, -0.6, -0.2]); handIK(r, 'R', -0.2, 0.2, 0.24, 1, [1, -0.5, -0.4]); if (RT.ey3 > 0.02) r.faceE = 1 - RT.ey3; }, true); // (eyes open and blinking; RT.ey3 0..1 closes them)
+
+// ------------------------------------------------------------------ small things that go from hand to hand
+const ITEM3 = {
+  bowl: g => { g.lathe([[0.001, 0.008], [0.04, 0.006], [0.082, 0.045], [0.09, 0.062], [0.08, 0.06], [0.04, 0.026], [0.001, 0.024]], 18, { c: 0xa8643c, ds: true, j: 0.04 }); },
+  cup: g => { g.lathe([[0.001, 0], [0.038, 0], [0.03, 0.02], [0.045, 0.075], [0.062, 0.13], [0.056, 0.13], [0.038, 0.07], [0.001, 0.05]], 18, { c: 0xb98a4a, ds: true, j: 0.03 }); },
+  loaf: g => { g.sph(1, 14, 9, { at: [0, 0.03, 0], s: [0.098, 0.042, 0.08], c: (x, y) => y > 0.3 ? 0xb87a40 : 0xd8a868, j: 0.05 }); for (const x of [-0.035, 0, 0.035]) g.box(0.006, 0.006, 0.07, { at: [x, 0.07, 0], ry: 0.5, c: 0x8a5a30, j: 0 }); },
+  keys: g => { g.torus ? g.torus(0.055, 0.006, 16, 6, { c: 0x8a7040 }) : g.cyl(0.055, 0.055, 0.012, 14, { c: 0x8a7040 }); for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.5; g.cyl(0.008, 0.01, 0.16, 6, { at: [Math.sin(a) * 0.1, -0.12, 0.012 * i], rz: a, c: 0x9a7a44 }); g.box(0.035, 0.014, 0.012, { at: [Math.sin(a) * 0.17 + 0.018, -0.19, 0.012 * i], c: 0x9a7a44 }); } },
+  cloth: g => { g.sph(1, 12, 8, { at: [0, 0, 0], s: [0.075, 0.03, 0.06], c: 0xe6dcc4, j: 0.08 }); g.box(0.09, 0.012, 0.1, { at: [0.02, -0.035, 0.02], rx: 0.5, c: 0xdcd0b4, j: 0.05 }); },
+  bandage: g => { for (let i = 0; i < 5; i++) g.cyl(0.05, 0.052, 0.036, 12, { at: [0, -0.07 - i * 0.031, 0], rz: 0.12 * (i % 2 ? 1 : -1), c: i % 2 ? 0xe9e0ca : 0xddd2b8, j: 0.03 }); } };
+const item3 = k => k === 'jar3' ? GG.Grasp.mesh('jarHang') : mk('it3' + k, ITEM3[k]); // (the empty water jar goes from hand to hand too)
+/* RT.it3: [{ k, who, side, to, at (s), dy }]: in the palm of `who`; from `at` seconds of RT.t3 on in the palm of `to` */
+function items3(list) { if (!RT.it3) return; RT.it3.forEach((q, i) => { if (q.off && RT.t3 > q.off) return; const a = palm3(q.who, q.side || 'R'), b = q.to && RT.t3 > q.at - 0.12 ? palm3(q.to, q.toSide || 'R') : null; if (!a && !b) return; const u = b ? sst(q.at - 0.12, q.at + 0.12, RT.t3) : 0, p = b ? a ? mix3(a, b, u) : b : a, o = body3(u > 0.5 ? q.to : q.who); list.push({ mesh: item3(q.k), m: mat('it3' + i, p[0], p[1] + (q.dy === undefined ? -0.02 : q.dy), p[2], (o ? o.face : 0) + (q.ry || 0), q.rx || 0, 0, q.s || 1, q.s || 1, q.s || 1), outline: true }); }); }
+const win3 = (t, a, b, c, d) => sst(a, b, t) * (1 - sst(c, d, t));
+
+/* water through the bars: he holds the bowl out, Joseph tips the jar */
+const view3 = i => { const c = C3X[i], h = hAt(c, -5), R = [[c + 1.4, h + 1.7, -3.0], [c + 1.15, h + 1.62, -3.25], [c - 0.12, h + 1.12, -5.32], 0.86], I = [[c - 0.8, h + 1.04, -7.15], [c - 0.68, h + 1.02, -6.95], [c - 0.12, h + 1.1, -5.0], 0.88], L = [[c - 1.75, h + 1.66, -3.1], [c - 1.5, h + 1.6, -3.3], [c - 0.05, h + 1.12, -5.36], 0.86]; return [R, I, R, L][i]; };
+const after3 = i => { const c = C3X[i], h = hAt(c, -5); return { keepFrame: true, cam: [c - (i === 1 ? 0.6 : 0.95), h + 1.6, -3.9], look: [c + 0.05, h + 1.24, -5.85], fov: 0.8, dur: 1.6 }; };
+function pourAt(S, G, i, id, line, ok) { const c = C3X[i], h = hAt(c, -5), W = [c - 0.14, h + 0.94, -5.33]; let n = null; // (upright pictures: over his shoulder, from inside the cell, over the other shoulder)
+  const V = view3(i);
+  cine([
+    { fn: () => { jarOn3(1); G.teleport(c - 0.22, -4.72, Math.PI); n = place(id, c + 0.12, -5.88, 0, { act: 'hand3' }); cpose('pour3', 3.1, true); RT.t3 = 0; RT.it3 = [{ k: 'bowl', who: id, dy: -0.01 }]; RT.pour3 = null; hands3(id, W, null, 0, 0); }, cut: true, keepFrame: true,
+      cam: V[0], cam2: V[1], look: V[2], fov: V[3], dur: 3.1, flow: true, n: line ? NM[id] : undefined, t: line || undefined,
+      each: t => { RT.t3 = t; if (G.P.cpose) G.P.cpose.t = Math.min(t, 3.09); hands3(id, { p: [W[0], W[1], W[2]] }, null, win3(t, 0.1, 0.75, 2.35, 3.0)); RT.pour3 = t > 1.25 && t < 2.3 ? { to: W, k: win3(t, 1.25, 1.4, 2.1, 2.3) } : null; if (t > 1.25 && !RT.ps3) { RT.ps3 = 1; G.sfx('pour', { vol: 0.5 }); } } },
+    { fn: () => { RT.pour3 = null; RT.ps3 = 0; RT.it3 = null; const o = body3(id); if (o) { o.act = null; o.emote = { k: 'drink', t: 0, dur: 1.7 }; } } , ...after3(i) },
+  ], () => { RT.pour3 = null; RT.ps3 = 0; free3('hero', id); const o = body3(id); if (o) { o.emote = { k: 'drink', t: 0.7, dur: 1.6 }; } G.teleport(c - 0.22, -4.55, Math.PI); G.P.rig && (G.P.rig.cut = 1); home3(id, 1.4); ok(); }, { cut: true }); }
+/* bread, a cup, keys: from one right hand into the other. o: { a, b: people, A, B: [x, z, face], W: the meeting point, k, cam, look, line, who, ref, eat } */
+function meet3(S, G, o, ok) { const h = o.W[1]; let on = 0; const set = () => { for (const [w, q] of [[o.a, o.A], [o.b, o.B]]) { if (w === 'hero') { G.teleport(q[0], q[1], q[2]); cpose('hand3', 0, true); } else place(w, q[0], q[1], q[2], { act: 'hand3' }); hands3(w, o.W, null, 0, 0); } RT.t3 = 0; RT.it3 = [{ k: o.k, who: o.a, to: o.b, at: 1.32, dy: o.dy }]; };
+  const back = (w, q, k) => { const l = Math.hypot(o.W[0] - q[0], o.W[2] - q[1]) || 1; return { p: [o.W[0] - (o.W[0] - q[0]) / l * 0.035 * k, o.W[1], o.W[2] - (o.W[2] - q[1]) / l * 0.035 * k] }; };
+  cine([
+    { fn: () => { o.fn && o.fn(); set(); }, cut: true, keepFrame: true, fadeIn: o.fade, cam: o.cam, cam2: o.cam2 || o.cam, look: o.look, fov: o.fov || 0.72, dur: o.dur || 2.7, flow: !o.ref, n: o.who, t: o.line, ref: o.ref, e: o.e, music: o.music,
+      each: t => { RT.t3 = t; hands3(o.a, back(o.a, o.A, 1), null, win3(t, 0.1, 0.85, 1.5, 2.1)); hands3(o.b, back(o.b, o.B, 1), null, win3(t, 0.5, 1.15, 1.6, 2.4)); if (t > 1.25 && !on) { on = 1; G.sfx(o.snd || 'gather', { vol: 0.5 }); } } },
+    ...(o.more || []),
+  ], () => { free3(o.a, o.b); o.end && o.end(); G.P.rig && (G.P.rig.cut = 1); ok(); }, { cut: true }); }
+/* between cell and yard: always through his own door */
+function go3(id, x, z, sp, cb) { const n = body3(id), S = Gm().S(), i = CELL_IDS.indexOf(id); if (!n) return; const c = C3X[i < 0 ? 4 : i] - 0.27, was = n.z < -5.3, path = was === z < -5.3 ? null : was ? [[c, -6.4], [c, -4.1]] : [[c, -4.1], [c, -6.4]]; walkTo(id, x, z, sp, cb); if (n.walk && path) n.walk.path = path; if (S.npcPos) delete S.npcPos[id]; }
+/* back to his place, on his own feet */
+function home3(id, wait) { const q = REST3[id]; if (!q) return; setTimeout(() => { const G = Gm(), S = G.S(), n = G.npc(id); if (!n || !/^c3_/.test(S.step) || GG.Cine.on && !RT.fire3) return; go3(id, q[0], q[1], 1.1, () => { n.face = n.homeFace = q[2]; n.act = q[3]; }); }, (wait || 0) * 1000); }
+
+// ------------------------------------------------------------------ the straw, the lamp, the doors: always the same things in the same place
+/* seven loose bundles lie by the straw heap from the first morning on. They are carried to the cells with his own hands (39:22), and that is what burns (39:23).
+   h: at the heap · s: before the cells · who carries it. The last one, under the lamp, is put there by the bearded prisoner. */
+const HAY3 = [-43.3, 4.2], BUN3 = [ // [x, y, z, turn] (a bundle lies along z; before the cells across the pier)
+  { h: [-44.02, 0.575, 4.72, 0.04], s: [-32.75, 0.215, -5.06, 1.6], who: 'hero' }, { h: [-43.8, 0.215, 4.74, -0.05], s: [-32.75, 0.215, -4.63, 1.52], who: 'hero' },
+  { h: [-44.02, 0.575, 3.84, -0.05], s: [-38.25, 0.215, -5.05, 1.6], who: 'prisA' }, { h: [-43.8, 0.215, 3.86, 0.05], s: [-38.25, 0.215, -4.62, 1.51], who: 'prisA' },
+  { h: [-43.95, 0.215, 2.96, 0.07], s: [-27.25, 0.215, -5.06, 1.54], who: 'prisB' }, { h: [-44.24, 0.215, 4.72, 0.02], s: [-27.25, 0.215, -4.63, 1.62], who: 'prisB' },
+  { h: [-44.24, 0.215, 3.85, -0.03], s: [-32.72, 0.575, -4.86, 1.66], who: 'prisB' }];
+const STK3 = [[-32.75, -4.86], [-38.25, -4.86], [-27.25, -4.86]], stk3 = i => i < 2 || i === 6 ? 0 : i < 4 ? 1 : 2; // the three stacks before the piers between the cells
+const bun3 = S => C3(S).b3 || (C3(S).b3 = [0, 0, 0, 0, 0, 0, 0]);
+const at3 = (S, i) => before(S, 'c3_charge') ? 0 : S.step === 'c3_charge' ? bun3(S)[i] || 0 : 1;
+/* the lamp by the cell doors: a peg in the pier, three thin cords, a clay dish with the lamp in it */
+const HOOK3 = [-32.42, 2.12, -4.88], CORD3 = 0.38, LAMPP3 = [HOOK3[0], HOOK3[1] - CORD3, HOOK3[2]];
+const L3 = { a: 0, v: 0, st: 'hang', x: 0, y: 0, z: 0, spin: 0, t: 0 }; // (st: hang · fall · floor)
+const lit3 = S => S.step === 'c3_charge' ? !!C3(S).lamp : S.step === 'c3_fire' ? fs3(S).st < 1 && !fs3(S).off : false;
+const fire3 = S => S.step === 'c3_fire' && S.q.fire3 && S.q.fire3.st < 3 ? S.q.fire3 : null;
+const burnt3 = S => S.step === 'c3_fire' ? !!S.q.fire3 && S.q.fire3.st >= 3 : between(S, 'c3_officers', 'c4_shave');
+/* the doors. Joseph's own stands open once the fetters are off; the others when there is a reason */
+const DOOR3 = [0, 0, 0, 0, 0];
+function doors3(S) { const o = [0, 0, 0, 0, S.q.cellLock || S.step === 'c3_cell' ? 0 : 1.9]; if (S.step === 'c3_charge') { const i = PB(S).i; if (i === 3 || i === 4) o[0] = o[1] = 1.55; if (i === 4) o[2] = 1.55; } if (S.step === 'c3_fire' && S.q.fire3 && S.q.fire3.st >= 2) o[0] = o[1] = o[2] = o[3] = 1.55; if (RT.dr3) for (const k in RT.dr3) o[k] = RT.dr3[k]; return o; }
+const leaf3 = (i, u, y) => { const a = DOOR3[i], x = C3X[i] - 1.4; return [x + Math.cos(a) * u, hAt(x, -5) + y, -5.6 + Math.sin(a) * u]; }; // a point on the leaf, u metres from the hinge
+function doorsDyn3(list, S, G) { const w = doors3(S), dt = Math.min(0.05, RT.t - (RT.drT || RT.t)); RT.drT = RT.t; if (GG.CELLDOOR) GG.CELLDOOR.on = w[4] < 0.5; (GG.CELLDOORS || []).forEach((d, i) => { d.on = w[i] < 0.5; }); const near = Math.abs(G.P.x + 30) < 75 && Math.abs(G.P.z + 5) < 75;
+  for (let i = 0; i < 5; i++) { DOOR3[i] += near ? (w[i] - DOOR3[i]) * (1 - Math.exp(-dt * (RT.drK || 3.2))) : w[i] - DOOR3[i]; if (!near) continue; const x = C3X[i] - 1.4;
+    list.push({ mesh: mk('cdoor', g => { for (let k = 0; k < 5; k++) g.cyl(0.035, 0.035, 2.5, 5, { at: [0.12 + k * 0.5, 1.28, 0], c: 0x4a3a2a }); for (const y of [0.25, 1.15, 2.5]) g.box(2.25, 0.12, 0.12, { at: [1.12, y, 0], c: 0x4a3a2a }); g.box(0.5, 0.09, 0.09, { at: [2.0, 1.15, 0.1], c: 0x6a5236 }); }), m: mat('cdoor' + i, x, hAt(x, -5.5), -5.6, -DOOR3[i]), outline: true }); } }
+
+/* a bundle on its way: { i, who, k: 'lift' | 'put', t } — it lies, follows the two hands, rests on the shoulder */
+const mv3 = () => RT.mv3 || (RT.mv3 = []);
+const bunMesh = b => mk(b ? 'bun3b' : 'bun3', g => GG.CampProps.bale(g, m4(), rng(b ? 9 : 5), b, false));
+const Q3m = () => RT.q3m || (RT.q3m = { m: m4(), o: {} });
+function carried3(o, i, u, q, list) { const a = palm3(o === P_() ? 'hero' : o.d.id, 'R'), b = palm3(o === P_() ? 'hero' : o.d.id, 'L'), y0 = hAt(q[0], q[2]); let p = [q[0], y0 + q[1], q[2]], ry = q[3];
+  if (a && b) { const f = o.face, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.02, (a[2] + b[2]) / 2], g = sst(0.3, 0.46, u); let fy = f + Math.PI / 2; while (fy - ry > 1.6) fy -= Math.PI; while (fy - ry < -1.6) fy += Math.PI; p = mix3(p, mid, g); ry = lerp(ry, fy, g);
+    const s = sst(0.6, 0.92, u); if (s > 0 && o.rig.world[HBI.chest]) { const M = GG.Grasp.place(Q3m().m, Object.assign(Q3m().o, { rig: o.rig, face: f, y: o.y, scale: o.scale || 1, kind: 'straw' })) && Q3m().m; p = mix3(p, [M[12], M[13], M[14]], s); ry += s * Math.PI / 2; } }
+  list.push({ mesh: bunMesh(0), m: mat('bun3' + i, p[0], p[1], p[2], ry, 0, 0, 0.8, 0.8, 0.8), outline: true }); }
+function bundlesDyn3(list, S) { if (!between(S, 'c3_cell', 'c4_shave')) return; const mv = mv3(), f = fire3(S), after = burnt3(S) && S.step !== 'c3_fire', clean = !before(S, 'c3_wait');
+  BUN3.forEach((B, i) => { const m = mv.find(q => q.i === i); if (m) { const o = body3(m.who); if (o && o.rig) { carried3(o, i, m.k === 'lift' ? m.t / m.D : 1 - m.t / m.D, m.k === 'lift' ? B.h : B.s, list); return; } } if (RT.car3 && RT.car3[i]) return; // (on somebody's shoulder: js/grasp.js draws it)
+    if (after && (clean || stk3(i) && !(i & 1))) return; const s = at3(S, i), q = s ? B.s : B.h, k = stk3(i), bu = burnt3(S) ? 1 : f && s ? f.b ? f.b[k] || 0 : 0 : 0, b = bu > 0.45, low = b ? 1 - 0.45 * bu : 1;
+    if (after && i === 6) return; list.push({ mesh: bunMesh(b), m: mat('bun3' + i, q[0], hAt(q[0], q[2]) + q[1] * low * (b && i === 6 ? 0.8 : 1), q[2], q[3], 0, 0, 0.8, 0.8 * low, 0.8), outline: true }); });
+  /* the one dry bundle the two men quarrel over lies between their cells until then */
+  if (before(S, 'c3_charge') || S.step === 'c3_charge' && !qd(S, 'fight')) { const q = RT.q3 || [-38.25, 0.215, -5.02, 1.62]; list.push({ mesh: bunMesh(0), m: mat('bun3q', q[0], hAt(-38, -5) + q[1], q[2], q[3], q[4] || 0, 0, 0.8, 0.8, 0.8), outline: true }); } }
+const HOOKM = g => { g.box(0.2, 0.3, 0.07, { at: [0, -0.02, -0.5], c: 0x6b4c30, j: 0.03 }); g.cyl(0.026, 0.036, 0.56, 8, { at: [0, 0.01, -0.24], rx: PI / 2 - 0.08, c: 0x5a4028, j: 0 }); g.sph(0.042, 8, 6, { at: [0, 0.035, 0.045], c: 0x6b4c30 }); };
+const rod3 = (list, key, a, b, r, col) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1e-3; list.push({ mesh: mk('rod3' + col, g => g.cyl(1, 1, 1, 5, { base: true, c: col, j: 0 })), m: mat(key, a[0], a[1], a[2], Math.atan2(dx, dz), Math.acos(clamp(dy / L, -1, 1)), 0, r, L, r), shadow: false }); };
+const DISHM = g => { g.lathe([[0.001, 0], [0.07, 0.002], [0.125, 0.03], [0.142, 0.058], [0.13, 0.058], [0.066, 0.018], [0.001, 0.014]], 20, { c: 0xc07a48, ds: true, j: 0.03 }); g.cyl(0.143, 0.143, 0.01, 20, { at: [0, 0.054, 0], cap: false, c: 0x7a4426, j: 0 }); };
+function lampDyn3(list, S, t) { if (!between(S, 'c3_cell', 'c4_shave')) return; const h = hAt(-32.4, -4.9), H = [HOOK3[0], h + HOOK3[1], HOOK3[2]]; list.push({ mesh: mk('hook3', HOOKM), m: mat('hook3', H[0], H[1], H[2]), outline: true });
+  if (burnt3(S) || S.step === 'c3_fire' && L3.st === 'floor') { rod3(list, 'cord30', H, [H[0], H[1] - 0.11, H[2] + 0.015], 0.006, 0x3a2a1a); if (S.step === 'c3_fire' || between(S, 'c3_officers', 'c3_dreams')) list.push({ mesh: mk('shard3', g => { for (let i = 0; i < 5; i++) g.sph(1, 8, 5, { at: [Math.cos(i * 1.9) * 0.13, 0.014, Math.sin(i * 1.9) * 0.1], s: [0.06, 0.016, 0.04], ry: i, c: 0x9a5434, j: 0.08 }); }), m: mat('shard3', -31.98, h + 0.01, -4.5) }); return; }
+  const hang = L3.st === 'hang', A = hang ? L3.a : 0, p = hang ? [H[0] + Math.sin(A) * CORD3, H[1] - Math.cos(A) * CORD3, H[2] + Math.sin(A * 0.6) * 0.1] : [L3.x, L3.y, L3.z], rx = hang ? 0 : L3.spin, rz = hang ? A : L3.spin * 0.7;
+  if (hang) for (let i = 0; i < 3; i++) { const a = 0.5 + i * 2.094, x = Math.cos(a) * 0.13, y = 0.056; rod3(list, 'cord3' + i, H, [p[0] + x * Math.cos(A) - y * Math.sin(A), p[1] + x * Math.sin(A) + y * Math.cos(A), p[2] + Math.sin(a) * 0.13], 0.0055, 0xb08c50); } else rod3(list, 'cord30', H, [H[0], H[1] - 0.11, H[2] + 0.015], 0.006, 0xb08c50);
+  RT.lp3 = p; list.push({ mesh: mk('dish3', DISHM), m: mat('dish3', p[0], p[1], p[2], 0.5, rx, rz), outline: true }, { mesh: GG.Grasp.mesh('claylamp'), m: mat('lampH3', p[0], p[1] + 0.016, p[2], 0.5, rx, rz, 1.35, 1.35, 1.35), outline: true });
+  if (lit3(S)) list.push({ mesh: mk('flame3', g => { g.sph(1, 8, 7, { at: [0, 0.03, 0], s: [0.013, 0.034, 0.013], c: 0xffd890, j: 0 }); g.sph(1, 6, 5, { at: [0, 0.016, 0], s: [0.009, 0.014, 0.009], c: 0xff9a40, j: 0 }); }), m: mat('flame3', p[0] + 0.066, p[1] + 0.09, p[2] + 0.12, t * 3, 0, 0.1 * Math.sin(t * 11), 1.3, 1.35 + 0.22 * Math.sin(t * 17), 1.3), emis: [1, 0.66, 0.26], shadow: false }); if (lit3(S) && GG.Fire) GG.Fire.emit(p[0] + 0.066, p[1] + 0.1, p[2] + 0.12, 0.09, 0.008, 0.033); }
+/* what the fire left: soot on the pier and the floor, wet ash, less straw. The soot stays for as long as he is there */
+const blob3 = (key, n, rag) => mk(key, g => { const P = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, r = 1 + rag * Math.sin(i * 2.7) + rag * 0.7 * Math.sin(i * 5.1); P.push([Math.cos(a) * r, 0, Math.sin(a) * r]); } for (let i = 0; i < n; i++) g.tri([0, 0, 0], P[(i + 1) % n], P[i], { c: 0xffffff }); });
+function stain3(list, k, x, y, z, sx, sz, col, up) { const M = mat('stn' + k, x, y, z, 0, up ? PI / 2 : 0, 0, sx, 1, sz), e = (RT.stn3 || (RT.stn3 = {}))[k] || (RT.stn3[k] = { alpha: true, shadow: false }); e.mesh = blob3('blob3' + (up ? 'u' : 'f'), 18, up ? 0.12 : 0.1); e.m = M; e.color = col; list.push(e); }
+function traces3(list, S) { const f = fire3(S), all = burnt3(S); if (!f && !all) return; const h = hAt(-32, -4.8), ash = all && (S.step === 'c3_fire' || between(S, 'c3_officers', 'c3_dreams')), old = !before(S, 'c3_wait') ? 0.55 : 1;
+  STK3.forEach(([x, z], k) => { const b = all ? k ? 0.55 : 1 : f.b ? Math.min(1, f.b[k] * 1.2) : 0; if (b < 0.05) return; const a = b * old;
+    for (let i = 0; i < 3; i++) stain3(list, 'f' + k + i, x + 0.05 * i, h + 0.012 + i * 0.004, z + 0.1, (1.15 - i * 0.28) * (0.6 + 0.4 * b), (0.72 - i * 0.16) * (0.6 + 0.4 * b), [0.05, 0.04, 0.035, 0.26 * a]);
+    for (let i = 0; i < 3; i++) stain3(list, 'w' + k + i, x + 0.02 * i, h + 0.75 + 0.28 * b - i * 0.1, -5.385 + i * 0.003, 0.19 - i * 0.03, (1.0 - i * 0.22) * b, [0.05, 0.04, 0.035, 0.3 * a], true); });
+  if (ash) { list.push({ mesh: mk('ash3', g => { g.sph(1, 16, 8, { at: [0, 0, 0], s: [0.62, 0.09, 0.4], c: (x, y) => y > 0.6 ? 0x57514a : 0x38332d, j: 0.12 }); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.1 * Math.sqrt(i) * 1.1; g.cyl(0.006, 0.008, 0.2, 4, { at: [Math.cos(a) * r, 0.06, Math.sin(a) * r * 0.62], rz: PI / 2 + 0.2 * Math.sin(i), ry: i * 1.7, c: i % 4 ? 0x231c17 : 0x7a5a34 }); } }), m: mat('ash3', -32.75, h + 0.01, -4.85), outline: true });
+    if (between(S, 'c3_fire', 'c3_days')) stain3(list, 'pud', -32.2, h + 0.026, -4.1, 1.3, 0.55, [0.1, 0.12, 0.13, 0.42]); } }
+/* a strip of linen round the burnt arm, for as long as such a thing takes */
+function bandage3(list, S) { if (!(S.step === 'c3_fire' && S.q.fire3 && S.q.fire3.band || between(S, 'c3_officers', 'c3_dreams'))) return; const n = Gm().npc('prisB'), w = n && n.near && n.vis && n.rig.world[HBI.fArmL]; if (!w || !isFinite(w[13])) return; list.push({ mesh: item3('bandage'), m: w, outline: true }); }
+
+// ------------------------------------------------------------------ 39:23 fire: how strong each stack burns (f.p 0..1), how much is gone (f.b 0..1)
+const fs3 = S => { const f = S.q.fire3 || (S.q.fire3 = { st: 0, p: [0.35, 0, 0], n: 0 }); f.b = f.b || [0, 0, 0]; return f; };
+function flames3(S, dt) { const f = fire3(S); if (!f || !GG.Fire || L3.st !== 'floor') return; STK3.forEach(([x, z], k) => { const p = f.p[k]; if (p <= 0.01) return; const y = hAt(x, z), sink = 1 - 0.4 * (f.b[k] || 0), top = (k ? 0.45 : 0.78) * sink, w = 0.14 + 0.34 * Math.min(1, p * 1.3), hot = Math.min(1, 0.34 + p * 0.72), R = () => (Math.random() * 2 - 1) * w;
+    GG.Fire.emit(x + R(), y + top, z + 0.02 + 0.3 * R(), hot, 0.1 + p * 0.12, dt * (0.7 + p)); if (p > 0.22) GG.Fire.emit(x + R(), y + (k ? 0.3 : 0.44) * sink, z + 0.36, hot * 0.9, 0.09, dt * (0.4 + p)); if (p > 0.45) GG.Fire.emit(x + R(), y + top * 0.92, z + 0.16, hot, 0.12, dt * p); if (p > 0.6) GG.Fire.emit(x + 0.4 * R(), y + top + 0.45, z - 0.3, 0.75, 0.1, dt * (p - 0.2)); // (along the pile, down its face, up the pier)
+    if (GG.FX && Math.random() < dt * 5 * p) GG.FX.list.push({ x: x + (Math.random() - 0.5) * 0.5, y: y + top + 0.9, z: z + (Math.random() - 0.5) * 0.3, vx: 0.25 * (Math.random() - 0.3), vy: 0.9 + 0.5 * Math.random(), vz: 0.35 * Math.random() - 0.35, life: 2.6, t: 0, size: 0.34 + 0.3 * p, c: [0.2, 0.18, 0.17], g: -0.05, a: 0.34, drag: 0.4 }); }); }
+addEventListener('load', () => GG.Light && GG.Light.add && GG.Light.add(push => { const S = Gm().S(); if (!S || !/^c3_/.test(S.step || '')) return; const f = fire3(S), h = 4.8; if (f && L3.st === 'floor') STK3.forEach(([x, z], k) => { if (f.p[k] > 0.02) push(x, h + 0.9 + 0.5 * f.p[k], z + 0.35, 5 + 6 * f.p[k]); });
+  if (RT.lamp3 && RT.hl3) push(RT.hl3[0], RT.hl3[1] + 0.15, RT.hl3[2], 5.2); else if (lit3(S) && RT.lp3) push(RT.lp3[0] + 0.1, RT.lp3[1] + 0.1, RT.lp3[2] + 0.3, 6.5); if (RT.glow3) push(...RT.glow3); }));
+/* water leaves the mouth of the jar and flies to the fire */
+function splash3(o, x, z, n) { const G = Gm(), y = hAt(x, z) + 0.5, a = GG.Grasp.place(Q3m().m, Object.assign(Q3m().o, { rig: o.rig, face: o.face, y: o.y, scale: o.scale || 1, kind: 'jarHang', act: 'douse3' })) ? Q3m().m : null; const p = a ? [a[12] + a[4] * 0.06, a[13] + a[5] * 0.06, a[14] + a[6] * 0.06] : [o.x, o.y + 1.2, o.z]; const T = 0.36;
+  for (let i = 0; i < (n || 26); i++) { const tx = x + (Math.random() - 0.5) * 0.7, tz = z + (Math.random() - 0.5) * 0.4, k = T * (0.9 + 0.35 * Math.random()); GG.FX.list.push({ x: p[0], y: p[1] + (Math.random() - 0.5) * 0.08, z: p[2], vx: (tx - p[0]) / k, vy: (y - p[1]) / k + 4.6 * k, vz: (tz - p[2]) / k, life: k * 1.05, t: 0, size: 0.045 + 0.05 * Math.random(), c: [0.66, 0.84, 0.95], g: 9.2, a: 0.85, drag: 0 }); }
+  setTimeout(() => { if (!G.S() || G.S().step !== 'c3_fire') return; G.sfx('splash', { vol: 0.7 }); G.sfx('fire', { vol: 0.5, pitch: 1.7 }); GG.FX.burst(x, y + 0.2, z, 12, { c: [0.86, 0.88, 0.9], sp: 0.7, up: 1.5, size: 0.42, a: 0.4, g: -0.35, life: 1.7 }); }, 340); }
+
+// ------------------------------------------------------------------ what there is to do, day by day
+const flow3 = (S, h) => { C3(S).flow = S.time - S.time % 24 + h + (h < S.time % 24 ? 24 : 0); }; // the sun goes on by itself while he works (no black pictures between)
 const BEAT3 = {
   c3_cell: [
     { o: '창으로 드는 달빛 아래에서 기도하기', at: WIN3, by: S => !!C3(S).prayed },
     { o: '짚자리에 눕기', at: BED3, r: 1.7, l: '짚자리에 눕기', use: (S, G, ok) => prisonSleep('쇠사슬이 차가웠습니다. 요셉은 젖은 짚을 끌어모으고 눈을 감았습니다.', true, ok) }],
   c3_keeper: [
-    { o: S => (S.water > 0 ? '감방마다 물 나눠 주기' : '대야에서 물 긷기') + ` (${gave3(S)}/4)`, tgt: S => S.water > 0 ? near3(S, barsAll, S.q.gave) : SPOTS.basin, by: S => gave3(S) >= 4 },
+    { o: S => (S.water > 0 ? '감방마다 물 나눠 주기' : '대야에서 물 긷기') + ` (${gave3(S)}/3)`, tgt: S => S.water > 0 ? near3(S, barsAll, Object.assign({ 2: 1 }, S.q.gave)) : SPOTS.basin, by: S => gave3(S) >= 3 },
     { o: '앓는 노인 돌보기', at: barsAll[2], l: '노인 돌보기', use: nurse3 }],
   c3_charge: [
     { o: '탁자의 떡 바구니 들기', at: [-33.7, 7], by: S => Gm().P.carry === 'basket' || fed3(S) },
     { o: S => `감방마다 떡 나눠 주기 (${Object.keys(S.q.fed || {}).length}/4)`, tgt: S => Gm().P.carry === 'basket' ? near3(S, barsAll, S.q.fed) : [-33.7, 7], by: fed3 },
     { o: '두 죄수의 다툼 말리기', at: FIGHT3.mid, by: S => qd(S, 'fight') },
-    { o: '젖은 짚 갈아 주기', at: STRAW3, by: S => !!C3(S).straw }],
+    { o: S => Gm().P.carry === 'straw' ? '짚단을 감방 앞에 내려놓기' : `두 죄수와 마른 짚단 나르기 (${bun3(S).slice(0, 6).filter(Boolean).length}/6)`, tgt: S => Gm().P.carry === 'straw' ? [BUN3[RT.hc3 || 0].s[0], -4.1] : next3(S) === undefined ? null : HAY3, by: S => bun3(S).slice(0, 6).every(Boolean) || !!C3(S).straw },
+    { o: '노인의 젖은 짚 갈아 주기', at: barsAll[2], l: '젖은 짚 갈기', use: oldStraw3 },
+    { o: '기둥의 등잔에 불 켜기', at: [-32.1, -4.0], r: 2.6, l: '등잔 켜기', use: lampFilm3 }],
   c3_days: [
-    { o: '흙 묻은 잔 씻기', at: SPOTS.basin, l: '잔 씻기', use: (S, G, ok) => { act('water', 1.1, 'jar'); G.sfx('splash', { vol: 0.5 }); setTimeout(() => { G.sfx('pour', { vol: 0.5 }); G.UI.toast('잔에 묻은 흙을 씻고 맑은 물을 채웠어요'); ok(); }, 1100); } },
-    { o: '술 맡은 관원장에게 물 드리기', at: barsAll[3], l: '물 드리기', use: (S, G, ok) => { act('pick', 0.8); emote('cupbearer', 'eat', 3); say([T('바로의 잔을 받들던 손이, 옥에서 물 한 잔을 두 손으로 받았습니다.')], () => hour3(S, 12.5, '한낮이 되었어요', ok)); } },
+    { o: '흙 묻은 잔 씻기', at: SPOTS.basin, l: '잔 씻기', use: washCup3 },
+    { o: '술 맡은 관원장에게 물 드리기', at: barsAll[3], l: '물 드리기', use: cupFilm3 },
     { o: '탁자의 떡 들기', at: [-33.7, 7], l: '떡 들기', use: (S, G, ok) => { act('pick', 0.7); setTimeout(() => { G.P.carry = 'basket'; G.P.carryArms = false; G.sfx('gather'); ok(); }, 450); } },
-    { o: '떡 굽는 관원장에게 떡 드리기', at: barsAll[3], l: '떡 드리기', use: (S, G, ok) => { act('pick', 0.8); G.P.carry = null; emote('baker', 'eat', 3); say([T('왕의 떡을 굽던 이가 거친 보리떡을 오래 들여다보다가, 천천히 떼어 먹었습니다.')], () => hour3(S, 19.4, '저녁이 되었어요', ok)); } },
+    { o: '떡 굽는 관원장에게 떡 드리기', at: barsAll[3], l: '떡 드리기', use: breadFilm3 },
     { o: '간수장의 상에서 등잔 들기', at: LAMP3, l: '등잔 들기', use: (S, G, ok) => { act('pick', 0.7); setTimeout(() => { RT.lamp3 = 1; G.sfx('fire', { vol: 0.4 }); ok(); }, 450); } },
     { o: (S, b) => `등잔을 들고 감방 둘러보기 (${Object.keys(b.d).length}/4)`, pts: barsAll, l: '감방 살피기', use: watch3 }],
   c3_wait: [
-    { o: '감방에 스며든 강물 퍼내기', at: barsAll[1], l: '물 퍼내기', use: (S, G, ok) => mg('count', { title: '물 퍼내기', hint: '나일 강이 불어 감방 바닥까지 물이 스며들었어요.', need: 6, btn: '퍼내기', onPress: () => G.sfx('splash', { vol: 0.4 }) }, () => { N3('prisA', '발목까지 차올랐었는데… 살았다!'); season3(S, G, 1, ok); }) },
-    { o: '마당 한쪽에 채소밭 일구기', at: PATCH3, r: 2.8, l: '흙 일구기', use: (S, G, ok) => mg('count', { title: '흙 일구기', hint: '돌을 골라내고 흙을 부드럽게 일궈요.', need: 6, btn: '일구기', onPress: () => G.sfx('dig') }, () => { C3(S).dug = 1; ok(); }) },
-    { o: S => S.water > 0 ? '채소밭에 물 주기' : '대야에서 물 긷기', tgt: S => S.water > 0 ? PATCH3 : SPOTS.basin, at: PATCH3, r: 2.8, l: '물 주기', on: S => S.water > 0, use: (S, G, ok) => { S.water--; act('water', 1, 'jar'); G.sfx('pour', { vol: 0.5 }); G.UI.hud(); setTimeout(() => farewell3(S, G, () => season3(S, G, 2, ok)), 1100); } },
-    { o: '감방 벽에 지난 날들 새기기', at: [-20.4, -6.4], r: 1.7, l: '벽에 새기기', use: (S, G, ok) => { scratchWall(S, G); ok(); } },
+    { o: '감방에 스며든 강물 퍼내기', at: barsAll[1], l: '물 퍼내기', use: bail3 },
+    { o: '묵은 채소밭에 재를 섞어 일구기', at: PATCH3, r: 2.8, l: '흙 일구기', use: dig3 },
+    { o: S => S.water > 0 ? '채소밭에 물 주기' : '대야에서 물 긷기', tgt: S => S.water > 0 ? PATCH3 : SPOTS.basin, at: PATCH3, r: 2.8, l: '물 주기', on: S => S.water > 0, use: waterPatch3 },
+    { o: '감방 벽에 지난 날들 새기기', at: [-20.7, -6.9], r: 1.8, l: '벽에 새기기', on: () => P_().z < -5.95 && P_().x > -21.5, use: scratchWall }, // (inside his cell, through the open doorway: never through the bars)
     { o: '창가에서 기도하기', at: PRAY, by: () => false }]
 };
-const N3 = (id, t) => bubble(id, t, 3.2);
-function gave3(S) { return Object.keys(S.q.gave || {}).length; }
-function hour3(S, h, t, then) { fade(() => { S.time = Math.max(S.time, h); }, () => { GG.UI.toast(t); GG.UI.quest(); then && then(); }); }
+function gave3(S) { const g = S.q.gave || {}; return [0, 1, 3].filter(i => g[i]).length; }
 const now3 = S => { const L = BEAT3[S.step]; if (!L) return null; const b = PB(S); return L[b.i] ? { b, B: L[b.i] } : null; };
 function pass3(S, G) { const b = PB(S); b.i++; b.d = {}; G.UI.quest(); G.save(true); if (b.i >= BEAT3[S.step].length) G.checkStep(); }
 const obj3 = S => { const n = now3(S); return !n ? '' : typeof n.B.o === 'function' ? n.B.o(S, n.b) : n.B.o; };
 const tgt3 = S => { const n = now3(S); if (!n) return null; const q = n.B.tgt ? n.B.tgt(S) : n.B.pts ? n.B.pts[Object.keys(n.b.d).length] : n.B.at; return q ? { x: q[0], z: q[1] } : null; };
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || !BEAT3[S.step] || G.cineOn || p.act || RT.busy3 || GG.UI.busy()) return null; const n = now3(S), out = [];
   if (n && n.B.use && !(n.B.on && !n.B.on(S))) (n.B.pts || [n.B.at]).forEach((q, i) => { if (n.b.d[i] || (n.B.pts && i > Object.keys(n.b.d).length)) return; const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < (n.B.r || 2.4)) out.push({ d: d - 1.2, x: q[0], z: q[1], y: 1, story: true, noMagnet: true, key: 'pr' + S.step + n.b.i + '_' + i, label: n.B.l, use: () => { RT.busy3 = RT.t + 30; n.B.use(S, G, () => { RT.busy3 = 0; if (G.S() !== S || now3(S)?.B !== n.B) return; if (n.B.pts) { n.b.d[i] = 1; GG.UI.quest(); if (Object.keys(n.b.d).length < n.B.pts.length) return; } pass3(S, G); }, i); } }); });
+  if (S.step === 'c3_charge' && PB(S).i === 3) carryCtx3(S, G, p, out);
   if (S.step === 'c3_cell') LOOKS3.forEach(([k, x, z, t, L]) => { const c = C3(S), d = Math.hypot(x - p.x, z - p.z); if (k !== 'win' && !c.look[k] && d < 1.5) out.push({ d: d + 0.4, x, z, y: 0.6, noMagnet: true, key: 'c3L' + k, label: t.replace('벽에 남은 ', '벽의 ') + ' 살피기', use: () => { c.look[k] = 1; act('pick', 0.7); say(L); } }); });
   return out.length ? out : null; });
-function prTick(dt, S) { if (!S || !/^c3_/.test(S.step || '')) { RT.lamp3 = 0; return; } const G = Gm(); if (RT.busy3 && RT.t > RT.busy3) RT.busy3 = 0;
-  if (S.step === 'c3_fire') { fireTick(dt, S, G); return; }
-  const n = now3(S); if (n && n.B.by && !GG.UI.busy() && !GG.Cine.on && !RT.busy3 && n.B.by(S)) pass3(S, G);
-  if (RT.lamp3 && G.P.rig && GG.Fire) { const w = G.P.rig.world[HBI.handR]; if (w && !GG.UI.busy()) GG.Fire.emit(w[12], w[13] + 0.1, w[14], 0.1, 0.012, dt); } }
-function prDyn(list, S, G) { if (!/^c3_/.test(S.step || '')) return;
-  if (RT.lamp3 && G.P.rig) { const w = G.P.rig.world[HBI.handR]; if (w) list.push({ mesh: mk('lamp3', g => { g.lathe([[0.001, -0.02], [0.05, -0.02], [0.085, 0.02], [0.08, 0.05], [0.05, 0.045]], 14, { c: 0xb0603a, ds: true, j: 0.02 }); g.box(0.07, 0.025, 0.04, { at: [0.1, 0.03, 0], c: 0xb0603a, j: 0 }); }), m: mat('lamp3', w[12], w[13] + 0.03, w[14], G.P.face - 1.5), outline: true }); }
-  if (S.step === 'c3_fire' && S.q.fire3) FIRE3.forEach(([x, z, r], i) => list.push({ mesh: mk('bale3' + (S.q.fire3.st > 2 ? 'b' : ''), g => { ENVX.bales(g, GG.m4(), GG.rng(7), S.q.fire3.st > 2); }), m: mat('bale3' + i, x, hAt(x, z), z, r, 0, 0, 0.84, 0.84, 0.84), outline: true }));
-  if (C3(S).dug && S.step === 'c3_wait') { const [x, z] = PATCH3, k = PB(S).i > 2 ? 1 : 0.35; list.push({ mesh: mk('sprout3', g => { for (let i = 0; i < 18; i++) { const u = (i % 6 - 2.5) * 0.42, v = (Math.floor(i / 6) - 1) * 0.55; for (let l = 0; l < 4; l++) g.sph(0.1, 6, 4, { at: [u + Math.cos(l * 1.6 + i) * 0.07, 0.12 + l * 0.03, v + Math.sin(l * 1.6 + i) * 0.07], s: [0.7, 1.5, 0.5], c: [0x5a9a3a, 0x6cae48][l % 2], j: 0.06 }); } }), m: mat('sprout3', x, hAt(x, z) + 0.02, z, 0, 0, 0, 1, k, 1), outline: true }); } }
 
-// ------------------------------------------------------------------ 39:21 the sick old man
-function nurse3(S, G, ok) { const [cx, cz] = CELL[2], h = hAt(cx, cz + 1.2);
+/* the bundles: he lifts one on his shoulder and lays it down before the cells; the two men who quarrelled do the same beside him */
+const free4 = (S, i) => !bun3(S)[i] && !(RT.car3 && RT.car3[i]) && !mv3().some(m => m.i === i), next3 = S => [0, 1, 2, 4, 3, 5].find(i => free4(S, i));
+function carryCtx3(S, G, p, out) { const b = bun3(S);
+  if (p.carry !== 'straw') { const i = next3(S); if (i === undefined) return; const B = BUN3[i], d = Math.hypot(HAY3[0] - p.x, HAY3[1] - p.z); if (d < 2.4) out.push({ d: d - 1.2, x: B.h[0], z: B.h[2], y: 0.6, story: true, noMagnet: true, key: 'bunUp' + i, label: '짚단 메기', use: () => { if (G.hand()) G.hold(null); RT.hc3 = i; stand3([B.h[0] + 0.62, B.h[2]], -Math.PI / 2, () => moveBun3('hero', i, 'lift', 1.35, () => { p.carry = 'straw'; p.carryArms = false; RT.car3 = Object.assign({}, RT.car3, { [i]: 1 }); GG.UI.quest(); })); } }); return; }
+  const i = RT.hc3 === undefined || b[RT.hc3] ? [0, 1, 2, 3, 4, 5].find(k => !b[k]) : RT.hc3; if (i === undefined) { p.carry = null; return; } const B = BUN3[i], d = Math.hypot(B.s[0] - p.x, -4.1 - p.z); if (d < 2.4) out.push({ d: d - 1.2, x: B.s[0], z: -4.6, y: 0.5, story: true, noMagnet: true, key: 'bunDn' + i, label: '짚단 내려놓기', use: () => stand3([B.s[0], B.s[2] + 0.62], Math.PI, () => { p.carry = null; RT.car3 = Object.assign({}, RT.car3, { [i]: 0 }); moveBun3('hero', i, 'put', 1.25, () => { b[i] = 1; RT.hc3 = undefined; GG.UI.quest(); G.save(true); }); }) }); }
+/* a few steps to the exact place first (nobody jumps), then the work */
+function stand3(to, f, then) { const P = P_(), a = [P.x, P.z], d = Math.hypot(to[0] - a[0], to[1] - a[1]); RT.go3 = { a, to, f, t: 0, D: Math.max(0.12, d / 2.2), then }; GG.UI.setBusy('pr3', true); }
+function moveBun3(who, i, k, D, then) { mv3().push({ i, who, k, D, t: 0, then }); if (who === 'hero') { GG.UI.setBusy('pr3', true); cpose(k + '3', D, true); } else { const n = body3(who); if (n) { n.act = null; n.emote = { k: k + '3', t: 0, dur: D }; } } setTimeout(() => Gm().sfx('rustle', { vol: who === 'hero' ? 0.6 : 0.3 }), 420); }
+const HELP3 = { prisA: { L: [2, 3] }, prisB: { L: [4, 5] } }, HTALK3 = { prisA: ['겉은 젖었어도 속은 바짝 말랐네.', '자네 손이 크군. 두 단씩 들겠어.'], prisB: ['허리야… 그래도 오늘 밤엔 마른 데서 자겠군.', '걸어 나와 보는 게 얼마 만인가.'] };
+function helpTick3(dt, S, G) { for (const id in HELP3) { const n = G.npc(id), H = HELP3[id], b = bun3(S); if (!n || !n.near) continue; const mine = H.i !== undefined && !b[H.i] && RT.hc3 !== H.i ? H.i : undefined, i = mine !== undefined ? mine : (H.i = H.L.concat(id === 'prisA' ? [4, 5] : [2, 3]).find(q => free4(S, q) && RT.hc3 !== q && !Object.values(HELP3).some(o => o !== H && o.i === q))); if (mv3().some(m => m.who === id)) continue; if (n.walk) { H.w = 0; continue; }
+    if (i === undefined) { if (!H.done) { H.done = 1; npcSet(id, { prop: null }); go3(id, C3X[id === 'prisA' ? 0 : 1] + 1.1, -3.6, 1.5, m => { m.face = m.homeFace = 0.2; if (id === 'prisB') emote(id, 'wipeBrow', 2.4); }); } continue; } H.done = 0;
+    const has = RT.car3 && RT.car3[i], B = BUN3[i], q = has ? [B.s[0], B.s[2] + 0.62] : [B.h[0] + 0.62, B.h[2]], d = Math.hypot(q[0] - n.x, q[1] - n.z);
+    if (d > 0.35) { if ((H.w = (H.w || 0) + dt) > 0.15) { go3(id, q[0], q[1], has ? 1.7 : 2.1, m => { m.face = m.homeFace = has ? Math.PI : -Math.PI / 2; }); H.w = 0; } continue; }
+    n.face = n.homeFace = has ? Math.PI : -Math.PI / 2; if (!has) moveBun3(id, i, 'lift', 1.4, () => { RT.car3 = Object.assign({}, RT.car3, { [i]: 1 }); npcSet(id, { prop: 'straw' }); if (Math.random() < 0.75) N3(id, HTALK3[id][i & 1]); });
+    else { npcSet(id, { prop: null }); RT.car3 = Object.assign({}, RT.car3, { [i]: 0 }); moveBun3(id, i, 'put', 1.3, () => { b[i] = 1; GG.UI.quest(); }); } } }
+
+// ------------------------------------------------------------------ 39:22 water and bread for every cell
+const GIVE3 = { prisA: ['물이다! 아침부터 물을 돌리는 날도 다 있네.', '떡이다! 아직 따뜻해.'], prisB: ['크으… 살겠다. 고맙다, 히브리 사람.', '고맙다. …그런데 여긴 바닥이 다 젖었어.'], oldP: ['', '떡이구나. 오늘은 내 발로 받으러 왔다.'], prisD: ['고맙소. 물맛이 이렇게 달 줄은 몰랐소.', '남의 몫까지 하나하나 챙기는군. 고맙소.'] };
+function cellGive(S, G, i) { const id = CELL_IDS[i], c = C3X[i], h = hAt(c, -5), V = view3(i), end = () => { GG.UI.quest(); G.save(true); G.checkStep(); };
+  if (S.step === 'c3_keeper') { if (i === 2) { N3('prisA', '그 노인은 며칠째 못 일어나. 물 다 돌리고 좀 들여다봐 줘.', 4); return; } if (S.water < 1) { GG.UI.toast('물이 없어요 · 마당의 대야에서 물을 길어 오세요'); return; }
+    pourAt(S, G, i, id, GIVE3[id][0], () => { S.water = Math.max(0, S.water - 1); (S.q.gave = S.q.gave || {})[i] = 1; G.UI.hud(); end(); }); return; }
+  G.P.carry = null; RT.bsk3 = [c + 0.42, -4.5];
+  meet3(S, G, { a: 'hero', b: id, A: [c - 0.22, -4.72, Math.PI], B: [c + 0.12, -5.86, 0], W: [c - 0.1, h + 1.1, -5.31], k: 'loaf', who: NM[id], line: GIVE3[id][1], cam: V[0], cam2: V[1], look: V[2], fov: V[3],
+    more: [{ fn: () => { const n = body3(id); if (n) { n.act = null; n.emote = { k: 'eat', t: 0, dur: 2.3 }; } }, ...after3(i) }],
+    end: () => { const n = body3(id); if (n) n.emote = { k: 'eat', t: 0.9, dur: 2.3 }; RT.bsk3 = null; G.teleport(c - 0.22, -4.55, Math.PI); home3(id, 1.6); } }, () => { (S.q.fed = S.q.fed || {})[i] = 1; if (!fed3(S)) { G.P.carry = 'basket'; G.P.carryArms = false; } end(); }); }
+
+// ------------------------------------------------------------------ 39:21 the sick old man, on wet straw
+function nurse3(S, G, ok) { const c = C3X[2], h = hAt(c, -7), B0 = [c - 0.1, -7.7, -Math.PI / 2], K = [c + 0.36, -6.98], hd = [c + 0.34, h + 0.2, -7.7]; let n;
+  const bed = up => { n = place('oldP', B0[0], B0[1], B0[2], { act: up ? 'sip3' : 'sick3' }); if (n && n.rig) n.rig.sip3 = 0; }, kneel = () => { G.teleport(K[0], K[1], Math.PI); cpose('tend3', 0, true); }, nape = u => [hd[0] - 0.13, hd[1] + 0.02 + 0.16 * u, hd[2] + 0.12];
+  const lip = u => { const m = mouth3('oldP') || hd; return { p: [m[0] + lerp(0.12, -0.075, u), m[1] + lerp(0.24, 0.055, u), m[2] + lerp(0.2, 0.03, u)] }; }, brow = (x, z) => { const m = on3('oldP', 'head', [0, 0.17, 0.115]) || hd; return { p: [m[0] + x, m[1] + 0.025, m[2] + z] }; }, arm = [hd[0] - 0.3, hd[1] + 0.02, hd[2] + 0.12];
   cine([
-    { fn: () => { place('oldP', cx, cz + 1.1, -Math.PI / 2); emote('oldP', 'lie', 60); G.teleport(cx - 0.35, cz + 1.75, Math.PI); cpose('kneelPray', 0, true); }, keepFrame: true, cam: [cx + 2.0, h + 1.5, cz + 2.3], cam2: [cx + 1.7, h + 1.35, cz + 2.1], look: [cx - 0.3, h + 0.5, cz + 1.3], fov: 0.86, dur: 5.5, music: 'j_hope', t: '요셉은 자기 몫의 물을 들고 노인의 감방으로 들어갔습니다.', fadeIn: 0.5 },
-    { fn: () => cpose('gather', 0, true), keepFrame: true, cam: [cx + 0.9, h + 1.5, cz + 2.6], look: [cx - 0.4, h + 0.55, cz + 1.3], fov: 0.72, dur: 4, ask: [{ t: '이마 닦아 주기', fn: () => G.sfx('splash', { vol: 0.35, pitch: 1.4 }) }] },
-    { keepFrame: true, cam: [cx - 1.6, h + 1.2, cz + 2.5], cam2: [cx - 1.5, h + 1.1, cz + 2.4], look: [cx - 0.2, h + 0.5, cz + 1.2], fov: 0.74, dur: 6, n: '늙은 죄수', t: '…여기서 제 물을 나눠 주는 사람은… 처음 보는구나.', e: 'weary' },
-    { keepFrame: true, cam: [cx + 4.4, h + 1.7, -1.4], cam2: [cx + 3.8, h + 1.6, -1.8], look: [cx, h + 0.8, cz + 1.4], fov: 0.8, dur: 7, t: '여호와께서 요셉과 함께하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', ref: '창세기 39:21', fadeOut: 0.8 },
-  ], () => { cpose(null); G.teleport(cx, -3.4, 0); place('oldP', cx, cz, 0); emote('oldP', 'breathe', 0.1); S.time = Math.max(S.time, 16); ok(); }); }
-// ------------------------------------------------------------------ 40:5 the night watch
-const WATCH3 = ['키 큰 죄수는 등을 돌리고 코를 골아요.', '수염 긴 죄수는 떡 한 쪽을 쥔 채 잠들었어요.', '노인의 숨소리가 고르고 편안해요.'];
-function watch3(S, G, ok, i) { if (i !== 3) { GG.UI.toast(WATCH3[i]); P_().emote = { k: 'look', t: 0, dur: 1 }; setTimeout(ok, 500); return; }
-  const [cx, cz] = CELL[3], h = hAt(cx, cz + 1);
+    { fn: () => { RT.dr3 = { 2: 1.55 }; RT.drK = 2.6; bed(0); jarOn3(1); G.teleport(c - 0.12, -4.35, Math.PI); G.sfx('door'); }, cut: true, keepFrame: true, cam: [c - 1.15, h + 1.7, -9.35], cam2: [c - 1.0, h + 1.5, -9.25], look: [c + 0.14, h + 0.56, -6.6], fov: 1, dur: 4.4, music: 'j_hope', t: '요셉은 자기 몫의 물을 들고 노인의 감방으로 들어갔습니다.', each: t => { if (t > 1.1) runHero(G.P, [c - 0.12, -4.35], [c + 0.3, -6.55], sst(1.1, 3.2, t), t < 3.1 ? 1.2 : 0); } },
+    { fn: () => { jarOn3(0); bed(1); kneel(); RT.t3 = 0; RT.it3 = [{ k: 'bowl', who: 'hero' }]; }, cut: true, keepFrame: true, cam: [c - 1.0, h + 1.2, -9.25], cam2: [c - 0.92, h + 1.12, -9.18], look: [c + 0.2, h + 0.28, -7.4], fov: 0.82, dur: 2.2, ask: [{ t: '물 먹여 주기' }], each: t => { RT.t3 = t; hands3('hero', lip(0), nape(0), sst(0, 0.6, t), sst(0.1, 0.8, t)); } },
+    { keepFrame: true, cam: [c - 0.85, h + 1.0, -9.1], cam2: [c - 0.72, h + 0.94, -9.0], look: [c + 0.24, h + 0.48, -7.42], fov: 0.72, dur: 3.4, sfx: ['pour', { vol: 0.25, pitch: 1.5 }], each: t => { RT.t3 = t; const u = win3(t, 0.1, 0.9, 2.5, 3.3); if (n && n.rig) n.rig.sip3 = u; hands3('hero', lip(u), nape(u), 1, 1); if (RT.it3 && RT.it3[0]) { RT.it3[0].ry = Math.PI / 2; RT.it3[0].rx = -0.5 * win3(t, 0.9, 1.3, 2.2, 2.6); } } },
+    { fn: () => { RT.it3 = [{ k: 'cloth', who: 'hero' }]; if (n && n.rig) n.rig.sip3 = 0; }, keepFrame: true, cam: [c - 1.12, h + 1.04, -9.1], cam2: [c - 1.04, h + 1.0, -9.05], look: [c + 0.16, h + 0.3, -7.42], fov: 0.86, dur: 2.2, ask: [{ t: '이마 닦아 주기', fn: () => G.sfx('splash', { vol: 0.3, pitch: 1.4 }) }], each: t => { RT.t3 = t; hands3('hero', { p: [hd[0] + 0.12, hd[1] + 0.34, hd[2] + 0.16] }, arm, 1, 1); } },
+    { keepFrame: true, cam: [c - 0.95, h + 0.92, -8.95], cam2: [c - 0.85, h + 0.86, -8.88], look: [c + 0.22, h + 0.36, -7.45], fov: 0.76, dur: 4.6, n: '늙은 죄수', t: '…여기서 제 물을 나눠 주는 사람은 처음 보는구나.', e: 'weary', each: t => hands3('hero', brow(0.035 * Math.sin(t * 2.4), 0.05 * Math.sin(t * 2.4 + 0.9)), arm, 1, 1) },
+    { fn: () => { RT.it3 = null; }, keepFrame: true, cam: [c - 0.85, h + 0.86, -8.88], cam2: [c - 0.7, h + 0.8, -8.72], look: [c + 0.22, h + 0.36, -7.45], look2: [c + 0.22, h + 0.31, -7.52], fov: 0.76, fov2: 0.7, dur: 4.4, n: '늙은 죄수', t: '등이 시려서 그래. 짚이 며칠째 젖어 있거든.', e: 'weary', each: t => hands3('hero', { p: [hd[0] + 0.05, hd[1] + 0.16, hd[2] + 0.2] }, arm, 1 - sst(0, 1, t), 1) },
+    { fn: () => { place('keeper', c + 1.75, -3.35, Math.PI - 0.5); clk3(S, 16.4); }, cut: true, keepFrame: true, cam: [c + 3.1, h + 1.82, -1.0], cam2: [c + 2.8, h + 1.76, -1.3], look: [c + 0.82, h + 0.95, -5.8], fov: 0.88, dur: 7, t: '여호와께서 요셉과 함께하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', ref: '창세기 39:21', fadeOut: 0.9 },
+  ], () => { free3('hero'); RT.it3 = null; RT.dr3 = null; RT.drK = 0; clk3(S, 16.4); G.teleport(c - 0.2, -4.3, 0); HOME3(); place('keeper', KEEP3[0], KEEP3[1], KEEP3[2]); ok(); }, { cut: true }); }
+const clk3 = (S, h) => { S.time = Math.max(S.time, S.time - S.time % 24 + h); };
+const KEEP3 = [-24, 6.4, Math.PI];
+/* 39:22 the keys: the jailer puts everything into his hand */
+function keys3(S, G, then) { const x = -25.7, z = -2.5, h = hAt(x, z); place('keeper', x + 0.55, z, -Math.PI / 2);
+  meet3(S, G, { a: 'keeper', b: 'hero', A: [x + 0.55, z, -Math.PI / 2], B: [x - 0.55, z, Math.PI / 2], W: [x, h + 1.14, z - 0.04], k: 'keys', dy: 0.05, snd: 'coins', dur: 7, music: 'j_hope', cam: [x - 1.75, h + 1.62, z + 1.7], cam2: [x - 1.5, h + 1.56, z + 1.5], look: [x, h + 1.14, z - 0.04], fov: 0.94, line: '전옥이 옥중 죄수를 다 요셉의 손에 맡기므로, 그 제반 사무를 요셉이 처리하고', ref: '창세기 39:22', fn: () => clk3(S, 18.2),
+    more: [{ keepFrame: true, cam: [x + 1.35, h + 1.58, z + 1.45], cam2: [x + 1.1, h + 1.55, z + 1.25], look: [x - 0.42, h + 1.24, z], fov: 0.84, dur: 2.2, fadeOut: 0.8 }], end: () => place('keeper', KEEP3[0], KEEP3[1], KEEP3[2]) }, then); }
+
+// ------------------------------------------------------------------ one dry bundle, two men (they pull at it through the bars, on both sides of the pier)
+function tug3(t) { const x = -38.25, h = hAt(x, -5), s = 0.075 * Math.sin(t * 4.6), y = h + 1.08 + 0.02 * Math.sin(t * 9); RT.q3 = [x + s, y - h, -5.12, Math.PI / 2 + 0.06 * Math.sin(t * 4.6)]; hands3('prisA', null, [x + s - 0.47, y, -5.2], 0, 1); hands3('prisB', [x + s + 0.47, y, -5.2], null, 1, 0); }
+function fight(S, G) { const x = -38.25, h = hAt(x, -5), A = FIGHT3.a, B = FIGHT3.b, tug = tug3; FQ3 = 1;
+  const pair = () => { place('prisA', ...A, { act: 'hand3' }); place('prisB', ...B, { act: 'hand3' }); };
   cine([
-    { fn: () => { place('cupbearer', cx - 1.0, cz + 0.9, Math.PI / 2); place('baker', cx + 1.0, cz + 0.4, -Math.PI / 2); emote('cupbearer', 'lie', 60); emote('baker', 'lie', 60); G.teleport(cx, -4.5, Math.PI); }, keepFrame: true, cam: [cx + 1.5, h + 1.7, -2.6], cam2: [cx + 1.1, h + 1.6, -3.0], look: [cx, h + 0.9, cz + 1], fov: 0.84, dur: 5.5, music: 'j_night', t: '두 사람이 잠결에 뒤척이며 앓는 소리를 냈습니다.' },
-    { keepFrame: true, cam: [cx + 0.2, h + 2.3, cz + 2.4], cam2: [cx + 0.1, h + 2.0, cz + 2.0], look: [cx, h + 0.2, cz + 0.7], fov: 0.8, dur: 7, t: '두 사람이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', ref: '창세기 40:5', fadeOut: 1 },
-  ], () => { RT.lamp3 = 0; G.P.rig && (G.P.rig.cut = 1); ok(); }); }
-// ------------------------------------------------------------------ 40:23 two years
-const SEAS3 = [['강물이 불어난 철', '나일 강이 불어나 옥의 바닥까지 물이 스며들었습니다.'], ['씨 뿌리는 철', '물이 빠지고, 담 너머에서 농부들의 노랫소리가 들려왔습니다.'], ['다시, 거두는 철', '한 해가 가고 또 한 해가 갔습니다. 요셉을 부르는 사람은 없었습니다.']];
-function season3(S, G, k, ok) { fade(() => { S.day += 90; S.time = k === 2 ? 20.6 : 8.5; S.q.wait = k; }, () => { narr([{ kick: k ? '세월이 흘러' : '창세기 40:23', title: SEAS3[k][0], t: SEAS3[k][1] }], () => ok && ok()); }); }
-function farewell3(S, G, ok) { const gx = GATE3[0], gz = GATE3[1], h = hAt(gx, gz);
+    { fn: () => { pair(); G.teleport(x + 2.9, -2.9, -2.1); }, cut: true, keepFrame: true, cam: [x + 0.12, h + 1.85, -1.45], cam2: [x + 0.06, h + 1.78, -1.75], look: [x, h + 1.08, -5.5], fov: 1, dur: 3, n: NM.prisA, t: '이 마른 짚은 내가 먼저 봤다니까!', e: 'angry', each: tug },
+    { keepFrame: true, cam: [x - 1.65, h + 1.7, -3.4], cam2: [x - 1.45, h + 1.66, -3.55], look: [x + 0.75, h + 1.16, -5.6], fov: 0.86, dur: 3, n: NM.prisB, t: '내 자리는 바닥에 물이 고였어! 이리 내!', e: 'angry', each: tug },
+    { fn: () => { G.teleport(x + 1.6, -3.3, -2.3); cpose(null); }, keepFrame: true, cam: [x - 1.95, h + 1.8, -2.85], cam2: [x - 1.75, h + 1.74, -2.95], look: [x + 0.05, h + 1.05, -5.0], fov: 0.94, dur: 5.2, t: '요셉은 짚단을 받아 끈을 풀고, 반씩 나누어 건넸습니다.', each: t => {
+        if (t < 1.3) { runHero(G.P, [x + 1.6, -3.3], [x, -4.42], sst(0, 1.3, t), 1.5); tug(t); return; }
+        G.P.spd = 0; G.P.face = Math.PI; if (!G.P.cpose) { cpose('hand3', 0, true); G.sfx('rustle', { vol: 0.6 }); }
+        const tk = sst(1.4, 1.9, t), low = sst(1.9, 2.5, t), sp = sst(2.7, 3.2, t), gv = sst(3.2, 4.0, t), y = lerp(1.08, 0.92, low), z = lerp(-5.12, -4.95, low) - 0.16 * gv; RT.q3 = sp > 0 ? [0, -9, 0, 0] : [x, y, z, Math.PI / 2]; RT.half3 = sp > 0 ? [[x - 0.16 - 0.36 * gv, h + y + 0.12 * gv, z], [x + 0.16 + 0.36 * gv, h + y + 0.12 * gv, z]] : null;
+        hands3('hero', [x + lerp(0.3, 0.2, sp) + 0.3 * gv, h + y + 0.1 * gv, z + 0.13], [x - lerp(0.3, 0.2, sp) - 0.3 * gv, h + y + 0.1 * gv, z + 0.13], tk, tk); const lt = 1 - sst(1.5, 2.1, t) + sst(3.2, 3.9, t); hands3('prisA', null, [x - 0.62, h + 1.05, -5.26], 0, lt); hands3('prisB', [x + 0.62, h + 1.05, -5.26], null, lt, 0); if (sp > 0 && !RT.hf3) { RT.hf3 = 1; G.sfx('rope', { vol: 0.5 }); } } },
+    { fn: () => { RT.half3 = null; RT.q3 = [0, -9, 0, 0]; RT.hf3 = 0; free3('hero'); pair(); free3('prisA', 'prisB'); G.teleport(x - 0.3, -4.2, Math.PI + 0.4); }, keepFrame: true, cam: [x - 0.45, h + 1.68, -2.7], cam2: [x - 0.5, h + 1.64, -2.85], look: [x - 0.98, h + 1.2, -5.7], fov: 0.84, dur: 3.6, n: NM.prisA, t: '…저쪽 더미에 마른 짚이 더 있어. 문만 열어 주면 우리도 나를게.', e: 'think' },
+    { fn: () => { const c = C3X[1]; RT.dr3 = { 0: 1.55, 1: 0 }; RT.drK = 9; G.sfx('chain', { vol: 0.5 }); stand4(1); place('prisB', c - 0.55, -6.35, 0.3); place('prisA', C3X[0] - 0.2, -3.6, 0.9); }, cut: true, ...inside3(1), dur: 2.4, each: t => { pull3(1, t, 0.4, sst(0, 0.3, t) * (1 - sst(1.4, 1.9, t))); if (t > 0.4 && !RT.out4) { RT.out4 = 1; G.sfx('door'); } if (t > 1.5 && !RT.out3) { RT.out3 = 1; walkTo('prisB', C3X[1] - 0.25, -4.4, 1.3); } } },
+    { fn: () => { const c = C3X[1]; free3('hero'); RT.dr3 = { 0: 1.55, 1: 1.55 }; place('prisB', c - 0.25, -4.7, 0); walkTo('prisB', c - 0.2, -3.3, 1.2, n => { n.face = n.homeFace = 0.15; }); G.teleport(c + 1.05, -3.85, -1.0); }, cut: true, keepFrame: true, cam: [C3X[1] + 1.95, h + 1.64, -4.8], cam2: [C3X[1] + 1.8, h + 1.6, -4.72], look: [C3X[1] - 0.08, h + 1.18, -3.4], fov: 0.96, dur: 3.6, flow: true, n: NM.prisB, t: '노인네 자리도 갈아 주자고. 밤마다 기침을 하던데.', e: 'tender' },
+  ], () => { RT.out3 = RT.out4 = 0; RT.q3 = null; RT.half3 = null; RT.dr3 = null; RT.drK = 0; free3('hero', 'prisA', 'prisB'); place('prisA', C3X[0] - 0.2, -3.6, 0.9); place('prisB', C3X[1] - 0.2, -3.3, 0.15); forget3(S); FQ3 = 0; G.teleport(C3X[1] + 1.2, -3.8, -1.2); tick(S, 'fight'); flow3(S, 15); G.checkStep(); }, { cut: true }); }
+
+// ------------------------------------------------------------------ the old man's wet straw: out with the dark, in with the gold
+const STRAWK = () => { const L = GG.Labor.kit, wisp = w => L.mk('wisp3' + w, b => { const C = w ? [0x5e4f36, 0x4c3f2b, 0x6b5a3e] : [0xe0bc5c, 0xd2a644, 0xecd080]; b.sph(1, { s: [1.7, 0.45, 1.05], at: [0, 0.35, 0], n: 0.16, nf: 1.4, c: C[1], q: 12 }); for (let j = 0; j < 96; j++) { const a = L.hs(j) * 6.3, r = 2.2 * Math.sqrt(L.hs(j + 50)), q = L.hs(j + 90) * 3.2, x = Math.cos(a) * r, z = Math.sin(a) * r * 0.62, y = 0.35 + 0.5 * L.hs(j + 9); b.tube([[x - Math.cos(q) * 1.4, y - 0.15, z - Math.sin(q) * 1.0], [x, y + 0.12, z], [x + Math.cos(q) * 1.4, y - 0.2 * L.hs(j + 3), z + Math.sin(q) * 1.0]], 0.022, { c: C[j % 3], q: 3, qv: 2 }); } });
+  const arms = (rig, x, y, z, w, k) => { L.palmTo(rig, 'L', [x + w, y, z], [0, -0.12, 0.03], k, [0.8, -1, -0.1]); L.palmTo(rig, 'R', [x - w, y, z], [0, -0.12, 0.03], k, [0.8, -1, -0.1]); };
+  return { kd: 'strw', act: 'K', g: 'tap', T: [0.7, 1.15], hit: 0.42, n: 4, look: [0, 0.4, 0.5], w: 1.2, close: [0, 0.2, 0.6], wc: 0.8, snd: ['rustle', { vol: 0.7 }], bt: '걷어 내기', steps: ['걷어 내기', '걷어 내기', '깔아 주기', '깔아 주기'], say: ['', ''], endv: 2, keep: 1,
+    pose(q, rig, c, t) { const a = c - 1, dry = q.i >= 2, s = q.i % 2 ? -1 : 1, F = [0.1 * s, 0.15, 0.68], S0 = dry ? [-0.42, 0.24, 0.42] : F, S1 = dry ? F : [0.46 * s, 0.24, 0.42], up = [0, 0.36, 0.46], O = c <= 1 ? L.kf(c, [[0, up], [1, S0]]) : L.kf(a, [[0, S0], [0.22, L.add(L.l3(S0, S1, 0.12), [0, dry ? 0.2 : 0.06, 0])], [0.62, L.add(S1, [0, 0.05, 0])], [0.8, S1], [1, up]]), low = L.clamp((0.5 - O[1]) / 0.4, 0, 1), w = 0.15 + 0.05 * Math.sin(L.clamp(a, 0, 1) * 9) * (dry ? 1 : 0.3);
+      L.knees(rig, 1.0 - 0.2 * low, 0.34 + 0.2 * low); L.tors(rig, 0.32 + 0.16 * low + L.br(t), O[0] * 0.8, 0, 0.34, O[0] * 0.45); arms(rig, O[0], O[1], O[2], w, 1); q.hv = c > 1 && a > 0.1 && a < 0.7 || c <= 1 && c > 0.9 && dry; q.hp = O; },
+    draw(q) { const a = L.clamp((q.c - 1.1) / 0.5, 0, 1), o = RT.old3 = RT.old3 && RT.old3.w !== undefined ? RT.old3 : { w: 1, d: 0 }; o.w = q.fin || q.i >= 2 ? 0 : 1 - 0.5 * (q.i + (q.c > 1 ? a : 0)); o.d = q.fin ? 1 : q.i < 2 ? 0 : 0.5 * (q.i - 2 + (q.c > 1 ? a : 0));
+      const out = q.fin ? 2 : Math.min(2, q.i + (q.i < 2 && q.c > 1.66 ? 1 : 0)), left = 2 - (q.fin ? 2 : Math.max(0, q.i - 2 + (q.i >= 2 && (q.hv || q.c > 1.62) ? 1 : 0))); for (let j = 0; j < out; j++) L.put(wisp(1), [0.86, 0.02 + 0.07 * j, 0.36], [0, j * 1.7, 0], [0.8, 1.2, 0.9]); for (let j = 0; j < left; j++) L.put(wisp(0), [-0.76, 0.02 + 0.09 * j, 0.34], [0, j * 1.4, 0], [0.85, 1.4, 0.95]);
+      if (q.hv) L.putW(wisp(q.i < 2 ? 1 : 0), L.add(L.mid(), [0, -0.1, 0]), [0, q.i, 0], [0.75, 1.15, 0.8]); },
+    fx(q) { L.fx([q.i % 2 ? -0.2 : 0.2, 0.2, 0.6], 9, { c: q.i < 2 ? [0.4, 0.32, 0.2] : [0.93, 0.78, 0.42], sp: 0.5, up: 0.7, size: 0.022, g: 2.2, life: 0.9 }); } }; };
+function oldStraw3(S, G, ok) { const c = C3X[2], h = hAt(c, -7), after = () => cine([
+    { fn: () => { C3(S).straw = 1; RT.old3 = null; place('oldP', c - 0.36, -7.78, 0.2, { act: 'sitg' }); G.teleport(c + 0.56, -7.45, -1.0); cpose('tend3', 0, true); hands3('hero', [c + 0.18, h + 0.24, -7.36], [c + 0.3, h + 0.22, -7.2], 1, 1); }, cut: true, keepFrame: true, cam: [c + 0.16, h + 1.2, -4.75], cam2: [c + 0.13, h + 1.12, -5.0], look: [c + 0.08, h + 0.56, -7.7], fov: 0.82, dur: 4, each: t => { const s = 0.05 * Math.sin(t * 3) * (1 - sst(1.6, 2.4, t)); hands3('hero', [c + 0.14 + s, h + 0.23, -7.4], [c + 0.3 - s, h + 0.22, -7.24], 1, 1); }, n: '늙은 죄수', t: '마른 짚 냄새가 이렇게 좋은 줄 몰랐구나.', e: 'tender' },
+    { keepFrame: true, cam: [c + 0.13, h + 1.12, -5.0], cam2: [c + 0.1, h + 1.0, -5.4], look: [c + 0.08, h + 0.56, -7.7], fov: 0.82, dur: 1.5, fadeOut: 0.5 },
+  ], () => { free3('hero'); G.teleport(c - 0.3, -3.7, -1.9); HOME3(); RT.old3 = null; flow3(S, 18.1); ok(); }, { cut: true });
+  RT.old3 = { w: 1, d: 0 }; place('oldP', c + 1.85, -6.15, -2.2, { act: 'sitg' }); const own = GG.Labor && GG.Labor.kit ? { K: STRAWK(), at: { x: c - 0.1, z: -7.05, f: Math.PI, cams: [[[c - 1.75, h + 1.35, -9.0], [c - 0.1, h + 0.5, -7.5], [c - 1.55, h + 1.25, -8.95], [c - 0.1, h + 0.42, -7.55], 0.78], [[c + 0.85, h + 1.0, -9.05], [c - 0.12, h + 0.24, -7.65], [c + 0.7, h + 0.92, -9.0], [c - 0.12, h + 0.2, -7.7], 0.62], [[c - 1.2, h + 1.15, -9.1], [c + 0.05, h + 0.62, -7.2], null, null, 0.66]] } } : {};
+  mg('count', Object.assign({ title: '젖은 짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요.', need: 4, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, own), after); }
+
+// ------------------------------------------------------------------ 해 질 녘: the lamp is lit, the last bundle is laid right under it, the doors are shut
+function lampFilm3(S, G, ok) { const h = hAt(-32.4, -4.9), P0 = [-31.8, -4.3], W = () => { const p = RT.lp3 || [LAMPP3[0], h + LAMPP3[1], LAMPP3[2]]; return [p[0] + 0.09, p[1] + 0.02, p[2] + 0.16]; }, f0 = Math.atan2(LAMPP3[0] - P0[0], LAMPP3[2] - P0[1]);
   cine([
-    { fn: () => { S.q.oldGone = 0; place('oldP', gx - 0.7, gz - 4.6, 0); G.teleport(gx + 0.7, gz - 4.7, -0.6); walkTo('oldP', gx - 0.3, gz + 5, 0.9); G.sfx('door'); }, keepFrame: true, cam: [gx + 3.2, h + 1.7, gz - 7.6], cam2: [gx + 2.4, h + 1.6, gz - 7.2], look: [gx, h + 1.1, gz - 1.5], fov: 0.86, dur: 7, music: 'j_hope', t: '그해, 노인이 풀려났습니다. 열린 문으로 나가는 사람을 요셉은 말없이 배웅했습니다.' },
-    { keepFrame: true, cam: [gx + 1.6, h + 1.5, gz - 2.6], cam2: [gx + 1.4, h + 1.52, gz - 3.0], look: [gx + 0.7, h + 1.45, gz - 4.7], fov: 0.62, dur: 5, e: 'sad', sfx: 'door', t: '문이 다시 닫혔습니다.', fadeOut: 0.8 },
-  ], () => { S.q.oldGone = 1; G.npcShow('oldP', false); ok(); }); }
+    { fn: () => { C3(S).flow = 0; clk3(S, 18.3); G.teleport(P0[0], P0[1], f0); cpose('hand3', 0, true); hands3('hero', W(), null, 0, 0); RT.t3 = 0; RT.wick3 = 1; }, cut: true, keepFrame: true, cam: [-34.35, h + 1.62, -4.05], cam2: [-34.2, h + 1.6, -4.1], look: [-32.1, h + 1.4, -4.62], fov: 0.82, dur: 1.8, music: 'j_night', ask: [{ t: '불 붙이기', fn: () => { G.sfx('fire', { vol: 0.35, pitch: 1.4 }); } }], each: t => { const w = W(); hands3('hero', [w[0] + 0.12, w[1] - 0.06, w[2] + 0.12], null, sst(0.1, 0.8, t), 0); } },
+    { fn: () => { C3(S).lamp = 1; }, keepFrame: true, cam: [-34.2, h + 1.6, -4.1], cam2: [-34.6, h + 1.55, -3.8], look: [-32.1, h + 1.4, -4.62], look2: [-32.2, h + 1.2, -4.65], fov: 0.82, dur: 2.2, each: t => { const w = W(); hands3('hero', w, null, 1 - sst(0.8, 1.5, t), 0); if (t > 0.9) RT.wick3 = 0; } },
+    { fn: () => { free3('hero'); RT.wick3 = 0; G.teleport(-30.9, -3.5, -2.2); place('prisB', -34.6, -2.7, 1.9); npcSet('prisB', { prop: 'straw' }); RT.car3 = { 6: 1 }; walkTo('prisB', BUN3[6].s[0], BUN3[6].s[2] + 0.72, 1.7, n => { n.face = n.homeFace = Math.PI; npcSet('prisB', { prop: null }); RT.car3 = null; moveBun3('prisB', 6, 'put', 1.3, () => { bun3(S)[6] = 1; }); }); }, cut: true, keepFrame: true, cam: [-35.3, h + 1.6, -2.3], cam2: [-35.0, h + 1.55, -2.5], look: [-32.75, h + 0.96, -4.6], fov: 0.94, dur: 4.8, n: NM.prisB, t: '남은 한 단은 여기 얹어 둘게. 내일 아침에 깔면 되지.', e: 'calm' },
+    { fn: () => { bun3(S)[6] = 1; RT.car3 = null; mv3().length = 0; npcSet('prisB', { prop: null }); HOME3(); RT.dr3 = { 0: 0, 1: 0, 2: 0 }; DOOR3[0] = DOOR3[1] = 1.3; RT.drK = 1.5; G.teleport(-27.4, -2.6, 2.2); G.sfx('door'); clk3(S, 19.6); }, cut: true, keepFrame: true, cam: [-27.2, h + 2.35, 1.6], cam2: [-28.6, h + 2.1, 0.4], look: [-33.0, h + 1.15, -5.0], look2: [-32.8, h + 1.2, -5.0], fov: 0.8, dur: 6, t: '해가 지고, 감방 문이 하나씩 닫혔습니다. 기둥에는 등잔이 걸려 있고, 그 밑에 마른 짚이 쌓여 있었습니다.', each: t => { if (t > 0.6 && t < 3.4) runHero(G.P, [-27.4, -2.6], [-20.9, -3.4], sst(0.6, 3.4, t), 1.9); }, fadeOut: 1 },
+  ], () => { free3('hero'); RT.dr3 = null; RT.drK = 0; RT.wick3 = 0; C3(S).lamp = 1; bun3(S)[6] = 1; clk3(S, 19.6); ok(); }, { cut: true }); }
 
 // ------------------------------------------------------------------ 39:23 the night of the fire
-const FIRE3 = [[-38.3, -3.3, 0.1], [-33.0, -2.9, -0.15], [-27.2, -3.2, 0.2]];
-const fs3 = S => S.q.fire3 || (S.q.fire3 = { st: 0, p: [0.7, 0.45, 0.3], n: 0 });
-function fireTick(dt, S, G) { const f = S.q.fire3; if (!f || f.st > 2) return; const go = !GG.UI.busy() && !GG.Cine.on;
-  FIRE3.forEach(([x, z], i) => { if (f.p[i] <= 0) return; if (go && f.st < 2) f.p[i] = Math.min(1, f.p[i] + dt * 0.012); if (!GG.Fire) return; const y = hAt(x, z) - 0.08, pw = f.p[i], hot = Math.min(1, 0.4 + pw * 0.6); GG.Fire.emit(x + 0.05, y + 1.05, z + 0.12, hot, 0.26 + pw * 0.2, dt); GG.Fire.emit(x - 0.6, y + 0.55, z + 0.4, hot * 0.8, 0.2, dt * pw * 1.2); GG.Fire.emit(x + 0.6, y + 0.6, z + 0.4, hot * 0.8, 0.2, dt * pw * 1.2); });
-  if (go) { f.c = (f.c || 0) - dt; if (f.c <= 0) { f.c = 2.6; const L = f.st < 2 ? [['prisA', '불이야! 불!'], ['prisB', '연기가 들어온다!'], ['prisD', '여기요! 문 좀 열어 주시오!'], ['oldP', '콜록… 콜록…']] : [['prisA', '여기 물 간다!'], ['prisB', '이쪽부터 꺼!'], ['prisD', '더! 조금만 더!']]; const l = L[(f.k = (f.k || 0) + 1) % L.length]; N3(l[0], l[1]); }
-    if (f.st === 2) { ['prisA', 'prisB', 'prisD'].forEach((id, i) => { const n = G.npc(id); if (n && !n.walk) { n.act = 'water'; n.face = n.homeFace = Math.atan2(FIRE3[i][0] - n.x, FIRE3[i][1] - n.z); if (f.p[i] > 0.3) f.p[i] -= dt * 0.02; } }); }
-    if (f.p.every(v => v <= 0)) { f.st = 3; G.UI.quest(); fireOut(S, G); } } }
-GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c3_fire' || G.cineOn || p.act || GG.UI.busy()) return null; const f = fs3(S), out = []; if (f.st > 2) return null;
+const cellOf3 = id => CELL_IDS.indexOf(id);
+function fireStart(S, G) { const h = hAt(-32.6, -4.8), f = fs3(S), c1 = C3X[1]; f.st = 0; f.off = 0; f.p = [0.04, 0, 0]; f.b = [0, 0, 0]; f.n = 0; S.water = 0; HOME3(); Object.assign(L3, { st: 'hang', a: 0, v: 0 }); RT.fire3 = 1; RT.flash3 = 0;
+  cine([
+    { fn: () => { S.time = 23.6; G.teleport(-19.9, -8.0, Math.PI / 2); cpose('lie', 0, true); if (G.hand()) G.hold(null); G.sfx('wind', { vol: 0.5 }); }, cut: true, keepFrame: true, cam: [-30.2, h + 1.5, -2.5], cam2: [-30.9, h + 1.5, -3.1], look: [-32.55, h + 1.18, -4.95], look2: [-32.5, h + 1.3, -4.95], fov: 0.78, dur: 4.8, fadeIn: 0.9, music: 'j_dread', t: '깊은 밤, 마른 바람이 옥 마당을 훑고 지나갔습니다.', each: t => { L3.a = 0.62 * sst(0.6, 4.4, t) * Math.sin(t * 3.7); dust3(t); } },
+    { keepFrame: true, cam: [-31.45, h + 2.08, -3.75], cam2: [-31.5, h + 2.0, -3.8], look: [-32.42, h + 1.98, -4.88], look2: [-32.44, h + 1.72, -4.86], fov: 0.5, dur: 1.7, each: t => { if (t < 0.95) L3.a = 0.66 * Math.sin((t + 4.8) * 3.9); else if (L3.st === 'hang') { Object.assign(L3, { st: 'fall', x: HOOK3[0] + Math.sin(L3.a) * CORD3, y: h + LAMPP3[1] + 0.02, z: LAMPP3[2], vx: 0.25, vy: 0, vz: 0.35, spin: 0 }); G.sfx('rope', { vol: 0.9 }); } } },
+    { fn: () => { if (L3.st !== 'floor') Object.assign(L3, { st: 'fall', x: -32.4, y: h + 1.5, z: -4.78, vx: 0.1, vy: -1.2, vz: 0.45, spin: 0.6 }); }, keepFrame: true, cam: [-31.35, h + 0.92, -3.1], cam2: [-31.55, h + 0.95, -3.35], look: [-32.55, h + 0.52, -4.75], fov: 0.66, dur: 4.2, t: '등잔 줄이 툭 끊어졌습니다. 불이 마른 짚 위로 굴렀습니다.', each: t => { f.p[0] = Math.max(f.p[0], 0.04 + 0.46 * sst(1.0, 4, t)); } },
+    { fn: () => { L3.st = 'floor'; f.off = 1; f.p[0] = Math.max(f.p[0], 0.5); place('prisB', c1 + 0.42, -5.75, 0.3, { act: 'hand3' }); hands3('prisB', [c1 + 0.02, h + 1.28, -5.56], [c1 + 0.76, h + 1.3, -5.56], 1, 1); G.sfx('crowd', { vol: 0.5 }); }, cut: true, keepFrame: true, cam: [c1 - 0.75, h + 1.5, -3.55], cam2: [c1 - 0.6, h + 1.5, -3.75], look: [c1 + 0.62, h + 1.32, -5.6], fov: 0.72, dur: 3.2, n: NM.prisB, t: '불이야! 짚에 불이 붙었어! 문 좀 열어 줘!', e: 'shout', each: t => { const k = 0.05 * Math.sin(t * 13); hands3('prisB', [c1 + 0.02, h + 1.28 + k, -5.56], [c1 + 0.76, h + 1.3 + k, -5.56], 1, 1); f.p[0] = Math.max(f.p[0], 0.5 + 0.06 * t); } },
+    { fn: () => { G.teleport(-19.9, -8.0, Math.PI / 2); cpose('lie', 0, true); RT.glow3 = [-19.6, h + 1.7, -4.9, 6]; }, cut: true, keepFrame: true, cam: [-17.3, h + 1.15, -7.0], cam2: [-17.45, h + 1.2, -6.9], look: [-19.9, h + 0.5, -8.1], look2: [-19.7, h + 0.72, -7.8], fov: 0.76, dur: 2.5, each: t => { if (t > 0.45 && G.P.cpose && G.P.cpose.k === 'lie') cpose('sitg', 0, true); } },
+    { fn: () => cpose(null), cut: true, keepFrame: true, cam: [-22.6, h + 1.7, -1.3], look: () => [G.P.x, h + 1.15, G.P.z], fov: 0.78, dur: 2.5, each: t => { const k = Math.min(1, t / 2.1), a = [[-19.2, -7.2], [-19.2, -4.6], [-21.6, -2.4]]; if (k < 0.45) runHero(G.P, a[0], a[1], k / 0.45, 4.4); else runHero(G.P, a[1], a[2], (k - 0.45) / 0.55, 4.4); }, e: 'fear' },
+  ], () => { G.P.spd = 0; cpose(null); free3('prisB'); RT.glow3 = null; RT.fire3 = 0; L3.st = 'floor'; f.off = 1; f.p[0] = Math.max(0.5, Math.min(0.72, f.p[0])); if (!G.tool('jar')) G.giveTool('jar'); G.teleport(-21.6, -2.4, -0.7); GG.UI.quest(); G.save(true); }, { cut: true }); }
+const dust3 = t => { if (Math.random() < 0.16 && GG.FX) GG.FX.list.push({ x: -26 + Math.random() * 3, y: 5 + Math.random() * 1.6, z: -4.6 + Math.random() * 3, vx: -3.4 - Math.random() * 2, vy: 0.1, vz: 0.2, life: 2.2, t: 0, size: 0.06 + 0.3 * Math.random(), c: [0.62, 0.55, 0.45], g: 0, a: 0.16, drag: 0 }); };
+function lampFall3(dt, S) { if (L3.st !== 'fall') return; const h = hAt(-32.6, -4.8); L3.vy -= 9.4 * dt; L3.x += L3.vx * dt; L3.y += L3.vy * dt; L3.z += L3.vz * dt; L3.spin += dt * (L3.hit ? 5 : 3.4);
+  const top = Math.abs(L3.x + 32.72) < 0.5 && L3.z < -4.6 ? h + 0.79 : L3.z < -4.36 && Math.abs(L3.x + 32.72) < 0.5 ? h + 0.45 : h + 0.03; if (L3.y < top) { L3.y = top; if (!L3.hit) { L3.hit = 1; Gm().sfx('thud', { vol: 0.7, pitch: 1.4 }); Gm().sfx('fire', { vol: 0.8 }); GG.FX.burst(L3.x, L3.y + 0.05, L3.z, 14, { c: [1, 0.72, 0.3], sp: 0.8, up: 1.1, size: 0.03, g: 3, life: 0.7 }); L3.vy = 0.9; L3.vz = 0.62; L3.vx = 0.16; } else if (top < h + 0.1) { L3.st = 'floor'; L3.hit = 0; Gm().sfx('bowl', { vol: 0.5 }); } else L3.vy = 0; }
+  if (GG.Fire) GG.Fire.emit(L3.x, L3.y + 0.06, L3.z, 0.3, 0.05, dt); }
+function fireTick(dt, S, G) { lampFall3(dt, S); const f = S.q.fire3; if (!f || f.st > 2) return; fs3(S); if (!GG.Cine.on && !RT.fire3 && L3.st !== 'floor') { L3.st = 'floor'; f.off = 1; } const go = !GG.UI.busy() && !GG.Cine.on;
+  if (go && f.st === 0 && L3.st === 'floor' && !RT.fire3 && f.p[0] < 0.2) f.p[0] = 0.22; /* (embers in dry straw: it is never out before the wind has come; also heals a save that was left there) */
+  if (L3.st === 'floor') flames3(S, dt); if (S.water > 3) { S.water = 3; G.UI.hud(); } // (a jar holds three good throws)
+  STK3.forEach((q, k) => { if (f.p[k] > 0.02) { f.b[k] = Math.min(1, f.b[k] + dt * f.p[k] * 0.02); if (go && f.st < 2) f.p[k] = Math.min(1, f.p[k] + dt * 0.012); } });
+  if (!go) return; f.c = (f.c || 0) - dt; if (f.c <= 0) { f.c = 3; const L = f.st === 0 ? [['prisA', '불이야! 불!'], ['prisB', '여기야, 이 기둥 옆!'], ['prisD', '누구 없소! 불이오!']] : f.st === 1 ? [['oldP', '콜록… 콜록…'], ['prisA', '연기가 들어온다! 문!'], ['prisD', '여기요! 문 좀 열어 주시오!']] : [['prisA', '여기 물 간다!'], ['prisB', '이쪽부터 꺼!'], ['prisD', '더! 조금만 더!']]; const l = L[(f.k = (f.k || 0) + 1) % L.length]; N3(l[0], l[1]); }
+  if (f.st === 2) crew3(dt, S, G, f); if (f.st >= 1 && f.p.every(v => v <= 0)) { f.st = 3; G.UI.quest(); fireOut(S, G); } }
+/* the three men with jars: basin, fire, basin */
+function crew3(dt, S, G, f) { [['prisA', 1], ['prisB', 0], ['prisD', 2]].forEach(([id, k0], i) => { const n = G.npc(id); if (!n) return; const H = (RT.crew3 || (RT.crew3 = {}))[id] || (RT.crew3[id] = { full: 1, w: 0 }); if (n.walk) return; if (H.w > 0) { H.w -= dt; if (H.w <= 0) { H.full = H.full ? 0 : 1; n.emote = null; } return; }
+    const k = f.p[k0] > 0 ? k0 : f.p.findIndex(v => v > 0); if (k < 0) return; const q = H.full ? [STK3[k][0] + [0.5, 0.75, -0.3][i], STK3[k][1] + 1.75] : [SPOTS.basin[0] + 1.75 + 0.2 * i, SPOTS.basin[1] - 1.1 + 0.9 * i], d = Math.hypot(q[0] - n.x, q[1] - n.z);
+    if (d > 0.5) { walkTo(id, q[0], q[1], H.full ? 2.7 : 3.3); if (S.npcPos) delete S.npcPos[id]; return; }
+    if (H.full) { n.face = n.homeFace = Math.atan2(STK3[k][0] - n.x, STK3[k][1] - n.z); n.emote = { k: 'douse3', t: 0, dur: 1.2 }; H.w = 1.2; setTimeout(() => { if (!fire3(S)) return; splash3(n, STK3[k][0], STK3[k][1], 16); f.p[k] = Math.max(0, f.p[k] - 0.16); if (f.p[k] < 0.1) f.p[k] = 0; GG.UI.quest(); }, 520); } else { n.face = n.homeFace = Math.atan2(SPOTS.basin[0] - n.x, SPOTS.basin[1] - n.z); n.emote = { k: 'pick', t: 0, dur: 1.1 }; H.w = 1.1; if (Math.random() < 0.6) G.sfx('splash', { vol: 0.25 }); } }); }
+/* he throws the jar: a stride and a half from the straw, facing it */
+function douse3(S, G, k) { const p = G.P, [x, z] = STK3[k], f = fs3(S), a = Math.atan2(p.x - x, Math.max(0.6, p.z - z)), R0 = 1.75; stand3([x + Math.sin(a) * R0, Math.max(-4.55, z + Math.cos(a) * R0)], null, () => { p.face = Math.atan2(x - p.x, z - p.z); GG.UI.setBusy('pr3', true); jarOn3(1); cpose('douse3', 1.2, true); G.sfx('whoosh', { vol: 0.4 });
+    setTimeout(() => { if (S.step !== 'c3_fire') return; S.water = Math.max(0, S.water - 1); G.UI.hud(); splash3(p, x, z, 34); setTimeout(() => { f.p[k] = Math.max(f.st === 0 ? 0.22 : 0, f.p[k] - 0.45); if (f.p[k] < 0.12) f.p[k] = 0; f.n++; GG.UI.quest(); }, 340); }, 500);
+    setTimeout(() => { cpose(null); jarOn3(0); GG.UI.setBusy('pr3', false); if (f.st === 0 && f.n >= 2 && S.step === 'c3_fire') spread3(S, G); }, 1220); }); }
+GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c3_fire' || G.cineOn || p.act || RT.go3 || GG.UI.busy()) return null; const f = fs3(S), out = []; if (f.st > 2) return null;
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < r) out.push(Object.assign({ d: d - 1, x, z, y: 0.8, story: true, noMagnet: true }, o)); };
-  if (f.st !== 1) FIRE3.forEach(([x, z], i) => { if (f.p[i] > 0) at(x, z, 3.2, S.water > 0 ? { label: '물 끼얹기', key: 'douse' + i, use: () => { S.water--; p.face = Math.atan2(x - p.x, z - p.z); act('water', 0.8, 'jar'); G.UI.hud(); setTimeout(() => { G.sfx('splash', { vol: 0.8 }); G.sfx('fire', { vol: 0.6, pitch: 1.6 }); f.p[i] = Math.max(0, f.p[i] - 0.5); if (f.p[i] < 0.12) f.p[i] = 0; f.n++; GG.FX.burst(x, hAt(x, z) + 1, z, 14, { c: [0.9, 0.93, 0.97], sp: 1, up: 1.6, size: 0.4, a: 0.5, g: -0.3 }); if (f.st === 0 && f.n >= 2) { f.st = 1; GG.UI.toast('불길이 감방 쪽으로 번져요! 문을 열어야 해요'); } GG.UI.quest(); }, 420); } } : { label: '물이 없어요', disabled: true, key: 'douseN' }); });
-  if (f.st === 1) barsAll.forEach(([x, z], i) => { if (i < 3) at(x, z, 2.6, { label: '감방 문 열기', key: 'open3', use: () => openCells(S, G, x) }); });
+  if (f.st !== 1) STK3.forEach(([x, z], k) => { if (f.p[k] > 0) at(x, z, 3.6, S.water > 0 ? { label: '물 끼얹기', key: 'douse' + k, use: () => douse3(S, G, k) } : { label: '물이 없어요', disabled: true, key: 'douseN' }); });
+  if (f.st === 1) barsAll.forEach(([x, z], i) => at(x, z, 2.6, { label: '감방 문 열기', key: 'open3', use: () => openCells(S, G, i) }));
   return out.length ? out : null; });
-function fireStart(S, G) { const [bx, bz] = FIRE3[1], h = hAt(bx, bz), f = fs3(S), hx = -19.2, hh = hAt(hx, -4); f.st = 0; f.p = [0.7, 0.45, 0.3]; f.n = 0; S.water = 0; HOME3();
+/* the wind carries burning straw to the other two stacks: the smoke goes into the cells */
+function spread3(S, G) { const f = fs3(S), h = hAt(-32.6, -4.8); cine([
+    { fn: () => G.sfx('wind', { vol: 0.6 }), keepFrame: true, cam: [-30.6, h + 2.3, 1.4], cam2: [-30.9, h + 2.2, 1.0], look: [-32.7, h + 0.9, -5], look2: [-33.0, h + 0.95, -5], fov: 0.95, dur: 4.4, t: '바람이 다시 불어 불티가 옆 짚단으로 옮겨붙었습니다. 연기가 감방 안으로 밀려들었습니다.', each: t => { f.p[0] = Math.max(f.p[0], 0.55); if (t < 2.4 && GG.FX) for (const k of [1, 2]) if (Math.random() < 0.4) { const T = 0.9 + Math.random() * 0.3, x1 = STK3[k][0] + (Math.random() - 0.5) * 0.6; GG.FX.list.push({ x: -32.75, y: h + 0.9, z: -4.8, vx: (x1 + 32.75) / T, vy: 2.4 + 2.6 * T * 0.5, vz: 0.2 * (Math.random() - 0.5), life: T * 1.1, t: 0, size: 0.035 + 0.03 * Math.random(), c: [1, 0.62, 0.22], g: 5.6, a: 1, drag: 0 }); } for (const k of [1, 2]) f.p[k] = Math.max(f.p[k], 0.45 * sst(1.4, 4, t)); } },
+  ], () => { f.st = 1; f.p = f.p.map((v, k) => Math.max(v, k ? 0.45 : 0.55)); GG.UI.quest(); G.save(true); N3('oldP', '콜록… 콜록… 문을…', 3); }); }
+/* the bolt, the first door by his own hands; then the camera goes along the cells while the doors swing open and the men come out for the jars */
+function pull3(i, t, a, k) { const c = C3X[i], E = [c + 0.8, -4.62], w = leaf3(i, 1.92, 1.16); RT.dr3[i] = 1.62 * sst(a, a + 1.6, t); hands3('hero', { p: [w[0] + 0.04, w[1], w[2] + 0.05] }, { p: [w[0] - 0.12, w[1] + 0.05, w[2] + 0.05] }, k, k); G_().P.x = E[0] + 0.4 * sst(a, a + 0.75, t); G_().P.z = E[1] + 0.52 * sst(a, a + 0.75, t); }
+/* seen from inside the cell, over the prisoner's shoulder: his face, his two hands at the door, the daylight (or the fire) behind him */
+const inside3 = i => { const c = C3X[i], h = hAt(c, -6); return { keepFrame: true, cam: [c - 0.95, h + 1.52, -8.35], cam2: [c - 0.9, h + 1.48, -8.1], look: [c + 0.6, h + 1.14, -5.0], fov: 0.9 }; };
+const G_ = () => Gm(), stand4 = i => { const c = C3X[i]; G_().teleport(c + 0.8, -4.62, Math.atan2(-0.22, -0.98)); cpose('hand3', 0, true); };
+function openCells(S, G, i) { const f = fs3(S), c = C3X[i], h = hAt(c, -4);
   cine([
-    { black: true, dur: 1.2, cam: [bx + 4, h + 1.4, 2], look: [bx, h + 0.8, bz], fn: () => { S.time = 23.6; G.teleport(-19.2, -7.4, 0); } },
-    { keepFrame: true, cam: [bx + 2.6, h + 0.8, bz + 3.4], cam2: [bx + 2.0, h + 0.9, bz + 2.9], look: [bx, h + 0.8, bz], fov: 0.8, dur: 5.5, fadeIn: 0.8, music: 'j_dread', sfx: 'wind', t: '그날 밤, 바람에 떨어진 등잔 하나가 쌓아 둔 짚으로 굴렀습니다.' },
-    { fn: () => { place('prisB', CELL[1][0] - 0.35, -6.35, 0, { act: 'grabCloth' }); G.sfx('crowd', { vol: 0.5 }); }, keepFrame: true, cam: [CELL[1][0] - 1.5, h + 1.65, -8.9], cam2: [CELL[1][0] - 1.35, h + 1.6, -8.6], look: [CELL[1][0] + 0.5, h + 1.15, -5], fov: 0.9, dur: 4.5, n: '수염 긴 죄수', t: '불이야! 불! 문 좀 열어 줘!', e: 'shout' },
-    { keepFrame: true, cam: [hx - 2.6, hh + 1.5, -1.2], look: () => [G.P.x, hh + 1.1, G.P.z], fov: 0.84, dur: 2.6, each: t => runHero(G.P, [-19.2, -7.2], [-20.6, -2.6], Math.min(1, t / 1.6), 4.6), e: 'fear' },
-  ], () => { G.P.spd = 0; if (!G.tool('jar')) G.giveTool('jar'); GG.UI.quest(); }); }
-function openCells(S, G, x) { const f = fs3(S), h = hAt(x, -4);
+    { fn: () => { RT.dr3 = { 0: 0, 1: 0, 2: 0, 3: 0 }; RT.drK = 9; G.hold && G.hold(null); stand4(i); place(CELL_IDS[i], c - 0.55, -6.35, 0.3); }, cut: true, ...inside3(i), dur: 1.4, e: 'fear', ask: [{ t: '빗장 당기기', fn: () => { G.sfx('chain'); } }], each: t => pull3(i, 0, 1, sst(0, 0.5, t)) },
+    { fn: () => { G.sfx('door'); G.sfx('thud', { vol: 0.5 }); RT.drK = 9; }, keepFrame: true, cam: [c - 0.9, h + 1.48, -8.1], cam2: [c - 0.84, h + 1.46, -7.8], look: [c + 0.6, h + 1.14, -5.0], look2: [c + 0.36, h + 1.1, -4.6], fov: 0.9, dur: 2.1, e: 'fear', each: t => { pull3(i, t, 0.1, 1 - sst(0.75, 1.2, t)); if (t > 1.1 && !RT.o3) { RT.o3 = 1; if (CELL_IDS[i] !== 'oldP') walkTo(CELL_IDS[i], c + 0.1, -2.6, 3.4); } } },
+    { fn: () => { free3('hero'); f.st = 2; RT.o3 = 0; G.teleport(-26.6, -3.0, -2.0); ['prisA', 'prisB', 'prisD'].forEach((id, j) => { const x = C3X[cellOf3(id)]; if (id !== CELL_IDS[i]) place(id, x + 0.1, -6.6, 0); npcSet(id, { prop: null }); }); place('oldP', C3X[2] - 0.2, -6.3, 0); }, cut: true, keepFrame: true, cam: [-23.4, h + 1.95, -0.6], cam2: [-34.6, h + 2.0, 0.2], look: [-26.4, h + 1.05, -5.0], look2: [-38.2, h + 1.05, -4.6], fov: 0.86, ease: 'inout', dur: 5, music: 'j_hope', t: '감방 문이 차례로 열렸습니다. 달아나는 사람은 없었습니다. 저마다 항아리를 들고 대야로 뛰었습니다.',
+      each: t => { [[3, 0.2], [2, 1.0], [1, 1.8], [0, 2.6]].forEach(([k, a]) => { if (k !== i) RT.dr3[k] = 1.6 * sst(a, a + 1.1, t); if (t > a && !(RT.o4 || (RT.o4 = {}))[k]) { RT.o4[k] = 1; G.sfx('door', { vol: 0.6 }); } const id = CELL_IDS[k]; if (t > a + 0.7 && !(RT.o5 || (RT.o5 = {}))[k]) { RT.o5[k] = 1; if (id === 'oldP') walkTo(id, -28.4, 5.4, 1.2, n => { n.face = n.homeFace = 2.8; n.act = 'sitg'; }); else walkTo(id, SPOTS.basin[0] + 1.75 + cellOf3(id) * 0.15, SPOTS.basin[1] - 1 + cellOf3(id) * 0.6, 3.5); } }); if (t > 0.6) runHero(G.P, [-26.6, -3.0], [-30.6, 0.6], Math.min(1, (t - 0.6) / 1.4), 3.8); if (t > 2.1) G.P.spd = 0; } },
+  ], () => { free3('hero'); RT.dr3 = null; RT.drK = 0; RT.o4 = RT.o5 = null; RT.o3 = 0; f.st = 2; RT.crew3 = { prisA: { full: 0, w: 0 }, prisB: { full: 0, w: 0 }, prisD: { full: 0, w: 0 } }; for (const id of ['prisA', 'prisB', 'prisD']) { npcSet(id, { prop: 'jar' }); const n = G.npc(id); if (n && n.z < -5.2) place(id, C3X[cellOf3(id)] + 0.1, -3.2, 0); } { const n = G.npc('oldP'); if (n && n.z < 3) { place('oldP', -28.4, 5.4, 2.8, { act: 'sitg' }); } } forget3(S); G.hold && G.hold('jar'); G.teleport(-31.4, 1.2, Math.PI); G.UI.hud(); GG.UI.quest(); G.save(true); }, { cut: true }); }
+/* 동틀 녘: wet ash, open doors, everybody still there; the burnt arm; the jailer */
+function fireOut(S, G) { const h = hAt(-30, 2), f = fs3(S), M = [-31.35, 1.15], W = [-31.35, 0.3], arm = [M[0] + 0.12, h + 0.62, M[1] - 0.5];
+  const sitAll = () => { [['prisA', -33.0, 0.55, 0.9], ['prisD', -29.0, 0.6, -1.0], ['oldP', -28.4, 1.9, -1.4]].forEach(q => place(q[0], q[1], q[2], q[3], { act: 'sitg' })); place('prisB', W[0], W[1], 0, { act: 'sitg' }); for (const id of ['prisA', 'prisB', 'prisD']) npcSet(id, { prop: null }); };
   cine([
-    { fn: () => { G.teleport(x, -4.9, Math.PI); act('pick', 1.6); G.sfx('chain'); }, cut: true, keepFrame: true, cam: [x + 1.3, h + 1.55, -3.5], cam2: [x + 1.05, h + 1.5, -3.8], look: [x - 0.1, h + 1.15, -5.3], fov: 0.72, dur: 3, e: 'fear', ask: [{ t: '빗장 당기기', fn: () => { G.sfx('door'); G.sfx('thud', { vol: 0.6 }); } }] },
-    { fn: () => { f.st = 2; G.teleport(-31, 0.4, Math.PI); ['prisA', 'prisB', 'prisD'].forEach((id, i) => { const q = FIRE3[i]; place(id, q[0] + 1.4 - i, 3.8 + i * 0.6, Math.PI); walkTo(id, q[0] + 0.9, q[1] + 2.2, 3.2); }); place('oldP', -26.8, 6.6, -2.4); emote('oldP', 'sitg', 90); }, keepFrame: true, cam: [-24.6, h + 2.6, 5.6], cam2: [-25.4, h + 2.3, 4.6], look: [-32.4, h + 0.8, -2.2], fov: 0.9, dur: 4.6, music: 'j_hope', t: '문이 열렸습니다. 죄수들이 저마다 항아리를 들었습니다.' },
-  ], () => { S.water = Math.max(S.water, 2); G.UI.hud(); GG.UI.quest(); }); }
-function fireOut(S, G) { const h = hAt(-30, 2);
+    { black: true, dur: 0.7, cam: [-26, h + 2, 5], look: [-31, h + 0.8, -1], fn: () => { RT.crew3 = null; S.day++; S.time = 5.8; G.hold && G.hold(null); RT.dr3 = { 0: 1.55, 1: 1.55, 2: 1.55, 3: 1.55 }; sitAll(); G.teleport(M[0], M[1] + 0.05, Math.PI); cpose('tend3', 0, true); hands3('hero', [arm[0] - 0.1, arm[1], arm[2] + 0.12], [arm[0] + 0.1, arm[1] - 0.02, arm[2] + 0.14], 1, 1); place('keeper', GATE3[0], GATE3[1] + 2.4, Math.PI); } },
+    { keepFrame: true, cam: [-29.2, h + 1.6, 4.0], cam2: [-29.9, h + 1.5, 3.2], look: [-33.0, h + 0.95, -4.4], fov: 0.86, dur: 6, fadeIn: 1.1, music: 'j_hope', t: '동이 텄습니다. 불은 꺼졌고, 감방 문은 모두 열려 있었습니다.', each: t => { if (Math.random() < 0.12 && GG.FX) GG.FX.list.push({ x: -32.75 + (Math.random() - 0.5) * 0.5, y: h + 0.15, z: -4.85, vx: 0.05, vy: 0.4, vz: 0.05, life: 3, t: 0, size: 0.3, c: [0.62, 0.61, 0.6], g: -0.03, a: 0.2, drag: 0.2 }); } },
+    { fn: () => { RT.t3 = 0; RT.it3 = [{ k: 'cloth', who: 'hero' }]; const n = body3('prisB'); if (n) n.act = 'arm3'; hands3('prisB', null, [arm[0] + 0.02, arm[1] - 0.04, arm[2] + 0.02], 0, 1); }, cut: true, keepFrame: true, cam: [M[0] + 1.45, h + 1.05, M[1] + 0.35], cam2: [M[0] + 1.3, h + 1.0, M[1] + 0.2], look: [M[0] - 0.02, h + 0.62, M[1] - 0.45], fov: 0.68, dur: 2.2, ask: [{ t: '덴 팔 감싸 주기', fn: () => G.sfx('rustle', { vol: 0.3 }) }], each: t => { hands3('hero', [arm[0] - 0.12, arm[1] + 0.03, arm[2] + 0.12], [arm[0] + 0.12, arm[1] - 0.05, arm[2] + 0.14], 1, 1); } },
+    { fn: () => { f.band = 1; }, keepFrame: true, cam: [M[0] + 1.3, h + 1.0, M[1] + 0.2], cam2: [M[0] + 1.2, h + 1.0, M[1] + 0.1], look: [M[0] - 0.02, h + 0.68, M[1] - 0.55], fov: 0.64, dur: 5, n: NM.prisB, t: '등잔 밑에 짚을 쌓은 건 나야. …내 탓이다.', e: 'sad', each: t => { const a = t * 4.4, k = 1 - sst(2.6, 3.4, t); hands3('hero', [arm[0] - 0.1 + 0.05 * Math.sin(a) * k, arm[1] + 0.04 + 0.07 * Math.cos(a) * k, arm[2] + 0.12], [arm[0] + 0.12, arm[1] - 0.05, arm[2] + 0.14], 1, 1); if (t > 3.2) RT.it3 = null; } },
+    { fn: () => { RT.it3 = null; }, keepFrame: true, cam: [-31.0, h + 1.25, 2.0], cam2: [-31.1, h + 1.2, 1.8], look: [-33.0, h + 0.72, 0.5], fov: 0.66, dur: 4.6, n: NM.prisA, t: '문이 활짝 열렸는데 왜 안 나갔냐고? 물 나르느라 그럴 틈이 있었나.', e: 'happy' },
+    { fn: () => { free3('hero'); G.teleport(M[0] + 0.2, M[1] + 0.35, 0.1); walkTo('keeper', -31.0, 4.0, 1.35, () => face('keeper', M[0], M[1])); G.sfx('door', { vol: 0.5 }); }, cut: true, keepFrame: true, cam: [-32.6, h + 1.75, -0.9], cam2: [-32.4, h + 1.7, -0.4], look: [-30.8, h + 1.1, 4.6], fov: 0.86, dur: 5.6, t: '날이 밝아 옥에 들어온 간수장은 그을린 기둥과 열린 문을 보았습니다.' },
+    { fn: () => { place('keeper', -31.0, 2.75, Math.PI + 0.1); G.teleport(-31.12, 1.62, 0.1); }, cut: true, keepFrame: true, cam: [-33.35, h + 1.55, 2.15], cam2: [-33.0, h + 1.52, 2.15], look: [-31.05, h + 1.24, 2.15], fov: 0.72, dur: 9, t: '전옥은 그의 손에 맡긴 것을 무엇이든지 돌아보지 아니하였으니, 이는 여호와께서 요셉과 함께하심이라. 여호와께서 그의 범사에 형통케 하셨더라.', ref: '창세기 39:23', fadeOut: 1.2, each: t => { if (t > 1.2 && t < 1.3) emote('keeper', 'bow', 2.2); } },
+  ], () => { S.q.fire3.st = 4; f.band = 1; free3('hero', 'prisB'); RT.dr3 = null; HOME3(); place('keeper', ...KEEP3); G.checkStep(); }); }
+addPose('arm3', false, (r, p, t) => { MP.sitg(r, 0, t, {}); reach3(r); }, true); // (sitting, the burnt arm held out)
+
+// ------------------------------------------------------------------ 40:4 he served them: the cup, the bread, the lamp
+function washCup3(S, G, ok) { const [bx, bz] = SPOTS.basin, h = hAt(bx, bz), x = bx + 1.62, rim = [bx + 0.98, h + 0.98, bz];
+  cine([{ fn: () => { G.hold && G.hold(null); G.teleport(x, bz, -Math.PI / 2); cpose('hand3', 0, true); RT.t3 = 0; RT.it3 = [{ k: 'cup', who: 'hero', dy: -0.05 }]; G.sfx('splash', { vol: 0.45 }); }, cut: true, keepFrame: true, cam: [bx + 0.7, h + 1.75, bz + 1.95], cam2: [bx + 0.85, h + 1.68, bz + 1.7], look: [bx + 1.25, h + 1.1, bz], fov: 0.66, dur: 3.4,
+      each: t => { const a = t * 6, up = sst(2.3, 3.1, t), s = 1 - sst(2.0, 2.4, t), y = lerp(rim[1] - 0.02, rim[1] + 0.32, up); hands3('hero', [rim[0] + 0.14 + 0.04 * Math.cos(a) * s, y + 0.03 * Math.sin(a) * s, bz - 0.06], [rim[0] + 0.12 - 0.05 * Math.cos(a) * s, y - 0.02 + 0.04 * Math.sin(a) * s, bz + 0.1], sst(0, 0.5, t), sst(0, 0.5, t) * (1 - 0.7 * up)); if (Math.random() < 0.3 * s && GG.FX) GG.FX.burst(rim[0], y - 0.05, bz, 1, { c: [0.7, 0.86, 0.95], sp: 0.3, up: 0.2, g: 6, size: 0.03, life: 0.5 }); if (t > 1.5 && !RT.ps3) { RT.ps3 = 1; G.sfx('pour', { vol: 0.35 }); } } }],
+    () => { RT.ps3 = 0; free3('hero'); RT.cup3 = 1; G.teleport(x + 0.1, bz, 0.8); GG.UI.toast('흙 묻은 잔을 씻고 맑은 물을 채웠어요'); ok(); }, { cut: true }); }
+const OFF3 = () => { const c = C3X[3]; place('cupbearer', c - 1.35, -7.6, 0.5, { act: 'sitg' }); place('baker', c + 1.5, -7.9, -0.6, { act: 'sitg' }); };
+function cupFilm3(S, G, ok) { const c = C3X[3], h = hAt(c, -5); RT.cup3 = 0;
+  meet3(S, G, { a: 'hero', b: 'cupbearer', A: [c - 0.22, -4.72, Math.PI], B: [c + 0.12, -5.86, 0], W: [c - 0.1, h + 1.12, -5.31], k: 'cup', dy: -0.05, dur: 4.2, cam: [c - 1.95, h + 1.52, -4.0], cam2: [c - 1.7, h + 1.48, -4.15], look: [c - 0.05, h + 1.18, -5.3], fov: 0.72, line: '바로의 잔을 받들던 손이, 옥에서 물 한 잔을 받았습니다.',
+    more: [{ fn: () => { const n = body3('cupbearer'); if (n) { n.act = null; n.emote = { k: 'drink', t: 0, dur: 1.6 }; } }, keepFrame: true, cam: [c + 0.6, h + 1.52, -4.2], look: [c + 0.1, h + 1.32, -5.88], fov: 0.58, dur: 1.8 }],
+    end: () => { G.teleport(c - 0.22, -4.55, Math.PI); OFF3(); flow3(S, 12.5); } }, ok); }
+function breadFilm3(S, G, ok) { const c = C3X[3], h = hAt(c, -5); G.P.carry = null; RT.bsk3 = [c + 0.42, -4.5];
+  meet3(S, G, { a: 'hero', b: 'baker', A: [c - 0.22, -4.72, Math.PI], B: [c + 0.12, -5.86, 0], W: [c - 0.1, h + 1.1, -5.31], k: 'loaf', dur: 4.4, cam: [c + 1.95, h + 1.52, -4.0], cam2: [c + 1.7, h + 1.48, -4.15], look: [c - 0.05, h + 1.18, -5.3], fov: 0.72, line: '왕의 떡을 굽던 손이, 옥에서 거친 보리떡을 받았습니다.',
+    more: [{ fn: () => { const n = body3('baker'); if (n) { n.act = null; n.emote = { k: 'eat', t: 0, dur: 2.3 }; } }, keepFrame: true, cam: [c - 0.6, h + 1.52, -4.2], look: [c + 0.1, h + 1.32, -5.88], fov: 0.58, dur: 1.8 }],
+    end: () => { RT.bsk3 = null; G.teleport(c - 0.22, -4.55, Math.PI); OFF3(); flow3(S, 19.4); } }, ok); }
+/* 40:5 the night watch: the lamp comes to every cell, and somebody is seen asleep in its light */
+const WATCH3 = ['키 큰 죄수는 등을 돌리고 코를 골았습니다.', '수염 긴 죄수는 베를 감은 팔을 가슴에 얹고 잠들었습니다.', '마른 짚 위에서, 노인의 숨소리가 고르고 편안했습니다.'];
+function watch3(S, G, ok, i) { const c = C3X[i], h = hAt(c, -5), raise = t => hands3('hero', [c + 0.16, h + 1.42 + 0.02 * Math.sin(t * 2), -5.02], null, sst(0.1, 0.9, t), 0);
+  if (i !== 3) { const id = CELL_IDS[i], b = [c + 0.5, -7.6]; cine([{ fn: () => { place(id, b[0], b[1], Math.PI / 2, { act: i === 2 ? 'sick3' : 'lie' }); G.teleport(c, -4.66, Math.PI); cpose('hand3', 0, true); }, cut: true, keepFrame: true, cam: [c + (i === 1 ? 1.9 : -1.9), h + 1.35, -9.0], cam2: [c + (i === 1 ? 1.75 : -1.75), h + 1.28, -8.95], look: [c + 0.05, h + 0.78, -6.2], fov: 0.84, dur: 3.2, t: WATCH3[i], each: raise, fadeOut: 0.35 }], () => { free3('hero'); HOME3(); G.teleport(c + 0.1, -4.55, Math.PI); ok(); }, { cut: true }); return; }
   cine([
-    { black: true, dur: 0.8, cam: [-24, h + 2, 8], look: [-30, h + 0.8, 0], fn: () => { S.time = 5.9; [['prisA', -32.4, 5.9, 0.9], ['prisB', -31.6, 7.4, 1.6], ['prisD', -28.6, 7.2, -1.4], ['oldP', -28.2, 5.6, -0.9]].forEach(q => { place(q[0], q[1], q[2], q[3]); emote(q[0], 'sitg', 90); }); place('keeper', GATE3[0], GATE3[1] + 2, Math.PI); G.teleport(-30.3, 4.4, 0); } },
-    { keepFrame: true, cam: [-25.0, h + 2.7, 0.4], cam2: [-25.7, h + 2.4, 1.1], look: [-30.4, h + 0.7, 6.2], fov: 0.95, dur: 6, fadeIn: 1, music: 'j_hope', t: '동이 텄습니다. 불은 꺼졌고, 감방 문은 모두 열려 있었습니다.' },
-    { fn: () => walkTo('keeper', -30, 8.9, 1.2, () => face('keeper', -30.3, 4.4)), keepFrame: true, cam: [-30.9, h + 1.75, 2.2], cam2: [-30.8, h + 1.7, 2.7], look: [-30, h + 1.05, 9], fov: 0.86, dur: 5.5, t: '그런데 달아난 사람은 하나도 없었습니다.' },
-    { fn: () => { const n = G.npc('keeper'); if (n) { n.walk = null; place('keeper', -30.2, 6.0, Math.PI); } emote('keeper', 'present', 7); G.P.face = 0; act('pick', 1); G.sfx('chain', { vol: 0.35, pitch: 1.5 }); }, keepFrame: true, cam: [-33.0, h + 1.55, 4.7], cam2: [-32.7, h + 1.5, 4.8], look: [-30.2, h + 1.2, 5.2], fov: 0.78, dur: 9, t: '전옥은 그의 손에 맡긴 것을 무엇이든지 돌아보지 아니하였으니, 이는 여호와께서 요셉과 함께하심이라. 여호와께서 그의 범사에 형통케 하셨더라.', ref: '창세기 39:23', fadeOut: 1.2 },
-  ], () => { S.q.fire3.st = 4; HOME3(); place('keeper', -24, 6.4, Math.PI); G.checkStep(); }); }
+    { fn: () => { place('cupbearer', c - 0.55, -7.05, Math.PI / 2, { act: 'lie' }); place('baker', c + 0.65, -8.1, Math.PI / 2, { act: 'lie' }); G.teleport(c, -4.66, Math.PI); cpose('hand3', 0, true); }, cut: true, keepFrame: true, cam: [c + 2.05, h + 1.45, -9.05], cam2: [c + 1.8, h + 1.35, -8.95], look: [c - 0.15, h + 0.75, -6.1], fov: 0.84, dur: 3.8, music: 'j_night', each: raise },
+    { fn: () => G.teleport(c + 0.1, -4.66, Math.PI), keepFrame: true, cam: [c - 0.9, h + 1.75, -6.15], cam2: [c - 0.65, h + 1.6, -6.45], look: [c - 0.55, h + 0.15, -7.5], look2: [c - 0.35, h + 0.12, -7.75], fov: 0.72, dur: 7.5, t: '옥에 갇힌 애굽왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', ref: '창세기 40:5', each: raise, fadeOut: 1 },
+  ], () => { RT.lamp3 = 0; free3('hero'); G.P.rig && (G.P.rig.cut = 1); ok(); }, { cut: true }); }
+
+// ------------------------------------------------------------------ 40:23 two years, seen on one wall
+/* the wall beside his bed: x -21.55, from the door side (right hand of the picture: the window) */
+const WALL3 = { x: -21.545, z0: -6.62, y: 1.66 }, MARKN = 24;
+const marks3 = S => { if (S.step === 'c3_wait') { const c = C3(S), i = PB(S).i; return Math.max(c.mk || 0, i > 3 ? MARKN : i > 2 ? 20 : i > 0 ? 8 : 0); } return between(S, 'c3_wait', 'c4_shave') ? MARKN : 0; };
+const mark3 = i => [WALL3.z0 - (i % 8) * 0.085 - Math.floor((i % 8) / 4) * 0.05, WALL3.y - Math.floor(i / 8) * 0.26, (((i * 37) % 11) - 5) * 0.018]; // z, y of the middle, slant
+function marksDyn3(list, S) { const k = marks3(S) + (RT.mk3 || 0); if (!between(S, 'c3_cell', 'c4_shave') || Math.abs(Gm().P.x + 20) > 40) return; const h = hAt(-20.6, -6.8);
+  list.push({ mesh: mk('oldmarks', g => { for (let i = 0; i < 9; i++) g.box(0.006, 0.17 + 0.03 * Math.sin(i * 3), 0.011, { at: [0, 0.04 * Math.sin(i * 5), -i * 0.075], rx: 0.1 * Math.sin(i * 7), c: 0x8d7d62, j: 0 }); }), m: mat('oldmarks', WALL3.x + 0.002, h + 0.72, -6.9), shadow: false }); // (somebody else's, before him)
+  if (k > 0) { const n = Math.floor(k + 0.001); for (let r = 0; r < 3; r++) { const c = Math.min(8, n - r * 8); if (c > 0) list.push({ mesh: mk('mkrow' + r + '_' + c, g => { for (let j = 0; j < c; j++) { const q = mark3(r * 8 + j); g.box(0.007, 0.2, 0.014, { at: [0, q[1], q[0]], rx: q[2], c: 0xefe3c4, j: 0 }); g.box(0.005, 0.19, 0.006, { at: [0, q[1], q[0] - 0.009], rx: q[2], c: 0x5e4c36, j: 0 }); } }), m: mat('mkrow' + r, WALL3.x + 0.003, h, 0), shadow: false }); }
+    const part = k - n; if (part > 0.02 && n < MARKN) { const q = mark3(n); list.push({ mesh: mk('mk1', g => { g.box(0.007, 1, 0.014, { at: [0, -0.5, 0], c: 0xefe3c4, j: 0 }); }), m: mat('mk1', WALL3.x + 0.003, h + q[1] + 0.1, q[0], 0, q[2], 0, 1, 0.2 * part, 1), shadow: false }); } } }
+/* the hand task: he stands close to the wall, the stone in his fist draws the line it leaves */
+const WALLK = () => { const L = GG.Labor.kit, D = 0.46, base = q => MARKN - q.n; // (body space: +z = toward the wall, +x = toward the door)
+  return { kd: 'mark', g: 'down', T: [0.75, 1.05], hit: 0.2, n: 4, keep: 1, snd: ['scratch', { vol: 0.8 }], bt: '새기기', say: ['', ''], endv: 2, look: [0, 1.3, 0.4], w: 1, close: [0, 1.35, 0.5], wc: 0.6,
+    spot(q, i) { const m = mark3(Math.min(MARKN - 1, base(q) + i)), k = q.c > 1 && !q.fin ? L.clamp((q.c - 1.12) / 0.62, 0, 1) : 0; return [m[0] + 6.95, m[1] + 0.1 - 0.2 * k, D]; }, // where the point of the stone is
+    pose(q, rig, c, t) { const a = c - 1, s = this.spot(q, q.i), off = c <= 1 ? 0.1 * (1 - L.clamp((c - 0.55) / 0.4, 0, 1)) : 0.1 * L.clamp((a - 0.78) / 0.2, 0, 1), y = c <= 1 ? L.lerp(s[1] - 0.16, s[1], L.ease(Math.min(1, c / 0.8))) : s[1];
+      L.legs(rig, 0.05, 0.1, 0.08, 0.02); if (q.fin) { const u = L.ease(L.clamp(q.fin / 1.2, 0, 1)); L.tors(rig, 0.02 + L.br(t), -0.1 * (1 - u), 0, 0.04, 0.12 * u); L.palmTo(rig, 'R', L.l3([s[0], s[1], s[2] - 0.12], [-0.12, 1.42, D - 0.04], u), [0, -0.1, 0.03], 1, L.PO); L.palmTo(rig, 'L', [0.24, 0.86, 0.08], L.PALM, 1, [1, 0, -0.5]); return; }
+      L.tors(rig, 0.05 + 0.05 * (1.4 - y) + L.br(t), 0.1 + 0.5 * s[0], 0, 0.05 + 0.5 * (1.4 - y), -0.3 * s[0]); L.palmTo(rig, 'R', [s[0] - 0.01, y + 0.012, s[2] - 0.075 - off], [0, -0.135, 0.03], 1, [0.9, -0.9, -0.1]); L.palmTo(rig, 'L', [0.27, 1.3, D - 0.03], [0, -0.1, 0.05], 1, [1, -0.7, 0]); },
+    draw(q, c) { const w = L.mW(P_().rig.world[HBI.handR], [0, -0.145, 0.035]); if (!q.fin) L.putW(L.mk('flint3', b => { b.sph(0.34, { s: [0.8, 0.55, 1.15], e: 0.5, n: 0.2, nf: 1.7, c: 0x6d6a66, k: L.K.stone, q: 14 }); }), w, [0.5, 0, 0], 1); const k = q.fin ? 0 : c > 1 ? L.clamp((c - 1.12) / 0.62, 0, 1) : 0; RT.mk3 = q.fin ? MARKN - marks3(Gm().S()) : base(q) + q.i + k - marks3(Gm().S());
+      if (k > 0 && k < 1 && Math.random() < 0.5) { const s = this.spot(q, q.i); L.fx([s[0], s[1], s[2] - 0.02], 1, { c: [0.93, 0.88, 0.76], sp: 0.12, up: 0.05, g: 2.4, size: 0.02, life: 0.7, a: 0.8 }); } },
+    fx() { } }; };
+function scratchWall(S, G, ok) { const h = hAt(-20.6, -6.8), z = -6.95, x = WALL3.x + 0.5, own = GG.Labor && GG.Labor.kit ? { K: WALLK(), at: { x, z, f: -Math.PI / 2, stay: 0, cams: [
+      [[-19.55, h + 1.62, -9.0], [-21.35, h + 1.32, -7.0], [-19.75, h + 1.58, -8.85], [-21.4, h + 1.32, -7.0], 0.68], // three quarters from the window side: his face, the hand, the wall
+      [[-20.35, h + 1.62, -8.15], [-21.5, h + 1.34, -6.95], [-20.45, h + 1.58, -8.0], [-21.5, h + 1.32, -6.96], 0.6], // the hand and the row of marks
+      [[-19.7, h + 1.5, -7.6], [-21.5, h + 1.28, -6.9], [-19.2, h + 1.5, -7.9], [-21.45, h + 1.26, -6.95], 0.62], // all of them, his hand on the last
+      [[-21.2, h + 1.52, -9.3], [-21.27, h + 1.36, -7.0], [-21.17, h + 1.5, -9.1], [-21.27, h + 1.35, -7.0], 0.6]] } } : {}; // along the wall: his face in profile, the hand on the wall before it
+  C3(S).mk = 20; C3(S).flow = 0; S.time = Math.max(S.time, 9.5);
+  mg('count', Object.assign({ title: '벽에 날들을 새기기', hint: '돌 조각으로 벽에 금을 그어 지난 달들을 세어요.', need: 4, btn: '새기기', onPress: () => G.sfx('scratch') }, own), () => { RT.mk3 = 0; C3(S).mk = MARKN; S.q.wReady = 1;
+    cine([{ fn: () => { G.teleport(x + 0.35, z + 0.1, -Math.PI / 2); cpose('hand3', 0, true); hands3('hero', [WALL3.x + 0.1, h + 1.12, mark3(23)[0] - 0.02], null, 1, 0); }, cut: true, keepFrame: true, cam: [-18.35, h + 1.62, -8.95], cam2: [-18.7, h + 1.56, -8.72], look: [-21.35, h + 1.24, -6.72], fov: 0.78, dur: 5.4, t: '스물네 달. 벽의 금이 어느새 석 줄이 되었습니다.', each: t => hands3('hero', [WALL3.x + 0.1, h + 1.12, mark3(23)[0] - 0.02], null, 1 - sst(3.6, 4.6, t), 0), fadeOut: 0.5 }],
+      () => { free3('hero'); clk3(S, 19.8); G.teleport(-20.1, -7.2, 2.2); GG.UI.quest(); ok && ok(); }, { cut: true }); }); }
+/* the seasons: the same wall, light and dark going over it, one line after another (no picture of the town any more) */
+const SEAS3 = ['나일 강이 불어나, 옥의 바닥까지 물이 스며들었습니다.', '물이 빠지고 씨 뿌리는 철이 왔습니다. 담 너머에서 농부들의 노랫소리가 들려왔습니다.', '거두는 철이 가고, 또 한 해가 갔습니다. 요셉을 부르는 사람은 없었습니다.'];
+function season3(S, G, k, ok) { const h = hAt(-20.6, -6.8), from = k === 0 ? 0 : k === 1 ? 8 : 16, to = k === 0 ? 4 : k === 1 ? 16 : 20, D = 6.4, ps = [['sitHug', -20.55, -7.05, 0.5], ['lie', -19.9, -8.0, Math.PI / 2], ['sitHug', -20.4, -7.6, 0.9]];
+  const show = j => { const q = ps[j]; G.teleport(q[1], q[2], q[3]); cpose(q[0], 0, true); }; let j = -1; C3(S).mk = from; C3(S).flow = 0;
+  cine([{ fn: () => { show(0); S.q.wait = k; RT.mk3 = 0; RT.dr3 = { 4: 0 }; }, cut: true, keepFrame: true, cam: [-18.5, h + 1.62, -8.75], cam2: [-18.95, h + 1.55, -8.4], look: [-21.2, h + 1.0, -7.05], fov: 0.82, dur: D, fadeIn: 0.7, fadeOut: 0.7, music: 'j_court', t: SEAS3[k], each: t => { const u = Math.min(1, t / D), ph = u * 3; S.time = 7 + (ph % 1) * 20; const n = Math.min(2, Math.floor(ph)); if (n !== j) { if (j >= 0) show(n); j = n; } const m = lerp(from, to, sst(0.08, 0.92, u)), m0 = Math.floor(from + (RT.mk3 || 0)); RT.mk3 = m - from; if (Math.floor(m) > m0) G.sfx('scratch', { vol: 0.3 }); } }],
+    () => { cpose(null); C3(S).mk = to; RT.mk3 = 0; RT.dr3 = null; S.day += 90; S.time = k === 2 ? 9.5 : 8.5; S.q.wait = k; G.teleport(-19.2, k === 2 ? -6.6 : -3.4, k === 2 ? -1.4 : 0); HOME3(); GG.UI.quest(); ok && ok(); }, { cut: true }); }
+/* the river in the cells: a skin of brown water that goes down as it is carried out */
+const flood3 = S => S.step === 'c3_wait' && PB(S).i === 0 ? 1 - (RT.fl3 || 0) : 0;
+function floodDyn3(list, S, t) { const k = flood3(S); if (k <= 0.02) return; const e = RT.fle3 || (RT.fle3 = { alpha: true, shadow: false }); e.mesh = mk('flood3', g => { const n = 14; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const X = u => -13.9 + u / n * 27.8, Z = v => -2.05 + v * 1.55, w = v => v === 3 ? 0.35 : 0; g.quadN([X(i), 0, Z(j) + w(j) * Math.sin(i * 1.7)], [X(i), 0, Z(j + 1) + w(j + 1) * Math.sin(i * 1.7)], [X(i + 1), 0, Z(j + 1) + w(j + 1) * Math.sin((i + 1) * 1.7)], [X(i + 1), 0, Z(j) + w(j) * Math.sin((i + 1) * 1.7)], { c: 0xffffff }); } });
+  e.m = mat('flood3', -30, hAt(-30, -6) + 0.015 + 0.05 * k + 0.004 * Math.sin(t * 1.3), -7.4); e.color = [0.3, 0.33, 0.28, 0.5 * Math.min(1, k * 1.6)]; list.push(e); }
+function bail3(S, G, ok) { const h = hAt(-35.5, -4), own = { at: { x: -36.3, z: -4.35, f: Math.PI / 2, cams: [[[-34.1, h + 1.35, -2.5], [-35.9, h + 0.55, -4.4], [-34.25, h + 1.3, -2.65], [-35.85, h + 0.5, -4.4], 0.74], [[-34.7, h + 0.95, -3.35], [-35.85, h + 0.35, -4.4], [-34.8, h + 0.9, -3.45], [-35.85, h + 0.32, -4.4], 0.66], [[-34.4, h + 1.15, -3.1], [-36.1, h + 0.75, -4.35], null, null, 0.62], [[-35.6, h + 1.4, -2.2], [-36.0, h + 0.5, -4.4], [-35.5, h + 1.35, -2.4], [-36.0, h + 0.5, -4.4], 0.74]] } };
+  RT.fl3 = 0; const h3 = (id, x, z, f) => { place(id, x, z, f, { act: 'water' }); npcSet(id, { prop: 'jar' }); }; h3('prisA', -39.6, -3.6, 0.4); h3('prisB', -33.0, -3.4, 0.2); let n = 0;
+  mg('count', Object.assign({ title: '물 퍼내기', hint: '나일 강이 불어 감방 바닥까지 물이 스며들었어요.', need: 6, btn: '퍼내기', onPress: () => { RT.fl3 = Math.min(0.94, ++n / 6); G.sfx('splash', { vol: 0.4 }); } }, own), () => { RT.fl3 = 1; cine([
+      { fn: () => { npcSet('prisA', { prop: null }); npcSet('prisB', { prop: null }); place('prisA', -34.6, -3.3, -2.4); emote('prisA', 'wipeBrow', 2.6); place('prisB', -37.2, -3.5, 2.2); G.teleport(-35.9, -4.1, 0.6); }, cut: true, keepFrame: true, cam: [-36.9, h + 1.65, -1.3], cam2: [-36.7, h + 1.6, -1.6], look: [-35.3, h + 1.1, -4.0], fov: 0.76, dur: 4, n: NM.prisA, t: '발목까지 차올랐었는데… 이제 바닥이 보이네. 살았다!', e: 'happy' }],
+    () => { season3(S, G, 1, () => { RT.fl3 = 0; ok(); }); }, { cut: true }); }); }
+/* the old kitchen patch: grey and full of weeds → dug, with the ash of that night in it → watered → green for the two years */
+const patch3 = S => between(S, 'f_years', 'c4_shave') && S.step !== 'c3_wait' ? 3 : S.step === 'c3_wait' ? (PB(S).i >= 3 ? 2 : C3(S).dug ? 1 : 0) : between(S, 'c3_cell', 'c3_three') ? 0 : -1;
+function patchDyn3(list, S) { const k = patch3(S); if (k < 0) return; const [x, z] = PATCH3, y = hAt(x, z);
+  list.push({ mesh: mk('patch3' + (k > 0 ? 1 : 0), g => { const d = k > 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) g.sph(1, 8, 5, { at: [-1.2 + i * 0.8 + 0.04 * Math.sin(j * 3 + i), d ? 0.01 : -0.02, -0.96 + j * 0.48], s: [d ? 0.3 : 0.36, d ? 0.1 : 0.05, 0.31], c: d ? [0x3e2c1e, 0x4a3626, 0x35261b][(i + j) % 3] : [0x9c8a6a, 0x8f7e60, 0xa5946f][(i * 2 + j) % 3], j: 0.1 }); if (!d) for (let i = 0; i < 9; i++) for (let l = 0; l < 4; l++) g.cyl(0.004, 0.012, 0.22 + 0.06 * (l % 2), 3, { at: [-1.3 + (i * 0.71) % 2.6, 0.1, -0.9 + (i * 0.47) % 1.8], rz: 0.3 * Math.sin(l * 1.7 + i), rx: 0.3 * Math.cos(l * 1.7 + i), c: [0xa89a58, 0x8c8a4c][l % 2] }); }), m: mat('patch3', x, y, z), outline: true });
+  if (k >= 2) list.push({ mesh: mk('sprout3', g => { for (let i = 0; i < 20; i++) { const u = -1.2 + (i % 4) * 0.8, v = -0.96 + Math.floor(i / 4) * 0.48; for (let l = 0; l < 5; l++) g.sph(0.1, 6, 4, { at: [u + Math.cos(l * 1.26 + i) * 0.085, 0.12 + (l % 2) * 0.05, v + Math.sin(l * 1.26 + i) * 0.085], s: [0.75, 1.4, 0.5], ry: l * 1.26, c: [0x5a9a3a, 0x6cae48, 0x4d8a34][l % 3], j: 0.06 }); } }), m: mat('sprout3', x, y + 0.02, z, 0, 0, 0, k > 2 ? 1.15 : 0.6, k > 2 ? 1.6 : 0.5, k > 2 ? 1.15 : 0.6), outline: true }); }
+function dig3(S, G, ok) { const h = hAt(...PATCH3), [x, z] = PATCH3; mg('count', { title: '흙 일구기', hint: '돌을 골라내고, 불탄 자리의 재를 섞어 일궈요.', need: 5, btn: '일구기', onPress: () => G.sfx('dig'), at: { x: x - 2.15, z: z - 0.1, f: Math.PI / 2, cams: [[[x + 0.7, h + 1.75, z + 2.7], [x - 1.5, h + 0.8, z - 0.1], [x + 0.5, h + 1.7, z + 2.5], [x - 1.5, h + 0.78, z - 0.1], 0.8], [[x + 0.1, h + 1.15, z + 1.7], [x - 1.25, h + 0.35, z - 0.1], [x, h + 1.1, z + 1.6], [x - 1.25, h + 0.32, z - 0.1], 0.72], [[x - 0.5, h + 1.45, z + 1.3], [x - 2.0, h + 1.25, z - 0.1], null, null, 0.6], [[x - 0.2, h + 1.8, z - 2.9], [x - 1.6, h + 0.8, z], [x - 0.35, h + 1.7, z - 2.7], [x - 1.6, h + 0.78, z], 0.8]] } }, () => { C3(S).dug = 1; GG.UI.toast('검은 재가 흙에 섞였어요 · 이제 물을 주면 돼요'); ok(); }); }
+function waterPatch3(S, G, ok) { const [x, z] = PATCH3, h = hAt(x, z); cine([{ fn: () => { G.teleport(x - 0.2, z + 2.0, Math.PI); jarOn3(1); cpose('pour3', 3.2, true); RT.t3 = 0; }, cut: true, keepFrame: true, cam: [x + 2.5, h + 1.5, z + 1.5], cam2: [x + 2.2, h + 1.42, z + 1.4], look: [x - 0.1, h + 0.85, z + 1.45], fov: 0.72, dur: 3.2, each: t => { if (G.P.cpose) G.P.cpose.t = Math.min(3.19, t); RT.pour3 = t > 1.3 && t < 2.4 ? { to: [x - 0.14 + 0.1 * Math.sin(t * 5), h + 0.12, z + 1.12], k: win3(t, 1.3, 1.45, 2.2, 2.4) } : null; if (t > 1.25 && !RT.ps3) { RT.ps3 = 1; G.sfx('pour', { vol: 0.6 }); } }, fadeOut: 0.4 }], () => { RT.pour3 = null; RT.ps3 = 0; cpose(null); jarOn3(0); S.water = Math.max(0, S.water - 1); G.UI.hud(); G.hold && G.hold(null); farewell3(S, G, () => season3(S, G, 2, ok)); }, { cut: true }); }
+/* the old man goes free: he says good-bye at the gate and walks out on his own feet */
+function farewell3(S, G, ok) { const gx = GATE3[0], gz = GATE3[1], h = hAt(gx, gz);
+  cine([
+    { fn: () => { S.q.oldGone = 0; place('oldP', gx - 0.35, gz - 1.6, Math.PI - 0.3); G.teleport(gx + 0.3, gz - 2.75, -0.35); clk3(S, 17.2); }, cut: true, keepFrame: true, cam: [gx + 1.9, h + 1.65, gz - 3.6], cam2: [gx + 1.6, h + 1.6, gz - 3.4], look: [gx - 0.2, h + 1.25, gz - 1.7], fov: 0.72, dur: 5, music: 'j_hope', n: '늙은 죄수', t: '이 다리로 걸어 나갈 줄은 몰랐네. 자네가 갈아 준 마른 짚 덕분이야.', e: 'tender' },
+    { fn: () => { emote('oldP', 'bow', 1.6); setTimeout(() => { if (GG.Cine.on) walkTo('oldP', gx - 0.2, gz + 6.5, 0.95); }, 1500); G.sfx('door'); }, keepFrame: true, cam: [gx + 1.55, h + 1.7, gz - 6.1], cam2: [gx + 1.2, h + 1.65, gz - 5.6], look: [gx, h + 1.1, gz - 0.8], look2: [gx - 0.1, h + 1.15, gz + 0.6], fov: 0.78, dur: 6.4, t: '그해, 노인이 풀려났습니다. 요셉은 열린 문으로 멀어지는 뒷모습을 오래 배웅했습니다.', fadeOut: 0.9 },
+  ], () => { S.q.oldGone = 1; G.npcShow('oldP', false); ok(); }, { cut: true }); }
+
+// ------------------------------------------------------------------ 41:1 the evening that ends the two years
+/* he walks the last steps to the yard wall, turns, sits down against it; the sun goes behind the west wall, night falls on the yard. Then Pharaoh's night. */
+const LEAN3 = [-15.66, 3.4];
+function yearsEnd(S, G) { const [x, z] = LEAN3, h = hAt(x, z), p = G.P, a = [p.x, p.z], to = [x - 0.55, z], d = Math.hypot(to[0] - a[0], to[1] - a[1]), W = Math.max(0.6, d / 1.45), day = S.time % 24, late = day >= 16.6 && day < 18.6, T0 = S.time - day + (late ? day : 17.5), D = W + 9.5; let st = 0; RT.ey3 = 0;
+  if (G.hand && G.hand()) G.hold(null);
+  cine([
+    { fn: () => { S.time = T0; if (GG.Life) GG.Life.goal(null); S.wp = null; }, keepFrame: true, fadeIn: late ? 0 : 0.9, cam: [-21.5, h + 1.62, 0.55], cam2: [-19.5, h + 1.18, 1.75], look: [-16.3, h + 1.0, 3.3], look2: [-15.9, h + 0.78, 3.38], fov: 0.8, dur: D, music: 'j_prison', t: '해가 옥 담 너머로 기울었습니다.',
+      each: t => { S.time = T0 + 1.1 * Math.min(1, t / D);
+        if (t < W) { if (d > 0.08) runHero(p, a, to, sst(0, 1, t / W), 1.45); }
+        else if (t < W + 1.0) { const u = sst(0, 1, (t - W) / 1.0); p.spd = 0; p.x = lerp(to[0], x, u); p.z = z; let df = -Math.PI / 2 - p.face; df = Math.atan2(Math.sin(df), Math.cos(df)); p.face += df * Math.min(1, u * 1.2); }
+        else if (!st) { st = 1; p.x = x; p.z = z; p.face = -Math.PI / 2; p.spd = 0; cpose('leanSit3', 0, true); } } },
+    { fn: () => { p.x = x; p.z = z; p.face = -Math.PI / 2; cpose('leanSit3', 0, true); }, keepFrame: true, cam: [-17.75, h + 0.62, 2.55], cam2: [-17.55, h + 0.66, 2.7], look: [x - 0.1, h + 0.98, z], fov: 0.62, dur: 7, t: '날이 저물고, 옥 마당에 밤이 내렸습니다.', each: t => { S.time = T0 + 1.1 + 1.5 * Math.min(1, t / 6.4); RT.ey3 = 0.95 * sst(3.4, 5.6, t); }, fadeOut: 1.3 },
+  ], () => { cpose(null); RT.ey3 = 0; p.spd = 0; cinPharaohDream(S, G); }); }
+
+// ------------------------------------------------------------------ every frame
+const busy3 = S => S.step === 'c3_charge' ? (PB(S).i === 3 ? ['prisA', 'prisB'] : []) : S.step === 'c3_fire' ? ['prisA', 'prisB', 'prisD', 'oldP'] : [];
+function prTick(dt, S) { { const L = S ? busy3(S) : []; for (const id of ['prisA', 'prisB', 'prisD', 'oldP']) { const m = Gm().npc(id); if (!m) continue; const on = L.includes(id); if (on) m.noTalkNow = m.wk3 = true; else if (m.wk3) m.noTalkNow = m.wk3 = false; } } /* (no chat with a bundle on the shoulder, or in the middle of a fire) */
+  if (!S || !/^c3_/.test(S.step || '')) { if (RT.lamp3) { RT.lamp3 = 0; Gm().P.holdProp = null; } RT.go3 = null; return; } const G = Gm(), p = G.P; if (RT.busy3 && RT.t > RT.busy3) RT.busy3 = 0;
+  if (RT.go3) { const q = RT.go3; q.t += dt; const k = Math.min(1, q.t / q.D); p.act = null; if (Math.hypot(q.to[0] - q.a[0], q.to[1] - q.a[1]) > 0.06) runHero(p, q.a, q.to, k, 2.2); if (k >= 1) { p.spd = 0; p.vx = p.vz = 0; if (q.f !== null && q.f !== undefined) p.face = q.f; RT.go3 = null; GG.UI.setBusy('pr3', false); q.then && q.then(); } }
+  { const L = mv3(); for (let i = L.length - 1; i >= 0; i--) { const m = L[i]; m.t += dt; if (m.t >= m.D) { L.splice(i, 1); if (m.who === 'hero') { cpose(null); GG.UI.setBusy('pr3', false); } else { const n = body3(m.who); if (n) n.emote = null; } m.then && m.then(); } } }
+  const c = C3(S); if (c.flow && !GG.Cine.on && !GG.UI.busy()) { if (S.time < c.flow) S.time = Math.min(c.flow, S.time + dt * 0.62); else c.flow = 0; }
+  if (RT.lamp3) { if (!GG.Cine.on || S.step === 'c3_days') p.holdProp = 'claylamp'; if (p.rig && GG.Fire) { const w = p.rig.world[HBI.handR]; if (w && isFinite(w[13])) { RT.hl3 = [w[12] + Math.sin(p.face) * 0.13, w[13] + 0.06, w[14] + Math.cos(p.face) * 0.13]; GG.Fire.emit(RT.hl3[0], RT.hl3[1], RT.hl3[2], 0.09, 0.008, dt); } } } else if (p.holdProp === 'claylamp') p.holdProp = null;
+  if (S.step === 'c3_fire') { fireTick(dt, S, G); return; } RT.crew3 = null;
+  if (S.step === 'c3_charge' && !GG.Cine.on && (PB(S).i === 3)) helpTick3(dt, S, G);
+  const n = now3(S); if (n && n.B.by && !GG.UI.busy() && !GG.Cine.on && !RT.busy3 && !RT.go3 && !mv3().length && n.B.by(S)) pass3(S, G); }
+const BASKM = g => { g.lathe([[0.001, 0], [0.15, 0], [0.19, 0.05], [0.215, 0.12], [0.225, 0.165], [0.205, 0.168], [0.19, 0.12], [0.001, 0.1]], 18, { c: 0xb08a4a, ds: true, j: 0.05 }); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, r = i ? 0.115 : 0; g.sph(1, 12, 8, { at: [Math.cos(a) * r, 0.175 + (i ? 0 : 0.03), Math.sin(a) * r], s: [0.062, 0.036, 0.062], c: 0xd0a060, j: 0.05 }); } };
+const bedM = wet => mk(wet ? 'bedW3' : 'bedD3', g => { const C = wet ? [0x5e4f36, 0x4c3f2b, 0x6b5a3e, 0x574a34] : [0xe0bc5c, 0xd2a644, 0xecd080, 0xc89a3c]; g.sph(1, 18, 6, { at: [0, 0, 0], s: [1.02, wet ? 0.05 : 0.1, 0.5], c: C[1], j: 0.12 }); for (let i = 0; i < 170; i++) { const a = i * 2.4, r = Math.sqrt(i / 170), x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.5; g.cyl(0.005, 0.007, 0.26 + 0.1 * (i % 3), 3, { at: [x, (wet ? 0.045 : 0.095) * Math.sqrt(Math.max(0, 1 - r * r)) + 0.012 + 0.008 * (i % 3), z], rz: PI / 2 + 0.1 * Math.sin(i * 3), ry: i * 1.31, c: C[i % 4] }); } });
+function prDyn(list, S, G, t) { doorsDyn3(list, S, G); if (Math.hypot(G.P.x + 30, G.P.z + 8) < 60) { const bed = (wet, k) => { if (k > 0.02) list.push({ mesh: bedM(wet), m: mat('bed3' + wet, C3X[2] - 0.05, hAt(C3X[2], -7.7) + 0.01, -7.72, 0.04, 0, 0, 0.35 + 0.65 * k, 0.3 + 0.7 * k, 0.35 + 0.65 * k), outline: true }); }, wet = between(S, 'c3_cell', 'c3_charge') && !(S.step === 'c3_charge' && C3(S).straw), o = RT.old3; if (o) { bed(true, o.w || 0); bed(false, o.d || 0); } else bed(wet, 1); } if (!between(S, 'c3_cell', 'c4_shave') || Math.hypot(G.P.x + 30, G.P.z - 2) > 90) return; marksDyn3(list, S); patchDyn3(list, S); bundlesDyn3(list, S); lampDyn3(list, S, t || RT.t); traces3(list, S); bandage3(list, S); items3(list); floodDyn3(list, S, t || RT.t);
+  if (RT.cup3 && G.P.rig && !GG.Cine.on) { const p = palm3('hero', 'R'); if (p) list.push({ mesh: item3('cup'), m: mat('cup3', p[0], p[1] - 0.05, p[2], G.P.face), outline: true }); }
+  if (!RT.bsk3 && (S.step === 'c3_charge' ? !fed3(S) && G.P.carry !== 'basket' : S.step === 'c3_days' && PB(S).i < 3)) list.push({ mesh: mk('bsk3', BASKM), m: mat('bskT3', -33.7, hAt(-33.7, 7) + 0.86, 7, 0.4), outline: true });
+  if (RT.bsk3) list.push({ mesh: mk('bsk3', BASKM), m: mat('bsk3', RT.bsk3[0], hAt(...RT.bsk3), RT.bsk3[1]), outline: true });
+  if (RT.half3) RT.half3.forEach((p, i) => list.push({ mesh: bunMesh(0), m: mat('half3' + i, p[0], p[1], p[2], 1.57 + (i ? -0.12 : 0.12), 0, 0, 0.5, 0.42, 0.66), outline: true }));
+  if (RT.wick3) { const p = palm3('hero', 'R'); if (p) { const f = G.P.face, q = [p[0] + Math.sin(f) * 0.13, p[1] + 0.05, p[2] + Math.cos(f) * 0.13]; ropeSeg(list, 'wick3', p, q, 0xd2a644); if (GG.Fire) GG.Fire.emit(q[0], q[1], q[2], 0.12, 0.01, 0.033); } }
+  if (RT.pour3 && RT.pour3.k > 0.05 && G.P.rig) { const M = GG.Grasp.place(Q3m().m, Object.assign(Q3m().o, { rig: G.P.rig, face: G.P.face, y: G.P.y, scale: 1, kind: 'jarHang', act: 'pour3' })) ? Q3m().m : null; if (M) { const a = [M[12] + M[4] * 0.05, M[13] + M[5] * 0.05 - 0.02, M[14] + M[6] * 0.05], b = RT.pour3.to, m = [lerp(a[0], b[0], 0.45), lerp(a[1], b[1], 0.3), lerp(a[2], b[2], 0.7)]; for (const [i, u, v] of [[0, a, m], [1, m, b]]) { const dx = v[0] - u[0], dy = v[1] - u[1], dz = v[2] - u[2], L = Math.hypot(dx, dy, dz) || 1e-3, w = 0.55 * RT.pour3.k * (1 + 0.12 * Math.sin(t * 40 + i)); list.push({ mesh: mk('water3', g => g.cyl(0.022, 0.026, 1, 7, { base: true, c: 0xa9d4e6, j: 0 })), m: mat('water3' + i, u[0], u[1], u[2], Math.atan2(dx, dz), Math.acos(clamp(dy / L, -1, 1)), 0, w, L, w), shadow: false }); } if (Math.random() < 0.4 && GG.FX) GG.FX.burst(b[0], b[1] + 0.02, b[2], 1, { c: [0.72, 0.88, 0.96], sp: 0.35, up: 0.5, g: 6, size: 0.022, life: 0.35 }); } } }
 
 // ------------------------------------------------------------------ the steps
 const beats3 = id => ({ obj: obj3, list: () => [], target: tgt3, check: S => PB(S).i >= BEAT3[id].length });
+const enter3 = (S, G) => { stage(S, G); HOME3(); jarOn3(0); RT.dr3 = RT.q3 = RT.half3 = RT.it3 = RT.pour3 = RT.bsk3 = RT.go3 = RT.car3 = RT.crew3 = null; RT.old3 = RT.glow3 = null; RT.hc3 = undefined; for (const k in HELP3) delete HELP3[k].i; RT.cup3 = RT.wick3 = RT.fire3 = RT.mk3 = 0; mv3().length = 0; GG.UI.setBusy('pr3', false); Object.assign(L3, { st: 'hang', a: 0 }); };
 Object.assign(steps.c3_cell, beats3('c3_cell'), { done(S, G, next) { S.q.cellLock = 0; S.q.chain = 0; S.day++; S.time = 6.6; G.setOutfit('josephPrisoner'); next(); } });
 Object.assign(steps.c3_keeper, beats3('c3_keeper'), {
-  enter(S, G, re) { stage(S, G); S.q.cellLock = 0; S.q.chain = 0; if (!G.tool('jar')) G.giveTool('jar'); if (re) return; S.q.gave = {}; S.water = 0; const h = hAt(-19, -5), x = -19.2;
+  enter(S, G, re) { enter3(S, G); S.q.cellLock = 0; S.q.chain = 0; if (!G.tool('jar')) G.giveTool('jar'); if (re) return; S.q.gave = {}; S.water = 0; const h = hAt(-19, -5), x = C3X[4], z = -2.9;
     cine([
-      { fn: () => { G.teleport(x, -7.4, 0); cpose('beg', 0, true); place('keeper', x - 0.75, -3.7, Math.PI - 0.2); G.sfx('door'); G.sfx('chain', { vol: 0.5 }); }, keepFrame: true, cam: [x + 0.75, h + 1.7, -1.3], cam2: [x + 0.65, h + 1.6, -1.8], look: [x - 0.1, h + 0.95, -7], fov: 0.84, dur: 6, fadeIn: 1, music: 'j_prison', t: '아침이 되자 간수장이 문을 열고 차꼬를 풀었습니다.' },
-      { fn: () => { cpose(null); G.teleport(x + 0.1, -3.7, 0); place('keeper', x + 0.1, -2.35, Math.PI, { act: 'present' }); }, keepFrame: true, cam: [x + 3.3, h + 1.5, -2.6], cam2: [x + 3.0, h + 1.5, -2.7], look: [x, h + 1.2, -3.05], fov: 0.78, dur: 5, t: '간수장이 빈 물 항아리를 내밀고, 감방들을 가리켰습니다.' },
-    ], () => { G.teleport(x, -3.2, 0); place('keeper', -24, 6.4, Math.PI); GG.UI.quest(); }); },
-  talk: {}, done(S, G, next) { say([T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로, 그 제반 사무를 요셉이 처리하고', '창세기 39:22')], () => fade(() => { S.day++; S.time = 9; }, next)); }, next: 'c3_charge' });
-Object.assign(steps.c3_charge, beats3('c3_charge'), { talk: {}, enter(S, G) { stage(S, G); C3(S).keys = 1; S.q.gave = null; }, done(S, G, next) { G.P.carry = null; next(); }, next: 'c3_fire' });
+      { fn: () => { RT.dr3 = { 4: 0 }; RT.drK = 2.6; if (G.hand()) G.hold(null); G.setOutfit('josephFettered'); G.teleport(x - 0.5, -8.1, 0.12); cpose('sitg', 0, true); place('keeper', x + 0.1, -4.1, Math.PI); }, cut: true, keepFrame: true, cam: [x - 1.45, h + 1.85, -9.35], cam2: [x - 1.35, h + 1.72, -9.2], look: [x + 0.05, h + 0.85, -6.6], fov: 1, dur: 5, fadeIn: 1, music: 'j_prison', t: '아침이 되자 간수장이 감방 문을 열었습니다.', each: t => { if (t > 0.9 && !RT.o3) { RT.o3 = 1; RT.dr3[4] = 1.9; G.sfx('chain', { vol: 0.5 }); G.sfx('door'); } if (t > 2.1 && RT.o3 === 1) { RT.o3 = 2; walkTo('keeper', x - 0.42, -7.05, 1.2, n => { n.face = n.homeFace = Math.PI; }); } } },
+      { fn: () => { RT.o3 = 0; place('keeper', x - 0.42, -7.05, Math.PI, { act: 'tend3' }); hands3('keeper', [x - 0.34, h + 0.2, -7.62], [x - 0.6, h + 0.2, -7.62], 1, 1); }, cut: true, keepFrame: true, cam: [x + 1.45, h + 0.92, -8.95], cam2: [x + 1.3, h + 0.88, -8.8], look: [x - 0.45, h + 0.6, -7.5], fov: 0.85, dur: 2, each: t => { const s = 0.03 * Math.sin(t * 7) * (1 - sst(1.4, 1.8, t)); hands3('keeper', [x - 0.34 + s, h + 0.2, -7.62], [x - 0.6 - s, h + 0.2, -7.62], 1, 1); if (t > 1.5 && !RT.o3) { RT.o3 = 1; G.sfx('chain', { vol: 0.8 }); } } },
+      { fn: () => { RT.o3 = 0; G.setOutfit('josephPrisoner'); }, keepFrame: true, cam: [x + 0.4, h + 1.45, -6.0], cam2: [x + 0.32, h + 1.38, -6.12], look: [x - 0.5, h + 0.72, -7.95], fov: 0.82, dur: 4, t: '발목의 차꼬도 풀어 주었습니다.', each: t => { const u = sst(0.2, 1.1, t); hands3('keeper', [x - 0.34, h + 0.2 + 0.2 * u, -7.62 + 0.25 * u], [x - 0.6, h + 0.2 + 0.2 * u, -7.62 + 0.25 * u], 1, 1); }, fadeOut: 0.4 },
+    ], () => { RT.o3 = 0; RT.dr3 = null; RT.drK = 0; free3('keeper'); cpose(null); G.setOutfit('josephPrisoner'); G.hold && G.hold(null);
+      meet3(S, G, { a: 'keeper', b: 'hero', A: [x + 0.55, z, -Math.PI / 2], B: [x - 0.55, z, Math.PI / 2], W: [x, h + 1.0, z], k: 'jar3', dy: 0.02, dur: 2.9, fade: 0.4, cam: [x + 1.5, h + 1.62, z + 1.75], cam2: [x + 1.3, h + 1.58, z + 1.6], look: [x - 0.02, h + 1.06, z], fov: 0.94,
+        more: [{ fn: () => { free3('hero', 'keeper'); G.hold && G.hold('jar'); jarOn3(1); place('keeper', x + 0.55, z, -1.95); emote('keeper', 'point', 2.8); G.P.face = -2.0; }, keepFrame: true, cam: [x - 2.45, h + 1.5, -5.0], cam2: [x - 2.3, h + 1.48, -4.85], look: [x - 0.02, h + 1.2, z], fov: 0.86, dur: 3.6, t: '간수장이 빈 물 항아리를 건네고, 늘어선 감방들을 가리켰습니다.', fadeOut: 0.4 }],
+        end: () => { jarOn3(0); place('keeper', ...KEEP3); G.teleport(x - 0.6, z, -1.2); } }, () => { GG.UI.quest(); G.save(true); }); }, { cut: true }); },
+  talk: {}, done(S, G, next) { keys3(S, G, () => { S.day++; S.time = 8.4; next(); }); }, next: 'c3_charge' });
+Object.assign(steps.c3_charge, beats3('c3_charge'), { talk: {}, enter(S, G, re) { enter3(S, G); C3(S).keys = 1; S.q.gave = null; if (C3(S).straw && PB(S).i <= 3) C3(S).b3 = [1, 1, 1, 1, 1, 1, 0]; if (PB(S).i > 3) C3(S).b3 = [1, 1, 1, 1, 1, 1, bun3(S)[6] || 0]; if (PB(S).i === 1) G.P.carry = 'basket';
+    if (!re) { fade3(S, G); } }, done(S, G, next) { G.P.carry = null; next(); }, next: 'c3_fire' });
+/* a new morning in the yard: one look over the place, then he has it in his hand */
+function fade3(S, G) { const h = hAt(-32, 4); G.teleport(-31.6, 3.4, 0.4); cine([{ keepFrame: true, cam: [-27.6, h + 2.2, 10.4], cam2: [-28.4, h + 1.9, 9.4], look: [-33.2, h + 0.9, 4.4], fov: 0.86, dur: 3.4, fadeIn: 0.8, music: 'j_prison', each: t => runHero(G.P, [-31.6, 1.6], [-32.9, 5.6], Math.min(1, t / 3), 1.4) }], () => { G.P.spd = 0; GG.UI.quest(); }, { cut: true }); }
 steps.c3_fire = { ch: 4, obj: S => { const f = fs3(S); return f.st === 1 ? '감방 문 열기' : f.st > 2 ? '' : S.water > 0 ? '불길에 물 끼얹기' : '대야에서 물 긷기'; }, list: () => [],
-  target: S => { const f = fs3(S), q = f.st === 1 ? near3(S, barsAll.slice(0, 3)) : S.water > 0 ? near3(S, FIRE3, f.p.map(v => v <= 0)) : SPOTS.basin; return q ? { x: q[0], z: q[1] } : null; },
-  enter(S, G) { stage(S, G); fireStart(S, G); }, check: S => !!S.q.fire3 && S.q.fire3.st >= 4, talk: {}, next: 'c3_officers' };
+  target: S => { const f = fs3(S), q = f.st === 1 ? near3(S, barsAll) : S.water > 0 ? near3(S, STK3, f.p.map(v => v <= 0)) : SPOTS.basin; return q ? { x: q[0], z: q[1] } : null; },
+  enter(S, G) { enter3(S, G); fireStart(S, G); }, check: S => !!S.q.fire3 && S.q.fire3.st >= 4, talk: {}, next: 'c3_officers' };
 Object.assign(steps.c3_officers, { done(S, G, next) { fade(() => { S.day++; S.time = 7.5; }, next); }, next: 'c3_days' });
-Object.assign(steps.c3_days, beats3('c3_days'), { enter(S, G) { stage(S, G); C3(S).d3 = 99; RT.lamp3 = PB(S).i > 4 ? 1 : 0; if (PB(S).i === 3) G.P.carry = 'basket'; }, done(S, G, next) { RT.lamp3 = 0; fade(() => { S.day++; S.time = 7; HOME3(); place('cupbearer', CELL[3][0] - 1.1, CELL[3][1] - 0.2, 0); place('baker', CELL[3][0] + 1.1, CELL[3][1] - 0.4, 0); G.teleport(CELL[3][0], -2, Math.PI); }, () => say([T('아침에 요셉이 들어가 보니 그들에게 근심 빛이 있는지라.', '창세기 40:6')], next)); }, next: 'c3_dreams' });
-Object.assign(steps.c3_wait, beats3('c3_wait'), { done: null, enter(S, G, re) { stage(S, G); S.q.wReady = 0; S.q.youngIn = 0; if (!re) { S.q.wait = 0; S.water = 0; say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => season3(S, G, 0)); } else if (PB(S).i === 4) S.q.wReady = 1; } });
-/* the last prayer of the two years leads straight into Pharaoh's dream */
+{ const en = steps.c3_officers.enter; steps.c3_officers.enter = function (S, G, re) { HOME3(); en.call(this, S, G, re); }; }
+Object.assign(steps.c3_days, beats3('c3_days'), { enter(S, G) { enter3(S, G); OFF3(); C3(S).d3 = 99; RT.lamp3 = PB(S).i > 4 ? 1 : 0; RT.cup3 = PB(S).i === 1 ? 1 : 0; if (PB(S).i === 3) G.P.carry = 'basket'; },
+  done(S, G, next) { RT.lamp3 = 0; const c = C3X[3], h = hAt(c, -6); /* 40:6 he goes in to them in the morning */
+    cine([{ fn: () => { S.day++; S.time = 6.9; HOME3(); trouble3(); RT.dr3 = { 3: 1.6 }; RT.drK = 3; G.hold && G.hold(null); G.teleport(c - 0.2, -4.0, Math.PI); G.sfx('door', { vol: 0.6 }); }, cut: true, keepFrame: true, cam: [c + 2.05, h + 1.4, -9.0], cam2: [c + 1.85, h + 1.32, -8.9], look: [c - 0.2, h + 0.85, -6.3], fov: 0.86, dur: 6.4, fadeIn: 1, music: 'j_prison', t: '아침에 요셉이 들어가 보니 그들에게 근심 빛이 있는지라.', ref: '창세기 40:6', each: t => { if (t > 1.2) runHero(G.P, [c - 0.2, -4.0], [c + 0.05, -5.9], sst(1.2, 3, t), t < 2.9 ? 1.1 : 0); }, fadeOut: 0.6 }],
+      () => { RT.dr3 = null; RT.drK = 0; G.teleport(c, -4.5, Math.PI); next(); }, { cut: true }); }, next: 'c3_dreams' });
+/* they sit near the bars with bent heads: whoever stands before the cell can speak to the one or to the other */
+function trouble3() { const c = C3X[3]; place('cupbearer', c - 1.05, -6.5, 0.45, { act: 'sitg' }); place('baker', c + 1.05, -6.7, -0.45, { act: 'sitg' }); }
+{ const en = steps.c3_dreams.enter; steps.c3_dreams.enter = function (S, G, re) { enter3(S, G); en && en.call(this, S, G, re); trouble3(); }; }
+Object.assign(steps.c3_wait, beats3('c3_wait'), { done: null, enter(S, G, re) { enter3(S, G); S.q.wReady = 0; S.q.youngIn = 0; if (!re) { S.q.wait = 0; S.water = 0; say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => season3(S, G, 0)); } else if (PB(S).i === 4) S.q.wReady = 1; } });
+/* the last prayer of the two years */
 { const w0 = windowPray; windowPray = function (S, G) { if (S.step === 'c3_wait') S.q.wait = 3; return w0(S, G); }; }
 { const keys = Object.keys(steps), at = keys.indexOf('c3_charge'), tail = keys.slice(at + 1).filter(k => k !== 'c3_fire').map(k => [k, steps[k]]), f = steps.c3_fire; delete steps.c3_fire; for (const [k] of tail) delete steps[k]; steps.c3_fire = f; for (const [k, v] of tail) steps[k] = v; ORDER = Object.keys(steps); }
 // =================================================================== v18.71 4장 다시 짜기 · 「바로의 꿈」 (e_ch4.js · 설계표_4장_v18_71.md)
@@ -6978,7 +7332,7 @@ const Q9 = (n, t, e) => ({ n, t, e }), LEAD = {
 const FREE = [
   ['f_servant', 'c2_store', [-24.6, 47.4], '보디발의 집에서 지내는 날들'],
   ['f_steward', 'c2_tempt1', [-38.5, 54.5], '가정 총무의 날들'],
-  ['f_years', 'c4_shave', [-34, 6], '잊힌 두 해', S => { S.q.youngIn = 1; }, (S, G) => cinPharaohDream(S, G)], /* 40:23 → 41:1 「만 이 년 후에」: the two years are his own to live through now */
+  ['f_years', 'c4_shave', [LEAN3[0] - 1.3, LEAN3[1]], '잊힌 두 해', S => { S.q.youngIn = 1; }, (S, G) => yearsEnd(S, G)], /* 40:23 → 41:1 「만 이 년 후에」: the two years are his own to live through now */
   ['f_year1', 'c5_manasseh', [21.6, -54.6], '풍년의 날들'],
   ['f_year2', 'c5_ephraim', [21.6, -54.6], '풍년의 날들'],
   ['f_full', 'c5_years', [16, -56.4], '풍년의 날들'],
@@ -6987,13 +7341,13 @@ const FREE = [
   ['f_wagons', 'g7_goshen', [20, -129.4], '아버지를 기다리는 동안'],
   ['f_goshen', 'g8_pharaoh', [72, 44], '고센의 날들', S => { S.q.goshen = 1; ageBrothers(); goshenCamp(S); placeGoshen(S); }],
 ];
-steps.c3_wait.done = (S, G) => say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => { if (GG.Mission && !GG.Mission.bypass) G.go('f_years'); else cinPharaohDream(S, G); });
+steps.c3_wait.done = (S, G) => say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => yearsBegin(S, G));
 { const all = Object.entries(steps), at = {}; for (const f of FREE) at[f[1]] = f; for (const k of Object.keys(steps)) delete steps[k];
   for (const [k, v] of all) { const f = at[k]; if (f) { const [id, to, [x, z], n, en, run] = f, m = MISSIONS.find(o => o.a === to);
-      steps[id] = { ch: id === 'f_years' ? 4 : v.ch, /* v54 the two forgotten years are still 2장 (39:20–41:14): 3장 opens when he is called out */ free: to, name: n, who: LEAD[id] && LEAD[id].who, hail: LEAD[id] && LEAD[id].hail, lead: LEAD[id] ? LEAD[id].npc || 'lead_' + id : null, obj: () => LEAD[id] ? `${LEAD[id].who}에게 가 보기 · 「${m.t}」` : `해 질 녘 마당에 앉아 쉬기 · 「${m.t}」`, list: S => GG.Mission ? GG.Mission.around(S) : [], target: LEAD[id] ? 'npc:' + (LEAD[id].npc || 'lead_' + id) : { x, z }, enter(S, G, re) { if (en) en(S, G, re); const c = LEAD[id] && LEAD[id].call; if (c && !re) setTimeout(() => { if (G.S().step === id && !GG.UI.busy() && !(GG.Cine && GG.Cine.on)) say(c(S)); }, 900); } };
+      steps[id] = { ch: id === 'f_years' ? 4 : v.ch, /* v54 the two forgotten years are still 2장 (39:20–41:14): 3장 opens when he is called out */ free: to, name: n, who: LEAD[id] && LEAD[id].who, hail: LEAD[id] && LEAD[id].hail, lead: LEAD[id] ? LEAD[id].npc || 'lead_' + id : null, obj: () => LEAD[id] ? `${LEAD[id].who}에게 가 보기 · 「${m.t}」` : `해 질 녘 담에 기대어 쉬기 · 「${m.t}」`, list: S => GG.Mission ? GG.Mission.around(S) : [], target: LEAD[id] ? 'npc:' + (LEAD[id].npc || 'lead_' + id) : { x, z }, enter(S, G, re) { if (en) en(S, G, re); const c = LEAD[id] && LEAD[id].call; if (c && !re) setTimeout(() => { if (G.S().step === id && !GG.UI.busy() && !(GG.Cine && GG.Cine.on)) say(c(S)); }, 900); } };
       if (LEAD[id]) { const L9 = LEAD[id], who = L9.npc || 'lead_' + id; if (!L9.npc) npcs.push({ id: who, name: L9.who, look: LOOK[L9.look], x, z, face: 0.4, noBond: true, show: S => S.step === id });
         steps[id].talk = { [who](S, G) { say(L9.ask.concat([{ n: '요셉', t: '', choices: [{ t: L9.yes, then: () => { if (S.step !== id) return; if (GG.Life) GG.Life.goal(null); S.wp = null; run ? run(S, G) : G.go(to); } }, { t: '조금 뒤에 가겠소', then: () => { } }] }])); } }; steps[k] = v; continue; }
-      specials.push({ id: 'mis_' + id, x, z, r: 3.4, y: 1.5, reach: 0.3, label: '벽에 기대어 해 지는 것 보기', on: S => S.step === id, use: (S, G) => { if (S.step === id) run ? run(S, G) : G.go(to); } }); }
+      specials.push({ id: 'mis_' + id, x, z, r: 3.4, y: 1.5, reach: 0.3, label: '담에 기대어 해 지는 것 보기', on: S => S.step === id, use: (S, G) => { if (S.step === id) run ? run(S, G) : G.go(to); } }); }
     steps[k] = v; }
   ORDER = Object.keys(steps); }
 /* what people say to one another about it all, while the story rests: servants, prisoners, villagers and their children (never anyone of the Bible) */
@@ -7158,7 +7512,7 @@ function bounds(P, S) { if (P.x > 1500) return; /* v18.35 the dream land keeps i
   else { const d = Math.hypot(P.x - PIT.x, P.z - PIT.z), R0 = PIT.r + 1.5; if (d < R0 && d > 0.01) { P.x = PIT.x + (P.x - PIT.x) / d * R0; P.z = PIT.z + (P.z - PIT.z) / d * R0; } }
   if (st === 'c1_caravan' && RT.car) { const n = GG.Game.npc('camel3'); if (n) { const d = Math.hypot(P.x - n.x, P.z - n.z), L = 6.6; if (d > L) { P.x = n.x + (P.x - n.x) / d * L; P.z = n.z + (P.z - n.z) / d * L; } /* v18.40 the rope is tied to the last camel's saddle: he stays behind its tail and never walks into it */ const fx = Math.sin(n.face), fz = Math.cos(n.face), along = (P.x - n.x) * fx + (P.z - n.z) * fz, BACK = 1.9; if (along > -BACK) { P.x -= fx * (along + BACK); P.z -= fz * (along + BACK); } } }
   if (S.q.cellLock) { P.x = clamp(P.x, -21.2, -16.8); P.z = clamp(P.z, -9.3, -6); }
-  if (between(S, 'c3_keeper', 'c3_wait') && !GG.Cine.on) { P.x = clamp(P.x, -44.3, -15.7); P.z = clamp(P.z, P.x > -20.5 && P.x < -16.3 ? -9.2 : -4.6, 13.2); }
+  if (between(S, 'c3_keeper', 'c3_wait') && !GG.Cine.on) { P.x = clamp(P.x, -44.3, -15.7); { const own = P.x > -21.6 && P.x < -16.4 && (P.z < -5.2 || P.x > -20.5 && P.x < -18); P.z = clamp(P.z, own ? -9.2 : -4.6, 13.2); } /* v59 the whole of his own cell, wall to wall (at its west wall he used to be pushed out through the bars) */ }
   if (between(S, 'c2_arrive', 'c2_tempt3')) { const ox = P.x, oz = P.z; P.x = clamp(P.x, ESTATE.x0, ESTATE.x1); P.z = clamp(P.z, ESTATE.z0, ESTATE.z1); if (Math.hypot(ox - P.x, oz - P.z) > 3) { P.y = P.airTop = hAt(P.x, P.z); P.vy = 0; G.snapCam && G.snapCam(); } /* v29 brought back from far off: onto the ground, never dropped from the air */ if ((ox !== P.x || oz !== P.z) && (!RT.estT || RT.t - RT.estT > 6)) { RT.estT = RT.t; GG.UI.toast('보디발의 집 종은 멀리 갈 수 없어요'); } }
   if (S.q.vision) { const d = Math.hypot(P.x + 80, P.z + 203), R0 = 26; if (d > R0) { P.x = -80 + (P.x + 80) / d * R0; P.z = -203 + (P.z + 203) / d * R0; } }
 }
@@ -7245,8 +7599,6 @@ function dyn(list, S, G, t) {
     for (const s of [1, -1]) { const hx = P.x + Math.sin(f) * 2.6 + Math.cos(f) * s * 0.55, hz = P.z + Math.cos(f) * 2.6 - Math.sin(f) * s * 0.55; RT.hph = (RT.hph || 0) + 0; }
   }
   // the banquet table
-  { const cd = GG.CELLDOOR, cl = !!S.q.cellLock || (S.step === 'c3_cell'); if (cd) cd.on = cl; RT.cdA = (RT.cdA || 0) + ((cl ? 0 : 1.9) - (RT.cdA || 0)) * 0.1; if (Math.hypot(G.P.x + 19, G.P.z + 5) < 60) list.push({ mesh: mk('cdoor', g => { for (let k = 0; k < 5; k++) g.cyl(0.035, 0.035, 2.5, 4, { at: [0.12 + k * 0.5, 1.28, 0], c: 0x4a3a2a }); for (const y of [0.25, 1.9, 2.5]) g.box(2.25, 0.12, 0.12, { at: [1.12, y, 0], c: 0x4a3a2a }); }), m: mat('cdoor', -20.4, hAt(-19, -5.5), -5.6, -RT.cdA), outline: true }); }
-  if (S.step === 'c3_charge' && G.P.carry !== 'basket' && Object.keys(S.q.fed || {}).length < 4) list.push({ mesh: mk('breadB', g => { g.lathe([[0.2, 0], [0.34, 0.06], [0.4, 0.26], [0.43, 0.3]], 12, { c: 0xb08a4a }); for (let i = 0; i < 6; i++) g.sph(0.13, 7, 5, { at: [Math.cos(i) * 0.18 * (i ? 1 : 0), 0.3 + (i % 2) * 0.05, Math.sin(i) * 0.18 * (i ? 1 : 0)], s: [1.1, 0.7, 1], c: 0xd8a860 }); }), m: mat('breadB', -33.7, hAt(-34, 7) + 0.84, 7, 0), outline: true }); /* v18.35 the basket stands on the table before he takes it */
   { const open = (S.step === 'c2_tempt3' && S.q.called) || S.step === 'c2_flee', door = GG.POTDOOR; if (door) door.on = !open; RT.pdA = (RT.pdA || 0) + ((open ? 1.75 : 0) - (RT.pdA || 0)) * 0.12;
     if (Math.hypot(G.P.x + 30, G.P.z - 34) < 60) list.push({ mesh: mk('pdoor', g => { g.box(1.95, 2.46, 0.09, { at: [0.975, 1.23, 0], c: 0x7a5232 }); for (const y of [0.5, 1.2, 1.9]) g.box(1.95, 0.1, 0.12, { at: [0.975, y, 0], c: 0x5a3e28 }); g.cyl(0.05, 0.05, 0.04, 8, { at: [1.75, 1.15, 0.07], rx: PI / 2, c: 0xc8a040 }); }), m: mat('pdoor', -31.5, hAt(-30.5, 32.5) + 0.05, 32.5, -RT.pdA), outline: true }); }
   if (S.step === 'c2_banquet') { if (GG.BQ) { GG.BQ.table.on = true; GG.BQ.serve.on = true; }
@@ -7264,8 +7616,6 @@ function dyn(list, S, G, t) {
     const sleeve = (P0, P1, P2, r0, r1) => g.surf((u, v) => { const q = 1 - v, cx = q * q * P0[0] + 2 * q * v * P1[0] + v * v * P2[0], cz = q * q * P0[1] + 2 * q * v * P1[1] + v * v * P2[1], dx = 2 * q * (P1[0] - P0[0]) + 2 * v * (P2[0] - P1[0]), dz = 2 * q * (P1[1] - P0[1]) + 2 * v * (P2[1] - P1[1]), l = Math.hypot(dx, dz) || 1, a = u * Math.PI * 2, r = r0 + (r1 - r0) * v + 0.012 * F(v * 22 + a); return [cx - dz / l * Math.cos(a) * r, 0.115 + Math.sin(a) * r * 0.42 + 0.02 * F(v * 9), cz + dx / l * Math.cos(a) * r]; }, 18, 18, Object.assign({ cuv: (u, v) => GG.weaveCol(C, 0.5 + v * 0.5, u) }, O));
     sleeve([0.2, -0.42], [0.5, -0.5], [0.74, -0.2], 0.12, 0.14); sleeve([-0.2, -0.42], [-0.52, -0.36], [-0.4, 0.06], 0.12, 0.14); }), m: mat('coatW', RT.coatG.x, RT.coatG.y, RT.coatG.z, 0.7), outline: true });
   else if (RT.coatG && S.step !== 'p_approach') RT.coatG = null;
-  // days scratched on the wall
-  if (between(S, 'c3_wait') && (S.q.wait || 0) >= 2 && before(S, 'c4_court')) list.push({ mesh: mk('marks', g => { for (let i = 0; i < 24; i++) g.box(0.02, 0.22, 0.01, { at: [(i % 12) * 0.07 + Math.floor((i % 12) / 4) * 0.04, Math.floor(i / 12) * 0.3, 0], rz: (i % 4 === 3) ? 0.9 : 0.05, c: 0x5a4a38 }); }), m: mat('marks', -21.47, hAt(-20.6, -6.4) + 1.2, -6.8, Math.PI / 2) });
   // grain piled before the granaries
   const sacks = RT.sacks || (between(S, 'c5_years') ? 3 : 0);
   if (sacks && GG.StoreYard) for(const s of sites) {

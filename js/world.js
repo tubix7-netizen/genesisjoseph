@@ -274,7 +274,7 @@ class World {
 }
 
 // =================================================================== ENVIRONMENT LIGHTING (time of day)
-const KEYS = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
+const KEYS1 = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
   [0, [0.10, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]],
   [3.9, [0.11, 0.135, 0.23], [0.165, 0.2, 0.32], [0.08, 0.08, 0.12], [0.04, 0.06, 0.15], [0.12, 0.14, 0.24], [0.12, 0.13, 0.21], [0.26, 0.27, 0.37]], /* v18.35 a longer dawn: night → blue hour → sunrise */
   [5.0, [0.34, 0.3, 0.4], [0.26, 0.27, 0.38], [0.14, 0.13, 0.16], [0.14, 0.2, 0.36], [0.52, 0.42, 0.46], [0.44, 0.38, 0.42], [0.58, 0.5, 0.56]],
@@ -287,13 +287,33 @@ const KEYS = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
   [20.8, [0.22, 0.19, 0.3], [0.2, 0.21, 0.33], [0.1, 0.09, 0.13], [0.06, 0.08, 0.2], [0.24, 0.2, 0.3], [0.18, 0.16, 0.26], [0.34, 0.3, 0.4]],
   [21.9, [0.1, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]],
   [24, [0.10, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]]];
+/* v62 the colour script by hour (G.GFX.hours): every hour a picture of its own. Dawn soft pink and pale gold with blue shade, a clear morning, a bright noon under a
+   deep blue zenith, a golden hour that is really golden with violet-blue shade and a glowing horizon, dusk from rose to violet, a deep blue night under a cool bright moon.
+   The fog column is the sky's foot: the air and the sky are one colour. These are final: the v41 pull toward cream and grey is not laid over them. */
+const KEYS2 = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
+  [0, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]],
+  [3.9, [0.12, 0.15, 0.255], [0.155, 0.195, 0.33], [0.07, 0.075, 0.12], [0.035, 0.055, 0.16], [0.11, 0.14, 0.27], [0.11, 0.13, 0.23], [0.26, 0.28, 0.40]],
+  [5.0, [0.36, 0.30, 0.42], [0.27, 0.28, 0.42], [0.14, 0.13, 0.17], [0.14, 0.22, 0.46], [0.62, 0.40, 0.50], [0.52, 0.37, 0.47], [0.66, 0.50, 0.60]],
+  [6.0, [1.10, 0.74, 0.50], [0.53, 0.48, 0.62], [0.34, 0.27, 0.24], [0.26, 0.44, 0.82], [1.00, 0.66, 0.56], [0.95, 0.65, 0.58], [1.00, 0.80, 0.72]],
+  [7.0, [1.12, 0.90, 0.66], [0.53, 0.56, 0.70], [0.38, 0.32, 0.27], [0.18, 0.46, 0.88], [0.96, 0.82, 0.72], [0.93, 0.81, 0.73], [1.00, 0.93, 0.86]],
+  [8.5, [1.12, 0.98, 0.80], [0.53, 0.60, 0.72], [0.39, 0.35, 0.29], [0.12, 0.42, 0.88], [0.70, 0.86, 0.96], [0.72, 0.86, 0.94], [1.00, 0.99, 0.97]],
+  [12, [1.14, 1.05, 0.90], [0.54, 0.62, 0.75], [0.41, 0.38, 0.31], [0.08, 0.36, 0.86], [0.62, 0.84, 0.98], [0.66, 0.85, 0.97], [1.00, 1.00, 1.00]],
+  [15.5, [1.14, 1.00, 0.80], [0.53, 0.59, 0.72], [0.40, 0.36, 0.29], [0.11, 0.38, 0.84], [0.74, 0.85, 0.92], [0.76, 0.85, 0.91], [1.00, 0.98, 0.95]],
+  [17.3, [1.20, 0.84, 0.50], [0.47, 0.48, 0.66], [0.38, 0.29, 0.23], [0.15, 0.39, 0.82], [1.00, 0.82, 0.56], [0.97, 0.79, 0.57], [1.00, 0.88, 0.70]],
+  [18.5, [1.16, 0.58, 0.30], [0.43, 0.38, 0.56], [0.33, 0.23, 0.21], [0.20, 0.29, 0.70], [1.00, 0.62, 0.36], [0.94, 0.59, 0.40], [1.00, 0.68, 0.50]],
+  [19.4, [0.56, 0.32, 0.42], [0.33, 0.28, 0.46], [0.18, 0.14, 0.18], [0.14, 0.16, 0.44], [0.80, 0.42, 0.48], [0.60, 0.36, 0.48], [0.78, 0.50, 0.58]],
+  [20.6, [0.22, 0.20, 0.34], [0.21, 0.22, 0.37], [0.10, 0.09, 0.14], [0.06, 0.08, 0.24], [0.26, 0.21, 0.40], [0.20, 0.17, 0.32], [0.36, 0.31, 0.44]],
+  [21.9, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]],
+  [24, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]]];
 function envAt(hour, mood) {
+  const GX = G.GFX && G.GFX.on ? G.GFX : null, HR = !!(GX && GX.hours && G.PAINT), KEYS = HR ? KEYS2 : KEYS1; // v62 the look table of js/core.js (air, hours)
   let a = KEYS[0], b = KEYS[1];
   for (let i = 0; i < KEYS.length - 1; i++) if (hour >= KEYS[i][0] && hour <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   const t = (hour - a[0]) / (b[0] - a[0] || 1), L = (i) => [lerp(a[i][0], b[i][0], t), lerp(a[i][1], b[i][1], t), lerp(a[i][2], b[i][2], t)];
   const e = { sunCol: L(1), skyAmb: L(2), gndAmb: L(3), skyTop: L(4), skyHor: L(5), fogCol: L(6), cloudCol: L(7) };
-  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour));
-    e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
+  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), f0 = e.fogCol;
+    if (!HR) { e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
+    if (GX && GX.air) e.fogCol = m3(e.fogCol, m3(f0, e.skyHor, 0.8), Math.min(1, GX.air)); /* v62 the air is the colour of the sky's foot, not a grey-white veil */ }
   else if (G.REAL) { /* v34 dust in the air, a deeper and quieter blue overhead */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), gr = c => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [l, l, l]; };
     e.skyTop = m3(m3(e.skyTop, gr(e.skyTop), 0.22), [0.16, 0.34, 0.60], 0.5 * dy); e.skyHor = m3(e.skyHor, [0.80, 0.79, 0.74], 0.52 * dy); e.fogCol = m3(e.fogCol, [0.70, 0.69, 0.65], 0.55 * dy); e.sunCol = m3(e.sunCol, [1.12, 0.90, 0.64], 0.5 * dy); e.skyAmb = m3(e.skyAmb, gr(e.skyAmb), 0.25); if (dy < 1) { const k = 0.42 * (1 - dy); e.skyTop = m3(e.skyTop, gr(e.skyTop), k); e.skyHor = m3(e.skyHor, gr(e.skyHor), k * 0.6); } }
   // sun position: rises east (+x) at 6, sets west at 18.6
@@ -305,6 +325,12 @@ function envAt(hour, mood) {
   else if (G.REAL) { /* the film curve sinks the dark: a moon and an open dusk sky bright enough to read a face by */ const lo = 1 - smooth(5.0, 6.8, hour) * (1 - smooth(17.2, 19.0, hour)), up = (c, k) => c.map(v => v * (1 + k)); e.sunCol = up(e.sunCol, 1.3 * e.night); e.skyAmb = up(e.skyAmb, 0.85 * lo); e.gndAmb = up(e.gndAmb, 0.9 * lo); e.skyHor = up(e.skyHor, 0.35 * e.night); }
   if (e.night > 0.5) { const nt = ((hour + 24 - 19.5) % 24) / 10.5; const na = nt * Math.PI; sx = -Math.cos(na); sy = Math.sin(na) * 0.8 + 0.2; sz = -0.3; }
   const l = Math.hypot(sx, sy, sz); e.sunDir = [sx / l, Math.max(0.08, sy / l), sz / l];
+  if (HR) { /* v62 the sun hands over to the moon without a jump: round the moment the light changes its side the direct light sinks away (the sky carries the picture),
+               the shadows shorten under their things as the light swings overhead, and grow out again on the moon's side; the discs in the sky fade out first */
+    const w = smooth(0, 0.2, Math.abs(e.night - 0.5));
+    if (w < 1) { const k = w * w, lost = e.sunCol.map(v => v * (1 - k)), b = smooth(0, 0.5, w), d = e.sunDir, T = [-0.196, 0.981, 0.0], x = T[0] + (d[0] - T[0]) * b, y = T[1] + (d[1] - T[1]) * b, z = T[2] + (d[2] - T[2]) * b, n = Math.hypot(x, y, z) || 1;
+      e.sunCol = e.sunCol.map(v => v * k); e.skyAmb = e.skyAmb.map((v, i) => v + lost[i] * 0.42); e.gndAmb = e.gndAmb.map((v, i) => v + lost[i] * 0.18); e.sunDir = [x / n, Math.max(0.08, y / n), z / n]; }
+    e.swap = smooth(0.45, 0.9, w); }
   e.fogDen = (1 + 0.64 * (1 - sy) * (1 - e.night)) / (G.REAL ? 400 : 295); e.wind = 1; e.cloud = 0.5; e.rock = [0.66, 0.58, 0.48];
   if (mood && mood.mod) mood.mod(e, hour);
   return e;
