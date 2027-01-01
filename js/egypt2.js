@@ -19,7 +19,7 @@ const homes = []; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 
 const V = { id: 'pyr', n: '피라미드 일꾼 마을', x: CX, z: CZ, r: 20, when: S2 => after('c2_arrive'),
   // 모닥불·장·놀이터·그늘은 문 앞과 집 안을 비켜, 우물 둘레의 빈 마당에 둔다.
   spots: { hub: [CX, CZ, 3], well: [CX, CZ, 3], market: [CX + 0.8, CZ - 7.4, 2.4], fire: [CX - 8.6, CZ - 4.4, 1.6], play: [CX + 5.2, CZ + 8.2, 2.4], work: [QX, QZ, 4], shade: [CX - 2.2, CZ + 8.4, 2], gate: [CX + 12, CZ, 2] },
-  homes: homes.map(h => h.slice(0, 3)), about: ['이 마을 사람들은 대대로 피라미드 돌을 다듬어 왔다오.', '큰 피라미드는 옛 왕 때 지은 거라, 우리 할아버지의 할아버지도 몰랐다오.'], folk: [] };
+  homes: homes.map(h => h.slice(0, 3)), about: ['이 마을 사람들은 대대로 피라미드 돌을 다듬어 왔어요.', '큰 피라미드는 아주 옛날 왕 때 지은 거예요. 우리 할아버지의 할아버지도 짓는 걸 못 보셨대요.'], folk: [] };
 (EP.villages = EP.villages || []).push(V);
 const vl = id => { for (const v of EP.villages) { const f = (v.folk || []).find(q => q.id === id); if (f) return f.look; } return null; };
 const tw = (b, o) => Object.assign({}, b || {}, o);

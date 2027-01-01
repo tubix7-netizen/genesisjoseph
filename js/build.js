@@ -60,7 +60,7 @@ const BP = Bd.BP = {
   pen: { n: '가축 우리', feat: 'build2', cost: { stone: 16, wood: 2 }, w: 12.6, d: 9.6, slope: 1.6, d0: '양·염소·소 20마리 · 가축 상인에게 사서 넣어요', pen: { w: 11, d: 8, cap: 20 }, ic: 'wool',
     col: [{ dx: 0, dz: -4.5, w: 12, d: 0.7, h: 1.2 }, { dx: -6, dz: 0, w: 0.7, d: 9, h: 1.2 }, { dx: 6, dz: 0, w: 0.7, d: 9, h: 1.2 }, { dx: -3.7, dz: 4.5, w: 4.6, d: 0.7, h: 1.2 }, { dx: 3.7, dz: 4.5, w: 4.6, d: 0.7, h: 1.2 }] },
   field: { n: '밭', feat: 'build2', cost: { stone: 4, branch: 4 }, w: 8.8, d: 7.2, slope: 1.0, d0: '20칸 밭 · 괭이로 갈고 씨앗을 심어요', field: { cols: 5, rows: 4 }, ic: 'seed' },
-  well: { n: '우물', feat: 'build2', cost: { stone: 18, wood: 2, clay: 4 }, w: 3.2, d: 4.4, d0: '물을 길을 수 있어요', col: [{ r: 1.45, h: 1 }, { dz: 2.1, w: 2.4, d: 0.8, h: 0.6 }], st: [{ type: 'well', r: 2.6 }], ic: 'drop' },
+  well: { n: '우물', feat: 'build2', cost: { stone: 18, wood: 2, clay: 4 }, w: 3.2, d: 4.4, d0: '물을 길을 수 있어요', col: [{ r: G.WELL.col, h: 1.9 }, { dz: 2.1, w: 2.4, d: 0.8, h: 0.6 }], st: [{ type: 'well', r: 2.6 }], ic: 'drop' },
   oven: { n: '흙 화덕', feat: 'build2', cost: { clay: 8, stone: 4 }, w: 2.2, d: 2.2, d0: '빵을 굽고 요리해요 · 곁이 따뜻해요', col: [{ r: 0.9, h: 1.1 }], st: [{ type: 'fire', r: 2.8, dz: 0.4, oven: true }], ic: 'fire' },
   loom: { n: '베틀', feat: 'build2', cost: { wood: 3, branch: 6 }, w: 2.4, d: 1.2, d0: '실로 천을, 아마로 세마포를 짜요', col: [{ w: 2, d: 0.6, h: 2.2 }], st: [{ type: 'loom', r: 2.6, dz: 0.8 }], ic: 'cloth' },
   altar: { n: '돌 제단', feat: 'build2', cost: { stone: 10 }, w: 2.2, d: 2.2, d0: '하루에 한 번 기도하면 몸과 마음이 새로워져요', col: [{ r: 1.0, h: 1.2 }], st: [{ type: 'custom', r: 2.6, pray: true }], ic: 'star' },
@@ -226,7 +226,8 @@ Game.CTX.push(function () { const pl = Bd.placing; if (!pl || Game.P.act) return
 let frameMesh = null; const ghostM = m4(), frameM = m4();
 Bd.dyn = function (list, S) {
   const P = Game.P;
-  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120) continue; list.push(b.d || (b.d = { mesh: b.k==='pen'?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
+  const Q = Game.cineCam; /* (a film that looks at a camp far from him shows its tents too) */
+  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120 && !(Q && Math.hypot(b.x - Q.x, b.z - Q.z) < 90)) continue; list.push(b.d || (b.d = { mesh: b.k==='pen'?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
   const pl = Bd.placing; if (pl) { const y = groundY(pl.k, pl.x, pl.z, pl.ry), ks = SIZES[pl.size][0]; m4trs(ghostM, pl.x, y + 0.02, pl.z, pl.ry, 0, 0, ks, ks, ks);
     list.push({ mesh: meshOf(pl.k), m: ghostM, tint: pl.msg ? [1.5, 0.55, 0.5] : [0.7, 1.45, 0.75], emis: pl.msg ? [0.25, 0.02, 0] : [0.02, 0.2, 0.05], shadow: false, outline: true }); }
 };

@@ -90,9 +90,10 @@ Wl.frame = function () {
   Game.CTX.push(function (S) { const P = Game.P, W = Game.W(); if (!W || !W.water || P.ride || P.climb || P.swim || P.act || Game.cineOn) return null;
     const wl = W.water.level; if (W.heightAt(P.x, P.z) < wl - 0.1) return null; const fx = Math.sin(P.face), fz = Math.cos(P.face);
     for (const r of [0.9, 1.6]) { const wx = P.x + fx * r, wz = P.z + fz * r; if (W.heightAt(wx, wz) < wl - 0.05) return [{ d: 1.9, label: '손으로 물 떠 마시기', x: wx, z: wz, y: 0.4, key: 'drinkRiver', noMagnet: true,
-      use: () => { if (G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); G.FX.burst(wx, wl + 0.05, wz, 8, { c: [0.7, 0.85, 1], sp: 0.6, up: 0.8, size: 0.06 });
-        const H = S.hero, mx = (H && H.stamMax) || 100; P.stam = Math.min((G.Vitals && G.Vitals.cap) || mx, P.stam + 30); P.exhausted = false; if (G.Surv && S.surv) S.surv.warm = Math.max(0, S.surv.warm - 2);
-        G.UI.toast(S.flags.drankRiver ? '시원한 물을 마셨어요 · 숨이 돌아와요' : '두 손으로 물을 떠 마셨어요 · 숨이 돌아와요 (물가 어디서나 마실 수 있어요)'); S.flags.drankRiver = 1; } }]; }
+      use: () => { const sip = () => { const H = S.hero, mx = (H && H.stamMax) || 100; P.stam = Math.min((G.Vitals && G.Vitals.cap) || mx, P.stam + 30); P.exhausted = false; if (G.Surv && S.surv) S.surv.warm = Math.max(0, S.surv.warm - 2);
+        G.UI.toast(S.flags.drankRiver ? '시원한 물을 마셨어요 · 숨이 돌아와요' : '두 손으로 물을 떠 마셨어요 · 숨이 돌아와요 (물가 어디서나 마실 수 있어요)'); S.flags.drankRiver = 1; };
+        /* v59 he goes down to the water and drinks from his own two hands (a cup used to come from nowhere) */
+        if (G.DrawWater && G.DrawWater.scoop(sip)) return; if (G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); G.FX.burst(wx, wl + 0.05, wz, 8, { c: [0.7, 0.85, 1], sp: 0.6, up: 0.8, size: 0.06 }); sip(); } }]; }
     return null; });
   const THINK = {
     roof: ['여기서 보니 강이 하늘처럼 넓구나…', '아버지의 장막에서 보던 별이 여기서도 보일까.', '저 많은 집마다 저마다의 사연이 있겠지.'],

@@ -1600,25 +1600,36 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
   for (let i = 0; i < (w < 5.4 ? 2 : 3); i++) { const x = w / 2 - 0.4 - i * 0.45; g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [x, gy(x, d / 2 + 0.45) - 0.01, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); }
 };
-env.well = function (g, M, r, o) { // v12: a well you believe in — stone courses, a worn lip, a wooden frame with a pulley, rope and bucket
-  o = o || {}; const rr = o.r || 1.2, n = Math.max(14, Math.round(rr * 13)), stoneC = [0xb8a68a, 0xa8967a, 0xc4b296, 0x9e8c70];
-  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const a = (i + (k % 2) * 0.5) / n * PI * 2, w = 2 * PI * (rr + 0.28) / n * 0.96;
-    g.box(w, 0.26, 0.34, { m: M, at: [Math.cos(a) * (rr + 0.28), 0.14 + k * 0.26, Math.sin(a) * (rr + 0.28)], ry: -a + PI / 2, c: stoneC[(i * 3 + k) % 4], j: 0.06, flat: true }); }
-  if(o.basin) {
-    g.lathe([[rr+.48,.779],[rr+.51,.795],[rr+.508,.857],[rr+.49,.88],
+/* v59 the measures of a well, shared by the mesh, its collider and the people who draw from it (js/drawwater.js):
+   r the opening · out the outer edge of the wall · top the height of the lip · col the collider · stand how far from the middle one stands to draw */
+G.WELL = { r: 0.5, out: 0.77, top: 0.75, col: 0.52, stand: 0.9 };
+G.BASIN = { r: 0.872, out: 1.15, top: 0.88, water: 0.784, col: 0.9, stand: 1.28 };
+env.well = function (g, M, r, o) { // v12: a well you believe in — stone courses, a worn lip, a rope and a bucket · v59 with a real shaft: the jar goes down into the dark on its rope
+  o = o || {}; const rr = o.r || 1.2, stoneC = [0xb8a68a, 0xa8967a, 0xc4b296, 0x9e8c70];
+  if(o.basin) { const n = Math.max(14, Math.round(rr * 13));
+    for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const a = (i + (k % 2) * 0.5) / n * PI * 2, w = 2 * PI * (rr + 0.2) / n * 0.97;
+      g.box(w, 0.26, 0.27, { m: M, at: [Math.cos(a) * (rr + 0.2), 0.14 + k * 0.26, Math.sin(a) * (rr + 0.2)], ry: -a + PI / 2, c: stoneC[(i * 3 + k) % 4], j: 0.06, flat: true }); }
+    g.lathe([[rr+.325,.779],[rr+.35,.795],[rr+.348,.857],[rr+.33,.88],
       [rr+.115,.88],[rr+.077,.866],[rr+.073,.814],[rr+.07,.73]],48,{m:M,c:0xcab89a,j:.025});
     g.cyl(rr+.072,rr+.072,.028,48,{m:M,at:[0,.77,0],c:0x478084,j:.019});
-    for(const gap of [.171,.403])g.lathe([[rr+gap,.88],[rr+gap+.011,.882],[rr+gap+.026,.88]],
+    for(const gap of [.151,.283])g.lathe([[rr+gap,.88],[rr+gap+.011,.882],[rr+gap+.026,.88]],
       48,{m:M,c:0x947858,j:.022});
-  }else{
-    g.cyl(rr + 0.5, rr + 0.5, 0.1, n, { m: M, at: [0, 0.83, 0], c: 0xcab89a, j: 0.04 }); g.cyl(rr + 0.08, rr + 0.08, 0.11, n, { m: M, at: [0, 0.83, 0], c: 0x2a2620, j: 0 });
-    g.cyl(rr, rr, 0.02, n, { m: M, at: [0, 0.35, 0], c: 0x1e3a44, j: 0 }); // dark water far down
-  }
-  if (o.posts !== false) { /* v18.42 no pulley (pulleys came a thousand years later): a short post on the lip, a rope and a leather bucket */
-    g.cyl(0.07, 0.09, 0.9, 7, { m: M, at: [rr + 0.42, 1.25, 0.2], c: 0x6e5038, j: 0.04 });
-    g.cyl(0.012, 0.012, 0.7, 4, { m: M, at: [rr + 0.2, 1.15, 0.2], rz: 1.1, c: 0xc8b088 }); // rope over the lip
-    g.lathe([[0.1, 0], [0.15, 0.04], [0.16, 0.22], [0.14, 0.26]], 9, { m: M, at: [rr + 0.05, 0.89, -0.35], c: 0x7a5232, j: 0.03 }); }
-  for (let i = 0; i < 4; i++) g.sph(0.14 + r() * 0.08, 5, 4, { m: M, at: [Math.cos(i * 1.7 + 0.4) * (rr + 0.8), 0.06, Math.sin(i * 1.7 + 0.4) * (rr + 0.8)], s: [1.3, 0.5, 1], c: stoneC[i % 4], flat: true });
+  } else { const w0 = G.WELL, rm = (w0.r + w0.out) / 2, n = 12, dw = w0.out - w0.r - 0.014;
+    for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const a = (i + (k % 2) * 0.5) / n * PI * 2, w = 2 * PI * w0.out / n * 0.965;
+      g.box(w, 0.225, dw, { m: M, at: [Math.cos(a) * rm, 0.115 + k * 0.225, Math.sin(a) * rm], ry: -a + PI / 2, c: stoneC[(i * 3 + k) % 4], j: 0.06, flat: true }); }
+    /* the lip, worn by the ropes, and the wall of the shaft going down into the dark */
+    const dark = (x, y) => y > 0.7 ? 0xcab89a : mixHex(0x8c7c64, 0x060607, clamp((0.7 - y) / 0.42, 0, 1));
+    g.lathe([[w0.out, 0.665], [w0.out + 0.02, 0.68], [w0.out + 0.018, w0.top - 0.018], [w0.out - 0.005, w0.top], [w0.r + 0.045, w0.top], [w0.r + 0.008, w0.top - 0.022], [w0.r, 0.69], [w0.r, 0.6], [w0.r, 0.5], [w0.r, 0.4], [w0.r, 0.28], [w0.r, 0.1]], 30, { m: M, c: dark, j: 0.02 });
+    g.cyl(w0.r + 0.01, w0.r + 0.01, 0.02, 24, { m: M, at: [0, 0.15, 0], c: 0x050607, j: 0, ol: 0 });
+    for (const a of [0.9, 2.3, 3.7, 5.2]) g.box(0.032, 0.012, dw - 0.05, { m: M, at: [Math.cos(a) * rm, w0.top + 0.002, Math.sin(a) * rm], ry: -a + PI / 2, c: 0x94805f, j: 0.02 });
+    /* flat stones trodden round it, darker where the water drips */
+    for (let i = 0; i < 13; i++) { const a = i / 13 * PI * 2 + r() * 0.2, q = 1.12 + (i % 3) * 0.13, s = 0.23 + r() * 0.07; g.sph(s, 8, 4, { m: M, at: [Math.cos(a) * q, 0.0, Math.sin(a) * q], ry: r() * 3, s: [1.15, 0.13, 0.9], c: i % 3 ? stoneC[i % 4] : 0x8a7a62, flat: true, j: 0.05 }); }
+    if (o.posts !== false) { /* v18.42 no pulley (pulleys came a thousand years later): a short post beside the lip, a coil of rope and a leather bucket at its foot */
+      g.cyl(0.045, 0.06, 1.16, 7, { m: M, at: [w0.out + 0.1, 0.56, 0], c: 0x6e5038, j: 0.04 });
+      for (let i = 0; i < 4; i++) g.cyl(0.066, 0.066, 0.02, 9, { m: M, at: [w0.out + 0.1, 0.92 + i * 0.022, 0], rz: 0.05 * (i % 2 ? 1 : -1), c: 0xc8b088 });
+      for (let i = 0; i < 4; i++) g.lathe([[0.125 + i * 0.006, 0], [0.147 + i * 0.006, 0.013], [0.125 + i * 0.006, 0.026]], 14, { m: M, at: [w0.out + 0.3, 0.02 + i * 0.02, -0.1 + 0.01 * (i % 2)], c: i % 2 ? 0xc8b088 : 0xb89c70 });
+      g.lathe([[0.1, 0], [0.15, 0.04], [0.16, 0.22], [0.14, 0.26]], 9, { m: M, at: [w0.out + 0.34, 0.02, 0.28], c: 0x7a5232, j: 0.03 }); } }
+  for (let i = 0; i < 4; i++) { const q = o.basin ? rr + 0.62 : 1.62; g.sph(0.14 + r() * 0.08, 5, 4, { m: M, at: [Math.cos(i * 1.7 + 0.4) * q, 0.06, Math.sin(i * 1.7 + 0.4) * q], s: [1.3, 0.5, 1], c: stoneC[i % 4], flat: true }); }
 };
 env.trough = (g,M,r,dry) => G.CampProps.trough(g,M,r||G.rng(55),dry);
 env.wallSeg = function (g, M, r, len, h, col) { // dry-stone wall along x

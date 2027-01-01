@@ -22,7 +22,7 @@ T.flow = function (o) { const used = o.used || (o.used = {});
   const line = Object.assign({ n: Game.EP().hero, t: av.length ? '(또 무슨 이야기를 할까?)' : '(이야기를 충분히 나눴다.)' }, pr || {}, { choices: ch });
   G.UI.say([line], null); };
 /* a line in someone's voice when they have nothing more planned */
-T.more = (n, id) => { const C = G.Cast && G.Cast.of && G.Cast.of(id || n.id); return C && C.more ? { n: n.name, t: C.more } : null; };
+T.more = (n, id) => { const C = G.Cast && G.Cast.of && G.Cast.of(id || n.id); const more = C && (C.more2 && G.Cast.stage() === 'steward' ? C.more2 : C.more); return more ? { n: n.name, t: more } : null; };
 /* a menu of at most three: the person's own business first (if any), 「이야기 나누기」, a way out */
 T.top = function (lines, o) { const ch = [].concat(o.act ? [o.act] : [], o.chat ? [{ t: o.chatT || '이야기 나누기', then: o.chat }] : [], [{ t: o.byeT || '떠나기', then: () => { if (o.bye) o.bye(); } }]);
   const ls = lines.slice(); const last = ls[ls.length - 1]; ls[ls.length - 1] = Object.assign({}, last, { choices: ch }); G.UI.say(ls, null); };
