@@ -415,8 +415,9 @@ function ledgerPuzzle(S, G) {
 function cinPotiphar(S, G, next) {
   const hx = -28, hz = 41.6, hh = hAt(hx, hz);
   fade(() => { S.time = GG.Game.clockTo(S, 17.6, 0); place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); }, () => cine([
-    { cam: [hx + 4, hh + 2, hz + 6], cam2: [hx + 2.6, hh + 1.6, hz + 4.4], look: [hx, hh + 1.1, hz - 1], dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
-    { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
+    /* both takes are set inside the hall by hand: the automatic framing pulled them in past Joseph (he stands at hz + 1.8), so the film about him showed only his master */
+    { inside: true, keepFrame: true, cam: [hx - 1.15, hh + 1.5, hz - 0.7], cam2: [hx - 0.95, hh + 1.48, hz - 0.3], look: [hx, hh + 1.38, hz + 1.8], fov: 0.72, dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
+    { inside: true, keepFrame: true, cam: [hx + 0.55, hh + 1.62, hz + 3.1], cam2: [hx + 0.5, hh + 1.55, hz + 2.85], look: [hx - 0.15, hh + 1.05, hz - 2.2], fov: 0.8, dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
   ], next));
 }
 const WANT = { guest1: { eg: '이르프!', ko: '포도주!', item: '포도주 항아리', prop: 'jar', arms: true }, guest2: { eg: '무… 무 네페르.', ko: '물… 좋은 물.', item: '물동이', prop: 'jarHead' },
