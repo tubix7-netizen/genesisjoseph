@@ -733,8 +733,8 @@ vec3 ptL(vec3 p,vec3 n,float k){
   if(uGfxE.z>0.5){ // a light out of reach costs one compare; within reach it falls off like a real flame (steep near it, a long soft skirt that ends exactly at its reach)
     vec3 s=vec3(0.0);
     for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r2=dot(d,d),q2=uPt[i].w*uPt[i].w;if(r2>=q2)continue;float x=r2/q2,a=(1.0-x)*(1.0-x)/(1.0+5.0*x);s+=uPtK[i]*(a*mix(1.0,max(dot(n,d*inversesqrt(max(r2,0.0025))),0.0),k));}
-    float l=dot(s,vec3(0.3,0.5,0.2));if(l<=0.51)return s;
-    return s*((0.51+0.42*(1.0-exp((0.51-l)/0.42)))/l);}
+    float l=dot(s,vec3(0.3,0.5,0.2));if(l<=0.44)return s; // (several lamps together never burn a wall or a coat out)
+    return s*((0.44+0.36*(1.0-exp((0.44-l)/0.36)))/l);}
   float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}s=s<0.55?s:0.55+0.45*(1.0-exp((0.55-s)/0.45));return uPtC*s;}
 #ifdef PAINT
 vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}

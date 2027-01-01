@@ -6,7 +6,7 @@
 const Game = G.Game, R = G.R; if (!Game || !R || /[?&]light=0\b/.test(location.search)) return;
 const L = G.Light = { src: [] }, buf = new Float32Array(32), col = new Float32Array(3); L.add = f => { L.src.push(f); };
 let list = [], T = 0, frameN = 0; const push = (x, y, z, r, kind) => { list.push([x, y, z, r, kind | 0]); }; /* v64 kind: 0 a wood fire or torch · 1 an oil lamp (steadier, yellower) · 2 an oven or forge (deep orange) · 3 a cool light */
-const colK = new Float32Array(24), live = new Map(), KIND = [[1.55, 0.8, 0.32], [1.38, 0.88, 0.42], [1.6, 0.6, 0.2], [0.5, 0.62, 0.9]], CAVE = [1.02, 0.68, 0.38];
+const colK = new Float32Array(24), live = new Map(), KIND = [[1.55, 0.8, 0.32], [0.98, 0.62, 0.29], [1.6, 0.6, 0.2], [0.5, 0.62, 0.9]], CAVE = [1.02, 0.68, 0.38];
 function collect(sc) {
   const special=Game.EP()?.lamps;
   if (special && Game.mode === 'play') {
@@ -34,7 +34,7 @@ function collect(sc) {
     const q = e.q, c = under ? CAVE : KIND[q[4] || 0] || KIND[0], slow = q[4] === 1 ? 0.5 : 1, f = 1 + slow * (Math.sin(t * 2.1 + q[0]) * 0.035 + Math.sin(t * 6.7 + q[2] * 2) * 0.022), s = kk * e.w * f; /* a slow breath and a smaller quick one, never a blink; an oil lamp burns steadier */
     buf[m * 4] = q[0]; buf[m * 4 + 1] = q[1]; buf[m * 4 + 2] = q[2]; buf[m * 4 + 3] = q[3] * (q[4] === 1 ? 1.15 : 1.25); colK[m * 3] = c[0] * s; colK[m * 3 + 1] = c[1] * s; colK[m * 3 + 2] = c[2] * s;
     /* the glow one sees round the flame: one wide soft sprite among the fire's own */
-    if (GF.halo > 0 && sc.fire && R.fireBuf && sc.fire.n < 318) { const d = R.fireBuf.data, o = sc.fire.n++ * 8, a = 0.105 * GF.halo * s * (q[4] === 1 ? 0.8 : 1); d[o] = q[0]; d[o + 1] = q[1] + (q[5] ? 0 : 0.1); d[o + 2] = q[2]; d[o + 3] = 1; d[o + 4] = c[1] / c[0] * 0.92; d[o + 5] = c[2] / c[0] * 0.8; d[o + 6] = a; d[o + 7] = Math.min(3.4, q[3] * 0.3); }
+    if (GF.halo > 0 && sc.fire && R.fireBuf && sc.fire.n < 318) { const d = R.fireBuf.data, o = sc.fire.n++ * 8, cd = sc.cam ? Math.hypot(q[0] - sc.cam[0], q[1] - sc.cam[1], q[2] - sc.cam[2]) : 8, nr = Math.max(0, Math.min(1, (cd - 2.2) / 3.5)), a = 0.105 * GF.halo * kk * e.w * f * nr * nr * (3 - 2 * nr); /* (none right before the lens: it would veil the whole picture) */ if (a > 0.004) { d[o] = q[0]; d[o + 1] = q[1] + (q[5] ? 0 : 0.1); d[o + 2] = q[2]; d[o + 3] = 1; d[o + 4] = c[1] / c[0] * 0.92; d[o + 5] = c[2] / c[0] * 0.8; d[o + 6] = a; d[o + 7] = Math.min(3.4, q[3] * 0.3); } else sc.fire.n--; }
     m++; }
   sc.ptN = m; sc.pt = buf; sc.ptC = col; sc.ptK = colK; }
 const r0 = R.render; R.render = function (sc) { try { collect(sc); } catch (e) { sc.ptN = 0; } return r0.apply(this, arguments); };
