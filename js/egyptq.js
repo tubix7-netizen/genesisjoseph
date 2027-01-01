@@ -70,7 +70,7 @@ function huntSnare() { mg('rhythm', { title: '올무 매듭 짓기', hint: '박�
 /* the two in the snare: the doe, and the little one that will not leave her (both are wild animals of the world: after a reload they come back here) */
 function huntPair() { const f = E('hunt'), wild = C && C.wild ? C.wild() : []; if (!(C && C.spawn)) return null;
   let a = wild.find(w => w.id === f.wid); if (!a) { a = C.spawn('gazelle', SNARE[0] + 0.4, SNARE[1] + 0.3); a.home = [SNARE[0], SNARE[1]]; f.wid = a.id; f.k0 = (S().hero.kills.gazelle | 0); }
-  if (!wild.find(w => w.id === f.kid)) { const b = C.spawn('gazelle', SNARE[0] + 2.9, SNARE[1] + 1.7, { scale: 0.55, name: '새끼 가젤' }); b.home = [SNARE[0] + 2.9, SNARE[1] + 1.7]; f.kid = b.id; C.stun && C.stun(b, 90); }
+  if (!wild.find(w => w.id === f.kid)) { const b = C.spawn('gazelle', SNARE[0] + 2.9, SNARE[1] + 1.7, { scale: 0.55, name: '새끼 가젤' }); b.home = [SNARE[0] + 2.9, SNARE[1] + 1.7]; b.face = Math.atan2(a.x - b.x, a.z - b.z); f.kid = b.id; C.stun && C.stun(b, 90); }
   C.stun && C.stun(a, 90); return a; }
 function huntWait() { const f = E('hunt'); WT = null; waitAt(BLIND, 4.5, 14, 6, () => { huntPair(); sfx('rustle', { vol: 0.8 }); G.UI.quest(); huntDoe(); }, 21.5,
     { who: 'hunterE', see: SNARE, act: 'squat', mid: () => say([L('hunterE', '(속삭이며) 총리님은 양을 치셨다면서요. 양 치는 사람하고 짐승 잡는 사람은 밤을 새우는 까닭이 다르겠지요?'), { n: '요셉', t: '(뭐라고 할까?)', choices: [
@@ -80,11 +80,13 @@ function huntWait() { const f = E('hunt'); WT = null; waitAt(BLIND, 4.5, 14, 6, 
 /* v58p 교훈 · 올무에 걸린 것을 먼저 눈으로 봐요: 갈대 뒤의 두 사람, 올무의 어미, 풀 속의 새끼. 말 없는 짧은 영화 뒤에 고르게 돼요. */
 function doeFilm(done) { const f = E('hunt'), p = P(), wild = () => (C && C.wild ? C.wild() : []), A = () => wild().find(w => w.id === f.wid), B = () => wild().find(w => w.id === f.kid);
   if (!(G.Cine && G.Cine.play) || !A()) { done && done(); return; }
-  const a = A(), k = B() || a, y = (x, z, up) => [x, hAt(x, z) + up, z], dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; /* (u: from the doe toward the two men) */
+  const a = A(), k = B() || a, y = (x, z, up) => [x, hAt(x, z) + up, z], dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, kl = Math.hypot(a.x - k.x, a.z - k.z) || 1, wx = k === a ? ux : (a.x - k.x) / kl, wz = k === a ? uz : (a.z - k.z) / kl; /* (u: from the doe toward the two men · w: from the young one toward its mother) */
+  if (k !== a && k.st === 'stun') k.face = Math.atan2(wx, wz);
   sideFilm([
     { cam: y(p.x + ux * 2.6 - uz * 0.5, p.z + uz * 2.6 + ux * 0.5, 1.45), cam2: y(p.x + ux * 2.3 - uz * 0.5, p.z + uz * 2.3 + ux * 0.5, 1.4), look: y(a.x, a.z, 0.5), fov: 0.62, dur: 3.0, min: 1.2, keepFrame: true },
     { cam: y(a.x + ux * 3.4 - uz * 0.6, a.z + uz * 3.4 + ux * 0.6, 0.85), cam2: y(a.x + ux * 3.0 - uz * 0.5, a.z + uz * 3.0 + ux * 0.5, 0.85), look: () => { const q = A() || a; return y(q.x, q.z, 0.62); }, fov: 0.62, dur: 3.0, min: 1.2, cut: true, keepFrame: true, sfx: ['rustle', { vol: 0.4 }] },
-    { cam: y(k.x + ux * 2.4 + uz * 0.5, k.z + uz * 2.4 - ux * 0.5, 0.5), cam2: y(k.x + ux * 2.1 + uz * 0.4, k.z + uz * 2.1 - ux * 0.4, 0.5), look: () => { const q = B() || k; return y(q.x, q.z, 0.36); }, fov: 0.6, dur: 3.2, min: 1.2, cut: true, keepFrame: true },
+    /* the small one, seen from a man's height so that it is small, looking toward its mother (the camera stands beside her, off the line between them) */
+    { cam: y(k.x + wx * 2.5 + wz * 1.2, k.z + wz * 2.5 - wx * 1.2, 1.25), cam2: y(k.x + wx * 2.2 + wz * 1.05, k.z + wz * 2.2 - wx * 1.05, 1.2), look: () => { const q = B() || k; return y(q.x, q.z, 0.3); }, fov: 0.6, dur: 3.4, min: 1.2, cut: true, keepFrame: true },
     { cam: y(p.x + ux * 2.3 - uz * 0.5, p.z + uz * 2.3 + ux * 0.5, 1.4), look: y(a.x, a.z, 0.5), fov: 0.62, dur: 2.2, min: 0.8, cut: true, home: true }
   ], done); }
 function huntDoe() { const f = E('hunt'), go = () => { f.s = 3; G.UI.quest(); Game.save && Game.save(true); };
