@@ -111,7 +111,7 @@ Ph.drop = function () { const b = Ph.held, P = Game.P; if (!b) return; Ph.held =
 Ph.throwIt = function () { const b = Ph.held, P = Game.P; if (!b) return; Ph.held = null; P.liftArms = false; const sp = 7.5 - Math.min(4, b.K.m / 6);
   b.vx = Math.sin(P.face) * sp + P.vx * 0.5; b.vz = Math.cos(P.face) * sp + P.vz * 0.5; b.vy = 3.2; b.x += Math.sin(P.face) * 0.5; b.z += Math.cos(P.face) * 0.5; b.sleep = 0; sfx('whoosh');
   if (G.Vitals) G.Vitals.spend(4 + b.K.m * 0.2); };
-Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.climb || P.swim || P.act || Game.cineOn) return null;
+Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.climb || P.swim || P.act || Game.cineOn || G.Trap && G.Trap.held) return null;
   if (Ph.held) return [{ d: -50, label: `${Ph.held.K.n} 던지기`, x: P.x + Math.sin(P.face), z: P.z + Math.cos(P.face), y: 1.2, use: Ph.throwIt, key: 'throw', noMagnet: true }];
   { const sp = S && S.step === 'c2_store' && Game.EP().spots && Game.EP().spots.store; if (sp && Math.hypot(sp[0] - P.x, sp[1] - P.z) < 6) return null; } /* v18.42 while counting the storehouse shelves, A counts — it does not pick up the jars */
   let best = null, bd = 1.5; for (const b of Ph.list) { if (b.gone || !b.K.lift || b.stall) continue; const d = Math.hypot(b.x - P.x, b.z - P.z) - b.K.r; if (d < bd && Math.abs(b.y - P.y) < 1.6) { bd = d; best = b; } }

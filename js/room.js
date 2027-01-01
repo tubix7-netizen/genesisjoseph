@@ -32,7 +32,7 @@ Rm.find = function (x, y, hw, h, extra, max) { const W = G.UI.W, H = G.UI.H, top
 /* ---------- 한 물건의 자리: 이따금 새로 찾고, 그 사이는 부드럽게. st 는 그 물건이 들고 다니는 기억 */
 Rm.seat = function (st, x, y, hw, h, extra, max, dt) { const n = performance.now(); st.age = (st.age === undefined ? 1e9 : st.age + dt); const fresh = st.on !== 1;
   if (fresh || st.age > 0.12) { st.age = 0; const q = Rm.find(x, y, hw, h, extra, max); if (!q) { st.on = 0; return null; } st.tx = q[0] - x; st.ty = q[1] - y; if (fresh) { st.dx = st.tx; st.dy = st.ty; } st.on = 1; }
-  const k = Math.min(1, dt * 11); st.dx += (st.tx - st.dx) * k; st.dy += (st.ty - st.dy) * k; const b = st.box || (st.box = box(0, 0, 0, 0, 'seat')); const X = x + st.dx, Y = y + st.dy; b.left = X - hw; b.right = X + hw; b.top = Y - h; b.bottom = Y; b.x = X; b.y = Y; return b; };
+  const late = Rm.head() && st.box && Rm.clash(st.box, hb), k = late ? 1 : Math.min(1, dt * 11); st.dx += (st.tx - st.dx) * k; st.dy += (st.ty - st.dy) * k; const b = st.box || (st.box = box(0, 0, 0, 0, 'seat')); const X = x + st.dx, Y = y + st.dy; b.left = X - hw; b.right = X + hw; b.top = Y - h; b.bottom = Y; b.x = X; b.y = Y; return b; };
 const clash = (b, o) => o && b.right > o.left - 2 && b.left < o.right + 2 && b.bottom > o.top - 2 && b.top < o.bottom + 2; Rm.clash = clash;
 /* 이름표: 위의 것들과 닿는가 */
 Rm.taken = function (x, y, hw, h) { const b = { left: x - hw, right: x + hw, top: y - h, bottom: y }; if (clash(b, Rm.prompt)) return Rm.prompt; for (const o of Rm.bubs) if (clash(b, o)) return o; for (const o of fix) if (o.k !== 'pad' && clash(b, o)) return o; return hOk && clash(b, hb) ? hb : null; };

@@ -95,7 +95,7 @@ const today = k => { const F = S().flags, h = F.stDay = F.stDay || {}; if (h[k] 
 const busyStory = () => cine() || G.UI.busy() || Game.mode !== 'play' || C.busy || P.downed;
 const kill0 = C.kill;
 function fallScene(a) { St.calm = 9; if (!(G.HitFeel && G.HitFeel.on)) Game.critSlow = 0.55; /* the slow breath now comes with the blow itself: js/hitfeel.js */ sfx('wind', { vol: 0.5 }); } /* v45 a slow breath in his own eyes instead of a cut */
-St.fell = function (a) { if (!St.prey0(a)) return; St.calm = 7; St.ref = a.id; const sh = St.shot, by = sh && sh.a === a && St.T - sh.t < 2.5; if (by && !a.quiet && !a.special && !danger() && today('fall')) setTimeout(() => { if (a.st === 'dead' && !busyStory() && !danger()) fallScene(a); }, 260); };
+St.fell = function (a) { if (!St.prey0(a)) return; St.calm = 7; St.hold = 1.6; St.ref = a.id; const sh = St.shot, by = sh && sh.a === a && St.T - sh.t < 2.5; if (by && !a.quiet && !a.special && !danger() && today('fall')) setTimeout(() => { if (a.st === 'dead' && !busyStory() && !danger()) fallScene(a); }, 260); };
 St.prey0 = a => !!(a && a.d && /flee|fly|defend/.test(a.d.beh));
 if (EP.onKill) { const k0 = EP.onKill; EP.onKill = function (a) { try { St.fell(a); } catch (e) { console.error('stalk', e); } return k0.apply(this, arguments); }; } else EP.onKill = a => St.fell(a);
 
@@ -119,7 +119,7 @@ St.tick = function (dt) { St.T += dt; if (job) jobTick(dt); const s = S(); if (!
   if (Game.mode !== 'play') return; if (St.eye > 0) { St.eye -= dt; if (St.wave !== undefined) St.wave += dt * 11; }
   cov = St.cover(); let nd = 99, na = 0; for (const a of C.wild()) { if (!alive(a) || !a.near) continue; tread(a); hurtTick(a, dt); if (!St.prey(a)) continue; const d = hyp(a.x - P.x, a.z - P.z); if (d < nd) { nd = d; na = a.alert || 0; } }
   const on = stance() && !C.inCombat && nd < 40, close = on && nd < 26 && (P.crouch || (G.Lock && G.Lock.target)); St.on = on ? 1 : 0; St.close = close;
-  if (St.calm > 0) St.calm -= dt; const want = close || St.calm > 0; if (want !== duck && !cine()) { duck = want; G.Audio && G.Audio.duck && G.Audio.duck(want); }
+  if (St.calm > 0) St.calm -= dt; if (St.hold > 0) St.hold -= dt; const want = close || St.calm > 0; if (want !== duck && !cine()) { duck = want; G.Audio && G.Audio.duck && G.Audio.duck(want); }
   if (on && (mT -= dt) <= 0) { mT = 0.16; mote(); }
   if (on && nd < 30 && G.Still) G.Still.act = Math.max(G.Still.act || 0, 0.6);
   if (close && (hT -= dt) <= 0) { hT = 1.25 - 0.5 * clamp(na, 0, 1) - 0.15 * clamp(1 - nd / 20, 0, 1); sfx('heart', { vol: 0.16 + 0.24 * clamp(na, 0, 1) }); }
