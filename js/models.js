@@ -864,7 +864,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   if (st.ride || st.sit) {
     rig.set(B.thighL, -1.45, 0, 0.12); rig.set(B.thighR, -1.45, 0, -0.12); rig.set(B.shinL, 1.3, 0, 0); rig.set(B.shinR, 1.3, 0, 0);
     rig.set(B.uArmL, -0.5, 0, 0.1); rig.set(B.uArmR, -0.5, 0, -0.1); rig.set(B.fArmL, -0.8, 0, 0); rig.set(B.fArmR, -0.8, 0, 0);
-    if (st.sit) rig.off[1] = -0.5; rig.set(B.chest, Math.sin(t * 2) * 0.02, 0, 0); return true;
+    if (st.sit) rig.off[1] = st.seatH === undefined ? -0.5 : st.seatH + 0.085 - (rig.def[B.thighL][3] + rig.def[B.thighR][3]) / 2; /* v60 (seatH: the real top of the log or stool under them) */ rig.set(B.chest, Math.sin(t * 2) * 0.02, 0, 0); return true;
   }
   // locomotion — stride-matched legs, pelvis bob/roll/twist, counter-rotating shoulders, lagging arm swing, a head that
   // stays level, lean into acceleration and turns, breathing and weight shifts at rest
