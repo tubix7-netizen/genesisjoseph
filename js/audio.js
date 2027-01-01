@@ -306,7 +306,7 @@ Au.sfx = function (name, o) {
   const now = ctx.currentTime; if (lastSfx[name] && now - lastSfx[name] < (o.gap || 0.03)) return; lastSfx[name] = now;
   let vol = o.vol === undefined ? 1 : o.vol, pan = 0;
   let sp = null; if (o.x !== undefined && G.Game && G.Game.P) { const d = SP.dist(o.x, o.y, o.z); if (d > (o.range || 34) * 1.4) return; if (ex && !SP.claim('beast', d, o.dur || 3, null)) return; sp = SP.chain(sfxBus, o.x, o.y, o.z, { ttl: ex ? 9 : 4 }); }
-  const g = ctx.createGain(); g.gain.value = vol; if (sp) { g.connect(sp.inp); const a = SP.act[SP.act.length - 1]; if (a && !a.out && a.kind === 'beast') a.out = g; } else out(g, sfxBus, pan); const t = now + 0.005, p = o.pitch || 1;
+  const g = ctx.createGain(); g.gain.value = vol; if (sp) { g.connect(sp.inp); const a = SP.act[SP.act.length - 1]; if (a && !a.out && a.kind === 'beast') a.out = g; } else out(g, sfxBus, pan); const t = now + 0.005 + (o.at > 0 ? Math.min(o.at, 0.5) : 0) /* at: a layer of one event, a few milliseconds after its first sound */, p = o.pitch || 1;
   if (has && Au.real(name, g, t, p, o)) return; /* v50 a recorded sound (js/realsfx.js); the computed one is the fallback */
   if (ex) { try { ex(g, t, p, o, SFX); } catch (e) { } return; } // Animal calls are supplied by voice.js.
   fn(g, t, p, o);
@@ -331,6 +331,9 @@ const SFX = {
   page: (d, t) => { nz(d, t, 'bandpass', 2400, 0.6, 0.35, 0.12, 800, 0.08); },
   swing: (d, t, p) => { nz(d, t, 'bandpass', 500 * p, 1.5, 0.22, 0.32, 2200, 0.05); },
   hit: (d, t, p) => { osc(d, t, 'sine', 180 * p, 60, 0.16, 0.6); nz(d, t, 'lowpass', 2600, 0.6, 0.12, 0.45); },
+  /* the layers of a blow (js/hitfeel.js): wood on a body, and the weight of the body under it (o.m: 0 a hare .. 1 a bear) */
+  knock: (d, t, p) => { osc(d, t, 'triangle', 560 * p, 210 * p, 0.05, 0.34, 0.001); nz(d, t, 'bandpass', 950 * p, 3, 0.05, 0.42, 0, 0.002); },
+  body: (d, t, p, o) => { const m = o.m === undefined ? 0.5 : o.m; osc(d, t, 'sine', (118 - 52 * m) * p, 36, 0.14 + 0.2 * m, 0.42 + 0.4 * m, 0.004); nz(d, t, 'lowpass', 340 + 160 * (1 - m), 0.8, 0.1 + 0.1 * m, 0.22 + 0.2 * m, 110); },
   crit: (d, t, p) => { osc(d, t, 'sine', 220 * p, 50, 0.22, 0.7); nz(d, t, 'highpass', 1800, 0.6, 0.2, 0.35); osc(d, t + 0.02, 'triangle', 1400, 900, 0.18, 0.12); },
   hurt: (d, t) => { osc(d, t, 'sine', 160, 70, 0.25, 0.6); nz(d, t, 'lowpass', 900, 0.8, 0.25, 0.35); },
   dodge: (d, t) => { nz(d, t, 'bandpass', 900, 1.2, 0.25, 0.25, 300, 0.04); nz(d, t + 0.1, 'lowpass', 600, 0.6, 0.15, 0.2); },

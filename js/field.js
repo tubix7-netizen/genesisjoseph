@@ -76,7 +76,7 @@ let J = null, jn = 0; function work(dt) { const j = St.job(); if (j && j.t > 0) 
 F.job = () => J;
 
 // =================================================================== 매 순간
-function tick(dt) { if (Game.mode !== 'play' || !Game.W()) return; for (const a of C.wild()) { if (!a.near) continue; if (a.st === 'dead') { fall(a, dt); continue; } if (!alive(a)) continue; if (a.speed > 0.3) a.run = a.speed; if (a.trod && !a.signed && St.prints.length) leave(a); run(a, dt); }
+function tick(dt) { if (Game.mode !== 'play' || !Game.W()) return; for (const a of C.wild()) { if (!a.near) continue; if (a.st === 'dead') { fall(a, dt * (Game.worldScale || 1)); /* in the slow breath of the last blow the thud waits for the body */ continue; } if (!alive(a)) continue; if (a.speed > 0.3) a.run = a.speed; if (a.trod && !a.signed && St.prints.length) leave(a); run(a, dt); }
   if ((wT -= dt) <= 0) { wT = rnd(4.5, 7.5); watch(); } work(dt); const rain = G.Weather && G.Weather.cur && G.Weather.cur.rain > 0.3; while (F.signs.length && (St.T - F.signs[0].t > 420 || rain && St.T - F.signs[0].t > 200)) F.signs.shift(); while (F.shafts.length && St.T - F.shafts[0].t > 600) F.shafts.shift();
   let n = 9; for (const q of F.signs) if (!q.seen) n = Math.min(n, hyp(q.x - P.x, q.z - P.z)); if (n < 5 && hands() && free() && G.UI.tipOnce) G.UI.tipOnce('fdSign', '뜯긴 풀이나 털, 눌린 자리 곁에서 「흔적 살피기」를 하면 짐승이 간 쪽을 알 수 있어요'); }
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; try { tick(typeof dt === 'number' && dt < 0.2 ? dt : 1 / 60); } catch (e) { if (!F.err) { F.err = 1; console.error('field', e); } } return r; };
