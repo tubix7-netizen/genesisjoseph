@@ -226,7 +226,8 @@ Game.CTX.push(function () { const pl = Bd.placing; if (!pl || Game.P.act) return
 let frameMesh = null; const ghostM = m4(), frameM = m4();
 Bd.dyn = function (list, S) {
   const P = Game.P;
-  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120) continue; list.push(b.d || (b.d = { mesh: b.k==='pen'?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
+  const Q = Game.cineCam; /* (a film that looks at a camp far from him shows its tents too) */
+  for (const b of bld(S)) { if (!b.M || Math.hypot(b.x - P.x, b.z - P.z) > 120 && !(Q && Math.hypot(b.x - Q.x, b.z - Q.z) < 90)) continue; list.push(b.d || (b.d = { mesh: b.k==='pen'?foldMesh():meshOf(b.k), m: b.M, outline: true, tint: (TINTS[b.tint || 0] || TINTS[0])[0] })); }
   const pl = Bd.placing; if (pl) { const y = groundY(pl.k, pl.x, pl.z, pl.ry), ks = SIZES[pl.size][0]; m4trs(ghostM, pl.x, y + 0.02, pl.z, pl.ry, 0, 0, ks, ks, ks);
     list.push({ mesh: meshOf(pl.k), m: ghostM, tint: pl.msg ? [1.5, 0.55, 0.5] : [0.7, 1.45, 0.75], emis: pl.msg ? [0.25, 0.02, 0] : [0.02, 0.2, 0.05], shadow: false, outline: true }); }
 };
