@@ -168,7 +168,7 @@ H.sway = function (o, x, y, z, face, dt, wind) {
   o.f += ((0.003 + 0.004 * (wind || 1) + Math.min(0.016, sp * 0.0024)) - o.f) * Math.min(1, dt * 5); return o;
 };
 /* v30 how closed the hands are: open while he prays, waves, begs or offers something; a loose hand at rest; closing with the pace of the run; a fist round a tool */
-const OPEN = new Set(['dreamPetition', 'pray', 'wave', 'clap', 'present', 'reach', 'beg', 'raiseHands', 'prostrate', 'warmHands', 'pet', 'point', 'bless', 'crossArms', 'smoothMat', 'kneelPray', 'weep', 'laugh', 'stretch', 'lie', 'sleep']), GRIP = new Set(['swingStaffGuard', 'swing', 'thrust', 'sling', 'hoe', 'chop', 'mine', 'climb', 'push', 'shakeMat', 'grab', 'fish', 'shoot', 'flute']);
+const OPEN = new Set(['dreamPetition', 'pray', 'wave', 'clap', 'present', 'reach', 'beg', 'raiseHands', 'prostrate', 'warmHands', 'pet', 'point', 'bless', 'crossArms', 'smoothMat', 'kneelPray', 'weep', 'laugh', 'stretch', 'lie', 'sleep', 'cloakReach']), GRIP = new Set(['swingStaffGuard', 'swing', 'thrust', 'sling', 'hoe', 'chop', 'mine', 'climb', 'push', 'shakeMat', 'grab', 'fish', 'shoot', 'flute', 'cloakHold', 'cloakCarry', 'cloakShow', 'cloakFist']);
 H.curl = function (now, act, sp, hold, talk, dt) { const want = act ? OPEN.has(act) ? 0.08 : (act==='tapDoor' || act==='latch' || GRIP.has(act)) ? 1 : 0.4 : hold ? 0.95 : talk ? 0.22 : 0.34 + 0.6 * G.clamp((sp - 1.8) / 2.2, 0, 1); return now === undefined ? want : now + (want - now) * Math.min(1, dt * 9); };
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
