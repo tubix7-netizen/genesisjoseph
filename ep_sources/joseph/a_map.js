@@ -56,6 +56,13 @@ const PADS = [
 const fert = (x, z) => 1 - smooth(34, 70, Math.abs(x - nileX(z)));     // 검은 땅 (범람원)
 const goshK = (x, z) => 0.8 * (1 - smooth(16, 34, Math.hypot(x - 78, z - 56))); // v18.42 고센: 「애굽의 좋은 땅」(창 47:6) — 풀 많은 목초지 (색·풀만, 땅 높이는 그대로)
 const canaanK = x => smooth(92, 126, x);
+/* 피라미드 벌: 서쪽 사막의 벼랑이 일꾼 마을 한가운데를 지나, 집과 천막과 우물이 비탈에 걸려 아래쪽이 허공에 떠 있었다.
+   이 벌에서는 벼랑을 나직한 모래 둔덕으로 낮추고, 남쪽 동굴 언덕(z -98)부터는 본디 높이로 돌아간다.
+   북서쪽 모퉁이는 예전 저장의 방(homes.js CAND)이 얹힌 자리라 그대로 둔다. */
+const gizaK = (x, z) => {
+  const e = smooth(-195, -181, x); // 동굴 어귀(-200, -90)의 언덕은 그대로, 그 동쪽 비탈은 길고 완만하게
+  return (1 - smooth(lerp(-125, -114, e), lerp(-98, -64, e), z)) * (1 - smooth(-206, -221, x) * smooth(-204, -219, z));
+};
 function baseH(x, z) {
   const C = canaanK(x);
   let h = 1.2 + fbm(x * 0.006 + 3, z * 0.006 - 2, 4) * 6;
@@ -67,7 +74,7 @@ function baseH(x, z) {
   // Egypt: flat flood plain along the Nile, desert plateau beyond it on both sides
   const F = fert(x, z), west = smooth(-150, -185, x);
   h = lerp(h, 1.1 + fbm(x * 0.03, z * 0.03, 2) * 0.6, F * (1 - C));
-  h += west * (6 + fbm(x * 0.02, z * 0.02, 3) * 8);
+  h += west * (1 - 0.66 * gizaK(x, z)) * (6 + fbm(x * 0.02, z * 0.02, 3) * 8);
   return h;
 }
 for (const p of PADS) p.h = (p.keep ? baseH(p.x, p.z) - 0.2 : baseH(p.x, p.z)) + (p.dh || 0);
@@ -96,7 +103,14 @@ function yardGround(x,z,h){
   }
   return h;
 }
-function height(x, z) { let h = height1(x, z); for (const q of LEVEL) { const dx = Math.max(q[0] - x, 0, x - q[1]), dz = Math.max(q[2] - z, 0, z - q[3]), d = Math.hypot(dx, dz); if (d < q[5]) h = lerp(h, q[4], 1 - smooth(0, q[5], d)); } return yardGround(x,z,h); }
+/* 일꾼 마을의 터: 집과 우물, 천막과 돌터가 한 바닥에 선다. PADS·LEVEL에 넣으면 예전 저장의 집 주소와
+   들풀 자리가 바뀌므로 고센 마당처럼 이 자리만 고른다. */
+const workTown = { x0: -190, x1: -149, z0: -159, z1: -112, y: 3.4, fall: 13 };
+function townGround(x, z, h) {
+  const q = workTown, d = Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.z0 - z, 0, z - q.z1));
+  return d < q.fall ? lerp(q.y, h, smooth(0, q.fall, d)) : h;
+}
+function height(x, z) { let h = height1(x, z); for (const q of LEVEL) { const dx = Math.max(q[0] - x, 0, x - q[1]), dz = Math.max(q[2] - z, 0, z - q[3]), d = Math.hypot(dx, dz); if (d < q[5]) h = lerp(h, q[4], 1 - smooth(0, q[5], d)); } return townGround(x, z, yardGround(x,z,h)); }
 function height1(x, z) {
   let h = baseH(x, z);
   for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 12) h = lerp(h, p.h, 1 - smooth(p.r, p.r + 12, d)); }
@@ -122,7 +136,10 @@ function height1(x, z) {
     const cuts=fbm(x*.028+12,z*.028+14,4)*.787+rough*.213;
     const rock=lerp(cuts,smooth(.341,.634,cuts),arid*.627);
     const ridge=9.3+17.71*rock+2.8*(rough-.5)+6*(1-arid);
-    const opening=smooth(196,236,e);
+    // The desert wall stood on the far half of every pyramid. Behind the
+    // precinct it is a lower dune, set back to the edge of the land.
+    const giza=(1-protect)*gizaK(x,z);
+    const opening=lerp(smooth(196,236,e),smooth(212,240,e)*0.6,giza);
     const depth=smooth(196,240,e+Math.min(1,opening*3)*(rough-.53)*13);
     const clear=protect*smooth(9,19,rd);
     h+=lerp(opening*old,depth*ridge,clear);

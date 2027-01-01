@@ -27,6 +27,8 @@ const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments)
     g.box(0.9, 0.5, 0.5, { m: M, at: [1.9, 0.25, -0.6], c: 0xb8a888 }); g.box(0.5, 0.04, 0.36, { m: M, at: [1.9, 0.52, -0.6], c: 0x7a7a70 }); /* the scribe's seat and slate */
   }, bx, bz, { y: y + 0.02, ry: f, col: null });
   for (const s2 of [1, -1]) W.addCol({ x: bx + Math.cos(f) * 1.55 * s2 + dx * 2.8, z: bz - Math.sin(f) * 1.55 * s2 + dz * 2.8, w: 0.5, d: 6.2, a: f, y0: y - 3, y1: y + 0.4 });
+  /* the steps carry a walker down to the water (they were only drawn: feet went through them) */
+  if (W.addStair) { const q = { x: bx, z: bz, a: f, y: y + 0.02, u0: -1.3, u1: 1.3, npc: true }; W.addStair(Object.assign({ va: -0.3, vb: 0.05, v0: -0.3, y0: 0, v1: 0.05, y1: 0.27 }, q)); W.addStair(Object.assign({ va: 0.05, vb: 5.71, v0: 5.09, y0: -2.29, v1: 0.13, y1: 0.27, n: 8 }, q)); }
   addKeeper(W);
 } catch (e) { console.error('egypt3', e); } };
 // the old gauge keeper (added while the world is built: the NPCs are made right after)
@@ -146,7 +148,6 @@ Game.CTX.push(function (s) { const p = P(); if (!after('c5_patrol') || p.ride ||
   return out.length ? out : null; });
 (EP.places = EP.places || []).push({ n: '나일로미터 (수위 계단)', get x() { return NM.x; }, get z() { return NM.z; }, when: s => NM.ok && after('c5_patrol') });
 /* v18.34 the steps are walkable: going down them follows each tread (you walked through them on the bank's slope) */
-const fl0 = EP.floor; EP.floor = function (x, z, s) { if (NM.ok) { const dx = x - NM.x, dz = z - NM.z, ca = Math.cos(NM.f), sa = Math.sin(NM.f), lx = dx * ca - dz * sa, lz = dx * sa + dz * ca;
-  if (Math.abs(lx) < 1.3 && lz > 0.05 && lz < 5.7) { const y = NM.y + 0.27 - Math.floor((lz - 0.05) / 0.62) * 0.32; const W = Game.W(); if (!W || y > W.heightAt(x, z) - 0.05) return y; } } return fl0 ? fl0.apply(this, arguments) : null; };
+/* (the steps' floor is one of the world's stairs now: W.addStair above; it was a floor of its own that jumped a whole step at a time) */
 G.Nilometer = NM;
 })(window.G);

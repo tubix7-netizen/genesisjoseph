@@ -6,6 +6,7 @@ const inEgyptHouse = S => between(S, 'c2_arrive', 'c2_flee');
 const CELL = [[-41, -8], [-35.5, -8], [-30, -8.4], [-24.5, -8]];
 LOOK.benjaminAdult = { own: true, /* v35 he was drawn balding by the crowd's random hair */ skin: 0xe2ab7c, top: 0xe0c8a0, trim: 0x3e8a66, sash: 0x3e8a66, hair: 0x2a1810, hairStyle: 'curly', beard: 'short', beardCol: 0x2a1810, belt: 0x6a4428, build: 0.9, eye: 0x5a3a20 };
 LOOK.ameniOld = Object.assign({}, LOOK.ameni, { build: 0.4, bottom: 0x9a8a6a });
+LOOK.josephFled = Object.assign({}, LOOK.josephSteward); /* 창 39:12 the same man in the same tunic: only the cloak is gone (e_garment.js) */
 const npcs = [
   // ---- Hebron valley
   { id: 'jacob', name: '야곱', look: LOOK.jacob, x: 170.6, z: 150.8, face: 0.9, show: S => before(S, 'p_night') || S.q.heb, talkR: 3.2 },
@@ -113,10 +114,16 @@ const strangers = { max: 0, when: () => false, looks: { default: LOOK.farmer } }
 
 // ------------------------------------------------------------------ SITES (granaries, ch5)
 const GRAN = (g, M, r) => G.env.granary(g, M, r, true), GRANO = (g, M, r, opt, p) => G.env.granary(g, M, r, true, p, opt); /* v50 it rises stage by stage */
+/* the finished granary's stairs are real (js/world.js addStair; metres of the model, heights above its base): the side flight from the ground to the walk
+   behind the domes, the walk itself between its hand rail and the domes, and the three steps before the platform */
+const GRAN_PARTS = [{ stair: 1, u0: -5.75, u1: -4.95, va: -2.8, vb: 3.34, v0: 3.1, y0: 0, v1: -2.0, y1: 4.58, n: 15 },
+  { stair: 1, npc: true, u0: -4.95, u1: 4.75, va: -2.5, vb: -1.55, v0: 0, v1: 0, y0: 4.58, y1: 4.58 },
+  { u: 0, v: -1.5, w: 9.6, d: 0.2, y0: 4.3, y1: 5.8, cam: false, noTop: true, noClimb: true }, { u: -0.1, v: -2.55, w: 9.7, d: 0.2, y0: 4.3, y1: 5.8, cam: false, noTop: true, noClimb: true },
+  { stair: 1, npc: true, u0: -0.95, u1: 0.95, va: 3.0, vb: 4.43, v0: 4.17, y0: 0, v1: 3.03, y1: 0.8, n: 3 }];
 const sites = [
-  { id: 'granA', n: '성읍 곳간', x: 16, z: -64, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '각 성 주위 밭의 곡물을 그 성 중에 쌓아 두었더라 (창 41:48)', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 4.5, cam: true } },
-  { id: 'granB', n: '서쪽 마을 곳간', x: -152, z: -20, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '서쪽 마을의 오분의 일을 쌓을 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 4.5, cam: true } },
-  { id: 'granC', n: '남쪽 마을 곳간', x: -160, z: 150, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '물이 닿지 않는 언덕 위 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 4.5, cam: true } },
+  { id: 'granA', n: '성읍 곳간', x: 16, z: -64, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '각 성 주위 밭의 곡물을 그 성 중에 쌓아 두었더라 (창 41:48)', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 4.5, cam: true, noTop: true }, parts: GRAN_PARTS },
+  { id: 'granB', n: '서쪽 마을 곳간', x: -152, z: -20, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '서쪽 마을의 오분의 일을 쌓을 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 4.5, cam: true, noTop: true }, parts: GRAN_PARTS },
+  { id: 'granC', n: '남쪽 마을 곳간', x: -160, z: 150, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '물이 닿지 않는 언덕 위 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 4.5, cam: true, noTop: true }, parts: GRAN_PARTS },
 ];
 
 // ------------------------------------------------------------------ SPECIALS (things to use)
@@ -147,7 +154,7 @@ const specials = [
       say([J(`${n}… 하나, 둘, 셋… 모두 ${KNUM[c]}.`, '', 'calm')]); }, { r: 1.7, y: 1.2 })),
   SP('assign', -30, 44.9, '일꾼 명부에 일 적기', S => S.step === 'c2_manage' && !S.q.assign, (S, G) => { G.P.face = Math.PI; act('pick', 0.7); assignPuzzle(S, G); }, { r: 2.2, y: 1.4 }),
   SP('serveT', -40.1, 43.1, S => S.q.carry ? `들고 있는 것 · ${S.q.carry}` : '시중 상에서 음식 들기', S => S.step === 'c2_banquet', (S, G) => serveTable(S, G), { r: 1.9, reach: 1.2 }),
-  SP('ledgerT', -22.5, 41.6, '장부 정리하기', S => S.step === 'c2_tempt3' && S.q.empty && !S.q.called, (S, G) => { act('pick', 1); S.q.called = 1; S.q.grab = 1; GG.UI.quest(); say([T('요셉은 장부를 펼쳤습니다. 집 안은 고요했습니다.')], () => cinGrab(S, G)); }, { r: 2.2 }), /* v18.72 (the note and the chest in the inner room were not in Scripture: 39:11–12) */
+  SP('ledgerT', -22.5, 41.6, '장부 정리하기', S => S.step === 'c2_tempt3' && S.q.empty && !S.q.called, (S, G) => { S.q.called = 1; S.q.grab = 1; GG.UI.quest(); cinGrab(S, G); /* (its first picture says it: the line is not read twice) */ }, { r: 2.2 }), /* v18.72 (the note and the chest in the inner room were not in Scripture: 39:11–12) */
   SP('potDoor', -30.5, 33.6, '안방 문', S => between(S, 'c2_arrive', 'c2_tempt3') && !(S.step === 'c2_tempt3' && S.q.called), (S, G) => { G.sfx('thud', { vol: 0.4, pitch: 1.4 }); GG.UI.toast('주인 내외의 안방이에요 · 부르시기 전엔 들어갈 수 없어요'); }, { r: 1.5, y: 1.3 }),
   SP('prayWin', -18.4, -8.2, '달빛 아래 무릎 꿇고 기도하기', S => S.step === 'c3_cell' || (S.step === 'c3_wait' && S.q.wReady), (S, G) => windowPray(S, G), { r: 1.8, y: 1.0 }),
   ...CELL.map(([x, z], i) => SP('cw' + i, x, -4.9, S => S.step === 'c3_keeper' ? (S.water > 0 ? '창살 너머로 물 건네기' : '물이 없어요 (대야에서 길어 와요)') : '창살 너머로 떡 건네기',

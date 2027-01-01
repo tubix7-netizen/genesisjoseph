@@ -178,6 +178,32 @@ class World {
   /* v18.85 something overhead that keeps the rain off but is no room (an awning, a booth's leafy top): rain cover only, the camera ignores it */
   addCover(x, z, w, d, a, y) { const c = { x, z, w, d, hw: w / 2, hd: d / 2, a: a || 0, ca: Math.cos(a || 0), sa: Math.sin(a || 0), y }; (this.covers || (this.covers = [])).push(c); return c; }
   coverAt(x, z, y) { for (const c of this.covers || []) { if (c.y < y + 1.3 || c.y > y + 5) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) return c; } return null; }
+  /* stairs and ramps: a drawn flight is a surface you really walk up and down. (x, z, a) is where the model stands and how it is turned
+     (the same turn as a collider's a); u0..u1 x va..vb is the footprint in the model's own metres; the flight rises from (v0, y0) to (v1, y1)
+     and is level beyond both ends (a landing). n: the number of steps, the first riser at v0, the last tread ending at v1 (without n: a plain ramp). y: the height the model stands on. The hero's ground comes from stairAt() (through the
+     episode's floor, so "a floor more than a step above your feet is a wall" keeps the flank and the back solid); the world's other
+     walkers go round it (npc: true lets them use it). */
+  addStair(o) { const s = Object.assign({ a: 0, y: 0 }, o); s.ca = Math.cos(s.a); s.sa = Math.sin(s.a); if (s.va > s.vb) { const t = s.va; s.va = s.vb; s.vb = t; } s.y0 += s.y; s.y1 += s.y;
+    const cu = (s.u0 + s.u1) / 2, cv = (s.va + s.vb) / 2, w = s.u1 - s.u0, d = s.vb - s.va; s.cx = s.x + cu * s.ca + cv * s.sa; s.cz = s.z - cu * s.sa + cv * s.ca; s.r = Math.hypot(w, d) / 2 + 0.35;
+    const H = this.stairHash || (this.stairHash = new Map()), C = 8; (this.stairs || (this.stairs = [])).push(s);
+    for (let gx = Math.floor((s.cx - s.r) / C); gx <= Math.floor((s.cx + s.r) / C); gx++) for (let gz = Math.floor((s.cz - s.r) / C); gz <= Math.floor((s.cz + s.r) / C); gz++) { const k = gx * 10007 + gz; let a = H.get(k); if (!a) H.set(k, a = []); a.push(s); }
+    if (!s.npc) s.col = this.addCol({ x: s.cx, z: s.cz, w, d, a: s.a, y0: Math.min(s.y0, s.y1) - 0.5, y1: Math.max(s.y0, s.y1), npcOnly: true, cam: false, noTop: true, noClimb: true });
+    return s; }
+  stairY(s, v) { if (s.n) { /* n steps: level on each tread, rising over the last part of it before the next riser: feet on the treads, and the body goes up without a jolt (the top tread is the landing's own height) */
+      const L = (s.v1 - s.v0) / s.n, q = (v - s.v0) / L, e = 0.7; if (q >= s.n) return s.y1; if (q <= -e) return s.y0; const k = Math.floor(q); let r = k >= s.n - 1 ? 0 : (q - k - (1 - e)) / e; r = r <= 0 ? 0 : r * r * (3 - 2 * r); return s.y0 + (k + 1 + r) * (s.y1 - s.y0) / s.n; }
+    const t = s.v1 === s.v0 ? 1 : (v - s.v0) / (s.v1 - s.v0); return s.y0 + (s.y1 - s.y0) * (t < 0 ? 0 : t > 1 ? 1 : t); }
+  stairAt(x, z) { const H = this.stairHash; if (!H) return null; const L = H.get(Math.floor(x / 8) * 10007 + Math.floor(z / 8)); if (!L) return null; let best = null;
+    for (let i = 0; i < L.length; i++) { const s = L[i]; if (s.on === false) continue; const ex = x - s.x, ez = z - s.z, u = ex * s.ca - ez * s.sa, v = ex * s.sa + ez * s.ca; if (u < s.u0 || u > s.u1 || v < s.va || v > s.vb) continue;
+      const y = this.stairY(s, v); if (best === null || y > best) best = y; }
+    return best; }
+  /* would a walker with his feet at y, going from (ox, oz) to (x, z), walk into a flight from outside? Its flank is a wall (past the flank only what is level with the feet is
+     open: a roof's landing), its two ends let him on where they are no more than a step high. */
+  stairWall(ox, oz, x, z, y) { const H = this.stairHash; if (!H) return false; const L = H.get(Math.floor(x / 8) * 10007 + Math.floor(z / 8)); if (!L) return false; const M = 0.25; /* how far the body stays from it */
+    for (let i = 0; i < L.length; i++) { const s = L[i]; if (s.on === false) continue; const ex = x - s.x, ez = z - s.z, u = ex * s.ca - ez * s.sa, v = ex * s.sa + ez * s.ca; if (u < s.u0 - M || u > s.u1 + M || v < s.va - M || v > s.vb + M) continue;
+      const fx = ox - s.x, fz = oz - s.z, ou = fx * s.ca - fz * s.sa, ov = fx * s.sa + fz * s.ca, side = ou < s.u0 || ou > s.u1; if (!side && ov >= s.va && ov <= s.vb) continue; /* he is on it already */
+      if (side) { if (v < s.va || v > s.vb) continue; const d1 = u < s.u0 ? s.u0 - u : u > s.u1 ? u - s.u1 : 0, d0 = ou < s.u0 ? s.u0 - ou : ou - s.u1; if (d1 < d0 - 1e-4 && this.stairY(s, v) > y + 0.12) return true; } /* only a step that goes closer is stopped: he can always walk away */
+      else { if (u < s.u0 || u > s.u1) continue; const d1 = v < s.va ? s.va - v : v > s.vb ? v - s.vb : 0, d0 = ov < s.va ? s.va - ov : ov - s.vb; if (d1 < d0 - 1e-4 && this.stairY(s, v < s.va ? s.va : v > s.vb ? s.vb : v) > y + 0.4) return true; } }
+    return false; }
   addRoof(o) { const r = Object.assign({ a: 0 }, o); r.ca = Math.cos(r.a); r.sa = Math.sin(r.a); r.hw = r.w / 2; r.hd = r.d / 2; this.roofs.push(r); return r; }
   roofAt(x, z, y) { // the lowest roof above a standing person at (x, y, z), or null
     let best = null;

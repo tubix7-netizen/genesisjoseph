@@ -267,7 +267,7 @@ if (Dp) {
 }
 
 // ------------------------------------------------------------------ ⑤ 헤티의 낚시 · ⑥ 이네트의 땔감 · ⑦ 사부의 돌 깨기
-const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-2.2, -73.6], SABUK = [-9.7, -72.6];
+const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-1.7, -70.4], SABUK = [-9.7, -72.6];
 /* v58m ⑤ 한 번도 물에 들어간 적 없는 낚싯대: 물멀미를 하는 아들 몫이었어요. 첫 고기를 놓아주던 아버지의 버릇을 헤티는 아직 다 알지 못해요. */
 const firstFree = () => chose('l_fish', 'first') === 'free';
 if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, { desc: '어부 헤티에게 나일 강에서 고기 낚는 법을 배워요.',
