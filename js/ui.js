@@ -279,7 +279,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
 { const stop = e => {if(e.cancelable)e.preventDefault();};
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, stop, { passive: false });
   document.addEventListener('touchmove', e => { if (e.cancelable && e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-  let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (e.cancelable && t - lastTap < 350 && !(e.target && e.target.closest && e.target.closest('button,#dialog,#narr,#questBox,#minimap,#qSide,.slotAsk'))) e.preventDefault(); lastTap = t; /* v18.34 never swallow a button tap */ }, { passive: false });
+  let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (e.cancelable && t - lastTap < 350 && !(e.target && e.target.closest && e.target.closest('button,#dialog,#narr,#questBox,#minimap,#qSide,.slotAsk,[data-lore],.jmRow,summary'))) e.preventDefault(); lastTap = t; /* v18.34 never swallow a button tap · v58n nor a tap on a card that opens (one item after another in the bag) */ }, { passive: false });
   document.addEventListener('dblclick', stop, { passive: false });
   const vp = document.querySelector('meta[name=viewport]'); let fixing = false;
   const unzoom = () => { if (fixing || !window.visualViewport || visualViewport.scale <= 1.02 || !vp) return; fixing = true; const c = vp.content; vp.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; scrollTo(0, 0); setTimeout(() => { vp.content = c; fixing = false; UI.resize(); }, 120); };
@@ -520,9 +520,9 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmChips button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:14px;font-weight:700;white-space:nowrap}
 #panel.jm .jmChips.tight button{padding:0 1px;font-size:13.5px}
 #panel.jm .jmChips button.on{color:var(--gold-hi);border-bottom-color:var(--gold)}
-#panel.jm .jmH{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:36px;margin:0 2px;flex:none}
+#panel.jm .jmH{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px;margin:0 2px;flex:none}
 #panel.jm .jmH>b{font-family:var(--serif);font-size:18px;line-height:1.35;color:var(--sand)}#panel.jm .jmH>span{font-size:13px;color:var(--muted)}
-#panel.jm .jmI{margin-left:auto;flex:none;width:44px;height:36px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:19px;line-height:1}
+#panel.jm .jmI{margin-left:auto;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:19px;line-height:1}
 #panel.jm .jmTip{flex:1 0 100%;box-sizing:border-box;margin:0;padding:10px 12px;border-radius:12px;background:rgba(255,233,184,.07);color:var(--sand);font-size:13px;font-weight:400;line-height:1.65;word-break:keep-all}#panel.jm .jmTip[hidden]{display:none}
 #panel.jm .jmNote{margin:2px 4px;font-size:13px;line-height:1.6;color:var(--muted);word-break:keep-all}
 #panel.jm .jmD{flex:none;border-radius:14px;border:1px solid rgba(255,238,208,.1);background:rgba(0,0,0,.12)}
@@ -533,6 +533,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmList{display:flex;flex-direction:column;gap:8px;flex:none}
 #panel.jm .jmMoreB{grid-column:1/-1;flex:none;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,238,208,.24);background:transparent;color:var(--muted);font-size:13.5px;font-weight:700}
 #panel.jm .jmHid{display:none!important}
+#panel.jm .sbtn,#panel.jm .seg button,#panel.jm .p-body .chip{min-height:44px}#panel.jm .card .bb .sbtn{font-size:13px}
 #panel.jm .card[data-lore] .bb{display:none}#panel.jm .card[data-lore].loreOn .bb{display:flex}
 #panel.jm .bagG .card{align-items:center}#panel.jm .card.inHand{border-color:var(--gold)}#panel.jm .card .bmk{color:var(--gold);font-size:12px}#panel.jm .card.cant{opacity:.72}
 #panel.jm .jmRow{cursor:pointer;align-items:flex-start}#panel.jm .jmRow .jmMore{display:none;flex-direction:column;gap:3px;margin-top:6px}#panel.jm .jmRow.open .jmMore{display:flex}#panel.jm .jmRow:not(.open)>.sbtn,#panel.jm .jmRow.open .jmNext{display:none}
@@ -557,6 +558,7 @@ UI.menu = function (tab) {
   $('pTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; G.Audio && G.Audio.sfx('click'); menuShow(b.dataset.t); };
   menuShow(k, inner);
 };
+UI.menuTip = tip; UI.menuFold = fold; /* for the pages that modules bring */
 UI.menuGo = k => { if (MENU) menuShow(INSIDE[k] || k, INSIDE[k] ? k : null); else UI.menu(k); };
 /* keys and shoulder buttons: dir ±1 walks the doors, `page` ±1 walks the row under them */
 UI.menuStep = function (dir, page) { if (!MENU) return false; const pages = MENU.pages, doors = DOORS.filter(d => pages.some(p => p.door === d[0])).map(d => d[0]);
