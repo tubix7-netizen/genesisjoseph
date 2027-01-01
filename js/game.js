@@ -1017,7 +1017,7 @@ function resolveContext() {
   // specials
   for (const sp of ENT.specials) {
     const d = Math.hypot(sp.x - P.x, sp.z - P.z); if (d > (sp.r || 2.4)) { if ((++ctxN & 15) === 0 && sp.on) sp.on(S, Game); continue; } if (sp.on && !sp.on(S, Game)) continue; /* v48 how far first, then whether (the few that note something down when asked are still asked now and then) */
-    cands.push({ d: d - 1.5, label: typeof sp.label === 'function' ? sp.label(S, Game) : sp.label, x: sp.x, z: sp.z, y: sp.y || 1.6, use: () => sp.use(S, Game), key: 'sp:' + sp.id, reach: sp.reach || 0.8, post: sp.post, far: sp.far }); /* (post: 서야 할 자리와 볼 쪽이 정해진 곳: 문, 책상) */ // v16.6: step right up to the thing you pick up
+    cands.push({ d: d - 1.5, label: typeof sp.label === 'function' ? sp.label(S, Game) : sp.label, x: sp.x, z: sp.z, y: sp.y || 1.6, use: () => sp.use(S, Game), key: 'sp:' + sp.id, reach: sp.reach || 0.8, post: typeof sp.post === 'function' ? sp.post() : sp.post, approach: sp.approach, soft: sp.soft, far: sp.far }); /* (post: 서야 할 자리와 볼 쪽이 정해진 곳: 문, 책상) */ // v16.6: step right up to the thing you pick up
   }
   // npcs
   for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || n.noTalkNow || (typeof n.d.noTalk === 'function' ? n.d.noTalk(S, Game) : n.d.noTalk)) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d > (n.d.talkR || 2.6)) continue;
@@ -1144,10 +1144,11 @@ function magnetUpdate(dt) {
     if(d>.017 && ds>0) W.move(P,dx/d*ds,dz/d*ds,.38,P.y);
     P.vx=(P.x-ox)/Math.max(.001,dt); P.vz=(P.z-oz)/Math.max(.001,dt);
     P.spd=Math.hypot(P.vx,P.vz);
-    if ((d<.068 && Math.abs(angle)<.105) || m.t>1.91 || P.climb || P.ride || Game.cineOn) {
+    if(m.a.soft) m.stall=P.spd<.2&&d>.1?(m.stall||0)+dt:0; /* (soft: 막혀서 못 가면 거기서 그대로 해요, 이야기가 멈추지 않게) */
+    if ((d<.068 && Math.abs(angle)<.105) || m.t>1.91 || m.stall>.3 || P.climb || P.ride || Game.cineOn) {
       P.magnet=null; P.vx=P.vz=P.spd=0;
       if(P.climb || P.ride || Game.cineOn)return true;
-      if(d>(m.a.penFriend?.116:.24))G.UI.toast(m.a.penFriend?'곁에 설 자리가 좁아요':m.a.far||'입구 앞으로 조금 더 다가가세요');
+      if(d>(m.a.penFriend?.116:.24) && !m.a.soft)G.UI.toast(m.a.penFriend?'곁에 설 자리가 좁아요':m.a.far||'입구 앞으로 조금 더 다가가세요');
       else Game.useAction(m.a,true);
     }
     return true;
@@ -1167,9 +1168,10 @@ function magnetUpdate(dt) {
     }
     P.vx=(P.x-ox)/Math.max(.001,dt); P.vz=(P.z-oz)/Math.max(.001,dt);
     P.spd=Math.hypot(P.vx,P.vz);
-    if ((Math.abs(delta)<.05 && Math.abs(angle)<.09) || m.t>1.55) {
+    if(m.a.soft) m.stall=P.spd<.2&&Math.abs(angle)<.5&&Math.abs(delta)>.06?(m.stall||0)+dt:0;
+    if ((Math.abs(delta)<.05 && Math.abs(angle)<.09) || m.t>(m.a.soft?2.1:1.55) || m.stall>.25) {
       P.magnet=null; P.vx=P.vz=P.spd=0;
-      if(Math.abs(delta)>.37) G.UI.toast('조금 더 가까이 다가가세요');
+      if(Math.abs(delta)>.37 && !m.a.soft) G.UI.toast('조금 더 가까이 다가가세요');
       else Game.useAction(m.a,true);
     }
     return true;
