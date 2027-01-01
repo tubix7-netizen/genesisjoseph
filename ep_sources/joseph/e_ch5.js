@@ -177,7 +177,7 @@ CH5.c5_count = { ch: 6, obj: S => '성읍 곳간에서 서기관과 곡식 세�
   enter(S, G, re) { if (!re) narr([{ kick: '풍년 여섯째 해', title: '곳간마다 가득', t: '해마다 곡식이 들어왔어요. 성읍 곳간 앞에서 왕궁 서기관이 장부를 펴고 기다려요.', ref: '' }]); },
   target: S => { const s = GR5('granA'); return { x: s.x, z: s.z + 4 }; }, check: S => !!C5(S).counted,
   done(S, G, next) { next(); }, next: 'c5_years' };
-function count5(S, G) { const s = GR5('granA'), h = hAt(s.x, s.z); act('pick', 1);
+function count5(S, G) { const s = GR5('granA'), h = hAt(s.x, s.z); act('tally', 1.2);
   MG5('count', { title: '곡식 세기', hint: '서기관이 부르는 대로 자루를 세어요.', need: 12, dur: 14, btn: '하나', unit: '자루' }, () => {
     say([T('열둘, 스물넷, 백… 서기관의 장부가 금세 가득 찼어요.'), T('그날 들어온 수레가 또 줄지어 섰어요.')], () => {
       MG5('count', { title: '곡식 세기 · 또', hint: '수레가 끝없이 들어와요. 계속 세어요.', need: 16, dur: 14, btn: '하나', unit: '자루' }, () => {
