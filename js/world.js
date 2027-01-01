@@ -338,12 +338,12 @@ const Atmo = G.Atmo = { turb: 2.2, want: 2.2, tint: [1, 1, 1], wantTint: [1, 1, 
     const night = clamp(1 - smooth(4.3, 6.3, hour) + smooth(18.9, 21.3, hour), 0, 1), tw = Math.exp(30 * Math.min(mu, 0)), Em = 0.004; // tw: what is left of the sun's light once it is under the rim
     const S = Atmo.part(mu, T, Atmo.tint), M = Atmo.part(mm, T * 0.8, [1, 1, 1]), add = (a, b) => a.map((v, i) => v * tw + b[i] * Em * MOON[i]);
     const zen = add(S.zen, M.zen), hor = add(S.hor, M.hor), horS = add(S.horS, M.hor), horA = add(S.horA, M.hor);
-    const low = smooth(0.5, 0.08, mu) * Math.pow(tw, 0.3), up = smooth(-0.06, 0.03, mu), nk = smooth(0.35, 0.75, night), gold = low * up;
+    const low = smooth(0.5, 0.08, mu) * Math.pow(tw, 0.3), up = smooth(-0.04, 0.08, mu), nk = smooth(0.35, 0.75, night), gold = low * up;
     const unit = c => { const l = aLum(c) || 1e-9; return c.map(v => v / l); };
     const at = (u, key, sat, lv) => { const kl = aLum(key) * (lv === undefined ? 1 : lv); return key.map((v, i) => v + (Math.max(0, kl * (1 + (u[i] - 1) * sat)) - v) * k); }; // the model's colour at the key's brightness
     // the light: the sun itself; once it has set, the glow of the sky it left; by night the moon in the colour the night was painted with
     const uz = unit(zen), direct = unit(S.sun), glow = unit(horS), keyL = unit(e.sunCol);
-    e.sunCol = at(A3.map(i => lerp(lerp(glow[i], direct[i], up), keyL[i], nk)), e.sunCol, g.aSunSat * lerp(0.55, 1, up), (1 + g.aGold * gold) * (1 + g.aHold * smooth(0.13, 0.02, mu) * up)); // (aHold: the keys let the sun fade before it has set; it keeps its strength until it touches the rim)
+    e.sunCol = at(A3.map(i => lerp(lerp(glow[i], direct[i], up), keyL[i], nk)), e.sunCol, g.aSunSat * lerp(0.55, 1, up), (1 + g.aGold * gold) * (1 + g.aHold * smooth(0.13, 0.02, mu) * up) * lerp(lerp(0.25, 1, smooth(0.0, 0.12, mu)), 1, smooth(0.5, 0.95, night))); // (aHold: the keys let the sun fade before it has set; it keeps its strength until it touches the rim. And it comes up and goes down with the sun's own height, over forty minutes, not in a quarter of an hour)
     // the sky: overhead; the rim of the land beside the light (a part of the blue overhead lies in every long path); toward the light and away from it as multipliers of that
     const top1 = c => { const x = Math.max(c[0], c[1], c[2]) || 1e-9; return c.map(v => v / x); }, zt = top1(zen), bl = lerp(0.12, 0.38, low);
     const rim = (c, b) => { const u = top1(c); return unit(u.map((v, i) => v * (1 - b) + zt[i] * b)); }, lim = (m, hi) => { const x = Math.max(m[0], m[1], m[2]), s = x > hi ? hi / x : 1; return m.map(v => Math.max(0.3, v * s)); };
