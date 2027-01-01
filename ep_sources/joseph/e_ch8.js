@@ -316,7 +316,8 @@ function benj8(S, G) { const b = G.npc('benjamin2'); if (!b) { C8(S).benj = 1; r
     () => { RT.gift8 = null; cpose(null); b.act = null; C8(S).benj = 1; GG.UI.quest(); }); }
 function sendOff8(S, G) { const x0 = LINE8.x0 - 3, z0 = LINE8.z, h0 = hAt(x0, z0), hh = hAt(G7HEB[0], G7HEB[1]);
   const JX = G7HEB[0], JZ = G7HEB[1] + 2.6, ids = bros10().concat(['simeon', 'benjamin2']).filter((id, i, q) => q.indexOf(id) === i), ring = i => { const a = (i % 6 - 2.5) * .36, r = i < 6 ? 2.15 : 3.2; return [JX + Math.sin(a) * r + (i > 5 ? .3 : 0), JZ + Math.cos(a) * r]; };
-  const TX = G7HEB[0] - 20, TZ = G7HEB[1] - 46, WF = -2.2, WV = .8, road = (u, v) => [TX + Math.sin(WF) * u + Math.cos(WF) * v, TZ + Math.cos(WF) * u - Math.sin(WF) * v], up8 = (u, v, y) => { const [x, z] = road(u, v); return [x, hAt(x, z) + y, z]; },
+  let u8 = 0; const TX = G7HEB[0] - 20, TZ = G7HEB[1] - 46, WF = -2.2, WV = .8, road = (u, v) => [TX + Math.sin(WF) * u + Math.cos(WF) * v, TZ + Math.cos(WF) * u - Math.sin(WF) * v], up8 = (u, v, y) => { const [x, z] = road(u, v); return [x, hAt(x, z) + y, z]; },
+    from8 = () => { const q = RT.wag8T || [TX, TZ]; u8 = Math.sin(WF) * (q[0] - TX) + Math.cos(WF) * (q[1] - TZ); }, /* (the lens starts from where the wagon is, also when he taps the words on) */
     draw8 = () => { const a = G.npc('oxw8_0'), b = G.npc('oxw8_1'), n = G.npc('jacob'); if (!a || !b) return; RT.wag8T = [(a.x + b.x) / 2 - Math.sin(WF) * 3.1, (a.z + b.z) / 2 - Math.cos(WF) * 3.1]; if (n) { n.x = RT.wag8T[0]; n.z = RT.wag8T[1]; n.face = n.homeFace = WF; } };
   cine([
     { hour: 7, fn: () => { G.teleport(x0 - 1.6, z0 - 2.4, 0.6); bros10().concat(['simeon']).forEach((id, i) => showAt(id, x0 + (i % 6) * 1.4, z0 - 1.2 + Math.floor(i / 6) * 1.4, -2.6)); }, cam: [x0 + 5, h0 + 2.4, z0 - 6], look: [x0, h0 + 1.2, z0], dur: 6, music: 'j_finale', t: '이에 형들을 돌려보내며 그들에게 이르되', ref: '창세기 45:24' },
@@ -340,9 +341,9 @@ function sendOff8(S, G) { const x0 = LINE8.x0 - 3, z0 = LINE8.z, h0 = hAt(x0, z0
       keepFrame: true, fov: .86, cam: [...road(14, -3.3), hh].map((v, i, q) => i === 0 ? q[0] : i === 1 ? hAt(q[0], q[1]) + 2.1 : q[1]), cam2: [...road(15, -3.5), hh].map((v, i, q) => i === 0 ? q[0] : i === 1 ? hAt(q[0], q[1]) + 2.3 : q[1]), look: [road(2.5, 0)[0], hAt(TX, TZ) + 1.05, road(2.5, 0)[1]], look2: [road(8, .2)[0], hAt(...road(8, 0)) + 1, road(8, .2)[1]], dur: 9, fadeIn: 1,
       t: '이스라엘의 아들들이 바로의 태우려고 보낸 수레에 자기들의 아비 야곱과 자기들의 처자들을 태웠고, 그 생축과 가나안 땅에서 얻은 재물을 이끌었으며, 야곱과 그 자손들이 다 함께 애굽으로 갔더라.', ref: '창세기 46:5–7' },
     /* 46:8-27 told over the same procession as it draws away (it used to be told over an empty desert) */
-    { keepFrame: true, each: draw8, fov: .84, cam: up8(10.4, -11.6, 3), cam2: up8(12.6, -11.8, 3), look: up8(9.4, 0, 1), look2: up8(12, 0, 1), dur: 3.4, title: '일흔 사람', sub: '창세기 46:8–27' },
-    { keepFrame: true, each: draw8, fov: .84, cam: up8(12.6, -11.8, 3), cam2: up8(18.4, -12, 3), look: up8(12, 0, 1), look2: up8(18, 0, 1), dur: 7.6, t: '레아의 자손 서른세 명 · 실바의 자손 열여섯 명 · 라헬의 자손 열네 명 · 빌하의 자손 일곱 명.', ref: '창세기 46:15–25' },
-    { keepFrame: true, each: draw8, fov: .8, cam: up8(31, -3.6, 3), cam2: up8(32, -3.8, 4.2), look: up8(20, 0, 1), dur: 6.4, t: '야곱의 집 사람으로 애굽에 이른 자가 도합 칠십 명이었더라.', ref: '창세기 46:27', fadeOut: 1 },
+    { fn: from8, keepFrame: true, each: draw8, fov: .84, cam: t => up8(u8 + 3.2 + t * .78, -11.6, 3), look: t => up8(u8 + 2.2 + t * .78, 0, 1), dur: 3.4, title: '일흔 사람', sub: '창세기 46:8–27' },
+    { fn: from8, keepFrame: true, each: draw8, fov: .84, cam: t => up8(u8 + 3.1 + t * .78, -11.8, 3), look: t => up8(u8 + 2.1 + t * .78, 0, 1), dur: 7.6, t: '레아의 자손 서른세 명 · 실바의 자손 열여섯 명 · 라헬의 자손 열네 명 · 빌하의 자손 일곱 명.', ref: '창세기 46:15–25' },
+    { fn: from8, keepFrame: true, each: draw8, fov: .8, cam: t => up8(u8 + 16 + t * .15, -3.8, 3 + t * .18), look: () => up8(u8 + 3.6, 0, 1), dur: 6.4, t: '야곱의 집 사람으로 애굽에 이른 자가 도합 칠십 명이었더라.', ref: '창세기 46:27', fadeOut: 1 },
   ], () => { RT.wag8T = null; for (const i of [0, 1]) if (G.npc('oxw8_' + i)) G.removeNPC('oxw8_' + i); S.q.heb2 = 0; S.q.broShow = 0; S.q.famShow = 0; const n = G.npc('jacob'); if (n) { n.act = null; n.sit = false; if (n._dy8 !== undefined) { n.d.dy = n._dy8; n._dy8 = undefined; } } BRO11.forEach(id => { const n2 = G.npc(id); if (n2) n2.forceVis = undefined; });
     C8(S).sent = 1; G.checkStep(); });
 }
