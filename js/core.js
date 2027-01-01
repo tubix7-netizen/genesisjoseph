@@ -21,7 +21,11 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
      aGold = the low sun weighs more against the sky (aHold: and keeps its strength until it touches the rim of the land) · aShade = the sky's light sinks a little when the sun is low (gold light, blue-violet shade)
      aAmb = how much of the sky's own colour is in the shade · aDir = the rim of the sky toward the light and away from it · aWarm = faces turned to that side of the sky
      aExt = blue fades first with distance · aHalo = the glow of haze round the sun · aMist = mist in the low land at dawn · road = the sun's road on water · shaft = rays of light */
-  atmo: 1, turb: 1, aSunSat: 0.82, aSkySat: 1.3, aGold: 0.32, aHold: 0.4, aShade: 0.26, aAmb: 0.4, aDir: 1, aWarm: 0.5, aExt: 1, aHalo: 0.75, aMist: 1, road: 1, shaft: 1 };
+  atmo: 1, turb: 1, aSunSat: 0.82, aSkySat: 1.3, aGold: 0.32, aHold: 0.4, aShade: 0.26, aAmb: 0.4, aDir: 1, aWarm: 0.5, aExt: 1, aHalo: 0.75, aMist: 1, road: 1, shaft: 1,
+  /* v64 part 3b, shadows and lights: soft = soft shadows (tight at the caster's foot, wider with the distance to it; they thin out toward the rim of the map; 0 = the old four taps)
+     pen = how fast the edge widens and how wide it gets, x · fringe = a thin warm edge where sun meets shade on pale ground · lowSh = the lowest tier gets a small shadow map too (0 = none, as before)
+     lamp = every flame its own colour, a long soft reach, lamps that burn in films and in dim rooms (0 = one colour, as before) · halo = the soft glow one sees round a flame */
+  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1 };
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -446,6 +450,9 @@ uniform vec3 uSunDir,uCamPos;
 #endif
 #endif
 out vec3 vN;out vec3 vC;out vec3 vW;out vec4 vS;out float vSoft;
+#ifndef DEPTH
+uniform vec4 uShN; // v64 soft shadows: xyz = toward the light, w = how far (m) off a surface that the light only grazes its point is looked up in the shadow map, so a wide soft edge does not stripe it (0 = as before)
+#endif
 #if !defined(SKIN) && !defined(TERRAIN)
 out vec2 vGrowth;
 #endif
@@ -625,7 +632,13 @@ void main(){
 #ifdef INST
   vC*=iB.yzw;
 #endif
+#ifdef DEPTH
   vS=uShadowVP*w;
+#elif defined(SKIN)
+  vS=uShadowVP*(w+vec4(vN*(uShN.w*0.6*(1.0-clamp(dot(vN,uShN.xyz),0.0,1.0))),0.0));
+#else
+  vS=uShadowVP*(w+vec4(vN*(uShN.w*(1.0-clamp(dot(vN,uShN.xyz),0.0,1.0))),0.0));
+#endif
 #ifdef LEAF
 #ifndef DEPTH
   if(leafK>0.5)vS=uShadowVP*(w+vec4(uSunDir*1.5,0.0)); // a crown is shaded by its own round shape, not by speckles of its own shadow
@@ -671,14 +684,47 @@ uniform vec4 uAtmX,uAtmL; // v63 the model of the air: X.rgb = how fast each col
 uniform vec4 uGfxA,uGfxB,uGfxC; // v61 G.GFX: A = shade, bounce, flat, ground · B = cel, rim, room (already × indoors), 0 · C = sGain, sViolet, sVeil, bK. All 0 = the old picture
 uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m full-fog band, 0.7 = 74–119 m)  // v18.3 P10: x = how much the haze glows towards the sun, y = how fast the air thins with height (0, 0 = the old fog exactly)
 uniform highp sampler2DShadow uShadow;
+uniform highp sampler2D uShadowD; // v64 the same map read as plain depth (a sampler object without the compare): how far above a point its caster stands
+uniform vec4 uShK; // v64 soft shadows (G.GFX.soft): x = 0 the old four taps · 1 one tap (the lowest tier) · 2 a soft disc of one width · 3 a disc that is tight at the caster's foot and widens with the distance to it; y = width at the foot, z = widening per unit of depth, w = the widest (all in the map's own measure)
+uniform vec4 uGfxE; // v64 G.GFX part 3b: x = the warm edge of a shadow, y = cloud shadows one sees, z = the new falloff of lamps and fires, w = free
+const vec2 SHD[12]=vec2[12](vec2(0.2041,0.0),vec2(-0.2607,0.2388),vec2(0.0399,-0.4547),vec2(0.3286,0.4286),vec2(-0.6030,-0.1067),vec2(0.5712,-0.3634),vec2(-0.1911,0.7108),vec2(-0.3642,-0.7017),vec2(0.7905,0.2887),vec2(-0.8225,0.3395),vec2(0.3966,-0.8472),vec2(0.2929,0.9341));
 float shadowF(vec4 S){
   if(uShadowOn<0.5)return 1.0;
   vec3 c=S.xyz/S.w*0.5+0.5;
+  if(uShK.x<0.5){
+    if(c.x<0.0||c.x>1.0||c.y<0.0||c.y>1.0||c.z>1.0)return 1.0;
+    float t=uShadowTexel,z=c.z-0.00035;
+    float s=texture(uShadow,vec3(c.xy+vec2(-t,-t),z))+texture(uShadow,vec3(c.xy+vec2(t,-t),z))+texture(uShadow,vec3(c.xy+vec2(-t,t),z))+texture(uShadow,vec3(c.xy+vec2(t,t),z));
+    float e=smoothstep(0.9,1.0,max(abs(c.x-0.5),abs(c.y-0.5))*2.0);
+    return mix(s*0.25,1.0,e);
+  }
+  vec3 dx=dFdx(c),dy=dFdy(c); // (how the depth of this very surface runs across the map: each tap is compared with the surface where IT lies, so a wide disc does not stripe a slope)
   if(c.x<0.0||c.x>1.0||c.y<0.0||c.y>1.0||c.z>1.0)return 1.0;
-  float t=uShadowTexel,z=c.z-0.00035;
-  float s=texture(uShadow,vec3(c.xy+vec2(-t,-t),z))+texture(uShadow,vec3(c.xy+vec2(t,-t),z))+texture(uShadow,vec3(c.xy+vec2(-t,t),z))+texture(uShadow,vec3(c.xy+vec2(t,t),z));
-  float e=smoothstep(0.9,1.0,max(abs(c.x-0.5),abs(c.y-0.5))*2.0);
-  return mix(s*0.25,1.0,e);
+  vec2 q=(c.xy-0.5)*2.0;float e=smoothstep(0.40,0.98,dot(q,q)); // the shadow thins out in a round toward the rim of the map instead of ending at a straight line
+  if(e>0.995)return 1.0;
+  float z=c.z-0.00035;
+  if(uShK.x<1.5)return mix(texture(uShadow,vec3(c.xy,z)),1.0,e);
+  float det=dx.x*dy.y-dx.y*dy.x;vec2 gz=abs(det)>1e-13?vec2(dy.y*dx.z-dx.y*dy.z,dx.x*dy.z-dy.x*dx.z)/det:vec2(0.0);
+  /* five probes over the widest disc say at once whether the point lies wholly in the light or wholly in the shade (most points do: they cost what the old four taps cost).
+     Only along an edge the distance to the caster is read (plain depth at the same five places) and a disc of twelve taps is laid out: tight at the caster's foot, wider far from it.
+     Nothing in it is left to chance: the pattern is fixed to the map, and the map moves in whole texels, so the edge neither crawls nor sparkles. */
+  vec2 k=vec2(uShK.w*0.62,-uShK.w*0.62);float g1=clamp(dot(gz,k.xx),-0.003,0.003),g2=clamp(dot(gz,k.yx),-0.003,0.003);
+  float ps=texture(uShadow,vec3(c.xy,z))+texture(uShadow,vec3(c.xy+k.xx,z+g1))+texture(uShadow,vec3(c.xy-k.xx,z-g1))+texture(uShadow,vec3(c.xy+k.yx,z+g2))+texture(uShadow,vec3(c.xy-k.yx,z-g2));
+  if(ps>4.995)return 1.0;
+  if(ps<0.005)return e;
+  float r=uShK.w*0.6;
+  if(uShK.x>2.5){
+    float zb=0.0,nb=0.0,d;
+    d=texture(uShadowD,c.xy).r;if(d<z){zb+=d;nb+=1.0;}
+    d=texture(uShadowD,c.xy+k.xx).r;if(d<z+g1){zb+=d;nb+=1.0;}
+    d=texture(uShadowD,c.xy-k.xx).r;if(d<z-g1){zb+=d;nb+=1.0;}
+    d=texture(uShadowD,c.xy+k.yx).r;if(d<z+g2){zb+=d;nb+=1.0;}
+    d=texture(uShadowD,c.xy-k.yx).r;if(d<z-g2){zb+=d;nb+=1.0;}
+    r=nb>0.5?clamp(uShK.y+(z-zb/nb)*uShK.z,uShK.y,uShK.w):uShK.y;
+  }
+  float s=0.0;
+  for(int i=0;i<12;i++){vec2 o=SHD[i]*r;s+=texture(uShadow,vec3(c.xy+o,z+clamp(dot(gz,o),-0.003,0.003)));}
+  return mix(s*0.083333,1.0,e);
 }
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
@@ -1348,7 +1394,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   }
 #endif
   float ndl=dot(N,uSunDir);
-  float sh=shadowF(vS);
+  float sh=shadowF(vS),sh0=sh;
   float daylight=cloudLight(vW.xz,uCloudSh,uCloudLo);
 #ifdef SKIN
   sh*=mix(1.,daylight,.754);
@@ -1500,6 +1546,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),mix(vec3(0.97,0.95,1.11),vec3(1.03,0.96,1.0),wv),uGfxC.y*(1.0-uGfxB.z));
     aS=mix(aS,al*cool*mix(uGfxC.x,0.92,lit),uGfxA.x);}
   vec3 c=col*(aS+uSunCol*1.24*lit);
+  if(uGfxE.x>0.0&&uShK.x>1.5){float fe=sh0*(1.0-sh0)*4.0;c+=col*uSunCol*vec3(1.0,0.46,0.16)*(fe*fe*0.26*uGfxE.x*smoothstep(0.30,0.62,dot(col,vec3(0.34)))*max(ndl,0.0));} // v64 where sun meets shade on pale ground, the edge of the shadow glows warm for a finger's width (the painted look)
   c+=col*uSunCol*smoothstep(0.35,0.62,rim)*0.30*(0.25+0.75*lit)+uSkyAmb*vec3(0.020,0.024,0.040)*(1.0-lit);
   if(uGfxA.x>0.0)c+=uSkyAmb*vec3(0.035,0.05,0.15)*((1.0-lit)*(1.0-0.8*wv)*uGfxA.x*uGfxC.z*(1.0-uGfxB.z)*(0.35+0.65*min(dot(col,vec3(0.5)),1.0))); // (and a veil of the sky lies in it, less on dark things)
 #elif defined(REAL)
@@ -2468,12 +2515,22 @@ function setCommon(P, S) {
   if (u.uShadowOn) gl.uniform1f(u.uShadowOn, R.shadowSize && S.shadowOn ? 1 : 0);
   if (u.uShadowTexel) gl.uniform1f(u.uShadowTexel, 0.75 / (R.shadowSize || 1024));
   if (u.uShadow) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.shadowTex || R.dummyShadow()); gl.uniform1i(u.uShadow, 0); }
+  if (u.uShadowD) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, R.shadowTex || R.dummyShadow()); gl.bindSampler(5, R.shadowSamp()); gl.uniform1i(u.uShadowD, 5); gl.activeTexture(gl.TEXTURE0); } // v64 (unit 5 is nobody else's)
+  if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
+    if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
+    else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
+  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on * g.lamp, 0); }
+  if (u.uShN) { const d = S.env.sunDir; gl.uniform4f(u.uShN, d[0], d[1], d[2], GFX.on && GFX.soft > 0 && R.shadowSize ? 2 * 2 * (R.shadowExtNow || S.shadowExt || 30) / R.shadowSize : 0); }
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); gl.uniform1f(u.uA2C, R.a2c ? 1 : 0); }
   if (u.uCamR) { gl.uniform3f(u.uCamR, V[0], V[4], V[8]); gl.uniform3f(u.uCamU, V[1], V[5], V[9]); }
   if (u.uTint) gl.uniform3f(u.uTint, 1, 1, 1);
   if (u.uEmis) gl.uniform3f(u.uEmis, 0, 0, 0);
   if (u.uModel) gl.uniformMatrix4fv(u.uModel, false, IDM);
 }
+R.shadowSamp = function () { // v64 a second way to read the shadow map: its plain depth, unfiltered (WebGL2 sampler object; the map itself keeps its compare)
+  if (R._ss !== undefined) return R._ss; let s = null; try { s = gl.createSampler(); gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_COMPARE_MODE, gl.NONE); } catch (e) { s = null; }
+  return R._ss = s; };
 R.dummyShadow = function () {
   if (R._ds) return R._ds; const t = R._ds = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1, 1);
@@ -2522,7 +2579,7 @@ R.render = function (S, W, H) {
   else if (rate > 1 && R.shadowValid && R.shadowAge + 1 < rate && Math.hypot(S.focus[0] - R.shadowFx, S.focus[2] - R.shadowFz) < 2.5) { redo = false; R.shadowAge++; }
   if (redo) {
     R.shadowValid = true; R.shadowAge = 0; R.shadowFx = S.focus[0]; R.shadowFz = S.focus[2];
-    const ext = S.shadowExt || 30, sd = env.sunDir, f = S.focus;
+    const ext = S.shadowExt || 30, sd = env.sunDir, f = S.focus; R.shadowExtNow = ext;
     // light basis
     let rx = sd[2], rz = -sd[0]; let rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; // right ⟂ sun on xz
     const ux = -sd[1] * rz * 0 + (sd[1] * 0), uy = 0; // unused
