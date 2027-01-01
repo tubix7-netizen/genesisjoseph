@@ -159,7 +159,7 @@ EP.noClimb = (x, z, S) => !(between(S, 'p_wake', 'p_approach') || between(S, 'c5
     TOWNS.forEach(([cx, cz, n, R], ti) => { let k = 0; if (ti === 7) return;
       for (let tries = 0; tries < n * 14 && k < n; tries++) { const a = r() * PI * 2, d = R * (0.35 + r() * 0.65), x0 = cx + Math.cos(a) * d, z0 = cz + Math.sin(a) * d, th = Math.floor(r() * 4) * PI / 2 + (r() - 0.5) * 0.1, m = Math.min(n - k, 2 + Math.floor(r() * 3)), ux = Math.cos(th), uz = Math.sin(th), crateRow = r() < 0.45; let placed = 0;
         for (let q = 0; q < m; q++) { const x = x0 + ux * q * 0.9, z = z0 + uz * q * 0.9; if (!free(x, z, 0.5, q ? 0.8 : 1.3)) break;
-          const kind = crateRow ? 'crate' : (q === 0 && r() < 0.25 ? 'crate' : 'urn'); out.push({ id: `bk_${ti}_${k}`, k: kind, x, z, ry: kind === 'crate' ? th + (r() - 0.5) * 0.06 : r() * 6, v: Math.floor(r() * 3), re: 2 }); k++; placed++; }
+          const kind = crateRow ? 'crate' : (q === 0 && r() < 0.25 ? 'crate' : 'urn'); const yd = ti === 9 && Math.abs(x - 10) < 6 && z > -138 && z < -126; /* the vizier's forecourt stays clear: two boxes stood in the middle of it, in front of Joseph */ out.push({ id: `bk_${ti}_${k}`, k: kind, x: yd ? 6.45 - (k % 4) * 0.85 : x, z: yd ? -139.26 : z, ry: kind === 'crate' ? th + (r() - 0.5) * 0.06 : r() * 6, v: Math.floor(r() * 3), re: 2 }); k++; placed++; }
         if (!placed) continue; } });
     return out; };
   // the places themselves: a little set dressing so they look like somewhere
