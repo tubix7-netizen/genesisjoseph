@@ -1081,7 +1081,7 @@ function talkTo(id) {
   let chat = null; if (n.d.chat) { const ls = typeof n.d.chat === 'function' ? n.d.chat(S, Game) : n.d.chat; if (ls && ls.length) { const l = ls[Math.floor(Math.random() * ls.length)]; chat = (Array.isArray(l) ? l : [l]).map(x => typeof x === 'string' ? { n: n.name, t: x } : x); } }
   if (G.Bond && !n.d.animal && !n.d.noBond) { n.id = id; G.Bond.talk(n, chat, done); return; } // v16.2: 친밀도 · family time
   if (chat) { G.UI.say(chat, done); return; }
-  G.UI.say([{ n: n.name, t: '평안하시오.' }], done);
+  G.UI.say([{ n: n.name, t: '평안하세요.' }], done);
 }
 Game.talkTo = talkTo;
 // 상호작용 자석: A를 누르면 대상 쪽으로 몸을 돌리고, 조금 멀면 알맞은 거리까지 스르륵 다가간 뒤에 행동합니다

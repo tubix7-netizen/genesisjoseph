@@ -27,14 +27,14 @@ const npcs = [
   ...[1, 2, 3].map(i => ({ id: 'camel' + i, name: '낙타', animal: 'camel', extra: { saddle: [0xb3472e, 0x2c5aa0, 0xd9a73a][i - 1] }, x: 240 + i * 3, z: -158, face: -1.6, noTalk: true, noTag: true, show: S => !!S.q.caravanOn })),
   // ---- Egypt · the slave market
   { id: 'auctioneer', name: NM.auctioneer, look: LOOK.auctioneer, x: -12, z: 112.4, face: 0.2, dy: 0.9, noTalk: true, show: S => S.step === 'c1_market' },
-  { id: 'mk1', name: '애굽 상인', look: LOOK.official, x: -6, z: 118, face: 3.0, show: S => between(S, 'c1_market'), chat: ['향품이 들어왔소! 길르앗의 유향이오!', '은을 달아 드리리다.'] },
+  { id: 'mk1', name: '애굽 상인', look: LOOK.official, x: -6, z: 118, face: 3.0, show: S => between(S, 'c1_market'), chat: ['향품이 들어왔어요! 길르앗의 유향이에요!', '은을 달아 드릴게요.'] },
   { id: 'mk2', name: '물 긷는 여인', look: LOOK.woman, x: -16, z: 120, face: 2.2, act: 'gather', show: S => between(S, 'c1_market'), chat: ['나일 물은 언제나 달아요.'] },
   { id: 'mk3', name: '구경꾼', look: LOOK.farmer, x: -2, z: 112, face: -2.4, show: S => S.step === 'c1_market', noTalk: true },
   // ---- Potiphar's household
   { id: 'potiphar', name: '보디발', look: LOOK.potiphar, x: -28, z: 39.4, face: 0, sit: true, talkR: 3.2, show: S => between(S, 'c1_market', 'c2_flee') && !S.q.empty, sched: S => S.step === 'c2_store' ? [[0, -12.6, 59.2, -1.6, 'wander:0.5']] : null },
   { id: 'wife', name: '보디발의 아내', look: LOOK.wife, x: -20.6, z: 61.6, face: Math.PI, talkR: 3, noTalk: S => S.step === 'c2_tempt3' || S.step === 'c2_flee', show: S => between(S, 'c2_arrive', 'c2_flee') && S.step !== 'c2_tempt2', sched: S => S.step === 'c2_tempt3' ? [[0, -25, 39.2, 0.6, 'wander:0.2']] : null },
   { id: 'ameni', name: NM.ameni, look: LOOK.ameni, x: -44, z: 55.4, face: 1.6, show: S => inEgyptHouse(S) && (!S.q.empty || !!RT.alarm), chat: S => before(S, 'c2_field') ? ['엠 헤테프, 요셉. 평안히. …따라 해 보거라.', '이 집에선 해 뜨기 전에 일어나야 한단다.'] : ['네 하나님 이야기를 또 들려다오.', '애굽 말이 많이 늘었구나.', '엠 헤테프, 요셉. 평안히.'] } /* v18.56 not 「많이 늘었구나」 on his first day */,
-  { id: 'neb', name: NM.neb, look: LOOK.neb, x: -25.4, z: 66.6, face: Math.PI, show: S => inEgyptHouse(S) && !S.q.empty, chat: S => S.q.nebOk ? ['대문은 내가 지키겠소, 총무.', '손님이 오시면 바로 알리리다.'] : ['…일이나 하라, 히브리 종.'] },
+  { id: 'neb', name: NM.neb, look: LOOK.neb, x: -25.4, z: 66.6, face: Math.PI, show: S => inEgyptHouse(S) && !S.q.empty, chat: S => S.q.nebOk ? ['대문은 내가 지키겠네, 총무.', '손님이 오시면 바로 알리겠네.'] : ['…일이나 하라, 히브리 종.'] },
   { id: 'cook', name: NM.cook, look: LOOK.cook, x: -10.8, z: 43.8, face: Math.PI, act: 'gather', show: S => inEgyptHouse(S) && (!S.q.empty || !!RT.alarm), chat: ['타! 갓 구운 타가 최고지!', '오늘은 손님상에 낼 거위를 굽는다네.'] },
   { id: 'gardener', name: NM.gardener, look: LOOK.gardener, x: -18.4, z: 61.2, face: -1.6, act: 'water', show: S => inEgyptHouse(S) && (!S.q.empty || !!RT.alarm), chat: ['연꽃이 올해는 유난히 많이 피었어.', '종려나무는 발은 물에, 머리는 불에 두어야 열매를 맺지.'] },
   { id: 'cowboy', name: NM.boy, look: LOOK.cowboy, scale: 0.68, x: 8, z: 74, face: 0, wander: 3, show: S => inEgyptHouse(S) && !S.q.empty, chat: S => S.q.calf ? ['형! 송아지가 형만 졸졸 따라다녀요!', '카! 카! (소야! 소야!)'] : ['송아지 한 마리가 수로 진흙에 빠졌어요! 도와주세요!'] },
@@ -97,17 +97,17 @@ const egy = S => between(S, 'c1_market');
 const villages = [
   { id: 'city', n: '왕의 도성', x: -22, z: -74, r: 26, when: egy,
     spots: { hub: [-22, -74, 3], well: [-21, -87.6, 2], market: [-22, -71, 3], fire: [-30, -80, 2], play: [-14, -80, 3.5], gate: [-24, -50, 2], work: [-40, -66, 3], shade: [-48, -110, 3] },
-    homes: [[-40, -60, 0], [-12, -58, 0], [-42, -72, 0], [-6, -74, 0], [-30, -88, 0], [-12, -88, 0]], about: ['바로의 도성은 나일 강 동쪽에 있다오.', '궁 앞 오벨리스크는 해가 뜨면 금빛으로 빛나지요.'],
+    homes: [[-40, -60, 0], [-12, -58, 0], [-42, -72, 0], [-6, -74, 0], [-30, -88, 0], [-12, -88, 0]], about: ['바로의 도성은 나일 강 동쪽에 있답니다.', '궁 앞 오벨리스크는 해가 뜨면 금빛으로 빛나지요.'],
     folk: [FK('ct_mer', '도성 상인 세네브', 'merchant', 'merchant', 2, { work: [-27.4, -76, Math.PI / 2, 0.2], persona: '도성 장터의 상인. 흥정을 좋아하고 소식에 밝다.' }), FK('ct_wat', '물 긷는 여인 네페르', 'water', 'waterA', 1, { persona: '나일 강에서 물을 긷는 상냥한 여인.' }),
       FK('ct_pot', '토기장이 아문', 'potter', 'potter', 3, { work: [-40, -66, 0, 1], persona: '물동이와 곡식 항아리를 빚는 토기장이.' }), FK('ct_kid', '아이 케티', 'child', 'kidA', 1, { age: 'kid', persona: '네페르의 아들. 수레 구경을 좋아한다.' }),
       FK('ct_eld', '노인 이푸', 'elder', 'elder', 4, { age: 'old', persona: '도성 성문에 앉아 옛이야기를 하는 노인.' }), FK('ct_wea', '베 짜는 여인 메리트', 'weaver', 'waterB', 5, { work: [-10, -86, 0, 0.6], persona: '세마포를 짜는 솜씨 좋은 여인.' })] },
   { id: 'west', n: '서쪽 마을', x: -140, z: -40, r: 22, when: S => between(S, 'c2_arrive'),
     spots: { hub: [-140, -40, 2.5], well: [-140, -40, 3.2], market: [-136, -46, 2], fire: [-146, -44, 2], play: [-134, -36, 3], fold: [-122, -36, 2], pasture: [-118, -30, 8], field: [-118, -50, 4], work: [-118, -50, 3] },
-    homes: [[-129, -36, 0], [-131, -52, 0], [-144, -55, 0], [-154, -42, 0], [-148, -27, 0], [-136, -24, 0]], about: ['서쪽 마을 사람들은 대대로 나일 강가 밭을 일구었다오.', '강을 건너려면 북쪽 나루로 가시오.'],
+    homes: [[-129, -36, 0], [-131, -52, 0], [-144, -55, 0], [-154, -42, 0], [-148, -27, 0], [-136, -24, 0]], about: ['서쪽 마을 사람들은 대대로 나일 강가 밭을 일구었답니다.', '강을 건너려면 북쪽 나루로 가세요.'],
     folk: [FK('w_far', '농부 네헤시', 'farmer', 'farmerA', 0, { work: [-118, -50, 0, 4], persona: '서쪽 마을 농부. 말수가 적고 성실하다.' }), FK('w_wat', '여인 타-네트', 'water', 'waterB', 1, { persona: '서쪽 마을 여인. 웃음이 많다.' }), FK('w_kid', '아이 이피', 'child', 'kidB', 1, { age: 'kid', persona: '타-네트의 딸.' }), FK('w_shep', '목자 바크', 'shepherd', 'shep', 2, { persona: '마을 양을 치는 젊은이.' })] },
   { id: 'south', n: '남쪽 마을', x: -145, z: 128, r: 22, when: S => between(S, 'c2_arrive'),
     spots: { hub: [-145, 128, 2.5], well: [-145, 128, 3.2], market: [-140, 122, 2], fire: [-150, 124, 2], play: [-139, 133, 3], field: [-123, 118, 4], work: [-123, 118, 3] },
-    homes: [[-134, 132, 0], [-136, 116, 0], [-149, 113, 0], [-159, 126, 0], [-153, 141, 0], [-141, 144, 0]], about: ['남쪽 마을은 강물이 넘치는 철이면 섬처럼 된다오.', '마을 서쪽 언덕은 물이 닿지 않는 높은 땅이오.'],
+    homes: [[-134, 132, 0], [-136, 116, 0], [-149, 113, 0], [-159, 126, 0], [-153, 141, 0], [-141, 144, 0]], about: ['남쪽 마을은 강물이 넘치는 철이면 섬처럼 된답니다.', '마을 서쪽 언덕은 물이 닿지 않는 높은 땅이에요.'],
     folk: [FK('s_far', '농부 앙쿠', 'farmer', 'farmerB', 0, { work: [-123, 118, 0, 4], persona: '남쪽 마을 농부. 쾌활하다.' }), FK('s_old', '할머니 우세트', 'oldwoman', 'oldW', 2, { age: 'old', persona: '옛이야기를 잘하는 할머니.' }), FK('s_kid', '아이 케케', 'child', 'kidA', 3, { age: 'kid', persona: '앙쿠의 아들.' }), FK('s_pot', '토기장이 데두', 'potter', 'potter', 4, { work: [-150, 120, 0, 1], persona: '항아리를 빚는 토기장이.' })] },
 ];
 const strangers = { max: 0, when: () => false, looks: { default: LOOK.farmer } };

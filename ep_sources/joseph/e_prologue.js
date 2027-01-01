@@ -295,11 +295,11 @@ const MICAH_TALK = {
             J('그래, 같이 하자. 뭐가 필요하니?'), N('shepBoy', '천이랑 줄은 있어요. 기둥 할 긴 장대랑, 말뚝 할 짧은 가지, 그리고 말뚝 박을 돌이 하나 필요해요!'), T('주변을 돌며 장대 · 말뚝감 · 돌을 하나씩 찾아요(A). 찾은 것은 「가방」에 들어가요.')], () => { q.mi = 3; GG.UI.quest(); }); return; }
         if (q.mi >= 7) { say([N('shepBoy', '형, 또 와요! 우리 양들이 형 기억할 거예요.', '', 'happy')]); return; }
         say([N('shepBoy', ['형, 나뭇가지 저기도 있어요!', '형 최고!', '자칼 무서워요…'][Math.min(2, Math.floor(q.mi / 2.5))])]); },
-      prDad(S, G) { const q = PR(S); if (q.mi !== 6) { if (q.mi >= 7) say([N('prDad', '길 조심하시오, 젊은이.')]); return; }
+      prDad(S, G) { const q = PR(S); if (q.mi !== 6) { if (q.mi >= 7) say([N('prDad', '길 조심하세요, 젊은이.')]); return; }
         say([N('prDad', '미가야! 무사하냐? …아니, 이분은 누구시냐?', '', 'fear'), N('shepBoy', '아빠! 이 형이 새끼양도 찾아 주고, 장막도 같이 쳐 주고, 자칼도 쫓아 줬어요!', '', 'happy'),
-          N('prDad', '허허… 이 고마움을 어찌 갚는다. 그 고운 옷을 보니 헤브론 야곱 어른 댁 아드님이시구려.', '', 'tender'), J('형들을 찾아 세겜에 가는 길이에요.'),
-          N('prDad', '세겜까지는 아직 하루 길이오. 이건 우리 저녁거리지만 가져가시오. 보리랑 소금, 렌틸이오. 불에 익혀 먹으면 든든할 거요.'),
-          N('prDad', '해 지기 전에 길을 서두르시오. 불을 꼭 피우고 주무시오. 자칼은 불을 무서워하오.')], () => { G.give('barley', 2); if (G.ITEMS && G.ITEMS.salt) G.give('salt', 1); G.give('lentil', 3); q.mi = 8; GG.UI.quest(); prPop('곁이야기 · 목동 아이 미가', '보리 2 · 렌틸 3 (소금)을 받았어요', 'bag'); }); }
+          N('prDad', '허허… 이 고마움을 어찌 갚을까요. 그 고운 옷을 보니 헤브론 야곱 어른 댁 아드님이시군요.', '', 'tender'), J('형들을 찾아 세겜에 가는 길이에요.'),
+          N('prDad', '세겜까지는 아직 하루 길이에요. 이건 우리 저녁거리지만 가져가세요. 보리랑 소금, 렌틸이에요. 불에 익혀 먹으면 든든할 거예요.'),
+          N('prDad', '해 지기 전에 길을 서두르세요. 불을 꼭 피우고 주무세요. 자칼은 불을 무서워해요.')], () => { G.give('barley', 2); if (G.ITEMS && G.ITEMS.salt) G.give('salt', 1); G.give('lentil', 3); q.mi = 8; GG.UI.quest(); prPop('곁이야기 · 목동 아이 미가', '보리 2 · 렌틸 3 (소금)을 받았어요', 'bag'); }); }
 };
 const MICAH_OBJ = { 0: '길가에서 우는 아이', 1: '덤불 골짜기에서 새끼양 찾기 (집중)', 2: '새끼양을 미가에게 데려가기', 3: '장대 · 말뚝감 · 돌 찾기', 4: '텐트 자리에서 텐트 세우기', 5: '자칼이 다가와요!', 5.5: '지팡이로 자칼 쫓기 (공격 단추)', 6: '미가의 아버지와 이야기하기' };
 function micahJackals(S) { const q = PR(S); if (q.mi !== 5.5 || jackalsLeft() > 0) return; q.mi = 6; GG.UI.hint && GG.UI.hint(null); GG.UI.quest(); prPop('자칼을 쫓아냈어요', '미가의 아버지가 돌아와요', 'star'); const G = Gm(); if (G.npc('prDad')) { const d = G.npc('prDad'); d.x = SPOTS.micah[0] + 18; d.z = SPOTS.micah[1] - 12; G.npcWalk('prDad', SPOTS.micahTent[0] + 3, SPOTS.micahTent[1] + 1.5, null, 1.8); } const b = G.npc('shepBoy'); if (b) b.act = null; }
@@ -329,14 +329,14 @@ const PRO_STEPS = {
       if (q.rescue === 'fight') roadsideJackal(G);
     },
     check: (S, G) => G.dist(...SPOTS.shechemView) < 13 || (G.P.x > 115 && G.P.z < 18),
-    talk: { shepBoy: roadsideTalk, prTrav(S, G) { const q = PR(S); if (q.trav === 2) { say([N('prTrav', '세겜에 닿으면 발굽 자국을 살펴보시오. 마른 개울 북쪽에 있소.')]); return; }
-      say([N('prTrav', '…물… 물 한 모금만 얻을 수 있겠소? 해가 이리 뜨거울 줄 몰랐구려.', '', 'sad'), { n: '요셉', t: '(물가죽 부대의 물을 나눌까?)', choices: [
+    talk: { shepBoy: roadsideTalk, prTrav(S, G) { const q = PR(S); if (q.trav === 2) { say([N('prTrav', '세겜에 닿으면 발굽 자국을 살펴보세요. 마른 개울 북쪽에 있어요.')]); return; }
+      say([N('prTrav', '…물… 물 한 모금만 얻을 수 있을까요? 해가 이리 뜨거울 줄 몰랐네요.', '', 'sad'), { n: '', t: '물가죽 부대의 물을 나눌까요?', choices: [
         ...((S.water || 0) >= 2 ? [{ t: '물 두 모금을 나눈다', then: () => {
           S.water -= 2;
           q.trav = 2;
           GG.Deeds?.char?.('care', 'water');
           G.save(true);
-        }, lines: [N('prTrav', '고맙소. 세겜 고개를 넘어 맨 처음 만나는 양 떼 발자국을 따라가 보시오. 히브리 목자들이 그 끝에 불을 피웠다오.', '', 'tender')] }] : []),
+        }, lines: [N('prTrav', '고마워요. 세겜 고개를 넘어 맨 처음 만나는 양 떼 발자국을 따라가 보세요. 히브리 목자들이 그 끝에 불을 피웠더군요.', '', 'tender')] }] : []),
         { t: '이대로 길을 간다' }] }]); } },
     done(S, G, next) {
       S.q.tut = null;
@@ -357,11 +357,11 @@ const PRO_STEPS = {
     enter(S, G, re) { if (!re) { PR(S).mGone = 1; narr([{ kick: '창세기 37:14', title: '둘째 날', t: '불에 흙을 덮고 다시 큰길에 올랐어요. 마른 시내를 건너고 올리브 밭을 지나면 작은 마을이 있어요.', ref: '' }]); } },
     check: (S, G) => { const q = PR(S); if (!q.olive && G.dist(160, 54) < 14) { q.olive = 1; GG.UI.quest(); GG.UI.toast('올리브 밭 · 가나안 사람들의 밭이에요'); }
       if (!q.view && G.dist(SPOTS.shechemView[0], SPOTS.shechemView[1]) < 5) { q.view = 1; viewShechem(S, G); } return !!q.view2; }, /* (the hamlet well is on the way; helping there is up to you) */
-    talk: { prWellW(S, G) { const q = PR(S); if (q.well) { say([N('prWellW', '평안히 가시오. 해 지기 전에 골짜기에 닿을 거예요.')]); return; }
-      say([N('prWellW', '아이고, 이 두레박 줄이 왜 이리 무거운지… 젊은이, 좀 거들어 주겠소?')], () =>
+    talk: { prWellW(S, G) { const q = PR(S); if (q.well) { say([N('prWellW', '평안히 가세요. 해 지기 전에 골짜기에 닿을 거예요.')]); return; }
+      say([N('prWellW', '아이고, 이 두레박 줄이 왜 이리 무거운지… 젊은이, 좀 거들어 주겠어요?')], () =>
         mg('push', { title: '두레박 끌어올리기', hint: '꾹 눌러 줄을 당기다가, 팔이 아프면 잠깐 놓아요.', btn: '당기기' }, ok => { if (!ok) { GG.UI.toast('두레박이 다시 내려갔어요 · 다시 당겨요'); return; }
           G.sfx('splash', { vol: 0.5 }); S.water = S.jarMax || 12; G.give('bread', 1); q.well = 1; GG.UI.quest();
-          say([N('prWellW', '고맙소! 자, 물가죽도 채우고, 이 빵도 가져가오.', '', 'happy'), S.flags.metBro ? N('prWellW', '먼 길에 몸조심하시오.') : N('prWellW', '그러고 보니 며칠 전에도 히브리 목자들이 여기서 물을 먹이고 세겜 들판 쪽으로 가더군. 조심해서 가시오.')]); })); } },
+          say([N('prWellW', '고마워요! 자, 물가죽도 채우고, 이 빵도 가져가요.', '', 'happy'), S.flags.metBro ? N('prWellW', '먼 길에 몸조심하세요.') : N('prWellW', '그러고 보니 며칠 전에도 히브리 목자들이 여기서 물을 먹이고 세겜 들판 쪽으로 가더군요. 조심해서 가세요.')]); })); } },
     next: 'p_night' },
   p_night: { ch: 1, obj: S => { const f = (S.flags.ex && S.flags.ex.stars) || {}; return !S.q.oakLit ? '세겜 들판 어귀 · 어젯밤처럼 불 피우기' : !f.eleven ? '하늘을 보며 별자리 찾기 (✦ 단추)' : '불가에 앉아 「활동하기」 → 「불가에서 자기」'; }, /* v18.78 the cooking and eating are the first night's (one fire, all of it) — no second round here */
     list: S => { const f = (S.flags.ex && S.flags.ex.stars) || {}; return [{ t: '불 피우기', ok: !!S.q.oakLit }, { t: '열한 별 찾기', ok: !!f.eleven }, { t: '불가에서 자기', ok: false }]; },
@@ -407,8 +407,8 @@ const PRO_STEPS = {
 /* the walk with the man: he leads to the northern rise and waits when Joseph falls behind */
 const MAN_PATH = [[186, -20], [184, -32], [181, -42], [178, -48]];
 function manWalk(S, dt) { const G = Gm(), n = G.npc('man'); if (!n || !S.q.prWalk || S.q.prWalkDone || GG.UI.busy()) return; const i = S.q.prWalkI | 0, d = G.dist(n.x, n.z);
-  if (d > 7) { if (n.walk) n.walk = null; n.face = Math.atan2(G.P.x - n.x, G.P.z - n.z); S.q.prWaitT = (S.q.prWaitT || 0) + dt; if (S.q.prWaitT > 5) { S.q.prWaitT = 0; GG.Life.bubble('man', '이쪽이오, 젊은이!', 2.6); } return; }
-  if (!n.walk) { if (i >= MAN_PATH.length) { S.q.prWalkDone = 1; say([N('man', '여기서부터는 길이 하나요. 저 골짜기를 지나면 도단이오.'), N('man', '하나님이 자네 걸음을 지키시기를… 아니, 자네 아버지의 하나님이라고 했던가. 잘 가게.', '', 'tender'), J('고맙습니다! 평안히 가세요!', '', 'happy')], () => { G.npcWalk('man', 214, -30, () => G.npcShow('man', false), 1.5); G.checkStep(); }); return; }
+  if (d > 7) { if (n.walk) n.walk = null; n.face = Math.atan2(G.P.x - n.x, G.P.z - n.z); S.q.prWaitT = (S.q.prWaitT || 0) + dt; if (S.q.prWaitT > 5) { S.q.prWaitT = 0; GG.Life.bubble('man', '이쪽일세, 젊은이!', 2.6); } return; }
+  if (!n.walk) { if (i >= MAN_PATH.length) { S.q.prWalkDone = 1; say([N('man', '여기서부터는 길이 하나일세. 저 골짜기를 지나면 도단이네.'), N('man', '하나님이 자네 걸음을 지키시기를… 아니, 자네 아버지의 하나님이라고 했던가. 잘 가게.', '', 'tender'), J('고맙습니다! 평안히 가세요!', '', 'happy')], () => { G.npcWalk('man', 214, -30, () => G.npcShow('man', false), 1.5); G.checkStep(); }); return; }
     const [x, z] = MAN_PATH[i]; G.npcWalk('man', x, z, () => { S.q.prWalkI = i + 1; }, 1.4); if (i === 1) GG.Life.bubble('man', '도단 우물은 물맛이 좋다네.', 3); } }
 /* the second day's view of the Shechem valley at dusk */
 function viewShechem(S, G) { const p = G.P, x = SPOTS.shechemView[0], z = SPOTS.shechemView[1], h = hAt(x, z); if (G.hour() < 18.2) S.time = GG.Game.clockTo(S, 18.3, 0);

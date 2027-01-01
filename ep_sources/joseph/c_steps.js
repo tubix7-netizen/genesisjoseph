@@ -47,7 +47,7 @@ const steps = {
       J('내가 나의 형들을 찾으오니, 청컨대 그들의 양 치는 곳을 내게 가르치소서…', '창세기 37:16'),
       N('man', '그들이 여기서 떠났느니라. 내가 그들의 말을 들으니 「도단으로 가자」 하더라.', '창세기 37:17'),
       N('man', '도단은 북쪽 골짜기 너머, 우물이 많은 평원이다. …젊은이, 그 고운 옷이 눈에 잘 띄는구먼. 몸조심하게.', '', 'tender'),
-      { n: '요셉', t: '요셉은 무엇이라 대답했을까? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
+      { n: '', t: '요셉은 무엇이라 대답했을까요? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
         { t: '"네, 조심하겠습니다. 아버지가 주신 소중한 옷이라, 더 곱게 입을게요."', then: () => { GG.Deeds && GG.Deeds.char('care', 'coat'); } },
         { t: '"아버지께서 사랑으로 주신 옷이니, 자랑스럽게 입고 가겠습니다."', then: () => { GG.Deeds && GG.Deeds.char('pride', 'coat'); } }] },
       J('고맙습니다! 하나님이 당신에게 복 주시기를!', '', 'happy')], () => { G.npcWalk('man', 214, -30, () => G.npcShow('man', false), 1.5); G.go('p_dothan'); }); } } },
@@ -71,7 +71,7 @@ const steps = {
       J('말을… 알아들을 수 있는 분이 계시다니. 여기는 어디인가요?', '', 'weary'),
       N('ameni', '바로의 신하, 시위대장 보디발 나리의 집이다. 나리는 바로를 지키는 호위대의 우두머리시지. 이제 너는 이 집의 종이다.'),
       N('ameni', '울지 마라, 얘야. 종의 하루는 길단다. 살아남으려면 먼저 애굽 말부터 익혀야 해. 내가 가르쳐 주마.', '', 'tender'),
-      { n: '요셉', t: '요셉은 무엇이라 대답했을까? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
+      { n: '', t: '요셉은 무엇이라 대답했을까요? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
         { t: '"…고맙습니다. 아직 마음이 많이 아픕니다. 그래도 하루씩 살아 보겠습니다."', then: () => { GG.Deeds && GG.Deeds.char('honest', 'arrive'); } },
         { t: '"고맙습니다. 하나님이 이곳에서도 저와 함께하실 거예요. 열심히 배우겠습니다."', then: () => { GG.Deeds && GG.Deeds.char('hope', 'arrive'); } }] },
       N('ameni', '자, 이 물항아리를 받아라. 우물에서 물을 길어 부엌 항아리를 채우고, 맷돌에 보리를 갈고, 외양간 소들에게 꼴을 주어라. 일하면서 말을 하나씩 가르쳐 주마.'),
@@ -106,16 +106,16 @@ const steps = {
     enter(S, G, re) { if (!re) narr([{ kick: '창세기 39:4', title: '가정 총무', t: '보디발이 요셉을 가정 총무로 삼고 자기의 소유를 다 그의 손에 위탁했습니다. 이제 집안의 모든 일꾼과 곳간과 밭이 요셉의 손에 있습니다.', ref: '창세기 39:4' }]); },
     target: S => !qd(S, 'assign') ? { x: -30, z: 44.9 } : !qd(S, 'quarrel') ? 'npc:cook' : !qd(S, 'nebOk') ? 'npc:neb' : null, check: S => qd(S, 'assign') && qd(S, 'quarrel') && qd(S, 'nebOk'),
     talk: { cook(S, G) { if (S.q.quarrel) return false; quarrel(S, G); }, gardener(S, G) { if (S.q.quarrel) return false; quarrel(S, G); },
-      neb(S, G) { if (S.q.nebOk) return false; say([N('neb', '…히브리 종이 총무라니. 이 집에서 서른 해를 일한 나는 무엇이란 말이오.', '', 'cold'),
-        { n: '요셉', t: '네브에게 무엇이라 말할까?', choices: [
+      neb(S, G) { if (S.q.nebOk) return false; say([N('neb', '…히브리 종이 총무라니. 이 집에서 서른 해를 일한 나는 무엇이란 말인가.', '', 'cold'),
+        { n: '', t: '네브에게 무엇이라 말할까요?', choices: [
           { t: '"네브, 대문과 손님 맞는 일은 이 집에서 당신이 제일 잘해요. 그 일을 맡아 주세요. 저는 당신에게 배울 게 많아요."', ok: true },
-          { t: '"이제 내가 총무요. 내 말을 따르시오."', ok: false, fb: '요셉은 말을 삼켰습니다. 높아진 자리일수록 낮은 마음이 필요했습니다.' },
-          { t: '"주인님께 말씀드려 당신을 내보내게 하겠소."', ok: false, fb: '그것은 요셉이 원하는 길이 아니었습니다. 형들에게 미움받던 아픔을, 요셉은 누구보다 잘 알았습니다.' }] },
-        N('neb', '……', ''), N('neb', (S.q.headUp === undefined ? '…' : S.q.headUp ? '이 집에 처음 끌려온 날에도 고개를 들고 제 이름을 말하더니… ' : '이 집에 처음 온 날에는 고개도 못 들던 아이가… ') + '당신은 참 이상한 사람이오, 총무. 좋소. 대문은 내게 맡기시오.', '', 'tender') /* v18.48 the choice before Potiphar at the market comes back */], () => tick(S, 'nebOk')); } },
+          { t: '"이제 내가 총무예요. 내 말을 따르세요."', ok: false, fb: '요셉은 말을 삼켰습니다. 높아진 자리일수록 낮은 마음이 필요했습니다.' },
+          { t: '"주인님께 말씀드려 당신을 내보내게 하겠어요."', ok: false, fb: '그것은 요셉이 원하는 길이 아니었습니다. 형들에게 미움받던 아픔을, 요셉은 누구보다 잘 알았습니다.' }] },
+        N('neb', '……', ''), N('neb', (S.q.headUp === undefined ? '…' : S.q.headUp ? '이 집에 처음 끌려온 날에도 고개를 들고 제 이름을 말하더니… ' : '이 집에 처음 온 날에는 고개도 못 들던 아이가… ') + '자네는 참 알 수 없는 사람이군, 총무. 좋네. 대문은 내게 맡기게.', '', 'tender') /* v18.48 the choice before Potiphar at the market comes back */], () => tick(S, 'nebOk')); } },
     done(S, G, next) { cinBless(S, G, next); }, next: 'c2_tempt1' },
   c2_tempt1: { ch: 3, obj: '안주인이 연못가로 부른다', target: 'npc:wife',
     talk: { wife(S, G) { say([T('그 후에 그 주인의 처가 요셉에게 눈짓하다가 동침하기를 청하니…', '창세기 39:7'),
-      { n: '요셉', t: '요셉은 어떻게 대답했을까?', choices: [
+      { n: '', t: '요셉은 어떻게 대답했을까요?', choices: [
         { t: '"나의 주인이 가중 제반 소유를 다 내 손에 위임하였으니… 금한 것은 당신뿐이니, 당신은 자기 아내임이라. 그런즉 내가 어찌 이 큰 악을 행하여 하나님께 득죄하리이까."', ok: true, ref: '창세기 39:8–9' },
         { t: '"…(잠시 망설인다)"', ok: false, fb: '그 순간 요셉의 마음에 아버지의 얼굴과, 구덩이 속에서 불렀던 하나님의 이름이 떠올랐습니다. 무엇이 옳은지 요셉은 알고 있었습니다.' },
         { t: '"주인님께만 들키지 않으면 되겠지요."', ok: false, fb: '사람은 속일 수 있어도, 모든 것을 보시는 하나님은 속일 수 없습니다. 요셉은 그것을 알고 있었습니다.' }] },
@@ -150,7 +150,7 @@ const steps = {
   c3_officers: { ch: 4, obj: '새로 갇힌 두 관원장 섬기기', list: S => [{ t: '술 맡은 관원장에게 물 드리기', ok: qd(S, 'cupW') }, { t: '떡 굽는 관원장에게 떡 드리기', ok: qd(S, 'bakeW') }],
     enter(S, G, re) { if (!re) cinOfficers(S, G); }, target: S => !qd(S, 'cupW') ? 'npc:cupbearer' : 'npc:baker', check: S => qd(S, 'cupW') && qd(S, 'bakeW'),
     talk: { cupbearer(S, G) { if (S.q.cupW) return false; say([J('나리, 물을 드십시오.'), N('cupbearer', '…바로의 잔을 받들던 내가 옥에서 흙 묻은 잔으로 물을 마시는구나. 그래도 고맙다, 히브리 청년.', '', 'sad'), N('cupbearer', '그런데 젊은이, 자네는 어찌하여 이 옥에 들어왔는가?', '', 'tender'),
-        { n: '요셉', t: '요셉은 무엇이라 대답했을까? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
+        { n: '', t: '요셉은 무엇이라 대답했을까요? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
           { t: '"저는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 하지 않았습니다."', then: () => { GG.Deeds && GG.Deeds.char('protest'); setTimeout(() => say([N('cupbearer', '그렇군… 억울한 사람이 어디 자네 하나뿐이겠는가. 자네 마음은 알겠네.', '', 'sad')], () => tick(S, 'cupW')), 30); } },
           { t: '"저는 죄가 없으나, 하나님께서 보고 계심을 믿습니다."', then: () => { GG.Deeds && GG.Deeds.char('trust'); setTimeout(() => say([N('cupbearer', '…원망이 없구먼, 이상한 청년이야. 그런데 그 말이 이 어두운 옥에서는 이상하게 위로가 되는군.', '', 'tender')], () => tick(S, 'cupW')), 30); } }] }]); },
       baker(S, G) { if (S.q.bakeW) return false; say([J('나리, 떡을 드십시오.'), N('baker', '흥, 이걸 떡이라고… 왕궁에서는 이런 건 상에 올리지도 않는다.', '', 'cold'), N('baker', '…그래도 배는 고프구나. 고맙네.', '', 'weary')], () => tick(S, 'bakeW')); } },
@@ -173,22 +173,22 @@ const steps = {
   c5_patrol: { ch: 6, obj: '애굽 온 땅을 순찰하기', list: S => [{ t: '수레지기 호리에게 버금 수레 받기', ok: !S.q.needCart }, { t: '버금 수레 타기', ok: qd(S, 'rode') }].concat(S.q.cartTut ? [{ t: '전진을 두 번 눌러 보통 걸음으로 가기', ok: qd(S, 'tG2') }, { t: '가다가 「정지」로 수레 세우기', ok: qd(S, 'tStop') }, { t: '서기 카이를 옆자리에 태우기', ok: qd(S, 'tPax') }] : []).concat([{ t: '성읍 감독관 만나기', ok: qd(S, 'metC') }, { t: '서쪽 마을 촌장 만나기 · 곡식 표본 전하기 (북쪽 나루 건너)', ok: qd(S, 'metW') }].concat(S.q.sampleAsk && !qd(S, 'metW') ? [{ t: S.q.sampleAsk === 2 ? '맡겨 둔 곡식 표본 가방에 넣기' : '짐칸에서 곡식 표본 꺼내기', ok: GG.Game.inv('qSample') > 0 }] : []).concat([{ t: '남쪽 마을 촌장 만나기 (남쪽 나루 건너)', ok: qd(S, 'metS') }])),
     enter(S, G, re) { if (!re) { narr([{ kick: '창세기 41:46', title: '순찰', t: '요셉이 바로 앞을 떠나 애굽 온 땅을 순찰하였습니다. 성문 밖에서 수레지기가 바로의 버금 수레를 들고 기다려요.', ref: '창세기 41:46' }], () => { GG.UI.featCard('chariot', { kick: '새로 열린 기능', n: '버금 수레', ic: 'donkey', d: '성문 밖 수레지기 호리에게 가면 수레를 내어 줘요. 탄 뒤에는 전진 한 번 걷기 · 두 번 보통 · 세 번부터 달리기. 왼쪽 「수레 부르기」로 언제든 불러요.' }); }); } },
     target: S => S.q.needCart ? 'npc:cartMan' : !qd(S, 'rode') && GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos() ? GG.Cart.rearPos() /* v18.41 next: climb on the wagon — the arrow shows where it stands */ : S.q.cartTut && qd(S, 'tStop') && !qd(S, 'tPax') ? 'npc:kaiClerk' : !qd(S, 'metC') ? 'npc:overseerC' : !qd(S, 'metW') ? (S.q.sampleAsk === 1 && GG.Game.inv('qSample') < 1 && GG.Cart && GG.Cart.rearPos && GG.Cart.rearPos() ? GG.Cart.rearPos() : 'npc:overseerW') : !qd(S, 'metS') ? 'npc:overseerS' : null, check: S => qd(S, 'rode') && qd(S, 'metC') && qd(S, 'metW') && qd(S, 'metS'),
-    talk: { cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다. 애굽에서 바로의 수레 다음으로 높은 수레지요.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'), { n: '요셉', t: '수레 모는 법을 배울까요?', choices: [
-        { t: '"네, 가르쳐 주시오."', then: () => { S.q.cartTut = 1; setTimeout(() => say([N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음이고, 세 번부터는 달리지만 말이 지칩니다.'), N('cartMan', '「정지」로 세우고, 사람 곁에 서서 점프 자리의 「태우기」로 옆자리에 태우실 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')]), 30); } },
-        { t: '"배우지 않아도 되오. 알아서 가겠소."', then: () => { S.q.cartTut = 0; setTimeout(() => say([N('cartMan', '그러시면 수레에 오르신 뒤 미니맵 아래 「자동 이동」을 누르십시오. 말이 길을 따라 목적지까지 갑니다. 속도는 전진과 정지로 조절하세요.')]), 30); } }] }], () => { S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; /* v18.40 a quest item: 곡식 표본 자루 rides in the cargo box */ G.UI.quest(); }); },
-      overseerC(S, G) { if (S.q.metC) return false; say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다.'), J('수고했소. 풍년 일곱 해 동안 거둔 곡식을 각 성에 쌓을 것이오. 이 성읍 곳간이 그 첫 곳간이 될 것이오.'), N('overseerC', '볕에 말린 벽돌은 우니의 마당에 있습니다.')].concat(qd(S, 'tPax') ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요. 장부는 이제 제게 맡겨 주십시오.', '', 'happy'), J('잘 부탁하오, 카이. 한 톨도 헛되이 하지 맙시다.')] : []), () => { const pax = qd(S, 'tPax'); tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); }, /* v18.58 he thanks Joseph, steps down and stays to keep the ledger (he no longer just vanishes) */ /* v18.42 Kai rode along: the overseer greets him */
+    talk: { cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다. 애굽에서 바로의 수레 다음으로 높은 수레지요.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'), { n: '', t: '수레 모는 법을 배울까요?', choices: [
+        { t: '"네, 가르쳐 주세요."', then: () => { S.q.cartTut = 1; setTimeout(() => say([N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음이고, 세 번부터는 달리지만 말이 지칩니다.'), N('cartMan', '「정지」로 세우고, 사람 곁에 서서 점프 자리의 「태우기」로 옆자리에 태우실 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')]), 30); } },
+        { t: '"배우지 않아도 돼요. 알아서 갈게요."', then: () => { S.q.cartTut = 0; setTimeout(() => say([N('cartMan', '그러시면 수레에 오르신 뒤 미니맵 아래 「자동 이동」을 누르십시오. 말이 길을 따라 목적지까지 갑니다. 속도는 전진과 정지로 조절하세요.')]), 30); } }] }], () => { S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; /* v18.40 a quest item: 곡식 표본 자루 rides in the cargo box */ G.UI.quest(); }); },
+      overseerC(S, G) { if (S.q.metC) return false; say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다.'), J('수고했어요. 풍년 일곱 해 동안 거둔 곡식을 각 성에 쌓을 거예요. 이 성읍 곳간이 그 첫 곳간이 될 거예요.'), N('overseerC', '볕에 말린 벽돌은 우니의 마당에 있습니다.')].concat(qd(S, 'tPax') ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요. 장부는 이제 제게 맡겨 주십시오.', '', 'happy'), J('잘 부탁해요, 카이. 한 톨도 헛되이 하지 맙시다.')] : []), () => { const pax = qd(S, 'tPax'); tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); }, /* v18.58 he thanks Joseph, steps down and stays to keep the ledger (he no longer just vanishes) */ /* v18.42 Kai rode along: the overseer greets him */
       overseerW(S, G) { if (S.q.metW) return false;
         /* v18.40 the sample is in the cart's cargo box: the overseer asks for it, Joseph fetches it (짐칸 → 가방) and hands it over himself */
         const inBag = G.inv('qSample') > 0, inCart = !!(S.cartStore && S.cartStore.qSample);
         const inBox = !inBag && !inCart && Object.keys(S).some(k => (k === 'store' || /^horseBox_/.test(k)) && S[k] && S[k].qSample > 0); /* v18.42 left in a chest or a horse's box: Joseph must bring it */
-        if (inBox) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶은데요.'), J('아, 표본 자루를 다른 곳에 맡겨 두었소. 가져와서 다시 오리다.')], () => { S.q.sampleAsk = 2; G.UI.quest(); }); return; }
-        if (!inBag && inCart) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶은데요.'), J('아, 수레 짐칸에 실어 두었소. 곧 꺼내 오리다.')], () => { S.q.sampleAsk = 1; G.UI.quest(); setTimeout(() => { if (GG.UI.help) GG.UI.help('cartBox', '짐칸에서 꺼내기', '수레 뒤에 서면 뜨는 「짐칸」 단추를 누르거나, 수레 위에서 「짐칸」 단추를 눌러요 · 곡식 표본 자루를 눌러 가방에 넣고 촌장에게 다시 말을 걸어요'); }, 300); }); return; }
+        if (inBox) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶은데요.'), J('아, 표본 자루를 다른 곳에 맡겨 두었어요. 가져와서 다시 올게요.')], () => { S.q.sampleAsk = 2; G.UI.quest(); }); return; }
+        if (!inBag && inCart) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶은데요.'), J('아, 수레 짐칸에 실어 두었어요. 곧 꺼내 올게요.')], () => { S.q.sampleAsk = 1; G.UI.quest(); setTimeout(() => { if (GG.UI.help) GG.UI.help('cartBox', '짐칸에서 꺼내기', '수레 뒤에 서면 뜨는 「짐칸」 단추를 누르거나, 수레 위에서 「짐칸」 단추를 눌러요 · 곡식 표본 자루를 눌러 가방에 넣고 촌장에게 다시 말을 걸어요'); }, 300); }); return; }
         say([N('overseerW', '오분의 일이라니요, 총리님! 풍년에 곡식을 왜 쌓아 둡니까? 지금 팔면 다 금이 될 텐데!', '', 'angry'),
-        { n: '요셉', t: '촌장을 어떻게 설득할까?', choices: [{ t: '"일곱 해 뒤 흉년이 오면 금은 먹을 수 없소. 지금 쌓은 곡식이 당신의 아이들을 살릴 것이오."', ok: true },
-          { t: '"바로의 명령이오! 따르지 않으면 벌을 받을 것이오."', ok: false, fb: '두려움으로 움직인 마음은 오래가지 않아요. 요셉은 다시 차분히 설명했습니다.' }] },
+        { n: '', t: '촌장을 어떻게 설득할까요?', choices: [{ t: '"일곱 해 뒤 흉년이 오면 금은 먹을 수 없어요. 지금 쌓은 곡식이 당신의 아이들을 살릴 거예요."', ok: true },
+          { t: '"바로의 명령이에요! 따르지 않으면 벌을 받을 거예요."', ok: false, fb: '두려움으로 움직인 마음은 오래가지 않아요. 요셉은 다시 차분히 설명했습니다.' }] },
         N('overseerW', '…아이들을. 제 손녀가 이제 막 걸음마를 뗐습니다. 알겠습니다, 총리님. 서쪽 마을은 오분의 일을 바치겠습니다.', '', 'tender'), T('요셉은 가방에서 곡식 표본 자루를 꺼내 촌장에게 건넸습니다.')], () => { if (G.inv('qSample') > 0) G.take('qSample', 1); else if (S.cartStore && S.cartStore.qSample) delete S.cartStore.qSample; else if (S.cartStore && S.cartStore.grain) { S.cartStore.grain--; if (!S.cartStore.grain) delete S.cartStore.grain; } S.q.sampleAsk = 0; GG.UI.pop && GG.UI.pop('곡식 표본을 전했어요', '퀘스트 물건', 'sack'); tick(S, 'metW'); }); },
       overseerS(S, G) { if (S.q.metS) return false; say([N('overseerS', '총리님! 저희 마을은 기꺼이 따르겠습니다. 다만 곡식 창고가 늘 강물에 잠겨서…', '', 'happy'), N('overseerS', '나일 강이 넘치는 철이면 마을 창고까지 물이 들어와 곡식이 썩곤 합니다.'),
-        { n: '요셉', t: '남쪽 마을 곳간은 어디에 지을까?', choices: [{ t: '물이 닿지 않는 마을 서쪽 언덕 위 단단한 땅', ok: true }, { t: '물을 길어 오기 쉬운 강가 낮은 땅', ok: false, fb: '강가 낮은 땅은 범람하면 잠겨요. 곳간은 높고 마른 곳이어야 해요.' }, { t: '사람이 많은 마을 한가운데 장터', ok: false, fb: '장터 땅은 낮고 좁아요. 일곱 해 동안 쌓을 곡식에는 넓고 높은 땅이 필요해요.' }] },
+        { n: '', t: '남쪽 마을 곳간은 어디에 지을까요?', choices: [{ t: '물이 닿지 않는 마을 서쪽 언덕 위 단단한 땅', ok: true }, { t: '물을 길어 오기 쉬운 강가 낮은 땅', ok: false, fb: '강가 낮은 땅은 범람하면 잠겨요. 곳간은 높고 마른 곳이어야 해요.' }, { t: '사람이 많은 마을 한가운데 장터', ok: false, fb: '장터 땅은 낮고 좁아요. 일곱 해 동안 쌓을 곡식에는 넓고 높은 땅이 필요해요.' }] },
         N('overseerS', '언덕 위라! 그곳이라면 물이 닿지 않겠군요. 바로께서 「하나님의 신이 감동한 사람」이라 하시더니, 과연 그렇습니다!', '', 'happy')], () => tick(S, 'metS')); } },
     done(S, G, next) { narr([{ kick: '창세기 41:47–48', title: '풍년 첫해', t: '일곱 해 풍년에 토지 소출이 심히 많았습니다. 요셉은 각 성 주위의 밭의 곡물을 그 성 중에 쌓아 두기로 했습니다. 먼저 곳간 셋을 지어야 해요.', ref: '창세기 41:47–48' }], next); }, next: 'c5_year1' },
   c5_year1: { ch: 6, obj: '풍년 1년 · 곳간 짓기', list: S => [{ t: '벽돌공 우니에게 벽돌 받기', ok: qd(S, 'bricks') }, { t: '성읍 곳간 짓기', ok: !!S.built.granA }, { t: '서쪽 마을 곳간 짓기', ok: !!S.built.granB }, { t: '남쪽 마을 곳간 짓기', ok: !!S.built.granC }],
@@ -200,9 +200,9 @@ const steps = {
     enter(S, G, re) { if (!re) { if (!G.tool('sickle')) G.giveTool('sickle'); narr([{ kick: '풍년 2년', title: '왕실 밭', t: '바로의 궁 북쪽 왕실 밭에 밀이 누렇게 익었습니다. 총리가 몸소 낫을 들자 일꾼들이 놀라워했습니다.', ref: '' }]); } },
     target: S => (S.q.wheat || 0) < 12 ? 'field:royal' : 'npc:scribeR', check: S => (S.q.wheat || 0) >= 12 && qd(S, 'record'),
     talk: { scribeR(S, G) { if (S.q.record || (S.q.wheat || 0) < 12) return false; say([N('scribeR', '총리님, 곳간 기록을 아룁니다. 성읍 곳간 만 이천 섬, 서쪽 곳간 구천 섬, 남쪽 곳간 칠천 섬…'), N('scribeR', '이대로라면 곳간을 더 지어야 할 것 같습니다. 백성들이 오분의 일을 바치고도 곡식이 남아돈답니다.', '', 'happy'),
-      { n: '요셉', t: '요셉은 무엇이라 답했을까? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
-        { t: '"남는 곡식은 한 톨도 헛되이 쓰지 말고, 앞날을 위해 곳간마다 가득 채우시오."', then: () => { GG.Deeds && GG.Deeds.char('prepare', 'harvest'); } },
-        { t: '"곡식이 넘치는 해에도 가난한 이웃이 굶지 않는지 먼저 살피시오."', then: () => { GG.Deeds && GG.Deeds.char('share', 'harvest'); } }] }], () => tick(S, 'record')); } },
+      { n: '', t: '요셉은 무엇이라 답했을까요? (어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
+        { t: '"남는 곡식은 한 톨도 헛되이 쓰지 말고, 앞날을 위해 곳간마다 가득 채우세요."', then: () => { GG.Deeds && GG.Deeds.char('prepare', 'harvest'); } },
+        { t: '"곡식이 넘치는 해에도 가난한 이웃이 굶지 않는지 먼저 살피세요."', then: () => { GG.Deeds && GG.Deeds.char('share', 'harvest'); } }] }], () => tick(S, 'record')); } },
     done(S, G, next) { next(); }, next: 'c5_ephraim' },
   c5_ephraim: { ch: 6, obj: '총리의 집 · 둘째 아이', target: 'npc:asenath', talk: { asenath(S, G) { birthScene(S, G, 'ephraim'); } } },
   c5_years: { ch: 6, obj: '일곱 해 풍년', enter(S, G, re) { plentyMontage(S, G); } },
@@ -211,7 +211,7 @@ const steps = {
     enter(S, G, re) { famineEnter(S, G, re); }, target: S => { const o = S.q.opened || {}; return !o.A ? 'spot:granaryA' : !o.B ? 'spot:granaryB' : !o.C ? 'spot:granaryC' : null; }, check: S => Object.keys(S.q.opened || {}).length >= 3,
     done(S, G, next) { narr([{ kick: '창세기 41:56', title: '곳간을 열다', t: '온 지면에 기근이 있으매, 요셉이 모든 창고를 열고 애굽 백성에게 팔새…', ref: '창세기 41:56' }], next); }, next: 'c6_sell' },
   c6_sell: { ch: 7, obj: S => `성읍 곳간 앞의 사람들에게 곡식 팔기 (${Object.keys(S.q.sold || {}).length}/6)`, target: S => { const v = BUYERS.find(b => !(S.q.sold || {})[b.id] && (!b.last || Object.keys(S.q.sold || {}).length >= 5)); return v ? 'npc:' + v.id : null; },
-    check: S => Object.keys(S.q.sold || {}).length >= 6, done(S, G, next) { say([{ n: '요셉', t: '(곳간 앞 줄이 길어집니다. 먼 가나안에서도 사람들이 오겠지요. 요셉의 마음속에는 오래전 도단의 구덩이가 스칩니다. 형들이 오면 어떤 마음으로 맞을까요? 어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요)', choices: [
+    check: S => Object.keys(S.q.sold || {}).length >= 6, done(S, G, next) { say([{ n: '', t: '곳간 앞 줄이 길어집니다. 먼 가나안에서도 사람들이 오겠지요. 요셉의 마음속에는 오래전 도단의 구덩이가 스칩니다. 형들이 오면 어떤 마음으로 맞을까요? 어느 쪽도 정답은 아니에요. 요셉의 마음을 골라 보세요', choices: [
         { t: '"누가 오든 먼저 살펴 보자. 그 사람이 지금 어떤 사람인지 알고 나서 대하자."', then: () => { GG.Deeds && GG.Deeds.char('test', 'brothers'); } },
         { t: '"누가 오든 굶는 사람이면 먹이자. 나머지는 하나님께 맡기자."', then: () => { GG.Deeds && GG.Deeds.char('mercy', 'brothers'); } }] }], () => cinBrothers(S, G, next)); }, next: 'j_end' },
   j_end: { ch: 10, obj: S => { let t = '자유 여행 · 애굽과 고센 땅을 마음껏 다니기'; try { if (GG.Trail) { const m = GG.Trail.summary(); if (m.total) t += ` · 발자취 ${m.done}/${m.total}`; } } catch (e) { } return t; }, /* v18.48 something to aim at after the story */

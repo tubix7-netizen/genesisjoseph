@@ -136,18 +136,18 @@ const SONGS = [
 
 // ------------------------------------------------------------------ villagers answer
 const ANS = {
-  wave: { act: 'wave', dur: 2, kid: ['안녕!', '여기요, 여기!', '반가워요!'], adult: ['평안하시오!', '어서 오시오!', '반갑소!', '좋은 날이오!', '어디 가는 길이오?', '샬롬!'] },
-  bow: { act: 'bow', dur: 1.6, kid: ['안녕하세요!'], adult: ['평안하시오.', '샬롬.', '어서 오시게.', '하나님이 함께하시길.', '복 받으시오.'] },
-  prostrate: { act: 'bow', dur: 1.8, kid: ['…?'], adult: ['일어나시오, 일어나시오.', '어찌 이리 예를 갖추시오.'] },
-  dance: { act: 'clap', kidAct: 'dance', dur: 5, kid: ['나도 출래!', '와아!', '빙글빙글!'], adult: ['흥겹구려!', '하하, 잘 추는구먼!', '좋은 날이로군!'] },
-  dance2: { act: 'clap', kidAct: 'dance2', dur: 5, kid: ['같이 돌아요!', '손잡고 돌자!'], adult: ['잔칫날 같구려!', '옛 노래가 생각나는군.'] },
-  flute: { act: 'clap', kidAct: 'dance', dur: 4, kid: ['피리다!', '또 불어 줘요!'], adult: ['피리 소리가 곱구려.', '목동의 노래로군.', '마음이 편해지는구려.'] },
-  clap: { act: 'clap', dur: 2.5, kid: ['짝짝짝!'], adult: ['무슨 좋은 일이오?'] },
-  cheer: { act: 'cheer', dur: 2, kid: ['야호!'], adult: ['좋은 일이 있나 보오!', '축하하오!'] },
+  wave: { act: 'wave', dur: 2, kid: ['안녕!', '여기요, 여기!', '반가워요!'], adult: ['평안하세요!', '어서 오세요!', '반가워요!', '좋은 날이에요!', '어디 가는 길이에요?', '샬롬!'] },
+  bow: { act: 'bow', dur: 1.6, kid: ['안녕하세요!'], adult: ['평안하세요.', '샬롬.', '어서 오시게.', '하나님이 함께하시길.', '복 받으세요.'] },
+  prostrate: { act: 'bow', dur: 1.8, kid: ['…?'], adult: ['일어나세요, 일어나세요.', '어찌 이리 예를 갖추세요.'] },
+  dance: { act: 'clap', kidAct: 'dance', dur: 5, kid: ['나도 출래!', '와아!', '빙글빙글!'], adult: ['흥겹네요!', '하하, 잘 추는구먼!', '좋은 날이로군!'] },
+  dance2: { act: 'clap', kidAct: 'dance2', dur: 5, kid: ['같이 돌아요!', '손잡고 돌자!'], adult: ['잔칫날 같네요!', '옛 노래가 생각나는군.'] },
+  flute: { act: 'clap', kidAct: 'dance', dur: 4, kid: ['피리다!', '또 불어 줘요!'], adult: ['피리 소리가 곱네요.', '목동의 노래로군.', '마음이 편해지는군요.'] },
+  clap: { act: 'clap', dur: 2.5, kid: ['짝짝짝!'], adult: ['무슨 좋은 일이에요?'] },
+  cheer: { act: 'cheer', dur: 2, kid: ['야호!'], adult: ['좋은 일이 있나 봐요!', '축하해요!'] },
   laugh: { act: 'laugh', dur: 2.2, kid: ['히히히!'], adult: ['허허허!', '뭐가 그리 즐겁소?'] },
-  weep: { act: 'think', dur: 3, kid: ['아저씨, 울지 마요…'], adult: ['무슨 일이오?', '울지 마시오…', '하나님께서 위로하시길.'] },
+  weep: { act: 'think', dur: 3, kid: ['아저씨, 울지 마요…'], adult: ['무슨 일이에요?', '울지 마세요…', '하나님께서 위로하시길.'] },
   pray: { act: 'bow', dur: 1.8, kid: ['…'], adult: ['아멘.', '여호와께서 들으시길.'] },
-  raiseHands: { act: 'raiseHands', dur: 3, kid: ['나도!'], adult: ['여호와를 찬양하오!', '그분은 선하시오.'] } };
+  raiseHands: { act: 'raiseHands', dur: 3, kid: ['나도!'], adult: ['여호와를 찬양해요!', '그분은 선하세요.'] } };
 function react(k) {
   const a = ANS[k]; if (!a) return; const P = Game.P; let said = 0;
   for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || !n.near || n.d.animal || n.talking || n.walk || n.pass || n.follow || n.schedHidden || n.sleep || n.d.kneel || n.d.hostile) continue;
@@ -155,7 +155,7 @@ function react(k) {
     const kid = !!(n.d.look && n.d.look.kid) || !!(n.d.folk && n.d.folk.age === 'kid');
     const gen = G.Cast && G.Cast.gentile && G.Cast.gentile(n), faith = k === 'pray' || k === 'raiseHands'; /* v18.58 Egypt is a foreign land: its people watch a Hebrew pray, they do not join in */
     if (!n.sit && !n.d.sit) n.emote = { k: gen && faith ? 'think' : (kid && a.kidAct) || a.act, t: -(0.25 + Math.random() * 0.7), dur: a.dur + Math.random() };
-    if (said < 2 && G.Life && G.Life.bubble && Math.random() < 0.8) { said++; const pool = gen && faith ? (kid ? ['누구한테 말해요?', '…?'] : ['히브리 사람의 기도인가…', '누구에게 비는 거요? 아무 형상도 없는데.', '(낯선 듯 바라본다)']) : (kid ? a.kid : gen ? a.adult.filter(x => !/하나님|여호와/.test(x)) : a.adult); setTimeout(() => G.Life.bubble(n.id, rnd(pool), 2.4), 300 + said * 500); } }
+    if (said < 2 && G.Life && G.Life.bubble && Math.random() < 0.8) { said++; const pool = gen && faith ? (kid ? ['누구한테 말해요?', '…?'] : ['히브리 사람의 기도인가…', '누구에게 비는 거예요? 아무 형상도 없는데.', '(낯선 듯 바라본다)']) : (kid ? a.kid : gen ? a.adult.filter(x => !/하나님|여호와/.test(x)) : a.adult); setTimeout(() => G.Life.bubble(n.id, rnd(pool), 2.4), 300 + said * 500); } }
 }
 
 // ------------------------------------------------------------------ the 동작 sheet

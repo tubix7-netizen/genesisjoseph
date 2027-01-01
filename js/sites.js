@@ -50,21 +50,21 @@ const EV = {
       if (S.water > 0) ch.push({ t: `물 건네기 (물 ${S.water})`, then: () => { S.water--; c.gave = '물'; finish(c); } });
       if (foods.length) { const k = foods.sort((a, b) => (Game.ITEMS[b].stam || 0) - (Game.ITEMS[a].stam || 0))[0]; ch.push({ t: `${Game.ITEMS[k].n} 건네기`, then: () => { Game.take(k, 1); c.gave = Game.ITEMS[k].n; finish(c); } }); }
       ch.push({ t: ch.length ? '나중에요' : '먹을 것과 물을 구해 올게요', then: () => done(id) });
-      G.UI.say([{ n: '길 잃은 나그네', t: '모래바람에 일행을 놓쳤소… 사흘째 이 천막 그늘에 숨어 있었다오. 물이든 먹을 것이든, 조금만 나눠 줄 수 있겠소?', choices: ch }], null); return true; },
+      G.UI.say([{ n: '길 잃은 나그네', t: '모래바람에 일행을 놓쳤어요… 사흘째 이 천막 그늘에 숨어 있었답니다. 물이든 먹을 것이든, 조금만 나눠 줄 수 있겠어요?', choices: ch }], null); return true; },
     reward(c) { const S = Game.S(), f = S.flags.found || {}, h = S.flags.heard = S.flags.heard || {}; let k = 0; for (const p of Game.EP().places2 || []) if (!f[p.id] && !h[p.id]) { h[p.id] = 1; k++; } Game.silver(10);
-      return [{ n: '', t: `나그네가 ${c.gave}을(를) 받아 들고 한참을 말없이 있었습니다.` }, { n: '길 잃은 나그네', t: '당신 덕에 살았소. 나는 이 광야를 이십 년 넘게 다녔소. 내가 아는 곳들을 알려 주리다.' },
-        { n: '', t: k ? `지도에 나그네가 들려준 곳 ${k}곳이 표시되었어요 · 은 10` : '나그네가 은 10을 쥐여 줍니다. 「당신은 벌써 다 다녀 봤구려!」' }]; } },
+      return [{ n: '', t: `나그네가 ${c.gave}을(를) 받아 들고 한참을 말없이 있었습니다.` }, { n: '길 잃은 나그네', t: '당신 덕에 살았어요. 나는 이 광야를 이십 년 넘게 다녔어요. 내가 아는 곳들을 알려 줄게요.' },
+        { n: '', t: k ? `지도에 나그네가 들려준 곳 ${k}곳이 표시되었어요 · 은 10` : '나그네가 은 10을 쥐여 줍니다. 「당신은 벌써 다 다녀 봤네요!」' }]; } },
   boat: { site: 'boat', n: '갈대에 걸린 배', cool: 72,
     setup(c, p) { const [x, z] = spotNear(p.x, p.z, 2.5, 7, 3); c.man = 'sv_fish'; Game.spawnNPC({ id: c.man, name: '늙은 어부', look: FISH, x, z, face: 0, talkR: 2.8, noBond: true }); c.ids = [c.man]; },
     talk(c, id) { const P = Game.P, ok = P.stam >= 40;
       G.UI.say([{ n: '늙은 어부', t: '어이, 젊은이! 배가 갈대에 걸려서 꿈쩍을 안 하네. 내 팔로는 이제 어림없구먼…', choices: [{ t: ok ? '배 밀어 주기 (기력 40)' : '배 밀어 주기 (기력이 모자라요)', then: () => { if (!ok) { G.UI.toast('기력이 40 이상 있어야 해요 · 먹거나 물을 마셔요'); done(id); return; } G.Vitals && G.Vitals.spend(40); P.emote = { k: 'pick', t: 0, dur: 1.6 }; G.Life && G.Life.bubble(id, '하나, 둘, 셋… 영차!', 2); sfx('splash', { vol: 0.7 }); G.FX && G.FX.burst(P.x, P.y + 0.3, P.z, 14, { c: [0.75, 0.9, 1], sp: 1.6, up: 2.2, size: 0.06, g: -6, life: 0.8 }); setTimeout(() => finish(c), 1300); } }, { t: '나중에요', then: () => done(id) }] }], null); return true; },
     reward() { Game.give('carp', 3, true); G.UI.gain('carp', 3); Game.silver(3);
-      return [{ n: '늙은 어부', t: '빠졌다! 허허, 당신 팔뚝은 나일 물소 같구려. 오늘 잡은 것 좀 가져가시오.' }, { n: '요셉', t: '조심히 가세요. 오늘도 그물이 가득하길 빌게요.' }]; } },
+      return [{ n: '늙은 어부', t: '빠졌다! 허허, 당신 팔뚝은 나일 물소 같네요. 오늘 잡은 것 좀 가져가세요.' }, { n: '요셉', t: '조심히 가세요. 오늘도 그물이 가득하길 빌게요.' }]; } },
   scribe: { site: 'pyr', n: '떠돌이 서기관', cool: 96,
     setup(c, p) { const [x, z] = spotNear(p.x, p.z, 3, 9, 4); c.man = 'sv_scribe'; const n = Game.spawnNPC({ id: c.man, name: '떠돌이 서기관', look: SCRIBE, x, z, face: 0, talkR: 2.8, noBond: true }); n.act = 'sitg'; c.ids = [c.man]; },
-    talk(c, id) { G.UI.say([{ n: '떠돌이 서기관', t: '돌에 새겨진 옛 글자를 옮겨 적고 있소. 심심하던 참인데, 수수께끼 세 개 맞혀 보겠소?', choices: [{ t: '좋아요', then: () => setTimeout(() => quiz(c, id), 30) }, { t: '다음에요', then: () => done(id) }] }], null); return true; },
+    talk(c, id) { G.UI.say([{ n: '떠돌이 서기관', t: '돌에 새겨진 옛 글자를 옮겨 적고 있어요. 심심하던 참인데, 수수께끼 세 개 맞혀 보겠어요?', choices: [{ t: '좋아요', then: () => setTimeout(() => quiz(c, id), 30) }, { t: '다음에요', then: () => done(id) }] }], null); return true; },
     reward(c) { const S = Game.S(), first = !S.flags.scribeAll && c.right === 3; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); if (first) { S.flags.scribeAll = 1; Game.insight && Game.insight(1, '서기관의 수수께끼'); }
-      return [{ n: '떠돌이 서기관', t: c.right === 3 ? '셋 다! 총리께서 지혜롭다더니 소문이 맞구려.' : '둘이나 맞혔구려. 제법이오.' }, { n: '', t: '마음이 맑아졌어요 · 정신력 +20' + (first ? ' · 깨달음 +1' : '') }]; } },
+      return [{ n: '떠돌이 서기관', t: c.right === 3 ? '셋 다! 총리께서 지혜롭다더니 소문이 맞네요.' : '둘이나 맞혔네요. 제법이에요.' }, { n: '', t: '마음이 맑아졌어요 · 정신력 +20' + (first ? ' · 깨달음 +1' : '') }]; } },
   stars: { site: 'dune', n: '별 바라보기', night: true, cool: 20, noNpc: true,
     setup(c) { c.ids = []; }, talk() { return false; },
     reward(c) { const S = Game.S(), first = !S.flags.starsSeen; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(25); if (first) { S.flags.starsSeen = 1; Game.insight && Game.insight(1, '모래 언덕의 별'); }
@@ -76,8 +76,8 @@ const QUIZ = [['바로의 꿈에 나일 강에서 올라온 살진 소는 몇 �
   ['곳간에 곡식을 쌓아 둔 것은 몇 해 흉년을 위해서일까요?', ['세 해', '일곱 해', '열 해'], 1], ['요셉을 애굽으로 데려온 상인들은 누구였을까요?', ['이스마엘 사람들', '블레셋 사람들', '시돈 사람들'], 0],
   ['애굽 왕을 부르는 이름은?', ['바로', '아비멜렉', '가이사'], 0], ['요셉에게 바로의 꿈을 처음 알려 준 사람은?', ['떡 굽는 관원장', '술 맡은 관원장', '보디발'], 1]];
 function quiz(c, id) { const qs = QUIZ.slice().sort(() => Math.random() - 0.5).slice(0, 3); c.right = 0; let i = 0;
-  const ask = () => { if (i >= 3) { if (c.right >= 2) return finish(c); G.UI.say([{ n: '떠돌이 서기관', t: `셋 중에 ${c.right}개라… 다음에 다시 와 보시오. 나는 며칠 더 여기 있을 거요.` }], () => done(id)); return; }
-    const [q, opts, ans] = qs[i++]; G.UI.say([{ n: '떠돌이 서기관', t: `${i}번째 · ${q}`, choices: opts.map((o, k) => ({ t: o, then: () => { const ok = k === ans; if (ok) c.right++; sfx(ok ? 'coin' : 'click'); setTimeout(() => G.UI.say([{ n: '떠돌이 서기관', t: ok ? rnd(['맞소!', '옳거니!', '그렇지!']) : `아니오, 「${opts[ans]}」이오.` }], ask), 30); } })) }], null); };
+  const ask = () => { if (i >= 3) { if (c.right >= 2) return finish(c); G.UI.say([{ n: '떠돌이 서기관', t: `셋 중에 ${c.right}개라… 다음에 다시 와 보세요. 나는 며칠 더 여기 있을 거예요.` }], () => done(id)); return; }
+    const [q, opts, ans] = qs[i++]; G.UI.say([{ n: '떠돌이 서기관', t: `${i}번째 · ${q}`, choices: opts.map((o, k) => ({ t: o, then: () => { const ok = k === ans; if (ok) c.right++; sfx(ok ? 'coin' : 'click'); setTimeout(() => G.UI.say([{ n: '떠돌이 서기관', t: ok ? rnd(['맞아요!', '옳거니!', '그렇지!']) : `아니에요, 「${opts[ans]}」이에요.` }], ask), 30); } })) }], null); };
   ask(); }
 function done(id) { const n = npc(id); if (n) n.talking = false; }
 function finish(c) { const ev = EV[c.key], S = Game.S(); if (c.fin) return; c.fin = 1; const lines = ev.reward(c); const s = st(); const r = s[c.key] = s[c.key] || {}; r.n = (r.n || 0) + 1; r.cool = absH(S) + ev.cool;
@@ -90,7 +90,7 @@ SI.clear = clear;
 
 // talking to the people (and goats) of an event
 const talk0 = G.Life && G.Life.talk;
-if (G.Life) G.Life.talk = function (id) { const c = SI.cur; if (c && c.ids.includes(id) && !c.fin) { const r = EV[c.key].talk(c, id); if (r) return true; } if (c && c.fin && c.ids.includes(id)) { const n = npc(id); if (n && !n.d.animal) { G.UI.say([{ n: n.name, t: rnd(['고마웠소. 가는 길이 평탄하길 빌겠소.', '이 은혜 잊지 않으리다.', '조심히 가시오!']) }], () => done(id)); return true; } } return talk0 ? talk0.apply(this, arguments) : false; };
+if (G.Life) G.Life.talk = function (id) { const c = SI.cur; if (c && c.ids.includes(id) && !c.fin) { const r = EV[c.key].talk(c, id); if (r) return true; } if (c && c.fin && c.ids.includes(id)) { const n = npc(id); if (n && !n.d.animal) { G.UI.say([{ n: n.name, t: rnd(['고마웠어요. 가는 길이 평탄하길 빌겠어요.', '이 은혜 잊지 않을게요.', '조심히 가세요!']) }], () => done(id)); return true; } } return talk0 ? talk0.apply(this, arguments) : false; };
 
 // the stars: an action on the dune top at night
 Game.CTX.push(function (S) { const P = Game.P; if (!mine() || P.ride || P.swim || P.act || Game.cineOn) return null; const p = site('dune'); if (!p || !isNight(S) || !egypt(S)) return null;

@@ -195,17 +195,17 @@ if (G.Acts && G.Acts.photo) { const ph0 = G.Acts.photo; G.Acts.photo = function 
 const CU = G.Cuisine, HH = G.Hearth, cls = k => (CU && CU.CLS[k] ? CU.CLS[k][0] : 'mixed'), tier = k => (CU && CU.CLS[k] ? CU.CLS[k][1] : 1);
 const GUESTS = [
   { n: '이스마엘 대상의 상인', line: '먼 길을 오느라 배가 고프오. 들짐승 고기 요리가 있으면 좋겠소만.', want: '고기 요리', ok: k => cls(k) === 'meat' },
-  { n: '온의 제사장', line: '오늘은 고기를 먹지 않는 날이라오. 곡식이나 채소로 만든 요리면 고맙겠소.', want: '고기 없는 요리', ok: k => ['grain', 'veg', 'bean', 'milk', 'drink', 'sweet'].includes(cls(k)) },
-  { n: '나일의 늙은 어부', line: '평생 생선만 잡았지만, 남이 구워 준 생선은 처음이라오.', want: '생선 요리', ok: k => cls(k) === 'fish' },
+  { n: '온의 제사장', line: '오늘은 고기를 먹지 않는 날이랍니다. 곡식이나 채소로 만든 요리면 고맙겠어요.', want: '고기 없는 요리', ok: k => ['grain', 'veg', 'bean', 'milk', 'drink', 'sweet'].includes(cls(k)) },
+  { n: '나일의 늙은 어부', line: '평생 생선만 잡았지만, 남이 구워 준 생선은 처음이랍니다.', want: '생선 요리', ok: k => cls(k) === 'fish' },
   { n: '궁정의 아이들', line: '총리님, 달콤한 거 있어요? 꿀이나 과자요!', want: '달콤한 먹거리', ok: k => cls(k) === 'sweet' },
-  { n: '먼 나라의 사신', line: '애굽 총리의 식탁이 어떤지 우리 왕께 전해야 하오. 가장 공들인 요리를 보여 주시오.', want: '3단계 이상 요리', ok: k => tier(k) >= 3 },
+  { n: '먼 나라의 사신', line: '애굽 총리의 식탁이 어떤지 우리 왕께 전해야 해요. 가장 공들인 요리를 보여 주세요.', want: '3단계 이상 요리', ok: k => tier(k) >= 3 },
   { n: '왕의 사냥꾼 세넵', line: '나으리, 요즘 무엇을 잡으셨습니까? 새로 잡은 짐승 요리가 궁금합니다.', want: '새 사냥감 요리', ok: k => !!(G.Hunt && G.Hunt.NEW && G.Hunt.NEW[k]) } ];
 function host() { const s = S(), f = F(), gi = (s.day * 7 + (f.host || 0)) % GUESTS.length, g = GUESTS[gi];
   const dishes = HH ? HH.ALL.filter(k => Game.inv(k) > 0).sort((a, b) => (g.ok(b) - g.ok(a)) || (tier(b) - tier(a))).slice(0, 4) : [];
   const serve = k => { Game.take(k, 1); f.host = (f.host || 0) + 1; f.hostDay = s.day; const good = g.ok(k), t = tier(k), n = Game.ITEMS[k].n;
     if (good) { Game.silver(12 + t * 6); if (t >= 3 && Math.random() < 0.4) setTimeout(() => Game.insight(1, '만찬'), 400); }
     else Game.silver(4);
-    G.UI.say([{ n: g.n, t: good ? `「${n}」! 바로 이걸 먹고 싶었소. 총리님의 식탁에는 복이 넘치는구려.` : `「${n}」… 원하던 건 아니지만, 정성이 고맙소.` },
+    G.UI.say([{ n: g.n, t: good ? `「${n}」! 바로 이걸 먹고 싶었어요. 총리님의 식탁에는 복이 넘치는군요.` : `「${n}」… 원하던 건 아니지만, 정성이 고마워요.` },
       { n: '', t: good ? `손님이 크게 기뻐했어요 · 은 ${12 + t * 6}` : '손님이 고맙게 먹고 갔어요 · 은 4' }], () => G.UI.hud()); };
   const ch = dishes.map(k => ({ t: `${Game.ITEMS[k].n}${g.ok(k) ? ' ★' : ''}`, then: () => setTimeout(() => serve(k), 30) }));
   ch.push({ t: '다음에 대접하기', then: () => {} });

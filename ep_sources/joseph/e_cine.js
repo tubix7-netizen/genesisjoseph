@@ -367,7 +367,7 @@ function cinMarket(S, G) {
         place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx+[-4.36,-2.97,-1.91,-.68,2.31,3.48,4.54][i], z: bz+[4.25,4.9,4.16,5.04,5.56,4.07,5.21][i], face: Math.PI + (i - 3) * 0.19, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
       cam: [bx + 2, bh + 2, bz + 11], cam2: [bx + 1, bh + 1.4, bz + 8], look: [bx, bh + 1.2, bz], dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
-    { cam: [bx - 3, bh + 0.8, bz + 3], look: [bx - 1.3, bh + 1.6, bz + 0.2], dur: 6, fn: () => emote('auctioneer', 'wave', 4), ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종이오!', '종이오! 좋은 종! 가나안에서 온 젊은 종이오!', 'shout') },
+    { cam: [bx - 3, bh + 0.8, bz + 3], look: [bx - 1.3, bh + 1.6, bz + 0.2], dur: 6, fn: () => emote('auctioneer', 'wave', 4), ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
     { cam: [bx + 2.6, bh + 0.6, bz + 2.2], look: [bx + 0.6, bh + 1.3, bz + 0.5], dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
     { fn: () => {
         place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
@@ -406,7 +406,7 @@ function ledgerPuzzle(S, G) {
     { n: '요셉', t: `내가 센 것과 다른 것은? (포도주 ${sh.wine} · 기름 ${sh.oil} · 곡식 ${sh.grain} · 무화과 ${sh.figs})`, choices: [
       { t: '포도주', ok: false, fb: '포도주는 열넷. 장부와 같아요.' }, { t: '기름과 무화과', ok: true }, { t: '곡식', ok: false, fb: '곡식 자루는 스물둘. 장부와 같아요.' }, { t: '모두 맞아요', ok: false, fb: '다시 한 번 장부와 선반의 수를 견주어 보세요.' }] },
     N('scribe', '기름이 셋, 무화과가 셋 모자란다고…? 그럼 누가 훔쳐 갔단 말인가!', '', 'fear'),
-    { n: '요셉', t: '모자란 기름 셋과 무화과 셋은 어디로 갔을까?', choices: [
+    { n: '', t: '모자란 기름 셋과 무화과 셋은 어디로 갔을까요?', choices: [
       { t: '"지난 잔치 때 부엌으로 내간 것을 장부에 적지 않으셨어요. 부엌에서 기름병 셋과 무화과 바구니 셋을 보았어요."', ok: true },
       { t: '"누군가 훔쳐 간 게 틀림없어요."', ok: false, fb: '증거 없이 사람을 의심하면 안 돼요. 요셉은 오늘 부엌에서 일하며 본 것을 떠올렸습니다.' }] },
     N('scribe', '아이고! 맞다, 지난번 잔치 때…! 내 정신 좀 봐. 히브리 청년, 자네는 눈이 밝기도 하구먼.', '', 'laugh'),
@@ -449,7 +449,7 @@ function serveGuest(S, G, id) {
   say(praise, () => { if (S.q.served < 4) { S.q.want = WANT_ORDER[S.q.served]; askNext(S); } else { S.q.want = null; G.UI.quest(); G.checkStep(); } });
 }
 function banquetEnd(S, G, next) {
-  say([N('guest1', '보디발, 이 종은 어디서 구했소? 애굽 말도 서툰 이방인이 손님 마음을 이리 잘 읽다니. 바로의 궁에도 이런 자는 드물 거요.', '', 'happy'),
+  say([N('guest1', '보디발, 이 종은 어디서 구했나? 애굽 말도 서툰 이방인이 손님 마음을 이리 잘 읽다니. 바로의 궁에도 이런 자는 드물 걸세.', '', 'happy'),
     N('potiphar', '…요셉. 앞으로 나오너라.'),
     N('potiphar', '오늘부터 너는 내 집의 총무다. 내 집과 내 모든 소유를 네 손에 맡긴다.', '창세기 39:4'),
     T('요셉이 그 주인에게 은혜를 입어 섬기매, 그가 요셉으로 가정 총무를 삼고 자기 소유를 다 그 손에 위임하니', '창세기 39:4'),
@@ -468,12 +468,12 @@ function assignPuzzle(S, G) {
 }
 function quarrel(S, G) {
   const ck = G.npc('cook'), gd = G.npc('gardener'); if (ck) { ck.act = 'point'; ck.face = ck.homeFace = gd ? Math.atan2(gd.x - ck.x, gd.z - ck.z) : ck.face; } if (gd) { gd.act = 'point'; gd.face = gd.homeFace = ck ? Math.atan2(ck.x - gd.x, ck.z - gd.z) : gd.face; } /* v18.35 they stay where the player found them (the cook used to vanish to the pool) */
-  say([N('cook', '연못 물을 부엌에 써야겠소! 잔치가 코앞인데 우물만으로는 모자라!', '', 'angry'), N('gardener', '안 되오! 연못 물을 퍼 가면 연꽃이 다 말라 죽소! 마님이 아끼시는 연꽃이란 말이오!', '', 'angry'),
-    { n: '요셉', t: '어떻게 해결할까?', choices: [
+  say([N('cook', '연못 물을 부엌에 써야겠어요! 잔치가 코앞인데 우물만으로는 모자라요!', '', 'angry'), N('gardener', '안 돼요! 연못 물을 퍼 가면 연꽃이 다 말라 죽어요! 마님이 아끼시는 연꽃이란 말이에요!', '', 'angry'),
+    { n: '', t: '어떻게 해결할까요?', choices: [
       { t: '"아침에는 부엌이 우물물을 먼저 쓰고, 연못은 앙쿠가 돌보세요. 그리고 샤두프로 수로 물을 길어 올려 연못을 채웁시다."', ok: true },
       { t: '"헤누, 요리가 더 중요하니 연못 물을 쓰세요."', ok: false, fb: '앙쿠의 얼굴이 굳었습니다. 한쪽 편만 들면 다툼은 끝나지 않아요.' },
-      { t: '"둘 다 그만! 오늘은 아무도 물을 쓰지 마시오."', ok: false, fb: '그러면 잔치도 정원도 망가져요. 둘 다 살리는 길은 없을까요?' }] },
-    N('gardener', '샤두프로…? 아, 동쪽 담 곁의 그 두레박 장대 말이오? 그거면 수로 물을 금방 퍼 올리겠군!', '', 'happy'), N('cook', '흠… 아침에 우물을 먼저 쓴다면야. 좋소, 총무.', '', 'calm')],
+      { t: '"둘 다 그만! 오늘은 아무도 물을 쓰지 마세요."', ok: false, fb: '그러면 잔치도 정원도 망가져요. 둘 다 살리는 길은 없을까요?' }] },
+    N('gardener', '샤두프로…? 아, 동쪽 담 곁의 그 두레박 장대 말이에요? 그거면 수로 물을 금방 퍼 올리겠네요!', '', 'happy'), N('cook', '흠… 아침에 우물을 먼저 쓴다면야. 좋아요, 총무님.', '', 'calm')],
   () => { const c = G.npc('cook'), g = G.npc('gardener'); if (c) { G.npcTo('cook', -10.8, 43.8, Math.PI, false); c.act = 'gather'; } if (g) { G.npcTo('gardener', -18.4, 61.2, -1.6, false); g.act = 'water'; } tick(S, 'quarrel'); });
 }
 steps.c2_manage.talk.gardener = steps.c2_manage.talk.gardener || ((S, G) => { if (S.q.quarrel) return false; quarrel(S, G); });

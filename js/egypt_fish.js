@@ -40,7 +40,7 @@ Game.CTX.push(function (s) { const p = Game.P; if (!when() || p.ride || p.swim |
   return out.length ? out : null; });
 function mend(s) { G.UI.minigame('wrestle', { title: '그물 깁기', need: 5, dur: 30, btn: '매듭', unit: '매듭', act: 'gather', hint: '찢어진 그물코를 매듭으로 묶어요. 하얀 표시가 초록 구간에 들어올 때 「매듭」!' }, () => {
   s.flags.fvNetDay = s.day; s.flags.fvNetN = (s.flags.fvNetN || 0) + 1; const k = giveFish(2); const m = Game.npc('fv_merti'); if (m && m.vis && G.Voice) G.Voice.react(m, 'laugh', { vol: 0.8 });
-  G.UI.say([{ n: '그물 깁는 할머니 메르티', t: s.flags.fvNetN > 1 ? '허허, 이제 매듭이 제법이구려! 총리님 손이 어부 손 다 되었네.' : '어이구, 총리님이 그물을 다 기워 주시다니! 내일 아침 그물엔 고기가 가득할 거요.' }], () => pop('그물을 기웠어요', k ? '생선 2' : '고마운 인사', 'star')); }); }
+  G.UI.say([{ n: '그물 깁는 할머니 메르티', t: s.flags.fvNetN > 1 ? '허허, 이제 매듭이 제법이네요! 총리님 손이 어부 손 다 되었네.' : '어이구, 총리님이 그물을 다 기워 주시다니! 내일 아침 그물엔 고기가 가득할 거예요.' }], () => pop('그물을 기웠어요', k ? '생선 2' : '고마운 인사', 'star')); }); }
 function boat(s) { if (!Game.take('reed', 5)) return; s.flags.fvBoat = 1; Game.silver(30); giveFish(3); const m = Game.npc('fv_pepi'); if (m && m.vis && G.Voice) G.Voice.react(m, 'surprise');
   G.UI.say([{ n: '갈대배 짓는 페피', t: '갈대 다섯 다발이나! 이걸로 마을 아이들 배를 하나 더 지을 수 있겠어요.' }, { n: '갈대배 짓는 페피', t: '갈대 한 줄기는 쉽게 꺾이지만, 다발로 묶으면 강도 건너는 배가 되지요. 사람도 그렇고요!' }, { n: '요셉', t: '…좋은 배가 되기를 바라오.' }],
     () => { pop('갈대배를 함께 지었어요', '은 30 · 생선 3', 'star'); if (G.UI.quest) G.UI.quest(); }); }

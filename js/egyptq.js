@@ -480,7 +480,7 @@ if (QS.dq_on) { const q0 = QS.dq_on; QS.dq_on = Object.assign({}, q0, {
     offer: q0.offer.concat([{ n: '아스낫', t: '아버지는 저녁 제사를 마치시고야 손님을 만나세요. 이 등잔을 가져가세요. 돌아오는 길이 어두울 거예요.', e: 'tender' }]),
     obj: [{ t: '신전 앞뜰에서 해 질 때까지 기다리기', ok: () => !!E('on').dusk }].concat(q0.obj, [{ t: '등잔에 불을 붙여 밤길로 아스낫에게', ok: () => !!E('on').lamp }]),
     loc: s => { const f = E('on'); if (!f.dusk) return { x: COURT[0], z: COURT[1] }; if ((dq().on | 0) >= 2 && !f.lamp) return { x: COURT[0], z: COURT[1] }; return q0.loc(s); } }); }
-function onDusk() { const f = E('on'); waitAt(COURT, 6, 8, Math.max(0.5, 19 - hour()), () => { f.dusk = 1; G.UI.quest(); bub('dqPoti', '…기다리셨구려.'); toast('저녁 제사가 끝났어요 · 제사장 보디베라에게 말을 걸어요'); }, 19); WT.key = 'on'; toast('앞뜰 돌계단에 앉아 저녁 제사가 끝나기를 기다려요'); }
+function onDusk() { const f = E('on'); waitAt(COURT, 6, 8, Math.max(0.5, 19 - hour()), () => { f.dusk = 1; G.UI.quest(); bub('dqPoti', '…기다리셨네요.'); toast('저녁 제사가 끝났어요 · 제사장 보디베라에게 말을 걸어요'); }, 19); WT.key = 'on'; toast('앞뜰 돌계단에 앉아 저녁 제사가 끝나기를 기다려요'); }
 function onLamp() { P().emote = { k: 'gather', t: 0, dur: 1.2 }; sfx('fire', { vol: 0.5 }); setTimeout(() => { P().emote = null; E('on').lamp = 1; S().time = Game.clockTo(S(), 20.5); G.UI.quest(); pop('등잔에 불이 붙었어요', '밤길로 아스낫에게 돌아가요', 'moon'); }, 1100); }
 if (QS.dq_sack) { const q0 = QS.dq_sack; QS.dq_sack = Object.assign({}, q0, {
     obj: q0.obj.slice(0, 2).concat([{ t: '밤에 곳간 뒤에 숨어 지켜보기', ok: () => !!E('sack').watch }, { t: '들키지 않게 뒤따라가기', ok: () => (dq().sack | 0) >= 3 }], q0.obj.slice(3)),
@@ -496,13 +496,13 @@ function sackHome() { TRAIL = null; const d = dq(); d.sack = 3; G.UI.quest(); sa
 const DADAT = [-141.5, 131.5];
 { const lt0 = G.Life.talk; G.Life.talk = function (id) { const s = S();
     if (id === 'ketiDad' && on('ketiQ') && !s.flags.ketiMet && !E('keti').wheel) { ketiWheel(); return true; }
-    if (id === 'dqPoti' && on('dq_on') && (dq().on | 0) === 1 && !E('on').dusk) { say([L('dqPoti', '저녁 제사를 마치고 이야기합시다. 앞뜰에서 기다려 주시오.')], () => fin('dqPoti')); return true; }
+    if (id === 'dqPoti' && on('dq_on') && (dq().on | 0) === 1 && !E('on').dusk) { say([L('dqPoti', '저녁 제사를 마치고 이야기합시다. 앞뜰에서 기다려 주세요.')], () => fin('dqPoti')); return true; }
     return lt0.apply(this, arguments); }; }
 function ketiWheel() { const n = Game.npc('ketiDad'); if (n) n.talking = true;
   say([{ n: '늙은 수레장이 세넵카', t: '…케티가 보냈다고요? (떨리는 손을 감추며) 그 녀석이 어릴 때 갖고 놀던 작은 바퀴, 하나 더 깎아 주고 싶었는데 이 손으로는…', e: 'sad' }, J('어르신, 제 손을 빌려 드리겠습니다. 가르쳐 주십시오.', 'tender')],
-    () => { const go = () => ask('바퀴통으로 어떤 나무를 쓸까?', ['단단하고 결이 고운 아카시아', ''], [['가볍고 무른 무화과나무', '세넵카: 무화과는 무르다오. 바퀴통은 돌아가며 닳으니 단단해야지.'], ['물가의 갈대 묶음', '세넵카: 허허, 갈대로는 바구니를 엮지.']],
+    () => { const go = () => ask('바퀴통으로 어떤 나무를 쓸까?', ['단단하고 결이 고운 아카시아', ''], [['가볍고 무른 무화과나무', '세넵카: 무화과는 무르답니다. 바퀴통은 돌아가며 닳으니 단단해야지.'], ['물가의 갈대 묶음', '세넵카: 허허, 갈대로는 바구니를 엮지.']],
       () => mg('rhythm', { title: '작은 바퀴 깎기', hint: '세넵카가 손을 얹어 박자를 알려 줘요. 박자에 맞춰 자귀로 둥글게 깎아요.', need: 6, beats: 10, btn: '깎기' }, () => { E('keti').wheel = 1; sfx('craft'); if (n) n.talking = false;
-        say([{ n: '늙은 수레장이 세넵카', t: '(작은 바퀴를 굴려 보며) …돈다, 잘 돈다. 이걸 케티에게 주시오. 그리고 내 자귀와 이 그림도.', e: 'tender' }], () => setTimeout(() => G.Life.talk('ketiDad'), 40)); }), () => go()); go(); }); }
+        say([{ n: '늙은 수레장이 세넵카', t: '(작은 바퀴를 굴려 보며) …돈다, 잘 돈다. 이걸 케티에게 주세요. 그리고 내 자귀와 이 그림도.', e: 'tender' }], () => setTimeout(() => G.Life.talk('ketiDad'), 40)); }), () => go()); go(); }); }
 if (QS.coachQ) { const q0 = QS.coachQ; QS.coachQ = Object.assign({}, q0, {
     obj: q0.obj.concat([{ t: '케티와 바퀴에 구리 테 두르기 (마구간)', ok: () => !!E('coach').rim }, { t: '케티를 태우고 남쪽 마을 아버지께 시험 주행', ok: () => !!E('coach').drive }]),
     loc: s => { const f = E('coach'), ready = Game.inv('cedar') >= 4 && Game.inv('linen') >= 3 && Game.inv('lapis') >= 1 && s.silver >= 120; if (ready && !f.rim) return 'npc:stKeeper'; if (f.rim && !f.drive) return { x: DADAT[0] + 3, z: DADAT[1] - 2 }; return q0.loc(s); } }); }

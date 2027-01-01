@@ -226,7 +226,7 @@ function helpTick3(dt, S, G) { for (const id in HELP3) { const n = G.npc(id), H 
     else { npcSet(id, { prop: null }); RT.car3 = Object.assign({}, RT.car3, { [i]: 0 }); moveBun3(id, i, 'put', 1.3, () => { b[i] = 1; GG.UI.quest(); }); } } }
 
 // ------------------------------------------------------------------ 39:22 water and bread for every cell
-const GIVE3 = { prisA: ['물이다! 아침부터 물을 돌리는 날도 다 있네.', '떡이다! 아직 따뜻해.'], prisB: ['크으… 살겠다. 고맙다, 히브리 사람.', '고맙다. …그런데 여긴 바닥이 다 젖었어.'], oldP: ['', '떡이구나. 오늘은 내 발로 받으러 왔다.'], prisD: ['고맙소. 물맛이 이렇게 달 줄은 몰랐소.', '남의 몫까지 하나하나 챙기는군. 고맙소.'] };
+const GIVE3 = { prisA: ['물이다! 아침부터 물을 돌리는 날도 다 있네.', '떡이다! 아직 따뜻해.'], prisB: ['크으… 살겠다. 고맙다, 히브리 사람.', '고맙다. …그런데 여긴 바닥이 다 젖었어.'], oldP: ['', '떡이구나. 오늘은 내 발로 받으러 왔다.'], prisD: ['고마워요. 물맛이 이렇게 달 줄은 몰랐어요.', '남의 몫까지 하나하나 챙기는군요. 고마워요.'] };
 function cellGive(S, G, i) { const id = CELL_IDS[i], c = C3X[i], h = hAt(c, -5), V = view3(i), end = () => { GG.UI.quest(); G.save(true); G.checkStep(); };
   if (S.step === 'c3_keeper') { if (i === 2) { N3('prisA', '그 노인은 며칠째 못 일어나. 물 다 돌리고 좀 들여다봐 줘.', 4); return; } if (S.water < 1) { GG.UI.toast('물이 없어요 · 마당의 대야에서 물을 길어 오세요'); return; }
     pourAt(S, G, i, id, GIVE3[id][0], () => { S.water = Math.max(0, S.water - 1); (S.q.gave = S.q.gave || {})[i] = 1; G.UI.hud(); end(); }); return; }
@@ -317,7 +317,7 @@ function fireTick(dt, S, G) { lampFall3(dt, S); const f = S.q.fire3; if (!f || f
   if (go && f.st === 0 && L3.st === 'floor' && !RT.fire3 && f.p[0] < 0.2) f.p[0] = 0.22; /* (embers in dry straw: it is never out before the wind has come; also heals a save that was left there) */
   if (L3.st === 'floor') flames3(S, dt); if (S.water > 3) { S.water = 3; G.UI.hud(); } // (a jar holds three good throws)
   STK3.forEach((q, k) => { if (f.p[k] > 0.02) { f.b[k] = Math.min(1, f.b[k] + dt * f.p[k] * 0.02); if (go && f.st < 2) f.p[k] = Math.min(1, f.p[k] + dt * 0.012); } });
-  if (!go) return; f.c = (f.c || 0) - dt; if (f.c <= 0) { f.c = 3; const L = f.st === 0 ? [['prisA', '불이야! 불!'], ['prisB', '여기야, 이 기둥 옆!'], ['prisD', '누구 없소! 불이오!']] : f.st === 1 ? [['oldP', '콜록… 콜록…'], ['prisA', '연기가 들어온다! 문!'], ['prisD', '여기요! 문 좀 열어 주시오!']] : [['prisA', '여기 물 간다!'], ['prisB', '이쪽부터 꺼!'], ['prisD', '더! 조금만 더!']]; const l = L[(f.k = (f.k || 0) + 1) % L.length]; N3(l[0], l[1]); }
+  if (!go) return; f.c = (f.c || 0) - dt; if (f.c <= 0) { f.c = 3; const L = f.st === 0 ? [['prisA', '불이야! 불!'], ['prisB', '여기야, 이 기둥 옆!'], ['prisD', '누구 없어요! 불이에요!']] : f.st === 1 ? [['oldP', '콜록… 콜록…'], ['prisA', '연기가 들어온다! 문!'], ['prisD', '여기요! 문 좀 열어 주세요!']] : [['prisA', '여기 물 간다!'], ['prisB', '이쪽부터 꺼!'], ['prisD', '더! 조금만 더!']]; const l = L[(f.k = (f.k || 0) + 1) % L.length]; N3(l[0], l[1]); }
   if (f.st === 2) crew3(dt, S, G, f); if (f.st >= 1 && f.p.every(v => v <= 0)) { f.st = 3; G.UI.quest(); fireOut(S, G); } }
 /* the three men with jars: basin, fire, basin */
 function crew3(dt, S, G, f) { [['prisA', 1], ['prisB', 0], ['prisD', 2]].forEach(([id, k0], i) => { const n = G.npc(id); if (!n) return; const H = (RT.crew3 || (RT.crew3 = {}))[id] || (RT.crew3[id] = { full: 1, w: 0 }); if (n.walk) return; if (H.w > 0) { H.w -= dt; if (H.w <= 0) { H.full = H.full ? 0 : 1; n.emote = null; } return; }
