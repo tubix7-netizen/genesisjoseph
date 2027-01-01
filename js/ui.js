@@ -1147,8 +1147,9 @@ UI.frame = function (dt) {
     if (strikePrompt.textContent !== label) strikePrompt.textContent = label;
   }
   const charging = P.atk?.charging, canCharge = C?.staffComboReady();
-  if(staffCharge.hidden && (charging || canCharge))teachingCharge=UI.firstLesson('staffCharge');
-  staffCharge.hidden = !charging && (!canCharge || !(inC || C.wild().some(a => a.st !== 'dead' && a.st !== 'gone' && Game.dist(a.x, a.z) < 7))); /* 곁에 상대가 없으면 (쓰러진 뒤에는) 바로 사라져요 */
+  const showCharge = charging || canCharge && (inC || C.wild().some(a => a.st !== 'dead' && a.st !== 'gone' && Game.dist(a.x, a.z) < 7)); /* 곁에 상대가 없으면 (쓰러진 뒤에는) 바로 사라져요 */
+  if(staffCharge.hidden && showCharge)teachingCharge=UI.firstLesson('staffCharge');
+  staffCharge.hidden = !showCharge;
   if (charging || canCharge) {
     const value = charging ? P.atk.charge : 0, full = value === 1;
     const label = full ? (teachingCharge?'최대 충전 · 놓아서 내려치기':'최대 충전') :

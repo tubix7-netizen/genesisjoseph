@@ -18,7 +18,7 @@ V.take = function (black) { if (OFF || Game.mode !== 'play' || hidden()) { V.dro
   // have moved to a new set already.
   if (V.ready && (!black || V.solid)) return true;
   V.solid=!!black;
-  if (black) { el.width = el.height = 2; cx.fillStyle = '#000'; cx.fillRect(0, 0, 2, 2); } else { try { if(!Game.replayFrame()){V.drop();return false;} const k = Math.min(1, (Game.COARSE ? 1100 : 1600) / Math.max(view.width, view.height)) /* 폰에서는 작은 종이에: 곧 걷힐 한 장이라 표가 나지 않고, 옮겨 그리는 시간이 절반 */, w = Math.max(1, Math.round(view.width * k)), h = Math.max(1, Math.round(view.height * k)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } cx.drawImage(view, 0, 0, w, h); } catch (e) { console.error('veil', e); V.drop(); return false; } }
+  if (black) { el.width = el.height = 2; cx.fillStyle = '#000'; cx.fillRect(0, 0, 2, 2); } else { try { if(!Game.replayFrame()){V.drop();return false;} const k = Math.min(1, 1600 / Math.max(view.width, view.height)), w = Math.max(1, Math.round(view.width * k)), h = Math.max(1, Math.round(view.height * k)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } cx.drawImage(view, 0, 0, w, h); } catch (e) { console.error('veil', e); V.drop(); return false; } }
   V.o = 0; V.ready = true; return true; };
 /* lay it over the new picture and let it go: sec, and film = inside the film layer (under its bars and words, over its black) */
 V.show = function (sec, film) { if (!V.ready && !(V.o > 0)) return; V.ready = false; V.gd = null; V.o = 1; t = 0; frames = 0; dur = sec || 0.45; place(film); el.style.opacity = 1; el.hidden = false; V.n++; };
