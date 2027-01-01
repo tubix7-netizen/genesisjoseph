@@ -197,7 +197,7 @@ function escort(G,from,to,speed,o){
   return t=>{go(t);ids.forEach((id,i)=>{const n=G.npc(id),q=at(i);if(!n)return;n.x=q[0];n.z=q[1];n.y=hAt(q[0],q[1]);n.face=n.homeFace=f;n.cineSpeed=P.spd;if(n.col){n.col.x=n.x;n.col.z=n.z;}});};
 }
 /* the master's chair as two boxes (seat, back): the linen lies over them */
-const CHAIR=()=>{const r=-1.776,c=Math.cos(r),s=Math.sin(r),h=hAt(-28,39.4);return [[-28,h+.22,39.4,.3,.225,.275,c,s],[-28-.24*s,h+.65,39.4-.24*c,.3,.25,.04,c,s]];};
+const CHAIR=()=>{const r=0 /* (as it stands: seatEg in b_build.js) */,c=Math.cos(r),s=Math.sin(r),h=hAt(-28,39.4);return [[-28,h+.22,39.4,.3,.225,.275,c,s],[-28-.24*s,h+.65,39.4-.24*c,.3,.25,.04,c,s]];};
 /* the people of the house: where they come from, where they stop (a half circle before the pillars) */
 const HOUSE=[['ameni',-37.5,50.6,-31.5,47.65],['weaver',-34.6,53.2,-31.05,48.65],['neb',-26.9,53.8,-29.85,48.75],['gardener',-23.6,52.6,-29.15,47.85],['cook',-22.6,48.2,-28.6,46.75],['maid',-37.6,46.9,-32.05,46.55]];
 const SHOWN=[11,1]; // held up by the neck: the whole garment falls from her hand
@@ -211,7 +211,7 @@ function cinAccuse(S,G,next){
   const crowd=()=>HOUSE.forEach(([id,,,x,z])=>{if(id==='maid'){x=-30.33;z=49.4;}set(id,x,z,toHer(x,z),{vis:true});eyes(id,her());});
   const herAt=(x,z,f,act)=>set('wife',x,z,f,{act,vis:true});
   const held=()=>CLK.next(()=>CLK.hang('wife',true,...SHOWN,true));
-  const onChair=()=>CLK.next(()=>CLK.lay(CHAIR(),-27.80,hh+1.0,39.44,-1.776,hh));
+  const onChair=()=>CLK.next(()=>CLK.lay(CHAIR(),-28,hh+1.0,39.195,0,hh));
   const cast=()=>{for(const id of ['wife','potiphar','scribe',...HOUSE.map(h=>h[0]),'pg1','pg2']){const n=G.npc(id);if(n){n.forceVis=undefined;n.noSit=false;n.cineSpeed=0;n.atWork=false;n.act=null;}}};
   const evening=()=>{herAt(...SIDE,.23,'cloakBeside');onChair();};
   cine([
@@ -235,7 +235,7 @@ function cinAccuse(S,G,next){
       each:t=>go(t), keepFrame:true, cam:[-27.85,hh+1.2,37.42], look:[-28.75,hh+.78,44], fov:.98, dur:7, music:'j_dread', t:'옷을 곁에 두고 자기 주인이 집으로 돌아 오기를 기다려', ref:'창세기 39:16' },
     { cut:true, fn:()=>{evening();set('potiphar',...HIM,-2.976,{vis:true});eyes('potiphar',her());eyes('wife',G.npc('potiphar'));}, keepFrame:true, cam:[-29.13,hh+1.5,43.6], look:[-28.63,hh+1.04,41.05], fov:.86, dur:6, n:WIFE, address:'potiphar', e:'cry',
       t:'당신이 우리에게 데려온 히브리 종이 나를 희롱코자 내게로 들어 왔기로,', ref:'창세기 39:17' },
-    { cut:true, fn:()=>{evening();set('potiphar',...HIM,-2.976,{vis:true});eyes('potiphar',her(),2.2);}, each:t=>{if(t>2.2&&t<2.3)eyes('potiphar',[-27.8,hh+.85,39.45],9);}, keepFrame:true, cam:[-30.1,hh+1.52,41.2], look:[-28.58,hh+1.34,43.05], fov:.78, dur:6, n:WIFE, address:'potiphar', e:'cry', mood:{'보디발':['angry',.45]},
+    { cut:true, fn:()=>{evening();set('potiphar',...HIM,-2.976,{vis:true});eyes('potiphar',her(),2.2);}, each:t=>{if(t>2.2&&t<2.3)eyes('potiphar',[-28,hh+.85,39.3],9);}, keepFrame:true, cam:[-30.1,hh+1.52,41.2], look:[-28.58,hh+1.34,43.05], fov:.78, dur:6, n:WIFE, address:'potiphar', e:'cry', mood:{'보디발':['angry',.45]},
       t:'내가 소리질러 불렀더니 그가 그 옷을 내게 버려두고 도망하여 나갔나이다.', ref:'창세기 39:18' },
     // 4 · the garment in his fist
     { cut:true, fn:()=>{const p=set('potiphar',-28.35,40.75,-.12,{act:'cloakFist',vis:true});GRAB.show=GRAB.rest=0;herAt(-29.0,39.6,.6,null);eyes('wife',p);if(p&&p.rig&&p.rig.gz)p.rig.gz.on=false;CLK.next(()=>CLK.hang('potiphar',true,...SHOWN,false));},

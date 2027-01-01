@@ -1517,7 +1517,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       const atPost = n.atWork || (n._chore && !n.talking && !n.exchange && n._chore.phase!=='finished') || (n.d.folk && n.act && !n.talking && !Game.cineOn);
       const seated = rooted(n), look = n._chatFace !== undefined ? n._chatFace : (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
       /* v59 의자는 가만히 있는데 앉은 몸만 빙글 돌았다: 앉거나 무릎 꿇은 사람은 자리를 지키고 고개와 눈으로만 본다 (어깨가 조금 따라간다) */
-      const want = atPost ? n.homeFace : seated ? n.homeFace + clamp(angDiff(n.homeFace, look) * .12, -.1, .1) : look;
+      const want = atPost || seated ? n.homeFace : look; /* the hips and the seat do not turn at all; head and shoulders follow through Gaze (the chest takes about a quarter of the turn) */
       if (seated && !atPost && look !== n.homeFace && n._chatFace === undefined && !Game.cineOn && !(n.rig.gz?.ft > 0)) G.Gaze?.at(n, 'hero', .3);
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
     }
