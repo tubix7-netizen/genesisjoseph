@@ -20,7 +20,7 @@ function prisonSleep(text, nap, after) { const G = Gm(), S = G.S(), p = G.P, h =
 const toTime = (S, h, then) => fade(() => { if (S.time >= h) S.day += 1; S.time = h; }, () => { GG.UI.quest(); then && then(); }); /* S.time is the hour of S.day (it runs past 24 until the next sleep) */
 /* an NPC walks ahead along a path and waits for him (Nehesi to the gate, Paneb to the gate) */
 let ESC3 = null;
-function escort(id, path, after, sp, call) { ESC3 = { id, path: path.slice(), after, wt: 0, sp: sp || 1.3, call: call || '요셉, 이쪽이오!' }; }
+function escort(id, path, after, sp, call) { ESC3 = { id, path: path.slice(), after, wt: 0, sp: sp || 1.3, call: call || '요셉, 이쪽이에요!' }; }
 function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) return; const G = Gm(), n = G.npc(e.id); if (!n) { ESC3 = null; return; }
   if (e.pause > 0) { e.pause -= dt; return; } if (n.walk) return; const d = G.dist(n.x, n.z);
   if (d > 7) { e.wt += dt; if (e.wt > 5) { e.wt = 0; GG.Life.bubble(e.id, e.call, 2.4); } return; } e.wt = 0;
@@ -66,7 +66,7 @@ function door3(S, c, w) { const G = Gm(); c.w['door' + w] = 1; GG.UI.quest();
   if (w === 0) say([T('요셉은 옥 문 쪽으로 달려갔습니다.'), N('pg1', '떡 수레다. 비켜라.', '', 'cold'), T('그 뒤로 어린 죄수의 울음소리가 들려왔어요.')]);
   if (w === 1) say([T('문소리가 났습니다. 요셉은 이번에는 달려가지 않고 걸어갔습니다.'), N('pg2', '물장수다. 물 항아리 받아라.'), T('마당 한쪽에서 파네브가 손짓했어요.')]);
   if (w === 2) say([T('문소리가 났습니다. 이번에는 사람이 많았습니다.'), N('pg1', '세금을 못 낸 농부들이다. 명부에 적어라.', '', 'cold'),
-    { n: '요셉', t: '「농부 열둘」. 명부에 어떻게 쓸까?', choices: [{ t: '뒤꿈치뼈 하나, 막대 둘', ok: true }, { t: '막대 열둘', ok: false, fb: '열은 뒤꿈치뼈 하나로 써요. 서기관 이피가 가르쳐 준 대로요.' }, { t: '감긴 밧줄 하나, 막대 둘', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
+    { n: '', t: '「농부 열둘」. 명부에 어떻게 쓸까요?', choices: [{ t: '뒤꿈치뼈 하나, 막대 둘', ok: true }, { t: '막대 열둘', ok: false, fb: '열은 뒤꿈치뼈 하나로 써요. 서기관 이피가 가르쳐 준 대로요.' }, { t: '감긴 밧줄 하나, 막대 둘', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
     T('농부들은 거둔 곡식을 다 바치고도 세금을 채우지 못했다고 했습니다. 요셉은 감방을 나누고 마른 짚을 깔아 주었습니다.')], () => toTime(S, 19, () => GG.UI.toast('밤이 되었어요 · 감방 벽에 지난 날들을 새겨요'))); }
 /* the seasons' objectives and lists (the old WAIT · four parts) */
 WAIT[0] = { obj: S => { const W = C3(S).w; return !W.door0 ? '문소리 · 누가 왔을까' : !W.tahu ? '새로 들어온 어린 죄수 달래기' : !W.bail ? '감방 물 퍼내기' : '짚자리에서 자기'; },
@@ -153,10 +153,10 @@ Object.assign(steps.c3_charge.talk, {
   oldP(S, G) { const c = C3(S); if (c.tips) return false; say([N('oldP', '요셉이라 했지? 나는 파네브다. 이 옥에서 여섯 해를 살았지. 네 덕에 다시 일어났구나.', '', 'tender'), N('oldP', '이 늙은이가 옥살이를 알려 주마. 첫째, 물은 아껴라. 대야는 하루에 한 번만 찬다.'),
     N('oldP', '둘째, 호르는 화를 내도 뒤끝이 없다. 거짓말만 안 하면 된다.'), N('oldP', '셋째, 키 큰 녀석과 수염 긴 녀석은 하루걸러 싸운다. 오늘이 그날이다, 허허.', '', 'laugh')], () => { c.tips = 1; GG.UI.quest(); G.checkStep(); }); },
   keeper(S, G) { const c = C3(S); if (c.keys) return false; say([T('간수장이 옥 열쇠와 죄수 명부를 요셉에게 맡겼어요. 들어온 날을 애굽 숫자로 적어요.'),
-    { n: '요셉', t: '「키 큰 죄수 · 들어온 지 열넷째 달」. 명부에 어떻게 쓸까?', choices: [{ t: '뒤꿈치뼈 하나, 막대 넷', ok: true }, { t: '막대 열넷', ok: false, fb: '보디발의 집에서 서기관 이피가 가르쳐 준 것을 떠올려요. 열은 뒤꿈치뼈 하나예요.' }, { t: '감긴 밧줄 하나, 막대 넷', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
+    { n: '', t: '「키 큰 죄수 · 들어온 지 열넷째 달」. 명부에 어떻게 쓸까요?', choices: [{ t: '뒤꿈치뼈 하나, 막대 넷', ok: true }, { t: '막대 열넷', ok: false, fb: '보디발의 집에서 서기관 이피가 가르쳐 준 것을 떠올려요. 열은 뒤꿈치뼈 하나예요.' }, { t: '감긴 밧줄 하나, 막대 넷', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
 ], () => { c.keys = 1; G.sfx('chain', { vol: 0.3, pitch: 1.6 }); GG.UI.quest(); G.checkStep(); }); },
-  prisD(S, G) { const c = C3(S); if (!c.straw || c.neh) return false; say([N('prisD', '요셉! 오늘이오. 오늘 내가 나가오!', '', 'happy'), J('잘됐어요, 네헤시. 나가기 전에 얼굴이라도 씻으세요. 대문까지 같이 가요.', '', 'happy')],
-    () => { c.neh = 2; GG.UI.quest(); fade(() => { place('prisD', bars3(3)[0], -3.4, 0); }, () => escort('prisD', [[-34, 2], [SPOTS.basin[0] + 1.4, SPOTS.basin[1] - 0.6, 2, '시원하다! 이 물맛도 이제 마지막이로군.'], [GATE3[0], GATE3[1] + 0.8, 1.6, '고맙소, 히브리 사람. 남쪽 마을에 가면 네 이야기를 하겠소.'], [-30, 17.5]],
+  prisD(S, G) { const c = C3(S); if (!c.straw || c.neh) return false; say([N('prisD', '요셉! 오늘이에요. 오늘 내가 나가요!', '', 'happy'), J('잘됐어요, 네헤시. 나가기 전에 얼굴이라도 씻으세요. 대문까지 같이 가요.', '', 'happy')],
+    () => { c.neh = 2; GG.UI.quest(); fade(() => { place('prisD', bars3(3)[0], -3.4, 0); }, () => escort('prisD', [[-34, 2], [SPOTS.basin[0] + 1.4, SPOTS.basin[1] - 0.6, 2, '시원하다! 이 물맛도 이제 마지막이로군.'], [GATE3[0], GATE3[1] + 0.8, 1.6, '고마워요, 요셉. 남쪽 마을에 가면 당신 이야기를 할게요.'], [-30, 17.5]],
       () => { G.npcShow('prisD', false); S.q.nehGone = 1; c.neh = 3; GG.UI.quest(); say([T('네헤시가 옥 문을 나섰습니다. 요셉은 처음으로 그 문이 열리는 것을 보았습니다.')], () => G.checkStep()); })); }); } });
 { const d = npcs.find(n => n.id === 'prisD'); if (d) { const s0 = d.show; d.show = S => s0(S) && !S.q.nehGone; } }
 /* ④ the two chief officials: the cell is made ready first; the cup is cleaned before the water */
