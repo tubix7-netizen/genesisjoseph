@@ -87,4 +87,9 @@ if (EP) { const d0 = EP.dyn; let pt = 0; EP.dyn = function (list, S) { try { con
     if (d0) d0.apply(this, arguments); try { const P = Game.P; for (const f of G.SACKS || []) { const L = f(S, Game); if (L) for (const s of L) if (s && Math.abs(s.x - P.x) < 70 && Math.abs(s.z - P.z) < 70) K.draw(list, s); } } catch (e) { if (!K.err2) { K.err2 = 1; console.error('sackload', e); } } };
   /* under a sack he walks, and a run is a heavy trot */
   const sm0 = EP.speedMul; EP.speedMul = function (s, p, mag) { const r = sm0 ? sm0.apply(this, arguments) : 1; return p.carry === 'sack' ? r * (p.sprint ? (p.town ? 0.72 : 0.42) : p.town ? 0.66 : 0.5) : r; }; }
+
+// =================================================================== 6. 짐꾼들도 같은 자루를 같은 모습으로 (v62)
+/* the porters held a small bag to one ear with one hand; now the same sack lies across both shoulders, both hands on its ends, the back bent, the heavier foot-fall in it */
+const Cr = G.Craft; if (Cr && Cr.LDR && M.POSES.cr_sack) { M.POSES.cr_sack = (rig, p, t, st) => bear(rig, st, 1); M.POSES.cr_sack.up = true; if (M.HOLD_IK_OFF) M.HOLD_IK_OFF.add('cr_sack');
+  const NM = [], LM = m4(); let fr0 = -1, ni = 0; Cr.LDR.sack = (list, n, d) => { const t = Game.now ? Game.now() : performance.now(); if (t !== fr0) { fr0 = t; ni = 0; } const m = NM[ni] || (NM[ni] = m4()); ni++; const A = min(1, (n.st.speed || 0) / 2.2), ph = n.st.phase || 0; m4mul(m, n.rig.world[B.chest], m4trs(LM, MOUNT[0], MOUNT[1] + 0.006 * A * sin(ph * 2), MOUNT[2], 0, 0, 0.04 * A * sin(ph + 0.6), SC, SC, SC)); list.push({ mesh: Game.propMesh('sack'), m, outline: d < 18, shadow: d < 22 }); }; }
 })(window.G);

@@ -8,7 +8,7 @@
 const Game = G.Game, LB = G.Labor, H = G.Hearth; if (!Game || !LB || !LB.still || !H || /[?&]stay=0\b/.test(location.search)) return;
 /* 땅에 무언가를 남기는 일 가운데, 남은 모습을 그림으로 확인한 것만 ('일/물건'). 줄 당기기·이고 걷기·받기처럼 남는 것이 없는 일,
    세상에 제 물건이 따로 있는 일(우물, 화덕, 부엌 맷돌), 이야기가 제 자리를 정해 두고 결과를 스스로 그리는 일(opt.at: 옥 뜰의 텃밭)은 빼요.
-   빠진 것: tamp(달구가 혼자 서 있음), mallet/peg(줄이 허공에 남음), mark(새김 벽이 통째로 남음), tie·whittle·squeeze(손에 들려 나가 남는 것이 없음),
+   빠진 것: tamp(달구가 혼자 서 있음), mallet/peg(줄이 허공에 남음), mark(새김 벽이 통째로 남음), whittle·squeeze(손에 들려 나가 남는 것이 없음),
    stack/straw·wool·plank(이야기가 제 것을 따로 둠) */
 const KEEP = { 'axe/': 1, 'hoe/': 1, 'press/brick': 1, 'stack/brick': 1, 'stack/stone': 1, 'flint/': 1, 'sow/': 1, 'scoop/grain': 1, 'mould/jar': 1, 'mould/camel': 1, 'mallet/flax': 1, 'press/plant': 1, 'press/figcake': 1, 'pound/': 1, 'stack/clod': 1, 'tie/sheaf': 1 };
 const MAX = 14, NEAR = 2.5, FAR = 42, ST = G.StayWork = { KEEP, made: new WeakMap() };
@@ -25,10 +25,13 @@ const ghost = r => { const q = LB.ghost(r); Object.assign(q, r.q, { o: r.o.slice
 /* v61 묶은 단: 장면에서는 손에 들려 있으니, 끝나면 그 단(같은 그물, 같은 크기)을 앉았던 자리 바로 앞 땅에 세워 둬요 */
 const SET = { 'tie/sheaf': r => { const q = ghost(r); q.O = [0.02, 0.42, 0.36]; q.pp = 1; q.pl = 0; q.T = 0; const a = LB.still(q, 2, 0)[0]; if (!a || !a.mesh) return []; const s = Math.hypot(a.m[0], a.m[1], a.m[2]) || 0.62, x = r.o[0] + Math.sin(r.f) * 0.42 + Math.cos(r.f) * 0.02, z = r.o[2] + Math.cos(r.f) * 0.42 - Math.sin(r.f) * 0.02, m = G.m4(); G.m4trs(m, x, Game.W().heightAt(x, z) + 0.2 * s / 0.62, z, r.f + 0.4, 0.05, 0.04, s, s, s); return [{ mesh: a.mesh, m, outline: true, shadow: true }]; } };
 const make = r => { let it = ST.made.get(r); if (it) return it; try { if (!LB.KD[r.k]) throw 0; const f = SET[r.k + '/' + (r.m && r.m.o || '')]; it = f ? f(r) : shot(ghost(r)); } catch (e) { it = []; if (!ST.err) { ST.err = 1; console.warn('staywork', r.k, e); } } ST.made.set(r, it); return it; };
-const ok = q => q && !q.opt.K && KEEP[q.kd + '/' + (q.m.o || '')] && !q.m.wet && !q.real && !q.opt.at && !q.opt.noStay;
+const ok = q => q && !q.opt.K && KEEP[q.kd + '/' + (q.m.o || '')] && !q.real && !(q.opt.at && !q.opt.at.keep) && !q.opt.noStay;
 ST.keep = q => { const L = box(); if (!L || !ok(q)) return null; const S = Game.S(), m = {}; for (const k in q.m) if (flat(q.m[k])) m[k] = q.m[k];
   const r = { k: q.kd, m, o: q.o.map(r3), f: r3(q.f), d: S.day | 0, q: prim(q) }; r.q.Tq = 0; r.q.i = r.q.n = q.n;
   for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].o[0] - r.o[0], L[i].o[2] - r.o[2]) < NEAR) { ST.made.delete(L[i]); L.splice(i, 1); } L.push(r); while (L.length > MAX) ST.made.delete(L.shift()); return r; };
+/* v62 이야기가 들고 나르는 것도 같은 기록으로: put 은 여기 세워 두고, take 는 집어 든다 (그 자리에서 사라짐) */
+ST.put = (k, o, x, z, f, tag) => { const L = box(); if (!L) return null; const r = { k, m: { o }, o: [r3(x), r3(Game.W().heightAt(x, z)), r3(z)], f: r3(f || 0), d: Game.S().day | 0, q: {}, tag }; L.push(r); while (L.length > MAX) ST.made.delete(L.shift()); return r; };
+ST.take = (x, z, r, k) => { const L = box(); let n = 0; if (L) for (let i = L.length - 1; i >= 0; i--) if ((!k || L[i].k === k) && Math.hypot(L[i].o[0] - x, L[i].o[2] - z) < r) { ST.made.delete(L[i]); L.splice(i, 1); n++; } return n; };
 const play0 = LB.play; LB.play = function (kind, opt, done) { let q = null; const d2 = function () { try { ST.keep(q); } catch (e) { console.warn('staywork keep', e); } return done && done.apply(this, arguments); }; const r = play0.call(this, kind, opt, d2); if (r) q = LB.q; return r; };
-const dyn0 = H.dyn; H.dyn = function (list) { const r = dyn0.apply(this, arguments); try { const L = box(), P = Game.P; if (L && L.length && P && P.rig && P.rig.world) { const w = LB.on && LB.q ? LB.q.o : null, W = Game.W(); for (const e of L) { const dx = e.o[0] - P.x, dz = e.o[2] - P.z; if (dx * dx + dz * dz > FAR * FAR || w && Math.hypot(e.o[0] - w[0], e.o[2] - w[2]) < NEAR) continue; if (Math.abs(W.heightAt(e.o[0], e.o[2]) - e.o[1]) > 0.6) continue; /* 다른 땅(꿈, 굴 속)에서는 그리지 않아요 */ for (const o of make(e)) list.push(o); } } } catch (e) { if (!ST.err2) { ST.err2 = 1; console.warn('staywork draw', e); } } return r; };
+const dyn0 = H.dyn; H.dyn = function (list) { const r = dyn0.apply(this, arguments); try { const L = box(), P = Game.P; if (L && L.length && P && P.rig && P.rig.world) { const w = LB.on && LB.q ? LB.q.o : null, W = Game.W(); const day = Game.S().day | 0; for (const e of L) { if (e.k === 'tie' && day - e.d > 30) continue; /* (the sheaves of a field are brought in within the month) */ const dx = e.o[0] - P.x, dz = e.o[2] - P.z; if (dx * dx + dz * dz > FAR * FAR || w && Math.hypot(e.o[0] - w[0], e.o[2] - w[2]) < NEAR) continue; if (Math.abs(W.heightAt(e.o[0], e.o[2]) - e.o[1]) > 0.6) continue; /* 다른 땅(꿈, 굴 속)에서는 그리지 않아요 */ for (const o of make(e)) list.push(o); } } } catch (e) { if (!ST.err2) { ST.err2 = 1; console.warn('staywork draw', e); } } return r; };
 })(window.G);
