@@ -1148,7 +1148,7 @@ UI.frame = function (dt) {
   }
   const charging = P.atk?.charging, canCharge = C?.staffComboReady();
   if(staffCharge.hidden && (charging || canCharge))teachingCharge=UI.firstLesson('staffCharge');
-  staffCharge.hidden = !charging && !canCharge;
+  staffCharge.hidden = !charging && (!canCharge || !(inC || C.wild().some(a => a.st !== 'dead' && a.st !== 'gone' && Game.dist(a.x, a.z) < 7))); /* 곁에 상대가 없으면 (쓰러진 뒤에는) 바로 사라져요 */
   if (charging || canCharge) {
     const value = charging ? P.atk.charge : 0, full = value === 1;
     const label = full ? (teachingCharge?'최대 충전 · 놓아서 내려치기':'최대 충전') :
@@ -1165,7 +1165,7 @@ UI.frame = function (dt) {
   if (ctg && !ctg.mark && ctg.st !== 'dead' && !UI.busy() && !(hq && G.Sling && G.Sling.on) && !(hq && ctg.st === 'flee' && Math.hypot(ctg.x - P.x, ctg.z - P.z) > 17)) { const s = R.project(ctg.x, ctg.y + ctg.fy + (ctg.d.big ? 2.0 : 1.3), ctg.z, UI.W, UI.H); if (s) { tb.hidden = false; tb.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-100%) scale(var(--uik,1))`; { const e = $('tgtName'); if (e.textContent !== ctg.name) e.textContent = ctg.name; } $('tgtFill').style.width = Math.max(0, ctg.hp / ctg.hpMax * 100) + '%'; } else tb.hidden = true; } else tb.hidden = true;
   // prompt bubble
   const pr = $('prompt'); if (performance.now() - qbT > 400) { qbT = performance.now(); const q = $('questBox'); qbR = q && !q.hidden && q.offsetParent !== null && q.offsetHeight ? q.getBoundingClientRect() : null; const sb = $('flSub'), ts = $('toast'), up = sb && sb.classList.contains('on') ? sb : ts && ts.classList.contains('show') ? ts : null; sbR = up ? up.getBoundingClientRect() : null; const mw = $('mapwrap'); mpR = mw && mw.offsetParent && mw.offsetWidth ? mw.getBoundingClientRect() : null; }
-  const aimN = (G.Sling && G.Sling.on) || P.atk || (G.Stalk && G.Stalk.hold > 0); /* 겨누고 놓고 맞는 동안은 「둥근 돌 들기」 같은 이름표를 내려놓아요 */
+  const aimN = (G.Sling && G.Sling.on) || P.atk || (G.Stalk && (G.Stalk.hold > 0 || (G.Stalk.job && G.Stalk.job()))); /* 겨누고 놓고 맞는 동안은 「둥근 돌 들기」 같은 이름표를 내려놓아요 */
   if (c && !UI.busy() && !c.noTag && !aimN) { const EPf = Game.EP(), /* v18.22 noTag: things that are always there (drinking from the jar, the cart's space) show only on the A button, not as a tag beside Joseph */ fl = EPf && EPf.floor ? EPf.floor(c.x, c.z, Game.S()) : null, gy = fl !== null && fl !== undefined ? fl : Game.W().heightAt(c.x, c.z); // v16.9 the bubble sits on the thing (absolute height when given, else above the floor/ground under it)
     const s = R.project(c.x, c.yAbs !== undefined ? c.yAbs : gy + (c.y || 1.5), c.z, UI.W, UI.H); if (s) { pr.hidden = false; { const e = $('promptT'); if (e.textContent !== c.label) { e.textContent = c.label; pr._w = 0; } } let px = s[0], py = px < -20 || px > UI.W + 20 ? Math.min(s[1], UI.H * 0.5) : s[1]; if (!pr._w) { pr.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%) scale(var(--uik,1))`; const r = pr.getBoundingClientRect(); pr._w = r.width || 160; pr._h = r.height || 30; }
       if (G.Room && G.Room.on) { const b = G.Room.seat(pr._st || (pr._st = {}), px, py + 10, pr._w / 2, pr._h, null, 130, dt); if (b) { px = b.x; py = b.y - 10; } else pr.hidden = true; G.Room.prompt = b; } /* js/room.js 가 빈자리를 정해요. 멀리 옮겨야 하면 접어 둬요: 같은 말이 「행동」 단추에 적혀 있어요 */

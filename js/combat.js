@@ -341,6 +341,8 @@ C.staffComboReady = function () {
   const P = Game.P, atk = P.atk;
   return !P.staffGuard && canWindStaff(P) && C.armedK() === 'staff' && (atk ? atk.k === 'staff' && atk.combo === 1 && canQueue(atk) && !P.atkQ : nextCombo(P, 'staff') === 2);
 };
+/* 바라보는 쪽(양옆 70도 안) 손 닿을 만한 곳에서 가장 가까운 짐승. 도망가는 중이거나 나는 새는 쫓아 돌지 않아요 */
+function nearFoe(P, r) { let b = null, bs = 1e9; for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone' || !a.near || (a.fy || 0) > 1 || a.snr) continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz) - (a.d.big ? 0.6 : 0.2); if (d > r) continue; let f = Math.atan2(dx, dz) - P.face; f = Math.abs(Math.atan2(Math.sin(f), Math.cos(f))); if (f > 1.25) continue; const s = d + f * 0.9; if (s < bs) { bs = s; b = a; } } return b; }
 C.attack = function (held = false) {
   const P = Game.P, S = Game.S();
   if (!S || !S.hero || Game.mode !== 'play' || Game.cineOn || (G.Cine && G.Cine.on) || G.UI.busy() || P.act || P.downed || P.knock || P.climb || P.swim) return;
@@ -359,11 +361,13 @@ C.attack = function (held = false) {
   const cost = g.kind === 'ranged' ? 3 : 5;
   if (P.stam < cost) return;
   P.stam -= cost; P.stamT = 0;
-  const tg = tgt && tgt.st !== 'dead' && tgt.st !== 'gone' ? tgt : null;
+  let tg = tgt && tgt.st !== 'dead' && tgt.st !== 'gone' ? tgt : null;
   if (k === 'staff') { P.lungeT = 0; P.magnet = null; }
   if (!tg && g.kind === 'melee') { const I = Game.INPUT, m = Math.hypot(I.mx, I.my); if (m > 0.3) { const y = Game.CAM.yaw; P.face = Math.atan2(Math.sin(y) * I.my + Math.cos(y) * I.mx, Math.cos(y) * I.my - Math.sin(y) * I.mx); } } /* v32 he strikes where the stick points */
+  const soft = !tg && g.kind === 'melee' ? nearFoe(P, g.reach + 1.5) : null; /* 조준하지 않아도 바로 곁의 짐승에게 몸을 돌려 내질러요 (허공을 찌르지 않게) */
   if (tg && k !== 'staff') { P.face = Math.atan2(tg.x - P.x, tg.z - P.z); const d = Math.hypot(tg.x - P.x, tg.z - P.z) - (tg.d.big ? 0.6 : 0.2);
     if (g.kind === 'melee' && d > g.reach * 0.6 && d < g.reach + 2.2) { P.lungeT = 0.2; P.lungeV = Math.min(9, (d - g.reach * 0.55) / 0.2); P.lungeDir = [Math.sin(P.face), Math.cos(P.face)]; } }
+  if (soft) tg = soft;
   // melee combo: attacks chained within a short window cycle through three moves; the third is a heavier finisher
   const combo = g.kind === 'melee' ? nextCombo(P, k) : 0, fin = combo === 2;
   const rate = g.rate * (P.limp ? 1.15 : 1) * (fin ? 1.22 : combo === 1 ? 0.92 : 1);
