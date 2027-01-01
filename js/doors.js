@@ -202,6 +202,7 @@ E.build=function(W) {
     if(r.solid)r.solid.y1=r.top;
     if(r.retreat&&r.solid)G.Shelters.register(r);
     r.finish();r.finish=null;
+    W.bareBox?.({x:r.x,z:r.z,hw:r.hw,hd:r.hd,ca:r.c,sa:r.s}); // no grass through the floor tiles
     outworks(W,r);
     G.m4trs(r.inside,r.x,r.floor,r.z,r.a+pi,0,0,r.sx,1,r.sz);
   }
