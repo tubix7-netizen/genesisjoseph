@@ -49,10 +49,13 @@ function mood(S, G) {
   { const tm = GG.Title && GG.Title.mood(); if (tm) return tm; }
   if (S.q.vision) return { mod(e) { e.skyTop = [0.42, 0.3, 0.52]; e.skyHor = [1.0, 0.76, 0.52]; e.fogCol = [0.96, 0.78, 0.6]; e.sunCol = [1.0, 0.86, 0.62]; e.skyAmb = [0.62, 0.52, 0.56]; e.gndAmb = [0.4, 0.3, 0.28]; e.fogDen = 1 / 70; e.cloudCol = [1, 0.8, 0.7]; e.night = 0; } };
   if (RT.dreamFx) return { mod(e) { e.skyTop = [0.08, 0.06, 0.22]; e.skyHor = [0.55, 0.38, 0.5]; e.fogCol = [0.28, 0.2, 0.36]; e.sunCol = [1.0, 0.85, 0.6]; e.skyAmb = [0.5, 0.42, 0.6]; e.gndAmb = [0.25, 0.18, 0.3]; e.night = 1; e.sunDir = [0.2, 0.75, -0.6]; e.fogDen = 1 / 60; e.cloudCol = [0.6, 0.45, 0.7]; } };
-  if (LAND === 'famine' && between(S, 'c6_open', 'c6_sell')) return { mod(e) { const k = 1 - (e.night || 0) * 0.7; e.fogCol = e.fogCol.map((v, i) => lerp(v, [0.82, 0.64, 0.44][i], 0.55 * k)); e.skyHor = e.skyHor.map((v, i) => lerp(v, [0.9, 0.72, 0.5][i], 0.5 * k)); e.fogDen = (e.fogDen || 1 / 300) * 1.8; e.sunCol = e.sunCol.map((v, i) => v * [1.04, 0.94, 0.8][i]); } };
+  if (LAND === 'famine' && between(S, 'c6_open', 'c6_sell')) return { mod(e) { if (GG.Atmo) { GG.Atmo.want = 6.5; GG.Atmo.wantTint = [1.14, 0.98, 0.78]; } /* v63 the years of famine: dust hangs in the air (js/world.js G.Atmo) */ const k = 1 - (e.night || 0) * 0.7; e.fogCol = e.fogCol.map((v, i) => lerp(v, [0.82, 0.64, 0.44][i], 0.55 * k)); e.skyHor = e.skyHor.map((v, i) => lerp(v, [0.9, 0.72, 0.5][i], 0.5 * k)); e.fogDen = (e.fogDen || 1 / 300) * 1.8; e.sunCol = e.sunCol.map((v, i) => v * [1.04, 0.94, 0.8][i]); } };
   return null;
 }
 function grade(env, S, G) {
+  if (GG.Atmo && G.P.x < 1500) { /* v63 how hazy the air of this place is (one number for js/world.js G.Atmo, eased there over seconds): the hills of Canaan clear,
+      the open desert dusty, the river valley of Egypt hazier and a little warm */
+    const c = canaanK(G.P.x), d = smooth(-40, 10, G.P.x) * (1 - c), A = GG.Atmo; A.want = lerp(lerp(2.9, 4.0, d), 1.7, c); A.wantTint = [lerp(1.07, 1, c), 1, lerp(0.9, 1, c)]; }
   if (G.P.indoor || G.P.x > 1500 || S.q.inPit) return;
   const canaan = canaanK(G.P.x);
   const daylight = 1 - env.night;
