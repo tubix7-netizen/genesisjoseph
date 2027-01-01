@@ -317,8 +317,10 @@ S8.g7_goshen = { need: ['judah','jacob'], ch: 9, obj: S => { const c = C8(S); re
   check: S => (!!C8(S).harness || !S.q.chariotOk) && Math.hypot(Gm().P.x - GOSHEN[0], Gm().P.z - (GOSHEN[1] - 6)) < 12,
   done(S, G, next) { cinReunion(S, G, next); }, next: 'g8_pharaoh' };
 function cine8Judah(S, G) { if (GG.Cine.on || C8(S).judah) return; const jx = HX8 + 4, jz = HZ8 + 4, h = hAt(jx, jz); C8(S).judah = 1;
-  cine([{ hour: 10, fn: () => { ageBrothers(); showAt('judah', jx + 14, jz + 10, -2.2); walkTo('judah', jx, jz, 1.8); G.teleport(HX8, HZ8 + 1, 0.4); }, cam: [jx - 4, h + 2.2, jz - 3], look: [jx + 6, h + 1.2, jz + 5], dur: 8, music: 'j_finale', t: '야곱이 유다를 요셉에게 미리 보내어 자기를 고센으로 인도하게 하고 다 고센 땅에 이르니', ref: '창세기 46:28' }],
-    () => { hide(['judah']); GG.UI.quest(); if (S.q.chariotOk) GG.UI.toast('요셉이 그의 수레를 갖추고 · 앞마당 동쪽 버금 수레로 가요 (창세기 46:29)', true); }); }
+  /* Joseph stands in the picture (the lens used to sit exactly where he stood, so Judah walked up to nobody), Judah comes up to him, stops a step away and bows; afterwards he walks back the way he came instead of vanishing */
+  const px = HX8 + 2.22, pz = HZ8 + 2.38, sx = HX8 + 3.43, sz = HZ8 + 4.05;
+  cine([{ hour: 10, fn: () => { ageBrothers(); showAt('judah', sx + 9.6, sz + 7, -2.2); walkTo('judah', sx, sz, 1.8, () => { face('judah', px, pz); emote('judah', 'bow', 2.4); }); G.teleport(px, pz, 0.63); }, cam: [jx - 4, h + 2.2, jz - 3], look: [jx + 6, h + 1.2, jz + 5], dur: 8, music: 'j_finale', t: '야곱이 유다를 요셉에게 미리 보내어 자기를 고센으로 인도하게 하고 다 고센 땅에 이르니', ref: '창세기 46:28' }],
+    () => { try { walkTo('judah', sx + 11, sz + 8, 1.7, () => { if (!GG.Cine.on) hide(['judah']); }); } catch (e) { hide(['judah']); } GG.UI.quest(); if (S.q.chariotOk) GG.UI.toast('요셉이 그의 수레를 갖추고 · 앞마당 동쪽 버금 수레로 가요 (창세기 46:29)', true); }); }
 function cinReunion(S, G, next) { /* v18.79 (redeclared): the Bible's words only (the seven made-up lines after 46:30 are gone) + 46:31–34 */ const [X0, Z0] = GOSHEN, x0 = X0 - 21, z0 = Z0 + 2, gh = hAt(x0, z0 + 5); /* v35 out on the open grass before the tents: nothing stands between us and them */
   const steps=reunionSteps(G,x0,z0);
   cine([
