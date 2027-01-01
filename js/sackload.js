@@ -41,13 +41,14 @@ K.dropHere = o => { const s = K.here(), a = act(s, o, 0); a.prepare = function (
 K.busy = () => { const a = Game.P.act; return a === 'sackUp' || a === 'sackDown'; };
 
 // =================================================================== 3. 몸
+const LOW = -0.045, LONG = 1.5; // the porters' sacks: longer and a little lower, so that the head does not hide them from the front
 const POLE = [0.62, -1, 0.2], D3 = (rig, b) => { const d = rig.def[b]; return [d[2], d[3], d[4]]; };
 /* the place across the shoulders, in the space of the body, as the trunk stands now */
 const mountNow = rig => { const c = D3(rig, B.chest); return H.pointOn(rig, 'c', [c[0] + MOUNT[0], c[1] + MOUNT[1], c[2] + MOUNT[2]]); };
 /* the wrists at its two ends (up: 0 under and beside it as it is lifted, 1 over it as it lies on the shoulders) */
 const ends = (rig, c, up, k) => { const y = c[1] - 0.055 + 0.1 * up, z = c[2] + 0.015 + 0.075 * up; H.reach(rig, 'L', 'w', [c[0] + END, y, z], k, POLE); H.reach(rig, 'R', 'w', [c[0] - END, y, z], k, POLE); rig.set(B.handL, -0.25 * k, 0, -0.5 * k * (1 - up)); rig.set(B.handR, -0.25 * k, 0, 0.5 * k * (1 - up)); };
 /* under the load: the back bent, the head forward, both hands on its ends; it rides on the walk */
-function bear(rig, st, k) { const A = min(1, (st.speed || 0) / 2.2), ph = st.phase || 0; add(rig, B.pelvis, 0.06, 0, 0, k); add(rig, B.chest, 0.2 + 0.05 * A, 0, 0.035 * sin(ph) * A, k); add(rig, B.head, 0.02, 0, -0.03 * sin(ph) * A, k); const c = mountNow(rig); ends(rig, c, 1, k); }
+function bear(rig, st, k, big) { const A = min(1, (st.speed || 0) / 2.2), ph = st.phase || 0; add(rig, B.pelvis, 0.06, 0, 0, k); add(rig, B.chest, 0.2 + 0.05 * A, 0, 0.035 * sin(ph) * A, k); add(rig, B.head, 0.02, 0, -0.03 * sin(ph) * A, k); const c = mountNow(rig); if (big) { c[1] += LOW; c[2] -= 0.05; } ends(rig, c, 1, k); }
 const ca0 = M.carryArms; M.carryArms = function (rig, st) { if (st.carry !== 'shoulder') return ca0 && ca0.apply(this, arguments); bear(rig, st, 1); };
 const Q0 = { s: { y: 0 }, yr: 0 }, restOf = q => { const P = Game.P; return [0, q.s.y - P.y + RAD, AHEAD]; };
 const squat = (rig, k, on) => D.stance(rig, { hip: 0.82 * k + 0.06 * on, chest: 0.62 * k + 0.2 * on, head: -0.42 * k + 0.02 * on, bend: 0.5 * k + 0.015, z: -0.2 * k, wide: 0.075, fr: 0.03, heel: 0.8 * k });
@@ -90,6 +91,6 @@ if (EP) { const d0 = EP.dyn; let pt = 0; EP.dyn = function (list, S) { try { con
 
 // =================================================================== 6. 짐꾼들도 같은 자루를 같은 모습으로 (v62)
 /* the porters held a small bag to one ear with one hand; now the same sack lies across both shoulders, both hands on its ends, the back bent, the heavier foot-fall in it */
-const Cr = G.Craft; if (Cr && Cr.LDR && M.POSES.cr_sack) { M.POSES.cr_sack = (rig, p, t, st) => bear(rig, st, 1); M.POSES.cr_sack.up = true; if (M.HOLD_IK_OFF) M.HOLD_IK_OFF.add('cr_sack');
-  const NM = [], LM = m4(); let fr0 = -1, ni = 0; Cr.LDR.sack = (list, n, d) => { const t = Game.now ? Game.now() : performance.now(); if (t !== fr0) { fr0 = t; ni = 0; } const m = NM[ni] || (NM[ni] = m4()); ni++; const A = min(1, (n.st.speed || 0) / 2.2), ph = n.st.phase || 0; m4mul(m, n.rig.world[B.chest], m4trs(LM, MOUNT[0], MOUNT[1] + 0.006 * A * sin(ph * 2), MOUNT[2], 0, 0, 0.04 * A * sin(ph + 0.6), SC, SC, SC)); list.push({ mesh: Game.propMesh('sack'), m, outline: d < 18, shadow: d < 22 }); }; }
+const Cr = G.Craft; if (Cr && Cr.LDR && M.POSES.cr_sack) { M.POSES.cr_sack = (rig, p, t, st) => bear(rig, st, 1, 1); M.POSES.cr_sack.up = true; if (M.HOLD_IK_OFF) M.HOLD_IK_OFF.add('cr_sack');
+  const NM = [], LM = m4(); let fr0 = -1, ni = 0; Cr.LDR.sack = (list, n, d) => { const t = Game.now ? Game.now() : performance.now(); if (t !== fr0) { fr0 = t; ni = 0; } const m = NM[ni] || (NM[ni] = m4()); ni++; const A = min(1, (n.st.speed || 0) / 2.2), ph = n.st.phase || 0; m4mul(m, n.rig.world[B.chest], m4trs(LM, MOUNT[0], MOUNT[1] + LOW + 0.006 * A * sin(ph * 2), MOUNT[2], 0, 0, 0.04 * A * sin(ph + 0.6), LONG, SC, SC)); list.push({ mesh: Game.propMesh('sack'), m, outline: d < 18, shadow: d < 22 }); }; }
 })(window.G);
