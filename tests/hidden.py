@@ -55,12 +55,21 @@ def check(page,port):
         assert actual==expected,(code,actual,expected,r("[d.cur(),g.ctx()?.key,P.x,P.z,state(),g.cineOn,U.busy()]"))
     run(BOOT,[False,False,False])
     assert r("go(215.6,213.9)")!='ptSeam'
-    run("s().step='j_end';s().done=1;s().q.goshen=1;go(-172,-146);[L.avail(s(),'pyrBell'),g.npc('pyrTraveller').vis]",[True,True])
+    run("s().step='j_end';s().done=1;s().q.goshen=1;go(-180.2,-134.6);[L.avail(s(),'pyrBell'),g.npc('pyrTraveller').vis]",[True,True])
     run("L.nearby(s(),['pyrBell','a','b','c','d'].map((id,d)=>({id,d}))).map(q=>q.id)",['a','b','c'])
     run("E.quests.g_story.when(s(),g)",False)
     run("Object.assign(s().side.done,{g_bread:0,g_benj:1});E.quests.g_story.when(s(),g)",True)
     assert r("go(-181.4,-175)")!='pyrInto'
-    run("go(-172,-146);use();!!s().side.act.pyrBell",True)
+    # Neri waits on the west road of the workers' village (he was moved out
+    # of the lane where a house door stood at his elbow). Nothing solid may
+    # stand on him, on the mason he brings home, or on the lamb.
+    run("""(()=>{const W=g.W(),bad=[];
+      for(const [id,x,z] of [['pyrTraveller',-181.2,-134.6],['pyrSaved',-182.7,-135.5],['pyrHomeLamb',-181.7,-133.05]]){
+        const n=g.npc(id);if(Math.hypot(n.d.x-x,n.d.z-z)>.05)bad.push(id+' moved');
+        for(const c of W.near(x,z)){if(!c.on||c===n.col)continue;const dx=x-c.x,dz=z-c.z;
+          if(c.t==='b'?Math.abs(dx*c.ca-dz*c.sa)<c.hw+.3&&Math.abs(dx*c.sa+dz*c.ca)<c.hd+.3:Math.hypot(dx,dz)<(c.r||.3)+.3)bad.push(id+' in '+c.t);}}
+      return bad;})()""",[])
+    run("go(-180.2,-134.6);use();!!s().side.act.pyrBell",True)
     run("go(-181.4,-175)",'pyrInto')
     run("use();d.cur()",'lantern')
     run("step([[0,15.38],[-2.91,14.66],[-2.91,11.27]])",'bellRope')
@@ -72,7 +81,7 @@ def check(page,port):
     run("step([[0,-3],[0,3]]);reload();state().ch",3)
     run("step([[0,8.6],[2.96,10.19],[2.96,14.24],[0,15.46],[0,22.2]]);sim(235)",'bellExit')
     run("use();[d.cur(),L.qOk(s(),'pyrBell')]",[None,True])
-    run("go(-172,-146);const cost=s().silver;use();[s().silver-cost===G.Econ.boost(12),L.avail(s(),'pyrBell'),!!s().side.act.pyrBell]",[True,False,False])
+    run("go(-180.2,-134.6);const cost=s().silver;use();[s().silver-cost===G.Econ.boost(12),L.avail(s(),'pyrBell'),!!s().side.act.pyrBell]",[True,False,False])
     assert r("go(-181.4,-175)")!='pyrInto'
     print('PASS gated quest, first person descent, sheep, sick mason, both reloads and return',flush=True)
     run("go(214.6,211.3);step([[215.6,214.14]])",'ptSeam')

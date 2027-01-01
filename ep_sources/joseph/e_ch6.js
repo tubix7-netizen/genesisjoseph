@@ -50,9 +50,9 @@ CH6.c6_open = {
     say([N('byFarmer', '밭이 말랐습니다. 이 은으론 집에서 먹을 곡식만 겨우 사겠습니다.'),
       { n: '왕궁 서기관', t: '총리님, 오늘 풀 수 있는 여분은 한 자루입니다. 어떻게 나눌까요?', choices: [
         { t: '끼니를 못 챙긴 집들에 나눠 준다', then: () => { allocation = 'meals'; },
-          lines: [N('buyElder', '오늘은 집에 돌아가서 물이라도 끓일 수 있겠군요. 고맙습니다.')] },
+          lines: [N('buyElder', '오늘은 집에 돌아가서 죽이라도 끓일 수 있겠군요. 고맙습니다.')] },
         { t: '다음 파종을 위해 씨곡식을 남겨 둔다', then: () => { allocation = 'seed'; },
-          lines: [N('byFarmer', '비가 오는 날, 다시 밭에 뿌릴 것이 남겠군요.')] }
+          lines: [N('byFarmer', '강물이 다시 차오르는 날, 밭에 뿌릴 것이 남겠군요.')] }
       ] }
     ], () => {
       if (!allocation) return;
@@ -141,7 +141,7 @@ function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
     { fn: () => { recallEnd(); GG.Audio && GG.Audio.sfx('insight', { pitch: 1.0, vol: 0.7 }); BRO.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'prostrate', t: 1.6 + i * 0.05, dur: 9, amb: true }; } }); }, cam: [gx + 1.4, gh + 0.55, gz + 8.5], cam2: [gx + 1.1, gh + 0.6, gz + 7.6], look: [jx, gh + 1.5, jz], dur: 6, fov: 0.6, fadeIn: 0.6, fadeOut: 1.6,
       t: '곡식 단들이 둘러서서 절하던 그 꿈이었어요.', ref: '창세기 37:7' },
   ], () => { recallEnd(); GG.Game.musicOverride = null; npcSet('jacob', { look: LOOK.jacob }); const H = S.hero || { lvl: 1 };
-    narr([{ kick: '나의 여정', title: `${S.day}일의 기록`, t: `배운 애굽 말 ${Object.keys(S.q.words || {}).length}개 · 지은 곳간 ${['granA', 'granB', 'granC'].filter(k => S.built[k]).length}채 · 곡식을 판 사람 ${Object.keys(C6(S).sold || {}).length}명 · 살펴서 알아낸 것 ${Object.keys(S.flags.lore || {}).length}개 · 만들어 본 요리 ${Object.keys(S.flags.dishes || {}).length}가지 · 체력 Lv ${H.lvl}`, ref: '' }], () => next()); });
+    narr([{ kick: '나의 여정', title: `${S.day}일의 기록`, t: [['배운 애굽 말', Object.keys(S.q.words || {}).length, '개'], ['지은 곳간', ['granA', 'granB', 'granC'].filter(k => (S.built || {})[k]).length, '채'], ['곡식을 판 사람', Object.keys({ ...(S.q.sold || {}), ...(C6(S).sold || {}) }).length, '명'], ['살펴서 알아낸 것', Object.keys(S.flags.lore || {}).length, '개'], ['만들어 본 요리', Object.keys(S.flags.dishes || {}).length, '가지']].filter(r => r[1] > 0).map(r => `${r[0]} ${r[1]}${r[2]}`).join(' · ') || '여기까지 걸어온 날들을 돌아봐요.' /* r6: a count of 0 is not shown; no level number */, ref: '' }], () => next()); });
 }
 
 // ------------------------------------------------------------------ the actions (A)
@@ -163,7 +163,7 @@ function ch6Tick(dt, S) { if (!S || S.step !== 'c6_dry') return; try { const c =
 // ------------------------------------------------------------------ the side story after the main one: the old servant Ameni (moved out of chapter 6 · it is not in the Bible)
 EP_TALK6: { const t0 = talk.byAmeni; talk.byAmeni = function (S, G) { if (S.step !== 'j_end' || S.flags.ameniMet) return t0 ? t0(S, G) : false;
     say([T('곁이야기 · 늙은 종 아메니'), N('ameni', '총리님께 곡식을 사러 왔습니다. 보디발 나리 댁에서… 얘야? 너… 요셉이냐?', '', 'awe'), J('아메니! 아메니 할아버지!', '', 'happy'), T('요셉은 총리의 자리에서 내려와, 늙은 종을 끌어안았습니다.'),
-      N('ameni', '네 하나님이… 정말로 너와 함께 하셨구나. 그 구덩이에서도, 그 옥에서도.', '', 'cry'), J('할아버지가 가르쳐 주신 애굽 말로 바로 앞에서 말했어요. 엠 헤테프, 아메니. 평안히.', '', 'tender'), T('(이 만남은 성경에 기록되지 않은 「IF」 이야기예요.)')],
+      N('ameni', '네 하나님이… 정말로 너와 함께 하셨구나. 그 구덩이에서도, 그 옥에서도.', '', 'cry'), J('할아버지가 가르쳐 주신 애굽 말로 바로 앞에서 말했어요. 엠 헤테프, 아메니. 평안히.', '', 'tender'), T('(이 만남은 성경에 기록되지 않은, 지어낸 이야기예요.)')],
       () => { S.flags.ameniMet = 1; G.heart && G.heart(1); GG.UI.pop && GG.UI.pop('곁이야기', '늙은 종 아메니를 다시 만났어요', 'heart'); }); }; }
 
 // ------------------------------------------------------------------ put the steps in order (c6_dry first · the rest keep their names for old saves)
