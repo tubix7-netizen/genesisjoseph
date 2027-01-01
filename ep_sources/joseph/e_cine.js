@@ -343,14 +343,16 @@ function afterNight(S, G) {
     () => { w.stop(); const g = SPOTS.egyptGate, a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]); stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
 }
 function cinReveal(S, G, then) {
-  S.q.reveal = 1; const P = G.P, h = P.y;
+  S.q.reveal = 1; const P = G.P, p0 = [P.x, P.z, P.face, P.cpose], w = carFilm(LEG2, 42, 1.25), back = w.cam(2.98, 4.9, 2.2), ahead = w.look(6, 0.9); let b0 = null;
+  /* the caravan walks on down into the green land: the lens leaves Joseph's shoulder and climbs over the line of men and camels (it used to start beside him and fly over an empty fence) */
   cine([
-    { cam: [P.x - 1.5, h + 2.4, P.z + 3.5], cam2: [P.x - 20, h + 32, P.z + 12], look: [P.x - 10, h + 1, P.z - 3], look2: [-92, 0, 80], dur: 8, music: 'j_egypt', title: '애굽', sub: '나일 강의 땅',
+    { fn: () => { w.start(); b0 = back(); }, each: w.each, keepFrame: true, cam: t => { const k = sst(1.6, 8.6, t), q = back(); return [lerp(q[0], b0[0] - 20, k), lerp(q[1], b0[1] + 25, k * k), lerp(q[2], b0[2] + 9, k)]; },
+      look: t => { const k = sst(1.4, 7.6, t), q = ahead(); return [lerp(q[0], -80, k), lerp(q[1], 0, k), lerp(q[2], 84, k)]; }, fov: 0.92, dur: 8.8, music: 'j_egypt', title: '애굽', sub: '나일 강의 땅',
       t: '광야가 끝나는 곳에, 끝없이 푸른 땅이 펼쳐졌습니다.' },
-    { cam: [-58, 15, 92], cam2: [-72, 13, 70], look: [-108, 3, 34], look2: [-116, 3, 14], dur: 6, t: '강을 따라 늘어선 종려나무와 푸른 밭, 흰 벽의 집들.' },
-    { cam: [-70, 5, -146], cam2: [-84, 7, -150], look: [-205, 20, -172], fov: 0.85, dur: 6.4, ease: 'lin', t: '그리고 저 멀리, 하늘을 찌르는 거대한 돌산이 서 있었습니다.' }, // v34 (it was said but never seen: 250 m away in the haze)
-    { cam: [P.x - 1.6, h + 1.6, P.z - 2.4], look: [P.x, h + 1.5, P.z], dur: 4, fov: 0.65 },
-  ], () => { G.UI.quest(); if (then) then(); });
+    { each: w.each, cam: [-58, 15, 92], cam2: [-72, 13, 70], look: [-108, 3, 34], look2: [-116, 3, 14], dur: 6, t: '강을 따라 늘어선 종려나무와 푸른 밭, 흰 벽의 집들.' },
+    { each: w.each, cam: [-70, 5, -146], cam2: [-84, 7, -150], look: [-205, 20, -172], fov: 0.85, dur: 6.4, ease: 'lin', t: '그리고 저 멀리, 하늘을 찌르는 거대한 돌산이 서 있었습니다.' }, // v34 (it was said but never seen: 250 m away in the haze)
+    { each: w.each, keepFrame: true, cam: w.cam(-0.55, 2.3, 1.45), look: w.look(0, 1.36), dur: 4.4, fov: 0.62 },
+  ], () => { w.stop(); G.UI.quest(); if (then) then(); else { G.teleport(p0[0], p0[1], p0[2]); P.cpose = p0[3]; } });
 }
 // c1_market · sold again (창 37:36; 39:1)
 function cinMarket(S, G) {
