@@ -285,7 +285,7 @@ art.show=(list,c,s,at,y,t)=>{
   const id=c.id;
   if(id==='echo')return;
   const taken=s.flags['cvLoot_'+id],f=phase(id,taken);
-  const pulse=(1-f)*(.096+.034*sin(t*2.4));
+  const pulse=(1-f)*.108;
   const item=stash[id] || (stash[id]=makeToken(id));
   const {m,n,temp}=item,scale=scaleOf(id);
   if(id==='fox'&&f>=1)return;

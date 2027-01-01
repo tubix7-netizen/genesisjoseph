@@ -49,10 +49,25 @@ function lodBuild(out, cells, gs) {
   const lod = new Float32Array(total * 11); let o = 0; for (const p of parts) { lod.set(p, o); o += p.length; }
   return lod;
 }
+/* v59 the 16-byte form of a still piece, the same as R.packQ in js/core.js (d: 11 floats a corner; q: the box of the piece, so that the far copy shares it). Packed here, the page only hands it on to the graphics chip. */
+const HF = new Float32Array(1), HU = new Uint32Array(HF.buffer);
+function half(v) { HF[0] = v; const x = HU[0], s = (x >>> 16) & 0x8000, e = ((x >>> 23) & 0xff) - 112; if (e <= 0) return s; if (e > 30) return s | 0x7bff; return s | ((e << 10) + (((x & 0x7fffff) + 0x1000) >>> 13)); }
+function packQ(d, q) {
+  const L = d.length; if (!q) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let i = 0; i < L; i += 11) { const x = d[i], y = d[i + 1], z = d[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const ext = Math.max(x1 - x0, y1 - y0, z1 - z0), st = ext < 63.9 ? 1 / 1024 : ext < 127.9 ? 1 / 512 : ext < 255.9 ? 1 / 256 : 0; if (!st) return null; q = [Math.floor(x0 / st) * st, Math.floor(y0 / st) * st, Math.floor(z0 / st) * st, 65535 * st]; }
+  const iv = 65535 / q[3], ox = q[0], oy = q[1], oz = q[2], ab = new ArrayBuffer(Math.floor(L / 11) * 16), U = new Uint16Array(ab), I = new Int8Array(ab), C = new Uint8Array(ab);
+  for (let i = 0, v = 0; i < L; i += 11, v++) { const u = v * 8, c = v * 16, bn = d[i + 10]; if (!(bn <= 0 && bn > -127.99)) return null;
+    U[u] = (d[i] - ox) * iv + 0.5; U[u + 1] = (d[i + 1] - oy) * iv + 0.5; U[u + 2] = (d[i + 2] - oz) * iv + 0.5; U[u + 3] = half(d[i + 9]);
+    for (let k = 0; k < 3; k++) { const n = d[i + 3 + k], w = d[i + 6 + k]; if (!(w >= 0 && w <= 1.002)) return null; I[c + 8 + k] = Math.round((n > 1 ? 1 : n < -1 ? -1 : n) * 127); C[c + 12 + k] = (w > 1 ? 1 : w) * 255 + 0.5; }
+    const h = Math.round(-bn * 256); C[c + 11] = h & 127; C[c + 15] = h >> 7; }
+  return { ab, q };
+}
 self.onmessage = e => {
   const m = e.data;
   try {
-    if (m.cell) { let data = m.data; if (m.blocks) { let n = 0; for (const b of m.blocks) n += b.length; data = new Float32Array(n); let o = 0; for (const b of m.blocks) { data.set(b, o); o += b.length; } m.blocks = null; } /* v18.12: the chunk arrives as the transferred blocks it was built in */ const r = cellSort(data, m.C); if (r) { const lod = m.gs ? lodBuild(r.out, r.cells, m.gs) : null; self.postMessage({ cell: m.cell, out: r.out, cells: r.cells, lod }, lod ? [r.out.buffer, lod.buffer] : [r.out.buffer]); } else self.postMessage({ cell: m.cell }); return; }
+    if (m.cell) { let data = m.data; if (m.blocks) { let n = 0; for (const b of m.blocks) n += b.length; data = new Float32Array(n); let o = 0; for (const b of m.blocks) { data.set(b, o); o += b.length; } m.blocks = null; } /* v18.12: the chunk arrives as the transferred blocks it was built in */ const r = cellSort(data, m.C); if (r) { const lod = m.gs ? lodBuild(r.out, r.cells, m.gs) : null; const a = m.q16 ? packQ(r.out) : null, b = a && lod ? packQ(lod, a.q) : null; if (a && (b || !lod)) { self.postMessage({ cell: m.cell, out: a.ab, q: a.q, cells: r.cells, lod: b && b.ab }, b ? [a.ab, b.ab] : [a.ab]); return; }
+      self.postMessage({ cell: m.cell, out: r.out, cells: r.cells, lod }, lod ? [r.out.buffer, lod.buffer] : [r.out.buffer]); } else self.postMessage({ cell: m.cell }); return; }
     if (m.init) { importScripts(m.core, m.models); self.postMessage({ ready: 1 }); return; }
     const G = self.G, gb = G.humanoid(m.look, m.lod), w = G.weld(new Float32Array(gb.d));
     self.postMessage({ key: m.key, verts: w.verts, ind: w.ind, big: w.big, uniq: w.uniq, count: w.count, bs: gb.bounds() }, [w.verts.buffer, w.ind.buffer]);

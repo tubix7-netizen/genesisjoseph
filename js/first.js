@@ -1,5 +1,5 @@
 /* 약속의 길 — v32 첫걸음 (first.js)
-   처음 켠 사람에게 단추 열두 개와 글 안내를 한꺼번에 내밀지 않아요. 단추는 그것이 필요한 순간에 하나씩 나타나고, 한 번 누를 때까지 부드럽게 빛나요.
+   처음 켠 사람에게 단추 열두 개와 글 안내를 한꺼번에 내밀지 않아요. 단추는 그것이 필요한 순간에 하나씩 나타나고, 한 번 누를 때까지 노란 테를 두르고 가만히 있어요(깜빡이지 않아요).
    · 꿈속에서는 걷기뿐. 거둘 곡식 곁에 가면 행동 단추. 길을 떠나면 달리기, 막힌 것 앞에서 점프, 짐승이 나타나면 막기와 치기 …
    · 새로 시작한 이야기에만 적용돼요(이어 하던 저장은 그대로). 세겜에 닿으면 모두 나와 있어요. `?first=0` 이면 꺼져요. */
 'use strict';
@@ -10,12 +10,11 @@ const IDS = ['btnA', 'btnJump', 'btnRun', 'btnCrouch', 'btnLock', 'btnFocus', 'b
 const PRESS = new Set(['btnA', 'btnJump', 'btnRun', 'btnCrouch', 'btnLock', 'btnFocus', 'btnAtk', 'btnGuard', 'bagBtn', 'handBtn', 'tripBtn']);
 const css = document.createElement('style'); css.textContent = IDS.map(i => `body.first #${i}:not(.fOn)`).join(',') + `{display:none!important}
 @keyframes fIn{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
-@keyframes fGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,222,150,.0),0 0 14px rgba(255,214,130,.35)}50%{box-shadow:0 0 0 7px rgba(255,222,150,.22),0 0 26px rgba(255,214,130,.75)}}
 body.first #dreamBtn{display:none!important}
-.fNew{animation:fIn .5s ease-out,fGlow 1.5s ease-in-out .5s infinite!important}
+.fNew{animation:fIn .5s ease-out!important;border-color:#ffd257!important;color:#fff0c4!important;box-shadow:0 0 0 4px rgba(255,210,87,.36),0 0 20px rgba(255,205,80,.6)!important}
 #fThumb{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle,rgba(255,236,190,.85),rgba(255,226,160,.12) 70%);pointer-events:none;animation:fSlide 2.1s ease-in-out infinite;transition:opacity .5s}
 @keyframes fSlide{0%{transform:none;opacity:0}18%{opacity:1}62%{transform:translateY(-62%);opacity:1}100%{transform:translateY(-62%);opacity:0}}
-@media (prefers-reduced-motion:reduce){.fNew{animation:none!important;outline:3px solid rgba(255,222,150,.8)}#fThumb{animation:none;transform:translateY(-40%)}}`; document.head.appendChild(css);
+@media (prefers-reduced-motion:reduce){.fNew{animation:none!important}#fThumb{animation:none;transform:translateY(-40%)}}`; document.head.appendChild(css);
 let live = false, gap = 0, walked = 0, px = 0, pz = 0, sec = 0, rec = null, stepWas = '', stepWalk = 0, stepSec = 0, hitT = 0, thumb = null, glow = [];
 const idx = s => { const o = Game.stepOrder(); return o.indexOf(s); };
 function show(id, quiet) { if (rec.on[id]) return; rec.on[id] = 1; const e = $(id); if (!e) return; e.classList.add('fOn'); if (!quiet && PRESS.has(id)) { e.classList.add('fNew'); glow.push([id, 0]); gap = 2.2; G.Audio && G.Audio.sfx('click', { vol: 0.35, pitch: 1.5 }); } }
@@ -40,7 +39,7 @@ function rules(s, dt) { const P = Game.P, st = s.step, road = idx(st) >= idx('p_
 function tick(dt) { const s = S(); if (!s || Game.mode !== 'play') { if (live) end(); return; }
   if (!s.flags.first && s.step === 'p_dream' && !s.flags.firstDone && !Game.SET.prDone /* v54 only for someone who has never finished the prologue */) s.flags.first = { on: {} };
   const want = !!s.flags.first && !s.flags.firstDone; if (want && idx(s.step) >= idx('p_shechem')) { s.flags.firstDone = 1; delete s.flags.first; end(); return; }
-  if (!want) { if (live) end(); return; } if (!live || rec !== s.flags.first) begin(s);
+  if (!want || (G.UI.quietPad && !G.UI.quietPad())) { if (live) end(); return; } /* 설정 「항상 보이기」면 처음부터 모두 */ if (!live || rec !== s.flags.first) begin(s);
   const P = Game.P, d = hyp(P.x - px, P.z - pz); px = P.x; pz = P.z; if (stepWas !== s.step) { stepWas = s.step; stepWalk = rec.k === s.step ? rec.w || 0 : 0; stepSec = 0; rec.k = s.step; } if (d < 2) { walked += d; stepWalk += d; } rec.w = +stepWalk.toFixed(1); gap -= dt;
   const free = !G.UI.busy() && !(G.Cine && G.Cine.on) && !Game.cineOn; if (!free) return; stepSec += dt;
   /* the first step of all: a thumb of light slides up the stick until he walks */

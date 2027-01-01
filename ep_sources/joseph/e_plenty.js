@@ -81,14 +81,24 @@ birthScene = function (S, G, which) { const first = which === 'manasseh', ax = 7
 };
 
 // ------------------------------------------------------------------ 41:47–49 the years between, then the drought
-plentyMontage = function (S, G) { const gs = sites.map(s => [s.x, s.z, hAt(s.x, s.z)]), F = field5(), fh = hAt(F.x, F.z);
+/* men with sacks on their shoulders, one behind the other */
+const POR5 = [0, 1, 2, 3].map(i => 'pl5_' + i);
+function porters5(a, b, gap, sp) { const G = Gm(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, f = Math.atan2(ux, uz);
+  POR5.forEach((id, i) => { const x = a[0] - ux * i * gap, z = a[1] - uz * i * gap; if (!G.npc(id)) G.spawnNPC({ id, name: '일꾼', look: i % 2 ? LOOK.farmerThin : LOOK.farmer, x, z, face: f, noTalk: true, noTag: true, noBond: true, folk: { role: 'porter' } }); place(id, x, z, f); walkTo(id, x + ux * L, z + uz * L, sp); }); }
+const sacks5 = () => { const S = Gm().S(); for (const id of POR5) { const n = Gm().npc(id); if (n) n._ld = { s: S.day * 24 + Math.floor((S.time % 24) / 1.5), k: 'sack' }; } };
+const noPorters5 = () => POR5.forEach(id => { if (Gm().npc(id)) Gm().removeNPC(id); });
+/* 해마다 다른 자리(밭 → 나루 → 언덕 곳간 → 성읍 곳간의 서기) → 첫해와 똑같은 밭 앞에 부는 마른 바람 「일곱 해 흉년」 → 곳간 앞의 요셉. 마지막 그림이 곧 걷기 시작하는 자리예요. */
+plentyMontage = function (S, G) { const [A, , C] = sites.map(s => [s.x, s.z, hAt(s.x, s.z)]), F = field5(), fh = hAt(F.x, F.z), hb = hAt(-82, -46), H = [A[0] - 4.6, A[1] + 9.4, -2.5];
+  const field = { cam: [F.x + 10, fh + 2, F.z + 8], cam2: [F.x + 6, fh + 3.4, F.z + 9], look: [F.x - 2, fh + 0.7, F.z] };
   cine([
-    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 1; ripe(S, FIELD5, 'wheat'); }, hour: 9, keepFrame: true, cam: [F.x + 10, fh + 2, F.z + 8], cam2: [F.x + 6, fh + 3.4, F.z + 9], look: [F.x - 2, fh + 0.7, F.z], fov: 0.95, dur: 6.5, music: 'j_plenty', title: '풍년 셋째 해', sub: '', t: '일곱 해 풍년에 토지 소출이 심히 많은지라.', ref: '창세기 41:47' },
-    { fn: () => { RT.sacks = 2; }, hour: 16.5, keepFrame: true, cam: [gs[1][0] + 12, gs[1][2] + 5, gs[1][1] + 13], cam2: [gs[1][0] + 8, gs[1][2] + 3.4, gs[1][1] + 11], look: [gs[1][0], gs[1][2] + 2.4, gs[1][1]], fov: 0.95, dur: 6.5, title: '풍년 다섯째 해', sub: '', t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되', ref: '창세기 41:48' },
-    { hour: 11, keepFrame: true, cam: [gs[2][0] + 13, gs[2][2] + 6, gs[2][1] + 13], cam2: [gs[2][0] + 9, gs[2][2] + 4, gs[2][1] + 12], look: [gs[2][0], gs[2][2] + 2.4, gs[2][1]], fov: 0.95, dur: 5.5, title: '풍년 여섯째 해', sub: '', t: '각 성 주위의 밭의 곡물을 그 성 중에 저장하매', ref: '창세기 41:48' },
-    { fn: () => { RT.sacks = 3; }, hour: 18.2, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 13], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 11], look: [gs[0][0], gs[0][2] + 2, gs[0][1]], keepFrame: true, fov: 0.95, dur: 7.5, title: '풍년 일곱째 해', sub: '', t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' },
-    { fn: () => { LAND = 'famine'; G.W().recolor(color); for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) delete S.plots[k]; G.ENT.plotsDirty = true; }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind', t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
-    { black: true, title: '5장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
-  ], () => { GG.Game.musicOverride = null; S.day += 5 * 360; G.go('c6_dry'); });
+    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 1; ripe(S, FIELD5, 'wheat'); }, hour: 8.6, keepFrame: true, ...field, fov: 0.95, dur: 6, music: 'j_plenty', title: '풍년 셋째 해', sub: '', part: 1, t: '일곱 해 풍년에 토지 소출이 심히 많은지라.', ref: '창세기 41:47' },
+    { fn: () => { RT.sacks = 2; porters5([-89.6, -57.2], [-79.5, -53], 1.7, 1.25); }, each: sacks5, hour: 10.4, keepFrame: true, cam: [-81.4, hb + 2.6, -45.4], cam2: [-80.6, hb + 2.9, -46.6], look: [-92, 1.5, -61], look2: [-91, 1.5, -60.5], fov: 0.9, dur: 6.4, title: '풍년 다섯째 해', sub: '', part: 1, t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되', ref: '창세기 41:48' },
+    { fn: () => porters5([C[0] + 9.2, C[1] + 7.6], [C[0] + 1.6, C[1] + 6.4], 1.7, 1.2), each: sacks5, hour: 17.4, keepFrame: true, cam: [C[0] + 14.5, C[2] + 4.6, C[1] + 15.5], cam2: [C[0] + 12.4, C[2] + 3.8, C[1] + 15], look: [C[0] + 1, C[2] + 4.6, C[1] + 1], fov: 0.95, dur: 5.8, title: '풍년 여섯째 해', sub: '', part: 1, t: '각 성 주위의 밭의 곡물을 그 성 중에 저장하매', ref: '창세기 41:48' },
+    { fn: () => { RT.sacks = 3; noPorters5(); G.teleport(A[0] - 3.3, A[1] + 5.9, -0.9); }, hour: 16.2, keepFrame: true, cam: [A[0] - 8.8, A[2] + 1.7, A[1] + 10.8], cam2: [A[0] - 7.9, A[2] + 1.65, A[1] + 10.2], look: [A[0] + 0.4, A[2] + 2.9, A[1] + 2], look2: [A[0] - 0.2, A[2] + 2.5, A[1] + 2.6], fov: 0.9, dur: 7.5, title: '풍년 일곱째 해', sub: '', part: 1, t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' },
+    { fn: () => { LAND = 'famine'; G.W().recolor(color); for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) delete S.plots[k]; G.ENT.plotsDirty = true; }, hour: 13, keepFrame: true, ...field, fadeIn: 1, fov: 0.95, dur: 6.4, music: 'j_famine', sfx: 'wind', title: '일곱 해 흉년', sub: '창세기 41:53–42:9' },
+    { keepFrame: true, cam: [-81.4, hb + 2.6, -45.4], cam2: [-84, hb + 2.2, -49], look: [-92, 1.2, -61], look2: [-93, 0.8, -62], fov: 0.9, dur: 6.5, t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매,', ref: '창세기 41:53–54' },
+    { fn: () => G.teleport(H[0], H[1], -1.25), keepFrame: true, cam: [H[0] - 2.1, A[2] + 1.62, H[1] + 3.9], cam2: [H[0] - 1.8, A[2] + 1.6, H[1] + 3.4], look: [H[0] + 0.55, A[2] + 1.62, H[1] - 1.4], fov: 0.84, dur: 6, t: '각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:54' },
+    { home: H, dur: 2.2 }
+  ], () => { GG.Game.musicOverride = null; noPorters5(); G.teleport(H[0], H[1], H[2]); S.day += 5 * 360; G.go('c6_dry'); }, { cart: true });
 };
 steps.c5_patrol.next = 'c5_farm'; steps.c5_manasseh.next = 'c5_haul'; steps.c5_haul.next = 'c5_ephraim'; steps.c5_ephraim.next = 'c5_count'; steps.c5_count.next = 'c5_years';

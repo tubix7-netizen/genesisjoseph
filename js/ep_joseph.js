@@ -948,18 +948,9 @@ const steps = {
     // v16.1: when the Bible story of this episode is done, the free journey begins — and it is said plainly that what follows is an
     // imagined 「IF」 story, not Scripture.
     enter(S, G, re) { for (const k of ['build', 'build2', 'herd2', 'ride', 'ride2', 'fish', 'hunt']) if (Gm().FEATS[k]) Gm().unlockFeat(k, true); S.flags.free = 1; S.q.born1 = S.q.born2 = 1;
-      if (!re && !S.flags.freeIntro) { S.flags.freeIntro = 1; setTimeout(() => narr([
-        { reunion:true, kick: '요셉 편 · 끝', title: '여기까지가 성경의 이야기', t: '요셉은 형들과 화해했고, 아버지 야곱과 온 집안이 고센 땅에 자리 잡았습니다. 성경의 이야기는 창세기 50장까지 이어지지만, 이 편은 여기서 막을 내립니다. "당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사…" (창 50:20)', ref: '창세기 37–47장' },
-        ...(((S.flags.chars || {}).coat === 'care') ? [{ kick: '요셉의 마음', title: '조심하는 마음', t: '세겜 들판에서 낯선 이의 말을 귀담아듣고 몸을 조심하려 했던 요셉. 그 조심스러움이 먼 길 위에서 요셉을 지켜 주었는지도 몰라요.' }] : ((S.flags.chars || {}).coat === 'pride') ? [{ kick: '요셉의 마음', title: '사랑받은 마음', t: '아버지의 사랑을 자랑스럽게 입고 걸었던 요셉. 그 사랑이 훗날 가장 어두운 곳에서도 요셉을 붙들어 주었는지도 몰라요.' }] : []),
-        ...(((S.flags.chars || {}).credit === 'god') ? [{ kick: '요셉의 마음', title: '돌린 영광', t: '바로 앞에서도 모든 것을 하나님께 돌렸던 요셉. 높아진 자리에서 낮은 마음을 지켰습니다.' }] : ((S.flags.chars || {}).credit === 'duty') ? [{ kick: '요셉의 마음', title: '맡은 책임', t: '맡겨진 일을 힘을 다해 해내겠다고 답했던 요셉. 하나님은 그 성실함을 쓰셔서 일곱 해의 풍년과 흉년을 지키셨습니다.' }] : []),
-        ...(((S.flags.chars || {}).arrive === 'honest') ? [{ kick: '요셉의 마음', title: '솔직한 마음', t: '낯선 애굽 땅에서 아프다고 숨김없이 말했던 요셉. 아픔을 감추지 않았기에, 곁에 사람이 모일 수 있었는지도 몰라요.' }] : ((S.flags.chars || {}).arrive === 'hope') ? [{ kick: '요셉의 마음', title: '붙든 소망', t: '가장 낯선 곳에서도 하나님이 함께하신다고 말했던 요셉. 그 소망이 긴 종살이를 버티게 했는지도 몰라요.' }] : []),
-        ...(((S.flags.chars || {}).brothers === 'mercy') ? [{ kick: '요셉의 마음', title: '먼저 먹인 마음', t: '형들이 올지도 모른다고 생각했을 때도, 굶는 사람은 먼저 먹이자고 했던 요셉. 그 넓은 마음이 훗날 화해의 문을 열었습니다.', ref: '' }] : []),
-        ...(((S.flags.chars || {}).brothers === 'test') ? [{ kick: '요셉의 마음', title: '살펴본 마음', t: '형들을 바로 믿지 않고 먼저 지켜보았던 요셉. 그 신중함 덕분에 형들이 달라졌음을 눈으로 확인하고 눈물로 화해할 수 있었습니다.', ref: '' }] : []),
-        ...(((S.flags.chars || {}).harvest === 'prepare') ? [{ kick: '요셉의 마음', title: '내다본 마음', t: '풍년에도 다가올 흉년을 잊지 않았던 요셉. 하나님이 보여 주신 앞날을 잊지 않은 마음, 그 마음을 하나님이 쓰셔서 온 땅을 살리셨습니다.' }] : ((S.flags.chars || {}).harvest === 'share') ? [{ kick: '요셉의 마음', title: '나누는 마음', t: '곡식이 남는 해에도 가난한 이웃부터 살폈던 요셉. 그 따뜻함이 사람들의 마음을 얻었습니다.' }] : []),
-        ...(S.flags.char === 'trust' ? [{ kick: '요셉의 마음', title: '맡긴 마음', t: '옥에서 억울함 속에서도 하나님께 맡긴다고 했던 요셉. 그 마음이 이 긴 이야기를 끝까지 지켜 주었는지도 모릅니다.' }] : S.flags.char === 'protest' ? [{ kick: '요셉의 마음', title: '억울했던 마음', t: '옥에서 억울하다고 토해 냈던 요셉. 그렇게 솔직했기에, 그 마음도 결국 하나님 앞에서 위로를 받았는지도 모릅니다.' }] : []),
-        { kick: '요셉의 고백', title: '나를 보내신 이', t: '「그런즉 나를 이리로 보낸 자는 당신들이 아니요 하나님이시라.」 모든 길 위에 하나님이 계셨습니다.', ref: '창세기 45:8' }, /* v18.42 the cards close on God's providence */
-        { kick: '자유 여행', title: '이제부터는 마음껏', t: '이제 애굽과 가나안 어디든 자유롭게 다녀도 좋아요. 총리의 집에서 아스낫과 므낫세·에브라임과 시간을 보내고, 고센 마을에서 아버지와 형제들을 만나 부탁을 들어주고, 사람들과 친해지고, 집을 짓고, 밭을 갈고, 가축을 기르고, 외딴 곳의 보물상자와 새로운 곳을 찾아보세요. 옷장에서 옷도 갈아입을 수 있어요.', ref: '' },
-        { kick: 'IF 이야기', title: '성경 밖의 이야기', t: '지금부터 펼쳐지는 이야기는 성경에 기록되지 않은 「만약에(IF)」 이야기예요. 성경과 옛 애굽의 역사 자료를 바탕으로 상상해 꾸민 것이라, 실제와 다를 수 있어요.', ref: '' }]), 900); } } },
+      if (LAND !== 'normal') { LAND = 'normal'; G.W().recolor(color); }
+      /* 에필로그 카드(js/chapters.js) → 고센의 아침과 맺음말(e_ch8.js epilogue8) → 자유 여행 안내. 중간에 껐다 켜도 이 장면부터 다시 이어져요 */
+      if (!S.flags.freeIntro) epilogue8(S, G, () => { S.flags.freeIntro = 1; G.save && G.save(true); setTimeout(() => close9(S), 900); }); } },
 };
 ORDER = Object.keys(steps);
 
@@ -1098,7 +1089,7 @@ const specials = [
   }),
   SP('restBed', SPOTS.restBed[0], SPOTS.restBed[1], '누워서 별 보기', S => S.step === 'p_night', (S, G) => cinNight(S, G), { r: 2.8 }),
   ...['clue1', 'clue2', 'clue3'].map((k, i) => SP(k, SPOTS[k][0], SPOTS[k][1], ['식은 모닥불 자리 살피기', '양 떼 발자국 살피기', '돌무더기 표시 살피기'][i], S => S.step === 'p_shechem' && !(S.q.cl || {})[k], (S, G) => clue(S, G, k, i), { r: 2.6 })),
-  SP('kJars', -8.6, 47.4, S => S.water >= 4 ? '부엌 항아리에 물 붓기' : '물이 부족해요 (우물에서 길어 와요)', S => S.step === 'c2_work' && !S.q.w1, (S, G) => { if (S.water < 4) { G.UI.toast('우물에서 물을 길어 오세요'); return; } if (G.hand() !== 'jar') { G.hold('jar'); return; } S.water -= 4; act('water', 0.8, 'jar'); G.sfx('pour'); G.UI.hud();
+  SP('kJars', -8.6, 47.4, S => S.water >= 4 ? '부엌 항아리에 물 붓기' : '물이 부족해요 (우물에서 길어 와요)', S => S.step === 'c2_work' && !S.q.w1, (S, G) => { if (S.water < 4) { G.UI.toast('우물에서 물을 길어 오세요'); return; } S.water -= 4; act('water', 0.8, 'jar'); G.sfx('pour'); G.UI.hud();
     say([EG('cook', '무! 무 네페르!', '물! 좋은 물이다!', 'happy'), T('「무」는 물이라는 뜻이에요. 애굽 말 하나를 배웠어요.') /* v18.73 (was Joseph's inner words) */], () => { learn('mu'); tick(S, 'w1'); }); }),
   SP('quern', SPOTS.quern[0], SPOTS.quern[1], '맷돌로 보리 갈기', S => S.step === 'c2_work' && !S.q.w2, (S, G) => { G.P.face = 0.3;
     G.UI.minigame('wrestle', { title: '맷돌 돌리기', need: 6, dur: 30, btn: '갈기', unit: '갈기', act: 'gather', /* v18.42 not 「붙잡음」, not a wrestling pose */ hint: '하얀 표시가 초록 구간에 들어올 때 「갈기」를 눌러요. 6번 맞추면 보리가 고운 가루가 돼요. 구간 한가운데에 딱 맞추면 두 번 몫이에요.' }, () => { G.sfx('grind'); { const r = GG.UI.mgLast; if (r && r.miss === 0 && GG.UI.pop) GG.UI.pop('한 번도 놓치지 않았어요', '요리사 헤누가 고개를 끄덕였어요', 'star'); } /* v18.48 */ say([EG('cook', '타! 타 네페르!', '빵! 좋은 빵이 되겠군!', 'happy'), T('「타」는 빵이라는 뜻이에요. 이 고운 가루로 내일 아침 빵을 구워요.')], () => { learn('ta'); tick(S, 'w2'); }); }); }, { r: 2.2 }),
@@ -1116,7 +1107,7 @@ const specials = [
   SP('prayWin', -18.4, -8.2, '달빛 아래 무릎 꿇고 기도하기', S => S.step === 'c3_cell' || (S.step === 'c3_wait' && S.q.wReady), (S, G) => windowPray(S, G), { r: 1.8, y: 1.0 }),
   ...CELL.map(([x, z], i) => SP('cw' + i, x, -4.9, S => S.step === 'c3_keeper' ? (S.water > 0 ? '창살 너머로 물 건네기' : '물이 없어요 (대야에서 길어 와요)') : '창살 너머로 떡 건네기',
     S => (S.step === 'c3_keeper' && !(S.q.gave || {})[i]) || (S.step === 'c3_charge' && Gm().P.carry === 'basket' && !(S.q.fed || {})[i]), (S, G) => cellGive(S, G, i), { r: 1.9, y: 1.2 })),
-  SP('breadT', -33.7, 7, '탁자의 떡 바구니 들기', S => S.step === 'c3_charge' && Gm().P.carry !== 'basket' && Object.keys(S.q.fed || {}).length < 4, (S, G) => { if (G.hand()) G.hold(null); act('pick', 0.7); setTimeout(() => { G.P.carry = 'basket'; G.P.carryArms = false; G.sfx('gather'); G.UI.toast('떡 바구니를 머리에 이었다 · 감방마다 나눠 주세요'); G.UI.quest(); }, 450); }, { r: 2, y: 1.2 }),
+  SP('breadT', -33.7, 7, '탁자의 떡 바구니 들기', S => S.step === 'c3_charge' && Gm().P.carry !== 'basket' && Object.keys(S.q.fed || {}).length < 4, (S, G) => { act('pick', 0.7); setTimeout(() => { G.P.carry = 'basket'; G.P.carryArms = false; G.sfx('gather'); G.UI.toast('떡 바구니를 머리에 이었다 · 감방마다 나눠 주세요'); G.UI.quest(); }, 450); }, { r: 2, y: 1.2 }),
   SP('scratch', -20.4, -6.4, '벽에 지난 날들을 새기기', S => S.step === 'c3_wait' && (S.q.wait || 0) === 2 && !S.q.wReady, (S, G) => scratchWall(S, G), { r: 1.6, y: 1.3 }),
   SP('shave', SPOTS.basin[0], SPOTS.basin[1], '물로 씻고 수염 깎기', S => S.step === 'c4_shave', (S, G) => shaveScene(S, G), { r: 2.4 }),
   SP('rodeChk', 0, 0, '', S => false, () => { }),
@@ -1350,13 +1341,13 @@ function cinPit(S, G, next) {
     { each:walk.closeIn, fn: () => { walk.seize(); G.sfx('rip'); G.setOutfit('josephPlain'); cpose('seized',1.297,true); }, cam: at(-2.22, 2.22, 2.045), look: at(0, 0, .945), keepFrame: true, fov: 0.8, dur: 5, shake: 0.6, shakeDecay: 1.4,
       t: '요셉이 형들에게 이르매, 그 형들이 요셉의 옷 곧 그 입은 채색옷을 벗기고', ref: '창세기 37:23' },
     Object.assign(garmentBeat(0, at(-2.6, 1.95, 0.05), at(-2.85, 4.3, 1.75), /* v51 behind him, where nobody stands: a brother's robe hid the coat */ '첫 번째 옷 · 아버지가 지어 주신 채색옷이 흙바닥에 떨어졌습니다.'), { fn: () => { walk.freeArms(); ['judah', 'dan', 'gad'].forEach((id, i) => { const a = [1.3, -1.3, 1.9][i], w = at(a, 1.9, 0); place(id, w[0], w[2], fr + a + Math.PI); }); { const q = at(-2.6, 1.95, 0); RT.coatG = { x: q[0], z: q[2], y: hAt(q[0], q[2]) }; } GG.Audio && GG.Audio.sfx('insight', { pitch: 0.72, vol: 0.7 }); } }),
-    { fn:walk.rise, cam: at(.056, 1.965, 1.28), look:at(0,0,1.171), keepFrame:true, fov:.936, dur:3.765, min:2.76, each:t=>{if(t>.872)walk.face();} },
+    { fn:walk.rise, cam: at(.056, 1.965, 1.28), look:at(0,0,1.171), keepFrame:true, fov:.936, dur:3.765, min:2.76, each:t=>walk.face(t) },
     { fn:walk.start, cam:walk.cam, look:()=>[P.x,P.y+1.071,P.z], fov:.657, keepFrame:true, dur:walk.duration+.424,
       t: '형들은 요셉의 두 팔을 잡아 끌고 들판의 빈 구덩이로 갔습니다.', ref:'창세기 37:24', each:walk.lead, fadeOut:.247 },
-    { black: true, cam: [px, ph + 2, pz + 3], look: [px, ph, pz], dur: 2.4, t: '그를 잡아 구덩이에 던지니', ref: '창세기 37:24', sfx: 'thud',
+    { black: true, cam: [px, ph + 2, pz + 3], look: [px, ph, pz], dur: 1.1, sfx: 'thud', /* (the dark is the fall itself; the words come with the pit) */
       fn: () => { walk.clear(); S.q.inPit = 1; G.teleport(PIT.x + 0.4, PIT.z + 0.3, 0.6); P.y = PIT.floor; cpose('fallen', 0, true);
         [['simeon', 0.6], ['levi', 1.4], ['judah', 2.4], ['reuben', 3.6], ['dan', 4.6]].forEach(([id, a]) => { const [x, z] = rim(a); place(id, x, z, Math.atan2(PIT.x - x, PIT.z - z)); }); } },
-    { cam: [PIT.x - 0.5, PIT.rim + 3.6, PIT.z - 0.8], cam2: [PIT.x - 0.3, PIT.rim + 0.9, PIT.z - 0.5], look: [PIT.x + 0.4, PIT.floor + 0.2, PIT.z + 0.3], fov: 1.0, dur: 5, shake: 0.4, shakeDecay: 1, t: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24', music: 'j_pit' }, /* v51 the whole pit, from the rim */
+    { cam: [PIT.x - 0.5, PIT.rim + 3.6, PIT.z - 0.8], cam2: [PIT.x - 0.3, PIT.rim + 0.9, PIT.z - 0.5], look: [PIT.x + 0.4, PIT.floor + 0.2, PIT.z + 0.3], fov: 1.0, dur: 6.4, fadeIn: 0.35, shake: 0.4, shakeDecay: 1, t: '그를 잡아 구덩이에 던지니 그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24', music: 'j_pit' }, /* v51 the whole pit, from the rim */
     { cam: [PIT.x - 0.9, PIT.floor + 0.45, PIT.z - 1.2], cam2: [PIT.x - 0.75, PIT.floor + 0.6, PIT.z - 1.0], look: [PIT.x + 0.6, PIT.rim - 0.1, PIT.z + 1.5], dur: 5, fov: 1.15 },
     { shot: { type: 'LOW', a: 'simeon', b: 'hero', lens: 'wide' }, dur: 5, e: 'cold', fn: () => emote('levi', 'laugh', 4) },
     { cam: [rim(3.6, 6)[0], PIT.rim + 1.7, rim(3.6, 6)[1]], look: [rim(3.6)[0], PIT.rim + 1.4, rim(3.6)[1]], dur: 4 },
@@ -1384,12 +1375,14 @@ function cinSold(S, G, next) {
   const top = [PIT.x + 4.6, PIT.z + 1.2];
   const CAR = ['ishmael', 'camel1', 'camel2', 'camel3', 'midian', 'ishBoy'];
   const path=soldSteps(S,G,top,CAR);
+  const road = carFilm(LEG1, 26, 1.3);
   cine([
-    { fn: () => { S.q.caravanOn = 1; CAR.forEach((id, i) => { place(id, 214 + i * 3.4, -155.5 + (i % 2) * 0.6, -1.55); walkTo(id, 184 + i * 3.4, -152 + (i % 2) * 0.6, id.startsWith('camel') ? 2.2 : 2.3); }); },
+    { fn: () => { place('reuben', PIT.x + 26, PIT.z + 14, 2.2, { vis: false }); /* 37:29 he is not with them at the meal: he comes back when it is done */ S.q.caravanOn = 1; CAR.forEach((id, i) => { place(id, 214 + i * 3.4, -155.5 + (i % 2) * 0.6, -1.55); walkTo(id, 184 + i * 3.4, -152 + (i % 2) * 0.6, id.startsWith('camel') ? 2.2 : 2.3); }); },
       cam: [fx - 2, fh + 1.8, fz - 2.6], cam2: [fx - 1, fh + 2.2, fz - 2], look: [fx, fh + 1, fz], look2: [200, hAt(200, -154) + 2, -154], dur: 8, music: 'j_dread',
       t: '그들이 앉아 음식을 먹다가 눈을 들어 본즉, 한 떼 이스마엘 족속이 길르앗에서 오는데, 그 약대들에 향품과 유향과 몰약을 싣고 애굽으로 내려가는지라.', ref: '창세기 37:25' },
-    { fn: () => { const n = G.npc('judah'); if (n) { n.sit = false; n.act = null; } }, cam: [fx + 1.6, fh + 1.5, fz + 3.6], look: [fx + 0.4, fh + 1.3, fz + 1.4], dur: 6, n: '유다', t: '우리가 우리 동생을 죽이고 그의 피를 은익한들 무엇이 유익할까.', ref: '창세기 37:26', e: 'solemn' },
-    { cam: [fx - 1.4, fh + 1.6, fz + 4.4], look: [fx + 0.6, fh + 1.3, fz + 1.6], dur: 7, n: '유다', t: '자, 그를 이스마엘 사람에게 팔고 우리 손을 그에게 대지 말자. 그는 우리의 동생이요 우리의 골육이니라.', ref: '창세기 37:27' },
+    /* he gets up among them: first his face, then the ring of brothers who listen (both used to be the same picture) */
+    { fn: () => { const n = G.npc('judah'); if (n) { n.sit = false; n.act = null; } }, cam: [fx + 0.14, fh + 1.52, fz + 1.43], cam2: [fx - 0.12, fh + 1.52, fz + 1.6], look: [fx - 1.96, fh + 1.36, fz + 2.78], keepFrame: true, fov: 0.62, dur: 6, n: '유다', t: '우리가 우리 동생을 죽이고 그의 피를 은익한들 무엇이 유익할까.', ref: '창세기 37:26', e: 'solemn' },
+    { cam: [fx + 3.5, fh + 1.95, fz + 2.2], cam2: [fx + 3.1, fh + 1.85, fz + 2.3], look: [fx - 1.2, fh + 0.95, fz + 2.85], keepFrame: true, fov: 0.8, dur: 7, n: '유다', t: '자, 그를 이스마엘 사람에게 팔고 우리 손을 그에게 대지 말자. 그는 우리의 동생이요 우리의 골육이니라.', ref: '창세기 37:27' },
     { each:path.under, min:2.552, fn: () => { path.prepare(); ['judah', 'simeon', 'levi'].forEach((id, i) => walkTo(id, top[0] - 1 + i * 1.3, top[1] + 1.8 - i * 0.6, 2.4)); CAR.forEach((id, i) => walkTo(id, PIT.x + 9 + i * 3, PIT.z - 4.5 - (i % 2), 2.2)); },
       cam: [fx - 2.6, fh + 2.0, fz - 4.2], cam2: [fx - 2.0, fh + 1.9, fz - 3.6], look: [fx + 1.4, fh + 0.9, fz + 0.6], keepFrame: true, dur: 5, t: '형제들이 청종하였더라.', ref: '창세기 37:27', sfx: 'rope' },
     { fn:path.draw, each:path.raise, min:7.162, keepFrame:true, fov:.894, cam:path.cam, look:path.look,dur:7.54,
@@ -1404,23 +1397,28 @@ function cinSold(S, G, next) {
     { each:path.march, keepFrame:true, cam:[PIT.x+12,PIT.rim+6,PIT.z+7],cam2:[PIT.x+1,PIT.rim+8,PIT.z+10],
       look:[PIT.x-2.2,PIT.rim+1,PIT.z-5.488],look2:[PIT.x-14,PIT.rim+.71,PIT.z-4.2],fov:.823,
       dur:8.641,fadeOut:.76,t:'요셉을 데리고 애굽으로 갔더라.',ref:'창세기 37:28',music:'j_mourn' },
-    { hour: 18.4, fadeIn:.62, fn: () => { path.done(); S.q.caravanOn = 0; const [x, z] = [PIT.x + 6.4, PIT.z - 1.4]; place('reuben', x, z, Math.atan2(PIT.x - x, PIT.z - z), { act: 'tearClothes' }); },
+    { hour: 18.4, fadeIn:.62, fn: () => { path.done(); S.q.caravanOn = 0; const [x, z] = [PIT.x + 6.4, PIT.z - 1.4]; place('reuben', x, z, Math.atan2(PIT.x - x, PIT.z - z), { act: 'tearClothes', vis: true }); },
       /* v18.40 across the empty pit from its far side (the camera used to sit inside the pit wall) */ cam: [PIT.x - 4.6, Math.max(PIT.rim, hAt(PIT.x - 4.6, PIT.z + 0.8)) + 2.3, PIT.z + 0.8], look: [PIT.x + 6.4, PIT.rim + 1.0, PIT.z - 1.4], dur: 6, t: '르우벤이 돌아와서 구덩이에 이르러 본즉 거기 요셉이 없는지라. 옷을 찢고', ref: '창세기 37:29' },
     { cam: [PIT.x + 9.4, PIT.rim + 1.7, PIT.z - 3.2], look: [PIT.x + 6.4, PIT.rim + 1.3, PIT.z - 1.4], dur: 6, n: '르우벤', t: '아이가 없도다! 나는 나는 어디로 갈까!', ref: '창세기 37:30', e: 'cry' },
     { hour: 21, fn: () => { const n = G.npc('reuben'); if (n) n.act = null; stage(S, G); }, cam: [fx + 6, fh + 3, fz + 6], cam2: [fx + 4, fh + 2.2, fz + 4], look: [fx, fh + 0.8, fz], dur: 6, t: '그들이 요셉의 옷을 취하고 수염소를 죽여 그 옷을 피에 적시고, 그 채색옷을 보내어 그 아비에게로 가져다가', ref: '창세기 37:31–32' },
     { hour: 10, fn: () => { S.q.heb = 1; S.q.broShow = 1; ['judah', 'reuben', 'simeon', 'levi', 'dan', 'naphtali', 'gad', 'asher', 'issachar', 'zebulun'].forEach((id, i) => place(id, heb[0] - 3 + (i % 5) * 1.5, heb[1] + 5 + Math.floor(i / 5) * 1.6, Math.PI));
         place('jacob', heb[0], heb[1] + 2.6, 0); place('benjamin', heb[0] - 2.6, heb[1] + 3.0, 1.75); }, /* v18.76 Benjamin stands left of his father (he stood on the basin's stool and blocked the shot) */
       cam: [heb[0] + 4, hh + 1.7, heb[1] + 9], cam2: [heb[0] + 2.4, hh + 1.6, heb[1] + 7.2], look: [heb[0], hh + 1.2, heb[1] + 3], dur: 7, n: '형들', t: '우리가 이것을 얻었으니, 아버지의 아들의 옷인가 아닌가 보소서…', ref: '창세기 37:32', e: 'solemn' },
-    { cam: [heb[0] - 1.2, hh + 1.6, heb[1] + 4.8], look: [heb[0], hh + 1.5, heb[1] + 2.6], dur: 7, fov: 0.62, n: '야곱', t: '내 아들의 옷이라. 악한 짐승이 그를 먹었도다. 요셉이 정녕 찢겼도다!', ref: '창세기 37:33', e: 'cry', fn: () => { const n = G.npc('jacob'); if (n) n.act = 'tearClothes'; } },
-    { fn: () => { const n = npcSet('jacob', { look: LOOK.jacobMourn }); if (n) n.act = 'mourn'; }, cam: [heb[0] - 1.0, hh + 1.2, heb[1] + 5.0], look: [heb[0], hh + 0.9, heb[1] + 2.6], dur: 7, /* v18.76 from the left: the basin's stool no longer stands in front of him (he seemed to kneel on it) */
+    { cam: [heb[0] - 1.2, hh + 1.6, heb[1] + 4.8], look: [heb[0], hh + 1.5, heb[1] + 2.6], dur: 7, fov: 0.62, n: '야곱', t: '내 아들의 옷이라. 악한 짐승이 그를 먹었도다. 요셉이 정녕 찢겼도다!', ref: '창세기 37:33', e: 'cry', fadeOut: 0.6, fn: () => { const n = G.npc('jacob'); if (n) n.act = 'tearClothes'; } },
+    /* …and the day goes down: he sits on the ground in sackcloth, his sons stand about him (37:34–35, in the order of the verses; his words used to be told twice) */
+    { hour: 18.1, fadeIn: 0.9, fn: () => { const n = npcSet('jacob', { look: LOOK.jacobMourn }); if (n) n.act = 'mourn';
+        [['reuben', -2.9, 1.7], ['judah', 2.7, 1.9], ['simeon', -4.1, 2.9], ['levi', 3.9, 3.2], ['dan', -4.9, 4.2], ['naphtali', 4.6, 4.5]].forEach(([id, x, z]) => place(id, heb[0] + x, heb[1] + z, Math.atan2(-x, 2.6 - z)));
+        ['gad', 'asher', 'issachar', 'zebulun'].forEach((id, i) => place(id, heb[0] + 9 + i, heb[1] + 13, Math.PI)); },
+      cam: [heb[0] + 3.4, hh + 1.5, heb[1] + 7.6], cam2: [heb[0] + 2.7, hh + 1.35, heb[1] + 6.7], look: [heb[0] - 0.3, hh + 0.85, heb[1] + 2.6], keepFrame: true, dur: 7,
       t: '자기 옷을 찢고 굵은 베로 허리를 묶고 오래도록 그 아들을 위하여 애통하니', ref: '창세기 37:34' },
-    { cam: [heb[0] - 4.2, hh + 0.9, heb[1] + 4.8], look: [heb[0] - 2.6, hh + 0.8, heb[1] + 3.0], dur: 4, fn: () => { const n = G.npc('benjamin'); if (n) n.act = 'weep'; } },
-    { cam: [heb[0] - 2.4, hh + 1.3, heb[1] + 4.6], look: [heb[0], hh + 0.9, heb[1] + 2.6], dur: 8, n: '야곱', t: '내가 슬퍼하며 음부에 내려 아들에게로 가리라.', ref: '창세기 37:35', e: 'cry' },
-    { cam: [heb[0] + 10, hh + 7, heb[1] + 14], cam2: [heb[0] + 14, hh + 12, heb[1] + 20], look: [heb[0], hh + 1, heb[1] + 2], dur: 8, t: '모든 자녀가 위로하되 그가 그 위로를 받지 아니하여 가로되 내가 슬퍼하며 음부에 내려 아들에게로 가리라 하고 그 아비가 그를 위하여 울었더라.', ref: '창세기 37:35', fadeOut: 1.5 },
-    { hour: 17.6, fn: () => { GG.Cine.hold = true; /* v18.24 from the prayer in the pit to Egypt: one unbroken chain of scenes, no control in between */ S.q.heb = 0; S.q.broShow = 0; const n = npcSet('jacob', { look: LOOK.jacob }); if (n) n.act = null; const b = G.npc('benjamin'); if (b) b.act = null; caravanStart(S, G, false); },
-      fadeIn: 1.4, cam: () => { const P = G.P; return [P.x + 5, P.y + 2.2, P.z + 4]; }, look: () => { const P = G.P; return [P.x, P.y + 1.2, P.z]; }, dur: 7, music: 'j_caravan',
-      t: '그 시각, 요셉은 아버지가 자기를 위해 울고 있는 줄도 모른 채, 낯선 이들의 낙타 뒤를 따라 걷고 있었습니다.' },
-  ], () => { next(); });
+    { cam: [heb[0] - 4.2, hh + 0.9, heb[1] + 4.8], look: [heb[0] - 2.6, hh + 0.8, heb[1] + 3.0], dur: 3.4, fn: () => { const n = G.npc('benjamin'); if (n) n.act = 'weep'; } },
+    { fn: () => { walkTo('reuben', heb[0] - 1.15, heb[1] + 1.95, 0.9, n => { n.face = n.homeFace = Math.atan2(1.15, 0.65); n.act = 'kneelRest'; }); walkTo('judah', heb[0] + 1.2, heb[1] + 2.0, 0.9, n => { n.face = n.homeFace = Math.atan2(-1.2, 0.6); n.act = 'kneelRest'; }); },
+      cam: [heb[0] - 3.1, hh + 1.75, heb[1] + 6.2], cam2: [heb[0] - 2.5, hh + 1.6, heb[1] + 5.6], look: [heb[0] + 0.1, hh + 0.85, heb[1] + 2.4], keepFrame: true, dur: 5.6, t: '모든 자녀가 위로하되 그가 그 위로를 받지 아니하여 가로되', ref: '창세기 37:35' },
+    { cam: [heb[0] + 0.9, hh + 1.15, heb[1] + 4.7], look: [heb[0], hh + 0.95, heb[1] + 2.6], dur: 8, n: '야곱', t: '내가 슬퍼하며 음부에 내려 아들에게로 가리라.', ref: '창세기 37:35', e: 'cry' },
+    { cam: [heb[0] + 6, hh + 4, heb[1] + 11], cam2: [heb[0] + 11, hh + 9.5, heb[1] + 18], look: [heb[0], hh + 1, heb[1] + 2], dur: 6.5, t: '그 아비가 그를 위하여 울었더라.', ref: '창세기 37:35', fadeOut: 1.5 },
+    { hour: 17.6, fn: () => { GG.Cine.hold = true; /* v18.24 from the prayer in the pit to Egypt: one unbroken chain of scenes, no control in between */ S.q.heb = 0; S.q.broShow = 0; const n = npcSet('jacob', { look: LOOK.jacob }); if (n) n.act = null; const b = G.npc('benjamin'); if (b) b.act = null; G.npcShow('reuben', undefined); road.start(); },
+      each: road.each, fadeIn: 1.2, cam: road.cam(2.7, 3.3, 1.95), look: road.look(4, 1.15), keepFrame: true, fov: 0.78, dur: 6, music: 'j_caravan', t: '그 시각, 요셉은 줄에 묶인 채 약대 뒤를 따라 걷고 있었습니다.', ref: '창세기 37:28' },
+  ], () => { road.stop(); next(); });
 }
 
 // ------------------------------------------------------------------ c1_caravan · bound behind the camels
@@ -1472,19 +1470,41 @@ function caravanUpdate(dt, S, G) {
 // the desert → Egypt revealed → the slave market.
 function stageCar(x, z, a, bound) { CAR_IDS.forEach(id => { const g = CAR_GAP[id] * 0.6; place(id, x - Math.sin(a) * g, z - Math.cos(a) * g, a); });
   const g = CAR_ME * 0.6; Gm().teleport(x - Math.sin(a) * g, z - Math.cos(a) * g, a); if (bound) cpose('bound', 0, true); }
+/* the caravan on the move, for the camera: everybody follows one track, one behind the other, Joseph on the rope behind the last camel
+   (in these films they used to stand still in a row). s0 = how far the leader has come along the leg, v = metres a second. */
+function carTrack(leg) {
+  const p = [], s = [0]; for (let i = 0; i < leg.length - 1; i++) { const a = leg[Math.max(0, i - 1)], b = leg[i], c = leg[i + 1], d = leg[Math.min(leg.length - 1, i + 2)];
+    for (let k = 0; k < 14; k++) { const t = k / 14, u = t * t, w = u * t; p.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * w))); } }
+  p.push(leg[leg.length - 1]); for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const pt = m => { let i = 1; while (i < p.length - 1 && s[i] < m) i++; const k = (m - s[i - 1]) / Math.max(0.01, s[i] - s[i - 1]); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; };
+  return m => { const q = pt(m), a = pt(m - 0.9), b = pt(m + 0.9); return [q[0], q[1], Math.atan2(b[0] - a[0], b[1] - a[1])]; };
+}
+function carFilm(leg, s0, v) {
+  const at = carTrack(leg), me = CAR_ME * 0.6; let clock = 0;
+  const now = () => s0 + v * Math.max(0, GG.Cine.T - clock), my = d => { const q = at(now() - me + (d || 0)); return [q[0], hAt(q[0], q[1]), q[1], q[2]]; };
+  const each = () => { const G = Gm(), P = G.P, d = now(); CAR_IDS.forEach(id => { const n = G.npc(id); if (!n) return; const q = at(d - CAR_GAP[id] * 0.6); n.x = q[0]; n.z = q[1]; n.y = hAt(n.x, n.z); n.face = n.homeFace = q[2]; n.cineSpeed = v; if (n.col) { n.col.x = n.x; n.col.z = n.z; } });
+    const q = my(); P.x = q[0]; P.z = q[2]; P.y = P.airTop = q[1]; P.face = q[3]; P.spd = P.travelSpeed = v; };
+  return { at, my, each,
+    start() { const G = Gm(), S = G.S(); clock = GG.Cine.T; RT.car = null; RT.onRope = 1; S.q.caravanOn = 1; S.q.bound = 1; CAR_IDS.forEach(id => { const q = at(s0 - CAR_GAP[id] * 0.6), n = place(id, q[0], q[1], q[2], { vis: true }); if (n) n.atWork = true; }); const q = at(s0 - me); G.teleport(q[0], q[1], q[2]); cpose('bound', 0, true); each(); },
+    stop() { const G = Gm(); CAR_IDS.forEach(id => { const n = G.npc(id); if (n) { n.cineSpeed = 0; n.atWork = false; n.forceVis = undefined; } }); G.P.spd = G.P.travelSpeed = 0; RT.onRope = 0; },
+    /* a camera that walks along with him: a = the angle off his nose, r = how far, y = how high, l = where he looks at (m ahead of him) */
+    cam: (a, r, y) => () => { const q = my(), f = q[3] + a, x = q[0] + Math.sin(f) * r, z = q[2] + Math.cos(f) * r; return [x, Math.max(q[1], hAt(x, z)) + y, z]; }, look: (l, y) => () => { const q = my(l), p = my(); return [q[0], (q[1] + p[1]) / 2 + y, q[2]]; } };
+}
 function cinJourney(S, G) {
   if (GG.Cine.on) return; if (S.q.reveal) { if (S.step === 'c1_caravan') Gm().go('c1_market'); return; } /* v18.24 (a save from after the border goes on to the market) */ RT.car = null; S.q.caravanOn = 1; S.q.bound = 1; GG.UI.hint(null); GG.Cine.hold = true; // one long cutscene to the market
   if (S.q.night) { afterNight(S, G); return; }
-  const [x, z] = LEG1[0], h = hAt(x, z);
-  const angle = Math.atan2(LEG1[1][0] - x, LEG1[1][1] - z);
-  cine([{ fn: () => stageCar(x, z, angle, true), cam: [x + 9, h + 5, z - 8], look: [x - 4, h + 1, z + 4],
-    dur: 6, music: 'j_caravan', t: '요셉은 줄에 묶인 채 이스마엘 대상을 따라 광야를 건넜습니다.', ref: '창세기 37:28' }],
-  () => cinCaravanNight(S, G, () => afterNight(S, G)));
+  const w = carFilm(LEG1, 44, 1.3), m = w.at(41), h = hAt(m[0], m[1]), sx = Math.cos(m[2]), sz = -Math.sin(m[2]);
+  cine([
+    { fn: w.start, each: w.each, cam: w.cam(-0.62, 2.5, 1.5), look: w.look(0, 1.25), keepFrame: true, fov: 0.62, dur: 4.2, music: 'j_caravan' },
+    { each: w.each, cam: [m[0] + sx * 15, h + 5.4, m[1] + sz * 15], cam2: [m[0] + sx * 17, h + 7.4, m[1] + sz * 17], look: [m[0] - 1, h + 1.2, m[1]], keepFrame: true, fov: 0.95, dur: 6.6,
+      t: '이스마엘 대상은 광야를 지나 애굽으로 내려갔습니다.', ref: '창세기 37:25, 28' }],
+  () => { w.stop(); cinCaravanNight(S, G, () => afterNight(S, G)); });
 }
 function afterNight(S, G) {
-  const a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]), h = hAt(a[0], a[1]);
-  cine([{ fn: () => stageCar(a[0], a[1], ang, true), cam: [a[0] + 14, h + 6, a[1] - 6], cam2: [a[0] + 8, h + 4, a[1] - 2], look: [a[0] - 2, h + 1, a[1] + 3], dur: 5.5, music: 'j_caravan', t: '여러 날을 걸어 광야를 건넜습니다. 모래 너머로 초록빛이 비치기 시작했습니다.' }],
-    () => { const g = SPOTS.egyptGate; stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
+  const w = carFilm(LEG2, 34, 1.3), m = w.at(32), h = hAt(m[0], m[1]), sx = Math.cos(m[2]), sz = -Math.sin(m[2]);
+  cine([
+    { fn: w.start, each: w.each, cam: w.cam(2.62, 3.6, 2.15), look: w.look(5, 1.1), keepFrame: true, fov: 0.8, dur: 6.2, fadeIn: 0.8, music: 'j_caravan', t: '여러 날을 걸어 광야를 건넜습니다. 모래 너머로 초록빛이 비치기 시작했습니다.' }],
+    () => { w.stop(); const g = SPOTS.egyptGate, a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]); stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
 }
 function cinReveal(S, G, then) {
   S.q.reveal = 1; const P = G.P, h = P.y;
@@ -1881,7 +1901,7 @@ function cinPharaohDream(S, G) {
         p.spd=p.travelSpeed=6*k*(1-k)*Math.hypot(7.962,dz)/4.125;
       },
       t: '바로가 보내어 요셉을 부르매, 그들이 급히 그를 옥에서 낸지라.', ref: '창세기 41:14' },
-    { black: true, title: '3장 · 바로의 꿈', sub: '창세기 41:14–45', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
+    { black: true, title: '3장 · 바로의 꿈, 풍년과 흉년', sub: '창세기 41:14–42:9', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
   ], () => { cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
     S.q.pharShow = 0; GG.Game.musicOverride = null; G.go('c4_shave'); });
 }
@@ -1953,7 +1973,7 @@ function cinInvest(S, G) {
     { cam: t => { const [x, z] = along((t + 9) / 16); return [x - 5, hAt(x, z) + 1.8, z + 7]; }, look: t => { const [x, z] = along((t + 9) / 16); return [x, hAt(x, z) + 1.6, z]; }, dur: 7, sfx: 'cheerC',
       each: t => { const [x, z, f] = along((t + 9) / 16); const P = G.P; P.x = x; P.z = z; P.y = hAt(x, z); P.face = f; P.spd = 6; }, t: '아브렉! 아브렉!', n: '애굽 백성', e: 'shout' },
     { cam: [-14, hAt(-22, -66) + 6, -56], cam2: [-8, hAt(-22, -66) + 14, -48], look: [-22, hAt(-22, -66) + 1.4, -66], dur: 8, t: '바로가 그로 애굽 전국을 총리하게 하였더라. 요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:43, 46', fadeOut: 1.6 },
-    { black: true, title: '4장 · 일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { S.q.parade = 0; crowdLine(G, road, false); } },
+    { black: true, title: '일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { S.q.parade = 0; crowdLine(G, road, false); } },
   ], () => { S.q.chariotOk = 1; S.q.riding = 0; S.q.needCart = 1; S.q.cartAt = { x: -20.6, z: -25.6, f: Math.PI }; G.teleport(-25, -29.5, 1.2); /* v18.47 further out from the town (the market setting up beside it was too much at once) */ GG.Game.musicOverride = null; G.go('c5_patrol'); }); /* v18.35 the wagon is handed over outside the town by its keeper: the patrol is where you learn to drive it */
 }
 function crowdLine(G, road, on) {
@@ -1991,7 +2011,7 @@ function plentyMontage(S, G) {
     { fn: () => { RT.sacks = 3; }, cam: [gs[2][0] + 8, gs[2][2] + 4, gs[2][1] + 9], look: [gs[2][0], gs[2][2] + 2, gs[2][1]], dur: 6, t: '언덕 위 곳간은 물 한 방울 들지 않았고, 곳간마다 곡식이 천장까지 쌓였습니다.' },
     { fn: () => { LAND = 'famine'; G.W().recolor(color); }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind',
       t: '애굽 땅에 일곱해 풍년이 그치고, 요셉의 말과 같이 일곱해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
-    { black: true, title: '5장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
+    { black: true, title: '일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
   ], () => { GG.Game.musicOverride = null; S.day += 7 * 360; G.go('c6_open'); });
 }
 
@@ -2444,7 +2464,7 @@ Object.assign(NM, { shepBoy: '목동 아이 미가', prDad: '미가의 아버지
 npcs.push(
   { id: 'prTrav', name: '지친 나그네', look: { skin: 0xb88456, top: 0x8a7a60, trim: 0x4a3a2a, hair: 0xb8b0a6, beard: 'long', beardCol: 0xd0c8be, age: 'old', headwear: 'cloth', clothCol: 0xc8b896, bandCol: 0x4a3a2a, legWrap: 0x6a5a48 }, x: SPOTS.shadeOak[0] + 1.6, z: SPOTS.shadeOak[1] - 1.2, face: 0.9, sit: true, talkR: 2.8, noBond: true, show: S => S.step === 'p_road' },
   { id: 'prDad', name: '미가의 아버지', look: { skin: 0xc08a5a, top: 0x8a8462, under: 0xd0c4a4, trim: 0x5a4a32, belt: 0x4a3420, hair: 0x2a1c14, beard: 'short', beardCol: 0x2a1c14, headwear: 'band', bandCol: 0x9a3a2a, goatskin: true, legWrap: 0x6a5a48 }, x: SPOTS.micahTent[0] + 4, z: SPOTS.micahTent[1] + 2, face: -1.2, prop: 'staff', talkR: 2.8, noBond: true, show: S => !!(S.q.pr && S.q.pr.mi >= 6) && before(S, 'p_night') },
-  { id: 'prWellW', name: '우물가의 가나안 여인', look: { skin: 0xc8946a, fem: true, long: true, top: 0x9a5a3a, under: 0x9a5a3a, trim: 0x3a3a5a, headwear: 'veil', clothCol: 0xd8c8a8, clothStripe: 0x9a5a3a, hair: 0x2a1a12 }, x: SPOTS.hamletWell[0] + 1.4, z: SPOTS.hamletWell[1] + 0.6, face: -1.6, talkR: 2.8, noBond: true, act: 'gather', show: S => between(S, 'p_road2', 'p_night') },
+  { id: 'prWellW', name: '우물가의 가나안 여인', look: { skin: 0xc8946a, fem: true, long: true, top: 0x9a5a3a, under: 0x9a5a3a, trim: 0x3a3a5a, headwear: 'veil', clothCol: 0xd8c8a8, clothStripe: 0x9a5a3a, hair: 0x2a1a12 }, x: SPOTS.hamletWell[0] + 0.51, z: SPOTS.hamletWell[1] + 0.74, face: -2.54, talkR: 2.8, noBond: true, act: 'gather', show: S => between(S, 'p_road2', 'p_night') },
   { id: 'prDotW1', name: '도단 우물가의 여인', look: { skin: 0xc08a5a, fem: true, long: true, top: 0x6a7a5a, under: 0x6a7a5a, trim: 0x8a3a2a, headwear: 'veil', clothCol: 0xe0d4bc, clothStripe: 0x6a7a5a, hair: 0x1a1410 }, x: SPOTS.dothanWell[0] + 1.6, z: SPOTS.dothanWell[1], face: -1.5, talkR: 2.8, noBond: true, show: S => S.step === 'p_dothan' },
   { id: 'prDotW2', name: '물동이 진 소녀', look: KID({ fem: true, top: 0xb8a47e, hairStyle: 'braid' }), scale: 0.78, x: SPOTS.dothanWell[0] - 1.4, z: SPOTS.dothanWell[1] + 1.2, face: 1.2, talkR: 2.4, noBond: true, show: S => S.step === 'p_dothan', chat: ['언니, 물동이가 너무 무거워요.', '아저씨 옷 진짜 예쁘다!'] });
 for (let i = 0; i < 5; i++) npcs.push({ id: 'prFlock' + i, name: '미가네 양', animal: i === 3 ? 'goat' : 'sheep', pattern: i === 1 ? 'black' : 'plain', x: SPOTS.micah[0] - 6 + (i % 3) * 2.2, z: SPOTS.micah[1] - 4 + Math.floor(i / 3) * 2, wander: 4, noTalk: true, noTag: true, show: S => between(S, 'p_road', 'p_road2') });
@@ -2660,9 +2680,9 @@ function proBuild(W, P) { slingBuild(W, P);
   }
   for (let i = 0; i < 12; i++) { const x = 150 + (i % 4) * 6.5, z = 54 + Math.floor(i / 4) * 6; P('olive', x, z, { s: 0.9 }); } /* an olive grove beside the second day's road */
   const [hx, hz] = SPOTS.hamlet; P('house', hx - 4, hz + 3, { ry: 0.3, args: [{ retreat: 'oliveRuin', w: 5, d: 4.5, h: 2.6, c: 0xc4b08c }], col: { w: 5, d: 4.5, h: 2.9, cam: true } }); P('house', hx + 3, hz + 6, { ry: -0.2, args: [{ retreat: 'woolRuin', w: 4.5, d: 4, h: 2.5, c: 0xb8a684 }], col: { w: 4.5, d: 4, h: 2.8, cam: true } });
-  P('well', SPOTS.hamletWell[0], SPOTS.hamletWell[1]); W.addCol({ x: SPOTS.hamletWell[0], z: SPOTS.hamletWell[1], r: 1.6, h: 1.1 }); P('jars', SPOTS.hamletWell[0] + 2.2, SPOTS.hamletWell[1] - 1.4, { args: [3] });
-  P('well', SPOTS.dothanWell[0], SPOTS.dothanWell[1]); W.addCol({ x: SPOTS.dothanWell[0], z: SPOTS.dothanWell[1], r: 1.6, h: 1.1 }); P('trough', SPOTS.dothanWell[0] - 3.2, SPOTS.dothanWell[1] + 1.6, { ry: 0.6 });
-  P('well', SPOTS.dothanWell[0] + 9, SPOTS.dothanWell[1] - 6); W.addCol({ x: SPOTS.dothanWell[0] + 9, z: SPOTS.dothanWell[1] - 6, r: 1.6, h: 1.1 }); /* 「도단」: two wells */
+  P('well', SPOTS.hamletWell[0], SPOTS.hamletWell[1]); P('jars', SPOTS.hamletWell[0] + 2.2, SPOTS.hamletWell[1] - 1.4, { args: [3] });
+  P('well', SPOTS.dothanWell[0], SPOTS.dothanWell[1]); P('trough', SPOTS.dothanWell[0] - 3.2, SPOTS.dothanWell[1] + 1.6, { ry: 0.6 });
+  P('well', SPOTS.dothanWell[0] + 9, SPOTS.dothanWell[1] - 6); /* 「도단」: two wells */
   for (const [dx, dz, s] of [[-2.6, -1, 0.9], [2.8, 1.2, 0.8], [-4.4, 3, 1.1], [4.4, -3.4, 1]]) P('rock', SPOTS.gorge[0] + dx, SPOTS.gorge[1] + dz, { s, keep: 1, col: { r: 0.8 * s, h: 0.7 } });
 }
 
@@ -3027,7 +3047,7 @@ const DAYS = [['마당 쓸기', '숙소 앞마당 세 곳을 쓸어요', ['iin',
 const DAYH = [7, 11, 15.5];
 function daysCtx(S, c, at) { const G = Gm(), p = G.P, d = c.dd;
   if (c.dayDone) return;
-  if (d === 0) C2SPOT.sweep.forEach(([x, z], i) => { if (!c.sw[i]) at(x, z, 2, { label: `빗자루로 마당 쓸기 (${Object.keys(c.sw).length}/3)`, key: 'c2Sw' + i, use: () => { G.hold(null); Object.assign(p, { act: 'cr_sweep', actT: 0, actDur: 1.1, actHits: 3, actProp: null, fired: false, actRepeat: false, actFn: () => { G.sfx('rustle'); c.sw[i] = 1; GG.UI.quest(); if (Object.keys(c.sw).length >= 3) setTimeout(() => dayEnd(S), 500); } }); } }); });
+  if (d === 0) C2SPOT.sweep.forEach(([x, z], i) => { if (!c.sw[i]) at(x, z, 2, { label: `빗자루로 마당 쓸기 (${Object.keys(c.sw).length}/3)`, key: 'c2Sw' + i, use: () => { Object.assign(p, { act: 'cr_sweep', actT: 0, actDur: 1.1, actHits: 3, actProp: null, fired: false, actRepeat: false, actFn: () => { G.sfx('rustle'); c.sw[i] = 1; GG.UI.quest(); if (Object.keys(c.sw).length >= 3) setTimeout(() => dayEnd(S), 500); } }); } }); });
   if (d === 1) { if (!c.carry && c.sk < 2) at(C2SPOT.sackA[0], C2SPOT.sackA[1], 2.6, { label: `곡식 자루 지기 (${c.sk}/2)`, key: 'c2SackA', use: () => { c.carry = 1; G.hold(null); p.emote = { k: 'pick', t: 0, dur: 0.9 }; setTimeout(() => sackOn(S), 500); GG.UI.quest(); } });
     if (c.carry) at(C2SPOT.sackB[0], C2SPOT.sackB[1], 2.6, { label: '곳간에 자루 내려놓기', key: 'c2SackB', use: () => { sackOff(); c.carry = 0; c.sk++; p.emote = { k: 'pick', t: 0, dur: 0.7 }; G.sfx('thud', { vol: 0.5 }); GG.UI.quest(); if (c.sk >= 2) dayEnd(S); } }); }
   if (d === 2 && !c.baked) at(-10.6, 43.6, 2.6, { label: '헤누와 화덕에서 빵 굽기', key: 'c2DBake', use: () => GG.UI.minigame('rhythm', { title: '빵 굽기', hint: '동그라미가 금에 닿을 때 반죽을 화덕 벽에 철썩 붙였다가 떼어 내요.', need: 5 }, ok => { if (!ok) { GG.UI.toast('빵이 조금 탔어요 · 다시 구워요'); return; } c.baked = 1; G.sfx('eat'); GG.Life.bubble('cook', '오, 제법인데! 종들 저녁이 푸짐하겠다.', 3); GG.UI.quest(); dayEnd(S); }) }); } /* v18.80 bread, not water again */
@@ -3080,7 +3100,7 @@ function ch2Build(W, P) { try {
 } catch (e) { console.error('ch2Build', e); } }
 // ------------------------------------------------------------------ v46 at his master's side
 const SERVE = [[-38, 58.8, '손 씻을 물 긷기'], [-28, 41.2, '주인의 손에 물 부어 드리기'], [-10.6, 44, '헤누에게서 저녁상 받기'], [-28, 41.2, '저녁상 내려 드리기'], [-29.6, 43.4, '등불 켜기']];
-function serveCarry(S) { const G = Gm(), i = C2(S).sv; G.hold(null); G.P.carry = i === 1 ? 'jar' : 'basket'; G.P.carryArms = i === 1; if (GG.Chore) GG.Chore.set({ key: 'c2serve', item: i === 1 ? '물 항아리' : '저녁상', t: i === 1 ? '물을 안채의 주인께' : '저녁상을 안채의 주인께', sub: '화살표가 가리키는 안채로 가요', goal: () => ({ x: SERVE[i][0], z: SERVE[i][1] }) }); }
+function serveCarry(S) { const G = Gm(), i = C2(S).sv; G.P.carry = i === 1 ? 'jar' : 'basket'; G.P.carryArms = i === 1; if (GG.Chore) GG.Chore.set({ key: 'c2serve', item: i === 1 ? '물 항아리' : '저녁상', t: i === 1 ? '물을 안채의 주인께' : '저녁상을 안채의 주인께', sub: '화살표가 가리키는 안채로 가요', goal: () => ({ x: SERVE[i][0], z: SERVE[i][1] }) }); }
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || S.step !== 'c2_serve' || G.cineOn || GG.UI.busy() || p.act) return null; const c = C2(S), i = c.sv || 0, q = SERVE[i]; if (!q) return null; const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d > 3) return null;
   return [{ d: d - 2, label: q[2], x: q[0], z: q[1], y: 1, key: 'c2Sv' + i, noMagnet: true, story: true, use: () => { p.carry = null; if (GG.Chore) GG.Chore.end('c2serve'); c.sv = i + 1;
     if (i === 0) { p.emote = { k: 'gather', t: 0, dur: 1.4 }; G.sfx('pour'); setTimeout(() => serveCarry(S), 900); } if (i === 1) { p.emote = { k: 'handOver', t: 0, dur: 2 }; G.sfx('pour'); say([T('주인이 두 손을 내밀었습니다. 요셉은 물줄기가 끊기지 않게 천천히 부었습니다.')]); }
@@ -3572,7 +3592,7 @@ function openCells(S, G, x) { const f = fs3(S), h = hAt(x, -4);
   ], () => { S.water = Math.max(S.water, 2); G.UI.hud(); GG.UI.quest(); }); }
 function fireOut(S, G) { const h = hAt(-30, 2);
   cine([
-    { black: true, dur: 0.8, cam: [-24, h + 2, 8], look: [-30, h + 0.8, 0], fn: () => { S.time = 5.9; G.P.hold && G.hold && G.hold(null); [['prisA', -32.4, 5.9, 0.9], ['prisB', -31.6, 7.4, 1.6], ['prisD', -28.6, 7.2, -1.4], ['oldP', -28.2, 5.6, -0.9]].forEach(q => { place(q[0], q[1], q[2], q[3]); emote(q[0], 'sitg', 90); }); place('keeper', GATE3[0], GATE3[1] + 2, Math.PI); G.teleport(-30.3, 4.4, 0); } },
+    { black: true, dur: 0.8, cam: [-24, h + 2, 8], look: [-30, h + 0.8, 0], fn: () => { S.time = 5.9; [['prisA', -32.4, 5.9, 0.9], ['prisB', -31.6, 7.4, 1.6], ['prisD', -28.6, 7.2, -1.4], ['oldP', -28.2, 5.6, -0.9]].forEach(q => { place(q[0], q[1], q[2], q[3]); emote(q[0], 'sitg', 90); }); place('keeper', GATE3[0], GATE3[1] + 2, Math.PI); G.teleport(-30.3, 4.4, 0); } },
     { keepFrame: true, cam: [-25.0, h + 2.7, 0.4], cam2: [-25.7, h + 2.4, 1.1], look: [-30.4, h + 0.7, 6.2], fov: 0.95, dur: 6, fadeIn: 1, music: 'j_hope', t: '동이 텄습니다. 불은 꺼졌고, 감방 문은 모두 열려 있었습니다.' },
     { fn: () => walkTo('keeper', -30, 8.9, 1.2, () => face('keeper', -30.3, 4.4)), keepFrame: true, cam: [-30.9, h + 1.75, 2.2], cam2: [-30.8, h + 1.7, 2.7], look: [-30, h + 1.05, 9], fov: 0.86, dur: 5.5, t: '그런데 달아난 사람은 하나도 없었습니다.' },
     { fn: () => { const n = G.npc('keeper'); if (n) { n.walk = null; place('keeper', -30.2, 6.0, Math.PI); } emote('keeper', 'present', 7); G.P.face = 0; act('pick', 1); G.sfx('chain', { vol: 0.35, pitch: 1.5 }); }, keepFrame: true, cam: [-33.0, h + 1.55, 4.7], cam2: [-32.7, h + 1.5, 4.8], look: [-30.2, h + 1.2, 5.2], fov: 0.78, dur: 9, t: '전옥은 그의 손에 맡긴 것을 무엇이든지 돌아보지 아니하였으니, 이는 여호와께서 요셉과 함께하심이라. 여호와께서 그의 범사에 형통케 하셨더라.', ref: '창세기 39:23', fadeOut: 1.2 },
@@ -3641,7 +3661,7 @@ function oneFifth(S, G, then) { say([J('바로께서는 또 이같이 행하사 
 { const css = document.createElement('style'); css.textContent = `#c4map{position:fixed;inset:0;z-index:235;display:flex;align-items:center;justify-content:center;background:radial-gradient(rgba(20,12,4,.35),rgba(8,5,2,.82));touch-action:none;opacity:0;transition:opacity .7s}#c4map.in{opacity:1}
 #c4map .box{position:relative;width:min(400px,94vw,58vh);transform:translateY(14px) scale(.97);transition:transform .9s cubic-bezier(.2,.8,.3,1);filter:drop-shadow(0 14px 26px rgba(0,0,0,.6));color:#3a2412;text-align:center}#c4map.in .box{transform:none}
 #c4map svg{width:100%;height:auto;display:block}#c4map .mk{cursor:pointer}#c4map .gr{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .9s cubic-bezier(.25,1.3,.5,1)}#c4map .on .gr{transform:none}
-#c4map .ring{transform-box:fill-box;transform-origin:center;animation:c4r 1.7s ease-in-out infinite}#c4map .on .ring{display:none}@keyframes c4r{0%{transform:scale(.7);opacity:.95}100%{transform:scale(1.25);opacity:0}}
+#c4map .ring{filter:drop-shadow(0 0 1.2px #5a2e0c) drop-shadow(0 0 5px #ffd257)}#c4map .on .ring{display:none}
 #c4map .gn{opacity:0}#c4map .on .gn{animation:c4g 1.1s ease-in forwards}@keyframes c4g{0%{opacity:1;transform:translate(var(--dx),var(--dy))}85%{opacity:1}100%{opacity:0;transform:none}}
 #c4map .fl{opacity:.35;transition:opacity 1.2s}#c4map .on .fl{opacity:1}#c4map .cap{font:700 14.5px/1.45 var(--serif,serif);fill:#3a2412}`; document.head.appendChild(css); }
 function cityMap(then) { const X = x => 52 + (x + 178) / 216 * 214, Y = z => 76 + (z + 212) / 378 * 290; GG.UI.setBusy('c4map', true);
@@ -3654,7 +3674,7 @@ function cityMap(then) { const X = x => 52 + (x + 178) / 216 * 214, Y = z => 76 
   const pyr = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${ink}" stroke-width="1.1" stroke-linejoin="round"><path d="M0 0L15-24 30 0z" fill="#efd295"/><path d="M15-24L20 0H30z" fill="#c99a58"/></g>`;
   const house = (x, y, w, h, c) => `<path d="M${x} ${y}v${-h}h${w}v${h}z" fill="${c || '#e8cc9a'}" stroke="${ink}" stroke-width="1.1"/><path d="M${x + w * 0.38} ${y}v${-h * 0.55}h${w * 0.24}v${h * 0.55}z" fill="${ink}"/>`;
   const pal = (() => { const x = X(-30), y = Y(-170); return `<g stroke="${ink}" stroke-width="1.2"><path d="M${x - 24} ${y + 12}v-23h48v23z" fill="#f0dcae"/><path d="M${x - 29} ${y + 12}l4-31h10l3 31zM${x + 17} ${y + 12}l3-31h10l4 31z" fill="#e2be7e"/><path d="M${x - 5} ${y + 12}v-15h10v15z" fill="#2c4f86"/><path d="M${x - 22} ${y - 19}v-13l7 3-7 3M${x + 24} ${y - 19}v-13l7 3-7 3" fill="#a8402c"/><path d="M${x - 12} ${y - 6}h24" stroke="#a8402c" stroke-width="2.4"/></g><text x="${x}" y="${y + 27}" class="cap" text-anchor="middle" font-size="12.5">바로의 궁</text>`; })();
-  const city = (c, i) => { const x = X(c.x), y = Y(c.z), L = x < 160 ? 1 : 1, fx = [[-30, 15], [-27, 26], [20, 26], [31, 15]]; return `<g class="mk" data-id="${c.id}"><circle cx="${x}" cy="${y}" r="36" fill="transparent"/><circle class="ring" cx="${x}" cy="${y - 2}" r="27" fill="none" stroke="#b8501f" stroke-width="3"/>
+  const city = (c, i) => { const x = X(c.x), y = Y(c.z), L = x < 160 ? 1 : 1, fx = [[-30, 15], [-27, 26], [20, 26], [31, 15]]; return `<g class="mk" data-id="${c.id}"><circle cx="${x}" cy="${y}" r="36" fill="transparent"/><circle class="ring" cx="${x}" cy="${y - 2}" r="27" fill="rgba(255,210,87,.22)" stroke="#ffc933" stroke-width="3.6"/>
     <g class="fl">${fx.map(([a, b2]) => `<g transform="translate(${x + a - 7} ${y + b2 - 6})"><rect width="16" height="9" rx="1" fill="#e0b544" stroke="${ink}" stroke-width=".9"/><path d="M3 8V2M6 8V2M9 8V2M12 8V2" stroke="#8a6420" stroke-width="1"/></g>`).join('')}</g>
     ${house(x - 27, y + 8, 14, 11)}${house(x - 15, y + 10, 11, 15, '#dcb981')}${house(x + 14, y + 9, 13, 12)}
     <g class="gr"><path d="M${x - 11} ${y + 12}v-15q0-15 11-19q11 4 11 19v15z" fill="#fbf0d2" stroke="${ink}" stroke-width="1.4"/><path d="M${x - 11} ${y + 2}h22" stroke="#2c5aa0" stroke-width="3"/><path d="M${x - 3} ${y - 9}h6v5h-6z" fill="${ink}"/><path d="M${x + 13} ${y + 12}l-1-14" stroke="#7d5530" stroke-width="2"/></g>
@@ -3750,7 +3770,7 @@ function cinParade4(S, G, next) {
     { keepFrame:true, cam:cAt(18.5,9.15,-1.94,5.92),cam2:cAt(18.5,5.08,-2.375,18.95),look:cAt(18.5,1.062,0,.728),fov:.86,dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
     { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
       cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
-    { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 9, t: '그가 요셉의 이름을 사브낫바네아라 하고, 또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' },
+    { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 6, t: '그가 요셉의 이름을 사브낫바네아라 하고,', ref: '창세기 41:45', fadeOut: 1.2 },
   ], () => { GG.Game.musicOverride = null; next(); });
 }
 
@@ -3765,14 +3785,22 @@ function wedStart(S, G, re) { const c = C4(S);
   setUp();
   if (c.wedIn) return;
   GG.Game.musicOverride = 'j_plenty';
-  narr([{ kick: '창세기 41:45', title: '혼인 잔치',
-    t: '바로가 온 제사장 보디베라의 딸 아스낫을 요셉에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' }],
+  /* the two of them at the head of the table, everybody round them (it was twelve seconds of an empty house wall) */
+  const h = hAt(WED.x, WED.z), jx = WED.x + 0.37, ax = WED.x - 0.37, z0 = WED.z - 2, couple = k => { G.teleport(jx, z0, -0.7 * k); place('asenath', ax, z0, 0.7 * k, { sit: false }); if (G.npc('wg6')) place('wg6', WED.x + 2.6, WED.z - 3.4, -0.65); /* (his raised hands stood out behind Joseph's head) */ };
+  cine([
+    { fn: () => couple(0.35), fadeIn: 1.2, keepFrame: true, title: '혼인 잔치', sub: '', cam: [WED.x + 2.6, h + 3.1, WED.z + 9.4], cam2: [WED.x + 1.7, h + 2.5, WED.z + 7.2], look: [WED.x, h + 1.25, z0], fov: 0.86, dur: 5.6 },
+    { cut: true, fn: () => couple(1), keepFrame: true, cam: [WED.x - 1.7, h + 1.75, z0 + 4.4], cam2: [WED.x - 1.35, h + 1.7, z0 + 3.9], look: [WED.x, h + 1.2, z0], fov: 0.66, dur: 7, t: '또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' }],
   () => { c.wedIn = 1; G.checkStep(); });
 }
-function wedEnd(S, G, next) { const c = C4(S);
-  cine([{ cam: [WED.x + 8, hAt(WED.x, WED.z) + 4, WED.z + 10], cam2: [WED.x + 6, hAt(WED.x, WED.z) + 6, WED.z + 8], look: [WED.x, hAt(WED.x, WED.z) + 1, WED.z], dur: 7, t: '요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:46', fadeOut: 1.6 }, /* (「애굽 온 땅을 순찰하니」는 5장 첫머리에 나와요) */
-    { black: true, title: '4장 · 일곱 해 풍년', sub: '창세기 41:46–52', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4, fn: () => { GG.Feast && GG.Feast.stage(null); WED_GUESTS.forEach(([id]) => { if (G.npc(id)) G.removeNPC(id); }); if (G.npc('potipherah')) G.removeNPC('potipherah'); } }],
-    () => { S.q.chariotOk = 1; S.q.riding = 0; S.q.needCart = 1; S.q.cartAt = { x: -20.6, z: -25.6, f: Math.PI }; G.teleport(-25, -29.5, 1.2); GG.Game.musicOverride = null; c.wedDone = 1; next(); }); }
+/* 잔치 밤 → 강 위의 새벽 「일곱 해 풍년」 → 아침, 성문 밖의 버금 수레. 마지막 그림이 곧 걷기 시작하는 자리예요. (순찰의 말씀 41:46은 걸을 때 풍경 위에 떠요: js/after.js) */
+function wedEnd(S, G, next) { const c = C4(S), H = [-25, -29.5, 1.2], hs = Math.sin(H[2]), hc = Math.cos(H[2]), A = [H[0] - hs * 6.4, H[1] - hc * 6.4], h = hAt(H[0], H[1]);
+  const morning = () => { GG.Feast && GG.Feast.stage(null); WED_GUESTS.forEach(([id]) => { if (G.npc(id)) G.removeNPC(id); }); if (G.npc('potipherah')) G.removeNPC('potipherah'); S.q.chariotOk = 1; S.q.riding = 0; S.q.needCart = 1; S.q.cartAt = { x: -20.6, z: -25.6, f: Math.PI }; G.teleport(A[0], A[1], H[2]); };
+  const walk = (t0, sp) => t => { const L = Math.hypot(H[0] - A[0], H[1] - A[1]); runHero(G.P, A, [H[0], H[1]], Math.min(1, (t0 + t) * sp / L), sp); G.P.face = H[2]; if (GG.Cart) GG.Cart.cineHide = false; };
+  cine([{ cam: [WED.x + 8, hAt(WED.x, WED.z) + 4, WED.z + 10], cam2: [WED.x + 6, hAt(WED.x, WED.z) + 6, WED.z + 8], look: [WED.x, hAt(WED.x, WED.z) + 1, WED.z], dur: 7, t: '요셉이 애굽 왕 바로 앞에 설 때에 삼십 세라.', ref: '창세기 41:46', fadeOut: 1.6 },
+    { fn: morning, hour: 5.9, fadeIn: 1.6, keepFrame: true, music: 'j_plenty', title: '일곱 해 풍년', sub: '창세기 41:46–52', cam: [-84, hAt(-84, -120) + 7, -120], cam2: [-85.5, hAt(-84, -120) + 8.2, -113], look: [-98, 0.4, -60], look2: [-97, 0.8, -60], fov: 0.95, dur: 6.2 },
+    { hour: 7.2, keepFrame: true, cam: [-17.4, h + 1.5, -22.8], cam2: [-17.9, h + 1.62, -23.3], look: [-27.4, h + 1.5, -30.6], look2: [-26.6, h + 1.45, -30.2], fov: 0.86, dur: 3.4, each: walk(0, 1.25) },
+    { home: H, dur: 3, each: walk(3.4, 1.25) }],
+  () => { G.teleport(H[0], H[1], H[2]); GG.Game.musicOverride = null; c.wedDone = 1; next(); }, { cart: true }); }
 { const a = npcs.find(n => n.id === 'asenath'); if (a) { const s0 = a.show; a.show = S => S.step === 'c4_wedding' || s0(S); } }
 
 // ------------------------------------------------------------------ the new steps
@@ -3835,8 +3863,7 @@ const SITE5 = [['A', 'granA', '성읍'], ['B', 'granB', '서쪽 마을'], ['C', 
 Object.assign(steps.c5_patrol, {
   obj: '성읍의 감독관과 곳간 터 정하기', list: () => [], target: 'npc:overseerC',
   enter(S, G, re) {
-    stage(S, G); S.q.chariotOk = 1; S.q.needCart = 0;
-    if (!re) say([T('요셉은 바로 앞을 떠나 애굽 온 땅을 순찰하였습니다.', '창세기 41:46')]);
+    stage(S, G); S.q.chariotOk = 1; S.q.needCart = 0; /* (「그가 바로 앞을 떠나 애굽 온 땅을 순찰하니」는 걷기 시작하면 떠올라요: js/after.js) */
   },
   check: S => qd(S, 'metC'),
   done(S, G, next) { next(); }, next: 'c5_build'
@@ -3885,7 +3912,7 @@ CH5.c5_farm = { ch: 6, obj: S => farmObj5(S), list: S => { const c = C5(S), r = 
   done(S, G, next) { narr([{ kick: '창세기 41:48', title: '각 성에 저장하되', t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되, 각 성 주위의 밭의 곡물을 그 성 중에 저장하매. 이제 성읍 곳간을 지어요.', ref: '창세기 41:48' }], next); }, next: 'c5_build',
   talk: { kaiClerk(S, G) { const c = C5(S); if (!c.bag || c.fifth) return false;
     say([N('kaiClerk', '총리님, 열 자루가 나왔습니다. 바로께 드릴 오분의 일은 몇 자루입니까?'),
-      { n: '', t: '열 자루의 오분의 일은? (3장에서 배운 애굽 숫자: │ 하나 · ∩ 열)', choices: [{ t: '││ (두 자루)', ok: true }, { t: '│││││ (다섯 자루)', ok: false, fb: '다섯 자루는 절반이에요. 다섯 자루마다 한 자루씩이니, 열 자루라면 두 자루예요.' }, { t: '∩ (열 자루)', ok: false, fb: '그러면 밭 임자 몫이 하나도 없어요. 다섯에 하나씩이에요.' }] },
+      { n: '', t: '열 자루의 오분의 일은? (서기관 이피에게 배운 애굽 숫자: │ 하나 · ∩ 열)', choices: [{ t: '││ (두 자루)', ok: true }, { t: '│││││ (다섯 자루)', ok: false, fb: '다섯 자루는 절반이에요. 다섯 자루마다 한 자루씩이니, 열 자루라면 두 자루예요.' }, { t: '∩ (열 자루)', ok: false, fb: '그러면 밭 임자 몫이 하나도 없어요. 다섯에 하나씩이에요.' }] },
       N('kaiClerk', '두 자루는 곳간 몫, 여덟 자루는 밭 임자 몫. 장부에 적었습니다.', '', 'happy'), T('곳간이 서기 전까지, 곳간 몫 두 자루는 성읍 창고에 맡겨 두었어요.')], () => { c.fifth = 1; GG.UI.quest(); G.checkStep(); }); } } };
 function farmObj5(S) { const c = C5(S), r = ripe5(S), g = growing5(S);
   if ((c.plow || 0) < 2) return '왕실 밭 · 소와 쟁기로 이랑 갈기'; if ((c.sow || 0) < 2) return '왕실 밭 · 밀 씨 뿌리기';
@@ -4001,7 +4028,7 @@ function plentyMontage(S, G) { /* v18.77 (redeclared) */ const gs = sites.map(s 
     { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 3; }, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 10], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 7], look: [gs[0][0], gs[0][2] + 1.5, gs[0][1]], dur: 7, music: 'j_plenty', title: '풍년 일곱째 해', sub: '', t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' },
     { fn: () => { LAND = 'famine'; G.W().recolor(color); }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind',
       t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
-    { black: true, title: '5장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
+    { black: true, title: '일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
   ], () => { GG.Game.musicOverride = null; S.day += 7 * 360; G.go('c6_dry'); });
 }
 
@@ -4147,15 +4174,25 @@ birthScene = function (S, G, which) { const first = which === 'manasseh', ax = 7
 };
 
 // ------------------------------------------------------------------ 41:47–49 the years between, then the drought
-plentyMontage = function (S, G) { const gs = sites.map(s => [s.x, s.z, hAt(s.x, s.z)]), F = field5(), fh = hAt(F.x, F.z);
+/* men with sacks on their shoulders, one behind the other */
+const POR5 = [0, 1, 2, 3].map(i => 'pl5_' + i);
+function porters5(a, b, gap, sp) { const G = Gm(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, f = Math.atan2(ux, uz);
+  POR5.forEach((id, i) => { const x = a[0] - ux * i * gap, z = a[1] - uz * i * gap; if (!G.npc(id)) G.spawnNPC({ id, name: '일꾼', look: i % 2 ? LOOK.farmerThin : LOOK.farmer, x, z, face: f, noTalk: true, noTag: true, noBond: true, folk: { role: 'porter' } }); place(id, x, z, f); walkTo(id, x + ux * L, z + uz * L, sp); }); }
+const sacks5 = () => { const S = Gm().S(); for (const id of POR5) { const n = Gm().npc(id); if (n) n._ld = { s: S.day * 24 + Math.floor((S.time % 24) / 1.5), k: 'sack' }; } };
+const noPorters5 = () => POR5.forEach(id => { if (Gm().npc(id)) Gm().removeNPC(id); });
+/* 해마다 다른 자리(밭 → 나루 → 언덕 곳간 → 성읍 곳간의 서기) → 첫해와 똑같은 밭 앞에 부는 마른 바람 「일곱 해 흉년」 → 곳간 앞의 요셉. 마지막 그림이 곧 걷기 시작하는 자리예요. */
+plentyMontage = function (S, G) { const [A, , C] = sites.map(s => [s.x, s.z, hAt(s.x, s.z)]), F = field5(), fh = hAt(F.x, F.z), hb = hAt(-82, -46), H = [A[0] - 4.6, A[1] + 9.4, -2.5];
+  const field = { cam: [F.x + 10, fh + 2, F.z + 8], cam2: [F.x + 6, fh + 3.4, F.z + 9], look: [F.x - 2, fh + 0.7, F.z] };
   cine([
-    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 1; ripe(S, FIELD5, 'wheat'); }, hour: 9, keepFrame: true, cam: [F.x + 10, fh + 2, F.z + 8], cam2: [F.x + 6, fh + 3.4, F.z + 9], look: [F.x - 2, fh + 0.7, F.z], fov: 0.95, dur: 6.5, music: 'j_plenty', title: '풍년 셋째 해', sub: '', t: '일곱 해 풍년에 토지 소출이 심히 많은지라.', ref: '창세기 41:47' },
-    { fn: () => { RT.sacks = 2; }, hour: 16.5, keepFrame: true, cam: [gs[1][0] + 12, gs[1][2] + 5, gs[1][1] + 13], cam2: [gs[1][0] + 8, gs[1][2] + 3.4, gs[1][1] + 11], look: [gs[1][0], gs[1][2] + 2.4, gs[1][1]], fov: 0.95, dur: 6.5, title: '풍년 다섯째 해', sub: '', t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되', ref: '창세기 41:48' },
-    { hour: 11, keepFrame: true, cam: [gs[2][0] + 13, gs[2][2] + 6, gs[2][1] + 13], cam2: [gs[2][0] + 9, gs[2][2] + 4, gs[2][1] + 12], look: [gs[2][0], gs[2][2] + 2.4, gs[2][1]], fov: 0.95, dur: 5.5, title: '풍년 여섯째 해', sub: '', t: '각 성 주위의 밭의 곡물을 그 성 중에 저장하매', ref: '창세기 41:48' },
-    { fn: () => { RT.sacks = 3; }, hour: 18.2, cam: [gs[0][0] + 12, gs[0][2] + 7, gs[0][1] + 13], cam2: [gs[0][0] + 8, gs[0][2] + 4, gs[0][1] + 11], look: [gs[0][0], gs[0][2] + 2, gs[0][1]], keepFrame: true, fov: 0.95, dur: 7.5, title: '풍년 일곱째 해', sub: '', t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' },
-    { fn: () => { LAND = 'famine'; G.W().recolor(color); for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) delete S.plots[k]; G.ENT.plotsDirty = true; }, hour: 13, cam: [-50, 16, 40], cam2: [-70, 20, 10], look: [-100, 1, 40], look2: [-110, 1, 0], dur: 9, music: 'j_famine', sfx: 'wind', t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:53–54', fadeOut: 1.6 },
-    { black: true, title: '5장 · 일곱 해 흉년', sub: '창세기 41:53–42:9', cam: [-22, 6, -60], look: [-22, 1, -66], dur: 4 },
-  ], () => { GG.Game.musicOverride = null; S.day += 5 * 360; G.go('c6_dry'); });
+    { fn: () => { LAND = 'plenty'; G.W().recolor(color); RT.sacks = 1; ripe(S, FIELD5, 'wheat'); }, hour: 8.6, keepFrame: true, ...field, fov: 0.95, dur: 6, music: 'j_plenty', title: '풍년 셋째 해', sub: '', part: 1, t: '일곱 해 풍년에 토지 소출이 심히 많은지라.', ref: '창세기 41:47' },
+    { fn: () => { RT.sacks = 2; porters5([-89.6, -57.2], [-79.5, -53], 1.7, 1.25); }, each: sacks5, hour: 10.4, keepFrame: true, cam: [-81.4, hb + 2.6, -45.4], cam2: [-80.6, hb + 2.9, -46.6], look: [-92, 1.5, -61], look2: [-91, 1.5, -60.5], fov: 0.9, dur: 6.4, title: '풍년 다섯째 해', sub: '', part: 1, t: '요셉이 애굽 땅에 있는 그 칠 년 곡물을 거두어 각 성에 저축하되', ref: '창세기 41:48' },
+    { fn: () => porters5([C[0] + 9.2, C[1] + 7.6], [C[0] + 1.6, C[1] + 6.4], 1.7, 1.2), each: sacks5, hour: 17.4, keepFrame: true, cam: [C[0] + 14.5, C[2] + 4.6, C[1] + 15.5], cam2: [C[0] + 12.4, C[2] + 3.8, C[1] + 15], look: [C[0] + 1, C[2] + 4.6, C[1] + 1], fov: 0.95, dur: 5.8, title: '풍년 여섯째 해', sub: '', part: 1, t: '각 성 주위의 밭의 곡물을 그 성 중에 저장하매', ref: '창세기 41:48' },
+    { fn: () => { RT.sacks = 3; noPorters5(); G.teleport(A[0] - 3.3, A[1] + 5.9, -0.9); }, hour: 16.2, keepFrame: true, cam: [A[0] - 8.8, A[2] + 1.7, A[1] + 10.8], cam2: [A[0] - 7.9, A[2] + 1.65, A[1] + 10.2], look: [A[0] + 0.4, A[2] + 2.9, A[1] + 2], look2: [A[0] - 0.2, A[2] + 2.5, A[1] + 2.6], fov: 0.9, dur: 7.5, title: '풍년 일곱째 해', sub: '', part: 1, t: '저장한 곡식이 바다 모래 같이 심히 많아 세기를 그쳤으니 그 수가 한이 없음이었더라.', ref: '창세기 41:49' },
+    { fn: () => { LAND = 'famine'; G.W().recolor(color); for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) delete S.plots[k]; G.ENT.plotsDirty = true; }, hour: 13, keepFrame: true, ...field, fadeIn: 1, fov: 0.95, dur: 6.4, music: 'j_famine', sfx: 'wind', title: '일곱 해 흉년', sub: '창세기 41:53–42:9' },
+    { keepFrame: true, cam: [-81.4, hb + 2.6, -45.4], cam2: [-84, hb + 2.2, -49], look: [-92, 1.2, -61], look2: [-93, 0.8, -62], fov: 0.9, dur: 6.5, t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매,', ref: '창세기 41:53–54' },
+    { fn: () => G.teleport(H[0], H[1], -1.25), keepFrame: true, cam: [H[0] - 2.1, A[2] + 1.62, H[1] + 3.9], cam2: [H[0] - 1.8, A[2] + 1.6, H[1] + 3.4], look: [H[0] + 0.55, A[2] + 1.62, H[1] - 1.4], fov: 0.84, dur: 6, t: '각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니', ref: '창세기 41:54' },
+    { home: H, dur: 2.2 }
+  ], () => { GG.Game.musicOverride = null; noPorters5(); G.teleport(H[0], H[1], H[2]); S.day += 5 * 360; G.go('c6_dry'); }, { cart: true });
 };
 steps.c5_patrol.next = 'c5_farm'; steps.c5_manasseh.next = 'c5_haul'; steps.c5_haul.next = 'c5_ephraim'; steps.c5_ephraim.next = 'c5_count'; steps.c5_count.next = 'c5_years';
 // =================================================================== v18.78 6장 다시 짜기 · 「일곱 해 흉년」 (e_ch6.js · 설계표_6장_v18_77.md)
@@ -4181,7 +4218,7 @@ for (const id of ['byFarmer', 'byWoman', 'buyElder']) { const d = npcs.find(n =>
 // ------------------------------------------------------------------ ① 기근 (41:54–55)
 const CH6 = {};
 CH6.c6_dry = { ch: 7, obj: '바로의 궁으로',
-  enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } crowd6(true); if (!re) narr([{ kick: '창세기 41:54', title: '흉년의 첫해', t: '애굽 땅에 일곱 해 풍년이 그치고, 요셉의 말과 같이 일곱 해 흉년이 들기 시작하매, 각국에는 기근이 있으나 애굽 온 땅에는 식물이 있더니.', ref: '창세기 41:54' }]); },
+  enter(S, G, re) { if (LAND !== 'famine') { LAND = 'famine'; G.W().recolor(color); } crowd6(true); /* (41:53–54는 앞의 장면이 이미 들려줘요: e_plenty.js plentyMontage) */ },
   target: () => ({ x: SPOTS.palaceGate[0], z: SPOTS.palaceGate[1] + 14 }), check: S => !!C6(S).cry,
   done(S, G, next) { crowd6(false); next(); }, next: 'c6_open' };
 function nile6(S, G) { const [x, z] = NILO6, h = hAt(x, z); act('gather', 1); cine([{ cam: [x + 3, h + 1.6, z + 3.4], look: [x - 3, h - 0.6, z - 1], dur: 6, t: '나일 강둑의 자에는 해마다 물이 오른 높이를 새겨 두었어요. 올해 물은 가장 아랫금에도 닿지 않았어요.' }],
@@ -4618,6 +4655,7 @@ function cinCup8(S, G, next) { const cx = 34, cz = -30, ch = hAt(cx, cz), hh = h
 }
 
 // ------------------------------------------------------------------ 7장 · 넷째 마디 · 「나는 요셉이라」 (45:1–15) · redeclared: 45:9–13 added
+const OUT8 = [HX8 - 3.4, HZ8 + 3.4, -2.05]; /* 집 앞마당에서 궁을 바라보고 선 자리 */
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   const jHead = () => { const P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head]; return w && isFinite(w[13]) && Math.hypot(w[12] - P.x, w[14] - P.z) < 1.5 ? [w[12], w[13] + 0.08, w[14]] : [P.x, P.y + 1.5, P.z]; };
   let jA, jT = 0; const onJ = (dx, dy, dz) => () => { const eye = () => { const h = jHead(), P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head], a = w && isFinite(w[8]) ? Math.atan2(w[8], w[10]) : P.face; /* v32 the lens looks into his face, wherever he turns it */ const tn = performance.now(), dj = Math.min(0.5, (tn - jT) / 1000); jA = jA === undefined || tn - jT > 900 ? a : jA + Math.atan2(Math.sin(a - jA), Math.cos(a - jA)) * (1 - Math.exp(-dj * 2.6)); jT = tn; const D = Math.hypot(dx, dz) * 1.05, b = jA + 0.3; return { look: [h[0], h[1] - 0.06, h[2]], cam: [h[0] + Math.sin(b) * D, h[1] + dy, h[2] + Math.cos(b) * D] }; }; return { cam: () => eye().cam, look: () => eye().look }; };
@@ -4636,14 +4674,19 @@ function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 
       cam:[hx-2.475,hh+2.088,hz-2.27],cam2:[hx-2.134,hh+1.42,hz-.555],fov:.805,
       look:()=>[hx+.067,hh+1.24,hz+Math.max(.367,Math.min(3,3.49-GG.Cine.t*.636))] },
     { keepFrame:true, fov:.641, e:'cry',cam:[hx-2.36,hh+1.538,hz+1.55],
-      cam2:[hx-1.93,hh+1.661,hz+2.02],look:[hx,hh+1.358,hz+.36],dur:8,
+      cam2:[hx-1.93,hh+1.661,hz+2.02],look:[hx,hh+1.358,hz+.36],dur:8, fadeOut: 1.6,
       t: '자기 아우 베냐민의 목을 안고 우니 베냐민도 요셉의 목을 안고 우니라. 요셉이 또 형들과 입맞추며 안고 우니 형들이 그제야 요셉과 말하니라.', ref: '창세기 45:14–15' },
-  ], () => { meet.done(); cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); next && next(); });
+    /* 소문은 궁으로 가고, 요셉도 궁으로 길을 나서요. 형들은 집 안에 남아요 (예전에는 껴안고 있던 형들이 눈앞에서 사라졌다) */
+    { fn: () => { meet.done(); cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); hide(BRO11); place('pharaoh', -30, -177.2, 0, { sit: true, vis: true }); }, hour: 16.4, fadeIn: 1.2, keepFrame: true, music: 'j_court',
+      cam: [COURT8[0] - 5.4, hAt(COURT8[0], COURT8[1]) + 2.5, COURT8[1] + 5.2], cam2: [COURT8[0] - 4.2, hAt(COURT8[0], COURT8[1]) + 2.3, COURT8[1] + 2.6], look: [COURT8[0] + 0.6, hAt(COURT8[0], COURT8[1]) + 1.7, COURT8[1] - 8], fov: 0.86, dur: 7.5,
+      t: '요셉의 형들이 왔다는 소문이 바로의 궁에 들리매 바로와 그 신복이 기뻐하고', ref: '창세기 45:16' },
+    { fn: () => { const p = G.npc('pharaoh'); if (p) p.forceVis = undefined; }, home: OUT8, dur: 2.8 },
+  ], () => { meet.done(); cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.act = null; n.emote = null; } }); { const p = G.npc('pharaoh'); if (p) p.forceVis = undefined; } G.teleport(OUT8[0], OUT8[1], OUT8[2]); next && next(); });
 }
 
 // ------------------------------------------------------------------ 8장 · 첫째 마디 · 바로의 명령과 수레 (45:16–24)
 S8.g6_palace = { ch: 9, obj: '바로의 궁으로 · 바로 앞에 서기', target: { x: COURT8[0], z: COURT8[1] + 2 },
-  enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } showAt('steward2', 15, -138.6, -0.6); /* (he was sent out for 45:1) */ if (!re) narr([{ kick: '창세기 45:16', title: '바로의 궁에 들린 소문', t: '요셉의 형들이 왔다는 소문이 바로의 궁에 들리매 바로와 그 신복이 기뻐하고', ref: '창세기 45:16' }]); },
+  enter(S, G, re) { S.q.broShow = 0; S.q.famShow = 0; BRO11.forEach(id => { const n = G.npc(id); if (n) n.forceVis = undefined; }); { const a = G.npc('asenath'); if (a) a.forceVis = undefined; } showAt('steward2', 15, -138.6, -0.6); /* (he was sent out for 45:1) */ /* (45:16은 앞 장면의 끝에서 들려줘요) */ },
   check: S => !!C8(S).order, next: 'g6_wagons' };
 function cine8Command(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).orderGo = 1;
   cine([
@@ -4763,15 +4806,67 @@ S8.g10_famine = {
   ch: 9, obj: '기근 속의 애굽',
   enter(S, G) { stage8(S, true); S.q.c8carry = null; G.P.carry = null; },
   check: () => true,
-  done(S, G, next) {
-    narr([
-      { kick: '창세기 47:13–17', title: '기근이 더욱 심하여', t: '곡식을 사고 은이 동나자, 백성은 가축을 내어 양식과 바꾸었습니다.', ref: '창세기 47:13–17' },
-      { kick: '창세기 47:23–26', title: '씨앗과 양식', t: '요셉은 백성에게 씨앗을 주었습니다. 수확의 오분의 일을 바로에게 바치고, 나머지는 다음 씨앗과 가족의 양식으로 남겨 두었습니다.', ref: '창세기 47:23–26' },
-      { kick: '창세기 47:27', title: '고센 땅', t: '이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', ref: '창세기 47:27' }
-    ], next);
-  },
+  done(S, G, next) { cineFamine8(S, G, next); },
   next: 'j_end'
 };
+/* 곳간 앞에 소를 끌고 온 사람들 → 씨앗을 이고 밭으로 나가는 사람들 → 마른 바람이 불던 바로 그 밭(e_plenty.js)에 다시 돋은 싹. 기근이 물러가요 */
+function cineFamine8(S, G, next) { const A = GR5('granA'), ah = hAt(A.x, A.z), F = field5(), fh = hAt(F.x, F.z);
+  const field = { cam: [F.x + 10, fh + 2, F.z + 8], cam2: [F.x + 6, fh + 3.4, F.z + 9], look: [F.x - 2, fh + 0.7, F.z], fov: 0.95, keepFrame: true };
+  const soil = st => { for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) delete S.plots[k]; if (st !== undefined) { ripe(S, FIELD5, 'wheat'); for (const k in S.plots) if (k.startsWith(FIELD5 + ':')) S.plots[k] = st < 0 ? { s: 1 } : { s: 2, c: 'wheat', st, g: 0, w: 1 }; } G.ENT.plotsDirty = true; };
+  const clean = () => { kill8(/^(ppl8|cow8|far8)/); noPorters5(); };
+  cine([
+    { fn: () => { G.teleport(A.x - 2.1, A.z + 6.7, 0.86);
+        [[-0.4, 8.1, -2.27, 'farmerThin'], [2.9, 9.6, -2.3, 'farmer'], [5.2, 8.6, -2.1, 'farmerThin']].forEach(([x, z, f, l], i) => { const n = spawn8('ppl8_' + i, { name: '백성', look: LOOK[l] || LOOK.farmer, x: A.x + x, z: A.z + z, face: f }); if (n) { n.wander = null; if (!i) n.emote = { k: 'bow', t: 0, dur: 2.4 }; } });
+        [[0.9, 6.9, -1.9], [3.9, 7.6, -2.1]].forEach(([x, z, f], i) => { const n = spawn8('cow8_' + i, { name: '소', animal: 'cow', x: A.x + x, z: A.z + z, face: f }); if (n) n.wander = null; }); },
+      hour: 14, fadeIn: 1, keepFrame: true, cam: [A.x - 2.5, ah + 2.4, A.z + 15.6], cam2: [A.x - 2.1, ah + 2.1, A.z + 14.2], look: [A.x - 0.9, ah + 1.7, A.z + 6.6], fov: 0.9, dur: 7, music: 'j_famine', title: '기근이 더욱 심하여', sub: '', part: 1,
+      t: '곡식을 사고 은이 동나자, 백성은 가축을 내어 양식과 바꾸었습니다.', ref: '창세기 47:13–17' },
+    { fn: () => { kill8(/^(ppl8|cow8)/); soil(-1); porters5([F.x + 11, F.z + 5.6], [F.x + 1.5, F.z + 4.6], 1.8, 1.15);
+        [[-3.6, -0.8], [0.6, 0.9]].forEach(([x, z], i) => { const n = spawn8('far8_' + i, { name: '농부', look: i ? LOOK.farmerThin : LOOK.farmer, x: F.x + x, z: F.z + z, face: -1.4 + i * 0.5 }); if (n) { n.wander = null; n.act = 'gather'; } }); },
+      each: sacks5, hour: 8.2, ...field, cam: [F.x + 9, fh + 2.2, F.z + 10], cam2: [F.x + 7, fh + 2.6, F.z + 10], look: [F.x - 0.5, fh + 0.8, F.z + 1], dur: 9,
+      t: '요셉은 백성에게 씨앗을 주었습니다. 수확의 오분의 일을 바로에게 바치고, 나머지는 다음 씨앗과 가족의 양식으로 남겨 두었습니다.', ref: '창세기 47:23–26' },
+    { fn: () => { clean(); LAND = 'normal'; G.W().recolor(color); soil(1); }, hour: 6.9, ...field, dur: 5.6, music: 'j_hope', fadeOut: 1.4 }
+  ], () => { clean(); if (LAND !== 'normal') { LAND = 'normal'; G.W().recolor(color); } soil(1); GG.Game.musicOverride = null; next && next(); });
+}
+
+// ------------------------------------------------------------------ 에필로그 · 고센의 이스라엘 (47:27) 그리고 맺음
+/* 카드(장 끝의 물음)가 접히면 고센의 아침 → 할아버지에게 달려가는 두 아이 → 열두 형제의 모닥불 → 별이 뜬 하늘에 「꿈꾸는 자 · 요셉 편 끝」 → 다시 아침, 장막 앞에서 자유 여행이 시작돼요.
+   말은 성경의 구절뿐이에요 (47:27 · 50:20). */
+const HOME9 = [GOSHEN[0] - 7.5, GOSHEN[1] + 11, 2.6], CART9 = { x: GOSHEN[0] - 14.5, z: GOSHEN[1] + 12.6, f: 2.2 }; /* 장막들과 모닥불, 그 너머 종려나무가 한눈에 들어오는 어귀 */
+function epilogue8(S, G, done) { goshenCamp(S); const [x0, z0] = GOSHEN, C = GG.Cine, at = (dx, dz, y) => [x0 + dx, hAt(x0 + dx, z0 + dz) + y, z0 + dz], kin = ['asenath', 'manasseh', 'ephraim'], ids = BRO11.concat('jacob');
+  const f = (S.bld || []).find(b => b.name === '고센 모닥불'), fx = f ? f.x : x0 - 3.1, fz = f ? f.z : z0 + 1.3, fh = hAt(fx, fz);
+  /* the tents stand where the ground let them: the side of the fire that is open is looked for, not assumed */
+  const open = (R, y, ly) => { for (const a of [0.8, 0.5, 1.1, 0, -0.35, 4.8, 3.9, 2.2]) { const c = [fx + Math.sin(a) * R, hAt(fx + Math.sin(a) * R, fz + Math.cos(a) * R) + y, fz + Math.cos(a) * R], l = [fx, fh + ly, fz]; if (C.clearAt(c, l) && !(C.blocked && C.blocked(c, l))) return a; } return 0.8; };
+  const a1 = open(7.4, 2.4, 0.8), a2 = open(9, 1.5, 1.4), aF = open(9.4, 1.5, 1), on = (r, d) => [fx + Math.sin(aF) * r + Math.cos(aF) * d, fz + Math.cos(aF) * r - Math.sin(aF) * d] /* on the open grass before the fire: so far out, so far to the side */, eye = (r, d, y) => { const [x, z] = on(r, d); return [x, hAt(x, z) + y, z]; }, J = on(4.3, 0), arc = (a, R, y) => [fx + Math.sin(a) * R, hAt(fx + Math.sin(a) * R, fz + Math.cos(a) * R) + y, fz + Math.cos(a) * R], sky = y => [fx, fh + y, fz];
+  const kept = kin.map(id => { const n = G.npc(id); return n && [id, n.x, n.z, n.face, n.wander]; }).filter(Boolean);
+  const back = () => { kept.forEach(([id, x, z, f, w]) => { const n = G.npc(id); if (!n) return; place(id, x, z, f); n.forceVis = undefined; n.wander = w; }); ids.forEach(id => { const n = G.npc(id); if (n) n.act = n.emote = null; }); cpose(null); placeGoshen(S); };
+  const ring = () => { const R = 2.75, a0 = a1 - 0.25; place('jacob', x0 - 6, z0 - 3, 2.9, { vis: false }); kin.forEach(id => { const n = G.npc(id); if (n) n.forceVis = false; });
+    BRO11.forEach((id, i) => { const a = a0 + (i + 1) / 12 * Math.PI * 2; place(id, fx + Math.sin(a) * R, fz + Math.cos(a) * R, a + Math.PI, { act: 'sitg', vis: true }); }); G.teleport(fx + Math.sin(a0) * R, fz + Math.cos(a0) * R, a0 + Math.PI); cpose('sitg', 60); };
+  cine([
+    { fn: () => { placeGoshen(S); if (S.q.chariotOk && !S.q.riding) S.q.cartAt = Object.assign({}, CART9); G.teleport(HOME9[0], HOME9[1], HOME9[2]); }, hour: 7.4, fadeIn: 1.2, keepFrame: true, cam: at(-27, -19, 5.4), cam2: at(-20, -21, 4.4), look: at(0, 0, 1.4), fov: 0.9, dur: 8.5, music: 'j_finale',
+      t: '이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', ref: '창세기 47:27' },
+    { fn: () => { BRO11.forEach(id => { const n = G.npc(id); if (!n) return; n.wander = null; if (Math.hypot(n.x - J[0], n.z - J[1]) < 5.5) n.forceVis = false; }); place('jacob', J[0], J[1], aF, { act: 'stoolWarm', vis: true });
+        const go = (id, a, b, sp) => { const [x, z] = on(...a), [u, w] = on(...b); place(id, x, z, aF + Math.PI, { vis: true }); walkTo(id, u, w, sp, () => face(id, J[0], J[1])); }; go('manasseh', [8.4, -0.5], [5, -0.5], 1.9); go('ephraim', [8.8, 0.45], [4.95, 0.52], 1.7); go('asenath', [10.2, 0.5], [8.7, 0.15], 0.9);
+        const [x, z] = on(9.3, -1); G.teleport(x, z, aF + Math.PI); },
+      hour: 8.6, keepFrame: true, cam: eye(1.9, 0.8, 1.75), cam2: eye(2.2, 0.72, 1.62), look: eye(8, -0.2, 0.85), fov: 0.82, dur: 3.8 },
+    { fn: () => { const j = G.npc('jacob'), m = G.npc('manasseh'), Z = GG.Gaze; if (Z && Z.at && j && m) Z.at(j, m, 3); }, each: (() => { let k = 0; return t => { if (!k && t > 3.2) { k = 1; const j = G.npc('jacob'), e = G.npc('ephraim'), Z = GG.Gaze; if (Z && Z.at && j && e) Z.at(j, e, 4); emote('ephraim', 'cheer', 1.4); } }; })(),
+      keepFrame: true, cam: eye(9.1, 0.9, 1.45), cam2: eye(8.5, 0.75, 1.38), look: eye(4.3, 0, 0.92), fov: 0.72, dur: 6.6, voiceOver: true, t: '내가 네 얼굴을 보리라고는 뜻하지 못하였더니 하나님이 내게 네 소생까지 보이셨도다.', ref: '창세기 48:11' },
+    { fn: ring, hour: 19.1, keepFrame: true, cam: arc(a1, 7.6, 2.5), cam2: arc(a1 - 0.12, 6.7, 2.2), look: [fx, fh + 0.85, fz], fov: 0.88, dur: 7.4, t: '당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사', ref: '창세기 50:20' },
+    { hour: 20.6, keepFrame: true, cam: arc(a2, 9, 1.5), look: sky(1.7), look2: sky(4.6), fov: 0.95, dur: 7, t: '오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니', ref: '창세기 50:20' },
+    { keepFrame: true, cam: arc(a2, 9, 1.5), look: sky(4.6), look2: sky(5), fov: 0.95, dur: 5.6, music: 'j_theme', title: '꿈꾸는 자', sub: '요셉 편 · 끝' },
+    { keepFrame: true, cam: arc(a2, 9, 1.5), look: sky(5), look2: sky(5.3), fov: 0.95, dur: 6.4, title: '여기까지 함께 걸어 주셔서 고마워요', sub: '본문 · 개역한글 성경\n음악 · 0 A.D. (Wildfire Games, CC BY-SA 3.0)', part: 1, fadeOut: 1.4 },
+    { fn: () => { back(); S.day++; }, hour: 7.6, fadeIn: 1.4, home: HOME9, dur: 3 }
+  ], () => { back(); S.time = 7.6; GG.Game.musicOverride = null; G.teleport(HOME9[0], HOME9[1], HOME9[2]); done && done(); }, { cart: true });
+}
+/* 이 길에서 고른 마음들을 한 장에 모아요 (예전에는 하나마다 카드가 한 장씩, 여섯 장이 이어졌다) */
+const HEART9 = { coat: { care: '세겜 들판에서는 낯선 이의 말을 귀담아듣고 몸을 조심했어요.', pride: '아버지의 사랑을 자랑스럽게 입고 걸었어요.' }, arrive: { honest: '낯선 애굽에서는 아프다고 숨김없이 말했어요.', hope: '가장 낯선 곳에서도 하나님이 함께하신다고 말했어요.' },
+  jail: { trust: '옥에서는 억울함 속에서도 하나님께 맡겼어요.', protest: '옥에서는 억울한 마음을 솔직하게 토해 냈어요.' }, credit: { god: '바로 앞에서는 모든 것을 하나님께 돌렸어요.', duty: '바로 앞에서는 맡은 일을 힘을 다해 해내겠다고 답했어요.' },
+  harvest: { prepare: '풍년에도 다가올 흉년을 잊지 않았어요.', share: '곡식이 남는 해에도 가난한 이웃부터 살폈어요.' }, brothers: { mercy: '누가 오든 굶는 사람이면 먼저 먹이자고 했어요.', test: '형들이 달라졌는지 먼저 지켜보고 나서 마음을 열었어요.' } };
+function heart9(S) { const c = Object.assign({ jail: S.flags.char }, S.flags.chars), L = Object.keys(HEART9).map(k => HEART9[k][c[k]]).filter(Boolean);
+  return { kick: '요셉의 마음', title: '모든 길 위에', t: (L.length ? '이 길에서 요셉은 이런 마음을 골랐어요. ' + L.join(' ') + ' ' : '') + '「그런즉 나를 이리로 보낸 자는 당신들이 아니요 하나님이시라.」 그 모든 길 위에 하나님이 계셨습니다.', ref: '창세기 45:8' }; }
+function close9(S) { narr([
+  { reunion: true, kick: '창세기 37–47장', title: '여기까지가 성경의 이야기', t: '요셉은 형들과 화해했고, 아버지 야곱과 온 집안이 고센 땅에 자리 잡았습니다. 성경의 이야기는 창세기 50장까지 이어지지만, 이 편은 여기서 막을 내립니다.', ref: '' }, heart9(S),
+  { kick: '자유 여행', title: '이제부터는 마음껏', t: '이제 어디든 마음껏 다녀도 좋아요. 고센 마을에서 아버지와 형제들의 부탁을 들어주고, 총리의 집에서 아스낫과 므낫세, 에브라임을 만나요. 집을 짓고, 밭을 갈고, 가축을 기르고, 외딴 곳의 보물상자와 새로운 곳도 찾아보세요. 옷장에서 옷도 갈아입을 수 있어요.', ref: '' },
+  { kick: 'IF 이야기', title: '성경 밖의 이야기', t: '지금부터 펼쳐지는 이야기는 성경에 기록되지 않은 「만약에(IF)」 이야기예요. 성경과 옛 애굽의 역사 자료를 바탕으로 상상해 꾸민 것이라, 실제와 다를 수 있어요.', ref: '' }]); }
 
 // ------------------------------------------------------------------ who stands where (called on entering a step and when a save loads)
 function stage8(S, force) { const G = Gm(), st = S.step, c = C8(S); if (!force && RT.st8 === st) return; RT.st8 = st;
@@ -5525,6 +5620,7 @@ function beside(r,side,t) {
 }
 addPose('leadLeft',true,(r,p,t)=>beside(r,'L',t));
 addPose('leadRight',true,(r,p,t)=>beside(r,'R',t));
+const turnBy=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 function dothanSteps(G,px,pz,face) {
   const P=G.P,ax=px-PIT.x,az=pz-PIT.z,d=Math.hypot(ax,az)||1;
   const ux=ax/d,uz=az/d,sx=-uz,sz=ux,angle=Math.atan2(-ux,-uz);
@@ -5533,7 +5629,7 @@ function dothanSteps(G,px,pz,face) {
   const sign=i=>i?-1:1;
   const grab=[];
   const toMark=followThrough(P,px,pz,0,Math.min(4,Math.max(.56,Math.hypot(P.x-px,P.z-pz)/1.88)),face,true);
-  let step;
+  let step,from=face;
   function atSide(i) {
     const s=sign(i);
     return [px+s*sx*.555+ux*.054,pz+s*sz*.555+uz*.054];
@@ -5556,9 +5652,10 @@ function dothanSteps(G,px,pz,face) {
     freeArms(){
       crew.forEach(id=>{const n=G.npc(id);if(n){n.act=null;n.atWork=false;n.cineSpeed=0;}});
     },
-    face(){P.face=angle;},
+    /* they pull him up and round toward the pit: his whole body comes round with them (he used to face the other way from one picture to the next) */
+    face(t){P.face=turnBy(from,angle,sst(.62,2.34,t));},
     rise(){
-      cpose('onHisFeet',2.023,true);
+      from=P.face;cpose('onHisFeet',2.023,true);
       crew.forEach((id,i)=>{
         const q=atSide(i);
         walkTo(id,q[0],q[1],1.2,n=>{n.face=n.homeFace=angle;});
@@ -5744,8 +5841,11 @@ function soldSteps(S,G,top,car){
     },
     leave(){
       clock=GG.Cine.T;cpose('riseBound',1.277,true);
-      away=actorPath(P,[[0,...top,0,0],[1.337,...top,0,0],[3.4,x+5.415,z-2.065,-.355,-1.936],
+      /* he gets up from his knees and is turned by the rope as he takes the first step */
+      const f0=P.face,aim=Math.atan2(x+5.415-top[0],z-2.065-top[1]);
+      const steps=actorPath(P,[[0,...top,0,0],[1.337,...top,0,0],[3.4,x+5.415,z-2.065,-.355,-1.936],
         [5.891,x+2.178,z-6.461,-1.94,-.913],[9.26,x-5.326,z-6.187,-2.24,.656],[12.842,x-12.662,z-3.428,-1.836,.828]]);
+      away=d=>{steps(d);if(d<2.24)P.face=turnBy(f0,d<1.52?aim:P.face,sst(.46,2.2,d));};
       // A single file advances along the south edge of the well, keeping
       // the camels in front and Joseph with the men at the rear.
       procession=car.map((id,i)=>{
@@ -6399,7 +6499,7 @@ const FREE = [
 steps.c3_wait.done = (S, G) => say([T('술 맡은 관원장이 요셉을 기억지 않고 잊었더라.', '창세기 40:23')], () => { if (GG.Mission && !GG.Mission.bypass) G.go('f_years'); else cinPharaohDream(S, G); });
 { const all = Object.entries(steps), at = {}; for (const f of FREE) at[f[1]] = f; for (const k of Object.keys(steps)) delete steps[k];
   for (const [k, v] of all) { const f = at[k]; if (f) { const [id, to, [x, z], n, en, run] = f, m = MISSIONS.find(o => o.a === to);
-      steps[id] = { ch: v.ch, free: to, name: n, who: LEAD[id] && LEAD[id].who, hail: LEAD[id] && LEAD[id].hail, lead: LEAD[id] ? LEAD[id].npc || 'lead_' + id : null, obj: () => LEAD[id] ? `${LEAD[id].who}에게 가 보기 · 「${m.t}」` : `해 질 녘 마당에 앉아 쉬기 · 「${m.t}」`, list: S => GG.Mission ? GG.Mission.around(S) : [], target: LEAD[id] ? 'npc:' + (LEAD[id].npc || 'lead_' + id) : { x, z }, enter(S, G, re) { if (en) en(S, G, re); const c = LEAD[id] && LEAD[id].call; if (c && !re) setTimeout(() => { if (G.S().step === id && !GG.UI.busy() && !(GG.Cine && GG.Cine.on)) say(c(S)); }, 900); } };
+      steps[id] = { ch: id === 'f_years' ? 4 : v.ch, /* v54 the two forgotten years are still 2장 (39:20–41:14): 3장 opens when he is called out */ free: to, name: n, who: LEAD[id] && LEAD[id].who, hail: LEAD[id] && LEAD[id].hail, lead: LEAD[id] ? LEAD[id].npc || 'lead_' + id : null, obj: () => LEAD[id] ? `${LEAD[id].who}에게 가 보기 · 「${m.t}」` : `해 질 녘 마당에 앉아 쉬기 · 「${m.t}」`, list: S => GG.Mission ? GG.Mission.around(S) : [], target: LEAD[id] ? 'npc:' + (LEAD[id].npc || 'lead_' + id) : { x, z }, enter(S, G, re) { if (en) en(S, G, re); const c = LEAD[id] && LEAD[id].call; if (c && !re) setTimeout(() => { if (G.S().step === id && !GG.UI.busy() && !(GG.Cine && GG.Cine.on)) say(c(S)); }, 900); } };
       if (LEAD[id]) { const L9 = LEAD[id], who = L9.npc || 'lead_' + id; if (!L9.npc) npcs.push({ id: who, name: L9.who, look: LOOK[L9.look], x, z, face: 0.4, noBond: true, show: S => S.step === id });
         steps[id].talk = { [who](S, G) { say(L9.ask.concat([{ n: '요셉', t: '', choices: [{ t: L9.yes, then: () => { if (S.step !== id) return; if (GG.Life) GG.Life.goal(null); S.wp = null; run ? run(S, G) : G.go(to); } }, { t: '조금 뒤에 가겠소', then: () => { } }] }])); } }; steps[k] = v; continue; }
       specials.push({ id: 'mis_' + id, x, z, r: 3.4, y: 1.5, reach: 0.3, label: '벽에 기대어 해 지는 것 보기', on: S => S.step === id, use: (S, G) => { if (S.step === id) run ? run(S, G) : G.go(to); } }); }
@@ -6458,7 +6558,7 @@ function music(S, G, hr) {
   if (st === 'c3_cell' || st === 'c3_officers' || st === 'c3_wait') return night ? 'j_night' : 'j_prison';
   if (between(S, 'c3_keeper', 'c3_dreams') || st === 'c4_shave') return 'j_hope';
   if (between(S, 'c4_court', 'c4_answer')) return 'j_court';
-  if (st === 'c5_patrol') return night ? 'j_night' : G.dist(-22, -74) < 50 ? 'j_triumph' : 'j_egypt';
+  if (st === 'c5_patrol') { if (night) return 'j_night'; const d5 = G.dist(-22, -74); RT.near5 = d5 < 50 || (!!RT.near5 && d5 < 72); return RT.near5 ? 'j_triumph' : 'j_egypt'; } /* v59 the overseer stands close to this border: walking about beside him swapped the two songs over and over */
   if (between(S, 'c5_year1', 'c5_years')) return night ? 'j_night' : 'j_plenty';
   if (between(S, 'c6_open', 'c6_sell')) return 'j_famine';
   return night ? 'j_night' : 'j_egypt';
@@ -6644,7 +6744,7 @@ function dyn(list, S, G, t) {
       list.push({ mesh: ring, m: R, outline: true }, { mesh: ring, m: L, outline: true }); const a = wpos(R), b = wpos(L), mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.05, (a[2] + b[2]) / 2]; ropeSeg(list, id + 'a', a, mid); ropeSeg(list, id + 'b', mid, b); ropeSeg(list, id + 'c', mid, [mid[0], mid[1] - 0.24, mid[2]]); };
     if (P.cpose && /^(bound|plea|riseBound)$/.test(P.cpose.k)) tie(P.rig, 'wb'); for (const id of ['cupbearer', 'baker', 'simeon']) { const n = G.npc(id); if (n && n.vis && n.act === 'bound') tie(n.rig, 'wb' + id); } }
   // the rope: last camel → Joseph's hands
-  if (S.step === 'c1_caravan' && S.q.bound && RT.car) { const n = G.npc('camel3'); if (n && n.vis) { const a = [n.x - Math.sin(n.face) * 0.9, n.y + 1.2, n.z - Math.cos(n.face) * 0.9], h = wpos(P.rig.world[HBI.handR]), mid = [(a[0] + h[0]) / 2, Math.min(a[1], h[1]) - 0.35, (a[2] + h[2]) / 2];
+  if (S.q.bound && (S.step === 'c1_caravan' && RT.car || RT.onRope)) { const n = G.npc('camel3'); if (n && n.vis) { const a = [n.x - Math.sin(n.face) * 0.9, n.y + 1.2, n.z - Math.cos(n.face) * 0.9], h = wpos(P.rig.world[HBI.handR]), mid = [(a[0] + h[0]) / 2, Math.min(a[1], h[1]) - 0.35, (a[2] + h[2]) / 2];
     ropeSeg(list, 'r1', a, mid); ropeSeg(list, 'r2', mid, h); } }
   // the second chariot and its horses (v18.24b: cart.js draws the wagon itself)
   if (S.q.riding && S.q.chariotOk && !GG.Cart) {
@@ -6764,7 +6864,7 @@ function drawShechemTracks(list, G, t) {
   }
   const sense = GG.Focus?.sense;
   const highlight = sense && sense.t < 8;
-  shechemHooves.color = highlight ? [0.93, 0.78, 0.43, 0.85 + Math.sin(t * 4) * 0.1] : [0.18, 0.11, 0.065, 0.77];
+  shechemHooves.color = highlight ? [0.93, 0.78, 0.43, 0.9] : [0.18, 0.11, 0.065, 0.77];
   list.push(shechemHooves);
 }
 
@@ -6787,7 +6887,7 @@ function flats(list, S, G, t) {
     if(v){
       const {x,z}=v,y=hAt(x,z);
       light.draw(list,'path',[x,y+5.2,z],[x,y+.056,z],1.816,
-        light.warm,.865+.115*Math.sin(t*1.63),t,{noSource:true,hot:true,length:1.44});
+        light.warm,.9,t,{noSource:true,hot:true,length:1.44});
     }
   }
 }
@@ -6821,7 +6921,7 @@ function onLoad(S, G) {
   if (shechemHooves) { R.free(shechemHooves.mesh); shechemHooves = null; }
   if (G.mode === 'play') resumeShorterStory(S, G);
   RT.car = null; RT.cows.length = 0; RT.ears = null; RT.dreamFx = null; RT.dust = 0; RT.sacks = 0; RT.grace = 0; RT.lookBack = 0; RT.tut0 = null; RT.preStep = null; GG.Game.musicOverride = null; G.CAM.zoom = 1;
-  const want = between(S, 'c6_open') ? 'famine' : between(S, 'c5_years') ? 'plenty' : 'normal';
+  const want = S.step === 'j_end' ? 'normal' /* v54 the famine is over: the fields are green again */ : between(S, 'c6_dry') ? 'famine' : between(S, 'c5_years') ? 'plenty' : 'normal';
   if (LAND !== want) { LAND = want; G.W().recolor(color); }
   if (between(S, 'c6_open') && S.step !== 'c6_open') { /* the land stays dry */ }
   if (S.step === 'c1_pit') S.q.inPit = 1; if (!S.q.inPit) G.P.cpose = null;
@@ -6956,7 +7056,8 @@ function morningFire(S, G) {
       look:t=>{
         const a=sst(.322,1.591,t),k=sst(1.96,2.982,t);
         return [lerp(G.P.x-.186,jx,k),lerp(h+.825+.15*a,hAt(jx,jz)+1.224,k),lerp(G.P.z-.069,jz,k)];
-      },keepFrame:true,dur:4.6,fov:.838,fov2:.649, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' }],
+      },keepFrame:true,dur:4.6,fov:.838,fov2:.649, t: '아버지 야곱이 장막 앞에서 요셉을 기다리고 있었습니다.', ref: '창세기 37:13' },
+    { home: true, dur: 2.2 } /* from behind him, toward his father: the picture play goes on with */],
   () => { cpose(null);G.P.spd=G.P.travelSpeed=0;GG.Game.musicOverride = null; const C = GG.Game.CAM, f = Math.atan2(jx - G.P.x, jz - G.P.z); G.P.face = f; if (C) { C.yaw = f + Math.PI; C.yv = 0; C.hold = 1; } /* v18.56 the first look: from behind Joseph, toward his father */ GG.UI.quest(); });
 }
 
@@ -6965,9 +7066,12 @@ G.EP.joseph = {
   roadD, handOnly: S => between(S, 'c1_market', 'c4_answer') ? ['jar', 'bigjar', 'sickle'] : null, /* v18.35 a new slave: his hands hold the jar he was given, or nothing */
   floor: (x, z) => { for (const p of GG.WADE || []) { const dx = Math.abs(x - p.x), dz = Math.abs(z - p.z); if (dx < p.w / 2 + 0.4 && dz < p.d / 2 + 0.4) return dx >= p.w / 2 || dz >= p.d / 2 ? p.y + 0.42 : p.y + 0.04; } return pitFloor(x, z); }, // v16.9 the pit collar · v18.35 pools to wade in
   id: 'joseph', title: '요셉 편 · 꿈꾸는 자', hero: '요셉', sub: '창세기 37–47장',
-  blurb: '채색옷을 입은 소년이 형들을 찾아 나섰다가 구덩이에 던져집니다. 은 이십에 팔려 애굽의 종이 되고, 누명을 쓰고 옥에 갇혀도 하나님은 그와 함께 하셨습니다. 보디발의 집과 왕의 옥을 지나 바로 앞에 서기까지.',
-  chapters: [{ t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36' }, { t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', same: 1 } /* v46 the pit and the road to Egypt belong to the prologue; the inner numbers stay, so old saves go on */, { t: '1장 · 보디발의 집', r: '창 39:1–20' }, { t: '2장 · 왕의 옥', r: '창 39:20–41:14' },
-    { t: '3장 · 바로의 꿈', r: '창 41:14–45' }, { t: '4장 · 일곱 해 풍년', r: '창 41:46–52' }, { t: '5장 · 일곱 해 흉년', r: '창 41:53–42:9' }, { t: '6장 · 형제들', r: '창 42:9–45:15' }, { t: '7장 · 고센 땅', r: '창 45:16–47:26' }, { t: '에필로그 · 고센의 이스라엘', r: '창 47:27' }],
+  blurb: '채색옷을 입은 소년이 형들을 찾아 나섰다가 구덩이에 던져집니다. 은 이십에 팔려 애굽의 종이 되고, 누명을 쓰고 옥에 갇혀도 하나님은 그와 함께 하셨습니다. 보디발의 집과 왕의 옥을 지나 바로 앞에 서고, 마침내 고센에서 아버지를 다시 만나기까지.',
+  /* v54 what the player reads: 프롤로그 / 1장 / 2장 / 3장 / 4장 / 에필로그. The inner numbers 1–10 stay (old saves, the chapter snapshots, the questions and the missions hang on them):
+     `same` = this inner chapter goes on inside the one before it (one card, one looking-back), `p` = the name of that part. */
+  chapters: [{ t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', p: '꿈꾸는 자' }, { t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', p: '빈 구덩이', same: 1 }, { t: '1장 · 보디발의 집', r: '창 39:1–20' }, { t: '2장 · 왕의 옥', r: '창 39:20–41:14' },
+    { t: '3장 · 바로의 꿈, 풍년과 흉년', r: '창 41:14–42:9', p: '바로의 꿈' }, { t: '3장 · 바로의 꿈, 풍년과 흉년', r: '창 41:14–42:9', p: '일곱 해 풍년', same: 1 }, { t: '3장 · 바로의 꿈, 풍년과 흉년', r: '창 41:14–42:9', p: '일곱 해 흉년', same: 1 },
+    { t: '4장 · 형제들과 고센 땅', r: '창 42:9–47:26', p: '형제들' }, { t: '4장 · 형제들과 고센 땅', r: '창 42:9–47:26', p: '고센 땅', same: 1 }, { t: '에필로그 · 고센의 이스라엘', r: '창 47:27' }],
   spec: { size: SIZE, cell: 2, seed: 37, height, color, water: { level: -0.35, shallow: [0.36, 0.62, 0.56], deep: [0.14, 0.32, 0.36] } },
   build, npcs, pens, fields, sites, specials, shops, stations, spots: SPOTS, tents: tentLots, steps, talk, chatter, envx: ENVX, quests: QUESTS,
   outfits: Object.assign({ default: LOOK.josephCoat }, ...['josephCoat', 'josephPlain', 'josephSlave', 'josephServant', 'josephSteward', 'josephFled', 'josephPrisoner', 'josephFettered', 'josephShaved', 'josephVizier'].map(k => ({ [k]: LOOK[k] })), { prisoner: LOOK.josephPrisoner }, WARD_LOOKS),
@@ -6979,8 +7083,8 @@ G.EP.joseph = {
   villages, strangers, opening: OPENING, places: PLACES, roads: ROADS, roadD, rumors, worldFacts, quiet, calmWeather, calmSurv,
   heroName: S => between(S, 'c5_patrol') ? '요셉 (사브낫바네아)' : '요셉', heroCall: S => between(S, 'c5_patrol') ? '총리님' : '요셉', settled: (x, z) => inLevel(x, z, 3) || PADS.some(p => p.set && Math.hypot(x - p.x, z - p.z) < p.r + 10),
   canBuild: () => '요셉 편에서는 정해진 곳간 터에만 지을 수 있어요',
-  _dbg: { RT, DR, titleVista, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, stage8, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8,
-      cinJourney, cinPotiphar, cinTrust, cinBless, cinParade4, wedEnd, nile6, cry6, cinDepart, cinJudahPledge, cine8Return, weep8, cinMarvel, cine8Night, cine8Command, cine8Judah, cine8Phar1, cine8Phar2, cine8Ration })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
+  _dbg: { RT, DR, titleVista, carFilm, LEG1, LEG2, dream: { coldOpen, coatScene, dreamField, sheavesBow, dreamTold, dreamHill, starsBow, fatherHears, dreamDone }, stage, stage8, VISION, WAIT, ORDER, hAt, cin: (k, nx) => ({ vineVision, basketVision, cowVision, earVision, cine8Noon, cinSpies, cinNight, cinPlot, cinPit, cinSold, cinCaravanNight, cinReveal, cinMarket, cinGrab, cinAccuse, windowPray, cinOfficers, cinBirthday, cinPharaohDream, courtIntro, cinInvest, plentyMontage, cinBrothers, cinSpiesB, cinPlea, cinReunion, cinIAmJoseph, cinCup8,
+      cinJourney, cinPotiphar, cinTrust, cinBless, cinParade4, wedEnd, nile6, cry6, cinDepart, cinJudahPledge, cine8Return, weep8, cinMarvel, cine8Night, cine8Command, cine8Judah, cine8Phar1, cine8Phar2, cine8Ration, cineFamine8, epilogue8, sendOff8 })[k](GG.Game.S(), GG.Game, nx || (() => { })) },
 };
 { const u0 = G.EP.joseph.update; G.EP.joseph.update = function (dt, S) { if (u0) u0.apply(this, arguments); goshenTick(dt, S); }; } // v16.7 고센 마을
 // ------------------------------------------------------------------ v18.78 chapter cards: one picture for each chapter, a breath between chapters (js/chapters.js shows it)
@@ -7028,7 +7132,9 @@ const CARD_ART = {
 const CARD_VERSE = { 2: ['그를 잡아 구덩이에 던지니 그 구덩이는 빈 것이라 그 속에 물이 없었더라.', '창세기 37:24'], 3: ['여호와께서 요셉과 함께 하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', '창세기 39:2'],
   4: ['여호와께서 요셉과 함께 하시고 그에게 인자를 더하사 전옥에게 은혜를 받게 하시매', '창세기 39:21'], 5: ['만 이 년 후에 바로가 꿈을 꾼즉 자기가 하숫가에 섰는데', '창세기 41:1'],
   6: ['일곱 해 풍년에 토지 소출이 심히 많은지라.', '창세기 41:47'], 7: ['온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새', '창세기 41:56'],
-  8: ['그들이 서로 말하되 우리가 아우의 일로 인하여 범죄하였도다.', '창세기 42:21'], 9: ['요셉이 수레를 갖추고 고센으로 올라가서 아비 이스라엘을 맞으며 그에게 보이고 그 목을 어긋맞겨 안고 얼마 동안 울매', '창세기 46:29'] };
+  8: ['그들이 서로 말하되 우리가 아우의 일로 인하여 범죄하였도다.', '창세기 42:21'], 9: ['요셉이 수레를 갖추고 고센으로 올라가서 아비 이스라엘을 맞으며 그에게 보이고 그 목을 어긋맞겨 안고 얼마 동안 울매', '창세기 46:29'],
+  10: ['이스라엘 족속이 애굽 고센 땅에 거하며 거기서 산업을 얻고 생육하며 번성하였더라.', '창세기 47:27'] };
+CARD_ART[10] = CARD_ART[9]; /* v54 the way to Goshen runs on inside 4장 without a card: father and son before the tents of Goshen now stand at the epilogue */
 G.EP.joseph.chapterCards = {}; for (const k in CARD_ART) { if (G.EP.joseph.chapters[+k - 1].same) continue; const ch = +k, c = G.EP.joseph.chapters[ch - 1] || {}; G.EP.joseph.chapterCards[ch] = { art: CARD_ART[k], kick: c.r ? c.r.replace(/^창 /, '창세기 ') : '', title: c.t || '', t: CARD_VERSE[k][0], ref: CARD_VERSE[k][1] }; }
 Object.assign(G.EP.joseph, { missions: MISSIONS, news: NEWS }); // v30
 GG.NpcAI && GG.NpcAI.register(G.EP.joseph);

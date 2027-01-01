@@ -189,7 +189,10 @@ function prepareJoseph(asset, data, uv, indices, img) {
   }
   asset.playerMesh = G.R.meshTex(data, uv, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
   if(G.Fleece&&asset.cpu.fl) asset.mesh.locks=asset.playerMesh.locks=G.Fleece.hair(data,uv,indices);
-  asset.makeCloth = () => makeClothAtlas(img, asset.cpu.pos, uv, indices, asset.src && asset.src.img);
+  const mask = asset.src && asset.src.img, shape = { pos: asset.cpu.pos, uv, indices };
+  asset.makeCloth = () => Object.assign(H.clothZones(clothPixels(img, mask, shape)), { img });
+  /* v59 worked out in the background thread while the title is up; made here on the spot only when he is needed sooner than that */
+  if (G.Details && G.Details.enabled) try { G.Details.ask('cloth', clothPixels(img, mask, shape), r => { if (r && r.zones && !asset.clothAtlas) asset.clothAtlas = Object.assign(r, { img }); }); } catch (e) { }
 }
 
 // The source model has a single baked atlas. Mark garment texels using the
@@ -209,12 +212,13 @@ function clothZone(x, y, z, r, g, b, bare) {
   if (y < 0.44 || (front && x < 0.057 && r - b < 47 && r - g < 28 && r + g + b > 390)) return CLOTH.lining;
   return CLOTH.robe;
 }
-function makeClothAtlas(img, pos, uv, indices, mask) {
-  const canvas = document.createElement('canvas'), w = canvas.width = img.width, h = canvas.height = img.height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0);
-  let bare = null; if (mask) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0, mask.width, mask.height / 3, 0, 0, w, h); bare = x.getImageData(0, 0, w, h).data; } // v37 bare skin is read from the painted mask, not guessed from its colour (orange stripes of the coat were taken for skin and stayed on every other robe)
-  const original = ctx.getImageData(0, 0, w, h), src = original.data, zones = new Uint8Array(w * h);
+function clothPixels(img, mask, shape) {
+  const w = img.width, h = img.height, px = pixels(img), src = px.d.data; px.c.width = px.c.height = 0;
+  let bare = null; if (mask) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0, mask.width, mask.height / 3, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; bare = new Uint8Array(w * h); for (let i = 0; i < bare.length; i++) bare[i] = d[i * 4]; c.width = c.height = 0; } // v37 bare skin is read from the painted mask, not guessed from its colour (orange stripes of the coat were taken for skin and stayed on every other robe)
+  return Object.assign({ src, bare, w, h }, shape);
+}
+H.clothZones = function ({ src, bare, w, h, pos, uv, indices }) { // (js/details.js runs this in the background thread too)
+  const zones = new Uint8Array(w * h);
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
     const ax = uv[a * 2] * w, ay = uv[a * 2 + 1] * h;
@@ -233,7 +237,7 @@ function makeClothAtlas(img, pos, uv, indices, mask) {
       const l = 1 - j - k;
       zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
         pos[a * 3 + 1] * l + pos[b * 3 + 1] * j + pos[c * 3 + 1] * k,
-        pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[t] : -1);
+        pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[ix] : -1);
     }
   }
   // v37 The zones were judged point by point from the painted colours, so their edges were frayed and full of single stray points
@@ -248,9 +252,18 @@ function makeClothAtlas(img, pos, uv, indices, mask) {
   }
   // Every empty point of the atlas takes after the nearest garment or skin (seams used to show hairlines of the old striped coat).
   const from = new Int32Array(w * h); let q = []; for (let i = 0; i < from.length; i++) { from[i] = i; if (zones[i]) { const x = i % w; if ((x && !zones[i - 1]) || (x < w - 1 && !zones[i + 1]) || (i >= w && !zones[i - w]) || (i < from.length - w && !zones[i + w])) q.push(i); } }
-  for (let n = 0; n < 14 && q.length; n++) { const nx = []; for (const i of q) { const x = i % w; for (const j of [x ? i - 1 : i, x < w - 1 ? i + 1 : i, i >= w ? i - w : i, i < from.length - w ? i + w : i]) if (!zones[j]) { zones[j] = zones[i]; from[j] = from[i]; nx.push(j); } } q = nx; }
-  return { canvas, ctx, original, zones, from, paint: ctx.createImageData(w, h) };
-}
+  for (let n = 0; n < 14 && q.length; n++) { const nx = [], grow = (i, j) => { if (!zones[j]) { zones[j] = zones[i]; from[j] = from[i]; nx.push(j); } };
+    for (const i of q) { const x = i % w; if (x) grow(i, i - 1); if (x < w - 1) grow(i, i + 1); if (i >= w) grow(i, i - w); if (i < from.length - w) grow(i, i + w); } q = nx; }
+  /* v59 what is kept until he changes his clothes again: the zones, how light each point of the cloth is (one byte each), and where the skin runs on under the
+     seams. The four full-size pictures this used to hold as well (20 MB of a phone's memory for the whole game) are made when they are needed. */
+  const t0 = new Float32Array(w * h), tone = new Int8Array(w * h), W = w, skin = []; // how light or dark each point of the cloth is against its own dye, softened so no single point stands out
+  for (let i = 0; i < zones.length; i++) { const zone = zones[i]; if (zone && zone < CLOTH.robe && from[i] !== i && i > W && i < zones.length - W - 1) skin.push(i, from[i]); if (zone < CLOTH.robe) continue; const p = from[i] * 4, r = src[p], g = src[p + 1], b = src[p + 2], l = r * 0.24 + g * 0.65 + b * 0.11, neutral = Math.max(r, g, b) - Math.min(r, g, b) < 44;
+    t0[i] = G.clamp(l - (zone === CLOTH.leather || zone === CLOTH.sandals ? 109 : neutral && l > 159 ? 190 : g > r + 7 ? 128 : b > r + 12 ? 115 : 130), -90, 55); }
+  for (let i = W + 1; i < zones.length - W - 1; i++) { if (zones[i] < CLOTH.robe) continue; let s = 0, n = 0; for (let r = i - W; r <= i + W; r += W) for (let j = r - 1; j <= r + 1; j++) if (zones[j] >= CLOTH.robe) { s += t0[j]; n++; } tone[i] = Math.round(s / n * TONE); }
+  return { zones, tone, skin: Int32Array.from(skin), w, h };
+};
+const TONE = 127 / 90;
+function pixels(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return { c, x, d: x.getImageData(0, 0, c.width, c.height) }; }
 
 H.josephClothes = function (asset, look) {
   const top = look.top || look.bottom || 0xc7b896, linen = look.under || look.bottom || top;
@@ -261,22 +274,18 @@ H.josephClothes = function (asset, look) {
   const polished = !!look.sash, key = colors.join('/') + '/' + polished;
   if (asset.clothKey === key) return asset.clothTex;
   const atlas = asset.clothAtlas || (asset.clothAtlas = asset.makeCloth());
-  const { canvas, ctx, original, zones, from, paint } = atlas, src = original.data, dst = paint.data, W = canvas.width, tone = atlas.tone || (atlas.tone = new Float32Array(zones.length));
-  dst.set(src);
+  const { zones, tone, skin, w: W } = atlas, P = pixels(atlas.img), dst = P.d.data;
+  for (let k = 0; k < skin.length; k += 2) { const p = skin[k] * 4, q = skin[k + 1] * 4; dst[p] = dst[q]; dst[p + 1] = dst[q + 1]; dst[p + 2] = dst[q + 2]; } // (from[i] is a point of the skin itself, never one that is filled here)
   const rgb = colors.map(c => [c >> 16, (c >> 8) & 255, c & 255]);
-  if (!atlas.toned) { atlas.toned = 1; const t0 = new Float32Array(zones.length); // how light or dark each point of the cloth is against its own dye, softened so no single point stands out
-    for (let i = 0; i < zones.length; i++) { const zone = zones[i]; if (zone < CLOTH.robe) continue; const p = from[i] * 4, r = src[p], g = src[p + 1], b = src[p + 2], l = r * 0.24 + g * 0.65 + b * 0.11, neutral = Math.max(r, g, b) - Math.min(r, g, b) < 44;
-      t0[i] = G.clamp(l - (zone === CLOTH.leather || zone === CLOTH.sandals ? 109 : neutral && l > 159 ? 190 : g > r + 7 ? 128 : b > r + 12 ? 115 : 130), -90, 55); }
-    for (let i = W + 1; i < zones.length - W - 1; i++) { if (zones[i] < CLOTH.robe) continue; let s = 0, n = 0; for (const j of [i - W - 1, i - W, i - W + 1, i - 1, i, i + 1, i + W - 1, i + W, i + W + 1]) if (zones[j] >= CLOTH.robe) { s += t0[j]; n++; } tone[i] = s / n; } }
   for (let i = W + 1; i < zones.length - W - 1; i++) {
     const zone = zones[i], p = i * 4; if (!zone) continue;
-    if (zone < CLOTH.robe) { const q = from[i] * 4; if (q !== p) { dst[p] = src[q]; dst[p + 1] = src[q + 1]; dst[p + 2] = src[q + 2]; } continue; }
-    const shade = G.clamp(tone[i] * (polished ? 0.30 : 0.40), -36, 22); let a = rgb[zone];
+    if (zone < CLOTH.robe) continue;
+    const shade = G.clamp(tone[i] / TONE * (polished ? 0.30 : 0.40), -36, 22); let a = rgb[zone];
     if (zones[i - 1] !== zone || zones[i + 1] !== zone || zones[i - W] !== zone || zones[i + W] !== zone) { let r = 0, g = 0, b = 0, n = 0; for (const j of [i - W - 1, i - W, i - W + 1, i - 1, i, i, i + 1, i + W - 1, i + W, i + W + 1]) { const z = zones[j]; if (z >= CLOTH.robe) { r += rgb[z][0]; g += rgb[z][1]; b += rgb[z][2]; n++; } } a = [r / n, g / n, b / n]; } // (the line between two dyes is soft)
     dst[p] = a[0] + shade; dst[p + 1] = a[1] + shade; dst[p + 2] = a[2] + shade;
   }
-  ctx.putImageData(paint, 0, 0);
-  asset.clothTex = G.R.texture(canvas, asset.clothTex);
+  P.x.putImageData(P.d, 0, 0);
+  asset.clothTex = G.R.texture(P.c, asset.clothTex); P.c.width = P.c.height = 0;
   asset.clothKey = key;
   return asset.clothTex;
 };

@@ -2,7 +2,7 @@
    · 알림 한 줄기: 토스트 · 카드 · 도움말이 저마다 다른 자리에 겹쳐 뜨지 않고, 목표 상자와 지도 아래 한 자리에 차례로 떠요.
    · 목표 상자: 새 목표가 생기면 또렷하게 떴다가, 몇 초 뒤 한 줄 글씨로 작아져요. 누르면 다시 펴지고, 한 번 더 누르면 일지가 열려요.
    · 체력 · 기력 · 정신력: 가득 차 있으면 숨고, 줄거나 싸울 때만 나타나요.
-   · 시각 · 은 · 왼쪽 단추: 걷는 동안 옅어졌다가 멈추면 돌아와요.
+   · 시각 · 은 · 왼쪽 단추: 걷는 동안 옅어졌다가 멈추면 돌아와요(UI.quietPad()일 때만, 1장부터는 늘 또렷해요).
    · 새 장소: 상자 대신 땅 이름이 풍경 위에 크게 떠올랐다 사라져요.
    ?hud=full 이면 예전처럼 늘 다 보여요. */
 'use strict';
@@ -49,12 +49,12 @@ let laneY = 0;
 /* v41 a person's words come first: a notice that would lie on a speech bubble goes under it */
 const bubs = document.getElementsByClassName('bub'), under = (y, r) => { if (!r || !r.height) return y; for (const e of bubs) { if (e.hidden) continue; const q = e.getBoundingClientRect(); if (q.height && q.right > r.left - 4 && q.left < r.right + 4 && q.top < y + r.height + 4 && q.bottom + 12 > y) y = Math.max(y, q.bottom + 14); } return y; };
 function lane() { const st = document.documentElement.style, tall = innerHeight > innerWidth, k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1;
-  let y = 12; if (tall) { for (const id of ['questBox', 'mapwrap', 'compass']) { const r = rectOf(id); if (r && r.top < innerHeight * 0.45) y = Math.max(y, r.bottom); } y += 12; } else { const r = rectOf('compass'); y = Math.max(52, r ? r.bottom + 10 : 0); }
-  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ if (tall) st.setProperty('--laneH', Math.min(y, innerHeight * 0.4) + 'px'); for (const id of ['stVerse', 'daycard', 'arrival', 'bossBar', 'exHud', 'helpC']) { const e = UI.bigOf && UI.bigOf(id), r = e && e.getBoundingClientRect(); if (r && r.height && r.top < y + 60 && r.bottom > y - 4) y = r.bottom + 10; } /* v48 nor on a verse, the day, a bar */ y = Math.min(y, innerHeight * 0.46); { const p0 = $('popBox'); if (p0 && p0.children.length) y = under(y, p0.getBoundingClientRect()); } if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
+  let y = 12; if (tall) { for (const id of ['questBox', 'mapwrap', 'compass']) { const r = rectOf(id); if (r && r.top < innerHeight * 0.45) y = Math.max(y, r.bottom); } y += 12; } else { const r = rectOf('compass'), q = rectOf('questBox'); y = Math.max(52, r ? r.bottom + 10 : 0); if (q && q.right > innerWidth / 2 - 156 * k) y = Math.max(y, q.bottom + 8); /* 넓은 알림이 할 일 상자에 닿을 만큼 좁으면 그 아래로 */ }
+  if (pnEnd && pn.classList.contains('on')) { const r = pn.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom + 10); } /* v31 a note waits under the name of the place, never on it */ if (tall) { const b = B.classList.contains('padAll') && G.Rail && G.Rail.box; st.setProperty('--laneH', Math.max(Math.min(y, innerHeight * 0.4), b ? Math.min(b.bottom + 4, innerHeight * 0.47) : 0) + 'px'); /* 자막은 오른쪽 줄(자동 이동 · 여행 · 별자리)도 가리지 않게 그 아래로 */ } else { const q = rectOf('questBox'); st.setProperty('--laneH', Math.min(Math.max(y, q ? q.bottom + 8 : 0), innerHeight * 0.4) + 'px'); } /* 눕힌 화면에서도: 세로일 때의 값이 남아 있지 않게 */ let low = 0; for (const id of ['stVerse', 'daycard', 'arrival', 'bossBar', 'exHud', 'helpC', 'flSub']) { const e = UI.bigOf && UI.bigOf(id), r = e && e.getBoundingClientRect(); if (r && r.height && r.top < y + 60 && r.bottom > y - 4) { y = r.bottom + 10; if (id === 'flSub') low = r.bottom + 4; } } /* v48 nor on a verse, the day, a bar */ y = Math.max(Math.min(y, innerHeight * 0.46), Math.min(low, innerHeight * 0.6)); /* 자막 위에는 겹쳐 쓰지 않아요 */ { const p0 = $('popBox'); if (p0 && p0.children.length) y = under(y, p0.getBoundingClientRect()); } if (Math.abs(y - laneY) > 2) { laneY = y; st.setProperty('--laneA', y + 'px'); }
   /* the card first, a toast under it; a hint only shows while nothing else is up */
   const pb = $('popBox'), card = pb && pb.children.length ? pb.getBoundingClientRect() : null, fc = $('featCard'), f = vis(fc) ? fc.getBoundingClientRect() : null, ts = $('toast'), tOn = ts && ts.classList.contains('show');
   const y1 = card ? card.bottom + 8 : y; st.setProperty('--laneB', y1 / k + 'px'); let y2 = f ? f.height + y1 + 8 : y1; if (tOn) y2 = under(y2, ts.getBoundingClientRect()); st.setProperty('--lane', y2 / k + 'px');
-  B.classList.toggle('laneBusy', !!(card || f || tOn)); }
+  B.classList.toggle('laneBusy', !!(card || f || tOn)); B.classList.toggle('padLow', tall && !!G.HotFit && G.HotFit.top < y2 + (tOn ? ts.offsetHeight * k : 44) + 8); }
 
 // ------------------------------------------------------------------ the goal: clear when it is new, then a single line
 const qb = $('questBox'); let obj = null, list = null, openT = 0;
@@ -74,7 +74,7 @@ function coreTick(t) { const s = Game.S(), H = s && s.hero, p = Game.P; if (!H) 
 let walk = 0, still = 0, playT = 0, silver = null, silT = 0;
 function strollTick(t, dt) { const p = Game.P, s = Game.S(); if (!p || !s) return; const mv = p.spd > 0.8 || (p.ride && G.Ride && G.Ride.H && Math.abs(G.Ride.H.v || 0) > 0.8);
   if (mv) { walk += dt; still = 0; } else { still += dt; if (still > 0.9) walk = 0; } const sil = s.silver; if (silver !== null && sil !== silver) silT = t + 3500; silver = sil;
-  B.classList.toggle('strollHud', !FULL && walk > 2.4 && t > silT && !UI.busy());
+  B.classList.toggle('strollHud', !FULL && (!UI.quietPad || UI.quietPad()) && walk > 2.4 && t > silT && !UI.busy());
   if (!UI.busy() && !cineOn()) playT += dt; B.classList.toggle('noLegend', !FULL && playT > 24 && still < 25); }
 
 /* v48 a toast finds its place before it is seen, and one that comes under a mission's title waits for the title to go */

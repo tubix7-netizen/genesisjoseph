@@ -604,6 +604,7 @@ function beside(r,side,t) {
 }
 addPose('leadLeft',true,(r,p,t)=>beside(r,'L',t));
 addPose('leadRight',true,(r,p,t)=>beside(r,'R',t));
+const turnBy=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 function dothanSteps(G,px,pz,face) {
   const P=G.P,ax=px-PIT.x,az=pz-PIT.z,d=Math.hypot(ax,az)||1;
   const ux=ax/d,uz=az/d,sx=-uz,sz=ux,angle=Math.atan2(-ux,-uz);
@@ -612,7 +613,7 @@ function dothanSteps(G,px,pz,face) {
   const sign=i=>i?-1:1;
   const grab=[];
   const toMark=followThrough(P,px,pz,0,Math.min(4,Math.max(.56,Math.hypot(P.x-px,P.z-pz)/1.88)),face,true);
-  let step;
+  let step,from=face;
   function atSide(i) {
     const s=sign(i);
     return [px+s*sx*.555+ux*.054,pz+s*sz*.555+uz*.054];
@@ -635,9 +636,10 @@ function dothanSteps(G,px,pz,face) {
     freeArms(){
       crew.forEach(id=>{const n=G.npc(id);if(n){n.act=null;n.atWork=false;n.cineSpeed=0;}});
     },
-    face(){P.face=angle;},
+    /* they pull him up and round toward the pit: his whole body comes round with them (he used to face the other way from one picture to the next) */
+    face(t){P.face=turnBy(from,angle,sst(.62,2.34,t));},
     rise(){
-      cpose('onHisFeet',2.023,true);
+      from=P.face;cpose('onHisFeet',2.023,true);
       crew.forEach((id,i)=>{
         const q=atSide(i);
         walkTo(id,q[0],q[1],1.2,n=>{n.face=n.homeFace=angle;});
@@ -823,8 +825,11 @@ function soldSteps(S,G,top,car){
     },
     leave(){
       clock=GG.Cine.T;cpose('riseBound',1.277,true);
-      away=actorPath(P,[[0,...top,0,0],[1.337,...top,0,0],[3.4,x+5.415,z-2.065,-.355,-1.936],
+      /* he gets up from his knees and is turned by the rope as he takes the first step */
+      const f0=P.face,aim=Math.atan2(x+5.415-top[0],z-2.065-top[1]);
+      const steps=actorPath(P,[[0,...top,0,0],[1.337,...top,0,0],[3.4,x+5.415,z-2.065,-.355,-1.936],
         [5.891,x+2.178,z-6.461,-1.94,-.913],[9.26,x-5.326,z-6.187,-2.24,.656],[12.842,x-12.662,z-3.428,-1.836,.828]]);
+      away=d=>{steps(d);if(d<2.24)P.face=turnBy(f0,d<1.52?aim:P.face,sst(.46,2.2,d));};
       // A single file advances along the south edge of the well, keeping
       // the camels in front and Joseph with the men at the rear.
       procession=car.map((id,i)=>{
