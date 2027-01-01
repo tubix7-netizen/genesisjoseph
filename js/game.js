@@ -295,7 +295,7 @@ Game.start = function (epId, fresh, preview) {
   let saved = null; if (!fresh) { try { saved = JSON.parse(localStorage.getItem(KEY(epId)) || 'null'); } catch (e) { } }
   const reuse = sameEp && (saved && saved.v === 2 ? Game.worldSaved : !Game.worldSaved);
   if (W && !reuse) Game.dispose();
-  else if (W) { for (const n of ENT.nodes) if (n.col) n.col.on = false; for (const k in ENT.npcs) { const n = ENT.npcs[k]; if (n && n.col) n.col.on = false; } for (const s of ENT.sites || []) if (s._col) s._col.on = false; for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {}; if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = []; ENT.animals = []; ENT.nodes = []; }
+  else if (W) { for (const n of ENT.nodes) if (n.col) n.col.on = false; for (const k in ENT.npcs) { const n = ENT.npcs[k]; if (n && n.col) n.col.on = false; } for (const s of ENT.sites || []) { if (s._col) s._col.on = false; for (const q of s._parts || []) { q.on = false; if (q.col) q.col.on = false; } } for (const k in ENT.cropSets) R.free(ENT.cropSets[k]); ENT.cropSets = {}; if (ENT.soilMesh) R.free(ENT.soilMesh); ENT.soilMesh = null; ENT.dyn.forEach(d => d.own && R.free(d.mesh)); ENT.dyn = []; ENT.animals = []; ENT.nodes = []; }
   S = saved && saved.v === 2 ? saved : newState(EP);
   // world
   { const lm = /[?&]lod=(\d+)\b/.exec(location.search); R.lodDist = lm ? +lm[1] : (COARSE ? 48 : 110); /* v24 desktops too, from 110 m (deep in the haze) */ R.lodGs = 0.8; } // v18.9 far LOD (phones): cells beyond 75 m are drawn simplified; ?lod=0 off, ?lod=70 on desktop
@@ -315,7 +315,7 @@ Game.start = function (epId, fresh, preview) {
   for (const pen of EP.pens || []) { if (!S.herds[pen.id]) S.herds[pen.id] = { list: (pen.init || []).map(a => a.slice()), trough: pen.trough0 || 0, hay: 0, rods: 0, joy: 0, woolDays: 0, milk: false, wool: false }; }
   for(const p of EP.pens||[])stockRack(p,S.herds[p.id]);
   refreshAnimals();
-  ENT.sites = EP.sites || []; ENT.specials = EP.specials || []; ENT.dyn = []; for (const s of ENT.sites) s._col = null;
+  ENT.sites = EP.sites || []; ENT.specials = EP.specials || []; ENT.dyn = []; for (const s of ENT.sites) s._col = s._parts = null;
   for (const s of ENT.sites) if (S.built[s.id]) applySiteFx(s);
   buildSiteMeshes();
   ENT.plotsDirty = true;
@@ -872,6 +872,8 @@ function buildSiteMeshes() {
       meshCache[key] = R.mesh(g); const op = 'site:' + s.id + ':'; for (const k in meshCache) if (k !== key && k.startsWith(op)) { R.free(meshCache[k]); delete meshCache[k]; } /* v50 the earlier stages of the same building are not kept */ }
     ENT.dyn.push({ site: s.id, mesh: meshCache[key], m: m4trs(m4(), s.x, W.heightAt(s.x, s.z) + (s.dy || 0), s.z, s.ry || 0) });
     if (built && s.col && !s._col) s._col = W.addCol(Object.assign({ x: s.x, z: s.z, a: s.ry || 0, cam: s.col.h > 2.5 }, s.col));
+    /* a finished building's own stairs, walks and rails (parts: metres of the model, heights above its base) */
+    if (built && s.parts && !s._parts) { const a = s.ry || 0, ca = Math.cos(a), sa = Math.sin(a), y = W.heightAt(s.x, s.z); s._parts = s.parts.map(q => q.stair ? W.addStair(Object.assign({}, q, { x: s.x, z: s.z, a, y })) : W.addCol(Object.assign({}, q, { x: s.x + q.u * ca + q.v * sa, z: s.z - q.u * sa + q.v * ca, a, y0: y + q.y0, y1: y + q.y1 }))); }
   }
 }
 Game.buildSiteMeshes = buildSiteMeshes;
@@ -1238,7 +1240,7 @@ function updatePlayer(dt) {
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
   const underground = inCave();
   const wO = !underground && EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
-  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */
+  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */ if (P.swim && W.stairAt) { const st = W.stairAt(P.x, P.z); if (st !== null && st > wl - 0.75 && P.y > st - 0.4) P.swim = false; } /* steps that go down into the river: he walks on them until the water is deep over the step itself, whatever the river bed below is */
   P.sIdle = mag > 0 ? 0 : (P.sIdle || 0) + dt; if (P.exhausted || P.sIdle > 0.7) P.sprint = false; /* v18.34 달리기 pressed before moving still runs (it switched off on the next frame) */ /* v18.34 달리기 in deep water = a fast crawl stroke */
   townTick(dt); if (P.chaseT > 0) P.chaseT -= dt; const XS = G.Extras, town = P.town && !P.ride && !(S.q && S.q.riding) && !(P.chaseT > 0) && S.step !== 'c2_flee' && !(S.q && S.q.flee) && !(XS && ((XS.hide && XS.hide.on) || (XS.herd && XS.herd.on))); /* v18.24 inside a village: 달리기 is only a brisk walk, and it costs no breath */
   let target = 0;
@@ -1297,7 +1299,10 @@ function updatePlayer(dt) {
     P.x += P.vx * dt / nSub; P.z += P.vz * dt / nSub;
     const fl = (x, z) => EP.floor ? EP.floor(x, z, S) : null;
     // v16.9 a floor more than a step above your feet is a wall (you can't walk up out of the pit onto its collar)
-    const steep = (x, z) => { const f = fl(x, z); if (f !== null && f !== undefined) return f > P.y + 0.6; return W.heightAt(x, z) > oh + 0.01 && W.slopeAt(x, z) > 0.6; };
+    const steep = (x, z) => { const f = fl(x, z); if (f !== null && f !== undefined ? f > P.y + 0.6 : W.heightAt(x, z) > oh + 0.01 && W.slopeAt(x, z) > 0.6) return true;
+      /* a stair's flank and back are walls: the flight is entered at its foot or from its landing, and the body stops a hand's breadth before its side (js/world.js stairWall) */
+      if (W.stairWall) { const mx = x - ox, mz = z - oz, ml = Math.hypot(mx, mz); if (ml > 1e-5 && W.stairWall(ox, oz, x + mx / ml * 0.25, z + mz / ml * 0.25, P.y)) return true; }
+      return false; };
     if (steep(P.x, P.z)) { // too steep: keep whichever axis still goes somewhere, so the hero slides along the hillside instead of sticking
       const ax = !steep(P.x, oz), az = !steep(ox, P.z);
       if (ax && (!az || Math.abs(P.vx) >= Math.abs(P.vz))) { P.z = oz; P.vz *= 0.5; } else if (az) { P.x = ox; P.vx *= 0.5; } else { P.x = ox; P.z = oz; P.vx *= 0.3; P.vz *= 0.3; } }

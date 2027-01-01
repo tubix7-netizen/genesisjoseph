@@ -36,7 +36,7 @@ function stairway(g,m,r,ca,cb) {
     quad([x1,base,z],[x1,base,z2],[x1,y,z2],[x1,y,z],c);
   }
   quad([x1,base,back],[x0,base,back],[x0,top,back],[x1,top,back],ca);
-  r.steps={x0,x1,front,back,land,low,top,rise,tread};
+  r.steps={x0,x1,front,back,land,low,top,rise,tread,n};
 }
 
 // Egyptian village doors and the two marked, abandoned houses on the old road.
@@ -166,7 +166,6 @@ function leaf(g) {
 }
 // What stands around the house: people walk round the stair and the jars, the
 // roof wall holds on to someone who climbed up, and the stair carries a walker.
-const stairs=new Map(), cell=6;
 function outworks(W,r) {
   const add=(u,v,w,d,q)=>{
     const [x,z]=world(r,u,v);
@@ -181,27 +180,9 @@ function outworks(W,r) {
     W.addCol({x,z,r:.07,y0:r.y-1,y1:r.y+2.2,cam:false,noTop:true,noClimb:true});
   }
   const f=r.steps;
-  if(f) {
-    add((f.x0+f.x1)/2,(f.front+f.back)/2,f.x1-f.x0,f.front-f.back,{y0:r.y+f.low-.4,y1:r.top,npcOnly:true});
-    const seen=new Set();
-    for(let k=0;k<=8;k++)for(const u of [f.x0,f.x1]) {
-      const [x,z]=world(r,u,f.back+(f.front-f.back)*k/8);
-      const key=Math.floor(x/cell)*977+Math.floor(z/cell);
-      if(seen.has(key))continue;
-      seen.add(key);
-      if(!stairs.has(key))stairs.set(key,[]);
-      stairs.get(key).push(r);
-    }
-  }
-}
-function stairAt(x,z) {
-  const L=stairs.get(Math.floor(x/cell)*977+Math.floor(z/cell));
-  if(L)for(const r of L) {
-    const f=r.steps, [u,v]=local(r,x,z);
-    if(u<f.x0-.04||u>f.x1+.06||v<f.back-.06||v>f.front)continue;
-    return r.y+Math.min(f.top,f.low+f.rise*((f.front-v)/f.tread+.5));
-  }
-  return null;
+  // The flight itself is one of the world's stairs (world.js addStair): the same surface for every drawn stair.
+  if(f)W.addStair({x:r.x,z:r.z,a:r.a,u0:f.x0-.04,u1:f.x1+.06,va:f.back-.06,vb:f.front+.7*f.tread,
+    v0:f.front,y0:r.y+f.low,v1:f.front-f.n*f.tread,y1:r.y+f.top,n:f.n});
 }
 // Ground that has to stay open: the step before a door and the foot of a stair.
 D.inWay=(x,z,m=0)=>rooms.some(r=>{
@@ -212,7 +193,6 @@ D.inWay=(x,z,m=0)=>rooms.some(r=>{
 });
 const build=E.build;
 E.build=function(W) {
-  stairs.clear();
   rooms.length=0; H.retreats=[]; active=pending=arrival=null; building=W;
   try { build.apply(this,arguments); } finally { building=null; }
   for (const r of rooms) {
@@ -533,7 +513,7 @@ E.floor=function(x,z) {
     }
   }
   const own=floor && floor.apply(this,arguments);
-  return typeof own==='number' ? own : stairAt(x,z) ?? own;
+  return typeof own==='number' ? own : game.W()?.stairAt?.(x,z) ?? own;
 };
 const update=E.update;
 E.update=function(dt,s) {
