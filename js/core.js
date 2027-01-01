@@ -32,7 +32,7 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   fireSoft: 1,
   /* v66 live = pollen, falling leaves, sand streams, dawn mist on the river, fireflies (js/livingair.js) */
   live: 1,
-  /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8) */
+  /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8: whole, only the courses press through) */
   wall: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
@@ -1523,7 +1523,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     if(vSoft>-3.5&&vSoft<-2.5&&an.y<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
-      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?0.76:0.655;
+      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?9.0:0.655;
       float mk=vSoft<-3.1?1.0:smoothstep(wl-e,wl+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
       vec4 rb=texelFetch(uNoise,ivec2(mod(id,256.0)),0);vec2 ed=min(f,1.0-f)*sz;float jw=0.011+pw*0.5,jt=1.0-smoothstep(jw*0.55,jw*1.25,min(ed.x,ed.y));
       vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
