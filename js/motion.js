@@ -287,8 +287,8 @@ pose('warmHands', false, (rig, p, t) => { // v12: down on one knee by the fire (
 /* v23 sitting on a log seat by the fire (the opening): the hips rest on a 0.46 m seat, thighs level, shins upright, the body
    leans toward the fire and both hands are held out to its warmth, now and then rubbed together. The seat height is taken from
    this rig's own hip height, so the code-built and the GLB heroes both sit on the log instead of in it or above it. */
-pose('stoolWarm', false, (rig, p, t) => {
-  const d = rig.def, hipY = (d[B.thighL][3] + d[B.thighR][3]) / 2, seat = 0.46 + 0.075;
+pose('stoolWarm', false, (rig, p, t, st) => {
+  const d = rig.def, hipY = (d[B.thighL][3] + d[B.thighR][3]) / 2, seat = (st && st.seatH !== undefined ? st.seatH : 0.46) + 0.075; /* v60 seatH: how high the log under him really is, in his own size (js/game.js seatPose) */
   const rubOn = Math.max(0, Math.sin(t * 0.55)), rub = Math.sin(t * 8.5) * 0.1 * rubOn, breath = Math.sin(t * 1.6) * 0.015;
   rig.off[1] = seat - hipY; rig.off[2] = 0.02; set(rig, B.pelvis, 0.08);
   set(rig, B.thighL, -1.5, 0.04, 0.1); set(rig, B.thighR, -1.5, -0.04, -0.1); set(rig, B.shinL, 1.38, 0, -0.04); set(rig, B.shinR, 1.4, 0, 0.04);

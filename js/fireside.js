@@ -98,11 +98,11 @@ function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c
     }
   }
   if(!s||G.Seats&&!G.Seats.reserve(n,s)){c.gone=1;c.walking=false;return;}
-  c.spot=s; const st = s.stool ? 0.5 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
+  c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
   Game.npcWalk(c.id, s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
 function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
   if (G.Seats?.busy(s.x,s.z,n) || Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
-  n.face = s.a + Math.PI; n.homeFace = n.face; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s); n.sit = false; r.ids.push(c.id); c.sat = 1;
+  const f0 = n.face; n.homeFace = s.a + Math.PI; if (!s.stool) n.face = n.homeFace; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s, f0); n.sit = false; r.ids.push(c.id); c.sat = 1;
   const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : one(npc(c.id), { adult: ['불 좀 같이 쬐어도 될까요?', '아, 불 쬐러 오셨네요. 저도 좀 앉을게요.', '이 불은 누구나 쬐는 불이에요. 편히 앉아 계세요.'], old: ['불 좀 같이 쬐어도 되겠나?', '늙은 무릎엔 불이 약이지. 나도 좀 앉겠네.'], kid: ['저도 불 쬘래요!'] });
   r.news.push({ n: '', t: `${nameGa(nm)} 불가로 와서 곁에 앉았어요.` }); if (line) r.news.push({ n: nm, t: line });
   /* v18.56 「아버지와 저녁 이야기」 (a request of Jacob's) ends here at the fire */
@@ -199,7 +199,7 @@ function listen(id) { const n = npc(id), B = G.Bond, cf = castFire(id); const lv
   ls.push(nod);
   G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); }
 /* v18.73 the prayer: Joseph prays without made-up words of his (the narration only); people not of the Bible keep their own way of waiting */
-function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.emote = { k: 'pray', t: 0, dur: 4 }; const ls = [{ n: '', t: '요셉이 눈을 감고 조용히 기도했습니다.' }];
+function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.emote = r && r.seat && G.Motion.POSES.stoolPray ? { k: 'stoolPray', t: 0, dur: 1e4 } : { k: 'pray', t: 0, dur: 4 }; const ls = [{ n: '', t: '요셉이 눈을 감고 조용히 기도했습니다.' }];
   const others = r.ids.filter(id => !quiet(id));
   for (const id of others) { const cf = castFire(id); if (cf && cf.amen) ls.push({ n: npc(id).name, t: cf.amen }); }
   if (r.ids.some(quiet)) ls.push({ n: '', t: '불가에 앉은 가족도 고개를 숙였습니다.' });
