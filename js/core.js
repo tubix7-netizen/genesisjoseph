@@ -2,6 +2,16 @@
 'use strict';
 window.G = window.G || {};
 (function (G) {
+/* v61 the look table (Breath-of-the-Wild direction). ONE place: every value scales one change and 0 leaves the old formula exactly as it was.
+   ?gfx=0 (or on:0) = the old picture, bit for bit. window.__GFX = {name: value}, set before this file runs, overrides. (Also read in the mesh worker: no DOM here.)
+   shade  = shade is the thing's own colour in a lighter, cool light (lilac on cream, rose-violet on sand, blue on white) instead of grey
+   bounce = warm light thrown up by the sunlit ground onto walls and undersides      room  = a warm, readable light under a roof (js/game.js sets scene.indoor)
+   flat   = plaster, brick and wood lose most of their brush noise                    ground= sand and bare earth: soft patches, no mud at a low sun
+   cel    = people and animals: two clear values with a soft edge, clean light cloth  rim   = a thin rim of light on the far edge of a body
+   ink/ao = the drawn line and the contact shade of js/post.js (thinner, in the colour of what lies under it)
+   sGain, sViolet, sVeil, bK: the numbers behind shade and bounce (level of the shade light, its violet, the sky veil laid into it, strength of the bounce). */
+const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1 };
+try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -633,6 +643,7 @@ float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=
 const FS_COMMON = `
 uniform vec3 uSunDir,uSunCol,uSkyAmb,uGndAmb,uFogCol,uCamPos;uniform float uFogDen,uShadowOn,uShadowTexel;
 uniform float uValley;
+uniform vec4 uGfxA,uGfxB,uGfxC; // v61 G.GFX: A = shade, bounce, flat, ground · B = cel, rim, room (already × indoors), 0 · C = sGain, sViolet, sVeil, bK. All 0 = the old picture
 uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m full-fog band, 0.7 = 74–119 m)  // v18.3 P10: x = how much the haze glows towards the sun, y = how fast the air thins with height (0, 0 = the old fog exactly)
 uniform highp sampler2DShadow uShadow;
 float shadowF(vec4 S){
@@ -1200,11 +1211,17 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   { // v41 painted earth: broad washes with a soft torn edge, dry-brush strokes, and near the eye drawn stones, cracks and straw, each with its lit side and its little shade
     float px=max(fwidth(vW.x),fwidth(vW.z)),near=1.0-smoothstep(0.010,0.075,px),mid=1.0-smoothstep(0.05,0.30,px),flat0=1.0-smoothstep(0.22,0.5,slope);
     float w0=noise(vW.xz*0.42+13.0)*0.62+noise(vW.xz*1.9+5.0)*0.26+n3*0.12,ed=0.018+px*0.5;
+    float gq=uGfxA.w*(1.0-green); // v61 sand and bare earth: big soft patches of colour; the dry strokes (mud at a low sun) go, stones stay near the eye and quiet
+    if(gq>0.0)ed=mix(ed,0.15,gq);
     float wa=smoothstep(0.56-ed,0.56+ed,w0),wb=smoothstep(0.40+ed,0.40-ed,w0);
     vec3 warm=mix(vec3(1.0),vec3(1.07,1.035,0.95),wa),cool=mix(vec3(1.0),vec3(0.90,0.885,0.90),wb);
     col*=mix(vec3(1.0),warm*cool,flat0*mix(0.55,1.0,mid));
-    vec2 sd2=vec2(vW.x*0.83+vW.z*0.56,vW.z*0.83-vW.x*0.56);float st2=noise(sd2*vec2(1.3,9.0));
+    vec2 sd2=vec2(vW.x*0.83+vW.z*0.56,vW.z*0.83-vW.x*0.56);
+    if(gq>0.0){if(gq<0.7){float sa=1.0-gq/0.7,st2=noise(sd2*vec2(1.3,9.0));
+      col*=1.0-0.075*smoothstep(0.62,0.70,st2)*mid*flat0*(1.0-green*0.5)*sa;col*=1.0+0.06*smoothstep(0.68,0.75,noise(sd2*vec2(1.7,11.0)+31.0))*mid*flat0*sa;}
+    }else{float st2=noise(sd2*vec2(1.3,9.0));
     col*=1.0-0.075*smoothstep(0.62,0.70,st2)*mid*flat0*(1.0-green*0.5);col*=1.0+0.06*smoothstep(0.68,0.75,noise(sd2*vec2(1.7,11.0)+31.0))*mid*flat0;
+    }
     if(near>0.01){
       vec2 sl=normalize(uSunDir.xz+vec2(1e-4));
       for(int i=0;i<2;i++){float cs=i==0?0.71:0.19;vec2 q=vW.xz/cs+float(i)*17.3,ci=floor(q),fq=q-ci;vec4 r=texelFetch(uNoise,ivec2(mod(ci,256.0)),0);
@@ -1212,11 +1229,11 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
           float rd=0.035+0.20*r.y*r.y*r.y+0.03*r.z;vec2 c0=vec2(0.28)+0.44*r.zw,dq=fq-c0;float an=r.y*19.0;dq=vec2(cos(an)*dq.x-sin(an)*dq.y,sin(an)*dq.x+cos(an)*dq.y)*vec2(1.0,1.35+r.z*0.5);
           float l=length(dq)*(1.0+0.10*sin(atan(dq.y,dq.x)*3.0+an)),aa=px/cs*0.8+0.004;
           vec2 sq=fq-c0+sl*rd*0.55;float shd=(1.0-smoothstep(rd*0.9-aa,rd*1.35+aa,length(sq)));
-          col*=1.0-0.34*shd*near*flat0*smoothstep(rd,rd+aa,l);
+          col*=1.0-0.34*shd*near*flat0*smoothstep(rd,rd+aa,l)*(1.0-0.45*gq);
           float on=(1.0-smoothstep(rd-aa,rd+aa,l))*near*flat0,li=dot(normalize(fq-c0+1e-4),sl)*l/rd;
           vec3 st0=mix(vec3(0.70,0.655,0.60),vec3(0.80,0.70,0.56),r.w)*mix(0.86,1.12,smoothstep(-0.05,0.12,li+0.15))*(1.0+0.12*smoothstep(0.42,0.5,li));
           st0=mix(st0,st0*0.66,smoothstep(rd-aa*2.6,rd-aa*0.6,l)*0.8);col=mix(col,mix(col*1.04,st0*(0.55+0.6*dot(col,vec3(0.34))),0.78),on);}}
-      vec2 e3=vec2(noise(vW.xz*3.1+vec2(0.22,0.0))-noise(vW.xz*3.1),noise(vW.xz*3.1+vec2(0.0,0.22))-noise(vW.xz*3.1))*0.75;N=normalize(N-vec3(e3.x,0.0,e3.y)*(0.35/(1.0+14.0*slope))*near);
+      if(gq<0.5){vec2 e3=vec2(noise(vW.xz*3.1+vec2(0.22,0.0))-noise(vW.xz*3.1),noise(vW.xz*3.1+vec2(0.0,0.22))-noise(vW.xz*3.1))*0.75;N=normalize(N-vec3(e3.x,0.0,e3.y)*(0.35/(1.0+14.0*slope))*near*(1.0-2.0*gq));} // (v61 bare ground: no bent light)
     }
     col=mix(col,col*mix(vec3(0.80,0.93,0.88),vec3(1.12,1.09,0.80),wa),green*0.6);
   }
@@ -1308,6 +1325,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   sh*=daylight;
 #endif
   vec3 amb=mix(uGndAmb,uSkyAmb,N.y*0.5+0.5);
+  if(uGfxA.y>0.0){float up=0.5-0.5*N.y;amb+=uSunCol*vec3(0.80,0.60,0.40)*(uGfxA.y*uGfxC.w*0.26*up*(1.0-0.3*up)*max(uSunDir.y,0.0)*(1.0-uGfxB.z));} // v61 bounce: the sunlit ground throws warm light up onto walls and undersides (none onto what faces the sky)
+  if(uGfxB.z>0.0)amb=mix(amb,(uSunCol*0.31+uSkyAmb*0.31+uGndAmb*0.26)*vec3(1.06,1.0,0.89)*(0.81+0.19*N.y),uGfxB.z); // v61 under a roof: the light of door and window thrown about the room, warm and even, never the blue of the open sky
   vec3 V=normalize(uCamPos-vW);
 #ifdef SKIN
   // characters: authored colours are sRGB-ish; a partial decode keeps dyed cloth, hair and leather rich instead of pastel
@@ -1325,16 +1344,26 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   col=mix(col,pow(col,vec3(0.94)),1.0);
   float shs=mix(sh,1.0,mix(0.08,0.30,faceK)+0.34*neckK);
   float bl=0.66*smoothstep(-0.13,0.09,ndl)+0.34*smoothstep(0.30,0.58,ndl),fl=mix(0.10,0.0,faceAge)+0.90*smoothstep(-0.30,0.16,ndl);
+  if(uGfxB.x>0.0){shs=mix(shs,max(shs,mix(sh,1.0,0.22)),uGfxB.x);bl=mix(bl,smoothstep(-0.10,0.16,ndl),0.75*uGfxB.x);} // v61 two clear values with one soft edge; a body's own shadow blotches less
   float lit=mix(bl,fl,faceK)*shs;
   vec3 shT=mix(shadeT(col,0.0)*0.98,vec3(1.10,0.90,0.92),faceK);
   float fill=max(dot(N,V),0.0)*mix(0.16,0.34,faceK)*(1.0-0.6*lit);
   vec3 sunS=mix(uSunCol,vec3(dot(uSunCol,vec3(0.35,0.45,0.2))),0.35*faceK);
-  vec3 c=col*(amb*mix(shT,vec3(0.86),lit)+sunS*1.12*lit+(amb*0.55+uSunCol*0.18+vec3(0.10,0.095,0.11))*fill);
+  vec3 aP=amb*mix(shT,vec3(0.86),lit);
+  if(uGfxB.x>0.0){ // v61 cloth and hide in the shade keep their colour in a light, cool light: white linen turns pale blue, not lavender-grey
+    float al=dot(amb,vec3(0.30,0.59,0.11));vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),vec3(0.97,0.95,1.11),uGfxC.y*(1.0-uGfxB.z));
+    aP=mix(aP,mix(al*cool*mix(uGfxC.x*1.04,0.86,lit),aP*1.05,faceK),uGfxB.x);}
+  vec3 c=col*(aP+sunS*1.12*lit+(amb*0.55+uSunCol*0.18+vec3(0.10,0.095,0.11))*fill);
   c+=col*sunS*vec3(0.42,0.10,0.03)*faceK*smoothstep(0.02,0.25,lit)*(1.0-smoothstep(0.35,0.85,lit))*0.55; // the warm edge where skin turns away from the sun
   vec3 Hv=normalize(uSunDir+V);float nh=max(dot(N,Hv),0.0);
   c+=uSunCol*(smoothstep(0.90,0.935,nh)*0.10*hk*col*4.0+pow(nh,20.0)*0.05*faceK)*shs;
   vec2 sx=normalize(uSunDir.xz+vec2(1e-4)),nx=N.xz/max(length(N.xz),1e-3);float side=smoothstep(-0.25,0.55,dot(nx,sx));
-  c+=(col*0.75+0.10)*uSunCol*smoothstep(0.52,0.70,fr)*side*0.50*mix(sh,1.0,0.2)+uSkyAmb*(col*0.6+0.06)*smoothstep(0.62,0.86,fr)*0.28*(1.0-side);
+  vec3 rimO=(col*0.75+0.10)*uSunCol*smoothstep(0.52,0.70,fr)*side*0.50*mix(sh,1.0,0.2)+uSkyAmb*(col*0.6+0.06)*smoothstep(0.62,0.86,fr)*0.28*(1.0-side);
+  if(uGfxB.y>0.0){ // v61 a thin rim of light on the far edge only: warm where the sun stands behind it, sky-coloured elsewhere, weaker in shade, on faces and under a roof
+    float r4=fr*fr;r4*=r4;float sunK=smoothstep(-0.30,0.40,ndl)*(1.0-0.7*max(N.y,0.0));
+    vec3 rimN=(uSunCol*(col*0.55+0.45)*1.5*sunK*mix(sh,1.0,0.25)+uSkyAmb*(col*0.5+0.25)*0.55*(1.0-sunK))*(r4*(1.0-0.6*uGfxB.z)*(1.0-0.5*faceK));
+    rimO=mix(rimO,rimO*0.35+rimN,uGfxB.y);}
+  c+=rimO;
 #elif defined(REAL)
   /* v34 one sun, real shade: wrapped light on skin with a warm edge where it turns into shadow, plain cloth, a thin sky sheen */
   vec3 sunC=uSunCol*1.62;float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0);
@@ -1375,9 +1404,17 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #if defined(PAINT)&&!defined(LEAF)
   if(uDet>0.5){ // v41 plaster, brick, wood and rock as a brush would do them: washes with an edge, a few dry strokes along the grain, chipped light spots
     vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float px=length(fwidth(q)),nr=1.0-smoothstep(0.008,0.06,px),md=1.0-smoothstep(0.05,0.3,px),e0=0.02+px*0.6;
+    float fk=uGfxA.z*(uDet>1.5?0.45:0.85); // v61 built things stay clean: one broad, soft-edged wash; the dry strokes and chips go (and their two look-ups with them)
+    if(fk>0.0){
+      float k1=noise(q*1.15+3.0)*0.7+noise(q*4.6+1.0)*0.3,e1=mix(e0,0.16,fk),wk=1.0-0.55*fk;
+      col*=mix(1.0,1.0+0.075*wk,smoothstep(0.55-e1,0.55+e1,k1))*mix(1.0,1.0-0.10*wk,smoothstep(0.41+e1,0.41-e1,k1));
+      if(fk<0.6){float k2=noise(q*vec2(2.6,13.0)+7.0),k3=noise(q*vec2(17.0,19.0)),sk=1.0-fk/0.6;
+        col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md*sk;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr*sk;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr*sk;}
+    }else{
     float k1=noise(q*1.15+3.0)*0.7+noise(q*4.6+1.0)*0.3,k2=noise(q*vec2(2.6,13.0)+7.0),k3=noise(q*vec2(17.0,19.0));
     col*=mix(1.0,1.075,smoothstep(0.55-e0,0.55+e0,k1))*mix(1.0,0.90,smoothstep(0.41+e0,0.41-e0,k1));
     col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr;
+    }
     if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
   }
 #elif defined(REAL)&&!defined(LEAF)
@@ -1397,6 +1434,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   lit=lit;
 #ifdef TERRAIN
   lit=(0.60*smoothstep(-0.04,0.18,dot(N,uSunDir))+0.40*smoothstep(0.12,0.72,dot(N,uSunDir)))*sh;
+  if(uGfxA.w>0.0){float nd=dot(N,uSunDir);lit=mix(lit,(0.60*smoothstep(-0.04,0.18,nd)+0.40*smoothstep(0.04,0.38,nd))*sh,uGfxA.w);} // v61 open ground takes a low sun whole, not in patches
 #endif
 #elif defined(REAL)
 #ifdef TERRAIN
@@ -1421,8 +1459,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #ifdef PAINT
   col=mix(col,pow(col,vec3(1.30)),0.8);
-  vec3 c=col*(amb*shadeT(col,lit)*mix(1.10,0.92,lit)+uSunCol*1.24*lit);
+  vec3 aS=amb*shadeT(col,lit)*mix(1.10,0.92,lit);
+  if(uGfxA.x>0.0){ // v61 shade is the thing's own colour in a lighter, cool light (lilac on cream, rose-violet on sand, blue-green on grass), not grey
+    float al=dot(amb,vec3(0.30,0.59,0.11));
+    vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),vec3(0.97,0.95,1.11),uGfxC.y*(1.0-uGfxB.z));
+    aS=mix(aS,al*cool*mix(uGfxC.x,0.92,lit),uGfxA.x);}
+  vec3 c=col*(aS+uSunCol*1.24*lit);
   c+=col*uSunCol*smoothstep(0.35,0.62,rim)*0.30*(0.25+0.75*lit)+uSkyAmb*vec3(0.020,0.024,0.040)*(1.0-lit);
+  if(uGfxA.x>0.0)c+=uSkyAmb*vec3(0.035,0.05,0.15)*((1.0-lit)*uGfxA.x*uGfxC.z*(1.0-uGfxB.z)*(0.35+0.65*min(dot(col,vec3(0.5)),1.0))); // (and a veil of the sky lies in it, less on dark things)
 #elif defined(REAL)
   col=mix(vec3(dot(col,vec3(0.30,0.59,0.11))),pow(col,vec3(1.40)),0.86);
   vec3 c=col*(amb*mix(vec3(0.86,0.94,1.10),vec3(0.80),lit)+uSunCol*1.66*lit);
@@ -2279,6 +2323,10 @@ function setCommon(P, S) {
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
+  if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0; // v61 the look table (top of this file)
+    if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade, on * g.bounce, on * g.flat, on * g.ground);
+    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel, on * g.rim, on * g.room * (R.gfxRoom || 0), 0);
+    if (u.uGfxC) gl.uniform4f(u.uGfxC, g.sGain, g.sViolet, g.sVeil, g.bK); }
   if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
   if(u.uBreeze){
@@ -2330,6 +2378,7 @@ function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setComm
    grass:{on, center, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
 R.render = function (S, W, H) {
   const env = S.env;
+  { const t = S.indoor ? 1 : 0, r = R.gfxRoom || 0; R.gfxRoom = Math.abs(t - r) < 0.01 ? t : r + (t - r) * 0.12; } // v61 under a roof the light turns warm over half a second, not at the doorstep
   if (R.noiseTex) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, R.noiseTex); gl.activeTexture(gl.TEXTURE0); } // v26 (kept on unit 7)
   // ---- camera matrices
   m4persp(PR, S.fov, W / H, S.near || 0.15, S.far || 900); // (the sky is drawn separately; geometry beyond R_FAR is culled above)
@@ -2411,7 +2460,7 @@ R.render = function (S, W, H) {
     if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (d.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
   }
   gl.uniformMatrix4fv(P.U.uModel, false, IDM);
-  P = R.P.inst; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
+  P = R.P.inst; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, GFX.on ? 2 : 1); // v61 2 = stones, trunks, herbs: they keep more of the brush than built walls
   let instLeaf = 0;
   for (const s of S.insts) if (s.n && !farOff(s, S.cam, R_FAR) && visible(s.bs)) { if (s.mesh.leaf) instLeaf++; else instDraw(s, false, S.cam); }
   /* v48 the ground after what stands on it: walls, trunks and rocks hide much of it */
