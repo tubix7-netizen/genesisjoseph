@@ -166,6 +166,11 @@ function grainOf(w, h, d, o, round) {
     if (many) { if (n[A] > n[B]) return thick ? [11, q[L] + u0 + 3, Math.max(-3.98, Math.min(3.98, (b / D[B]) * nB + (nB % 2 ? 0 : 0.5)))] : [9, q[L] + u0, b + v0]; const nn = Math.min(nA, 7); return [11, q[L] + u0, (a / D[A]) * nn + (nn % 2 ? 0 : 0.5)]; }
     return [9, q[L] + u0, Math.max(-3.9, Math.min(3.9, a + 0.77 * b + v0))]; } });
 }
+/* v66 a wall: an upright slab in the colour of mud, plaster or pale stone takes the courses of brick (code -3, or -2.8 when it is white and well kept) */
+function wallOf(w, h, d, o) { const c = o.c; if (typeof c !== 'number' || o.b !== undefined || o._gr || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.rx || o.rz || o.taper && o.taper < 0.8) return o;
+  const k = mScale(o.m), a = Math.max(w, d) * k; h *= k; if (h < 1.3 || a < 1.5 || Math.min(w, d) * k < 0.14 || h > 16) return o;
+  const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, sat = (r - b) / Math.max(1, r), hue = (g - b) / Math.max(1, r - b); if (r < 150 || sat < 0.05 || sat > 0.46 || hue < 0.38 || hue > 0.82) return o;
+  return Object.assign({}, o, { b: sat < 0.17 && r > 214 ? -2.8 : -3 }); }
 const mScale = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
 class GB {
   /* v18.12: vertices used to be pushed into one plain JS array (8 bytes per number, doubled again while it grew). Building the whole
@@ -241,7 +246,7 @@ class GB {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       P.push(...a, ...b, ...c, ...a, ...c, ...dd); for (let i = 0; i < 6; i++) N.push(nx, ny, nz);
     }
-    return this._emit(P, N, this.plain ? o : grainOf(w, h, d, o));
+    return this._emit(P, N, this.plain ? o : wallOf(w, h, d, grainOf(w, h, d, o)));
   }
   cyl(rt, rb, h, seg, o) {
     o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
@@ -1562,7 +1567,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col*=mix(1.0,1.075,smoothstep(0.55-e0,0.55+e0,k1))*mix(1.0,0.90,smoothstep(0.41+e0,0.41-e0,k1));
     col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr;
     }
-    if(vSoft>-3.5&&vSoft<-2.5&&an.y<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
+    if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
+  }
+  if(vSoft>-3.5&&vSoft<-2.5&&abs(N.y)<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
       vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?9.0:0.655;
@@ -1574,8 +1581,6 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
       col=mix(col,br,mk*uWall);col*=1.0-(0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0))+0.22*lip)*uWall;
     }
-    if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
-  }
 #elif defined(REAL)&&!defined(LEAF)
   if(uDet>0.5){ // plaster, mud brick, wood and rock are never one flat colour
     vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float k1=noise(q*1.7+3.0),k2=noise(q*vec2(9.0,11.0)),k3=noise(q*vec2(31.0,27.0));float nr=1.0-smoothstep(0.006,0.05,length(fwidth(q)));

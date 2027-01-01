@@ -24,10 +24,10 @@ B.hull=function(g,m,full=true){
   // Seven strakes on the waterline. Fine seams catch the light.
   const paint=[0x4b3423,0x705034,0x905b36,0x9d683e,0xad7144,0x914d2e,0xe4bb76];
   for(const s of [-1,1]){
-    for(let j=0;j<7;j++)g.surf((u,v)=>hull(s,u,(j+v)/7),18,1,{m,c:paint[j],j:.024});
+    for(let j=0;j<7;j++)g.surf((u,v)=>hull(s,u,(j+v)/7),18,1,{m,c:paint[j],j:.024,fibre:(x,y,z)=>[9,z+4+1.7*j,y+.5*x*s+.13*j]}); // v66 the grain runs along every strake
     for(const [y,c,w] of [[.985,0x623e2c,.043],[.806,0xb95133,.018],[.667,0x753f22,.012]]){
       if(!full&&y<.9)continue;
-      g.surf((u,v)=>{const p=hull(s,u,y);p[0]+=s*(.01+w*.48);p[1]+=(v-.5)*w*1.5;return p},22,1,{m,c,j:.022});
+      g.surf((u,v)=>{const p=hull(s,u,y);p[0]+=s*(.01+w*.48);p[1]+=(v-.5)*w*1.5;return p},22,1,{m,c,j:.022,fibre:(x,y,z)=>[9,z+4+y*9,y]});
     }
     // The stanchion, cable, loom, handle and blade share endpoints.
     const pivot=[s*.482,.911,1.794],handle=[s*.282,1.294,1.302];
@@ -51,10 +51,10 @@ B.hull=function(g,m,full=true){
     line([0,4.367,-.106],stem,.012,cord,4);
     for(const k of [-1,1])line([k*1.512,1.455,sailAt],[s*.458,.39,1.76*s],.011,cord,4);
   }
-  g.surf((u,v)=>{const z=(v*2-1);return [(u*2-1)*breadth(z),loft(z)-.032,2.694*z]},4,26,{m,c:0xb8844d,j:.047,flip:true});
+  g.surf((u,v)=>{const z=(v*2-1);return [(u*2-1)*breadth(z),loft(z)-.032,2.694*z]},4,26,{m,c:0xb8844d,j:.047,flip:true,fibre:(x,y,z)=>[11,z+4,x/.23]});
   for(const k of [-1,1])g.surf((u,v)=>{const z=k*(v*2-1);
     return [k*(1+v*.012)*breadth(z)*(.938+.095*u),loft(z)+.02*Math.sin(u*Math.PI),2.694*z]},
-    3,24,{m,c:dark,j:.028,ds:true});
+    3,24,{m,c:dark,j:.028,ds:true,fibre:(x,y,z)=>[9,z+4,x]});
   line([0,.27,-.104],[0,4.465,-.104],.065,wood,9);
   g.box(.344,.145,.342,{m,at:[0,.38,-.099],c:dark});
   for(const y of [1.455,4.021]){
