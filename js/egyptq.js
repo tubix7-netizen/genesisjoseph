@@ -47,6 +47,7 @@ const fin = id => { const n = Game.npc(id); if (n) n.talking = false; };
 const past = (o, k) => (o.indexOf(S().step) >= o.indexOf(k));
 
 // ------------------------------------------------------------------ ① 왕의 사냥꾼과 첫 사냥
+/* 분위기 · 교훈: 무엇을 고르든 그 뒤가 들에 남아 눈에 보여요(해 질 녘의 어미와 새끼 · 사냥꾼을 따라다니는 어린 가젤). 설교는 없고, 결론은 세넵과 페피가 제 말로 내려요. */
 /* v58m 밭을 헤집던 것은 젖먹이가 딸린 어미였어요. 잡아도, 풀어 주어도 저마다 까닭이 있고, 끝과 뒷이야기가 달라져요. */
 const FIELD = [48, -40], SNARE = [53, -35], BLIND = [44, -33], FENCE = [45, -45];
 const freed = () => chose('e_hunt', 'doe') === 'free';
@@ -109,6 +110,7 @@ if (Dp) {
 }
 
 // ------------------------------------------------------------------ ② 우니의 가마 (예전 「벽돌 나르기」 · 5장 메인의 벽돌과 겹쳐 바꿨어요)
+/* 분위기 · 감동: 작고 조용하게. 돌아선 아버지의 등, 엄지 자국, 설명하지 않는 한마디. */
 /* v58m 가마 맨 안쪽에는 일곱 살 아들이 처음 빚은 그릇이 들어 있어요. 깨질지도 모른다는 말을 우니는 차마 못 했어요. */
 const KILN = [-44, -112], STALL = [-20.2, -70.2];
 { const q0 = QS.d_brick || {};
@@ -158,6 +160,7 @@ if (Dp) {
 }
 
 // ------------------------------------------------------------------ ③ 티티의 그림 공책 (다섯 → 둘 · 함께 그리러)
+/* 분위기 · 웃김: 글은 담담하게, 웃음은 그림으로(눈높이가 같은 거위 · 자꾸 기우는 그림판 · 고개를 기울이고 보는 어른들). 약한 다리를 웃음거리로 삼지 않아요. */
 /* v58m 티티는 다리가 약해서 늘 담 밑에 앉아 있어요. 앉아서 보는 세상에서는 사람보다 발이 먼저 와요. 그림을 어느 높이에 세울지 함께 정해요. */
 const RIVER3 = [-86.5, -121.5], BOARD = [-37.6, -64.2];
 const lowBoard = () => chose('x_photo', 'board') === 'low';
@@ -183,7 +186,34 @@ function titiMid() { say([T('거위 한 마리가 물에서 나와 티티 앞까
     { t: '인사하러 온 모양이구나', then: () => setTimeout(() => say([L('painter', '안녕… 나는 티티야. (거위가 종이 끝을 덥석 물었다) 앗, 안 돼! 그건 먹는 거 아니야!', 'happy')]), 40) }] }]); }
 function titiDraw() { mg('balance', { title: '바람에 종이 잡아 주기', hint: '강바람이 파피루스를 들어 올려요. 티티가 그리는 동안 종이 끝을 가운데로 잡아 줘요.', dur: 9 }, () => { const f = E('titi'); WT = null; waitAt(RIVER3, 6, 11, 2.5, () => { f.s = 3; G.UI.quest(); { const g = Game.npc('etGoose'); if (g) Game.npcWalk('etGoose', RIVER3[0] - 9, RIVER3[1] + 1, () => kill('etGoose'), 2.6); }
     say([L('painter', '다 그렸어요! 이번엔 발부터 안 그렸어요. 눈부터 그렸어요.', 'happy'), T('그림 속 거위는 종이 밖을 똑바로 내다보고 있었어요. 티티를 데리고 도성 집으로 돌아가요.')], () => walkWith('painter', true)); }, undefined, { who: 'painter', see: [RIVER3[0] - 8, RIVER3[1]], mid: titiMid }); WT.key = 'titi'; setTimeout(titiGoose, 1500); toast('티티가 붓을 놀려요 · 곁에 앉아 강바람을 맞으며 기다려요'); }); }
-function titiBoard() { const place = () => { P().emote = { k: 'gather', t: 0, dur: 1.6 }; sfx('thud', { vol: 0.5 }); setTimeout(() => { P().emote = null; E('titi').s = 4; walkWith('painter', false); const n = Game.npc('painter'); if (n) titiHome(n); G.UI.quest(); bub('painter', '우와, 진짜 그림이다!'); }, 1500); };
+/* v58p 곁이야기의 짧은 영화: 도는 동안에는 지나가던 개나 회랑 노인의 말풍선이 화면을 덮지 않아요. */
+let QUIET = false; { const b0 = G.Life.bubble; if (b0) G.Life.bubble = function () { if (QUIET && G.Cine && G.Cine.on) return; return b0.apply(this, arguments); }; }
+const sideFilm = (shots, end, opt) => { QUIET = true; G.Cine.play(shots, () => { QUIET = false; end && end(); }, opt); };
+/* v58p 웃김 · 자꾸 기우는 그림판: 세워 놓고 한 박자 가만히 있다가 스르르 기울고, 바로잡고 돌아서면 이번엔 반대쪽으로 쿵. 그 뒤로 죽 기운 채 서 있어요. */
+let TILT = null; const LEAN = () => (lowBoard() ? 0.1 : 0.15), leanNow = () => TILT !== null ? TILT : E('titi').lean ? -LEAN() : 0;
+const BRY = Math.PI + 0.2, bLoc = (lx, lz) => [BOARD[0] + lx * Math.cos(BRY) + lz * Math.sin(BRY), BOARD[1] - lx * Math.sin(BRY) + lz * Math.cos(BRY)]; /* (lx: along the board, viewer's left · lz: out toward the street) */
+function boardFilm(done) { const f = E('titi'), low = lowBoard(), A = LEAN(), y0 = hAt(BOARD[0], BOARD[1]), p = P(), Jq = bLoc(0.92, 0.5), Tq = bLoc(-0.62, 1.35), post = bLoc(0.7, 0.05);
+  const c = (lx, lz, up) => { const q = bLoc(lx, lz); return [q[0], y0 + up, q[1]]; }, sm = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const ti = () => Game.npc('painter'), cu = up => (up ? { k: up, t: 0, dur: up === 'gather' ? 2.3 : 6, hold: false } : null), ch = low ? 0.95 : 1.25, wide = { look: c(0.2, 0, low ? 0.6 : 1.0), fov: 1.08 };
+  const hy0 = 1.565 + (low ? -0.78 : 0), hx = -0.02 + hy0 * Math.sin(A), hy = hy0 * Math.cos(A) - 0.7 * Math.sin(A); /* (where the painted goose's head is once the board has leaned) */
+  const face = { look: () => { const n = ti(); return n ? [n.x, y0 + 0.62, n.z] : c(-0.62, 1.35, 0.62); }, fov: 0.74, cut: true, keepFrame: true, get n() { return nm('painter'); }, e: 'happy' };
+  const stage = () => { f.s = 4; TILT = 0; p.emote = null; p.cpose = null; Game.teleport(Jq[0], Jq[1], Math.atan2(post[0] - Jq[0], post[1] - Jq[1])); const n = ti(); if (n) { Game.npcFollow('painter', false); n.walk = null; n.wander = null; Game.npcTo('painter', Tq[0], Tq[1], Math.atan2(BOARD[0] - Tq[0], BOARD[1] - Tq[1]), false); n.act = 'sitg'; } G.UI.quest(); };
+  const end = () => { TILT = null; f.lean = 1; p.emote = null; p.cpose = null; Game.save && Game.save(true); done && done(); };
+  if (!(G.Cine && G.Cine.play)) { stage(); end(); return; }
+  sideFilm([
+    /* set-up: it stands · a beat · it leans */
+    Object.assign({}, wide, { cam: c(-0.95, 5.3, ch), cam2: c(-0.9, 5.0, ch), dur: 3.3, min: 1.2, fn: stage, each: t => { const k = sm(t, 1.4, 2.7); if (k > 0 && !wide.cr) { wide.cr = 1; sfx('door', { vol: 0.35, pitch: 1.5 }); } TILT = A * k; } }),
+    /* he packs the sand round the foot of the post: straight again */
+    Object.assign({}, wide, { cam: c(-0.9, 5.0, ch), cam2: c(-0.8, 4.5, ch), dur: 3.1, min: 1.2, fn: () => { TILT = A; p.cpose = cu('gather'); sfx('rustle', { vol: 0.5 }); }, each: t => { TILT = A * (1 - sm(t, 0.9, 1.9)); } }),
+    Object.assign({}, face, { cam: c(0.55, 0.75, 0.72), cam2: c(0.5, 0.85, 0.72), dur: 2.3, fn: () => { TILT = 0; p.cpose = null; }, t: '우와, 진짜 그림이다!' }),
+    /* a longer beat · and over it goes, the other way */
+    Object.assign({}, wide, { cam: c(-0.8, 4.5, ch), cam2: c(-0.8, 4.4, ch), dur: 3.3, min: 1.7, cut: true, keepFrame: true, fn: () => { TILT = 0; wide.th = 0; }, each: t => { const k = sm(t, 1.4, 1.7), w = t > 1.7 ? Math.exp(-(t - 1.7) * 5) * Math.cos((t - 1.7) * 16) * 0.035 : 0; if (k > 0.5 && !wide.th) { wide.th = 1; sfx('thud', { vol: 0.55, pitch: 1.2 }); } if (t > 2.3 && !p.cpose) p.cpose = cu('think'); TILT = -A * k + w; } }),
+    { cam: c(hx - 0.02, 1.75, hy - 0.1), cam2: c(hx - 0.05, 1.5, hy - 0.1), look: c(hx - 0.1, 0, hy - 0.1), fov: 0.8, dur: 1.9, min: 1.0, cut: true, keepFrame: true, fn: () => { TILT = -A; if (!p.cpose) p.cpose = cu('think'); } },
+    Object.assign({}, face, { cam: c(0.55, 0.75, 0.72), cam2: c(0.6, 0.7, 0.72), dur: 3.1, fn: () => { TILT = -A; }, t: '…그냥 두세요. 거위도 저를 딱 그렇게 봤어요.' }),
+    /* he lets it be: the picture play goes on with */
+    Object.assign({}, wide, { cam: c(-0.8, 4.4, ch), dur: 2.3, min: 0.8, cut: true, home: true, fn: () => { TILT = -A; p.cpose = null; } })
+  ], end); }
+function titiBoard() { const place = () => { P().emote = { k: 'gather', t: 0, dur: 1.6 }; sfx('thud', { vol: 0.5 }); setTimeout(() => { P().emote = null; walkWith('painter', false); boardFilm(); }, 1500); };
   if (!Dp) { place(); return; }
   Dp.ask('x_photo', 'board', [T('티티가 늘 앉아 있는 담 앞이에요. 이제 그림판을 세울 차례예요.'), L('painter', '총리님, 얼마나 높이 세울까요? 어른들이 지나가면서 보려면 높아야 하는데요. 저랑 애들은 낮은 게 좋고요.'), { n: '요셉', t: '(어디에 맞출까?)' }],
     [{ t: '어른들이 걸음을 멈추게 높이 세우자', v: 'high', r: [L('painter', '그럼 저도 목을 이렇게 빼고 봐야겠네요. 괜찮아요. 제 그림이 저보다 키가 커지는 거잖아요!', 'happy')] },
@@ -194,18 +224,19 @@ if (Dp) {
     3: ['거위가 그렇게 시끄러운 줄 몰랐어요. 장터에서 본 거위는 늘 조용했거든요. …구운 거라서 그랬나 봐요.', '집에 가면 엄마한테 제일 먼저 보여 줄 거예요. 엄마는 눈이 나빠서 그림을 이렇게 멀리 들고 봐요. 그러다가 꼭 뭘 엎어요.'] } });
   Dp.after('x_photo', { who: 'painter', days: 3, hail: '총리님, 이리 와 보세요! 새 그림이에요!',
     lines: r => r.board === 'low'
-      ? ['어른들이 다 여기 쪼그려 앉아서 봐요. 무릎에서 뚝 소리가 나는 아저씨도 있어요.', '그런데요, 앉으면 저랑 얼굴이 이만큼 가까워요. 사흘 동안 세 사람이 제 이름을 물어봤어요. 맨날 지나다니던 사람들인데요.', '그래서 이제 얼굴도 그릴 줄 알아요. 이건 총리님이에요!', T('종이 위의 요셉은 조금 웃고 있었어요.'), { n: '요셉', t: '(뭐라고 할까?)' }]
-      : ['짐꾼 아저씨가 그림을 보다가요, 저를 번쩍 안아 올려 줬어요. 높은 데서는 이렇게 보인다고요!', '그래서 새로 그린 게 이거예요. 위에서 본 장터요. 사람들 정수리가 다 달라요!', T('동그라미가 잔뜩 그려진 그림 한가운데, 노란 고리를 두른 동그라미가 하나 있었어요. 총리님 금 사슬이래요.'), { n: '요셉', t: '(뭐라고 할까?)' }],
+      ? [E('titi').lean ? '어른들이 다 여기 쪼그려 앉아서 봐요. 고개도 이렇게 기울이고요. 그림이 기울었으니까요.' : '어른들이 다 여기 쪼그려 앉아서 봐요. 무릎에서 뚝 소리가 나는 아저씨도 있어요.', '그런데요, 앉으면 저랑 얼굴이 이만큼 가까워요. 사흘 동안 세 사람이 제 이름을 물어봤어요. 맨날 지나다니던 사람들인데요.', '그래서 이제 얼굴도 그릴 줄 알아요. 이건 총리님이에요!', T('종이 위의 요셉은 조금 웃고 있었어요.'), { n: '요셉', t: '(뭐라고 할까?)' }]
+      : [E('titi').lean ? '짐꾼 아저씨가 고개를 이렇게 기울이고 그림을 보다가요, 저를 번쩍 안아 올려 줬어요. 높은 데서는 이렇게 보인다고요!' : '짐꾼 아저씨가 그림을 보다가요, 저를 번쩍 안아 올려 줬어요. 높은 데서는 이렇게 보인다고요!', '그래서 새로 그린 게 이거예요. 위에서 본 장터요. 사람들 정수리가 다 달라요!', T('동그라미가 잔뜩 그려진 그림 한가운데, 노란 고리를 두른 동그라미가 하나 있었어요. 총리님 금 사슬이래요.'), { n: '요셉', t: '(뭐라고 할까?)' }],
     ask: { k: 'draw', opts: [{ t: '이 그림, 나한테 팔지 않겠니?', v: 'buy', r: [L('painter', '안 팔아요. …바꿀래요. 다음에 강에 또 데려가 주시는 걸로요!', 'happy')] },
       { t: '다음에는 무얼 그리고 싶니?', v: 'next', r: [L('painter', '엄마요. 엄마는 늘 제 뒤에 서 있어서, 한 번도 제대로 못 그렸어요.', 'tender')] }] },
     tale: r => r.board === 'low' ? '며칠 사이 세 사람이 티티의 이름을 물어봤대요. 늘 지나다니던 사람들이었어요.' : '짐꾼이 티티를 안아 올려 주었고, 티티는 위에서 본 장터를 새로 그렸어요. 사람들 정수리가 다 달랐대요.' });
   Dp.word('x_photo', ['city'], r => r.board === 'low'
-    ? { adult: ['티티네 그림을 보려면 쪼그려 앉아야 해요. 무릎은 아픈데, 앉아서 보니까 장터가 다르게 보이더라고요.', '저는 티티를 날마다 지나쳤거든요. 이름은 그저께 처음 알았어요. 좀 부끄럽더라고요.'], kid: '티티네 그림은 제 키에 딱 맞아요! 어른들은 앉아야 돼요. 헤헤.' }
-    : { adult: ['티티가 그린 장터 그림에 제 정수리가 있더라고요. 머리 빠진 데까지 그렸어요. 그렇게 자세할 필요는 없는데.', '다리가 아파서 강에 못 간 지 오래됐는데, 요새는 티티네 담까지만 걸어가면 돼요. 강이 거기 와 있거든요.'], kid: '티티 그림에 저도 있어요! 까만 동그라미예요!' });
-  Dp.tale('x_photo', r => '티티는 다리가 약해서 늘 담 밑에 앉아 사람들의 발을 그렸어요. 피라미드와 거위를 대신 보고 와 준 뒤, 강가에 함께 나가 직접 그리게 했어요. 앉은 티티와 거위는 눈높이가 똑같았어요. ' + (r.board === 'low' ? '그림은 티티가 앉아서 보는 높이에 세웠어요. 어른들은 쪼그려 앉아야 보여요.' : r.board === 'high' ? '그림은 지나가는 어른들이 걸음을 멈추도록 높이 세웠어요.' : '그 그림은 지금 티티네 담에 서 있어요.'));
+    ? { adult: ['티티네 그림을 보려면 쪼그려 앉아야 해요. 무릎은 아픈데, 앉아서 보니까 장터가 다르게 보이더라고요.', '저는 티티를 날마다 지나쳤거든요. 이름은 그저께 처음 알았어요. 좀 부끄럽더라고요.'], kid: E('titi').lean ? '티티네 그림은 제 키에 딱 맞아요! 어른들은 앉아서 고개도 이렇게 해야 돼요. 헤헤.' : '티티네 그림은 제 키에 딱 맞아요! 어른들은 앉아야 돼요. 헤헤.' }
+    : { adult: ['티티가 그린 장터 그림에 제 정수리가 있더라고요. 머리 빠진 데까지 그렸어요. 그렇게 자세할 필요는 없는데.', '다리가 아파서 강에 못 간 지 오래됐는데, 요새는 티티네 담까지만 걸어가면 돼요. 강이 거기 와 있거든요.'], kid: E('titi').lean ? '티티네 그림판은 아침에 바로 세워도 저녁이면 또 기울어 있어요. 제가 안 그랬어요!' : '티티 그림에 저도 있어요! 까만 동그라미예요!' });
+  Dp.tale('x_photo', r => '티티는 다리가 약해서 늘 담 밑에 앉아 사람들의 발을 그렸어요. 피라미드와 거위를 대신 보고 와 준 뒤, 강가에 함께 나가 직접 그리게 했어요. 앉은 티티와 거위는 눈높이가 똑같았어요. ' + (r.board === 'low' ? '그림은 티티가 앉아서 보는 높이에 세웠어요. 어른들은 쪼그려 앉아야 보여요.' : r.board === 'high' ? '그림은 지나가는 어른들이 걸음을 멈추도록 높이 세웠어요.' : '그 그림은 지금 티티네 담에 서 있어요.') + (E('titi').lean ? ' 그림판은 한쪽으로 기운 채 서 있어요. 바로 세워도 자꾸 그래요.' : ''));
 }
 
 // ------------------------------------------------------------------ ④ 곡식 수레 (셋을 하나로 · 마을마다 다른 일)
+/* 분위기 · 교훈: 내어 준 자리마다 무언가가 돌아와 실려요. 가르치는 말 없이, 나루 곁에 저절로 선 장이 그 뒤를 보여 줘요. */
 /* v58m 곡식을 내린 자리마다 빈 수레에 무언가가 실려요. 서쪽 마을의 대추야자, 일꾼 마을의 맷돌, 남쪽 마을의 소금. 장부에는 그런 칸이 없어요. */
 const FORD = [-97, -64.5], FAIR = [-89, -58.6];
 const GORDER = ['west', 'pyr', 'south'], GNAME = { west: '서쪽 마을', pyr: '피라미드 일꾼 마을', south: '남쪽 마을' };
@@ -268,6 +299,7 @@ if (Dp) {
 
 // ------------------------------------------------------------------ ⑤ 헤티의 낚시 · ⑥ 이네트의 땔감 · ⑦ 사부의 돌 깨기
 const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-1.7, -70.4], SABUK = [-9.7, -72.6];
+/* 분위기 · 웃김(⑤): 물멀미하는 어부 아들, 손목을 치고 가는 고기, 미끼만 빼 먹는 그놈. 헤티는 끝까지 진지해요. */
 /* v58m ⑤ 한 번도 물에 들어간 적 없는 낚싯대: 물멀미를 하는 아들 몫이었어요. 첫 고기를 놓아주던 아버지의 버릇을 헤티는 아직 다 알지 못해요. */
 const firstFree = () => chose('l_fish', 'first') === 'free';
 if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, { desc: '어부 헤티에게 나일 강에서 고기 낚는 법을 배워요.',
@@ -300,6 +332,7 @@ if (Dp) {
   EP.npcs.push({ id: 'efSon', name: '헤티의 아들', look: Object.assign({}, folkLook('city', 0, 0, 0), { bottom: 0xc8b890, top: 0xd8c8a0 }), x: -83.6, z: -38.2, face: 1.5, act: 'sitg', talkR: 2.4, noBond: true, show: s => { const h = ((s.flags.dep || {}).l_fish || {}).heard, t = s.time % 24; return !!(h && h['1'] !== undefined) && t > 5.5 && t < 18.5; },
     chat: ['강은 등지고 앉으면 괜찮아요. 소리만 들으면 좋거든요.', '찌는요, 문짝보다 어려워요. 문은 가만히 있으라고 만드는데 이건 움직이라고 만드는 거잖아요.', '아버지는 고기를 기다리고, 저는 아버지를 기다리고. 그러다 보면 해가 져요.'] });
 }
+/* 분위기 · 감동(⑥): 도끼를 든 손이 멈추는 한순간. 구멍 속의 눈 넷, 소리 없는 밤의 날개. */
 /* v58m ⑥ 벨 나무에는 새끼 올빼미 둘이 살고 있었어요. 이네트가 마른 나무만 때는 데에는 까닭이 있고요(뒷집 할머니의 기침). */
 const nestStay = () => chose('l_axe', 'nest') === 'stay', nestMove = () => chose('l_axe', 'nest') === 'move';
 const NESTH = 1.15, NESTW = G.BakeYard ? [G.BakeYard.x + 0.9, G.BakeYard.z - G.BakeYard.depth / 2 - 0.02] : [-10, -56]; /* the gap in the bread yard's back wall */
@@ -329,6 +362,7 @@ if (Dp) {
   Dp.word('l_axe', ['city'], r => ({ adult: [r.nest === 'stay' ? '도성 밖 마른 나무에 올빼미가 살아요. 이네트가 아무도 못 베게 해요. 아침마다 그 밑을 쓸어 주고 온대요.' : '이네트네 담 구멍에 올빼미가 살아요. 빵 사러 갔다가 눈이 마주쳐서 저도 모르게 인사를 했지 뭐예요.', '이네트네 화덕은 요즘 연기가 안 나요. 뒷집 할머니 때문이래요. 말은 안 하는데, 다들 알아요.'], kid: '올빼미는 머리가 뒤로 돌아가요! 저도 해 봤는데 목이 아파요.' }));
   Dp.tale('l_axe', r => '이네트의 화덕에 땔 마른 나무를 구하러 갔는데, 나무 구멍 속에 새끼 올빼미 둘이 살고 있었어요. ' + (r.nest === 'stay' ? '나무는 그대로 두고 떨어진 가지만 모아 장작을 만들었어요. ' : r.nest === 'move' ? '둥지는 빵마당 담의 따뜻한 구멍으로 옮겨 주고 나무를 베었어요. ' : '') + '장작은 볕에 바싹 말렸어요. 기침하는 뒷집 할머니를 생각해서, 이네트는 연기 안 나는 나무만 때거든요.');
 }
+/* 분위기 · 감동에 작은 교훈(⑦): 돌이 빵처럼 갈라지는 순간과 아이의 눈. 쓸모와 기쁨 가운데 무엇을 고르든 그 돌이 마을에 남아요. */
 /* v58m ⑦ 갈라진 돌 속에서 렌틸콩 무늬가 나와요. 옛 일꾼들이 흘린 콩이 돌이 되었다고, 피라미드 곁 사람들은 정말 그렇게 이야기했대요. */
 const WELL7 = [-18.9, -88.4], lentW = () => chose('l_hammer', 'slab') === 'well';
 const LENT = { n: '아이 넵' };
@@ -531,7 +565,7 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (on('e_hunt') && g('hunt') >= 2 && within(SNARE)) put(list, MS.snare, SNARE[0], SNARE[1], 0.4);
     if (within(KILN, 60)) { put(list, MS.kiln, KILN[0], KILN[1], 0.6); if (on('d_brick') && g('kiln') === 2 && G.Fire && G.Fire.emit) G.Fire.emit(KILN[0] + Math.sin(0.6) * 1.2, hAt(KILN[0], KILN[1]) + 0.3, KILN[1] + Math.cos(0.6) * 1.2, 0.6, 0.25, 1 / 60); }
     if (g('kiln') >= 5 && within(STALL)) put(list, MS.stall, STALL[0], STALL[1], 0.2);
-    if (g('titi') >= 4 && within(BOARD)) { put(list, lowBoard() ? MS.boardLow : MS.board, BOARD[0], BOARD[1], Math.PI + 0.2); const h = Dp && Dp.got('x_photo', 'heard'); if (h && h['1'] !== undefined) put(list, lowBoard() ? MS.sheetLow : MS.sheetHigh, BOARD[0] - 1.25, BOARD[1] + 0.25, Math.PI + 0.2); } /* (the painting toward the street · and her next one) */
+    if (g('titi') >= 4 && within(BOARD)) { { const rz = leanNow(), m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, BOARD[0], hAt(BOARD[0], BOARD[1]) - 0.7 * Math.abs(Math.sin(rz)), BOARD[1], BRY, 0, rz, 1, 1, 1); list.push({ mesh: lowBoard() ? MS.boardLow : MS.board, m, outline: true }); } /* (it leans: one foot has sunk into the sand) */ const h = Dp && Dp.got('x_photo', 'heard'); if (h && h['1'] !== undefined) put(list, lowBoard() ? MS.sheetLow : MS.sheetHigh, BOARD[0] - 1.25, BOARD[1] + 0.25, Math.PI + 0.2); } /* (the painting toward the street · and her next one) */
     if (within(FORD, 80)) { const wl = (Game.W().water || { level: 0 }).level; if (g('grain') >= 1) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FORD[0] - 1.6, Math.max(hAt(FORD[0] - 1.6, FORD[1]), wl + 0.12), FORD[1], Math.PI / 2, 0, 0, 1, 1, 1); list.push({ mesh: MS.plank, m, outline: true }); } else if (on('dl_grain')) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FORD[0] - 2.4, wl - 0.05, FORD[1] + 0.6, 0.3, 0, 0, 1, 1, 1); list.push({ mesh: MS.plankB, m, outline: true }); } } /* (broken in the water before · laid level to the bank after) */
     if (within(FIELD, 70)) { put(list, MS.wheat, FIELD[0] + 2.5, FIELD[1] - 3, 0.1); put(list, (g('hunt') >= 5 || !(on('e_hunt') || (S().side.done || {}).e_hunt !== undefined)) ? MS.fence : (g('hunt') >= 1 || on('e_hunt') ? MS.fenceB : MS.fence), FENCE[0] - 0.5, FENCE[1] + 2.4, 0); }
     if (g('grain') >= 6 && QRN && within(QRN)) put(list, MS.quern, QRN[0], QRN[1], QRN[2]); if (G.FairOn && G.FairOn(s) && within(FAIR)) put(list, MS.fair, FAIR[0], FAIR[1], 0.1);
@@ -545,5 +579,5 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
       { const k = LOAD === 'pots' ? 0.7 : LOAD === 'nest' ? 0.95 : 0.8; G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, k, k, k); } list.push({ mesh: LOAD === 'pots' ? MS.pots : LOAD === 'nest' ? MS.nest : LOAD === 'slabL' ? MS.slabL : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
-G.EgyptQ = { E, WT: () => WT };
+G.EgyptQ = { E, WT: () => WT, films: { board: boardFilm } };
 })(window.G);
