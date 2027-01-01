@@ -22,8 +22,12 @@ BOOT="""()=>{
       if(!b)throw Error('no marker '+JSON.stringify(f));
       const key=walk(...b);
       if(!key?.startsWith('djY'))throw Error(JSON.stringify([key,f.T,b,P.x,P.z,U._bf]));
+      const k0=a.k,y6=a.y===6;
       g.pressAction();
       if(a.wt>0)step(344);else step(4);
+      // Year six: Jacob walks up, then lifts or sets down the fleece by hand (js/fit.js). It must finish within 8 s.
+      if(y6){for(let w=0;w<240 && a.k===k0 && !f.farm.due;w+=4)step(4);
+        if(a.k===k0 && !f.farm.due)throw Error('fleece step never ends '+JSON.stringify([a,P.act,P.carry]));}
       if(a.pour)break;
     }
     return [a.y,a.k,a.n,f.farm.due,a.pour];

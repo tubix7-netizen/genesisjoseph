@@ -441,7 +441,11 @@ function axePick() { const go = () => ask('어느 나무를 벨까?', ['죽어�
          { t: '둥지를 빵마당 담 구멍으로 옮기고 나무를 베요', v: 'move', r: [T('요셉은 새끼들을 마른풀째 바구니에 옮겨 나무 그늘에 내려놓았어요. 부리를 딱딱거렸지만 깨물지는 않았어요.'), T('빵마당 뒷담에는 벽돌 하나가 빠진 따뜻한 구멍이 있어요. 나무를 벤 다음 거기로 데려가요.')] }], next)); }, () => go()); go(); }
 function axeTwigs() { mg('count', { title: '떨어진 가지 모으기', hint: '마른 나무 밑을 돌며 바람에 꺾인 굵은 가지를 주워요. 올빼미 둘이 고개를 돌려 가며 구경해요.', need: 7, btn: '줍기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { Game.give('wood', 1, true); E('axe').s = 2; G.UI.quest(); pop('굵은 가지를 한 아름 모았어요', '이네트 화덕 곁으로 가져가 쪼개요', 'star'); }); }
 function axeNest() { mg('balance', { title: '둥지 옮기기', hint: '바구니를 기울이지 않게 가운데를 지키며, 담 구멍에 마른풀째 밀어 넣어요.', dur: 7 }, () => { E('axe').put = 1; setLoad(null); sfx('rustle', { vol: 0.5 }); G.UI.quest(); say([T('새끼들은 구멍 속에서 한 바퀴 돌더니 서로 어깨를 기댔어요. 화덕에서 데워진 벽돌이 따뜻했어요.'), T('저녁이 되면 어미가 울음소리를 듣고 찾아올 거예요.')]); }); }
-function axeSplit() { mg('rhythm', { title: '장작 쪼개기', hint: '도끼날이 줄에 닿을 때 내리쳐 통나무를 장작으로 쪼개요.', need: 6, beats: 10, btn: '내리치기' }, () => { const f = E('axe'); f.s = 3; Game.take && Game.take('wood', 1); sfx('thud'); G.UI.quest(); bub('ct_bak', '이제 볕에 널어요!'); }); }
+/* 장작 패는 자리와 네 그림(넓게 · 모탕 · 얼굴 · 반대쪽): 몸과 모탕이 함께 들어와요 */
+function SPLITAT() { const x = INETO[0], z = INETO[1] - 1.1, f = Math.PI, y = hAt(x, z), pt = (a, d, h, s) => [x + Math.sin(f + a) * d, y + h, z - (s || 0) + Math.cos(f + a) * d];
+  const shot = (a, d, h, lh, s, fov) => [pt(a, d, h, s), pt(0, 0, lh, s), pt(a * 0.9, d * 0.93, h, s), pt(0, 0, lh, s), fov];
+  return { x, z, f, stay: 1, cams: [shot(0.8, 3.7, 1.35, 0.82, 0.62, 0.76), shot(0.7, 2.3, 1.25, 0.66, 0.9, 0.66), shot(0.4, 2.1, 1.35, 1.3, 0.1, 0.55), shot(-0.75, 3.4, 1.15, 0.8, 0.65, 0.76)] }; }
+function axeSplit() { mg('rhythm', { title: '장작 쪼개기', hint: '도끼날이 줄에 닿을 때 내리쳐 통나무를 장작으로 쪼개요.', need: 6, beats: 10, btn: '내리치기', at: G.BakeYard ? SPLITAT() : undefined /* (화덕을 등지고 서요: 마주 서면 화덕 벽이 모탕과 렌즈 사이에 들었어요) */ }, () => { const f = E('axe'); f.s = 3; Game.take && Game.take('wood', 1); sfx('thud'); G.UI.quest(); bub('ct_bak', '이제 볕에 널어요!'); }); }
 function axeDry() { P().emote = { k: 'gather', t: 0, dur: 1.9 }; sfx('rustle'); setTimeout(axeDry1, 950); }
 function axeDry1() { const f = E('axe'); f.s = 4; f.t0 = absT(); G.UI.quest(); toast('장작을 볕에 널었어요 · 반나절 지나면 말라요 · 그동안 다른 일을 해도 돼요'); }
 if (Dp) {
@@ -517,7 +521,7 @@ if (QS.dq_boy) { const q0 = QS.dq_boy; QS.dq_boy = Object.assign({}, q0, {
 function boyScoop() { P().emote = { k: G.Fit ? 'takeOne' : 'gather', y: 0.66, t: 0, dur: 1.5 }; sfx('pour'); setTimeout(() => { E('boy').cup = 1; G.UI.quest(); }, 800); }
 function boyWater() { const b = Game.npc('dqBoy'); P().holdProp = null; if (b && G.Deed && G.Deed.hand) G.Deed.hand(b, 'bowl'); setTimeout(() => { E('boy').cup = 0; E('boy').water = 1; G.UI.quest(); say([{ n: '묶인 히브리 소년', t: '(물그릇을 두 손으로 받아 단숨에 마신다) …고맙습니다, 나리.', e: 'cry' }, J('천천히 마시렴. 이제 저 상인하고 이야기해 볼게.', 'tender')]); }, 2100); }
 function boyRest() { const f = E('boy'); waitAt(REST, 6, 7, 2, () => { f.rest = 1; G.UI.quest();
-    say([{ n: '엘리압', t: '우리 마을엔 아브라함 할아버지가 팠다는 우물이 있었어요. 흉년에 그 우물도 바닥이 보였어요.', e: 'sad' }, { n: '엘리압', t: '어머니가 그랬어요. 우물이 마르면 하나님이 다른 우물을 보여 주신다고요. …그게 애굽이었나 봐요.', e: 'tender' },
+    say([{ n: '엘리압', t: '우리 마을엔 아브라함 할아버지가 팠다는 우물이 있었어요. 비가 두 해나 안 와서 그 우물도 바닥이 보였어요. 두레박줄을 아무리 이어도 물에 안 닿았어요.', e: 'sad' }, { n: '엘리압', t: '어머니가 그랬어요. 우물이 마르면 하나님이 다른 우물을 보여 주신다고요. …그게 애굽이었나 봐요.', e: 'tender' },
       J('…이제 일어나자. 남쪽 마을까지 금방이야.', 'tender')]); }); WT.key = 'boy'; toast('나루 곁 그늘에 앉아 쉬어요 · 엘리압이 이야기를 꺼내요'); }
 if (QS.dq_on) { const q0 = QS.dq_on; QS.dq_on = Object.assign({}, q0, {
     offer: q0.offer.concat([{ n: '아스낫', t: '아버지는 저녁 제사를 마치시고야 손님을 만나세요. 이 등잔을 가져가세요. 돌아오는 길이 어두울 거예요.', e: 'tender' }]),
@@ -533,7 +537,20 @@ function sackWatch() { const f = E('sack'); waitAt(BEHIND, 4.5, 9, Math.max(1, 2
     TRAIL = { t: 0, i: 0, seen: 0 }; say([T('달빛 아래 곳간 뒷문이 살짝 열렸어요. 작은 자루를 멘 그림자가 남쪽 길로 나가요.'), T('세티예요. 들키지 않게 따라가 봐요.')], () => sackNext()); }, 23); WT.key = 'sack'; toast('곳간 뒤 그늘에 숨어 지켜봐요'); }
 const SPATH = [[GRAN[0] + 9, GRAN[1] + 13], [10, -54], [3, -51], [WIDOW[0] + 1.2, WIDOW[1] - 1.4]];
 function sackNext() { const n = Game.npc('eqSeti'); if (!n || !TRAIL) return; const q = SPATH[TRAIL.i]; if (!q) return; Game.npcWalk('eqSeti', q[0], q[1], () => { if (!TRAIL) return; TRAIL.i++; if (TRAIL.i >= SPATH.length) sackHome(); else if (!TRAIL.hold) sackNext(); }, 1.25); }
-function sackHome() { TRAIL = null; const d = dq(); d.sack = 3; G.UI.quest(); say([T('세티는 길가 작은 집 문 앞에 자루를 내려놓고 가만히 문을 두드렸어요. 그리고 돌아보지도 않고 어둠 속으로 사라졌어요.'), T('과부 메레트의 집이에요.'), T('밤이 깊었어요. 날이 밝으면 그 집을 찾아가요.')], () => { kill('eqSeti'); Game.sleep && Game.sleep(); setTimeout(() => pop('아침이 되었어요', '어젯밤 그 집(과부 메레트의 집)을 찾아가요', 'star'), 1600); }); } /* (at night she sleeps: the visit is in the morning) */
+/* 분위기 · 교훈(말 없는 밤 장면): 훔친 자루가 놓이는 자리에서, 벌할 사람이 아니라 굶는 아이가 보여요 */
+function nightFilm(done) { const n = Game.npc('eqSeti'), p = P(), F0 = [WIDOW[0] + 1.0, WIDOW[1] - 1.5]; if (!n || !(G.Cine && G.Cine.play)) { done(); return; }
+  const up1 = (x, z, h) => [x, hAt(x, z) + h, z], HK = [WIDOW[0] + 0.5, WIDOW[1] + 0.5], J0 = [WIDOW[0] + 5.2, WIDOW[1] - 4.6], put1 = (m, q, f, act) => { if (!m) return; m.walk = m.wander = null; m.emote = null; Game.npcTo(m.id, q[0], q[1], f); m.face = m.homeFace = f; m.act = act || null; if (m.rig) m.rig.cut = 1; };
+  const wk = (EP.npcs.find(d => d.id === 'dqWidowKid') || {}); let gone = 0, out = 0; DROP = 0; const kid = () => Game.npc('dqWidowKid') || Game.npc('eqSackKid'), away = [WIDOW[0] + 34, WIDOW[1] + 30], hush = () => { const m = Game.npc('dqWidow'); if (m && Math.hypot(m.x - WIDOW[0], m.z - WIDOW[1]) < 12) put1(m, away, 0); }; hush(); /* (she and the children sleep: nobody is up when he comes) */
+  const inside = () => { const k = kid(); if (k) put1(k, HK, 2.8); };
+  sideFilm([
+    { fn: () => { Game.teleport(J0[0], J0[1], Math.atan2(F0[0] - J0[0], F0[1] - J0[1])); p.emote = null; kill('eqSackKid'); put1(n, [F0[0] + 0.15, F0[1] - 0.62], 0.05, null); n.emote = { k: 'pick', t: 0, dur: 2.2 }; sfx('cloth', { vol: 0.3 }); const k = kid(); if (k) put1(k, away, 0); }, cam: up1(F0[0] + 3.0, F0[1] - 3.6, 1.35), cam2: up1(F0[0] + 2.7, F0[1] - 3.3, 1.3), look: up1(F0[0] - 0.4, F0[1] + 0.5, 0.75), fov: 0.8, dur: 3.4, min: 1.4, cut: true, keepFrame: true, each: t => { hush(); { const k = kid(); if (k && Math.hypot(k.x - WIDOW[0], k.z - WIDOW[1]) < 12) put1(k, away, 0); } if (t > 0.9 && !DROP) { DROP = 1; n.act = null; sfx('thud', { vol: 0.3 }); } if (t > 2.3 && !gone) { gone = 1; n.emote = null; Game.npcWalk('eqSeti', F0[0] + 6.5, F0[1] - 8, null, 1.5); } } },
+    { fn: () => { DROP = 1; if (!kid()) spawn('eqSackKid', { name: '메레트의 아이', look: wk.look, scale: 0.6, x: HK[0], z: HK[1], face: 2.8 }); inside(); }, cam: up1(F0[0] + 2.3, F0[1] - 2.3, 0.95), cam2: up1(F0[0] + 2.1, F0[1] - 2.0, 0.9), look: up1(F0[0] - 0.3, F0[1] + 0.6, 0.5), fov: 0.8, dur: 3.6, min: 1.4, cut: true, keepFrame: true, each: t => { hush(); if (t > 0.6 && !out) { out = 1; Game.npcWalk(kid().id, F0[0] - 0.1, F0[1] + 0.5, () => { const k = kid(); if (k) { k.face = k.homeFace = Math.PI; k.emote = { k: 'squat', t: 0, dur: 9 }; } }, 1.0); } } },
+    { fn: () => { const k = kid(); if (k) { put1(k, [F0[0] - 0.08, F0[1] + 0.44], Math.PI, 'kneelRest'); } Game.teleport(J0[0], J0[1], Math.atan2(F0[0] - J0[0], F0[1] - J0[1])); }, cam: up1(F0[0] - 2.3, F0[1] - 0.9, 0.8), cam2: up1(F0[0] - 2.1, F0[1] - 0.8, 0.76), look: up1(F0[0] - 0.05, F0[1] + 0.25, 0.42), fov: 0.72, dur: 3.0, min: 1.2, cut: true, keepFrame: true, each: t => { hush(); const k = kid(); if (k && t > 1.2) k.face = k.homeFace = Math.PI - 0.6 * Math.min(1, (t - 1.2) / 0.7); } },
+    { cam: up1(J0[0] - 2.0, J0[1] + 1.5, 1.5), cam2: up1(J0[0] - 1.85, J0[1] + 1.4, 1.5), look: up1(J0[0], J0[1], 1.38), fov: 0.68, dur: 2.8, min: 1.1, cut: true, keepFrame: true },
+    { cam: up1(J0[0] + 2.6, J0[1] - 2.2, 2.0), look: up1(F0[0], F0[1] + 0.5, 0.9), fov: 0.95, dur: 1.2, min: 0.5, cut: true, home: true }
+  ], () => { kill('eqSackKid'); const mum = Game.npc('dqWidow'); if (mum) put1(mum, WIDOW, 2.6, 'sitg'); const k = kid(); if (k) { k.emote = null; put1(k, [WIDOW[0] + 1.2, WIDOW[1] + 0.6], 2.2); } done(); }); }
+let DROP = 0;
+function sackHome() { TRAIL = null; const d = dq(); d.sack = 3; G.UI.quest(); nightFilm(() => say([T('과부 메레트네 오두막이에요. 세티는 부르지도, 두드리지도 않고 돌아갔어요.'), T('밤이 깊었어요. 날이 밝으면 그 집을 찾아가요.')], () => { kill('eqSeti'); Game.sleep && Game.sleep(); setTimeout(() => pop('아침이 되었어요', '어젯밤 그 오두막(과부 메레트의 집)을 찾아가요', 'star'), 1600); })); } /* (at night she sleeps: the visit is in the morning) */
 
 // ------------------------------------------------------------------ ⑪ 케티의 작은 바퀴 · ⑫ 총리의 유람 마차
 const DADAT = [-141.5, 131.5];
@@ -577,6 +594,8 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
       if (dd < WT.r) { WT.left -= d; s.time = Math.min(29.6, s.time + d * WT.rate); if (WT.mid && WT.left < WT.all * 0.55) { const m = WT.mid; WT.mid = null; m(); return r; } if (WT.note && dd < WT.r * 0.6 && !p.cpose) { WT.note = 0; sitP(true); } if (WT.left <= 0) { const w = WT; WT = null; sitP(false); if (w.who && Dp && Dp.rise) Dp.rise(w.who); if (w.endH !== undefined) s.time = Game.clockTo(s, w.endH); w.done(); } }
       else if (!WT.note) { WT.note = 1; sitP(false); toast('자리를 뜨면 기다림이 멈춰요 · 돌아와 앉으면 이어져요'); } }
     { const fh = E('ham'), want = (on('d_brick') && (E('kiln').s | 0) === 4) ? 'pots' : (on('l_hammer') && (fh.s | 0) === 2) ? (lentW() ? (!fh.well ? 'slabL' : fh.cut2 ? 'slab' : null) : chose('l_hammer', 'slab') === 'floor' ? 'slabL' : 'slab') : (on('l_axe') && (E('axe').s | 0) === 2 && nestMove() && !E('axe').put) ? 'nest' : null; if (G.Fit && G.Fit.hl) ; else if (want && p.carry !== 'head') setLoad(want); else if (!want && LOAD) setLoad(null); else if (want) LOAD = want; }
+    /* (저장했다가 이어 하면 앞서가던 세티가 없어요: 그 집 앞까지 오면 이어져요) */
+    if (!TRAIL && on('dq_sack') && (dq().sack | 0) === 2 && E('sack').watch && !Game.npc('eqSeti') && !G.UI.busy() && !(G.Cine && G.Cine.on) && Math.hypot(WIDOW[0] - p.x, WIDOW[1] - p.z) < 9) sackHome();
     if (TRAIL && on('dq_sack')) { const n = Game.npc('eqSeti'); if (n) { const dd = Math.hypot(n.x - p.x, n.z - p.z); TRAIL.t -= d;
         if (dd < 3.6 && !TRAIL.hold) { TRAIL.hold = 1; n.walk = null; n.face = Math.atan2(p.x - n.x, p.z - n.z); bub('eqSeti', '…누구요?'); toast('너무 가까워요! 세티가 돌아봐요 · 멀찍이 물러나요'); }
         else if (TRAIL.hold && dd > 7) { TRAIL.hold = 0; sackNext(); }
@@ -667,6 +686,7 @@ function meshes() { const mkM = (seed, f) => { const g = new G.GB(seed); f(g); r
   MS.rubber = mkM(830, g => { g.cyl(0.055, 0.055, 0.44, 9, { rz: Math.PI / 2, c: 0x9c917c }); });
   const sk = (g, x, z, k) => { const c = [0xb0905c, 0xa4844f, 0xba9a66][Math.abs(Math.round(x * 7 + z * 5)) % 3]; g.lathe([[0, 0], [0.17 * k, 0.01], [0.215 * k, 0.1 * k], [0.205 * k, 0.28 * k], [0.13 * k, 0.43 * k], [0.05 * k, 0.48 * k], [0.085 * k, 0.56 * k], [0, 0.53 * k]], 11, { at: [x, 0, z], c, j: 0.025 }); g.cyl(0.056 * k, 0.056 * k, 0.03, 8, { at: [x, 0.48 * k, z], c: 0x6e4c2c }); };
   for (const [nm, n] of [['sack4', 4], ['sack3', 3]]) MS[nm] = mkM(830 + n, g => { for (let i = 0; i < n; i++) sk(g, (i % 2) * 0.47 - 0.24 + [0.03, -0.05, 0.07, 0.02][i], (i >> 1) * 0.43 + [0, 0.13, 0.03, 0.12][i], [1, 0.9, 1.06, 0.86][i]); });
+  MS.sackN = mkM(917, g => { g.lathe([[0.001, 0], [0.15, 0.01], [0.19, 0.09], [0.18, 0.22], [0.12, 0.33], [0.05, 0.38], [0.075, 0.44], [0.001, 0.43]], 14, { at: [0, 0, 0], c: 0xc8ac78, j: 0.05 }); g.cyl(0.056, 0.056, 0.025, 10, { at: [0, 0.38, 0], c: 0x7a5a34 }); });
   MS.sack11 = mkM(835, g => sk(g, 0, 0, 1.35)); MS.sack1 = mkM(836, g => sk(g, 0, 0, 1));
   MS.pots4 = mkM(837, g => { for (let i = 0; i < 4; i++) { const k = 1 + (i % 3) * 0.14, x = (i - 1.5) * 0.42, z = (i % 2) * 0.16, c = [0xb0764a, 0x9c6238, 0xc08858, 0xa86c40][i]; g.lathe([[0, 0], [0.1 * k, 0.01], [0.17 * k, 0.1], [0.16 * k, 0.19], [0.12 * k, 0.24], [0.14 * k, 0.26], [0, 0.25]], 12, { at: [x, 0, z], c }); g.sph(0.03, 6, 5, { at: [x, 0.285, z], c: 0x8a5a34 }); } });
   MS.fair = mkM(826, g => { const mat = (x, z, c) => { g.box(1.5, 0.025, 1.05, { at: [x, 0.02, z], c }); for (const q of [-0.66, 0.66]) g.box(0.06, 0.03, 1.05, { at: [x + q, 0.022, z], c: 0x8a5a38 }); }; mat(-1.75, 0, 0xc8ac72); mat(0, 0.15, 0xbfa066); mat(1.75, 0, 0xc8ac72);
@@ -691,6 +711,7 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (within(KILN, 60)) { put(list, MS.kiln, KILN[0], KILN[1], 0.6); if (on('d_brick') && g('kiln') === 2 && G.Fire && G.Fire.emit) G.Fire.emit(KILN[0] + Math.sin(0.6) * 1.2, hAt(KILN[0], KILN[1]) + 0.3, KILN[1] + Math.cos(0.6) * 1.2, 0.6, 0.25, 1 / 60); }
     if (BOWLS && on('d_brick') && g('kiln') === 3) { put(list, MS.bowl5, BOWLS.x, BOWLS.z, BOWLS.ry, 0.01); if (BOWLS.kid) put(list, MS.bowlKid, BOWLS.kid.x, BOWLS.kid.z, 2.2, 0.04); } else if (BOWLS && g('kiln') !== 3) BOWLS = null;
     if (CARRY === 'claylamp' && !KINDLE && p.holdProp === CARRY && p.rig && p.rig.world) { const w = p.rig.world[G.HBI.handR], m = MP[mk] || (MP[mk] = G.m4()), q = 1 + 0.14 * Math.sin((Game.now ? Game.now() : performance.now() / 1000) * 11); mk++; if (isFinite(w[13])) { G.m4trs(m, w[12] + Math.sin(p.face) * 0.15, w[13] + 0.055, w[14] + Math.cos(p.face) * 0.15, 0, 0, 0, 1, q, 1); list.push({ mesh: MS.flame, m, shadow: false }); } }
+    if (DROP && within(WIDOW)) { if (on('dq_sack') && (dq().sack | 0) <= 3) put(list, MS.sackN, WIDOW[0] + 1.0, WIDOW[1] - 1.5, 0.4); else DROP = 0; }
     if (on('dq_boy') && within(JAR)) put(list, MS.wjar, JAR[0], JAR[1], 0);
     if (on('d_brick') && g('kiln') >= 3 && g('kiln') < 5 && within(STALL)) put(list, MS.stallE, STALL[0], STALL[1], 0.2);
     if (g('kiln') >= 5 && within(STALL)) put(list, MS.stall, STALL[0], STALL[1], 0.2);
@@ -709,5 +730,5 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
       { const k = LOAD === 'pots' ? 0.7 : LOAD === 'nest' ? 0.95 : 0.8; G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, k, k, k); } list.push({ mesh: LOAD === 'pots' ? MS.pots : LOAD === 'nest' ? MS.nest : LOAD === 'slabL' ? MS.slabL : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
-G.EgyptQ = { QS, E, haul, onLamp, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm, doe: doeFilm, pair: huntPair, fish: fishFilm, bowl: bowlFilm, line: lineFilm, quern: quernFilm }, line: () => grainLine() };
+G.EgyptQ = { sideFilm, sackHome, QS, E, haul, onLamp, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm, doe: doeFilm, pair: huntPair, fish: fishFilm, bowl: bowlFilm, line: lineFilm, quern: quernFilm }, line: () => grainLine() };
 })(window.G);

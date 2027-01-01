@@ -90,6 +90,9 @@ function placeCast() { const c = ch(), T0 = TY(), y = c === 3 && T0 ? T0.y : 0;
 const YK = () => { const T0 = TY(); return ch() === 3 && T0 ? T0.y * 10 + (T0.k | 0) : 0; }; /* 11 = first year, first step … */
 let waitNote = 0, qSec = -1, loadOn = false;
 const sit = on => { P().cpose = on ? { k: 'sitg', t: 0, dur: 90, hold: true } : null; };
+/* 양털 뭉치는 두 손으로 들어 머리에 이고, 곳간 문 앞에 몸을 숙여 내려놓아요 (js/fit.js) · 내려놓은 것은 그 자리에 남아요 */
+const WOOLAT = [2.55, 28.0], hauling = () => !!(G.Fit && G.Fit.hl);
+const haulWool = (up, q, done) => { const F = G.Fit; if (!F || !F.haul || F.off || !XM.fleece) { sfx(up ? 'rustle' : 'thud', { vol: 0.4 }); done(); return; } F.haul({ mesh: () => XM.fleece, hh: 0.36, w: 0.26, up, x: BX + q[0], z: BZ + q[1], h: 0.08, done }); };
 const setLoad = on => { loadOn = on; P().carry = on ? 'head' : (P().carry === 'head' ? null : P().carry); };
 function startYear(tp) { const T0 = TY(), Y = YR(); if (!T0 || !Y) return; S().time = Y.hour; try { G.Weather && G.Weather.set && G.Weather.set(Y.wx, 3); } catch (e) { }
   T0.wt = 0; sit(false); setLoad(false); placeCast(); hInit = false; if (tp) Game.teleport(BX + Y.at[0], BZ + Y.at[1], Y.at[2]); }
@@ -107,7 +110,7 @@ function waitStart() { const T0 = TY(), w = WT[T0.y]; if (!w) return; T0.wt = w[
   else toast(T0.y === 2 ? '어미양 곁에 앉아 기다려요' : T0.y === 3 ? '그늘에 앉아 기다려요' : '불 곁에 앉아 밤을 지켜요'); }
 function waitDone() { const T0 = TY(), y = T0.y; sit(false);
   if (y === 1) { S().time = 11.5; for (const id in SPOT1) { const n = npc(id); if (n && n.walk) put1(id, SPOT1[id], SPOT1[id][2]); }
-    say([Ln(OLD, '자, 떼가 다 모였소. 다 같이 돌을 굴립시다.', 'happy'), T('모든 떼가 모이면 그들이 우물 아구에서 돌을 옮기고 양에게 물을 먹이고는 여전히 우물 아구 그 자리에 돌을 덮더라.', '창세기 29:3')],
+    say([Ln(OLD, '자, 떼가 다 모였네. 다 같이 돌을 굴리세.', 'happy'), T('모든 떼가 모이면 그들이 우물 아구에서 돌을 옮기고 양에게 물을 먹이고는 여전히 우물 아구 그 자리에 돌을 덮더라.', '창세기 29:3')],
       () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 1; next('목자들이 함께 돌을 옮겼어요', '먼저 온 떼부터 차례로 물을 부어요'); }); return; }
   if (y === 2) { S().time = 23; sfx('bleat', { vol: 0.5, pitch: 0.8 }); next('어미양이 힘을 주기 시작해요', '어미를 달래며 새끼를 받아요'); return; }
   if (y === 3) { S().time = 16.8; say([T('해가 기울자 강바람이 선선해졌습니다. 양 떼가 하나둘 일어나 다시 풀을 뜯습니다.')], () => yearDone()); return; }
@@ -115,7 +118,7 @@ function waitDone() { const T0 = TY(), y = T0.y; sit(false);
 /* first year · each flock to its trough in turn, then the stone goes back (29:3) */
 function pour1() { const T0 = TY(); T0.pour = 1; sfx('pour'); pop(NAME1[0] + '가 먼저 마셔요', '먼저 온 떼부터 차례로', 'star');
   const step = () => { if (!on() || ch() !== 3 || TY() !== T0 || T0.y !== 1) return; if (T0.pour < 4) { T0.pour++; sfx('pour'); toast(NAME1[T0.pour - 1] + (T0.pour === 4 ? ' · 이제 내가 치는 떼 차례예요' : ' 차례예요')); setTimeout(step, 2600); return; }
-    T0.pour = 0; say([Ln(OLD, '돌은 도로 덮어 둡시다. 저녁에 또 모입시다.'), T('목자들이 돌을 우물 아귀 그 자리에 다시 덮었습니다.')], () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 0; yearDone(); }); };
+    T0.pour = 0; say([Ln(OLD, '돌은 도로 덮어 두세. 저녁에 또 모이세나.'), T('목자들이 돌을 우물 아귀 그 자리에 다시 덮었습니다.')], () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 0; yearDone(); }); };
   setTimeout(step, 2600); }
 /* the steps' buttons: year*10 + step → [where, how near, label, what it does] */
 function stepAct(T0) { const k = T0.y * 10 + T0.k;
@@ -136,8 +139,8 @@ function stepAct(T0) { const k = T0.y * 10 + T0.k;
       if (!ok) return; T0.fire = 1; sfx('fire'); next('불이 붙었어요', '불 곁에 앉아 밤새 떼를 지켜요'); })];
     case 52: return T0.wt > 0 ? null : [FIRE5, 2.6, '불 곁에 앉아 밤새 떼 지키기', waitStart];
     case 60: return [SHED, 3.4, '양털 깎기', () => G.UI.minigame('rhythm', { title: '양털 깎기', hint: '동그라미가 금에 닿을 때 가위질해요. 털이 한 장으로 이어지게 깎아요.', need: 8, beats: 14, btn: '가위질' }, ok => {
-      if (!ok) { toast('털이 끊어졌어요 · 다시 깎아 봐요'); return; } T0.wool = 1; setLoad(true); sfx('rustle'); next('양털 한 장을 깎아 뭉쳤어요', '머리에 이고 라반의 집 마당 동쪽 끝 곳간으로'); })];
-    case 61: return [STORE, 2.6, '곳간에 양털 들이기', () => { T0.wool = 2; setLoad(false); sfx('thud', { vol: 0.4 }); say([Ln(SON1, '올해 털이 이렇게 많이 나온 건 처음이야!', 'happy'), T('라반의 곳간에 양털이 쌓여 갔습니다.')], () => yearDone()); }];
+      if (!ok) { toast('털이 끊어졌어요 · 다시 깎아 봐요'); return; } const p = P(); haulWool(true, [p.x - BX + Math.sin(p.face) * 0.5, p.z - BZ + Math.cos(p.face) * 0.5], () => { T0.wool = 1; setLoad(true); next('양털 한 장을 깎아 뭉쳤어요', '머리에 이고 라반의 집 마당 동쪽 끝 곳간으로'); }); })];
+    case 61: return [WOOLAT, 2.9, '곳간에 양털 들이기', () => haulWool(false, WOOLAT, () => { T0.wool = 2; setLoad(false); say([Ln(SON1, '올해 털이 이렇게 많이 나온 건 처음이야!', 'happy'), T('라반의 곳간에 양털이 쌓여 갔습니다.')], () => yearDone()); })];
     case 70: return [GATEF, 3.4, '지팡이 아래로 양 떼 세기', () => G.UI.minigame('count', { title: '지팡이 아래로 양 떼 세기', hint: '양이 한 마리씩 지팡이 아래로 지나 우리에 들어가요. 지날 때마다 눌러 세요. (렘 33:13 「양 떼가 다시 세는 자의 손 아래로 지나리라」)', need: flockVis(), btn: '하나 세기',
       onPress: () => { const a = HERD.find(q => q.grp === 'flock' && q.vis && !q.inF); if (a) { a.inF = true; a.tx = null; } sfx('bleat', { vol: 0.25, pitch: 1 + Math.random() * 0.3 }); } }, /* each tap sends the next sheep in through the gate */
       () => say([T('양 떼가 하나하나 지팡이 아래로 지나 우리에 들었습니다.')], () => narr([D.card('일곱 해의 끝', '라반의 양 떼', `처음 맡은 양 ${START}마리 → 이제 ${T0.n}마리`)], () => yearDone())))];
@@ -172,13 +175,13 @@ function rachel() { const f = st().fin || { n: NS[6] }; say([T('야곱이 그대
 
 // ------------------------------------------------------------------ 평소 말 (v18.82 성경에 이름이 없는 사람만 · 성경 인물은 몸짓만)
 const CHAT = {
-  djShep: () => ch() < 3 ? ['떼가 다 모여야 돌을 옮기는 법이오.', '이 들판 우물은 할아버지의 할아버지 때부터 썼다오.'] : ['떼가 다 모여야 돌을 옮기지. 그래야 모든 떼가 고루 마신다오.', '새끼 낳는 철엔 밤에도 어미 곁을 떠나지 마시오.', '한낮엔 양들도 그늘을 찾지. 강가 미루나무 밑이 제일이오.', '바람이 차지면 산에서 짐승이 내려온다오.'],
+  djShep: () => ch() < 3 ? ['떼가 다 모여야 돌을 옮기는 법일세.', '이 들판 우물은 할아버지의 할아버지 때부터 썼다네.'] : ['떼가 다 모여야 돌을 옮기지. 그래야 모든 떼가 고루 마시거든.', '새끼 낳는 철엔 밤에도 어미 곁을 떠나지 말게.', '한낮엔 양들도 그늘을 찾지. 강가 미루나무 밑이 제일일세.', '바람이 차지면 산에서 짐승이 내려온다네.'],
   djShep2: () => ch() < 3 ? ['저 돌은 혼자서는 못 굴려요.', '떼가 다 모일 때까지 우리도 여기서 기다려요.'] : ['형, 짐승 발자국 보면 나한테도 알려 줘요.', '저 장막이 우리 집이에요. 여름엔 시원하고 겨울엔 연기가 매워요.', '형은 해가 갈수록 일이 손에 붙네요.'],
-  djShep3: () => ch() < 3 ? ['우리 떼가 제일 크다오. 그러니 먼저 마시는 게 맞지.', '…흠, 낯선 얼굴이군.'] : ['북쪽 우리가 우리 떼 자리요. 남의 풀밭은 넘보지 마시오.', '라반 어른 떼가 부쩍 늘었더군. 자네 솜씨인가?'],
+  djShep3: () => ch() < 3 ? ['우리 떼가 제일 커요. 그러니 먼저 마시는 게 맞지요.', '…흠, 못 보던 얼굴이네요.'] : ['북쪽 우리가 우리 떼 자리예요. 남의 풀밭은 넘보지 마세요.', '라반 어른 떼가 부쩍 늘었던데요. 그쪽 솜씨예요?'],
   djSon1: () => ['우리 집 셈은 늘 꼼꼼해. 양 한 마리도 그냥 넘어가는 법이 없지.', '네가 온 뒤로 우리 양 떼가 늘었어.', '양털 깎는 날엔 온 동네가 우리 마당에 모여.'],
   djSon2: () => ['낙타 타 봤어? 나는 아직 무서워.', '나도 크면 형처럼 혼자 양 떼를 칠 거야.', '형, 우물 돌 어떻게 혼자 굴렸어? 나도 가르쳐 줘!'],
   djKid: () => ['야곱 아저씨, 정말 혼자 우물 돌을 굴렸어요?', '나도 크면 양 백 마리 칠 거예요!', '강가에서 개구리 잡았어요. 보여 줄까요?'],
-  djElder: () => ch() < 2 ? ['나홀 어른 댁 말이오? 라반이 그 집 손자지. 저 남동쪽 마당 큰 집이오.', '하란 성읍엔 장사꾼이 많소. 동쪽 큰 강 건너에서도 오지.'] : ['양털 깎는 날엔 성읍 사람들도 라반 집에 몰려간다오.', '자네가 그 가나안 청년이구먼. 일 잘한다고 소문났소.', '하란 성읍엔 장사꾼이 많소. 동쪽 큰 강 건너에서도 오지.'] };
+  djElder: () => ch() < 2 ? ['나홀 어른 댁 말인가? 라반이 그 집 손자지. 저 남동쪽 마당 큰 집일세.', '하란 성읍엔 장사꾼이 많다네. 동쪽 큰 강 건너에서도 오지.'] : ['양털 깎는 날엔 성읍 사람들도 라반 집에 몰려간다네.', '자네가 그 가나안 청년이구먼. 일 잘한다고 소문이 자자하네.', '하란 성읍엔 장사꾼이 많다네. 동쪽 큰 강 건너에서도 오지.'] };
 /* people of the Bible (Rachel, Leah, Laban, Zilpah, Bilhah): no everyday words · a gesture instead (like js/quiet.js in Joseph's story) */
 const nod = id => { const n = npc(id), nm = (n && n.name) || '', ga = G.Quiet && G.Quiet.ga ? G.Quiet.ga(nm) : nm + '이(가)';
   const pool = [`${ga} 야곱을 보고 말없이 고개를 끄덕여요.`, `${ga} 하던 일을 잠시 멈추고 야곱을 바라봐요.`, `${ga} 말없이 미소 지어요.`];
@@ -257,7 +260,7 @@ const PLACES = [{ n: '들의 우물', x: WELL[0], z: WELL[1] }, { n: '라반의 
   { n: '하란 성읍', x: -50, z: -28, k: 'town' }, { n: '북쪽 풀밭', x: PAST[0].x, z: PAST[0].z }, { n: '동쪽 풀밭', x: PAST[1].x, z: PAST[1].z }, { n: '남쪽 시냇가 풀밭', x: PAST[2].x, z: PAST[2].z }, { n: '목자들의 장막', x: 36, z: -40 }, { n: '발릭 강 여울', x: RIVER, z: -6 }, { n: '가나안 가는 큰길', x: -62, z: 6.5 }];
 // ------------------------------------------------------------------ 무대
 const person = (id, name, look, l, face, o) => Object.assign({ id, name, look, x: l[0], z: l[1], face, talkR: 3, noBond: true }, o || {});
-let STONE = null; const SM = G.m4(), XM = { tm: [], m1: G.m4(), m2: G.m4(), m3: G.m4() }; /* v18.82 tracks · the torn one · the frost-night fire · the fleece */
+let STONE = null; const SM = G.m4(), XM = { tm: [], m1: G.m4(), m2: G.m4(), m3: G.m4(), m4: G.m4() }; /* v18.82 tracks · the torn one · the frost-night fire · the fleece */
 LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야기)', title: '창세기 야곱 편 · 라헬을 위한 일곱 해', hero: '야곱', look: LK.jacobY, seed: 229, area: [-66, 66, -58, 58], spawn: [OUT[0] + 2.5, OUT[1] + 3, Math.PI / 2],
   places: PLACES.concat(farm.places), ground, valley: (x, z) => 1 - XL.sm(10, 42, Math.abs(x - RIVER)), outFloor: (x, z, h) => { const dr = Math.abs(x - RIVER); if (dr > 9) return null; return (dr < 3.5 ? -0.72 * clamp((3.5 - dr) / 1.6, 0, 1) : 0) + h * XL.sm(3.5, 9, dr); },
   water: { level: -0.38, shallow: [0.24, 0.46, 0.38], deep: [0.08, 0.24, 0.2] }, sceneryAvoid: (x, z) => farm.reserve(x,z) || Math.abs(x - RIVER) < 7 || roadD(x, z) < 3, trees: ['oak', 'tamarisk', 'olive', 'acacia'],
@@ -275,10 +278,10 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     person('djSon2', SON2, LK.son2, [8.2, 16], -1.5, { show: () => on() && ch() >= 2, wander: 2, chat: S => CHAT.djSon2() }),
     person('djKid', '하란 아이', LK.kid, [-20, 8.6], 0.4, { scale: 0.62, wander: 3, show: () => on(), chat: S => CHAT.djKid() }),
     person('djElder', '하란 성읍의 노인', LK.elder, [-44, -12.6], 1.0, { wander: 1.5, show: () => on(), chat: S => CHAT.djElder() })],
-  chatter: [['올해는 비가 알맞게 오려나.', '하늘이 하는 일을 누가 알겠소.'], ['라반 어른 양 떼가 부쩍 늘었더군.', '그 가나안 청년 덕이라던데.'], ['우물 돌은 오늘 누가 굴렸대?', '또 그 청년이지 뭐.'], ['양털 깎는 날이 기다려져요.', '그날은 잔칫날이지!'], ['밤에 늑대 소리 들었어?', '우리 문 단단히 걸어 두자.'], ['발릭 강물이 많이 불었네.', '여울로 건널 땐 조심해야겠어.']],
+  chatter: [['올해는 비가 알맞게 오려나.', '하늘이 하는 일을 누가 알겠나.'], ['라반 어른 양 떼가 부쩍 늘었더군.', '그 가나안 청년 덕이라던데.'], ['우물 돌은 오늘 누가 굴렸대?', '또 그 청년이지 뭐.'], ['양털 깎는 날이 기다려져요.', '그날은 잔칫날이지!'], ['밤에 늑대 소리 들었어?', '우리 문 단단히 걸어 두자.'], ['발릭 강물이 많이 불었네.', '여울로 건널 땐 조심해야겠어.']],
   talk: { /* v18.82 people of the Bible: Bible words in the story's steps, otherwise a gesture · the others chat freely (CHAT) */
     djShep(s) { const c = ch(); if (c === 0) { atWell(); return true; }
-      if (c < 3) { say([Ln(OLD, c === 1 ? '저기 라헬이 오는군. 그런데 저 돌을 정말 혼자 옮기겠다고?' : '혼자서 그 돌을 굴리다니… 무슨 힘이 그리 났소?')], () => fin('djShep')); return true; } return false; },
+      if (c < 3) { say([Ln(OLD, c === 1 ? '저기 라헬이 오는군. 그런데 저 돌을 정말 혼자 옮기겠다고?' : '혼자서 그 돌을 굴리다니… 무슨 힘이 그리 났나?')], () => fin('djShep')); return true; } return false; },
     djLaban(s) { const c = ch(); if (c === 2) { wage(); return true; } if (c === 4) { wedding(); return true; } return nod('djLaban'); },
     djRachel(s) { if (ch() === 5) { rachel(); return true; } return nod('djRachel'); },
     djLeah(s) { return nod('djLeah'); }, djZilpah(s) { return nod('djZilpah'); }, djBilhah(s) { return nod('djBilhah'); } },
@@ -287,7 +290,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     if (c !== 3 || farm.pending(st())) return out; const T0 = TY(); if (!T0) return out;
     const a = stepAct(T0); if (!a) return out;
     const p0 = PAST[0], inside = a[1] === 0 ? Math.abs(lx - p0.x) < p0.w / 2 + 2 && Math.abs(lz - p0.z) < p0.d / 2 + 2 : near(a[0], a[1]); /* (the noon flock: anywhere in the north pasture) */
-    if (inside) out.push(a[1] === 0 ? { x: P().x, z: P().z, y: 1.1, noMagnet: true, story: true, d: -1, label: a[2], key: 'djY' + YK(), use: a[3] } : at(a[0], { d: -1, story: true, label: a[2], key: 'djY' + YK(), use: a[3] })); /* (story: before chatting with whoever stands there) */
+    if (inside) out.push(a[1] === 0 ? { x: P().x, z: P().z, y: 1.1, noMagnet: true, story: true, d: -1, label: a[2], key: 'djY' + YK(), use: a[3] } : at(a[0], Object.assign({ d: -1, story: true, label: a[2], key: 'djY' + YK(), use: a[3] }, T0.y === 6 && T0.k === 1 && G.Fit && !G.Fit.off ? { approach: 0.6, soft: 1 } : null))); /* (story: before chatting with whoever stands there) */
     return out; },
   quest(s) { const c = ch(), T0 = TY(); if (c === 0) return [{ t: '들의 우물 곁 목자들과 이야기하기', ok: false }]; if (c === 1) return [{ t: '우물 아귀의 큰 돌 굴려 내기', ok: false }]; if (c === 2) return [{ t: '외삼촌 라반과 이야기하기 (남동쪽 마당 대문 앞)', ok: false }];
     if (c === 4) return [{ t: '칠 년이 찼어요 · 대문 앞의 라반에게 말하기', ok: false }]; if (c === 5) return [{ t: '라헬에게 가기', ok: false }]; if (c >= 6) return [{ t: farm.summary(st()), ok: true }, {t:'라반의 집 대문이나 농장에서 다음 철 맞기',ok:false}];
@@ -303,7 +306,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     { const q = T0 && T0.wt > 0 ? Math.ceil(T0.wt) : -1; if (q !== qSec) { qSec = q; G.UI.quest(); } }
     if (T0 && T0.y === 3 && T0.k === 1 && !G.UI.busy() && Math.hypot(p.x - BX - SHADE[0], p.z - BZ - SHADE[1]) < 6) { sfx('splash', { vol: 0.4 }); next('미루나무 그늘에 닿았어요', '양들이 여울에서 물을 마시고 그늘에 누워요 · 곁에 앉아 기다려요'); }
     if (T0 && T0.y === 5 && T0.fire && G.Fire && G.Fire.emit && Math.hypot(BX + FIRE5[0] - p.x, BZ + FIRE5[1] - p.z) < 40) G.Fire.emit(BX + FIRE5[0], BY + 0.15, BZ + FIRE5[1], 0.8, 0.3, dt); /* (flames, as the Abraham story's fires) */
-    { const want = !!(T0 && T0.y === 6 && T0.k === 1); if (want && p.carry !== 'head') setLoad(true); else if (!want && loadOn) setLoad(false); } /* (the fleece only on the way to the storeroom) */
+    if (!hauling()) { const want = !!(T0 && T0.y === 6 && T0.k === 1 && T0.wool !== 2); if (want && p.carry !== 'head') setLoad(true); else if (!want && loadOn) setLoad(false); } /* (the fleece only on the way to the storeroom) */
     if ((bleatT -= dt) <= 0) { bleatT = 6 + Math.random() * 9; const a = HERD.find(q => q.vis && (q.kind === 'sheep' || q.kind === 'goat') && Math.hypot(BX + q.x - p.x, BZ + q.z - p.z) < 22); if (a) sfx('bleat', { vol: 0.3, pitch: a.kind === 'goat' ? 1.25 : 0.9 + Math.random() * 0.3, x: BX + a.x, z: BZ + a.z }); }
     if ((fireT -= dt) <= 0) { fireT = 0.07; if (G.FX && G.FX.burst) { const F = [[TANNUR[0], TANNUR[1], 0.95, h > 5.5 && h < 20.5]], N = [CAMPF[0], CAMPF[1], 0.4, h > 18.5 || h < 6.5]; F.push(N);  for (const [x, z, y, lit] of F) { if (!lit || Math.hypot(BX + x - p.x, BZ + z - p.z) > 45) continue; G.FX.burst(BX + x, BY + y, BZ + z, 1, { c: [1, 0.55 + Math.random() * 0.2, 0.15], sp: 0.18, up: 1.1, size: 0.13, g: -1.6, life: 0.55, a: 0.9, spread: 0.25 }); } } } },
   dyn(list, t) { farm.draw(st(),list); const c = ch(), T0 = c === 3 ? TY() : null; if (!STONE) { const g = new G.GB(377); g.cyl(1.32, 1.36, 0.34, 14, { at: [0, 0, 0], c: 0x8a8276, j: 0.06 }); g.cyl(0.9, 1.0, 0.1, 10, { at: [0, 0.2, 0], c: 0x9a9284, j: 0.08 }); STONE = G.R.mesh(g); }
@@ -320,6 +323,8 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
       if (T0.k >= 1) for (let i = 0; i < n; i++) { const m = XM.tm[i] || (XM.tm[i] = G.m4()), u = i / n, side = (i % 2 ? 0.16 : -0.16); G.m4trs(m, BX + x0 + (x1 - x0) * u + Math.cos(ry) * side, BY + 0.01, BZ + z0 + (z1 - z0) * u - Math.sin(ry) * side, ry, 0, 0, 1, 1, 1); list.push({ mesh: XM.track, m }); }
       if (T0.k >= 1) { G.m4trs(XM.m1, BX + TORN[0], BY, BZ + TORN[1], 0.4, 0, 0, 1, 1, 1); list.push({ mesh: XM.tuft, m: XM.m1, outline: true }); } }
     if (T0 && T0.y === 5 && (T0.k >= 1)) { G.m4trs(XM.m2, BX + FIRE5[0], BY, BZ + FIRE5[1], 0, 0, 0, 1, 1, 1); list.push({ mesh: XM.fire, m: XM.m2, outline: true }); }
+    if (G.Fit && G.Fit.draw) G.Fit.draw(list);
+    if (T0 && T0.y === 6 && T0.wool === 2) { G.m4trs(XM.m4, BX + WOOLAT[0], BY + 0.08, BZ + WOOLAT[1], 0.3, 0, 0, 1, 1, 1); list.push({ mesh: XM.fleece, m: XM.m4, outline: true }); }
     if (loadOn && P().carry === 'head') { const PP = Game.P, w = PP.rig && PP.rig.world && G.HBI && PP.rig.world[G.HBI.head], hp = w && isFinite(w[13]) && Math.hypot(w[12] - PP.x, w[14] - PP.z) < 1.5 ? [w[12], w[13] + 0.36, w[14]] : [PP.x, PP.y + 2.1, PP.z]; /* (on top of the head, above his hands) */
       G.m4trs(XM.m3, hp[0], hp[1], hp[2], PP.face || 0, 0, 0, 1, 1, 1); list.push({ mesh: XM.fleece, m: XM.m3, outline: true }); } },
   weather: { clear: 0.7, cloudy: 0.22, rain: 0.05, wind: 0.03, fog: 0, dust: 0, storm: 0 },
