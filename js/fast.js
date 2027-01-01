@@ -34,7 +34,7 @@ function keep(worker){
     urls.add(url);
     if(el.tagName==='SCRIPT' || el.rel==='preload' || el.rel==='stylesheet')required.push(url);
   }
-  worker.postMessage({build:'58r',keep:[...urls],required});
+  worker.postMessage({build:'58s',keep:[...urls],required});
 }
 // An older worker can be ready while the new one is still installing.
 addEventListener('load', () => {
