@@ -108,10 +108,25 @@ function kaListen() { say([N('나루의 아낙', '한 됫박 값을 냈는데 �
 function kaWeigh() { say([T('궁에서 가져온 바른 추를 저울 한쪽에, 카의 「한 됫박 추」를 다른 쪽에 얹어요.')], () => mg('balance', { title: '추 달아 보기', hint: '저울대를 수평으로 맞춰 두 추를 견주어요. 흔들림이 멎을 때까지 기다려요.', dur: 9 },
   () => { E('ka').s = 2; sfx('coin', { pitch: 0.8 }); G.UI.quest(); say([T('저울대가 바른 추 쪽으로 툭 내려가요. 카의 추 밑바닥이 반들반들하게 깎여 있어요.'), J('(손으로 깎아 낸 자국이다. 닳은 것이 아니야.)')]); })); }
 function kaShow() { const n = Game.npc('culKa'); if (n) { n.talking = true; n.face = Math.atan2(P().x - n.x, P().z - n.z); }
-  say([N('가짜 저울 상인 카', '총, 총리님! 저울은 멀쩡하다니까요. 장사꾼끼리 다 그러는…'), J('이 추 밑바닥을 봐요. 닳은 돌은 둥글게 닳지, 이렇게 반듯하게 깎이지 않아요.'), N('가짜 저울 상인 카', '…(한참 추를 들여다보다 고개를 떨군다) 맞아요. 내가 깎았어요. 흉년 소문에 곡식 값이 오르니 조금씩, 조금씩…', 'sad'), N('가짜 저울 상인 카', '달아나지 않을게요. 옥으로 갈게요.')],
-    () => { fin('culKa'); E('ka').s = 3; F().caught.culKa = 1; walkWith('culKa', true); toast('카가 뒤따라와요 · 옥의 빈 감방 앞으로'); G.UI.quest(); }); }
+  say([N('가짜 저울 상인 카', '총, 총리님! 저울은 멀쩡하다니까요. 장사꾼끼리 다 그러는…'), J('이 추 밑바닥을 봐요. 닳은 돌은 둥글게 닳지, 이렇게 반듯하게 깎이지 않아요.'), N('가짜 저울 상인 카', '…(한참 추를 들여다보다 고개를 떨군다) 맞아요. 내가 깎았어요. 흉년 소문에 곡식 값이 오르니 조금씩, 조금씩…', 'sad'), N('가짜 저울 상인 카', '…잠깐만요. 하나만 더 달아 볼게요.')],
+    () => stoneFilm(() => { const D = G.Depth, go = () => { fin('culKa'); E('ka').s = 3; F().caught.culKa = 1; walkWith('culKa', true); toast('카가 뒤따라와요 · 옥의 빈 감방 앞으로'); G.UI.quest(); }, ls = [N('가짜 저울 상인 카', '아버지 추예요. 삼십 년을 이 나루에서 쓰셨어요. 저는 늘 품에 넣고만 다녔고요.', 'sad'), N('가짜 저울 상인 카', '상에 올리면 들통나니까요.')];
+      if (!D) { say(ls, go); return; }
+      D.ask('x_jail3', 'stone', ls.concat([{ n: '요셉', t: '(뭐라고 할까?)' }]), [
+        { t: '버리지는 않았네요', v: 'kept', r: [N('가짜 저울 상인 카', '버리면 정말 도둑이 될 것 같아서요. …벌써 도둑이었는데.', 'sad')] },
+        { t: '그 추는 여기 두고 가요', v: 'leave', r: [N('가짜 저울 상인 카', '예. 이 나루에서 저보다 오래 장사한 추예요.', 'tender')] }], go); })); }
+/* 교훈 · 품속의 추: 깎은 추를 올리면 저울이 기울고, 품에서 꺼낸 아버지의 추를 올리면 저울대가 반듯해져요 */
+let BEAM = null; const TBL = [KAST[0] + 0.8, KAST[1] + 0.4];
+function stoneFilm(done) { const p = P(), [X, Z] = TBL; let n = null, k = 0; const q = Game.npc('culKa'); if (q) q._cartBack = 1;
+  const beam = (tilt, ka, dad) => { BEAM = { tilt, ka, dad }; };
+  film([
+    { fn: () => { Game.teleport(X + 1.5, Z + 1.35, Math.atan2(-1.5, -1.35)); p.emote = null; p.cpose = null; n = put1('culKa', [X, Z - 0.72], 0); beam(0.2, 1, 0); k = 0; }, cam: up(X - 1.5, Z + 2.2, 1.5), cam2: up(X - 1.3, Z + 1.95, 1.42), look: up(X, Z - 0.3, 1.08), fov: 0.85, dur: 3.0, min: 1.2, each: t => beam(0.2 + 0.015 * Math.sin(t * 3), 1, 0) },
+    { fn: () => { em(n, 'fromChest', 3.4); }, cam: up(X + 0.45, Z + 1.0, 1.5), cam2: up(X + 0.4, Z + 0.9, 1.46), look: up(X, Z - 0.72, 1.3), fov: 0.72, dur: 3.2, min: 1.4, each: t => { beam(0.2, 1, 0); HANDM = 'stoneD'; HAND = t > 0.9 ? n : null; if (t > 0.5 && !k) { k = 1; sfx('cloth', { vol: 0.35 }); } } },
+    { fn: () => { k = 0; em(n, 'handOver', 1.6); }, cam: up(X - 0.3, Z + 2.5, 1.35), cam2: up(X - 0.25, Z + 2.25, 1.3), look: up(X, Z - 0.1, 1.06), fov: 0.86, dur: 4.2, min: 2.2, each: t => { const on0 = t > 0.9, u = Math.max(0, t - 0.9); HAND = on0 ? null : n; beam(on0 ? 0.2 * Math.exp(-u * 1.5) * Math.cos(u * 4.2) : 0.2, on0 ? 0 : 1, on0 ? 1 : 0); if (on0 && !k) { k = 1; sfx('click', { vol: 0.5, pitch: 0.6 }); } } },
+    { fn: () => { HAND = null; beam(0, 0, 1); }, cam: up(X + 1.0, Z + 1.3, 1.5), cam2: up(X + 0.9, Z + 1.15, 1.48), look: up(X, Z - 0.72, 1.35), fov: 0.72, dur: 2.6, min: 1.1 },
+    { cam: up(X + 3.2, Z + 3.9, 2.0), look: up(X + 0.3, Z, 1.0), fov: 0.95, dur: 1.3, min: 0.5, home: true }
+  ], () => { HAND = null; HANDM = 'cup'; BEAM = { tilt: 0, ka: 0, dad: 1 }; if (n) { n.emote = null; n._cartBack = null; } done(); }); }
 function kaReturn() { mg('count', { title: '곡식 되돌려 주기', hint: '카의 곳간에서 속인 만큼 됫박으로 달아, 줄 선 사람들에게 한 몫씩 돌려줘요.', need: 6, btn: '한 됫박', onPress: () => sfx('pickup', { vol: 0.4 }) },
-  () => { E('ka').s = 4; G.UI.quest(); say([N('나루의 아낙', '모자랐던 만큼 꼭 맞게 돌아왔어요! 총리님, 이 바른 추는 여기 두고 가시나요?'), J('그래요. 누구든 제 곡식을 이 추로 달아 보세요.'), T('간수장에게 알려요')]); }); }
+  () => { E('ka').s = 4; G.UI.quest(); say([N('나루의 아낙', '모자랐던 만큼 꼭 맞게 돌아왔어요! …어머, 이 추는 카네 아버지가 쓰시던 거네요. 어릴 때 여기서 콩을 달았어요.'), J('누구든 이 추로 달아 보세요.'), T('간수장에게 알려요')]); }); }
 
 // ------------------------------------------------------------------ 짧은 장면 (말은 거의 없어요)
 const C3X = [-41, -35.5, -30, -24.5], STAND = [-16.0, -71.5], SPR = [-33.7, -6.2]; /* the cells' middles, the little stand by Hapi's stall, the blade of grass in Nebka's cell */
@@ -121,14 +136,16 @@ const film = (shots, end) => { const f = G.EgyptQ && G.EgyptQ.sideFilm; if (!(G.
 const put1 = (id, q, face, act) => { const n = Game.npc(id); if (!n) return null; Game.npcFollow(id, false); n.walk = n.wander = null; n.emote = null; n.talking = n.sit = false; Game.npcTo(id, q[0], q[1], face, false); n.face = n.homeFace = face; n.act = act || null; if (n.rig) n.rig.cut = 1; return n; };
 const em = (n, k, dur) => { if (n) n.emote = { k, t: 0, dur: dur || 2 }; }, sm = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 const up = (x, z, h) => [x, hAt(x, z) + h, z];
+const sm01 = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 /* 몸짓 둘: 눈부신 볕에 손차양 · 두 손을 모아 흙째 받쳐 들기 */
 { const M0 = G.Motion, H = G.Human; if (M0 && M0._ && H && H.reach) { const { B, P: POSE, add } = M0._;
   POSE.lookSun = (rig, p, t) => { const k = Math.min(1, p * 5) * Math.min(1, (1 - p) * 6 + 0.2), h = 0.03 * Math.sin(t * 2.1); add(rig, B.head, 0.1, 0.12, 0.05, k); add(rig, B.chest, -0.05, 0, 0, k); H.reach(rig, 'R', 'w', [-0.03, 1.56 + h * 0.3, 0.2], k); };
   POSE.pourLow = (rig, p, t) => { POSE.squat(rig, p, t); const k = Math.min(1, t * 1.6); add(rig, B.head, 0.22, 0, 0, 1); H.reach(rig, 'L', 'w', [0.08, 0.5, 0.46], k); H.reach(rig, 'R', 'w', [-0.08, 0.52, 0.46], k); };
   POSE.pourHigh = (rig, p, t) => { const k = Math.min(1, t * 2); add(rig, B.head, 0.26, 0, 0, k); add(rig, B.chest, 0.08, 0, 0, k); H.reach(rig, 'R', 'w', [0.0, 1.12, 0.42], k); H.reach(rig, 'L', 'w', [0.08, 1.06, 0.38], k); };
+  POSE.fromChest = (rig, p, t) => { const a = sm01(t, 0.2, 0.8), b = sm01(t, 1.2, 2.0); H.reach(rig, 'R', 'w', [0.02 - 0.06 * b, 1.3 - 0.12 * b, 0.13 + 0.25 * b], a); H.reach(rig, 'L', 'w', [0.06, 1.16, 0.37], b); add(rig, B.head, 0.3 * Math.max(a * 0.5, b), 0, 0, 1); };
   POSE.shooBirds = (rig, p, t) => { const w = Math.sin(t * 9) * 0.16; add(rig, B.chest, 0.16, 0, 0.05 * Math.sin(t * 4.5), 1); add(rig, B.head, 0.1, 0, 0, 1); H.reach(rig, 'L', 'w', [0.52, 1.28 + w, 0.26], 1); H.reach(rig, 'R', 'w', [-0.52, 1.28 - w, 0.26], 1); };
   POSE.cupHands = (rig, p, t) => { add(rig, B.head, 0.3, 0, 0, 1); add(rig, B.chest, 0.07, 0, 0, 1); H.reach(rig, 'L', 'w', [0.06, 1.08, 0.3], 1); H.reach(rig, 'R', 'w', [-0.06, 1.08, 0.3], 1); };
-  if (M0.HOLD_IK_OFF) { M0.HOLD_IK_OFF.add('lookSun'); M0.HOLD_IK_OFF.add('shooBirds'); M0.HOLD_IK_OFF.add('cupHands'); M0.HOLD_IK_OFF.add('pourLow'); M0.HOLD_IK_OFF.add('pourHigh'); } } }
+  if (M0.HOLD_IK_OFF) { M0.HOLD_IK_OFF.add('lookSun'); M0.HOLD_IK_OFF.add('shooBirds'); M0.HOLD_IK_OFF.add('fromChest'); M0.HOLD_IK_OFF.add('cupHands'); M0.HOLD_IK_OFF.add('pourLow'); M0.HOLD_IK_OFF.add('pourHigh'); } } }
 /* 감동 · 물 반 그릇: 네브카는 반만 마시고, 남은 물을 벽 틈에 난 풀에 부어요 */
 function waterFilm(done) { const x = C3X[1], p = P(), w = E('wrong'); let n = null, wet = 0;
   film([
@@ -284,6 +301,10 @@ function meshes() {
   MS.sacksO = mkM(917, g => { five(g); sack(g, 0.25, 0, 0.55, 0.95, 1, 0.15); g.sph(0.2, 12, 5, { at: [-0.5, 0, 0.62], s: [1.3, 0.3, 1], c: 0xd8b25a, j: 0.1 }); for (let i = 0; i < 46; i++) { const a = i * 2.4, q = 0.12 + (i % 11) * 0.035; g.sph(0.012, 5, 3, { at: [-0.52 + Math.cos(a) * q * 1.3, 0.008, 0.66 + Math.sin(a) * q], s: [1.5, 0.6, 1], ry: a, c: 0xe0bc68, ol: 0 }); } });
   MS.weights = mkM(903, g => { g.box(1.1, 0.06, 0.6, { at: [0, 0.72, 0], c: 0x8a6a48 }); for (const [x, z] of [[-0.48, -0.24], [0.48, -0.24], [-0.48, 0.24], [0.48, 0.24]]) g.box(0.06, 0.7, 0.06, { at: [x, 0.35, z], c: 0x6a4a30 });
     for (let i = 0; i < 5; i++) g.sph(0.05 + i * 0.022, 8, 6, { at: [-0.38 + i * 0.17, 0.77 + (0.05 + i * 0.022) * 0.8, 0.05], s: [1, 0.8, 1], c: 0x5a5a62 }); g.box(0.02, 0.5, 0.02, { at: [0.3, 1.0, -0.15], c: 0x6a4a30 }); g.box(0.6, 0.02, 0.02, { at: [0.3, 1.25, -0.15], c: 0x6a4a30 }); });
+  MS.scaleT = mkM(918, g => { g.box(1.15, 0.05, 0.62, { at: [0, 0.74, 0], c: 0x9a7650 }); for (const [x, z] of [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]]) g.cyl(0.026, 0.032, 0.74, 7, { at: [x, 0.37, z], c: 0x6a4a30 }); g.cyl(0.09, 0.11, 0.03, 12, { at: [0, 0.78, 0], c: 0x6a4a30 }); g.cyl(0.014, 0.02, 0.56, 8, { at: [0, 1.05, 0], c: 0x7a5636 }); g.sph(0.024, 8, 6, { at: [0, 1.335, 0], c: 0xc09a4a }); });
+  MS.beam = mkM(919, g => { g.cyl(0.011, 0.011, 0.74, 7, { at: [0, 0, 0], rz: Math.PI / 2, c: 0x8a6440 }); for (const x of [-0.36, 0.36]) g.sph(0.017, 7, 5, { at: [x, 0, 0], c: 0xc09a4a }); });
+  MS.pan = mkM(920, g => { for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; g.cyl(0.0028, 0.0028, 0.435, 4, { at: [Math.cos(a) * 0.058, -0.205, Math.sin(a) * 0.058], rz: Math.cos(a) * 0.28, rx: -Math.sin(a) * 0.28, c: 0xd8c8a0, ol: 0 }); } g.lathe([[0.001, 0], [0.07, 0.004], [0.122, 0.03], [0.116, 0.032], [0.001, 0.01]], 16, { at: [0, -0.425, 0], c: 0xb8843c, ds: true }); });
+  MS.stone = mkM(921, g => g.sph(0.055, 12, 8, { at: [0, 0.042, 0], s: [1, 0.85, 1], c: 0x6a6a74 })); MS.stoneK = mkM(922, g => { g.sph(0.05, 12, 8, { at: [0, 0.03, 0], s: [1, 0.66, 1], c: 0x8a6a58 }); }); MS.stoneD = mkM(923, g => { g.sph(0.056, 12, 8, { at: [0, 0.043, 0], s: [1, 0.86, 1], c: 0x3c3a3e }); g.cyl(0.05, 0.05, 0.007, 14, { at: [0, 0.052, 0], c: 0xc8a050 }); });
   MS.hook = mkM(904, g => { g.box(0.9, 0.3, 0.05, { at: [0, 1.5, 0], c: 0x7a5a3a }); for (let i = 0; i < 4; i++) { g.cyl(0.02, 0.02, 0.1, 5, { at: [-0.3 + i * 0.2, 1.48, 0.06], rx: Math.PI / 2, c: 0x4a3a2a }); g.cyl(0.04, 0.04, 0.012, 8, { at: [-0.3 + i * 0.2, 1.36, 0.08], rx: Math.PI / 2, c: 0xb09050 }); g.box(0.02, 0.1, 0.01, { at: [-0.3 + i * 0.2, 1.27, 0.08], c: 0x9a8a6a }); } });
   /* the fifth peg: a little wooden Dedi · the blade of grass · the stand by Hapi's stall, with the silver cup */
   MS.dedi = mkM(905, g => { g.cyl(0.02, 0.02, 0.1, 5, { at: [0.55, 1.48, 0.06], rx: Math.PI / 2, c: 0x4a3a2a }); g.cyl(0.006, 0.006, 0.12, 4, { at: [0.55, 1.41, 0.09], c: 0xb89a68 }); g.sph(0.045, 9, 7, { at: [0.55, 1.32, 0.09], c: 0xb07a4a }); g.cyl(0.03, 0.05, 0.14, 8, { at: [0.55, 1.21, 0.09], c: 0xd8b070 }); for (const s of [-1, 1]) { g.cyl(0.012, 0.012, 0.12, 5, { at: [0.55 + s * 0.055, 1.23, 0.09], rz: s * 0.4, c: 0xb07a4a }); g.cyl(0.013, 0.013, 0.09, 5, { at: [0.55 + s * 0.02, 1.1, 0.09], c: 0xb07a4a }); } });
@@ -309,12 +330,13 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (g('mer') >= 4 && within(OVENW)) put(list, MS.basket, [OVENW[0] + 1.1, OVENW[1] + 0.6], 0.4);
     if (on('x_jail2') && g('seb') < 2 && within(STASH)) put(list, MS.sacksO, STASH, 0.3);
     if (g('seb') >= 2 && within(TRK)) put(list, MS.sacks, [TRK[0] - 1.6, TRK[1] - 0.8], 0.2);
-    if (g('ka') >= 4 && within(KAST)) put(list, MS.weights, [KAST[0] + 0.8, KAST[1] + 0.4], 0.3);
+    if ((on('x_jail3') || g('ka') >= 3) && within(KAST)) { const q = TBL, y = hAt(q[0], q[1]), a = BEAM || (g('ka') >= 3 ? { tilt: 0, ka: 0, dad: 1 } : { tilt: 0.2, ka: 1, dad: 0 }), t = a.tilt, L0 = 0.36, c = Math.cos(t) * L0, h = Math.sin(t) * L0, Y = y + 1.3; put(list, MS.scaleT, q, 0); putAt(list, MS.beam, q[0], Y, q[1], 0, 0, t);
+      for (const sd of [-1, 1]) putAt(list, MS.pan, q[0] + sd * c, Y + sd * h, q[1], 0); /* (+ side: the palace's true stone is at −, so + t lifts the other) */ putAt(list, MS.stone, q[0] - c, Y - h - 0.405, q[1], 0.3); if (a.ka) putAt(list, MS.stoneK, q[0] + c, Y + h - 0.405, q[1], 0); if (a.dad) putAt(list, MS.stoneD, q[0] + c, Y + h - 0.405, q[1], 0.2); }
     if (g('keys') >= 3 && within(HOOK)) { put(list, MS.hook, HOOK, Math.PI); /* (the hooks toward the yard) */ put(list, MS.dedi, HOOK, Math.PI); }
     { const w = pq.wrong; if (w) { const gone = F().freed || w.out;
       if ((on('x_wrong') || w.water) && !gone && w.grass !== 2 && within(SPR)) put(list, MS.grass, SPR, 0);
       if (PUP) { const q = handsMid(PUP); if (q) putAt(list, MS.pup, q[0] + Math.sin(PUP.face) * 0.03, q[1] + 0.03, q[2] + Math.cos(PUP.face) * 0.03, PUP.face); }
-      if (HAND) { const q = handsMid(HAND, HAND.emote && HAND.emote.k === 'drink'), T = TILTB; if (q) putAt(list, MS[HANDM], q[0] + Math.sin(HAND.face) * TILTB * 0.07, q[1] - (HANDM === 'bowl' ? 0.03 : 0), q[2] + Math.cos(HAND.face) * TILTB * 0.07, HAND.face, T); if (q && TILTB > 0.45 && TILTB < 0.86) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; const fx = Math.sin(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13), fz = Math.cos(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13); G.m4trs(m, q[0] + fx, q[1] - 0.06, q[2] + fz, HAND.face, 0, 0, 1, Math.max(0.1, q[1] - 0.1 - hAt(q[0], q[2]) - (HANDM === 'bowl' ? 0 : 0.72)), 1); list.push({ mesh: MS.water, m }); } }
+      if (HAND) { const q = handsMid(HAND, HAND.emote && HAND.emote.k === 'drink'), T = TILTB; if (q) putAt(list, MS[HANDM], q[0] + Math.sin(HAND.face) * TILTB * 0.07, q[1] - (HANDM === 'bowl' ? 0.03 : HANDM === 'stoneD' ? -0.035 : 0), q[2] + Math.cos(HAND.face) * TILTB * 0.07, HAND.face, T); if (q && TILTB > 0.45 && TILTB < 0.86) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; const fx = Math.sin(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13), fz = Math.cos(HAND.face) * (HANDM === 'bowl' ? 0.17 : 0.13); G.m4trs(m, q[0] + fx, q[1] - 0.06, q[2] + fz, HAND.face, 0, 0, 1, Math.max(0.1, q[1] - 0.1 - hAt(q[0], q[2]) - (HANDM === 'bowl' ? 0 : 0.72)), 1); list.push({ mesh: MS.water, m }); } }
       if (within(STAND)) { if (w.stand) { put(list, w.way === 'plant' ? MS.standP : MS.standD, STAND, 0.2); if (w.way !== 'plant') { const y = hAt(STAND[0], STAND[1]); putAt(list, MS.pot, STAND[0] - 0.078, y + 0.74, STAND[1] + 0.016, 0.2); if (!HAND) putAt(list, MS.cup, STAND[0] + 0.1, y + 0.702, STAND[1] - 0.02, 0); } } else if (w.met) put(list, MS.stand0, STAND, 0.2); else if (on('x_wrong')) put(list, MS.standE, STAND, 0.2); } } }
     if (BOWL) putAt(list, MS.bowl, BOWL.x, BOWL.y, BOWL.z, 0.4, BOWL.rx, BOWL.rz);
     if (CHAFF >= 0) for (let i = 0; i < 5; i++) { const u = (CHAFF * (2.6 + i * 0.5) + i * 2.3) % 11, x = -10.5 - u, z = -73.6 + i * 0.8; putAt(list, MS.chaff, x, hAt(x, z) + 0.15 + i * 0.3 + Math.sin(CHAFF * 2 + i) * 0.15, z, u * 0.6, u * 0.3, 0); }
@@ -322,6 +344,11 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
 /* ③ 뒷이야기 */
 if (G.Depth) { const Dp = G.Depth, J0 = t => ({ n: '요셉', t });
   Dp.solid(STAND[0], STAND[1], { r: 0.28 }, { h: 0.8, when: s => !!(s.flags.pq && s.flags.pq.wrong && (s.flags.pq.wrong.met || on('x_wrong'))) });
+  Dp.after('x_jail3', { who: 'culKa', days: 3, hail: '총리님, 나루에서 누가 다녀갔어요.', when: () => !!((S().flags.dep || {}).x_jail3 || {}).stone,
+    lines: ['나루의 아낙이 왔어요. 욕을 하러 온 줄 알고 벽 쪽으로 앉아 있었지요.', '무화과 한 줌을 놓고 가더라고요. 우리 아버지 추로 달아 왔대요. 세어 보니 한 알이 더 들었어요.', J0('(뭐라고 할까?)')],
+    ask: { k: 'fig', opts: [{ t: '잘못 단 걸까요?', v: 'wrong', r: ['그 추는 안 틀려요. …일부러 넣은 거지요. 아버지도 꼭 한 알씩 더 넣으셨거든요.'] }, { t: '맛은 어땠어요?', v: 'taste', r: ['아직 못 먹었어요. 나가면 갚으려고 씨를 세고 있어요.'] }] },
+    tale: '나루의 아낙은 카에게 무화과 한 줌을 달아다 주었어요. 한 알이 더 들어 있었어요.' });
+  Dp.tale('x_jail3', () => '나루의 상인 카가 추를 깎아 곡식을 속였어요. 들킨 카는 품에서 아버지의 추를 꺼내 저울에 올렸고, 저울대는 그제야 반듯해졌어요. 그 추는 지금 나루에 놓여 있어요.');
   Dp.after('x_jail2', { who: 'culSebek', days: 3, hail: '총리님, 이 녀석 좀 보세요!', when: () => !!E('seb').goose,
     lines: ['밥을 반 나눠 줬더니 이제 제 밥인 줄 알아요. 늦게 주면 창살을 쪼아요.', '밤에 누가 오면 꽥꽥 울고요. 간수들이 그래요. 사흘 밤 새운 저보다 낫다고요.', J0('(뭐라고 할까?)')],
     ask: { k: 'name', opts: [{ t: '이름은 지었어요?', v: 'six', r: ['여섯째요. 자루가 다섯이었으니까요.'] }, { t: '나가면 뭘 하고 싶어요?', v: 'guard', r: ['남쪽 마을 곳간을 지키고 싶어요. 이 녀석이랑요. 둘이면 하나는 자도 되잖아요.'] }] },
@@ -339,5 +366,5 @@ if (G.Depth) { const Dp = G.Depth, J0 = t => ({ n: '요셉', t });
     ask: { k: 'grass', opts: [{ t: '이 풀은 이름이 뭐예요?', v: 'name', r: ['모릅니다. 흔한 풀이에요. 길에 나가면 발에 밟힙니다. …저한테는 하나뿐이지만요.'] }, { t: '차양 줄은 단단히 맸어요?', v: 'rope', r: ['예. 바람 부는 날이면 어른이 저보다 먼저 나와서 당겨 보십니다. 그러고는 저를 보고 머쓱하게 웃으세요.'] }] },
     tale: r => r.cup === 'plant' ? '은잔에 옮겨 심은 풀은 새 잎을 냈고, 하피는 은 이야기 대신 풀 이야기만 했어요.' : '하피는 아침마다 은잔에 물을 따라 주었고, 네브카는 반만 마시고 반은 풀에 주었어요.' });
   Dp.tale('x_wrong', () => '은잔을 훔쳤다는 누명을 쓰고 갇힌 네브카는 물 한 그릇을 받아 반만 마시고, 나머지는 벽 틈에 난 풀에 부었어요. 잔은 바람에 떨어져 바구니 속에 있었어요. 문이 열리던 날 네브카는 도로 들어가 그 풀을 흙째 담아 나왔어요.'); }
-G.PrisonQ = { E, films: { gooseFilm, waterFilm, windFilm, freeFilm, cupFilm, dediFilm }, WT: () => WT, at: { OVENW, CRUMB, MER, TRK, STASH, KAST, RET, JAR, GATEIN, HOOK, BARS1, STALLH, NEBST } };
+G.PrisonQ = { E, films: { stoneFilm, gooseFilm, waterFilm, windFilm, freeFilm, cupFilm, dediFilm }, WT: () => WT, at: { OVENW, CRUMB, MER, TRK, STASH, KAST, RET, JAR, GATEIN, HOOK, BARS1, STALLH, NEBST } };
 })(window.G);

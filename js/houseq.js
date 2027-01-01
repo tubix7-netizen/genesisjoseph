@@ -94,8 +94,27 @@ function gardChan() { mg('push', { title: '물길 치우기', hint: '어귀에 �
 function gardWater() { mg('balance', { title: '물동이 이고 가기', hint: '찰랑이는 물동이를 머리에 이고 대추야자까지. 기울면 ◀ ▶ 로 바로잡아요.', dur: 12 },
   () => { E('gard').s = 2; sfx('splash', { vol: 0.4, pitch: 1.2 }); G.UI.quest(); standAt('gardener', [POOLW[0] + 1.3, POOLW[1] + 0.3], -1.8); say([L('gardener', '잘했네. 이제 저 그늘에 앉게. 해가 기울면 할 일이 있네.')]); }); }
 function gardWait() { const n = Game.npc('gardener'); if (n) n.sit = true; say([T('연못가 그늘에 정원사와 나란히 앉아요 · 자리를 뜨면 기다림이 멈춰요')],
-  () => waitAt('gard', POOLW, 4, 10, 16.5, () => { E('gard').s = 3; G.UI.quest(); const n2 = Game.npc('gardener'); if (n2) n2.sit = false; standAt('gardener', [SAPL[0] + 1.2, SAPL[1] + 0.8], -2);
-    say([L('gardener', '이제 볕이 누그러졌군. 이리 오게. 대추야자 밑동에서 떼어 낸 어린 싹이 있네. 자네가 심어 보게.')]); })); }
+  () => waitAt('gard', POOLW, 4, 10, 16.5, () => { E('gard').s = 3; G.UI.quest(); const n2 = Game.npc('gardener'); if (n2) n2.sit = false; const plant = () => { standAt('gardener', [SAPL[0] + 1.2, SAPL[1] + 0.8], -2); say([L('gardener', '대추야자 밑동에서 떼어 낸 어린 싹이 있네. 자네가 심어 보게.')]); };
+    say([L('gardener', '이제 볕이 누그러졌군. 이리 오게. 내가 아끼는 걸 보여 주지.')], () => markFilm(() => { const D = G.Depth, ls = [L('gardener', '맨 아래 금이 나일세. 이 집에 팔려 온 날 그었지. 여덟 살이었네.', 'tender'), L('gardener', '그 위로는 내 뒤에 온 아이들이고. 다 어디로 갔는지는 몰라. 그래도 온 날은 내가 아네.')];
+      if (!D) { say(ls, plant); return; }
+      D.ask('d_garden', 'mark', ls.concat([{ n: '요셉', t: '(제 금을 손으로 만져 본다)' }]), [
+        { t: '어르신도 여기서 키가 크셨네요', v: 'grew', r: [L('gardener', '컸지. 나무가 더 빨리 커서 한 번도 못 이겼네만.', 'happy')] },
+        { t: '제가 떠나도 이 금은 남겠네요', v: 'stay', r: [L('gardener', '남지. 누가 물으면 말해 주겠네. 물동이를 한 방울도 안 흘리던 아이였다고.', 'tender')] }], plant); })); })); }
+/* 감동 · 나무에 새긴 키: 정원사가 아무 말 없이 요셉을 나무에 세우고, 정수리에 손을 얹어 금을 그어요. 그 아래로 먼저 온 아이들의 금이 있어요 */
+const TRUNK = [-23.6, 54.5]; let CUT = 0;
+{ const M0 = G.Motion, H = G.Human; if (M0 && M0._ && H && H.reach) { const { B, P: POSE, add } = M0._;
+  POSE.palmTop = (rig, p, t) => { const k = Math.min(1, t * 1.4), q = k * k * (3 - 2 * k); H.reach(rig, 'R', 'w', [0.02, 1.0 + 0.9 * q, 0.34 + 0.12 * q], q); add(rig, B.head, -0.06 * q, 0, 0, 1); };
+  POSE.cutMark = (rig, p, t) => { const q = 0.06 * Math.sin(t * 7); H.reach(rig, 'R', 'w', [0.02 + q, 1.6, 0.46], 1); H.reach(rig, 'L', 'w', [0.2, 1.42, 0.46], 1); add(rig, B.head, -0.04, 0, 0, 1); add(rig, B.chest, 0.05, 0, 0, 1); };
+  POSE.standTall = (rig, p, t) => { add(rig, B.chest, -0.06, 0, 0, 1); add(rig, B.head, -0.05, 0, 0, 1); };
+  if (M0.HOLD_IK_OFF) { M0.HOLD_IK_OFF.add('palmTop'); M0.HOLD_IK_OFF.add('cutMark'); } } }
+function markFilm(done) { const p = P(), [X, Z] = TRUNK, JZ = Z + 0.5; let n = null, k = 0; const gd = (q, act) => { n = Game.npc('gardener'); if (!n) return; n.walk = n.wander = null; n.sit = false; n.talking = false; n.emote = null; Game.npcTo('gardener', q[0], q[1], Math.atan2(X - q[0], q[2] - q[1]), false); n.face = n.homeFace = Math.atan2(X - q[0], q[2] - q[1]); n.act = act || null; if (n.rig) n.rig.cut = 1; };
+  film([
+    { fn: () => { CUT = 0; gd([X + 0.47, Z + 0.58, JZ], null); Game.teleport(X, JZ, 0); p.emote = null; p.cpose = { k: 'standTall', t: 0, dur: 60, hold: true }; k = 0; }, cam: up(X + 0.6, Z + 4.6, 1.5), cam2: up(X + 0.5, Z + 4.1, 1.5), look: up(X + 0.25, Z + 0.4, 1.15), fov: 0.9, dur: 3.8, min: 1.5, music: 'j_hope', each: t => { if (t > 0.9 && !k && n) { k = 1; n.act = 'palmTop'; sfx('cloth', { vol: 0.2 }); } } },
+    { cam: up(X - 0.95, Z + 1.9, 1.75), cam2: up(X - 0.85, Z + 1.75, 1.72), look: up(X + 0.15, JZ, 1.55), fov: 0.72, dur: 2.4, min: 1 },
+    { fn: () => { k = 0; Game.teleport(X - 0.8, Z + 1.3, Math.atan2(0.8, -1.1)); p.cpose = null; gd([X + 0.34, Z + 0.72, Z], 'cutMark'); }, cam: up(X - 1.0, Z + 4.5, 1.55), cam2: up(X - 0.95, Z + 4.2, 1.5), look: up(X - 0.15, Z + 0.7, 1.15), fov: 0.92, dur: 3.0, min: 1.3, each: t => { if (t > 0.5 && k < 4 && t > 0.5 + k * 0.5) { k++; sfx('scrape', { vol: 0.25 }); } if (t > 1.6) CUT = 1; } },
+    { fn: () => { CUT = 1; gd([X + 1.3, Z + 1.1, Z], null); Game.teleport(X - 1.6, Z + 1.5, 2.4); }, cam: up(X + 0.25, Z + 1.75, 1.0), cam2: up(X + 0.2, Z + 1.7, 1.42), look: up(X, Z, 0.95), look2: up(X, Z, 1.5), fov: 0.7, dur: 4.2, min: 1.8 },
+    { fn: () => { Game.teleport(X - 1.1, Z + 1.35, Math.atan2(1.1, -0.9)); }, cam: up(X - 3.4, Z + 4.4, 2.0), look: up(X - 0.2, Z + 0.6, 1.2), fov: 0.95, dur: 1.4, min: 0.6, home: true }
+  ], () => { CUT = 1; p.cpose = null; p.emote = null; if (n) n.act = null; done(); }); }
 function gardPlant() { mg('rhythm', { title: '어린 대추야자 심기', hint: '구덩이에 싹을 세우고 박자에 맞춰 흙을 덮어 꾹꾹 밟아요.', need: 6, beats: 10, btn: '덮기' },
   () => { E('gard').s = 4; G.UI.quest(); sendHome('gardener'); toast('어린 대추야자를 심었어요 · 정원사에게 말해요'); }); }
 
@@ -229,6 +248,10 @@ function meshes() {
   MS.jarsK = mkM(956, g => { shelf(g); jar(g, -0.3, 0xc8a070, 1); jar(g, 0, 0xb07048, 2); jar(g, 0.3, 0xd0b48a, 3); });
   MS.jarsT = mkM(957, g => { shelf(g); jar(g, -0.3, 0xc8a070, 0); jar(g, -0.04, 0xb07048, 0); g.lathe([[0.001, 0], [0.05, 0.004], [0.09, 0.03], [0.082, 0.03], [0.001, 0.012]], 14, { at: [0.27, 0.525, 0.02], c: 0xe8dcc0, ds: true }); g.cyl(0.008, 0.008, 0.18, 5, { at: [0.3, 0.56, 0.02], rz: 1.2, c: 0x8a6440 }); });
   MS.ok = 1; }
+const TR = y => y < 1.4 ? 0.192 - 0.03 * y : 0.187; /* (the palm's own girth at that height) */
+function markMesh() { const cut = (g, y, w, c, k) => { const R0 = TR(y); for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * w; g.box(R0 * w / 8 + 0.004, (0.007 + 0.006 * Math.sin(i / 8 * Math.PI)) * (k || 1), 0.05, { at: [0.012 + Math.sin(a) * (R0 - 0.016), y + 0.009 * Math.sin(y * 40) * (i / 8 - 0.5), Math.cos(a) * (R0 - 0.016)], ry: a, c, ol: 0 }); } };
+  MS.marks = mkM(958, g => { [0.98, 1.06, 1.12, 1.16, 1.25, 1.31].forEach((y, i) => cut(g, y, 1.3 - (i % 3) * 0.22, i ? 0x4a3424 : 0x33241a)); });
+  MS.markJ = mkM(959, g => cut(g, 1.6, 1.25, 0xe8cf9c, 1.4)); }
 const JARS = [-12.72, 48.3], JARF = Math.PI / 2;
 const mouseDraw = list => { if (!MICE) return; for (const q of MICE) { if (q.hide) continue; const m = MP[mk] || (MP[mk] = G.m4()); mk++; const b = q.go ? Math.abs(Math.sin(q.t * 22)) * 0.012 : 0, u = q.up ? -0.95 - (Math.sin(q.t * 16) > 0.2 ? 0.05 : 0) : 0.12 * Math.max(0, Math.sin(q.t * 9)); G.m4trs(m, q.x, hAt(q.x, q.z) + b + (q.up ? 0.045 : 0), q.z, q.f, q.go ? 0 : u, 0, 1.5, 1.5, 1.5); list.push({ mesh: MS.mouse, m, outline: true }); } };
 /* 창고 고양이 (장부 위) */
@@ -245,6 +268,7 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (g('lent') >= 5 && within(HERBP)) put(list, MS.herbs, HERBP, 0.25);
     if (DISH && DISH.rig && DISH.rig.world && G.HBI) { const q = DISH.rig.world[G.HBI.handL]; if (q) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, q[12] + Math.sin(DISH.face) * 0.07, q[13] - 0.02, q[14] + Math.cos(DISH.face) * 0.07, 0, 0, 0, 1, 1, 1); list.push({ mesh: MS.dish, m, outline: true }); } }
     { const c = ((s.flags.dep || {}).d_cook || {}).nose; if (c && within(JARS, 30)) put(list, c === 'knot' ? MS.jarsK : MS.jarsT, JARS, JARF); }
+    if ((on('d_garden') || g('gard') >= 3) && within(TRUNK, 40)) { if (!MS.marks) markMesh(); put(list, MS.marks, TRUNK, 0); if (CUT || ((s.flags.dep || {}).d_garden || {}).mark) put(list, MS.markJ, TRUNK, 0); }
     if (g('gard') >= 4 && within(SAPL)) put(list, MS.palm, SAPL, 0.6);
   } catch (e) { console.error('houseq dyn', e); } };
 if (G.Depth) { const Dp = G.Depth;
@@ -252,11 +276,16 @@ if (G.Depth) { const Dp = G.Depth;
     lines: ['고양이가 밤새 잡은 쥐를 아침마다 내 자리에 늘어놓네. 나란히. 내가 세기 좋게.', '그제는 셋, 어제는 넷이라고 적었지. 그런데 오늘 보니 하나가 눈을 뜨고 달아나더군.', { n: '요셉', t: '(뭐라고 할까?)' }],
     ask: { k: 'count', opts: [{ t: '그럼 셋이라고 고쳐 적으시지요', v: 'three', r: ['이미 적은 걸 고치라고? …「넷. 하나는 나갔음.」 이러면 되겠구먼.'] }, { t: '장부는 이제 꺼내셨어요?', v: 'book', r: ['아직 그 밑에 있네. 새 장부를 샀지. 첫 줄에 「헌 장부 하나, 고양이가 쓰는 중」이라고 적었네.'] }] },
     tale: '이피는 새 장부를 샀고, 헌 장부는 고양이가 쓰고 있어요.' });
-  Dp.tale('d_store', () => '창고의 곡식이 밤마다 조금씩 줄었어요. 지켜보니 쥐가 줄을 지어 다녔어요. 부엌 뒤 고양이를 데려오자 쥐는 사라졌는데, 고양이가 이피의 장부 위에 누워 버렸어요.');   Dp.after('d_cook', { who: 'cook', days: 1, until: 'c2_flee', hail: '요셉! 돌아왔어! 코가 돌아왔다고!', when: s => s.step !== 'c2_flee' && !!((s.flags.dep || {}).d_cook || {}).nose,
+  Dp.tale('d_store', () => '창고의 곡식이 밤마다 조금씩 줄었어요. 지켜보니 쥐가 줄을 지어 다녔어요. 부엌 뒤 고양이를 데려오자 쥐는 사라졌는데, 고양이가 이피의 장부 위에 누워 버렸어요.');   Dp.after('d_garden', { who: 'gardener', days: 2, until: 'c2_flee', hail: '젊은이, 이리 와 보게!', when: s => s.step !== 'c2_flee' && !!((s.flags.dep || {}).d_garden || {}).mark,
+    lines: ['오늘 아침에 어린 대추야자 키를 재 봤네. 손톱만큼 컸더군.', '그래서 큰 나무에 그 아이 금도 하나 그어 줬지. 맨 밑에. 내 금보다 한참 밑에.', { n: '요셉', t: '(뭐라고 할까?)' }],
+    ask: { k: 'low', opts: [{ t: '이제 제일 작은 아이는 어르신이 아니네요', v: 'young', r: ['허허! 마흔 해 만에 형이 됐구먼.'] }, { t: '금방 따라잡겠는데요', v: 'fast', r: ['그러라고 물을 주는 걸세.'] }] },
+    tale: '정원사는 어린 대추야자의 키도 큰 나무에 금으로 그어 주었어요.' });
+  Dp.tale('d_garden', () => '막힌 물길을 트고 대추야자에 물을 준 날, 정원사가 요셉을 큰 나무에 세워 키를 쟀어요. 나무에는 이 집에 팔려 온 아이들의 금이 있었고, 맨 아래 금은 정원사 것이었어요. 그 위에 요셉의 금이 생겼지요.');
+  Dp.after('d_cook', { who: 'cook', days: 1, until: 'c2_flee', hail: '요셉! 돌아왔어! 코가 돌아왔다고!', when: s => s.step !== 'c2_flee' && !!((s.flags.dep || {}).d_cook || {}).nose,
     lines: ['아침에 화덕 앞을 지나는데 마늘 냄새가 확 나는 거야. 그 자리에서 울었네. …마늘이 매워서 그런 거야.', '그래서 그동안 내가 만든 걸 하나씩 다 먹어 봤지. 자네, 그걸 먹고도 아무 말 안 했어?', { n: '요셉', t: '(뭐라고 할까?)' }],
     ask: { k: 'salt', opts: [{ t: '…조금 짰어요', v: 'bit', r: ['조금? 낙타도 뱉겠던데!'] }, { t: '다들 남기지 않고 드셨잖아요', v: 'all', r: ['그러게. 이 집에는 착한 사람이 왜 이리 많아. 오늘은 제대로 먹여야지.'] }] },
     gift: { bread: 2 }, tale: '얼마 뒤 요리사의 코가 돌아왔어요. 그는 그동안 만든 것을 다 먹어 보고 한참 말이 없었대요.' });
   Dp.tale('d_cook', r => '무섭기로 소문난 요리사가 요셉의 손맛을 시험했어요. 알고 보니 감기로 맛을 잃어 요셉의 혀를 빌리려던 것이었지요. ' + (r.nose === 'knot' ? '부엌 단지에는 매듭 묶은 끈이 달렸어요. 소금은 하나, 꿀은 둘, 밀가루는 셋.' : r.nose ? '그 뒤로 부엌에는 요셉의 맛보기 접시가 놓였어요.' : ''));
 }
-G.HouseQ = { E, films: { miceFilm, catFilm, tasteFilm }, WT: () => WT };
+G.HouseQ = { E, films: { miceFilm, catFilm, tasteFilm, markFilm }, WT: () => WT };
 })(window.G);
