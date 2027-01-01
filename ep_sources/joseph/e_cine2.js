@@ -195,11 +195,13 @@ function shaveScene(S, G) {
 }
 function courtIntro(S, G, next) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1, cx = SPOTS.court[0], cz = SPOTS.court[1], chh = hAt(cx, cz);
-  G.P.face = Math.PI;
+  /* he walks the last steps up the carpet from where the player brought him, and bows */
+  let bowed = 0; const P = G.P, ax = P.x, az = P.z, ex = cx, ez = cz - 1.6, L = Math.hypot(ex - ax, ez - az), T = clamp(L / 1.5, 0.8, 4.2), dir = L > 0.3 ? Math.atan2(ex - ax, ez - az) : Math.PI;
   cine([
-    { fn: () => { place('pharaoh', px, pz, 0, { sit: true }); }, cam: [cx + 6, chh + 3.4, cz + 10], cam2: [cx + 3, chh + 2.4, cz + 5], look: [px, ph + 1, pz], dur: 7, music: 'j_court',
+    { fn: () => { place('pharaoh', px, pz, 0, { sit: true }); place('cupbearerC', px + 3.4, -169.4, -0.9); }, keepFrame: true, cam: [cx + 4.2, chh + 3.0, cz + 8.4], cam2: [cx + 2.3, chh + 2.3, cz + 5], look: [px - 0.5, ph + 0.35, pz + 3], look2: [px - 0.55, ph + 0.5, pz + 2], fov: 0.86, dur: 7,
+      each: t => { const u = clamp((t - 0.2) / T, 0, 1), e = u * u * (3 - 2 * u); if (L > 0.3) { P.x = lerp(ax, ex, e); P.z = lerp(az, ez, e); P.y = P.airTop = hAt(P.x, P.z); } P.spd = P.travelSpeed = L > 0.3 ? 6 * u * (1 - u) * L / T : 0; P.face = dir + GG.angDiff(dir, Math.PI) * sst(0.7, 1, u); if (!bowed && t > Math.max(2.6, T + 0.2)) { bowed = 1; cpose('bow', 2.6); } }, music: 'j_court',
       t: '요셉이 … 바로에게 들어오니', ref: '창세기 41:14' },
-    { cam: [px + 1.8, ph + 1.0, pz + 3.4], look: [px, ph + 1.3, pz], dur: 9, fov: 0.62, n: '바로', t: '내가 한 꿈을 꾸었으나 그것을 해석하는 자가 없더니, 들은즉 너는 꿈을 들으면 능히 푼다더라.', ref: '창세기 41:15', e: 'solemn' },
+    { fn: () => { cpose(null); P.spd = P.travelSpeed = 0; }, cam: [px + 1.25, ph + 1.1, pz + 3.3], cam2: [px + 1.05, ph + 1.05, pz + 2.8], look: [px, ph + 0.95, pz], dur: 9, fov: 0.62, n: '바로', t: '내가 한 꿈을 꾸었으나 그것을 해석하는 자가 없더니, 들은즉 너는 꿈을 들으면 능히 푼다더라.', ref: '창세기 41:15', e: 'solemn' },
   ], () => say([{ n: '', t: '요셉은 무엇이라 대답했을까요?', choices: [{ t: '이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다.', ok: true, ref: '창세기 41:16' },
     { t: '"그렇습니다. 저는 어떤 꿈이든 풀 수 있습니다."', ok: false, fb: '이 년 전 옥에서처럼, 요셉은 공을 자기에게 돌리지 않았습니다.' }] },
     J('이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다.', '창세기 41:16', 'solemn'),
