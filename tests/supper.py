@@ -36,6 +36,12 @@ def check(page, url):
     assert r('waitDay()') == expected, r('read()')
     r("g.pressAction();sim(3)")
     assert r("JSON.parse(localStorage.genesisSave_joseph).q.c2.ate") == 1
+    # The meal is a short film now: bread goes from Ameni's hand into Joseph's.
+    assert r("C.on && C.shots.length===2 && g.npc('ameni').st.act==='supGive'")
+    r("sim(150)")
+    assert r("g.P.cpose.k==='supTake' && Math.hypot(g.P.x-g.npc('ameni').x,g.P.z-g.npc('ameni').z)<1.7")
+    r("settle()")
+    assert r("!g.P.cpose && !g.npc('ameni').st.act?.startsWith?.('sup')")
     for _ in range(10):
         if not r("U.busy()"): break
         page.wait_for_timeout(205)
@@ -53,6 +59,7 @@ def check(page, url):
     print('morning',r('read()'),flush=True)
     assert r("g.S().step==='c2_days' && g.S().day===33 && g.S().time>=6 && g.S().time<8")
     # The first morning card deliberately jumps to 07:00 and pauses the clock.
+    r("settle()")
     for _ in range(9):
         if not r("U.busy()"): break
         page.wait_for_timeout(215)
