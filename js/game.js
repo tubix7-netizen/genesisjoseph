@@ -624,9 +624,10 @@ Game.tileAt = tileAt;
 function plot(id) { return S.plots[id] || { s: 0 }; }
 function setPlot(id, v) { S.plots[id] = v; ENT.plotsDirty = true; }
 function cropStages(c) { return CROPS[c].days.length + 1; }
+const HOE_REACH = 1.0;
 function plotAction(t) {
   let p = plot(t.id); if (p.s === 3) { if (!tool('hoe')) return null; p = { s: 0 }; } /* v59 3 = reaped or pulled and left fallow: it stays worked earth, and only a hoe turns it again */
-  if (p.s === 0) { if (!tool('hoe')) return { label: '괭이가 필요해요', disabled: true }; return { label: '밭 갈기', anim: 'hoe', dur: 0.55, prop: 'hoe', repeat: true, fn: () => { setPlot(t.id, { s: 1 }); stat('tilled'); FX.burst(t.x, W.heightAt(t.x, t.z) + 0.1, t.z, 12, { c: [0.45, 0.33, 0.22], sp: 1.4, up: 1.6 }); } }; }
+  if (p.s === 0) { if (!tool('hoe')) return { label: '괭이가 필요해요', disabled: true }; return { label: '밭 갈기', anim: 'hoe', dur: 0.9, prop: 'hoe', repeat: true, hit: 0.64, approach: HOE_REACH /* v61 괭이 날이 떨어지는 자리가 그 칸 한가운데가 되도록 알맞은 거리에 서요 (발은 이랑 밖) */, fn: () => { setPlot(t.id, { s: 1 }); stat('tilled'); FX.burst(t.x, W.heightAt(t.x, t.z) + 0.1, t.z, 12, { c: [0.45, 0.33, 0.22], sp: 1.4, up: 1.6 }); } }; }
   if (p.s === 1) { if (S.step === 'c2_field') return null; /* v46 today is for pulling flax: no sowing in the row just cleared */
     const seed = curSeed(); if (!seed) return { label: '씨앗이 없어요', disabled: true, seedless: true };
     return { label: `${ITEMS[seed].n.replace(' 씨앗', '')} 심기`, anim: 'plant', dur: 0.5, repeat: true, fn: () => { if (!take(seed)) return; setPlot(t.id, { s: 2, c: ITEMS[seed].crop, st: 0, g: 0, w: S.weather === 'rain' ? 1 : 0 }); stat('planted'); FX.burst(t.x, W.heightAt(t.x, t.z) + 0.1, t.z, 6, { c: [0.6, 0.5, 0.3], sp: 0.6, up: 1 }); } };
@@ -691,13 +692,21 @@ function stubModel(c) {
 function rebuildFarm() {
   ENT.plotsDirty = false;
   const soil = []; const groups = {};
-  const quad = (t, wet, dry) => {
-    const f = t.f, ts = t.ts * 0.94, ca = Math.cos(f.ry || 0), sa = Math.sin(f.ry || 0); const c = wet ? [0.30, 0.21, 0.15] : dry ? [0.55, 0.43, 0.29] : [0.48, 0.35, 0.24];
-    for (let k = 0; k < 3; k++) { // furrows
-      const off = (k - 1) * ts / 3; const hw = ts / 2, hd = ts / 7.5;
-      const pts = [[-hw, off - hd], [hw, off - hd], [hw, off + hd], [-hw, off + hd]].map(([u, v]) => { const x = t.x + u * ca + v * sa, z = t.z - u * sa + v * ca; return [x, W.heightAt(x, z) + 0.05 + (k === 1 ? 0.0 : 0), z]; });
-      const add = (a) => soil.push(a[0], a[1], a[2], 0, 1, 0, c[0] * (k % 2 ? 0.88 : 1), c[1] * (k % 2 ? 0.88 : 1), c[2] * (k % 2 ? 0.88 : 1), 0, 0);
-      add(pts[0]); add(pts[2]); add(pts[1]); add(pts[0]); add(pts[3]); add(pts[2]);
+  /* v61 갈아 놓은 밭은 갈아 놓은 모양 그대로 남아요: 납작한 띠 대신 땅을 따라 솟은 두둑 셋과 그 사이 검은 고랑.
+     (납작한 띠는 땅이 조금만 울퉁불퉁해도 흙 밑에 묻혀서, 갈아 놓고도 안 간 것처럼 보였어요.) 두둑은 이랑 방향(밭의 가로)으로 옆 칸과 이어져요. */
+  const quad = (t, wet, dry, e0, e1) => {
+    const f = t.f, ts = t.ts, ca = Math.cos(f.ry || 0), sa = Math.sin(f.ry || 0); const c = wet ? [0.27, 0.185, 0.13] : dry ? [0.55, 0.43, 0.29] : [0.40, 0.28, 0.185]; /* 갓 뒤집은 흙은 검고, 물을 주면 더 검고, 거둔 뒤에는 말라서 밝아요 */
+    const N = 6, hw = ts / 2, hv = ts * 0.47, hd = ts / 7.5, rh = dry ? 0.05 : 0.075;
+    const at = (u, v, y) => { const x = t.x + u * ca + v * sa, z = t.z - u * sa + v * ca; return [x, W.heightAt(x, z) + y, z]; };
+    const nrm = (nv, ny) => { const l = Math.hypot(nv, ny) || 1; return [nv / l * sa, ny / l, nv / l * ca]; };
+    const face = (p0, p1, p2, p3, n, k) => { const add = a => soil.push(a[0], a[1], a[2], n[0], n[1], n[2], c[0] * k, c[1] * k, c[2] * k, 0, 0); add(p0); add(p2); add(p1); add(p0); add(p3); add(p2); };
+    const up = nrm(0, 1), rn = (a, k, m) => { const q = Math.sin((t.i * N + a) * 12.9898 + (t.j * 3 + k) * 78.233 + m * 37.719) * 43758.5453; return q - Math.floor(q); }; /* 같은 이랑의 옆 칸과 이어지도록 칸 번호로 흩뜨려요 */
+    const crest = (a, k) => { const end = a === 0 && e0 || a === N && e1; return [end ? 0.012 : rh * (0.62 + 0.55 * rn(a, k, 1)), (rn(a, k, 2) - 0.5) * 0.07]; };
+    for (let a = 0; a < N; a++) { const u0 = -hw + ts * a / N, u1 = -hw + ts * (a + 1) / N;
+      face(at(u0, -hv, 0.03), at(u1, -hv, 0.03), at(u1, hv, 0.03), at(u0, hv, 0.03), up, 0.7 + 0.08 * rn(a, 7, 3)); // 고랑 바닥
+      for (let k = 0; k < 3; k++) { const off = (k - 1) * ts / 3, w = hd * 0.22, [h0, j0] = crest(a, k), [h1, j1] = crest(a + 1, k), sh = 0.92 + 0.16 * rn(a, k, 4);
+        const A0 = at(u0, off - hd, 0.03), A1 = at(u1, off - hd, 0.03), B0 = at(u0, off + j0 - w, 0.03 + h0), B1 = at(u1, off + j1 - w, 0.03 + h1), C0 = at(u0, off + j0 + w, 0.03 + h0), C1 = at(u1, off + j1 + w, 0.03 + h1), D0 = at(u0, off + hd, 0.03), D1 = at(u1, off + hd, 0.03);
+        face(A0, A1, B1, B0, nrm(-rh, hd - w), 0.9 * sh); face(B0, B1, C1, C0, up, 1.1 * sh); face(C0, C1, D1, D0, nrm(rh, hd - w), sh); }
     }
   };
   for (const f of fields()) {
@@ -705,9 +714,9 @@ function rebuildFarm() {
     for (let i = 0; i < f.cols; i++) for (let j = 0; j < f.rows; j++) {
       const id = f.id + ':' + i + ',' + j; const p = S.plots[id]; if (!p || !p.s) continue;
       const ca = Math.cos(f.ry || 0), sa = Math.sin(f.ry || 0), cx = -f.cols * ts / 2 + (i + 0.5) * ts, cz = -f.rows * ts / 2 + (j + 0.5) * ts;
-      const t = { f, ts, x: f.x + cx * ca + cz * sa, z: f.z - cx * sa + cz * ca };
-      quad(t, p.s === 2 && p.w, p.s === 3);
-      if (p.s === 2 || p.s === 3 && CROPS[p.c]) { const key = p.c + ':' + (p.s === 3 ? 'stub' : p.st); (groups[key] = groups[key] || []).push([t.x, W.heightAt(t.x, t.z) + 0.04, t.z, (f.ry || 0) + ((i * 7 + j * 3) % 4) * PI / 2, ts / 1.6, 1, 1, 1]); }
+      const t = { f, ts, i, j, x: f.x + cx * ca + cz * sa, z: f.z - cx * sa + cz * ca }, nb = d => { const q = S.plots[f.id + ':' + (i + d) + ',' + j]; return !(q && q.s); };
+      quad(t, p.s === 2 && p.w, p.s === 3, nb(-1), nb(1));
+      if (p.s === 2 || p.s === 3 && CROPS[p.c]) { const key = p.c + ':' + (p.s === 3 ? 'stub' : p.st); (groups[key] = groups[key] || []).push([t.x, W.heightAt(t.x, t.z) + 0.04, t.z, (f.ry || 0) + ((i * 7 + j * 3) % 2) * PI /* v61 곡식 줄이 고랑과 나란히 */, ts / 1.6, 1, 1, 1]); }
     }
   }
   if (!ENT.soilMesh) ENT.soilMesh = R.mesh(new Float32Array(soil.length ? soil : new Array(11).fill(0)));
@@ -1095,7 +1104,7 @@ const FEELK = /[?&]feel=0\b/.test(location.search) ? { stop: .57, stopFrom: 1.5,
 Game.FEELK = FEELK;
 const MAG_STOP = a => a.approach || (a.npc ? 1.25 : a.well ? a.well : a.node ? (NODE[a.node.type].r || 0.4) + 0.75 : a.reach || 1.0);
 function magnetFor(a) {
-  if (!a || a.disabled || a.tile || a.x === undefined || (a.noMagnet && !a.approach) || P.ride || P.swim || P.act || P.magnet || (G.Cine && G.Cine.on)) return false;
+  if (!a || a.disabled || (a.tile && !a.approach) || a.x === undefined || (a.noMagnet && !a.approach) || P.ride || P.swim || P.act || P.magnet || (G.Cine && G.Cine.on)) return false;
   if (a.post) {
     a.prepare?.();
     const {x,z,face}=a.post;
