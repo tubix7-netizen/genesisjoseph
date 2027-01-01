@@ -25,6 +25,8 @@ const vizier = s => idx(s.step) >= idx('c5_patrol') && !(s.q && s.q.finale);
 const MARKET = [-8, 118], SOUTH = [-145, 128], ON = [12, -96], GRAN = [16, -64], PIT = { x: 168, z: -140 };
 const WIDOW = [-2, -48];
 /* 두 사람이 남쪽 마을에 남았는지 (고향이나 고센으로 떠났으면 그 자리에 없어요. 예전 저장에서 고센을 고른 사람도요) */
+/* 법대로 하라고 했으면 세티는 옥에 있어요 (뒷이야기에서 내보내 달라고 하면 돌아와요) */
+const jailed = s => { const f = s.flags.dq || {}; return f.sackWay === 'law' && (f.sack | 0) >= 5 && ((s.flags.dep || {}).dq_sack || {}).out !== 'free'; };
 const stayed = s => { const w = (s.flags.dq || {}).boyWay; return w === 'south' || w === 'later'; }, dry = () => after('c6_dry') && !after('g7_goshen');
 EP.npcs.push(
   { id: 'dqBoy', name: '묶인 히브리 소년', look: look('benjamin', { top: 0x9a8a6a, trim: 0x5a4a3a, sash: 0x5a4a3a, skin: 0xd09a6a }), scale: 0.66, x: MARKET[0] + 4, z: MARKET[1] + 3, face: Math.PI, talkR: 2.6, noBond: true,
@@ -40,7 +42,7 @@ EP.npcs.push(
   { id: 'dqW1', name: '짐꾼 바키', look: look('farmer', { skin: 0x8a5a34 }), x: GRAN[0] - 3, z: GRAN[1] + 6, face: 0.8, talkR: 2.4, noBond: true, act: 'carry',
     show: s => vizier(s) && ((s.flags.dq || {}).sack >= 1) },
   { id: 'dqW2', name: '짐꾼 세티', look: look('farmer', { skin: 0xa06a40, hairStyle: 'bald' }), x: GRAN[0] + 7, z: GRAN[1] - 2, face: -1.2, talkR: 2.4, noBond: true,
-    show: s => vizier(s) && ((s.flags.dq || {}).sack >= 1) },
+    show: s => vizier(s) && ((s.flags.dq || {}).sack >= 1) && !jailed(s), chat: ['자루가 가벼우면 어깨가 먼저 압니다.', '메레트네 막내가 저를 보면 자루 아저씨라고 부릅니다.'] },
   { id: 'dqWidow', name: '과부 메레트', look: look('woman', { top: 0x9a8a72, collar: 0x6a5a48 }), x: WIDOW[0], z: WIDOW[1], face: 2.6, talkR: 2.6, noBond: true, act: 'sitg',
     show: s => vizier(s) && ((s.flags.dq || {}).sack >= 3) },
   { id: 'dqWidowKid', name: '메레트의 아이', look: look('cowboy'), scale: 0.6, x: WIDOW[0] + 1.2, z: WIDOW[1] + 0.6, face: 2.2, noTalk: true, noBond: true,
@@ -167,7 +169,41 @@ QS.dq_sack = { giver: 'dqClerk', title: '모자란 곡식 자루', when: s => vi
       { t: '"법대로 하세요. 그리고 메레트의 아이들은 내 집에서 먹일게요."', then: () => { F().sackWay = 'law'; }, lines: [L('dqClerk', '…분부대로 하겠습니다.', ''), T('세티는 옥으로 갔어요. 요셉은 간수장에게 세티를 잘 대해 달라고 일렀어요.')] },
       { t: '"모자란 자루 값은 내가 치를게요. 세티는 곳간 일을 더 해서 갚게 하세요."', then: () => { F().sackWay = 'pay'; Game.silver(-Math.min(S().silver, 15)); }, lines: [L('dqClerk', '총리님께서 손수…! 세티가 들으면 평생 이 곳간을 지킬 겁니다.', 'awe'), L('dqW2', '(뒤에서 듣고 무릎을 꿇으며) 총리님… 이 은혜를 갚을 때까지 한 톨도 흘리지 않겠습니다.', 'cry')] },
       { t: '"곳간 문 앞에서 과부와 고아에게 곡식을 나누는 날을 정합시다."', then: () => { F().sackWay = 'gate'; }, lines: [L('dqClerk', '나누는 날을…? 훔칠 까닭이 없게 만드시는군요.', 'awe'), T('그달부터 성읍 곳간 앞에는 이레마다 과부와 고아에게 곡식을 나누는 날이 생겼어요. 세티는 그 줄을 세우는 일을 맡았어요.'), L('dqClerk', '장부에 새 줄을 하나 만들겠습니다. 「나눔」이라고요.', 'happy')] }] }],
-  finish(s) { F().sack = 5; }, reward: { insight: 2, silver: 6 } };
+  finish(s) { F().sack = 5; if (F().sackWay === 'gate') setTimeout(() => shareFilm(), 900); }, reward: { insight: 2, silver: 6 } };
+/* 곳간 앞 나눔날: 세티가 되를 들고, 메레트와 아이가 줄 맨 앞에 서요. 되와 자루는 그 자리에 남아요 */
+const SHARE = [GRAN[0] + 1.2, GRAN[1] + 8.4];
+function shareFilm(done) { const w2 = Game.npc('dqW2'), W = Game.W(), go = () => done && done(); if (!w2 || !w2.vis || !(G.Cine && G.Cine.play) || G.Cine.on || G.UI.busy()) { go(); return; }
+  const kd = EP.npcs.find(d => d.id === 'dqWidowKid'), wd = EP.npcs.find(d => d.id === 'dqWidow'), ow = EP.npcs.find(d => d.id === 'dqW1'), IDS = [], add = (id, d, q, f, sc) => { if (Game.npc(id)) Game.removeNPC(id); Game.spawnNPC({ id, name: d.name, look: d.look, scale: sc || d.scale || 1, x: q[0], z: q[1], face: f, noTalk: true, noTag: true, noBond: true }); IDS.push(id); }, X = SHARE[0], Z = SHARE[1], y0 = W.heightAt(X + 0.6, Z + 4.6) /* (an awning hangs over part of it: heightAt there is its roof) */, up = (x, z, h) => [x, y0 + h, z];
+  const put1 = (n, q, f, act) => { n.walk = n.wander = null; n.emote = null; Game.npcTo(n.id, q[0], q[1], f); n.face = n.homeFace = f; n.act = act || null; if (n.rig) n.rig.cut = 1; };
+  const run = (G.EgyptQ && G.EgyptQ.sideFilm) || ((s, e) => G.Cine.play(s, e)); let gave = 0;
+  const set = () => { put1(w2, [X - 0.6, Z], Math.PI / 2); w2.d.x = X - 0.6; w2.d.z = Z; add('shW', wd, [X + 0.66, Z], -Math.PI / 2); add('shK', kd, [X + 0.8, Z + 0.62], -Math.PI / 2 - 0.2); add('shA', Object.assign({}, ow, { look: look('woman', { top: 0x7a6a8a }) }), [X + 2.0, Z + 0.1], -Math.PI / 2); add('shB', Object.assign({}, ow, { look: look('elder') }), [X + 3.0, Z - 0.1], -Math.PI / 2); Game.teleport(X - 2.4, Z + 3.2, Math.PI * 0.8); P().emote = null; };
+  run([
+    { fn: set, cam: up(X + 2.4, Z + 6.2, 1.8), cam2: up(X + 1.9, Z + 5.7, 1.65), look: up(X + 0.75, Z, 0.85), fov: 0.98, dur: 3.6, min: 1.4, cut: true, keepFrame: true, music: 'j_hope' },
+    { cam: up(X + 0.6, Z + 4.5, 1.35), cam2: up(X + 0.45, Z + 4.15, 1.28), look: up(X + 0.08, Z, 0.85), fov: 0.92, dur: 3.8, min: 1.5, cut: true, keepFrame: true, each: t => { if (t > 0.4 && !gave) { gave = 1; w2.emote = { k: 'handOver', t: 0, dur: 2.4 }; const q = Game.npc('shW'); if (q) q.emote = { k: 'takeTray', t: 0, dur: 2.6 }; G.Audio && G.Audio.sfx('pour', { vol: 0.4 }); } } },
+    { fn: () => { const k = Game.npc('shK'); if (k) k.emote = { k: 'wave', t: 0, dur: 2.6 }; }, cam: up(X - 1.5, Z + 1.3, 1.15), cam2: up(X - 1.35, Z + 1.25, 1.1), look: up(X + 0.9, Z + 0.45, 0.72), fov: 0.72, dur: 2.8, min: 1.1, cut: true, keepFrame: true },
+    { cam: up(X - 3.6, Z + 6.8, 1.95), look: up(X - 0.8, Z + 1.0, 1.0), fov: 0.95, dur: 1.5, min: 0.6, cut: true, home: true }
+  ], () => { setTimeout(() => { for (const id of IDS) { const n = Game.npc(id); if (!n) continue; Game.npcWalk(id, n.x + 9, n.z + 7, () => { if (Game.npc(id) === n) Game.removeNPC(id); }, 1.2); setTimeout(() => { if (Game.npc(id) === n) Game.removeNPC(id); }, 20000); } }, 2500); go(); }); }
+if (G.Depth) { const Dp = G.Depth, way = () => (F().sackWay);
+  Dp.after('dq_sack', { k: '1', who: 'dqClerk', days: 3, hail: '총리님, 나눔날 장부가 또 안 맞습니다!', when: () => way() === 'gate',
+    lines: ['이번엔 자루가 남습니다. 서른 자루를 내놓았는데, 끝나고 세어 보니 한 자루가 더 있었어요.', '이상해서 숨어 지켜봤더니 메레트였습니다. 남의 집 실을 자아 주고 받은 곡식을 한 자루 모아 두고 갔더군요. 더 급한 집이 있을 거라면서요.', { n: '요셉', t: '(뭐라고 할까?)' }],
+    ask: { k: 'extra', opts: [{ t: '그래서 장부에는 뭐라고 적었어요?', v: 'book', r: ['…못 적었습니다. 넣을 칸이 없어서요. 그냥 비워 두었습니다. 장부에 빈칸을 두고 웃은 건 처음입니다.'] }, { t: '그 자루는 어느 집에 갔어요?', v: 'home', r: ['세티네요. 요즘 어머니가 편찮으시거든요. 본인은 아직 모릅니다.'] }] },
+    tale: '얼마 뒤 나눔날에는 자루가 하나 남았어요. 메레트가 몰래 두고 간 것이었어요.' });
+  Dp.after('dq_sack', { k: '2', who: 'dqW2', days: 3, hail: '총리님, 여기 벽 좀 보세요!', when: () => way() === 'pay',
+    lines: ['갚을 날을 벽에 금으로 그어 두었습니다. 쉰 개 가운데 일곱 개를 지웠지요.', '그런데 어제 보니 누가 세 개를 더 지워 놨습니다. 바키 손가락에 숯이 묻어 있더라고요.', { n: '요셉', t: '(뭐라고 할까?)' }],
+    ask: { k: 'mark', opts: [{ t: '바키한테는 뭐라고 했어요?', v: 'baki', r: ['아무 말도 안 했습니다. 대신 오늘 바키 자루를 하나 더 날랐습니다.'] }, { t: '그럼 이제 마흔 날 남았네요', v: 'forty', r: ['예. …실은 다 갚아도 계속 나오려고요. 메레트네 막내가 저더러 자루 아저씨라고 부르거든요.'] }] },
+    tale: '세티가 벽에 그어 둔 갚을 날 가운데 셋은 바키가 몰래 지워 주었어요.' });
+  Dp.after('dq_sack', { k: '3', who: 'dqClerk', days: 3, hail: '총리님, 세티 일로 드릴 말씀이 있습니다.', when: () => way() === 'law',
+    lines: ['짐꾼들이 돌아가면서 메레트네 오두막을 고치고 있습니다. 시킨 사람은 없어요. 바키가 제일 먼저 올라갔습니다.', '옥에 다녀온 바키가 그러는데, 세티가 첫마디로 묻더랍니다. 아이들은 먹었느냐고요.', { n: '요셉', t: '(어떻게 할까?)' }],
+    ask: { k: 'out', opts: [{ t: '세티를 내보내 주세요. 곳간으로 돌아오게 해요', v: 'free', r: ['예, 지금 바로 사람을 보내겠습니다! …실은 세티 자리를 비워 두었습니다. 혹시 몰라서요.'] }, { t: '정한 날은 채우게 하세요. 제가 찾아가 볼게요', v: 'stay', r: ['알겠습니다. 그럼 자리는 비워 두겠습니다. 누가 물으면 주인이 있는 자리라고 하지요.'] }] },
+    tale: r => r.out === 'free' ? '세티는 옥에서 나와 비워 둔 제자리로 돌아왔어요.' : '세티의 자리는 날을 채우고 돌아올 때까지 비어 있었어요.' });
+  Dp.tale('dq_sack', () => '하루에 한 자루씩 곡식이 모자랐어요. 밤에 뒤를 밟아 보니 짐꾼 세티가 과부 메레트네 오두막 앞에 자루를 놓고 갔어요. 남편을 큰물에 잃고 아이 셋을 키우는 집이었어요. ' + (way() === 'law' ? '세티는 옥으로 갔고, 아이들은 요셉의 집에서 먹였어요.' : way() === 'pay' ? '모자란 값은 요셉이 치르고, 세티는 곳간에서 일해 갚기로 했어요.' : '그 뒤로 곳간 앞에는 이레마다 어려운 집에 곡식을 나누는 날이 생겼어요.')); }
+let HUT = null, TUB = null; const HMT = G.m4(), TMT = G.m4();
+if (G.Depth && G.Depth.solid) G.Depth.solid(WIDOW[0] - 0.9, WIDOW[1] + 2.0, { r: 1.0 }, { h: 1.8, when: s => ((s.flags.dq || {}).sack | 0) >= 2 });
+function sackProps(list, s) { const f = s.flags.dq, k = f.sack | 0, W = Game.W(); if (Math.hypot(P().x - GRAN[0], P().z - GRAN[1]) > 70) return;
+  if (k >= 2 && G.env && G.env.booth) { if (!HUT) { const g = new G.GB(919); G.env.booth(g, G.m4(), G.rng(7)); HUT = G.R.mesh(g); } const x = WIDOW[0] - 0.9, z = WIDOW[1] + 2.0; G.m4trs(HMT, x, W.heightAt(x, z), z, 2.75, 0, 0, 0.72, 0.72, 0.72); list.push({ mesh: HUT, m: HMT, outline: true }); }
+  if (k >= 5 && f.sackWay === 'gate') { if (!TUB) { const g = new G.GB(921); const sk = (x, z, h) => { g.lathe([[0.001, 0], [0.22, 0.01], [0.27, 0.14], [0.26, h * 0.7], [0.2, h], [0.22, h + 0.03], [0.17, h - 0.02], [0.001, h - 0.03]], 14, { at: [x, 0, z], c: 0xc8ac78, j: 0.05 }); g.sph(0.17, 12, 6, { at: [x, h - 0.02, z], s: [1, 0.35, 1], c: 0xe0bc68, j: 0.1 }); }; sk(0, 0, 0.55); sk(-0.1, -0.62, 0.6); sk(-0.55, -0.75, 0.5); g.lathe([[0.001, 0], [0.09, 0.01], [0.11, 0.1], [0.1, 0.1], [0.08, 0.02]], 12, { at: [0.02, 0.56, 0.02], c: 0x8a5a38, ds: true }); TUB = G.R.mesh(g); }
+    G.m4trs(TMT, SHARE[0], W.heightAt(SHARE[0] + 0.6, SHARE[1] + 4.6), SHARE[1] - 0.15, 0, 0, 0, 1, 1, 1); list.push({ mesh: TUB, m: TMT, outline: true }); } }
+G.DeepQ = { shareFilm };
 function workerTalk(id) { const f = F(); if ((f.sack | 0) < 1) { say([L(id, '(자루를 메고 지나간다) 바쁩니다, 나리.', '')], () => fin(id)); return; }
   if (id === 'dqW1') { say([L('dqW1', '자루요? 저는 아니에요! 맹세해요. 저는 새벽에 와서 해 지면 바로 집에 가요.', 'fear'), L('dqW1', '…그런데 세티는 요즘 해가 지고도 곳간에 남더라고요. 꼼꼼해서 그런가 했는데.', ''),
       { n: '요셉', t: '(무엇을 더 물을까?)', choices: [{ t: '"세티는 어떤 사람이에요?"', lines: [L('dqW1', '좋은 사람이죠. 남쪽 길가에 혼자 아이 셋 키우는 과부 집이 있는데, 거기 지붕도 세티가 고쳐 줬어요.', '')] }, { t: '"고마워요. 그만 가 보세요."' }] }], () => { fin('dqW1'); f.w1 = 1; G.UI.quest(); }); return; }
@@ -199,7 +235,7 @@ Game.CTX.push(function (s) { const p = P(); if (p.ride || p.act || Game.cineOn |
     if (f.pit === 1 && !G.UI.busy() && !Game.cineOn && near(PIT.x, PIT.z, 7)) pitScene(); } catch (e) { console.error('deepq', e); } return r; }; }
 /* the grain trail you can see: a line of kernels from the back of the granary to the widow's door */
 let grainMesh = null; const GM = [];
-{ const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, arguments); try { if (!s || Game.mode !== 'play') return; const f = s.flags.dq; if (f) boyProps(list, s); if (!f || (f.sack | 0) < 2 || (f.sack | 0) > 4 || !(s.side && s.side.act && s.side.act.dq_sack)) return; if (Math.hypot(P().x - GRAN[0], P().z - GRAN[1]) > 60) return;
+{ const dyn0 = EP.dyn; EP.dyn = function (list, s) { if (dyn0) dyn0.apply(this, arguments); try { if (!s || Game.mode !== 'play') return; const f = s.flags.dq; if (f) { boyProps(list, s); sackProps(list, s); } if (!f || (f.sack | 0) < 2 || (f.sack | 0) > 4 || !(s.side && s.side.act && s.side.act.dq_sack)) return; if (Math.hypot(P().x - GRAN[0], P().z - GRAN[1]) > 60) return;
     if (!grainMesh) { const g = new G.GB(907); for (let i = 0; i < 7; i++) g.sph(0.035, 4, 3, { at: [(i % 3 - 1) * 0.12, 0.02, (i % 2) * 0.1 - 0.05], c: 0xe0c070, s: [1, 0.6, 1.4] }); grainMesh = G.R.mesh(g); }
     const W = Game.W(), a = [GRAN[0] + 9, GRAN[1] + 9], b = WIDOW, n = 28; for (let i = 0; i < n; i++) { const k = i / (n - 1), x = a[0] + (b[0] - a[0]) * k + Math.sin(i * 1.7) * 0.4, z = a[1] + (b[1] - a[1]) * k; const m = GM[i] || (GM[i] = G.m4()); G.m4trs(m, x, W.heightAt(x, z), z, i, 0, 0, 1, 1, 1); list.push({ mesh: grainMesh, m }); } } catch (e) { } }; }
 })(window.G);
