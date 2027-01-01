@@ -124,7 +124,7 @@ function dadTalk(id) { const s = S(), n = Game.npc(id); if (n) { n.talking = tru
         { t: '"아버님이 아직 서운해하실까 봐 겁을 내고 있어요."', lines: [{ n: DAD, t: '서운하다니… 서운한 건 그 아이 쪽이겠지요. 말이 좋다는 아이를 붙잡고 바퀴만 깎으라 했으니.', e: 'sad' }] }] },
       { n: DAD, t: '큰물과 흉년이 지나는 동안 총리님 곳간 덕분에 우리 마을이 살았어요. 그 아이가 총리님 곁에 있다니, 이제야 마음이 놓이네요.' },
       { n: DAD, t: '이걸 그 아이에게 전해 주시겠어요? 내 자귀와, 평생 만들고 싶었던 마차 그림이에요. 손이 떨려 이제 나는 못 만드니, 그 아이가 꼭 완성해 주면 좋겠어요.', e: 'tender' },
-      { n: '요셉', t: '꼭 전하겠어요. 그리고 아버님 말씀도 그대로 전하겠어요.' }], () => { s.flags.ketiMet = 1; Game.give('kTools', 1, true); pop('받았어요', '아버지의 자귀와 마차 그림 · 케티에게 가요', 'tool'); G.UI.quest(); end(); }); return; }
+      { n: '요셉', t: '꼭 전할게요. 아버님 말씀도 그대로 전할게요.' }], () => { s.flags.ketiMet = 1; Game.give('kTools', 1, true); pop('받았어요', '아버지의 자귀와 마차 그림 · 케티에게 가요', 'tool'); G.UI.quest(); end(); }); return; }
   G.UI.say([{ n: DAD, t: '그 아이에게 잘 전해 주세요. 언제든 얼굴 보러 오라고요.' }], end); }
 function buyWhich() { G.UI.say([{ n: KN, t: '말을 보시겠어요, 소달구지를 보시겠어요?', choices: [{ t: '말', then: () => setTimeout(buy, 40) }, { t: `소달구지 · 은 ${OX_PRICE}`, then: () => setTimeout(buyOx, 40) }, { t: '다음에요' }] }]); }
 function buy() { const s = S(); G.UI.say([{ n: KN, t: '어느 말이 마음에 드세요? 다들 착하고 튼튼한 녀석들이에요.', choices: HORSES.map(h => ({ t: `${h.n} · 은 ${h.price}`, then: () => setTimeout(() => buyOne(h), 40) })).concat([{ t: '다음에요' }]) }]); }
