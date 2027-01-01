@@ -51,8 +51,8 @@ const on = () => { const S = Game.S && Game.S(); return Game.mode === 'play' && 
 const line = S => ({ id: ME, t: Date.now(), ep: S.ep, slot: Game.slot, at: S.step + ' ' + Math.round(Game.P.x) + ',' + Math.round(Game.P.z) }), write = o => { const j = JSON.stringify(o); put(sessionStorage, LIVE, j); put(localStorage, LIVE, j); };
 const wipe = () => { put(sessionStorage, LIVE, null); const o = rd(localStorage); if (o && o.id === ME) put(localStorage, LIVE, null); };
 let ring = null; try { ring = new BroadcastChannel('genesisAlive'); ring.onmessage = e => { if (e.data === 'who' && on() && !document.hidden) ring.postMessage('me'); }; } catch (e) { } // (the same story open in a second window is no fall)
-St.died = St.resume = null;
-function fell(o, age) {
+St.died = St.resume = null; let was = null;
+function fell(o, age) { was = o;
   put(sessionStorage, LIVE, null); put(localStorage, LIVE, null); St.died = o.ep;
   if (!o.soft) { setLite(St.lite + 1); St.lighter = true; put(localStorage, 'genesisDied', o.at + (o.gl ? ' · gl' : '') + ' · ' + new Date(o.t).toISOString()); }
   let a = null; try { a = JSON.parse(get(localStorage, 'genesisAgain') || 'null'); } catch (e) { } const n = o.soft ? 0 : (a && Date.now() - a.t < 9e5 ? a.n : 0) + 1; put(localStorage, 'genesisAgain', JSON.stringify({ n, t: Date.now() }));
@@ -61,13 +61,18 @@ function fell(o, age) {
 St.sure = new Promise(ok => { const o = rd(sessionStorage) || rd(localStorage); if (!o) { ok(); return; } const age = Date.now() - o.t;
   if (o.gl || !ring) { if (o.gl || rd(sessionStorage) || age > 9000) fell(o, age); ok(); return; }
   let other = false; const hear = e => { if (e.data === 'me') other = true; }; ring.addEventListener('message', hear); ring.postMessage('who'); setTimeout(() => { ring.removeEventListener('message', hear); if (!other) fell(o, age); ok(); }, 260); });
-let good = 0; setInterval(() => { const S = on(); if (!S || document.hidden || St.lost) return; write(line(S));
+let good = 0; setInterval(() => { const S = on(); if (!S || document.hidden || St.lost) return; write(line(S)); put(sessionStorage, 'genesisNoGL', null);
   if (Date.now() - (S.savedAt || 0) > 15000 && !G.UI.busy() && !Game.cineOn && !(G.Cine && G.Cine.on)) Game.save(true); // (never more than a quarter of a minute is lost)
   if (St.lite && (good += 4) > 1500) { good = 0; setLite(St.lite - 1); } }, 4000); // 25 minutes without trouble: the next time the game is opened it is one step clearer
 setTimeout(() => put(localStorage, 'genesisAgain', null), 180000);
 addEventListener('pagehide', () => { if (!St.lost) wipe(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !St.lost) { wipe(); try { St.sweep(0); } catch (e) { } } }); /* put away by hand, or by the phone while it lay in a pocket: not a fall */
 St.back = function () { G.UI.toast(St.lighter ? '있던 자리에서 이어가요 · 화면을 조금 가볍게 했어요' : '있던 자리에서 이어가요'); };
+// ---- right after the graphics fell a phone may refuse them for some seconds. Whoever has a saved game can play here: wait and try again, then offer a button (not 「이 기기에서는 … 없어요」)
+St.noGL = function (box) { const K = 'genesisNoGL'; let n = 0, kept = !!was; try { for (let i = 0; i < localStorage.length && !kept; i++) kept = /^genesisSave_/.test(localStorage.key(i)); } catch (e) { } if (!kept) return; n = (+get(sessionStorage, K) || 0) + 1; put(sessionStorage, K, n);
+  const again = () => { if (was) write(Object.assign({}, was, { t: Date.now(), gl: 1, soft: 1 })); location.reload(); }, go = () => St.sure.then(again);
+  if (n <= 4) { box.textContent = '그래픽을 다시 켜고 있어요. 이야기는 저장되어 있으니 잠깐만 기다려 주세요.'; setTimeout(go, [1200, 2500, 5000, 8000][n - 1]); return; }
+  put(sessionStorage, K, null); box.textContent = ''; const d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); p.textContent = '아직 그래픽이 켜지지 않아요. 다른 앱을 닫고 다시 열어 주세요. 이야기는 저장되어 있어요.'; b.className = 'btn'; b.textContent = '다시 열기'; b.onclick = go; d.append(p, b); box.append(d); };
 // ---- the phone took the graphics away: keep the story and open the page again at the same place
 const cv = document.getElementById('view');
 if (cv) cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (St.lost) return; St.lost = true; const S = on(), pocket = document.hidden; if (S) { try { Game.save(true); } catch (er) { } }
