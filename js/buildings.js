@@ -189,14 +189,14 @@ function build(W) { const E = Object.assign({}, G.env || {}, EP.envx || {});
         for (let i = 0; i < 5; i++) box(1.5, 0.9, 0.04, -hw + 1.2 + i * 1.9, 1.9, -hd + 0.38, PAINT[i % 4], { j: 0.06 }); /* painted panels: fields, the river, the harvest */
         box(b.w + 0.7, 0.32, b.d + 0.7, 0, H + 0.16, 0, 0xe0d0aa); box(b.w + 0.9, 0.12, b.d + 0.9, 0, H + 0.38, 0, 0xc8b890); box(b.w + 0.72, 0.1, 0.06, 0, H - 0.05, hd + 0.36, 0x2f8a77);
         for (const s of [-1, 1]) { box(3, 0.42, 0.55, s * 2.4, 0.21, -hd + 0.75, STONE); col(s * 2.4, -hd + 0.75, 3, 0.55, 0.42); }
-        box(1.2, 0.35, 0.7, 0, 0.18, -0.6, 0xa07a50); put('jars', hw - 1, -hd + 1, { args: [3] }); put('rugEg', 0, 0.6); put('scribeDesk', -1.6, 0.4);
+        box(1.2, 0.35, 0.7, 0, 0.18, -0.6, 0xa07a50); col(0, -0.6, 1.2, 0.7, 0.36); put('jars', hw - 1, -hd + 1, { args: [3] }); put('rugEg', 0, 0.6); put('scribeDesk', -1.6, 0.4);
         W.addRoof && W.addRoof({ x: b.x, z: b.z, w: b.w + 0.6, d: b.d + 0.6, a: b.ry, y: y0 + H + 0.05, k: 'bHall' }); }
       else if (b.kind === 'school') {
         box(b.w, H, 0.4, 0, H / 2, -hd + 0.2, MUD); col(0, -hd + 0.2, b.w, 0.45, H); for (const s of [-1, 1]) { box(0.4, H, b.d, s * (hw - 0.2), H / 2, 0, MUD2); col(s * (hw - 0.2), 0, 0.45, b.d, H); }
         for (const s of [-1, 1]) { cyl(0.18, 0.2, H, 8, s * 1.6, H / 2, hd - 0.3, 0xd8c8a0); colR(s * 1.6, hd - 0.3, 0.24, H); }
         for (let i = -3; i <= 3; i++) cyl(0.09, 0.09, b.d + 0.5, 6, i * 1.15, H + 0.08, 0, 0x8a6a48, { rx: PI / 2 }); box(b.w + 0.5, 0.14, b.d + 0.5, 0, H + 0.22, 0, 0xc8b47a);
-        for (const lz of [0.3, 1.5]) for (const s of [-1, 1]) box(1.8, 0.32, 0.45, s * 1.6, 0.16, lz, 0xa07a50); /* low writing benches */
-        put('scribeDesk', 0, -hd + 1.2); put('shelves', hw - 0.9, -hd + 0.9); put('ampRack', -hw + 0.9, -hd + 0.9);
+        for (const lz of [0.3, 1.5]) for (const s of [-1, 1]) { box(1.8, 0.32, 0.45, s * 1.6, 0.16, lz, 0xa07a50); col(s * 1.6, lz, 1.8, 0.45, 0.32); } /* low writing benches */
+        put('scribeDesk', 0, -hd + 1.2); put('shelves', hw - 1.68, -hd + 0.9); put('ampRack', -hw + 1.35, -hd + 0.9); col(hw - 1.68, -hd + 0.9, 2.5, 0.6, 1.8); col(-hw + 1.35, -hd + 0.9, 1.8, 0.5, 0.9);
         W.addRoof && W.addRoof({ x: b.x, z: b.z, w: b.w, d: b.d, a: b.ry, y: y0 + H + 0.1, k: 'bSchool' }); }
       else if (b.kind === 'bakery') {
         box(b.w, 2.4, 0.4, 0, 1.2, -hd + 0.2, MUD); col(0, -hd + 0.2, b.w, 0.45, 2.4); box(0.4, 2.4, b.d, -hw + 0.2, 1.2, 0, MUD2); col(-hw + 0.2, 0, 0.45, b.d, 2.4);
