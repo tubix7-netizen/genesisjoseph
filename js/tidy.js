@@ -1,6 +1,6 @@
 /* 약속의 길 — v54 단추 덜어 내기 (tidy.js)
    단추의 자리와 크기는 그대로. 다만 그 순간에 쓰지 않는 것은 자리를 비워 줘요.
-   · 싸울 때: 공격 · 막기 · 달리기 · 점프, 그리고 손에 든 것 하나. (가방 · 앉기 · 살피기는 싸움이 끝나면 다시, 조준은 물매나 활을 들었을 때만)
+   · 싸울 때: 공격 · 막기 · 달리기 · 점프, 그리고 손에 든 것 하나. (가방 · 앉기 · 살피기는 싸움이 끝나면 다시, 조준은 물매나 활을 들었을 때와 수레를 몰 때: 태울 사람을 골라요)
    · 시각 · 은 · 여행: 화면 맨 위를 누르면 나와요.  · 나머지 단추: 오른쪽 점 셋.
    · 단추를 늘 보이는 화면(body.padAll, 1장부터 기본)에서는 「막기」만 싸울 때 나와요.
    끄기: ?tidy=0 */
@@ -11,7 +11,7 @@ const B = document.body.classList, $ = id => document.getElementById(id), n = s 
 const css = document.createElement('style'), OUT = '{opacity:0!important;pointer-events:none!important}'; css.textContent = `
 ${on('tdOn:not(.tdPeek)', ['#clock', '#silverPill', '#tripBtn'], OUT)}
 ${on('tdFoe', ['#bagBtn', '#hotFoldBtn', '#btnCrouch', '#btnFocus', '#emoBtn', '#starBtn', '#btnQuick', '#stDot'], OUT, 1)}
-${on('tdOn.tdMel', ['#btnLock'], OUT, 1)}
+${on('tdOn.tdMel:not(.riding)', ['#btnLock'], OUT, 1)}
 body.tdOn:not(.tdFoe):not(.tdGrd) #controls #btnGuard#btnGuard{opacity:0!important;pointer-events:none!important}
 body.tdFoe.tdIdle:not(.busy):not(.padAll) #controls #btnA{opacity:0!important;pointer-events:none!important}
 body.tdFoe.tdMel:not(.padAll) #zoneR .stick{opacity:0!important}

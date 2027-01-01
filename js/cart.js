@@ -125,7 +125,7 @@ const ab = document.createElement('button'); ab.id = 'autoBtn'; ab.className = '
 setTimeout(() => (document.getElementById('hud') || document.body).appendChild(ab), 0);
 ab.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.Ride && G.Ride.isHorse && G.Ride.isHorse()) { G.Ride.autoToggle(); syncAuto(); return; } Ct.autoToggle(); });
 function syncAuto() { const hz = G.Ride && G.Ride.isHorse && G.Ride.isHorse(); if (hz) { const on = !G.UI.busy(); if (ab.hidden === on) ab.hidden = !on; ab.classList.toggle('on', !!G.Ride.H.auto); ab.classList.toggle('off', !G.Ride.H.auto && !(G.Nav && G.Nav.path())); return; } const show = driving() && !G.UI.busy(); if (ab.hidden === show) ab.hidden = !show; ab.classList.toggle('on', AUTO.on); const s = S(); ab.classList.toggle('off', !AUTO.on && (!!(s && autoBlock(s)) || !(G.Nav && G.Nav.path()))); }
-Ct.jumpLabel = () => driving() ? (BOARD.length ? '타는 중' : paxCand() ? '태우기' : Math.abs(D.v) < 0.3 && paxCount() ? '내려 주기' : '짐칸') : null; Ct.feeding = () => driving() && D.feedT > 0; /* v18.34 ui.js asks these (the label was written twice a frame) */
+Ct.jumpLabel = () => driving() ? (BOARD.length || pendPax ? '타는 중' : paxCand() ? '태우기' : Math.abs(D.v) < 0.3 && paxCount() ? '내려 주기' : '짐칸') : null; Ct.feeding = () => driving() && D.feedT > 0; /* v18.34 ui.js asks these (the label was written twice a frame) */
 Ct.speed = () => D.v; Ct.pulling = () => !!D.brake; Ct.hv = () => D.hv; Ct.sx = () => D.sx;
 /* the horses' stamina ring (shown in place of Joseph's while he drives) */
 Ct.ring = () => { const s = S(); if (!s || !driving()) return null; const st = s.q.horseSt === undefined ? 100 : s.q.horseSt; return { f: st / 100, tired: D.tired, buff: s.q.horseBuffT > 0 }; };
@@ -192,7 +192,7 @@ function driveTick(dt) { const s = S(), d = drive; if (!d) return; const rem = d
 
 let cool = 0, bKey = '';
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; const s = S(); if (Game.mode !== 'play' || !s) return r; const dd = typeof dt === 'number' && dt < 1 ? dt : 1 / 60; cool -= dd;
-  try { applyVeh(); driveTick(dd); cartPeople(); boardTick(dd); cartSolid(); } catch (er) { console.error('cart', er); }
+  try { applyVeh(); driveTick(dd); cartPeople(); candTick(dd); boardTick(dd); cartSolid(); } catch (er) { console.error('cart', er); }
   document.body.classList.toggle('riding', !!s.q.riding); driveLabels();
   try { driveTick2(dd); Ct.helpTick && Ct.helpTick(dd); } catch (er) { console.error('cart drive', er); }
   if (s.q.riding && !(G.Cine && G.Cine.on)) yieldTick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60);
@@ -237,11 +237,32 @@ function yieldTick(dt) { if ((yT -= dt) > 0) return; yT = 0.25; const p = P(), v
     if (al < 1.2 || al > look || Math.abs(lat) > 2.1) continue; const still = RANK.test(id) || n.d.sit || n.sit || n.d.fixed || n.d.kneel || n.talking;
     if (still) { if (al < 4 + v * 0.9 && !AUTO.yielded) { D.gear = 0; D.thr = 0; D.pend = null; D.brake = 'stop'; D.holdT = 0.6; setTimeout(() => { if (D.brake === 'stop') D.brake = null; }, 900); if (RANK.test(id)) { const s = S(); if (!s.flags.cartRank || s.flags.cartRank < s.day) { s.flags.cartRank = s.day; pop('수레를 세웠어요', `${n.name} 앞에서는 멈춰요`, 'donkey'); } } if (AUTO.on) autoOff(''); } continue; }
     if (n.walk && n.walk.aside) continue; const side = lat >= 0 ? 1 : -1, ax = n.x + fz * side * 3, az = n.z - fx * side * 3; if (Game.solidAt(ax, az, 0.5)) continue; const wk = n.walk, sl = n.schedSlot, wa = n.wander; n.wander = null; Game.npcWalk(id, ax, az, () => { n.wander = wa; if (n.d.sched) n.schedSlot = -1; else if (wk) n.walk = wk; }, Math.max(1.5, Math.min(3, v * 0.5))); if (n.walk) n.walk.aside = true; if (Math.random() < 0.4 && G.Life && G.Life.bubble) G.Life.bubble(id, ['수레 지나가요!', '비켜요, 비켜!', '총리님 수레다!'][Math.floor(Math.random() * 3)], 1.8); } }
-const paxOk = n => { if (!n || !n.vis || n.id === 'cartMan' || n.d.animal || n.d.noTalk === true || n.sleep || n.talking || n.follow || n._inCart || n._board || n.d.fixed || n.d.sit || n.seatY) return false; const tg = Game.curTarget; return !(tg && tg.npc === n.id && n.id !== 'kaiClerk'); };
-Ct.paxOk = paxOk;
-const paxCand = () => { const s = S(), p = P(); if ((s.q.cartPax ? 1 : 0) + (s.q.cartPax2 || []).length + BOARD.length >= VH().pax || Math.abs(D.v) > 1.3) return null; { const lk = G.Lock && G.Lock.pick; if (lk && paxOk(lk) && Math.hypot(lk.x - p.x, lk.z - p.z) < 10) return lk; } /* v18.47 the one you aimed at (조준) comes over from further away */ /* v18.45 the cart takes four, the coach three */ let best = null, bd = 6; /* v50 anyone near the wagon, also while it still rolls to a stop (2.8 m from its middle was hardly beyond the wheel: 태우기 did not come up) */
-  for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!paxOk(n)) continue;
-    const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; best = n; } } return best; };
+/* v60 누가 탈 수 있는지, 못 타면 왜인지 (null: 탈 수 있어요 · '': 부를 사람이 아니에요 · 글: 조준했을 때 한 줄로 알려 줘요) */
+const paxWhy = n => { if (!n || !n.vis || n.id === 'cartMan' || n.d.animal || n._inCart || n._board) return '';
+  if (n.sleep) return '곤히 자고 있어요'; if (n.follow) return '이미 함께 가고 있어요'; if (n.d.sit || n.seatY) return '자리에 앉아 있어요'; if (n.d.fixed) return '맡은 자리를 지키고 있어요'; if (n.talking) return '이야기를 나누고 있어요'; if (n.d.noTalk === true) return '지금은 부를 수 없어요';
+  const tg = Game.curTarget; return tg && tg.npc === n.id && n.id !== 'kaiClerk' ? '볼일이 있는 사람이에요 · 내려서 만나요' : null; };
+const paxOk = n => paxWhy(n) === null;
+Ct.paxOk = paxOk; Ct.paxWhy = paxWhy;
+/* v60 조준하지 않아도 「태우기」가 부를 사람 위에 표시가 떠 있어요: 바라보는 쪽의 가까운 사람이 먼저이고, 한번 머문 사람에게서 쉽게 옮겨 가지 않아요
+   (두 사람 사이에서 깜빡이지 않게). 걷는 빠르기로 굴러가는 동안에도 보이고, 그때 누르면 수레를 세운 뒤 태워요. 조준한 사람은 더 멀리서도 와요.
+   (그전에는 수레 한가운데서 6 m 안, 거의 멈췄을 때만, 카메라와 상관없이 가장 가까운 사람이어서 원하는 사람을 부를 수 없었어요.) */
+const PAXR = 9, PICKR = 14, PAXV = 4.4; let autoC = null, candV = null, pendPax = null, boardAt = null;
+const paxFull = () => { const s = S(); return (s.q.cartPax ? 1 : 0) + (s.q.cartPax2 || []).length + BOARD.length >= VH().pax; }; /* v18.45 the cart takes four, the coach three */
+const onScr = n => { const q = G.R.project(n.x, (n.y || 0) + 1.1 * (n.scale || 1), n.z, G.UI.W, G.UI.H); return !!q && q[0] > 10 && q[0] < G.UI.W - 10 && q[1] > 44 && q[1] < G.UI.H - 44; };
+/* (people on the screen first; someone out of the picture only when he stands right by the wheel) */
+const paxList = far => { const p = P(), CAM = Game.CAM, fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), out = [];
+  for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || n.d.animal) continue; const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz); if (d > far || d < 0.3 || !paxOk(n)) continue; const v = onScr(n); if (!v && d > 4.5) continue; out.push({ n, d, v, s: d * (1.7 - (dx * fx + dz * fz) / d) + (v ? 0 : 40) }); }
+  return out.sort((a, b) => a.s - b.s); };
+function candTick(dd) { candV = null; if (pendPax) { const n = pendPax.n; pendPax.t += dd; if (!driving() || !paxOk(n) || paxFull() || pendPax.t > 5) { pendPax = null; if (D.brake === 'stop') D.brake = null; } else if (Math.abs(D.v) < 0.45) { pendPax = null; if (D.brake === 'stop') D.brake = null; takePax(n); } else { D.gear = 0; D.thr = 0; D.pend = null; if (D.brake !== 'stop') { D.brake = 'stop'; D.holdT = 0.3; } } }
+  if (!driving() || paxFull() || Math.abs(D.v) > PAXV) { autoC = null; return; } const p = P(), lk = G.Lock && G.Lock.pick;
+  if (lk && paxOk(lk) && Math.hypot(lk.x - p.x, lk.z - p.z) < PICKR) { candV = autoC = lk; return; }
+  if ((G.Lock && G.Lock.none) || (paxCount() && !(boardAt && Math.hypot(p.x - boardAt.x, p.z - boardAt.z) < 12))) { autoC = null; return; } /* 「아무도 아님」을 골랐거나, 태운 사람을 싣고 다른 곳에 닿았을 때: 먼저 「내려 주기」. 더 태우려면 조준해요 */
+  const L = paxList(PAXR); let best = L[0] || null; if (autoC && best && best.n !== autoC) { const o = L.find(q => q.n === autoC); if (o && o.v && o.s < best.s * 1.25 + 0.8) best = o; }
+  candV = autoC = best ? best.n : null; }
+const paxCand = () => pendPax ? null : candV && paxOk(candV) && !paxFull() ? candV : null;
+Ct.cand = () => pendPax ? pendPax.n : paxCand(); /* the one the mark rests on (js/lockon.js) */
+Ct.paxList = () => driving() && !paxFull() ? paxList(PICKR).map(o => o.n) : []; /* whom 「조준」 goes through, nearest in view first */
+Ct.paxFull = () => driving() && paxFull();
 /* v18.47 getting on and off is seen: the person walks to the side of the wagon and hops up; set down, they hop to the ground and walk home */
 const BOARD = [], HOPS = [], say1 = (n, t) => { if (G.Life && G.Life.bubble) G.Life.bubble(n.id, t, 2.4); };
 const sideSpot = (c, sg) => { const L = VH().hw + 0.75; return [c.x + Math.cos(c.f) * sg * L - Math.sin(c.f) * 0.2, c.z - Math.sin(c.f) * sg * L - Math.cos(c.f) * 0.2]; };
@@ -272,11 +293,11 @@ function boardTick(dd) { const s = S(), c = cartPos();
     if (b.ph === 2) { D.v = 0; D.thr = 0; D.gear = 0; const k = Math.min(1, b.t / 0.5), e = k * k * (3 - 2 * k), q = b.first ? VH().seat1 : VH().seatN((s.q.cartPax2 || []).length), f = c.f;
       const tx = c.x + Math.cos(f) * q[0] - Math.sin(f) * q[1], tz = c.z - Math.sin(f) * q[0] - Math.cos(f) * q[1], ty = hAt(c.x, c.z) + (b.first ? BENCH_Y : BED_Y);
       n.x = b.a[0] + (tx - b.a[0]) * e; n.z = b.a[2] + (tz - b.a[2]) * e; n.y = b.a[1] + (ty - b.a[1]) * e + Math.sin(k * Math.PI) * 0.5; n.face = n.homeFace = Math.atan2(tx - b.a[0], tz - b.a[2]);
-      if (k >= 1) { n._board = 0; n._hop = 0; BOARD.splice(i, 1); if (b.first && !s.q.cartPax) { s.q.cartPax = n.id; if (n.id === 'kaiClerk') { s.q.tPax = 1; G.UI.quest(); } pop('옆자리에 태웠어요', n.name, 'donkey'); } else { (s.q.cartPax2 = s.q.cartPax2 || []).push(n.id); pop('뒤에 태웠어요', n.name, 'donkey'); } G.UI.hud(); } } }
+      if (k >= 1) { n._board = 0; n._hop = 0; BOARD.splice(i, 1); boardAt = { x: c.x, z: c.z }; if (b.first && !s.q.cartPax) { s.q.cartPax = n.id; if (n.id === 'kaiClerk') { s.q.tPax = 1; G.UI.quest(); } pop('옆자리에 태웠어요', n.name, 'donkey'); } else { (s.q.cartPax2 = s.q.cartPax2 || []).push(n.id); pop('뒤에 태웠어요', n.name, 'donkey'); } G.UI.hud(); } } }
   for (let i = HOPS.length - 1; i >= 0; i--) { const h = HOPS[i], n = h.n; h.t += dd; const k = Math.min(1, h.t / 0.5), e = k * k * (3 - 2 * k);
     n.x = h.a[0] + (h.b[0] - h.a[0]) * e; n.z = h.a[2] + (h.b[2] - h.a[2]) * e; n.y = h.a[1] + (h.b[1] - h.a[1]) * e + Math.sin(k * Math.PI) * 0.4; n.face = n.homeFace = h.f;
     if (k >= 1 || !n.vis) { HOPS.splice(i, 1); n._hop = 0; n.pass = false; n._inCart = false; n.y = hAt(n.x, n.z); if (n.col) { n.col.x = n.x; n.col.z = n.z; } setTimeout(() => { if (!n._inCart && !n._board) goHome(n); }, 700); } } }
-function jumpBtn() { if (BOARD.length) return; const n = paxCand(); if (n) takePax(n); else if (Math.abs(D.v) < 0.3 && paxCount() && dropLast()) return; else G.Storage && G.Storage.openBox(VH().n + ' 짐칸', 'cartStore', false, VH().cap); }
+function jumpBtn() { if (BOARD.length || pendPax) return; const n = paxCand(); if (n) { if (Math.abs(D.v) > 0.45) { pendPax = { n, t: 0 }; D.gear = 0; D.thr = 0; D.pend = null; D.brake = 'stop'; D.holdT = 0.3; if (AUTO.on) autoOff(''); sfx('blip', { pitch: 1.05 }); } else takePax(n); } else if (Math.abs(D.v) < 0.3 && paxCount() && dropLast()) return; else G.Storage && G.Storage.openBox(VH().n + ' 짐칸', 'cartStore', false, VH().cap); }
 
 // ------------------------------------------------------------------ at the parked cart: behind it, and by the horses
 const HR = { rigs: null, ph: 0, spd: 0 }, CM = G.m4(), HM = [G.m4(), G.m4()], LM = [G.m4(), G.m4(), G.m4(), G.m4()];
