@@ -56,7 +56,10 @@ const BP = Bd.BP = {
   booth: { n: '초막', feat: 'build', cost: { branch: 8, reed: 6 }, w: 3.4, d: 2.6, d0: '나뭇가지로 엮은 그늘막 · 가축과 사람이 비를 피해요 (창 33:17)', shelter: [0, 0, 2.6], ic: 'house' },
   fence: { n: '나무 울타리', feat: 'build', cost: { branch: 4 }, w: 4, d: 0.5, d0: '길이 4걸음 · 마당을 꾸며요', col: [{ w: 4, d: 0.3, h: 1.1 }], ic: 'stick', many: true },
   tent: { n: '장막', feat: 'build2', cost: { cloth: 2, wood: 3, branch: 4 }, w: 6, d: 4, d0: '염소털 장막 · 앞에서 잠을 자고 비를 피해요', col: [{ w: 5.8, d: 3.8, h: 2.2, cam: true }], st: [{ type: 'bed', dz: 2.6, shelter: 4.2 }], shelter: [0, 2.2, 4.2], ic: 'house' },
-  house: { n: '흙벽돌 집', feat: 'build2', cost: { brick: 20, wood: 6, straw: 4 }, w: 6.6, d: 5.6, slope: 1.6, d0: '평평한 지붕의 흙벽돌 집 · 비바람과 추위를 막아 줘요', col: [{ w: 6, d: 5, h: 3, cam: true }], st: [{ type: 'bed', dz: 3.3, shelter: 5 }], shelter: [0, 3, 5], ic: 'house' },
+  house: { n: '흙벽돌 집', feat: 'build2', cost: { brick: 20, wood: 6, straw: 4 }, w: 6.6, d: 5.6, slope: 1.6, d0: '평평한 지붕의 흙벽돌 집 · 비바람과 추위를 막아 줘요', col: [{ w: 6, d: 5, h: 3, cam: true }], /* the outside stair is walked up to the flat roof, whose low wall holds him (js/world.js addStair; metres of the model: env.house w 6, d 5, h 2.8, nine steps of 0.34) */
+    parts: [{ stair: 1, u0: 3.0, u1: 3.86, va: -0.86, vb: 2.44, v0: 2.2, y0: 0, v1: -0.86, y1: 3.02, n: 9 }, { stair: 1, npc: true, u0: -3, u1: 3.02, va: -2.5, vb: 2.5, v0: 0, v1: 0, y0: 3.02, y1: 3.02 },
+      { u: 0, v: 2.535, w: 6.26, d: 0.19, y0: 2.9, y1: 3.5 }, { u: 0, v: -2.535, w: 6.26, d: 0.19, y0: 2.9, y1: 3.5 }, { u: -3.035, v: 0, w: 0.19, d: 4.9, y0: 2.9, y1: 3.5 }, { u: 3.035, v: 1.25, w: 0.19, d: 2.38, y0: 2.9, y1: 3.5 }, { u: 3.035, v: -1.73, w: 0.19, d: 1.42, y0: 2.9, y1: 3.5 }, { u: 3.47, v: -1.0, w: 0.9, d: 0.04, y0: 2.9, y1: 3.5 }],
+    st: [{ type: 'bed', dz: 3.3, shelter: 5 }], shelter: [0, 3, 5], ic: 'house' },
   pen: { n: '가축 우리', feat: 'build2', cost: { stone: 16, wood: 2 }, w: 12.6, d: 9.6, slope: 1.6, d0: '양·염소·소 20마리 · 가축 상인에게 사서 넣어요', pen: { w: 11, d: 8, cap: 20 }, ic: 'wool',
     col: [{ dx: 0, dz: -4.5, w: 12, d: 0.7, h: 1.2 }, { dx: -6, dz: 0, w: 0.7, d: 9, h: 1.2 }, { dx: 6, dz: 0, w: 0.7, d: 9, h: 1.2 }, { dx: -3.7, dz: 4.5, w: 4.6, d: 0.7, h: 1.2 }, { dx: 3.7, dz: 4.5, w: 4.6, d: 0.7, h: 1.2 }] },
   field: { n: '밭', feat: 'build2', cost: { stone: 4, branch: 4 }, w: 8.8, d: 7.2, slope: 1.0, d0: '20칸 밭 · 괭이로 갈고 씨앗을 심어요', field: { cols: 5, rows: 4 }, ic: 'seed' },
@@ -136,6 +139,8 @@ function attachOne(b, S, W) {
   const bp = bps()[b.k], EP = Game.EP(); if (!bp) return; b._cols = [];
   const ks = sOf(b); b.y = groundY(b.k, b.x, b.z, b.ry); b.M = m4trs(m4(), b.x, b.y, b.z, b.ry, 0, 0, ks, ks, ks); b.d = null;
   for (const c of bp.col || []) { const [cx, cz] = loc(b, c.dx || 0, c.dz || 0); const sc = Object.assign({}, c, { x: cx, z: cz }); if (sc.w) sc.w *= ks; if (sc.d) sc.d *= ks; if (sc.r) sc.r *= ks; if (sc.h) sc.h *= ks; b._cols.push(W.addCol(Object.assign({ x: cx, z: cz, a: b.ry, y0: b.y - 0.5, y1: b.y + (sc.h || 2) }, sc))); }
+  for (const q of bp.parts || []) { try { if (q.stair) { const t = Object.assign({}, q, { x: b.x, z: b.z, a: b.ry, y: b.y }); for (const k of ['u0', 'u1', 'va', 'vb', 'v0', 'v1', 'y0', 'y1']) t[k] *= ks; const st = W.addStair(t); b._cols.push(st); if (st.col) b._cols.push(st.col); }
+      else { const [cx, cz] = loc(b, q.u, q.v); b._cols.push(W.addCol({ x: cx, z: cz, w: q.w * ks, d: q.d * ks, a: b.ry, y0: b.y + q.y0 * ks, y1: b.y + q.y1 * ks, cam: false, noTop: true, noClimb: true })); } } catch (e) { console.error('build parts', e); } }
   (bp.st || []).forEach((s, i) => { const [sx, sz] = loc(b, s.dx || 0, s.dz || 0); const st = Object.assign({ id: 'bs_' + b.id + '_' + i, x: sx, z: sz, bld: b.id }, s);
     if (s.pray) Object.assign(st, { type: 'custom', action: () => pray(b) }); EP.stations.push(st); });
   if (bp.pen) { const [gx, gz] = b.k==='pen'?loc(b,1.87,4.76):loc(b, 0, bp.d / 2 + 0.9); const id = 'bp_' + b.id;

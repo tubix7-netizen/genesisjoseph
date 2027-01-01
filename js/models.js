@@ -1589,7 +1589,7 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.42, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.16], rx: PI / 2, c: 0x7a5a3a });
   if (!hollow) { doorway(g, M, o.doorX || 0, d / 2, o.doorC);
     /* 지붕 둘레의 낮은 담 (문단속한 집들은 doors.js가 사다리와 계단 자리를 비워 쌓는다) */
-    const top = mixHex(c, 0xffffff, 0.1), ox = w / 2 + 0.13, oz = d / 2 + 0.13; for (const s of [1, -1]) { g.box(2 * ox, 0.42, 0.19, { m: M, at: [0, h + 0.415, s * (oz - 0.095)], c: top, j: 0.03 }); g.box(0.19, 0.42, 2 * oz - 0.38, { m: M, at: [s * (ox - 0.095), h + 0.415, 0], c: top, j: 0.03 }); } }
+    const top = mixHex(c, 0xffffff, 0.1), ox = w / 2 + 0.13, oz = d / 2 + 0.13; for (const s of [1, -1]) { g.box(2 * ox, 0.42, 0.19, { m: M, at: [0, h + 0.415, s * (oz - 0.095)], c: top, j: 0.03 }); if (s > 0 && o.stair) { /* the parapet opens where the outside stair arrives (js/build.js: the flight is walked) */ const zt = d / 2 - 0.3 - (Math.round(h / 0.3) - 0.5) * Math.min(0.34, (d - 0.4) / Math.round(h / 0.3)), z0 = -(oz - 0.19), z1 = oz - 0.19, ga = zt - 0.33, gb = zt + 0.75; if (ga > z0 + 0.1) g.box(0.19, 0.42, ga - z0, { m: M, at: [ox - 0.095, h + 0.415, (ga + z0) / 2], c: top, j: 0.03 }); g.box(0.19, 0.42, z1 - gb, { m: M, at: [ox - 0.095, h + 0.415, (z1 + gb) / 2], c: top, j: 0.03 }); g.box(0.9, 0.42, 0.16, { m: M, at: [w / 2 + 0.47, h + 0.415, ga + 0.08], c: top, j: 0.03 }); } else g.box(0.19, 0.42, 2 * oz - 0.38, { m: M, at: [s * (ox - 0.095), h + 0.415, 0], c: top, j: 0.03 }); } }
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
   if (h > 3.6) for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); // upper windows
   if (o.awning) { g.surf((u,v) => [(o.doorX || 0)+(u-0.5)*2.2,
@@ -1597,7 +1597,7 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
       d/2 + 1.42*v], 8, 2, { m:M, ds:true,
       cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) });
     for (const s of [1, -1]) { const x = (o.doorX || 0) + s, y = gy(x, d / 2 + 1.3) - 0.12; g.cyl(0.04, 0.045, 2.2 - y, 5, { m: M, at: [x, (2.2 + y) / 2, d / 2 + 1.3], c: 0x7a5a3a }); } }
-  if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * h / n; g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
+  if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * (h + 0.22) / n; /* the top tread is level with the roof slab */ g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
   for (let i = 0; i < (w < 5.4 ? 2 : 3); i++) { const x = w / 2 - 0.4 - i * 0.45; g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [x, gy(x, d / 2 + 0.45) - 0.01, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); }
 };
 /* v59 the measures of a well, shared by the mesh, its collider and the people who draw from it (js/drawwater.js):
