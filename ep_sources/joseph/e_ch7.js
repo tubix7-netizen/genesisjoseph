@@ -14,7 +14,7 @@ function cinSpies(S, G, next) { /* v18.78 (redeclared): 42:9–17 · the test an
     { cam: [jx + 1.2, gh + 1.7, jz + 1.3], look: [jx, gh + 1.6, jz], dur: 5, n: '요셉', t: '아니라, 너희가 이 나라의 틈을 엿보러 왔느니라.', ref: '창세기 42:12', e: 'cold' },
     { cam: [gx + 2, gh + 1.3, gz + 1.9], look: [gx + 0.4, gh + 1.1, gz + 4], dur: 9, n: '형들', t: '주의 종 우리들은 십이 형제로서 가나안 땅 한 사람의 아들들이라. 말째 아들은 오늘 아버지와 함께 있고 또 하나는 없어졌나이다.', ref: '창세기 42:13', e: 'fear' },
     { cam: [jx + 0.9, gh + 1.7, jz + 1.1], look: [jx, gh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '내가 너희에게 이르기를 너희는 정탐들이라 한 말이 이것이니라. 너희는 이같이 하여 너희 진실함을 증명할 것이라, 바로의 생명으로 맹세하노니 너희 말째 아우가 여기 오지 아니하면 너희가 여기서 나가지 못하리라.', ref: '창세기 42:14–15', e: 'cold' },
-    { cam: [jx - 1.1, gh + 1.7, jz + 1.4], look: [jx, gh + 1.6, jz], dur: 9, fov: 0.55, n: '요셉', t: '너희 중 하나를 보내어 너희 아우를 데려오게 하고 너희는 갇히어 있으라. 내가 너희의 말을 시험하여 너희 중에 진실이 있는지 보리라. 바로의 생명으로 맹세하노니 그리하지 아니하면 너희는 과연 정탐이니라.', ref: '창세기 42:16', e: 'cold' },
+    { cam: [jx + 2.0, gh + 1.5, jz + 2.3], cam2: [jx + 1.8, gh + 1.52, jz + 2.0], look: [jx, gh + 1.35, jz], dur: 9, fov: 0.68, /* he has turned to the brothers on that side: from the other side the lens saw only the back of his head for the whole verse. Wider than the take before, so the cut reads */ n: '요셉', t: '너희 중 하나를 보내어 너희 아우를 데려오게 하고 너희는 갇히어 있으라. 내가 너희의 말을 시험하여 너희 중에 진실이 있는지 보리라. 바로의 생명으로 맹세하노니 그리하지 아니하면 너희는 과연 정탐이니라.', ref: '창세기 42:16', e: 'cold' },
     { fn: () => prisonRow7(), cam: [yx + 7, yh + 2.4, yz + 8], cam2: [yx + 5, yh + 2, yz + 6], look: [yx + 1, yh + 0.8, yz + 1.5], dur: 7, music: 'j_court', t: '그들을 다 함께 삼 일을 가두었더라.', ref: '창세기 42:17', fadeOut: 1.4 },
   ], () => { SPY7(S).day = S.day; GG.UI.quest(); next && next(); });
 }
