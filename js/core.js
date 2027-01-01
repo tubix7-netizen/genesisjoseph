@@ -1585,14 +1585,15 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(vSoft>-3.5&&vSoft<-2.5&&abs(N.y)<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
-      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?9.0:0.655;
-      float mk=vSoft<-3.1?1.0:smoothstep(wl-e,wl+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45;
+      float mk=vSoft<-3.1?1.0:vSoft>-2.9?0.0:smoothstep(0.655-e,0.655+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      if(mk+bn>0.0){ // (whole plaster far off: nothing to draw)
       vec4 rb=texelFetch(uNoise,ivec2(mod(id,256.0)),0);vec2 ed=min(f,1.0-f)*sz;float jw=0.011+pw*0.5,jt=1.0-smoothstep(jw*0.55,jw*1.25,min(ed.x,ed.y));
       vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
       float lip=mk*(1.0-smoothstep(0.0,0.05+pw,abs(mk-0.5)))*bn;
       vec2 tilt=vec2(smoothstep(0.045,0.0,(1.0-f.x)*sz.x)-smoothstep(0.045,0.0,f.x*sz.x),smoothstep(0.045,0.0,(1.0-f.y)*sz.y)-smoothstep(0.045,0.0,f.y*sz.y))*0.42+(rb.yz-0.5)*0.22;
       float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
-      col=mix(col,br,mk*uWall);col*=1.0-(0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0))+0.22*lip)*uWall;
+      col=mix(col,br,mk*uWall);col*=1.0-((jt*(1.0-mk)*bn>0.0?0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0)):0.0)+0.22*lip)*uWall;}
     }
 #elif defined(REAL)&&!defined(LEAF)
   if(uDet>0.5){ // plaster, mud brick, wood and rock are never one flat colour

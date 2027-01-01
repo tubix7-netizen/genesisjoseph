@@ -25,8 +25,8 @@ for(G.treeLod of [0,1]){
     for(let i=0;i<a.length;i+=11){
       if(a[i+10]>=-28)continue;
       const kind=-Math.floor(a[i+10]/8+.5);
-      assert(kind>=4&&kind<=8);
-      assert(Math.abs(a[i+9]+8)<2);
+      assert(kind>=4&&kind<=14); // 9..14: the grain every wooden box takes by itself (js/core.js grainOf)
+      if(kind<=8)assert(Math.abs(a[i+9]+8)<2);
       if(k==='half'||k==='log'){
         assert.equal(a[i+9],b[i+9]);assert.equal(a[i+10],b[i+10]);
         if(kind===4){
@@ -34,7 +34,7 @@ for(G.treeLod of [0,1]){
           caps++;
         }
       }
-      media.add(kind);
+      if(kind<=8)media.add(kind);
     }
     if(k==='log'||k==='half')assert(caps>50);
   }
