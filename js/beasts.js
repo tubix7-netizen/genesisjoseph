@@ -302,6 +302,7 @@ B.illustration = sp => B.file(sp).then(f => {
 });
 function assemble(sp, o, f) { const main = paint(sp, f, o), g = dress(sp, o, f), coat = G.Fleece && G.Fleece.coat(sp, f, main, o); let verts = main, ind = f.near, far = f.far; if (g) { const w = G.weld(g), n = f.n; verts = new Float32Array(main.length + w.verts.length); verts.set(main); verts.set(w.verts, main.length); const add = src => { const a = new Uint16Array(src.length + w.ind.length); a.set(src); for (let i = 0; i < w.ind.length; i++) a[src.length + i] = w.ind[i] + n; return a; }; ind = add(f.near); far = add(f.far); }
   if(coat) ({verts,ind}=G.Fleece.round(coat,verts,ind));
+  if(o.drape) drapeSkin(sp,verts);
   const m = R.meshWelded({ verts, ind, big: false, uniq: verts.length / 11, count: ind.length }, f.bs.slice()); m.far = R.meshShare(m, far); if (coat) m.coat = coat;
   // The field journal can hit-test the animated silhouette. The geometry
   // already lives in the shared species cache; no WebGL readback is needed.
@@ -312,10 +313,17 @@ function assemble(sp, o, f) { const main = paint(sp, f, o), g = dress(sp, o, f),
     m.hide={H,dye:new Float32Array([kind,eye[3]/H,eye[4]/H,radius])};
   }
   return m; }
+/* v61 어깨에 멜 때: 통째로 한 뼈이던 몸통을 앞 · 가운데 · 뒤로 나눈 살갗. 쓰러진 짐승의 귀 뼈 두 자리(13 · 14)를 앞몸 · 뒷몸으로 빌려 써요 */
+function drapeSkin(sp,V){const HIND=new Set([4,5,6,9,10,12,19,20,23,24]),z1=D[sp].b[2][4]*.82,z0=D[sp].b[4][4]*.82,end=(b,z)=>b===0?(z>0?13:14):b===13||b===14?11:b;
+  for(let i=0;i<V.length;i+=11){const c=Math.abs(V[i+10]),q=V[i+10]<0?Math.round(c-1):Math.round(c),top=Math.floor(q/262144)*262144,r=q-top,b0=r&31,b1=(r>>5)&31,w=(r>>10)&255,z=V[i+2];let n;
+    if((b0===0||w===255)&&(b1===0||w===0)){const t=z>0?clamp(z/z1,0,1):clamp(z/z0,0,1),e=t*t*(3-2*t);n=((z>0?13:14)<<5)+(Math.round(e*255)<<10);}
+    else{const o=b0===0?b1:b0;n=b0===0||b1===0?(b0===0?(HIND.has(o)?14:13):end(b0,z))+((b1===0?(HIND.has(o)?14:13):end(b1,z))<<5)+(w<<10):end(b0,z)+(end(b1,z)<<5)+(w<<10);}
+    n+=top;V[i+10]=V[i+10]<0?-n-1:n;}}
+B.drape = m => { if (!m || !D[m.species] || D[m.species].bird || D[m.species].rep || D[m.species].b.length !== 25) return null; if (m.drape === undefined) { m.drape = null; B.file(m.species).then(f => { m.drape = assemble(m.species, Object.assign({}, m.opt, { drape: 1 }), f); }).catch(() => { }); } return m.drape; };
 let blank = null; const queue = []; let busy = false;
 function pump() { if (busy || !queue.length) return; busy = true; const j = queue.shift(); B.file(j.sp).then(f => { const m = assemble(j.sp, j.o, f), h = j.m; if (h.freed) R.free(m); else Object.assign(h, m, { wait: false }); }).catch(e => { console.warn('beast', j.sp, e && e.message); try { Object.assign(j.m, R.meshIdx(G.animalOld(j.sp, Object.assign({ seed: 5 }, j.o)).gb), { wait: false }); } catch (e2) { } }).finally(() => { busy = false; setTimeout(pump, 0); }); }
 /* the mesh is handed out at once (empty) and filled in as soon as its file is here */
-B.mesh = function (sp, o) { if (!D[sp]) return null; const g = new G.GB(1); if (!blank) { g.tri([0, 0, 0], [0, 0.001, 0], [0.001, 0, 0], { c: 0 }); blank = g.take(); } const m = R.meshIdx({ d: blank }); m.bs = [0, 1, 0, 2.5]; m.wait = true; m.species = sp; queue.push({ sp, o: o || {}, m }); pump(); return m; };
+B.mesh = function (sp, o) { if (!D[sp]) return null; const g = new G.GB(1); if (!blank) { g.tri([0, 0, 0], [0, 0.001, 0], [0.001, 0, 0], { c: 0 }); blank = g.take(); } const m = R.meshIdx({ d: blank }); m.bs = [0, 1, 0, 2.5]; m.wait = true; m.species = sp; m.opt = o || {}; queue.push({ sp, o: o || {}, m }); pump(); return m; };
 B.busy = () => busy || queue.length > 0;
 G.animalOld = G.animal;
 // ------------------------------------------------------------------ motion
