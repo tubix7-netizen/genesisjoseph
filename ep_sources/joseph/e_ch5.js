@@ -32,7 +32,7 @@ Object.assign(steps.c5_patrol, {
 Object.assign(steps.c5_patrol.talk, {
   /* the wagon master teaches (no 「shall I learn?」 answer of Joseph's) */
   cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'),
-    N('cartMan', '말은 순합니다. 천천히 몰면 온종일도 가지만, 줄곧 달리면 금세 지칩니다.'),
+    N('cartMan', '천천히 몰면 온종일도 가지만, 줄곧 달리면 금세 지칩니다.'),
     N('cartMan', '서기 카이가 성읍 감독관에게 갈 일이 있습니다. 옆자리에 태워 주십시오.'), T('수레 뒤에서 A로 올라요. 왼쪽 스틱으로 방향을 잡고, 「전진」을 한 번 누르면 걷고 두 번이면 보통 걸음, 세 번부터는 달려요. 「정지」로 세우고, 사람 곁에서 「태우기」를 누르면 옆자리에 태워요.')], () => { S.q.cartTut = 1; S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; G.UI.quest(); }); },
   overseerC(S, G) { if (S.q.metC) return false; const pax = qd(S, 'tPax');
     say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다. 말뚝과 줄도 쳐 두었지요.'), N('overseerC', '우니의 마당에 흙벽돌을 줄지어 말리고 있습니다. 터를 한번 재어 보시지요.')]

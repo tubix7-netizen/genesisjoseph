@@ -34,7 +34,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
   if (st === 'c3_days') { const D = DAYS3[c.d3 || 0], [bx, bz] = bars3(3);
     if (D && !c.d3done) at(bx, bz, 2.4, { label: D.t, key: 'c3Day', use: () => { act('pick', 0.7); say(D.lines, () => { c.d3done = 1; GG.UI.quest(); if ((c.d3 || 0) === 2) toTime(S, 23.5, () => say([T('한밤중이 되었어요. 등잔을 들고 감방을 둘러봐요.')])); }); } });
     if (c.d3done && (c.d3 || 0) === 2 && !c.patrol) at(bx, bz, 2.4, { label: '등잔 들고 밤 순찰 · 관원장들의 감방 살피기', key: 'c3Pat', use: () => say([T('한밤중, 요셉은 등잔을 들고 감방을 돌았습니다.'), T('두 관원장이 끙끙 앓는 소리를 내며 뒤척이고 있었습니다.'), T('옥에 갇힌 애굽 왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니, 각기 몽조가 다르더라.', '창세기 40:5')], () => { c.patrol = 1; GG.UI.quest(); }) });
-    if (c.d3done && ((c.d3 || 0) < 2 || c.patrol)) bed('짚자리에서 자기', ['하루가 저물었습니다. 창으로 별 하나가 지나갔습니다.', '옥 안이 조용해졌습니다. 요셉은 두 관원장을 위해 짧게 기도하고 잠들었습니다.', '그 밤, 두 사람의 꿈 이야기는 아직 아무도 몰랐습니다.'][c.d3 || 0], false); }
+    if (c.d3done && ((c.d3 || 0) < 2 || c.patrol)) bed('짚자리에서 자기', ['하루가 저물었습니다. 창으로 별 하나가 지나갔습니다.', '옥 안이 조용해졌습니다. 요셉도 짚자리에 누웠습니다.', '그 밤, 두 사람의 꿈 이야기는 아직 아무도 몰랐습니다.'][c.d3 || 0], false); }
   if (st === 'c3_three') { const [bx, bz] = bars3(3);
     if (c.rem && !c.sit) at(bx + 1.1, bz, 2, { label: '떡 굽는 관원장 곁에 앉아 있기', key: 'c3Sit', use: () => { p.emote = { k: 'sitg', t: 0, dur: 5 }; say([T('관원장은 죽도 먹지 않고 벽만 바라보았습니다. 요셉은 아무 말 없이 창살 곁에 앉아 있었습니다.'), N('baker', '…자네는 끝까지 듣기 좋은 말을 하지 않는군.', '', 'weary'), J('…곁에 있을게요, 나리.', '', 'tender'), T('요셉은 거짓 위로를 하지 않았습니다. 다만 해가 지도록 곁을 떠나지 않았습니다.')], () => { c.sit = 1; toTime(S, 20.5); }); } });
     if (c.sit && !c.pray3) at(WIN3[0], WIN3[1], 1.8, { label: '창가에서 두 관원장을 위해 기도하기', key: 'c3Pr3', use: () => { cpose('kneelPray', 4); say([J('하나님, 술 맡은 관원장이 저를 잊지 않게 해 주세요.', '', 'pray'), J('그리고 떡 굽는 관원장의 남은 밤을… 불쌍히 여겨 주세요.', '', 'pray')], () => { cpose(null); c.pray3 = 1; c.t3At = S.day; GG.UI.quest(); }); } });
@@ -47,7 +47,7 @@ function cinOfficers3(S, G) { C3(S).offIn = 1; GG.UI.quest(); cinOfficers(S, G);
 function vigil(S, c) { const v = c.vig || 0, G = Gm(); act('gather', 1.2);
   const L = [[T('이마가 불덩이 같았습니다. 요셉은 젖은 천으로 이마를 닦고 또 닦았습니다.'), N('oldP', '…어머니…', '', 'weary')], [T('새벽 전, 늙은 죄수가 목이 마르다고 신음했습니다. 요셉은 물을 조금씩 떠 넣어 주었습니다.'), N('oldP', '…고맙다…', '', 'weary')],
     [T('동틀 녘, 바람이 차가워졌습니다. 요셉은 자기 짚 거적을 가져와 늙은 죄수에게 덮어 주었습니다.'), T('…열이 내렸습니다. 늙은 죄수가 고르게 숨을 쉬기 시작했습니다.'), T('요셉도 몹시 지쳤어요. 짚자리에서 잠깐 눈을 붙여요.')]][v];
-  say(L, () => { c.vig = v + 1; GG.UI.quest(); if (v === 0) fade(() => { S.time = Math.max(S.time, 25.6); }, () => GG.UI.toast('새벽 한 시 반쯤')); if (v === 1) fade(() => { S.time = Math.max(S.time, 28.9); }, () => GG.UI.toast('동이 터 와요')); if (v === 2) { S.day += 1; S.time = 5.4; } }); }
+  say(L, () => { c.vig = v + 1; GG.UI.quest(); if (v === 0) fade(() => { S.time = Math.max(S.time, 25.6); }, () => GG.UI.toast('밤이 깊었어요')); if (v === 1) fade(() => { S.time = Math.max(S.time, 28.9); }, () => GG.UI.toast('동이 터 와요')); if (v === 2) { S.day += 1; S.time = 5.4; } }); }
 const DAYS3 = [
   { t: '아침 · 술 맡은 관원장에게 물 드리기', h: 8, lines: [T('아침마다 요셉은 두 관원장에게 물을 날랐습니다.')] },
   { t: '낮 · 떡 굽는 관원장에게 떡 드리기', h: 12.5, lines: [T('낮에는 떡을 날랐습니다.')] },
@@ -61,7 +61,7 @@ function waitCtx(S, c, at, bed) { const G = Gm(), p = G.P, w = S.q.wait || 0, W 
     if (W.bail) bed('짚자리에서 자기', '나일 강물이 불어나는 소리가 밤새 들려왔습니다.', false, () => waitNext(S, G)); }
   if (w === 1) { if (W.door1 && !W.patch) at(PATCH3[0], PATCH3[1], 2.6, { label: '파네브와 마당 한쪽에 채소밭 일구기', key: 'c3Patch', use: () => GG.UI.minigame('count', { title: '흙 일구기', hint: '돌을 골라내고 흙을 부드럽게 일궈요. 파네브가 씨앗을 넣어요.', need: 6, btn: '일구기', onPress: () => G.sfx('dig') }, ok => { if (!ok) return;
       say([N('oldP', '앓는 사람에게는 푸성귀 국이 약이지. 내가 나가도 이 밭은 남겠구나.', '', 'tender'), N('oldP', '오늘 내가 나간다, 얘야. 해가 기울면 간수장이 문을 열어 준다더구나.', '', 'tender')], () => { W.patch = 1; toTime(S, 16); }); }) });
-    if (W.patch && !W.going) bed('짚자리에서 자기', W.gone ? '파네브가 누웠던 자리가 비어 있었습니다.' : '해가 졌어요. 옥 안이 조용해졌습니다.', false, () => { if (!W.gone) { W.gone = 1; S.q.oldGone = 1; } waitNext(S, G); }); } }
+    if (W.patch && !W.going) bed('짚자리에서 자기', W.gone ? '파네브가 누웠던 자리가 비어 있었습니다.' : '해가 졌습니다. 옥 안이 조용해졌습니다.', false, () => { if (!W.gone) { W.gone = 1; S.q.oldGone = 1; } waitNext(S, G); }); } }
 function door3(S, c, w) { const G = Gm(); c.w['door' + w] = 1; GG.UI.quest();
   if (w === 0) say([T('요셉은 옥 문 쪽으로 달려갔습니다.'), N('pg1', '떡 수레다. 비켜라.', '', 'cold'), T('그 뒤로 어린 죄수의 울음소리가 들려왔어요.')]);
   if (w === 1) say([T('문소리가 났습니다. 요셉은 이번에는 달려가지 않고 걸어갔습니다.'), N('pg2', '물장수다. 물 항아리 받아라.'), T('마당 한쪽에서 파네브가 손짓했어요.')]);
