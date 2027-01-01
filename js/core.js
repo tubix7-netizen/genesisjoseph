@@ -1851,8 +1851,8 @@ void main(){
   c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
-  c+=uSunCol*(pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18)*day*(1.0-uCloud*0.55);
-  c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6);
+  c+=uSunCol*(pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18)*day*(1.0-uCloud*0.55)*uGfxS.z;
+  c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6)*uGfxS.z;
   // stars + milky way
   if(uNight>0.01&&h>0.0){
     vec3 sp=floor(dir*270.0);float r=h3(sp);float st=step(0.9972,r)*(0.45+0.55*h3(sp+3.0));
