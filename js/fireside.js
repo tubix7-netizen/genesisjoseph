@@ -86,7 +86,7 @@ let ring = null; // { f, ids (seated), key, seats, come: [{ id, t, seat, walking
 let kept = null; /* while cooking: the people stay seated by the fire */
 /* v18.73 nobody appears by the fire any more: whoever wants to come gets up and walks over slowly, each in their own time (some don't come at all) */
 function invite(r, S) { const cand = companions(r.f, S);
-  cand.forEach(id => { const n = npc(id); if (!n) return; const fol = !!n.follow, want = fol ? 1 : kinNow(id) ? 0.8 : 0.55; if (Math.random() > want) return;
+  cand.forEach(id => { const n = npc(id); if (!n) return; const fol = !!n.follow, cf = castFire(id), want = fol || (cf && cf.sure) ? 1 : kinNow(id) ? 0.8 : 0.55; /* v58t (a child he has befriended always comes: 미가) */ if (Math.random() > want) return;
     r.come.push({ id, t: fol ? 0.6 + Math.random() * 2 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
 function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] + (i >= r.seats.length ? 0.4 : 0) : r.a0 + [0.95, -0.95, 1.85, -1.85][i % 4]; return { a, x: r.f.x + Math.sin(a) * 1.75, z: r.f.z + Math.cos(a) * 1.75 }; }
 function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c.gone = 1; return; } c.walking = true; c.seat = r.nSeat++;

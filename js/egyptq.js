@@ -47,6 +47,7 @@ const fin = id => { const n = Game.npc(id); if (n) n.talking = false; };
 const past = (o, k) => (o.indexOf(S().step) >= o.indexOf(k));
 
 // ------------------------------------------------------------------ ① 왕의 사냥꾼과 첫 사냥
+/* 분위기 · 교훈: 무엇을 고르든 그 뒤가 들에 남아 눈에 보여요(해 질 녘의 어미와 새끼 · 사냥꾼을 따라다니는 어린 가젤). 설교는 없고, 결론은 세넵과 페피가 제 말로 내려요. */
 /* v58m 밭을 헤집던 것은 젖먹이가 딸린 어미였어요. 잡아도, 풀어 주어도 저마다 까닭이 있고, 끝과 뒷이야기가 달라져요. */
 const FIELD = [48, -40], SNARE = [53, -35], BLIND = [44, -33], FENCE = [45, -45];
 const freed = () => chose('e_hunt', 'doe') === 'free';
@@ -69,19 +70,31 @@ function huntSnare() { mg('rhythm', { title: '올무 매듭 짓기', hint: '박�
 /* the two in the snare: the doe, and the little one that will not leave her (both are wild animals of the world: after a reload they come back here) */
 function huntPair() { const f = E('hunt'), wild = C && C.wild ? C.wild() : []; if (!(C && C.spawn)) return null;
   let a = wild.find(w => w.id === f.wid); if (!a) { a = C.spawn('gazelle', SNARE[0] + 0.4, SNARE[1] + 0.3); a.home = [SNARE[0], SNARE[1]]; f.wid = a.id; f.k0 = (S().hero.kills.gazelle | 0); }
-  if (!wild.find(w => w.id === f.kid)) { const b = C.spawn('gazelle', SNARE[0] + 2.9, SNARE[1] + 1.7, { scale: 0.55, name: '새끼 가젤' }); b.home = [SNARE[0] + 2.9, SNARE[1] + 1.7]; f.kid = b.id; C.stun && C.stun(b, 90); }
+  if (!wild.find(w => w.id === f.kid)) { const b = C.spawn('gazelle', SNARE[0] + 2.9, SNARE[1] + 1.7, { scale: 0.55, name: '새끼 가젤' }); b.home = [SNARE[0] + 2.9, SNARE[1] + 1.7]; b.face = Math.atan2(a.x - b.x, a.z - b.z); f.kid = b.id; C.stun && C.stun(b, 90); }
   C.stun && C.stun(a, 90); return a; }
 function huntWait() { const f = E('hunt'); WT = null; waitAt(BLIND, 4.5, 14, 6, () => { huntPair(); sfx('rustle', { vol: 0.8 }); G.UI.quest(); huntDoe(); }, 21.5,
     { who: 'hunterE', see: SNARE, act: 'squat', mid: () => say([L('hunterE', '(속삭이며) 총리님은 양을 치셨다면서요. 양 치는 사람하고 짐승 잡는 사람은 밤을 새우는 까닭이 다르겠지요?'), { n: '요셉', t: '(뭐라고 할까?)', choices: [
       { t: '저는 하나도 잃지 않으려고 새웠어요', then: () => setTimeout(() => say([L('hunterE', '하나도요. …저는 하나를 얻으려고 새웁니다. 밤은 똑같이 긴데 말이지요.')]), 40) },
       { t: '기다리는 건 똑같던데요', then: () => setTimeout(() => say([L('hunterE', '(소리 없이 웃으며) 하기야, 모기한테 뜯기는 것도 똑같겠습니다.')]), 40) }] }]) });
   WT.key = 'hunt'; toast('갈대 뒤에 몸을 낮추고 기다려요 · 세넵이 곁에 있어요'); }
+/* v58p 교훈 · 올무에 걸린 것을 먼저 눈으로 봐요: 갈대 뒤의 두 사람, 올무의 어미, 풀 속의 새끼. 말 없는 짧은 영화 뒤에 고르게 돼요. */
+function doeFilm(done) { const f = E('hunt'), p = P(), wild = () => (C && C.wild ? C.wild() : []), A = () => wild().find(w => w.id === f.wid), B = () => wild().find(w => w.id === f.kid);
+  if (!(G.Cine && G.Cine.play) || !A()) { done && done(); return; }
+  const a = A(), k = B() || a, y = (x, z, up) => [x, hAt(x, z) + up, z], dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, kl = Math.hypot(a.x - k.x, a.z - k.z) || 1, wx = k === a ? ux : (a.x - k.x) / kl, wz = k === a ? uz : (a.z - k.z) / kl; /* (u: from the doe toward the two men · w: from the young one toward its mother) */
+  if (k !== a && k.st === 'stun') k.face = Math.atan2(wx, wz);
+  sideFilm([
+    { cam: y(p.x + ux * 2.6 - uz * 0.5, p.z + uz * 2.6 + ux * 0.5, 1.45), cam2: y(p.x + ux * 2.3 - uz * 0.5, p.z + uz * 2.3 + ux * 0.5, 1.4), look: y(a.x, a.z, 0.5), fov: 0.62, dur: 3.0, min: 1.2, keepFrame: true },
+    { cam: y(a.x + ux * 3.4 - uz * 0.6, a.z + uz * 3.4 + ux * 0.6, 0.85), cam2: y(a.x + ux * 3.0 - uz * 0.5, a.z + uz * 3.0 + ux * 0.5, 0.85), look: () => { const q = A() || a; return y(q.x, q.z, 0.62); }, fov: 0.62, dur: 3.0, min: 1.2, cut: true, keepFrame: true, sfx: ['rustle', { vol: 0.4 }] },
+    /* the small one, seen from a man's height so that it is small, looking toward its mother (the camera stands beside her, off the line between them) */
+    { cam: y(k.x + wx * 2.5 + wz * 1.2, k.z + wz * 2.5 - wx * 1.2, 1.25), cam2: y(k.x + wx * 2.2 + wz * 1.05, k.z + wz * 2.2 - wx * 1.05, 1.2), look: () => { const q = B() || k; return y(q.x, q.z, 0.3); }, fov: 0.6, dur: 3.4, min: 1.2, cut: true, keepFrame: true },
+    { cam: y(p.x + ux * 2.3 - uz * 0.5, p.z + uz * 2.3 + ux * 0.5, 1.4), look: y(a.x, a.z, 0.5), fov: 0.62, dur: 2.2, min: 0.8, cut: true, home: true }
+  ], done); }
 function huntDoe() { const f = E('hunt'), go = () => { f.s = 3; G.UI.quest(); Game.save && Game.save(true); };
   if (!Dp) { go(); return; }
-  Dp.ask('e_hunt', 'doe', [L('hunterE', '(속삭이며) …걸렸습니다.', 'awe'), T('올무에 걸린 것은 젖이 불은 어미 가젤이었어요. 마른 풀 속에서 다리도 다 여물지 않은 새끼 하나가 달아나지도 못하고 이쪽을 보고 있었어요.'),
+  doeFilm(() => Dp.ask('e_hunt', 'doe', [L('hunterE', '(속삭이며) …걸렸습니다.', 'awe'), T('어미는 젖이 불어 있었어요. 다리도 다 여물지 않은 새끼는 달아나지도 못하고 이쪽만 보고 있었어요.'),
     L('hunterE', '낮에 본 작은 발자국이 저 녀석이었군요. 잡으라고 하시면 잡겠습니다. 페피네 밀도 사람이 먹을 거니까요. 다만 저 어린 것은 어미 없이 오늘 밤을 못 넘깁니다.'), { n: '요셉', t: '(어떻게 할까?)' }],
     [{ t: '풀어 줘요. 울타리를 더 높이 세우면 되지요', v: 'free', r: [L('hunterE', '(한참 요셉을 보다가) …예. 제가 눈을 가리고 있을 테니, 발목의 매듭을 풀어 주십시오.')] },
-     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡읍시다', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go); }
+     { t: '밀이 없으면 겨울에 아이들이 굶어요. 잡읍시다', v: 'take', r: [L('hunterE', '알겠습니다. 어린 것은 제가 맡지요. 염소젖으로 키워 본 적이 있습니다.'), L('hunterE', '지금입니다. 물매로, 한 번에. 오래 아프지 않게요.')] }], go)); }
 function huntFree() { mg('balance', { title: '올무 풀기', hint: '세넵이 어미의 눈을 가리고 있어요. 발버둥 치지 않게 살살, 가운데를 지키며 매듭을 풀어요.', dur: 7 }, () => { const f = E('hunt'), wild = C && C.wild ? C.wild() : [];
     for (const id of [f.kid, f.wid]) { const a = wild.find(w => w.id === id); if (a) { a.st = 'flee'; a.t = 7; a.alert = 1.4; } } sfx('hoof', { vol: 0.6, pitch: 1.3 }); f.s = 4; spawnFarmer(); G.UI.quest();
     say([T('매듭이 풀리자 어미는 한 번에 울타리를 넘었어요. 그러고는 저만치 서서, 새끼가 비틀비틀 따라올 때까지 기다렸어요.'), L('ehFarmer', '(횃불을 들고 달려와) 잡으셨습니까?'), L('hunterE', '놓아주셨네. 대신 울타리를 같이 세워 주신다네.'), L('ehFarmer', '…총리님께서 제 울타리를요?')]); }); }
@@ -109,6 +122,7 @@ if (Dp) {
 }
 
 // ------------------------------------------------------------------ ② 우니의 가마 (예전 「벽돌 나르기」 · 5장 메인의 벽돌과 겹쳐 바꿨어요)
+/* 분위기 · 감동: 작고 조용하게. 돌아선 아버지의 등, 엄지 자국, 설명하지 않는 한마디. */
 /* v58m 가마 맨 안쪽에는 일곱 살 아들이 처음 빚은 그릇이 들어 있어요. 깨질지도 모른다는 말을 우니는 차마 못 했어요. */
 const KILN = [-44, -112], STALL = [-20.2, -70.2];
 { const q0 = QS.d_brick || {};
@@ -158,6 +172,7 @@ if (Dp) {
 }
 
 // ------------------------------------------------------------------ ③ 티티의 그림 공책 (다섯 → 둘 · 함께 그리러)
+/* 분위기 · 웃김: 글은 담담하게, 웃음은 그림으로(눈높이가 같은 거위 · 자꾸 기우는 그림판 · 고개를 기울이고 보는 어른들). 약한 다리를 웃음거리로 삼지 않아요. */
 /* v58m 티티는 다리가 약해서 늘 담 밑에 앉아 있어요. 앉아서 보는 세상에서는 사람보다 발이 먼저 와요. 그림을 어느 높이에 세울지 함께 정해요. */
 const RIVER3 = [-86.5, -121.5], BOARD = [-37.6, -64.2];
 const lowBoard = () => chose('x_photo', 'board') === 'low';
@@ -183,7 +198,34 @@ function titiMid() { say([T('거위 한 마리가 물에서 나와 티티 앞까
     { t: '인사하러 온 모양이구나', then: () => setTimeout(() => say([L('painter', '안녕… 나는 티티야. (거위가 종이 끝을 덥석 물었다) 앗, 안 돼! 그건 먹는 거 아니야!', 'happy')]), 40) }] }]); }
 function titiDraw() { mg('balance', { title: '바람에 종이 잡아 주기', hint: '강바람이 파피루스를 들어 올려요. 티티가 그리는 동안 종이 끝을 가운데로 잡아 줘요.', dur: 9 }, () => { const f = E('titi'); WT = null; waitAt(RIVER3, 6, 11, 2.5, () => { f.s = 3; G.UI.quest(); { const g = Game.npc('etGoose'); if (g) Game.npcWalk('etGoose', RIVER3[0] - 9, RIVER3[1] + 1, () => kill('etGoose'), 2.6); }
     say([L('painter', '다 그렸어요! 이번엔 발부터 안 그렸어요. 눈부터 그렸어요.', 'happy'), T('그림 속 거위는 종이 밖을 똑바로 내다보고 있었어요. 티티를 데리고 도성 집으로 돌아가요.')], () => walkWith('painter', true)); }, undefined, { who: 'painter', see: [RIVER3[0] - 8, RIVER3[1]], mid: titiMid }); WT.key = 'titi'; setTimeout(titiGoose, 1500); toast('티티가 붓을 놀려요 · 곁에 앉아 강바람을 맞으며 기다려요'); }); }
-function titiBoard() { const place = () => { P().emote = { k: 'gather', t: 0, dur: 1.6 }; sfx('thud', { vol: 0.5 }); setTimeout(() => { P().emote = null; E('titi').s = 4; walkWith('painter', false); const n = Game.npc('painter'); if (n) titiHome(n); G.UI.quest(); bub('painter', '우와, 진짜 그림이다!'); }, 1500); };
+/* v58p 곁이야기의 짧은 영화: 도는 동안에는 지나가던 개나 회랑 노인의 말풍선이 화면을 덮지 않아요. */
+let QUIET = false; { const b0 = G.Life.bubble; if (b0) G.Life.bubble = function () { if (QUIET && G.Cine && G.Cine.on) return; return b0.apply(this, arguments); }; }
+const sideFilm = (shots, end, opt) => { QUIET = true; G.Cine.play(shots, () => { QUIET = false; end && end(); }, opt); };
+/* v58p 웃김 · 자꾸 기우는 그림판: 세워 놓고 한 박자 가만히 있다가 스르르 기울고, 바로잡고 돌아서면 이번엔 반대쪽으로 쿵. 그 뒤로 죽 기운 채 서 있어요. */
+let TILT = null; const LEAN = () => (lowBoard() ? 0.1 : 0.15), leanNow = () => TILT !== null ? TILT : E('titi').lean ? -LEAN() : 0;
+const BRY = Math.PI + 0.2, bLoc = (lx, lz) => [BOARD[0] + lx * Math.cos(BRY) + lz * Math.sin(BRY), BOARD[1] - lx * Math.sin(BRY) + lz * Math.cos(BRY)]; /* (lx: along the board, viewer's left · lz: out toward the street) */
+function boardFilm(done) { const f = E('titi'), low = lowBoard(), A = LEAN(), y0 = hAt(BOARD[0], BOARD[1]), p = P(), Jq = bLoc(0.92, 0.5), Tq = bLoc(-0.62, 1.35), post = bLoc(0.7, 0.05);
+  const c = (lx, lz, up) => { const q = bLoc(lx, lz); return [q[0], y0 + up, q[1]]; }, sm = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const ti = () => Game.npc('painter'), cu = up => (up ? { k: up, t: 0, dur: up === 'gather' ? 2.3 : 6, hold: false } : null), ch = low ? 0.95 : 1.25, wide = { look: c(0.2, 0, low ? 0.6 : 1.0), fov: 1.08, keepFrame: true }; /* (keepFrame: js/dop.js leaves a hand-made picture alone; without it the wide shots were swapped for a portrait of Joseph) */
+  const hy0 = 1.565 + (low ? -0.78 : 0), hx = -0.02 + hy0 * Math.sin(A), hy = hy0 * Math.cos(A) - 0.7 * Math.sin(A); /* (where the painted goose's head is once the board has leaned) */
+  const face = { look: () => { const n = ti(); return n ? [n.x, y0 + 0.62, n.z] : c(-0.62, 1.35, 0.62); }, fov: 0.74, cut: true, keepFrame: true, get n() { return nm('painter'); }, e: 'happy' };
+  const stage = () => { f.s = 4; TILT = 0; p.emote = null; p.cpose = null; Game.teleport(Jq[0], Jq[1], Math.atan2(post[0] - Jq[0], post[1] - Jq[1])); const n = ti(); if (n) { Game.npcFollow('painter', false); n.walk = null; n.wander = null; Game.npcTo('painter', Tq[0], Tq[1], Math.atan2(BOARD[0] - Tq[0], BOARD[1] - Tq[1]), false); n.act = 'sitg'; } G.UI.quest(); };
+  const end = () => { TILT = null; f.lean = 1; p.emote = null; p.cpose = null; Game.save && Game.save(true); done && done(); };
+  if (!(G.Cine && G.Cine.play)) { stage(); end(); return; }
+  sideFilm([
+    /* set-up: it stands · a beat · it leans */
+    Object.assign({}, wide, { cam: c(-0.95, 5.3, ch), cam2: c(-0.9, 5.0, ch), dur: 3.3, min: 1.2, fn: stage, each: t => { const k = sm(t, 1.4, 2.7); if (k > 0 && !wide.cr) { wide.cr = 1; sfx('door', { vol: 0.35, pitch: 1.5 }); } TILT = A * k; } }),
+    /* he packs the sand round the foot of the post: straight again */
+    Object.assign({}, wide, { cam: c(-0.9, 5.0, ch), cam2: c(-0.8, 4.5, ch), dur: 3.1, min: 1.2, fn: () => { TILT = A; p.cpose = cu('gather'); sfx('rustle', { vol: 0.5 }); }, each: t => { TILT = A * (1 - sm(t, 0.9, 1.9)); } }),
+    Object.assign({}, face, { cam: c(0.55, 0.75, 0.72), cam2: c(0.5, 0.85, 0.72), dur: 2.3, fn: () => { TILT = 0; p.cpose = null; }, t: '우와, 진짜 그림이다!' }),
+    /* a longer beat · and over it goes, the other way */
+    Object.assign({}, wide, { cam: c(-0.8, 4.5, ch), cam2: c(-0.8, 4.4, ch), dur: 3.3, min: 1.7, cut: true, keepFrame: true, fn: () => { TILT = 0; wide.th = 0; }, each: t => { const k = sm(t, 1.4, 1.7), w = t > 1.7 ? Math.exp(-(t - 1.7) * 5) * Math.cos((t - 1.7) * 16) * 0.035 : 0; if (k > 0.5 && !wide.th) { wide.th = 1; sfx('thud', { vol: 0.55, pitch: 1.2 }); } if (t > 2.3 && !p.cpose) p.cpose = cu('think'); TILT = -A * k + w; } }),
+    { cam: c(hx - 0.02, 1.75, hy - 0.1), cam2: c(hx - 0.05, 1.5, hy - 0.1), look: c(hx - 0.1, 0, hy - 0.1), fov: 0.8, dur: 1.9, min: 1.0, cut: true, keepFrame: true, fn: () => { TILT = -A; if (!p.cpose) p.cpose = cu('think'); } },
+    Object.assign({}, face, { cam: c(0.55, 0.75, 0.72), cam2: c(0.6, 0.7, 0.72), dur: 3.1, fn: () => { TILT = -A; }, t: '…그냥 두세요. 거위도 저를 딱 그렇게 봤어요.' }),
+    /* he lets it be: the picture play goes on with */
+    Object.assign({}, wide, { cam: c(-0.8, 4.4, ch), dur: 2.3, min: 0.8, cut: true, home: true, fn: () => { TILT = -A; p.cpose = null; } })
+  ], end); }
+function titiBoard() { const place = () => { P().emote = { k: 'gather', t: 0, dur: 1.6 }; sfx('thud', { vol: 0.5 }); setTimeout(() => { P().emote = null; walkWith('painter', false); boardFilm(); }, 1500); };
   if (!Dp) { place(); return; }
   Dp.ask('x_photo', 'board', [T('티티가 늘 앉아 있는 담 앞이에요. 이제 그림판을 세울 차례예요.'), L('painter', '총리님, 얼마나 높이 세울까요? 어른들이 지나가면서 보려면 높아야 하는데요. 저랑 애들은 낮은 게 좋고요.'), { n: '요셉', t: '(어디에 맞출까?)' }],
     [{ t: '어른들이 걸음을 멈추게 높이 세우자', v: 'high', r: [L('painter', '그럼 저도 목을 이렇게 빼고 봐야겠네요. 괜찮아요. 제 그림이 저보다 키가 커지는 거잖아요!', 'happy')] },
@@ -194,18 +236,19 @@ if (Dp) {
     3: ['거위가 그렇게 시끄러운 줄 몰랐어요. 장터에서 본 거위는 늘 조용했거든요. …구운 거라서 그랬나 봐요.', '집에 가면 엄마한테 제일 먼저 보여 줄 거예요. 엄마는 눈이 나빠서 그림을 이렇게 멀리 들고 봐요. 그러다가 꼭 뭘 엎어요.'] } });
   Dp.after('x_photo', { who: 'painter', days: 3, hail: '총리님, 이리 와 보세요! 새 그림이에요!',
     lines: r => r.board === 'low'
-      ? ['어른들이 다 여기 쪼그려 앉아서 봐요. 무릎에서 뚝 소리가 나는 아저씨도 있어요.', '그런데요, 앉으면 저랑 얼굴이 이만큼 가까워요. 사흘 동안 세 사람이 제 이름을 물어봤어요. 맨날 지나다니던 사람들인데요.', '그래서 이제 얼굴도 그릴 줄 알아요. 이건 총리님이에요!', T('종이 위의 요셉은 조금 웃고 있었어요.'), { n: '요셉', t: '(뭐라고 할까?)' }]
-      : ['짐꾼 아저씨가 그림을 보다가요, 저를 번쩍 안아 올려 줬어요. 높은 데서는 이렇게 보인다고요!', '그래서 새로 그린 게 이거예요. 위에서 본 장터요. 사람들 정수리가 다 달라요!', T('동그라미가 잔뜩 그려진 그림 한가운데, 노란 고리를 두른 동그라미가 하나 있었어요. 총리님 금 사슬이래요.'), { n: '요셉', t: '(뭐라고 할까?)' }],
+      ? [E('titi').lean ? '어른들이 다 여기 쪼그려 앉아서 봐요. 고개도 이렇게 기울이고요. 그림이 기울었으니까요.' : '어른들이 다 여기 쪼그려 앉아서 봐요. 무릎에서 뚝 소리가 나는 아저씨도 있어요.', '그런데요, 앉으면 저랑 얼굴이 이만큼 가까워요. 사흘 동안 세 사람이 제 이름을 물어봤어요. 맨날 지나다니던 사람들인데요.', '그래서 이제 얼굴도 그릴 줄 알아요. 이건 총리님이에요!', T('종이 위의 요셉은 조금 웃고 있었어요.'), { n: '요셉', t: '(뭐라고 할까?)' }]
+      : [E('titi').lean ? '짐꾼 아저씨가 고개를 이렇게 기울이고 그림을 보다가요, 저를 번쩍 안아 올려 줬어요. 높은 데서는 이렇게 보인다고요!' : '짐꾼 아저씨가 그림을 보다가요, 저를 번쩍 안아 올려 줬어요. 높은 데서는 이렇게 보인다고요!', '그래서 새로 그린 게 이거예요. 위에서 본 장터요. 사람들 정수리가 다 달라요!', T('동그라미가 잔뜩 그려진 그림 한가운데, 노란 고리를 두른 동그라미가 하나 있었어요. 총리님 금 사슬이래요.'), { n: '요셉', t: '(뭐라고 할까?)' }],
     ask: { k: 'draw', opts: [{ t: '이 그림, 나한테 팔지 않겠니?', v: 'buy', r: [L('painter', '안 팔아요. …바꿀래요. 다음에 강에 또 데려가 주시는 걸로요!', 'happy')] },
       { t: '다음에는 무얼 그리고 싶니?', v: 'next', r: [L('painter', '엄마요. 엄마는 늘 제 뒤에 서 있어서, 한 번도 제대로 못 그렸어요.', 'tender')] }] },
     tale: r => r.board === 'low' ? '며칠 사이 세 사람이 티티의 이름을 물어봤대요. 늘 지나다니던 사람들이었어요.' : '짐꾼이 티티를 안아 올려 주었고, 티티는 위에서 본 장터를 새로 그렸어요. 사람들 정수리가 다 달랐대요.' });
   Dp.word('x_photo', ['city'], r => r.board === 'low'
-    ? { adult: ['티티네 그림을 보려면 쪼그려 앉아야 해요. 무릎은 아픈데, 앉아서 보니까 장터가 다르게 보이더라고요.', '저는 티티를 날마다 지나쳤거든요. 이름은 그저께 처음 알았어요. 좀 부끄럽더라고요.'], kid: '티티네 그림은 제 키에 딱 맞아요! 어른들은 앉아야 돼요. 헤헤.' }
-    : { adult: ['티티가 그린 장터 그림에 제 정수리가 있더라고요. 머리 빠진 데까지 그렸어요. 그렇게 자세할 필요는 없는데.', '다리가 아파서 강에 못 간 지 오래됐는데, 요새는 티티네 담까지만 걸어가면 돼요. 강이 거기 와 있거든요.'], kid: '티티 그림에 저도 있어요! 까만 동그라미예요!' });
-  Dp.tale('x_photo', r => '티티는 다리가 약해서 늘 담 밑에 앉아 사람들의 발을 그렸어요. 피라미드와 거위를 대신 보고 와 준 뒤, 강가에 함께 나가 직접 그리게 했어요. 앉은 티티와 거위는 눈높이가 똑같았어요. ' + (r.board === 'low' ? '그림은 티티가 앉아서 보는 높이에 세웠어요. 어른들은 쪼그려 앉아야 보여요.' : r.board === 'high' ? '그림은 지나가는 어른들이 걸음을 멈추도록 높이 세웠어요.' : '그 그림은 지금 티티네 담에 서 있어요.'));
+    ? { adult: ['티티네 그림을 보려면 쪼그려 앉아야 해요. 무릎은 아픈데, 앉아서 보니까 장터가 다르게 보이더라고요.', '저는 티티를 날마다 지나쳤거든요. 이름은 그저께 처음 알았어요. 좀 부끄럽더라고요.'], kid: E('titi').lean ? '티티네 그림은 제 키에 딱 맞아요! 어른들은 앉아서 고개도 이렇게 해야 돼요. 헤헤.' : '티티네 그림은 제 키에 딱 맞아요! 어른들은 앉아야 돼요. 헤헤.' }
+    : { adult: ['티티가 그린 장터 그림에 제 정수리가 있더라고요. 머리 빠진 데까지 그렸어요. 그렇게 자세할 필요는 없는데.', '다리가 아파서 강에 못 간 지 오래됐는데, 요새는 티티네 담까지만 걸어가면 돼요. 강이 거기 와 있거든요.'], kid: E('titi').lean ? '티티네 그림판은 아침에 바로 세워도 저녁이면 또 기울어 있어요. 제가 안 그랬어요!' : '티티 그림에 저도 있어요! 까만 동그라미예요!' });
+  Dp.tale('x_photo', r => '티티는 다리가 약해서 늘 담 밑에 앉아 사람들의 발을 그렸어요. 피라미드와 거위를 대신 보고 와 준 뒤, 강가에 함께 나가 직접 그리게 했어요. 앉은 티티와 거위는 눈높이가 똑같았어요. ' + (r.board === 'low' ? '그림은 티티가 앉아서 보는 높이에 세웠어요. 어른들은 쪼그려 앉아야 보여요.' : r.board === 'high' ? '그림은 지나가는 어른들이 걸음을 멈추도록 높이 세웠어요.' : '그 그림은 지금 티티네 담에 서 있어요.') + (E('titi').lean ? ' 그림판은 한쪽으로 기운 채 서 있어요. 바로 세워도 자꾸 그래요.' : ''));
 }
 
 // ------------------------------------------------------------------ ④ 곡식 수레 (셋을 하나로 · 마을마다 다른 일)
+/* 분위기 · 교훈: 내어 준 자리마다 무언가가 돌아와 실려요. 가르치는 말 없이, 나루 곁에 저절로 선 장이 그 뒤를 보여 줘요. */
 /* v58m 곡식을 내린 자리마다 빈 수레에 무언가가 실려요. 서쪽 마을의 대추야자, 일꾼 마을의 맷돌, 남쪽 마을의 소금. 장부에는 그런 칸이 없어요. */
 const FORD = [-97, -64.5], FAIR = [-89, -58.6];
 const GORDER = ['west', 'pyr', 'south'], GNAME = { west: '서쪽 마을', pyr: '피라미드 일꾼 마을', south: '남쪽 마을' };
@@ -268,6 +311,7 @@ if (Dp) {
 
 // ------------------------------------------------------------------ ⑤ 헤티의 낚시 · ⑥ 이네트의 땔감 · ⑦ 사부의 돌 깨기
 const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-1.7, -70.4], SABUK = [-9.7, -72.6];
+/* 분위기 · 웃김(⑤): 물멀미하는 어부 아들, 손목을 치고 가는 고기, 미끼만 빼 먹는 그놈. 헤티는 끝까지 진지해요. */
 /* v58m ⑤ 한 번도 물에 들어간 적 없는 낚싯대: 물멀미를 하는 아들 몫이었어요. 첫 고기를 놓아주던 아버지의 버릇을 헤티는 아직 다 알지 못해요. */
 const firstFree = () => chose('l_fish', 'first') === 'free';
 if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, { desc: '어부 헤티에게 나일 강에서 고기 낚는 법을 배워요.',
@@ -280,10 +324,35 @@ if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, { desc:
 function fishBait() { mg('count', { title: '미끼 캐기', hint: '물가 진흙을 손가락으로 헤집어 지렁이를 찾아요.', need: 4, btn: '진흙 파기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { E('fish').s = 1; G.UI.quest(); say([L('ct_fish', '좋은 미끼입니다. 고기는 새벽에 입을 열어요. 이제 앉아서 기다립시다.')]); }); }
 function fishDawn() { const f = E('fish'); WT = null; waitAt(BANK, 6, 12, Math.max(1, ((29 - (S().time % 30)) + 30) % 30), () => { f.s = 2; f.f0 = S().stats.fish || 0; f.had = Object.assign({}, S().hero.fish); G.UI.quest(); say([T('강 위로 물안개가 피어올라요. 새벽이에요.'), L('ct_fish', '자, 던지세요. 찌가 톡톡거릴 땐 참고, 쑥 들어가면 그때입니다.')]); }, 29.2, { who: 'ct_fish', see: [-98, -40.6],
     mid: () => say([L('ct_fish', '저희 아버지는 그날 첫 고기를 꼭 놓아주셨습니다. 강에 인사하는 거라고요.'), L('ct_fish', '저는 그게 늘 아까웠어요. 배는 고픈데 제일 먼저 문 놈을 보내니까요. 지금도 잘 모르겠습니다. 그게 인사였는지, 고집이었는지.')]) }); WT.key = 'fish'; toast('헤티와 강가에 앉아 새벽을 기다려요'); }
-function fishFirst() { const act = v => { if (v === 'free') fishFree(); else fishClean(); }; const v0 = chose('l_fish', 'first'); if (v0 || !Dp) { act(v0); return; }
-  Dp.ask('l_fish', 'first', [T('낚아 올린 고기가 갈대 위에서 퍼덕였어요.'), L('ct_fish', '총리님 첫 고기입니다. 제 아버지라면 놓아주셨을 거고, 저라면 구웠을 겁니다. 총리님 고기니까 총리님이 정하세요.'), { n: '요셉', t: '(어떻게 할까?)' }],
+/* v58t 웃김 · 첫 고기는 가만있지 않아요: 갈대 위에서 퍼덕이다 잠잠해지고, 헤티가 들여다보는 순간 뛰어올라 뺨을 치고 떨어져요. 헤티는 끝까지 진지해요.
+   (손목을 치고 가는 놓아주기의 마지막 글이 이 장난을 한 번 더 받아요.) 고기는 고를 때까지 갈대 위에 그대로 있어요. */
+let FLOP = null;
+function fishFilm(done) { const p = P(), n = Game.npc('ct_fish'); if (!(G.Cine && G.Cine.play) || !n || !n.vis) { done && done(); return; }
+  let dx = n.x - p.x, dz = n.z - p.z, L = Math.hypot(dx, dz) || 1; if (L < 0.2) { dx = Math.sin(p.face); dz = Math.cos(p.face); L = 1; } const ux = dx / L, uz = dz / L, vx = uz, vz = -ux, far = L > 2.3 || L < 1.1;
+  const hx = far ? p.x + ux * 1.6 : n.x, hz = far ? p.z + uz * 1.6 : n.z, mx = p.x + (hx - p.x) * 0.5, mz = p.z + (hz - p.z) * 0.5, y = (x, z, up) => [x, hAt(x, z) + up, z];
+  /* the camera stands on the side where the ground is higher (the land side), never in the river */
+  const sd = hAt(mx + vx * 2.6, mz + vz * 2.6) >= hAt(mx - vx * 2.6, mz - vz * 2.6) ? 1 : -1, cx = vx * sd, cz = vz * sd, fx = mx + cx * 0.32, fz = mz + cz * 0.32, gy = hAt(fx, fz); /* (the fish lies a little to the camera's side of the line between the two men, so that neither hides it) */
+  const F = FLOP = { x: fx, y: gy + 0.05, z: fz, ry: 0.6, rz: Math.PI / 2, rx: 0 }, flop = (t, k) => { const h = Math.abs(Math.sin(t * 8.5)) * 0.11 * k; F.x = fx; F.z = fz; F.y = gy + 0.05 + h; F.rz = Math.PI / 2 + Math.sin(t * 8.5) * 0.5 * k; F.ry = 0.6 + Math.sin(t * 2.1) * 0.5 * k; };
+  const head = () => { const w = n.rig && n.rig.world && G.HBI ? n.rig.world[G.HBI.head] : null; return w ? [w[12], w[13] + 0.02, w[14]] : [hx, hAt(hx, hz) + 1.0, hz]; }; let hit = 0, tick = 0;
+  sideFilm([
+    { fn: () => { if (far) { n.walk = null; Game.npcFollow && Game.npcFollow('ct_fish', false); n.x = hx; n.z = hz; if (n.rig) n.rig.cut = 1; } n.talking = false; n.emote = null; n.act = null; n.face = n.homeFace = Math.atan2(fx - n.x, fz - n.z); p.face = Math.atan2(fx - p.x, fz - p.z); p.emote = null; sfx('splash', { vol: 0.35, pitch: 1.5 }); },
+      cam: y(fx + cx * 1.15 - ux * 0.1, fz + cz * 1.15 - uz * 0.1, 0.34), cam2: y(fx + cx * 1.0 - ux * 0.1, fz + cz * 1.0 - uz * 0.1, 0.3), look: [fx, gy + 0.1, fz], fov: 0.62, dur: 2.6, min: 1, cut: true, keepFrame: true,
+      each: t => { flop(t, 1); if (t > tick) { tick = t + 0.37; sfx('pickup', { vol: 0.22, pitch: 1.7 }); } } },
+    { fn: () => { n.talking = true; /* (so that his trade, knotting a net, does not take over his hands: js/craft.js) */ n.act = 'gather'; tick = 0; }, cam: y(p.x - ux * 1.35 + cx * 0.8, p.z - uz * 1.35 + cz * 0.8, 1.6), cam2: y(p.x - ux * 1.15 + cx * 0.75, p.z - uz * 1.15 + cz * 0.75, 1.55), look: [fx + ux * 0.35, gy + 0.5, fz + uz * 0.35], fov: 0.7, dur: 3.2, /* (a phone is upright: two people side by side do not fit, so past his shoulder, along the line) */ min: 1.2, cut: true, keepFrame: true,
+      each: t => flop(t, Math.max(0, 1 - t / 1.1)) /* (it goes still: the beat) */ },
+    { fn: () => { hit = 0; }, cam: y(hx + cx * 2.3 - ux * 0.5, hz + cz * 2.3 - uz * 0.5, 1.15), look: () => { const h = head(); return [h[0] - ux * 0.1, h[1] - 0.1, h[2] - uz * 0.1]; }, fov: 0.6, dur: 2.8, min: 1.2, cut: true, keepFrame: true,
+      each: t => { const h = head(), t0 = 0.55, fl = 0.3; if (t < t0) { flop(t, 0); return; }
+        if (t < t0 + fl) { const k = (t - t0) / fl; F.x = fx + (h[0] - ux * 0.16 - fx) * k; F.z = fz + (h[2] - uz * 0.16 - fz) * k; F.y = gy + 0.05 + (h[1] - gy - 0.05) * (1 - (1 - k) * (1 - k)); F.rz = Math.PI / 2 + k * 5; F.ry = 0.6 + k * 2; return; }
+        if (!hit) { hit = 1; sfx('pickup', { vol: 0.8, pitch: 0.7 }); sfx('splash', { vol: 0.3, pitch: 1.8 }); n.talking = false; n.act = null; n.emote = { k: 'surprise', t: 0, dur: 1.5 }; F.hx = F.x; F.hy = F.y; F.hz = F.z; }
+        const k = Math.min(1, (t - t0 - fl) / 0.5); F.x = F.hx + (fx - ux * 0.25 - F.hx) * k; F.z = F.hz + (fz - uz * 0.25 - F.hz) * k; F.y = F.hy + (gy + 0.05 - F.hy) * k * k; F.rz = Math.PI / 2 + 5 + k * 4; if (k >= 1) { F.rz = Math.PI / 2; F.fx2 = 1; } } },
+    { fn: () => { n.talking = false; n.emote = null; n.act = null; tick = 0; }, cam: y(p.x - ux * 2.3 + cx * 1.25, p.z - uz * 2.3 + cz * 1.25, 1.75), look: [fx + ux * 0.5, gy + 0.85, fz + uz * 0.5], fov: 0.8, dur: 2.8, min: 1, cut: true, keepFrame: true,
+      each: t => { const k = t > 1.5 && t < 1.9 ? 1 : 0, bx = fx - ux * 0.25, bz = fz - uz * 0.25; F.x = bx; F.z = bz; F.y = gy + 0.05 + Math.abs(Math.sin((t - 1.5) * 8)) * 0.09 * k; F.rz = Math.PI / 2 + Math.sin((t - 1.5) * 8) * 0.4 * k; if (k && !tick) { tick = 1; sfx('pickup', { vol: 0.22, pitch: 1.7 }); } } },
+    { cam: y(p.x - ux * 2.3 + cx * 1.25, p.z - uz * 2.3 + cz * 1.25, 1.75), look: [fx + ux * 0.5, gy + 0.85, fz + uz * 0.5], fov: 0.8, dur: 1.4, min: 0.6, home: true }
+  ], () => { n.talking = false; if (n.act === 'gather') n.act = null; F.y = gy + 0.05; F.rz = Math.PI / 2; done && done(); }); }
+function fishFirst() { const act = v => { FLOP = null; if (v === 'free') fishFree(); else fishClean(); }; const v0 = chose('l_fish', 'first'); if (v0 || !Dp) { act(v0); return; }
+  fishFilm(() => Dp.ask('l_fish', 'first', [L('ct_fish', '…힘이 좋습니다.'), L('ct_fish', '총리님 첫 고기입니다. 제 아버지라면 놓아주셨을 거고, 저라면 구웠을 겁니다. 총리님 고기니까 총리님이 정하세요.'), { n: '요셉', t: '(어떻게 할까?)' }],
     [{ t: '첫 고기는 강에 돌려보내요', v: 'free', r: [L('ct_fish', '…예. 두 손으로요. 물살 쪽으로 머리를 두고, 제 힘으로 갈 때까지 받치고 있어야 합니다.')] },
-     { t: '손질해서 같이 구워 먹어요', v: 'eat', r: [L('ct_fish', '허허, 그렇지요! 밤새 앉아 있었더니 배가 고파 죽겠습니다. 칼은 이렇게 쥐세요.', 'happy')] }], act); }
+     { t: '손질해서 같이 구워 먹어요', v: 'eat', r: [L('ct_fish', '허허, 그렇지요! 밤새 앉아 있었더니 배가 고파 죽겠습니다. 칼은 이렇게 쥐세요.', 'happy')] }], act)); }
 function fishEnd() { E('fish').s = 4; walkWith('ct_fish', false); standAt('ct_fish', [BANK[0] + 2, BANK[1] - 1.4], -1.2); G.UI.quest(); }
 function fishFree() { mg('balance', { title: '강에 놓아주기', hint: '두 손으로 받쳐 물살 쪽으로 머리를 두고, 숨이 돌아올 때까지 가운데를 지켜요.', dur: 7 }, () => { const had = E('fish').had || {}, now = S().hero.fish || {}, k = Object.keys(now).find(q => (now[q] | 0) > (had[q] | 0) && Game.inv(q) > 0); if (k) Game.take(k, 1); sfx('splash', { vol: 0.6 }); fishEnd();
     say([T('손바닥 안에서 아가미가 세 번 열렸다 닫혔어요. 그러고는 꼬리로 손목을 탁 치고 사라졌어요.'), L('ct_fish', '…인사 맞네요. 이제야 알겠습니다.', 'tender'), T('두 번째 고기는 헤티가 낚았어요. 둘이서 반씩 구워 먹었어요.')]); }); }
@@ -295,14 +364,15 @@ if (Dp) {
   Dp.after('l_fish', { who: 'ct_fish', days: 3, hail: '총리님, 제 아들이 왔습니다!',
     lines: r => ['총리님이 그 낚싯대를 쓰신다고 했더니 아들이 찾아왔습니다. 손볼 데가 없나 보겠다고요.', '물가에서 열 걸음 떨어진 데 앉아서 찌를 깎습니다. 열한 걸음이면 심심하고, 아홉 걸음이면 멀미가 난대요.', r.first === 'free' ? '그날 놓아주신 놈 말입니다. 꼬리에 흰 점이 있었지요? 어제 또 왔습니다. 미끼만 쏙 빼 먹고 갔어요. 인사는 무슨.' : '같이 고기를 구워 먹었는데, 제가 가시 많은 쪽을 집었더니 이 녀석이 그러더군요. “아버지도 할아버지처럼 하시네요.”', '아들이 깎은 찌는 얼마나 반듯한지 물 위에서 꼼짝도 안 합니다. 찌가 움직여야 하는데 말이지요. 그래도 저는 그것만 씁니다.'],
     gift: { roastfish: 2 }, tale: '며칠 뒤 헤티의 아들이 찾아왔어요. 물가에서 꼭 열 걸음 떨어진 데 앉아 아버지의 찌를 깎아요.' });
-  Dp.word('l_fish', ['city'], r => ({ adult: [r.first === 'free' ? '어부 헤티가 요즘 첫 고기를 놓아줘요. 아깝지 않냐고 했더니 인사하는 거래요. 고기한테 인사하는 사람은 처음 봤어요.' : '어부 헤티가 총리님 고기 굽는 솜씨 이야기를 온 장터에 하고 다녀요. 껍질이 바삭했다고요.', '헤티네 아들이 강가에 앉아 있더라고요. 물은 절대 안 봐요. 등을 딱 돌리고요.'], kid: '헤티 아저씨네 형은 강을 보면 얼굴이 파래져요. 물고기보다 더 파래요!' }));
+  Dp.word('l_fish', ['city'], r => ({ adult: [r.first === 'free' ? '어부 헤티가 요즘 첫 고기를 놓아줘요. 아깝지 않냐고 했더니 인사하는 거래요. 고기한테 인사하는 사람은 처음 봤어요.' : '어부 헤티가 총리님 고기 굽는 솜씨 이야기를 온 장터에 하고 다녀요. 껍질이 바삭했다고요.', '헤티네 아들이 강가에 앉아 있더라고요. 물은 절대 안 봐요. 등을 딱 돌리고요.', '어부 헤티가 고기한테 뺨을 맞았대요. 서른 해 만에 처음이라나요. 본인은 인사를 받은 거라고 우겨요.'], kid: '헤티 아저씨네 형은 강을 보면 얼굴이 파래져요. 물고기보다 더 파래요!' }));
   Dp.tale('l_fish', r => '어부 헤티와 강가에서 하룻밤을 새우고 새벽에 첫 고기를 낚았어요. 헤티가 내준 낚싯대는 물멀미를 하는 아들 몫으로 깎아 둔, 한 번도 물에 들어간 적 없는 낚싯대였어요. ' + (r.first === 'free' ? '첫 고기는 헤티의 아버지가 하던 대로 강에 놓아주었어요. 고기는 꼬리로 손목을 탁 치고 갔어요.' : '첫 고기는 둘이서 반씩 구워 먹었어요. 가시 많은 쪽은 헤티가 가져갔어요.'));
   EP.npcs.push({ id: 'efSon', name: '헤티의 아들', look: Object.assign({}, folkLook('city', 0, 0, 0), { bottom: 0xc8b890, top: 0xd8c8a0 }), x: -83.6, z: -38.2, face: 1.5, act: 'sitg', talkR: 2.4, noBond: true, show: s => { const h = ((s.flags.dep || {}).l_fish || {}).heard, t = s.time % 24; return !!(h && h['1'] !== undefined) && t > 5.5 && t < 18.5; },
     chat: ['강은 등지고 앉으면 괜찮아요. 소리만 들으면 좋거든요.', '찌는요, 문짝보다 어려워요. 문은 가만히 있으라고 만드는데 이건 움직이라고 만드는 거잖아요.', '아버지는 고기를 기다리고, 저는 아버지를 기다리고. 그러다 보면 해가 져요.'] });
 }
+/* 분위기 · 감동(⑥): 도끼를 든 손이 멈추는 한순간. 구멍 속의 눈 넷, 소리 없는 밤의 날개. */
 /* v58m ⑥ 벨 나무에는 새끼 올빼미 둘이 살고 있었어요. 이네트가 마른 나무만 때는 데에는 까닭이 있고요(뒷집 할머니의 기침). */
 const nestStay = () => chose('l_axe', 'nest') === 'stay', nestMove = () => chose('l_axe', 'nest') === 'move';
-const NESTH = 1.15, NESTW = G.BakeYard ? [G.BakeYard.x + 0.9, G.BakeYard.z - G.BakeYard.depth / 2 - 0.02] : [-10, -56]; /* the gap in the bread yard's back wall */
+const NESTH = 1.25, NESTW = G.BakeYard ? [G.BakeYard.x + 0.55, G.BakeYard.z + G.BakeYard.depth / 2 - 0.31] : [-10, -56]; /* the gap in the bread yard's back wall, between the oven and the table (v58p: it hung in the air on the open side of the yard; the wall is on the other side) */
 if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, { desc: '빵 굽는 여인 이네트의 화덕에 땔 마른 나무를 구해요.',
     offer: ['총리님, 화덕 땔감이 다 떨어졌어요. 빵은 구워야 하는데요.', '아무 나무나 때면 연기가 나요. 바로 뒷집 할머니가 기침을 하셔서, 저는 꼭 바싹 마른 나무만 써요.', '손도끼부터 만들어 주세요. 가지 둘, 돌 셋을 모아서 모닥불 곁에서 「만들기」를 하면 돼요. 그다음엔 벨 나무를 잘 골라야 하고요.'],
     start(s) { if (q0.start) q0.start(s); const f = E('axe'); f.s = 0; f.put = 0; if (Dp) { const r = Dp.rec('l_axe'); delete r.nest; } },
@@ -310,11 +380,24 @@ if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, { desc: '�
     loc: s => { const k = E('axe').s | 0; if (!S().tools.axe) return null; return k <= 1 ? { x: DEADT[0], z: DEADT[1] } : k <= 4 ? { x: INETO[0], z: INETO[1] } : 'npc:ct_bak'; },
     take: undefined, prog: () => ['손도끼가 있으면 도성 밖 마른 아카시아로 가 보세요. 빵마당을 나서서 동쪽이에요.', nestStay() ? '떨어진 가지면 돼요. 굵은 걸로요!' : '그 나무예요. 마른 나무가 잘 타요.', nestMove() && !E('axe').put ? '올빼미요? 어머, 거기 담 구멍이 비었어요. 얼른 넣어 주세요!' : '나무를 화덕 곁으로 가져와 쪼개 주세요.', '장작을 볕에 널어 반나절 말려야 연기가 안 나요.', '거의 말랐어요. 조금만 더요.', '바싹 말랐어요!'][Math.min(5, E('axe').s | 0)],
     done: () => [L('ct_bak', '바싹 말랐네요! 보세요, 연기가 실처럼 가늘어요.', 'happy'), nestStay() ? L('ct_bak', '그 나무에 올빼미가 살았다고요? …안 베길 잘하셨어요. 저희 어머니가 그러셨거든요. 올빼미 사는 동네는 쥐가 빵을 못 먹는다고.') : nestMove() ? L('ct_bak', '담 구멍 애들은 하루 종일 자요. 제가 반죽을 치면 한쪽 눈만 뜨고 봐요. 시끄럽다는 거지요, 뭐.') : L('ct_bak', '덕분에 뒷집 할머니도 오늘은 창을 열어 두셨어요.'), L('ct_bak', '갓 구운 거 드세요. 뜨거우니까 반으로 갈라서요.')], reward: q0.reward }); }
+/* v58p 감동 · 도끼를 든 손이 멈춰요: 말 없는 짧은 영화. 나무 구멍 속의 눈 넷. */
+function hollowFilm(done) { const p = P(), a = 0.4, dx = Math.sin(a), dz = Math.cos(a), px = Math.cos(a), pz = -Math.sin(a), y0 = hAt(DEADT[0], DEADT[1]);
+  const q = (d, s, up) => [DEADT[0] + dx * d + px * s, y0 + up, DEADT[1] + dz * d + pz * s], hole = q(0.22, 0, 1.38), Jq = q(1.6, 0, 0); /* (d: out from the hollow's side of the trunk · s: sideways) */
+  const stage = () => { p.emote = null; Game.teleport(Jq[0], Jq[2], Math.atan2(-dx, -dz)); try { Game.hold && Game.hold('axe', true); } catch (e) { } p.cpose = { k: 'swing', t: 0, dur: 9, hold: false }; };
+  const end = () => { p.cpose = null; done && done(); };
+  if (!(G.Cine && G.Cine.play)) { end(); return; }
+  sideFilm([
+    { cam: q(4.1, -1.15, 0.85), cam2: q(3.8, -1.05, 0.85), look: q(0, 0, 1.75), fov: 0.95, dur: 3.0, min: 1.2, keepFrame: true, fn: stage },
+    { cam: q(0.98, 0.36, 1.5), cam2: q(0.9, 0.3, 1.48), look: hole, fov: 0.85, dur: 2.8, min: 1.2, cut: true, keepFrame: true, sfx: ['coo', { vol: 0.3 }] },
+    { cam: q(0.55, -0.55, 1.72), cam2: q(0.6, -0.5, 1.7), look: () => [p.x, y0 + 1.6, p.z], fov: 0.7, dur: 2.6, min: 1.0, cut: true, keepFrame: true, fn: () => { p.cpose = null; } },
+    { cam: q(0.9, 0.3, 1.48), cam2: q(0.74, 0.22, 1.45), look: hole, fov: 0.8, dur: 3.0, min: 1.2, cut: true, keepFrame: true },
+    { cam: q(3.8, -1.05, 0.85), look: q(0, 0, 1.75), fov: 0.95, dur: 2.2, min: 0.8, cut: true, home: true, fn: () => { p.cpose = null; } }
+  ], end); }
 function axePick() { const go = () => ask('어느 나무를 벨까?', ['죽어서 마른 아카시아', ''], [['열매가 달린 무화과나무', '이웃이 열매를 따 먹는 나무예요. 베면 안 돼요.'], ['물가의 푸른 버드나무', '물을 머금은 나무는 연기만 나고 잘 안 타요.']],
     () => { const next = () => { E('axe').s = 1; G.UI.quest(); toast(nestStay() ? '마른 나무 밑을 돌며 떨어진 가지를 모아요' : '마른 아카시아예요 · 손도끼로 베어요'); }; if (!Dp) { next(); return; }
-      Dp.ask('l_axe', 'nest', [T('도끼를 들자 나무 구멍 속에서 동그란 눈 네 개가 깜빡였어요. 솜털이 부슬부슬한 새끼 올빼미 둘이었어요.'), T('그래도 빵은 구워야 하고, 뒷집 할머니는 기침을 해요.'), { n: '요셉', t: '(어떻게 할까?)' }],
+      hollowFilm(() => Dp.ask('l_axe', 'nest', [T('빵은 구워야 하고, 뒷집 할머니는 기침을 해요.'), { n: '요셉', t: '(어떻게 할까?)' }],
         [{ t: '나무는 그대로 두고, 떨어진 가지만 모아요', v: 'stay', r: [T('마른 나무 밑에는 바람에 꺾인 굵은 가지가 꽤 있었어요. 허리를 여러 번 굽혀야 하지만, 화덕 하나 데우기에는 모자라지 않아요.')] },
-         { t: '둥지를 빵마당 담 구멍으로 옮기고 나무를 베요', v: 'move', r: [T('요셉은 새끼들을 마른풀째 바구니에 옮겨 나무 그늘에 내려놓았어요. 부리를 딱딱거렸지만 깨물지는 않았어요.'), T('빵마당 뒷담에는 벽돌 하나가 빠진 따뜻한 구멍이 있어요. 나무를 벤 다음 거기로 데려가요.')] }], next); }, () => go()); go(); }
+         { t: '둥지를 빵마당 담 구멍으로 옮기고 나무를 베요', v: 'move', r: [T('요셉은 새끼들을 마른풀째 바구니에 옮겨 나무 그늘에 내려놓았어요. 부리를 딱딱거렸지만 깨물지는 않았어요.'), T('빵마당 뒷담에는 벽돌 하나가 빠진 따뜻한 구멍이 있어요. 나무를 벤 다음 거기로 데려가요.')] }], next)); }, () => go()); go(); }
 function axeTwigs() { mg('count', { title: '떨어진 가지 모으기', hint: '마른 나무 밑을 돌며 바람에 꺾인 굵은 가지를 주워요. 올빼미 둘이 고개를 돌려 가며 구경해요.', need: 7, btn: '줍기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { Game.give('wood', 1, true); E('axe').s = 2; G.UI.quest(); pop('굵은 가지를 한 아름 모았어요', '이네트 화덕 곁으로 가져가 쪼개요', 'star'); }); }
 function axeNest() { mg('balance', { title: '둥지 옮기기', hint: '바구니를 기울이지 않게 가운데를 지키며, 담 구멍에 마른풀째 밀어 넣어요.', dur: 7 }, () => { E('axe').put = 1; setLoad(null); sfx('rustle', { vol: 0.5 }); G.UI.quest(); say([T('새끼들은 구멍 속에서 한 바퀴 돌더니 서로 어깨를 기댔어요. 화덕에서 데워진 벽돌이 따뜻했어요.'), T('저녁이 되면 어미가 울음소리를 듣고 찾아올 거예요.')]); }); }
 function axeSplit() { mg('rhythm', { title: '장작 쪼개기', hint: '도끼날이 줄에 닿을 때 내리쳐 통나무를 장작으로 쪼개요.', need: 6, beats: 10, btn: '내리치기' }, () => { const f = E('axe'); f.s = 3; Game.take && Game.take('wood', 1); sfx('thud'); G.UI.quest(); bub('ct_bak', '이제 볕에 널어요!'); }); }
@@ -329,6 +412,7 @@ if (Dp) {
   Dp.word('l_axe', ['city'], r => ({ adult: [r.nest === 'stay' ? '도성 밖 마른 나무에 올빼미가 살아요. 이네트가 아무도 못 베게 해요. 아침마다 그 밑을 쓸어 주고 온대요.' : '이네트네 담 구멍에 올빼미가 살아요. 빵 사러 갔다가 눈이 마주쳐서 저도 모르게 인사를 했지 뭐예요.', '이네트네 화덕은 요즘 연기가 안 나요. 뒷집 할머니 때문이래요. 말은 안 하는데, 다들 알아요.'], kid: '올빼미는 머리가 뒤로 돌아가요! 저도 해 봤는데 목이 아파요.' }));
   Dp.tale('l_axe', r => '이네트의 화덕에 땔 마른 나무를 구하러 갔는데, 나무 구멍 속에 새끼 올빼미 둘이 살고 있었어요. ' + (r.nest === 'stay' ? '나무는 그대로 두고 떨어진 가지만 모아 장작을 만들었어요. ' : r.nest === 'move' ? '둥지는 빵마당 담의 따뜻한 구멍으로 옮겨 주고 나무를 베었어요. ' : '') + '장작은 볕에 바싹 말렸어요. 기침하는 뒷집 할머니를 생각해서, 이네트는 연기 안 나는 나무만 때거든요.');
 }
+/* 분위기 · 감동에 작은 교훈(⑦): 돌이 빵처럼 갈라지는 순간과 아이의 눈. 쓸모와 기쁨 가운데 무엇을 고르든 그 돌이 마을에 남아요. */
 /* v58m ⑦ 갈라진 돌 속에서 렌틸콩 무늬가 나와요. 옛 일꾼들이 흘린 콩이 돌이 되었다고, 피라미드 곁 사람들은 정말 그렇게 이야기했대요. */
 const WELL7 = [-18.9, -88.4], lentW = () => chose('l_hammer', 'slab') === 'well';
 const LENT = { n: '아이 넵' };
@@ -343,11 +427,25 @@ if (QS.l_hammer) { const q0 = QS.l_hammer; QS.l_hammer = Object.assign({}, q0, {
 function hamRead() { const go = () => ask('정을 어디에 댈까?', ['결을 따라 난 가느다란 금', ''], [['가장 두꺼운 가운데', '가운데를 치면 돌이 부서지기만 해요. 결을 찾아요.'], ['모서리 끝', '모서리는 조각만 떨어져요. 결을 찾아요.']],
     () => { E('ham').s = 1; G.UI.quest(); bub('ct_brk', '그렇지요! 거기에 정을 대세요.'); kidComes(); }, () => go()); go(); }
 function kidComes() { const n = Game.npc('ct_kid2'); if (!n || !n.vis || n.sleep) return; n._wd = n._wd || n.wander; n.wander = null; n.act = null; Game.npcWalk('ct_kid2', BOULDER[0] - 1.9, BOULDER[1] + 1.9, () => { n.face = Math.atan2(BOULDER[0] - n.x, BOULDER[1] - n.z); }, 2.8); }
-function hamSplit() { mg('wrestle', { title: '정과 망치', hint: '정을 결에 대고, 표시가 초록 칸에 들 때 망치로 내리쳐요.', need: 5, dur: 24, unit: '번', btn: '탕!' }, () => { sfx('thud', { pitch: 0.8 }); const go = () => { E('ham').s = 2; setLoad(Dp ? 'slabL' : 'slab'); G.UI.quest(); pop('넓적한 돌을 머리에 였어요', lentW() ? '도성 우물가로' : '사부의 가마 바닥으로', 'star'); if (lentW()) { const n = Game.npc('ct_kid2'); if (n && n.vis) Game.npcWalk('ct_kid2', WELL7[0] + 1.6, WELL7[1] + 1.4, null, 3); } };
+/* v58p 감동 · 돌이 빵처럼 갈라져요: 마지막 망치질, 발치에 열린 돌, 아이의 눈. 말 없는 짧은 영화예요. */
+let SPLIT = 0; const SLABAT = [BOULDER[0] - 0.25, BOULDER[1] + 1.45];
+function splitFilm(done) { const p = P(), y0 = hAt(BOULDER[0], BOULDER[1]), b = (x, z, up) => [BOULDER[0] + x, y0 + up, BOULDER[1] + z], kid = () => { const n = Game.npc('ct_kid2'); return n && n.vis && !n.sleep ? n : null; };
+  const Jq = [BOULDER[0] + 0.72, BOULDER[1] + 1.75], Kq = [BOULDER[0] - 0.78, BOULDER[1] + 2.1], toSlab = q => Math.atan2(SLABAT[0] - q[0], SLABAT[1] - q[1]);
+  const stage = () => { p.emote = null; Game.teleport(Jq[0], Jq[1], toSlab(Jq)); const n = kid(); if (n) { n.walk = null; n.wander = null; n.act = null; Game.npcTo('ct_kid2', Kq[0], Kq[1], toSlab(Kq), false); } p.cpose = { k: 'swing', t: 0, dur: 0.9, hold: false }; };
+  const open = () => { if (SPLIT) return; SPLIT = 1; sfx('hammer', { vol: 0.7 }); sfx('thud', { vol: 0.6, pitch: 0.7 }); try { G.FX && G.FX.burst && G.FX.burst(SLABAT[0], y0 + 0.4, SLABAT[1] - 0.4, 26, { c: [0.74, 0.7, 0.6], sp: 1.3, up: 1.0, size: 0.1 }); } catch (e) { } };
+  const end = () => { SPLIT = 1; p.cpose = null; done && done(); };
+  if (!(G.Cine && G.Cine.play)) { end(); return; }
+  sideFilm([
+    { cam: b(-0.1, 5.6, 1.45), cam2: b(-0.1, 5.4, 1.4), look: b(-0.1, 1.2, 0.6), fov: 1.15, dur: 2.8, min: 1.0, keepFrame: true, fn: stage, each: t => { if (t > 0.55) open(); } },
+    { cam: b(-0.3, 2.85, 1.25), cam2: b(-0.28, 2.5, 1.05), look: [SLABAT[0], y0 + 0.1, SLABAT[1]], fov: 0.8, dur: 3.0, min: 1.2, cut: true, keepFrame: true, fn: () => { open(); p.cpose = null; } },
+    { cam: b(-0.05, 1.35, 0.62), cam2: b(-0.1, 1.4, 0.66), look: () => { const n = kid(); return n ? [n.x, y0 + 0.86, n.z] : [SLABAT[0], y0 + 0.1, SLABAT[1]]; }, fov: 0.7, dur: 2.6, min: 1.0, cut: true, keepFrame: true, fn: () => { open(); const n = kid(); if (n) n.emote = { k: 'point', t: 0, dur: 2.4, amb: true }; } },
+    { cam: b(-0.1, 5.4, 1.4), look: b(-0.1, 1.2, 0.6), fov: 1.15, dur: 2.2, min: 0.8, cut: true, home: true, fn: open }
+  ], end); }
+function hamSplit() { mg('wrestle', { title: '정과 망치', hint: '정을 결에 대고, 표시가 초록 칸에 들 때 망치로 내리쳐요.', need: 5, dur: 24, unit: '번', btn: '탕!' }, () => { sfx('thud', { pitch: 0.8 }); const lift = () => { SPLIT = 0; E('ham').s = 2; setLoad(Dp ? 'slabL' : 'slab'); G.UI.quest(); pop('넓적한 돌을 머리에 였어요', lentW() ? '도성 우물가로' : '사부의 가마 바닥으로', 'star'); if (lentW()) { const n = Game.npc('ct_kid2'); if (n && n.vis) Game.npcWalk('ct_kid2', WELL7[0] + 1.6, WELL7[1] + 1.4, null, 3); } }, go = () => { if (!SPLIT) { lift(); return; } P().emote = { k: 'gather', t: 0, dur: 1.3 }; sfx('rustle', { vol: 0.4 }); setTimeout(() => { P().emote = null; lift(); }, 1150); }; /* (he bends to the stone at his feet and takes it up) */
   if (!Dp) { go(); return; }
-  Dp.ask('l_hammer', 'slab', [T('바위가 빵을 가르듯 쩍 벌어졌어요. 갈라진 면에는 동글납작한 것들이 빼곡히 박혀 있었어요.'), Object.assign({ t: '렌틸콩이다! 돌 속에 렌틸콩이 있어요!', e: 'awe' }, LENT), L('ct_brk', '허허, 이게 나왔군요. 할아버지 말씀이, 옛날에 피라미드를 쌓던 사람들이 먹다 흘린 콩이 돌이 된 거랍니다.'), L('ct_brk', '가마 바닥에 깔기에 더없이 판판한데… 저 녀석 눈 좀 보세요. 어떻게 할까요?'), { n: '요셉', t: '(어떻게 할까?)' }],
+  splitFilm(() => Dp.ask('l_hammer', 'slab', [Object.assign({ t: '렌틸콩이다! 돌 속에 렌틸콩이 있어요!', e: 'awe' }, LENT), L('ct_brk', '허허, 이게 나왔군요. 할아버지 말씀이, 옛날에 피라미드를 쌓던 사람들이 먹다 흘린 콩이 돌이 된 거랍니다.'), L('ct_brk', '가마 바닥에 깔기에 더없이 판판한데… 저 녀석 눈 좀 보세요. 어떻게 할까요?'), { n: '요셉', t: '(어떻게 할까?)' }],
     [{ t: '콩 무늬가 위로 오게 가마 바닥에 깔아요', v: 'floor', r: [L('ct_brk', '위로요? 그럼 굽는 벽돌마다 이 자국이 찍힐 텐데요. …그거 괜찮겠습니다.', 'happy'), Object.assign({ t: '콩 벽돌이다!', e: 'happy' }, LENT)] },
-     { t: '아이들이 볼 수 있게 우물가에 세워요', v: 'well', r: [Object.assign({ t: '진짜요? 제가 지킬게요! 아무도 못 먹게!', e: 'happy' }, LENT), L('ct_brk', '그럼 가마에 깔 돌은 한 장 더 떼어야겠습니다. 이번엔 콩 없는 쪽으로요.')] }], go); }); }
+     { t: '아이들이 볼 수 있게 우물가에 세워요', v: 'well', r: [Object.assign({ t: '진짜요? 제가 지킬게요! 아무도 못 먹게!', e: 'happy' }, LENT), L('ct_brk', '그럼 가마에 깔 돌은 한 장 더 떼어야겠습니다. 이번엔 콩 없는 쪽으로요.')] }], go)); }); }
 function hamWell() { setLoad(null); P().emote = { k: 'gather', t: 0, dur: 1.2 }; sfx('thud', { vol: 0.6 }); E('ham').well = 1; G.UI.quest(); setTimeout(() => { P().emote = null; say([Object.assign({ t: '하나, 둘, 셋, 넷… 총리님! 저리 가지 마세요, 다 세면 알려 드릴게요!', e: 'happy' }, LENT)], () => pop('콩 무늬 돌을 세웠어요', '큰 바위로 돌아가 가마에 깔 돌을 한 장 더', 'star')); }, 1100); }
 function hamAgain() { mg('push', { title: '한 장 더', hint: '벌어진 틈에 나무 쐐기를 박고, 꾹 눌러 벌려요. 힘이 빠지면 잠깐 쉬어요.', btn: '벌리기', rate: 18 }, () => { E('ham').cut2 = 1; setLoad('slab'); sfx('thud', { pitch: 0.8 }); G.UI.quest(); pop('이번 돌은 매끈해요', '머리에 이고 사부의 가마 바닥으로', 'star'); }); }
 function hamDrop() { setLoad(null); sfx('thud', { vol: 0.6 }); E('ham').s = 3; G.UI.quest(); bub('ct_brk', '딱 맞는 돌입니다!'); }
@@ -508,7 +606,7 @@ function meshes() { const mkM = (seed, f) => { const g = new G.GB(seed); f(g); r
   const owl = (g, x, y, z, k, kid) => { g.sph(0.13 * k, 9, 7, { at: [x, y + 0.16 * k, z], s: [0.95, 1.3, 0.9], c: kid ? 0xd6cab2 : 0x9c7c54 }); if (!kid) for (const q of [-1, 1]) g.sph(0.1 * k, 7, 6, { at: [x + q * 0.09 * k, y + 0.15 * k, z - 0.03 * k], s: [0.5, 1.35, 0.95], c: 0x7e6040 }); g.sph(0.12 * k, 9, 7, { at: [x, y + 0.36 * k, z], s: [1.1, 0.95, 0.95], c: kid ? 0xe2d8c2 : 0xa8865c }); g.sph(0.1 * k, 9, 6, { at: [x, y + 0.355 * k, z + 0.055 * k], s: [1.05, 0.95, 0.6], c: 0xf2e9d6 });
     for (const q of [-1, 1]) { g.sph(0.027 * k, 7, 5, { at: [x + q * 0.043 * k, y + 0.375 * k, z + 0.108 * k], s: [1, 1, 0.5], c: 0x120d0a }); g.sph(0.008 * k, 5, 4, { at: [x + q * 0.043 * k + 0.008 * k, y + 0.384 * k, z + 0.122 * k], c: 0xf6f2ea }); } g.sph(0.017 * k, 5, 4, { at: [x, y + 0.342 * k, z + 0.12 * k], s: [0.7, 1.4, 0.8], c: 0xd8a868 }); };
   MS.owl = mkM(821, g => owl(g, 0, 0, 0, 1.05, false));
-  MS.hollow = mkM(822, g => { g.sph(0.16, 10, 8, { at: [0, 0, 0], s: [0.95, 1.2, 0.42], c: 0x2a1e14 }); owl(g, -0.055, -0.15, 0.03, 0.42, true); owl(g, 0.06, -0.16, 0.035, 0.4, true); });
+  MS.hollow = mkM(822, g => { g.sph(0.16, 10, 8, { at: [0, 0, 0], s: [0.86, 1.15, 0.42], c: 0x2a1e14 }); }); MS.chicks = mkM(827, g => { owl(g, -0.052, -0.15, 0.03, 0.4, true); owl(g, 0.056, -0.16, 0.035, 0.38, true); }); /* (the hole · and the two in it, who bob and turn their heads) */
   MS.wallNest = mkM(823, g => { g.box(0.44, 0.34, 0.06, { at: [0, 0, 0], c: 0x3a281a }); for (let i = 0; i < 9; i++) g.box(0.2, 0.012, 0.012, { at: [-0.14 + (i * 0.037) % 0.3, -0.15 + (i % 3) * 0.012, 0.05], ry: 0.5 * ((i % 3) - 1), rz: 0.2 * ((i % 4) - 1.5), c: [0xc8ae6a, 0xb09552][i % 2] }); owl(g, -0.085, -0.15, 0.03, 0.5, true); owl(g, 0.09, -0.155, 0.035, 0.47, true); });
   MS.nest = mkM(824, g => { g.lathe([[0, 0.02], [0.2, 0.02], [0.27, 0.12], [0.3, 0.24], [0.31, 0.25], [0.27, 0.23], [0.2, 0.12], [0, 0.11]], 16, { c: 0xb89458, j: 0.05 }); for (let i = 0; i < 12; i++) g.box(0.24, 0.012, 0.012, { at: [Math.cos(i * 1.9) * 0.12, 0.17 + (i % 3) * 0.014, Math.sin(i * 1.9) * 0.12], ry: i * 0.8, rz: 0.15 * ((i % 3) - 1), c: [0xc8ae6a, 0xd8c080][i % 2] }); owl(g, -0.09, 0.12, 0.02, 0.62, true); owl(g, 0.1, 0.12, 0.0, 0.58, true); });
   /* the hand mill the stone cutters sent · the little fair by the ford */
@@ -524,20 +622,22 @@ function meshes() { const mkM = (seed, f) => { const g = new G.GB(seed); f(g); r
   MS.fence = mkM(813, g => { for (let i = 0; i < 5; i++) g.cyl(0.06, 0.07, 1.1, 5, { at: [0, 0.55, (i - 2) * 1.6], c: 0x6a4a30 }); for (const y of [0.45, 0.85]) g.box(0.06, 0.06, 6.6, { at: [0, y, 0], c: 0x7a5a3a }); });
   MS.fenceB = mkM(814, g => { for (const i of [0, 1, 3, 4]) g.cyl(0.06, 0.07, 1.1, 5, { at: [0, 0.55, (i - 2) * 1.6], c: 0x6a4a30 }); g.cyl(0.06, 0.07, 1.1, 5, { at: [0.35, 0.18, 0], rz: 1.3, c: 0x6a4a30 }); for (const [z0, z1] of [[-3.3, -1.0], [1.0, 3.3]]) for (const y of [0.45, 0.85]) g.box(0.06, 0.06, z1 - z0, { at: [0, y, (z0 + z1) / 2], c: 0x7a5a3a }); });
   MS.plankB = mkM(815, g => { for (let i = 0; i < 4; i++) g.box(0.5, 0.08, 2.6, { at: [(i - 1.5) * 0.9, 0.04, (i % 2) * 0.6], ry: (i - 1.5) * 0.4, rz: (i % 2 ? 0.25 : -0.2), c: [0x6a5038, 0x5a4430][i % 2] }); }); /* broken planks in the shallows */
-  MS.dead = mkM(811, g => { g.cyl(0.14, 0.22, 2.6, 6, { at: [0, 1.3, 0], c: 0x7a6a58 }); for (let i = 0; i < 4; i++) g.cyl(0.04, 0.07, 1.4, 5, { at: [Math.cos(i * 1.6) * 0.4, 2.4, Math.sin(i * 1.6) * 0.4], rz: Math.cos(i * 1.6) * 0.7, rx: Math.sin(i * 1.6) * 0.7, c: 0x8a7a66 }); }); MS.ok = 1; }
+  MS.dead = mkM(811, g => { g.cyl(0.14, 0.22, 2.6, 6, { at: [0, 1.3, 0], c: 0x7a6a58 }); g.sph(0.25, 9, 7, { at: [0, 1.47, 0.03], s: [1, 1.35, 0.85], c: 0x7a6a58, j: 0.04 }); /* (the swelling round the old knot hole) */ for (let i = 0; i < 4; i++) g.cyl(0.04, 0.07, 1.4, 5, { at: [Math.cos(i * 1.6) * 0.4, 2.4, Math.sin(i * 1.6) * 0.4], rz: Math.cos(i * 1.6) * 0.7, rx: Math.sin(i * 1.6) * 0.7, c: 0x8a7a66 }); }); MS.ok = 1; }
+const fishMesh = () => MS.fishM || (MS.fishM = (() => { const g = new G.GB(823); g.sph(0.1, 10, 8, { s: [0.32, 0.72, 1.7], c: 0x6a7f78, j: 0.02 }); g.sph(0.09, 9, 7, { at: [0, -0.03, 0.01], s: [0.24, 0.5, 1.5], c: 0xd6dcd0, j: 0 }); for (const q of [-1, 1]) g.box(0.012, 0.055, 0.11, { at: [0, q * 0.035, -0.2], rx: q * 0.55, c: 0x5e6e68 }); g.box(0.01, 0.05, 0.1, { at: [0, 0.085, 0.0], c: 0x6a7a74 }); g.sph(0.012, 5, 4, { at: [0.03, 0.02, 0.12], c: 0x1a1a1a, j: 0 }); g.sph(0.012, 5, 4, { at: [-0.03, 0.02, 0.12], c: 0x1a1a1a, j: 0 }); return G.R.mesh(g); })());
 const put = (list, mesh, x, z, ry, dy) => { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, x, hAt(x, z) + (dy || 0), z, ry || 0, 0, 0, 1, 1, 1); list.push({ mesh, m, outline: true }); };
 const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, arguments); if (!s || Game.mode !== 'play' || !s.flags) return; try { if (!MS.ok) meshes(); mk = 0; const eq = s.flags.eq || {}, p = P(), within = (q, r) => Math.hypot(q[0] - p.x, q[1] - p.z) < (r || 70);
     const g = k => (eq[k] && eq[k].s) | 0;
     if (on('e_hunt') && g('hunt') >= 2 && within(SNARE)) put(list, MS.snare, SNARE[0], SNARE[1], 0.4);
+    if (FLOP && on('l_fish') && g('fish') === 3) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FLOP.x, FLOP.y, FLOP.z, FLOP.ry, 0, FLOP.rz, 1, 1, 1); list.push({ mesh: fishMesh(), m, outline: true }); } else if (FLOP && g('fish') !== 3) FLOP = null;
     if (within(KILN, 60)) { put(list, MS.kiln, KILN[0], KILN[1], 0.6); if (on('d_brick') && g('kiln') === 2 && G.Fire && G.Fire.emit) G.Fire.emit(KILN[0] + Math.sin(0.6) * 1.2, hAt(KILN[0], KILN[1]) + 0.3, KILN[1] + Math.cos(0.6) * 1.2, 0.6, 0.25, 1 / 60); }
     if (g('kiln') >= 5 && within(STALL)) put(list, MS.stall, STALL[0], STALL[1], 0.2);
-    if (g('titi') >= 4 && within(BOARD)) { put(list, lowBoard() ? MS.boardLow : MS.board, BOARD[0], BOARD[1], Math.PI + 0.2); const h = Dp && Dp.got('x_photo', 'heard'); if (h && h['1'] !== undefined) put(list, lowBoard() ? MS.sheetLow : MS.sheetHigh, BOARD[0] - 1.25, BOARD[1] + 0.25, Math.PI + 0.2); } /* (the painting toward the street · and her next one) */
+    if (g('titi') >= 4 && within(BOARD)) { { const rz = leanNow(), m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, BOARD[0], hAt(BOARD[0], BOARD[1]) - 0.7 * Math.abs(Math.sin(rz)), BOARD[1], BRY, 0, rz, 1, 1, 1); list.push({ mesh: lowBoard() ? MS.boardLow : MS.board, m, outline: true }); } /* (it leans: one foot has sunk into the sand) */ const h = Dp && Dp.got('x_photo', 'heard'); if (h && h['1'] !== undefined) put(list, lowBoard() ? MS.sheetLow : MS.sheetHigh, BOARD[0] - 1.25, BOARD[1] + 0.25, Math.PI + 0.2); } /* (the painting toward the street · and her next one) */
     if (within(FORD, 80)) { const wl = (Game.W().water || { level: 0 }).level; if (g('grain') >= 1) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FORD[0] - 1.6, Math.max(hAt(FORD[0] - 1.6, FORD[1]), wl + 0.12), FORD[1], Math.PI / 2, 0, 0, 1, 1, 1); list.push({ mesh: MS.plank, m, outline: true }); } else if (on('dl_grain')) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, FORD[0] - 2.4, wl - 0.05, FORD[1] + 0.6, 0.3, 0, 0, 1, 1, 1); list.push({ mesh: MS.plankB, m, outline: true }); } } /* (broken in the water before · laid level to the bank after) */
     if (within(FIELD, 70)) { put(list, MS.wheat, FIELD[0] + 2.5, FIELD[1] - 3, 0.1); put(list, (g('hunt') >= 5 || !(on('e_hunt') || (S().side.done || {}).e_hunt !== undefined)) ? MS.fence : (g('hunt') >= 1 || on('e_hunt') ? MS.fenceB : MS.fence), FENCE[0] - 0.5, FENCE[1] + 2.4, 0); }
     if (g('grain') >= 6 && QRN && within(QRN)) put(list, MS.quern, QRN[0], QRN[1], QRN[2]); if (G.FairOn && G.FairOn(s) && within(FAIR)) put(list, MS.fair, FAIR[0], FAIR[1], 0.1);
-    if (within(BOULDER)) put(list, MS.rock, BOULDER[0], BOULDER[1], 0.3); if (g('ham') >= 3 && within(SABUK)) { const fl = chose('l_hammer', 'slab') === 'floor'; put(list, fl ? MS.slabL : MS.slab, SABUK[0], SABUK[1], 0.2); if (fl && !on('l_hammer')) put(list, MS.bricksL, SABUK[0] + 1.5, SABUK[1] + 0.3, -0.3); }
-    if (eq.ham && eq.ham.well && within(WELL7)) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, WELL7[0], hAt(WELL7[0], WELL7[1]) + 0.38, WELL7[1], 0.9, 1.25, 0, 1, 1, 1); list.push({ mesh: MS.slabL, m, outline: true }); } /* (leaning by the well, the pattern outward) */
-    { const cut = g('axe') >= 2 && !nestStay(), day = s.time % 24, dark = day < 5.3 || day > 18.9; if (within(DEADT, 80) && !cut) { put(list, MS.dead, DEADT[0], DEADT[1], 0.4); if (!(nestMove() && g('axe') >= 1)) { put(list, MS.hollow, DEADT[0] + Math.sin(0.4) * 0.15, DEADT[1] + Math.cos(0.4) * 0.15, 0.4, 1.5); if (dark) put(list, MS.owl, DEADT[0] + 0.05, DEADT[1], 0.4, 2.6); } }
+    if (within(BOULDER)) put(list, MS.rock, BOULDER[0], BOULDER[1], 0.3); if (SPLIT && within(BOULDER)) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, SLABAT[0], hAt(SLABAT[0], SLABAT[1]) + 0.01, SLABAT[1], 0.5, 0, 0, 1, 1, 1); list.push({ mesh: MS.slabL, m, outline: true }); } /* (the stone that has just come off, its inside upward) */ if (g('ham') >= 3 && within(SABUK)) { const fl = chose('l_hammer', 'slab') === 'floor'; put(list, fl ? MS.slabL : MS.slab, SABUK[0], SABUK[1], 0.2); if (fl && !on('l_hammer')) put(list, MS.bricksL, SABUK[0] + 1.5, SABUK[1] + 0.3, -0.3); }
+    if (eq.ham && eq.ham.well && within(WELL7)) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, WELL7[0], hAt(WELL7[0], WELL7[1]) + 0.36, WELL7[1], 0.9, 1.25, 0, 1, 1, 1); list.push({ mesh: MS.slabL, m, outline: true }); { const bx = WELL7[0] - Math.sin(0.9) * 0.34, bz = WELL7[1] - Math.cos(0.9) * 0.34, m2 = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m2, bx, hAt(bx, bz) - 0.12, bz, 2.1, 0, 0, 0.3, 0.42, 0.3); list.push({ mesh: MS.rock, m: m2, outline: true }); } /* (v58p a stone behind it: it leaned on nothing) */ } /* (leaning by the well, the pattern outward) */
+    { const cut = g('axe') >= 2 && !nestStay(), day = s.time % 24, dark = day < 5.3 || day > 18.9; if (within(DEADT, 80) && !cut) { put(list, MS.dead, DEADT[0], DEADT[1], 0.4); if (!(nestMove() && g('axe') >= 1)) { { const hx = DEADT[0] + Math.sin(0.4) * 0.2, hz = DEADT[1] + Math.cos(0.4) * 0.2, tt = performance.now() / 1000, m = MP[mk] || (MP[mk] = G.m4()); put(list, MS.hollow, hx, hz, 0.4, 1.5); mk++; G.m4trs(m, hx, hAt(hx, hz) + 1.5 + Math.sin(tt * 2.1) * 0.007, hz, 0.4 + Math.sin(tt * 0.7) * 0.16, 0, 0, 1, 1, 1); list.push({ mesh: MS.chicks, m, outline: true }); } if (dark) put(list, MS.owl, DEADT[0] + 0.05, DEADT[1], 0.4, 2.6); } }
       if (on('l_axe') && nestMove() && g('axe') === 1 && within(DEADT)) put(list, MS.nest, DEADT[0] + 1.5, DEADT[1] + 1.3, 0.5); if (eq.axe && eq.axe.put && within(NESTW)) { put(list, MS.wallNest, NESTW[0], NESTW[1], Math.PI, NESTH); if (dark) put(list, MS.owl, NESTW[0] + 0.5, NESTW[1] + 0.15, Math.PI, G.BakeYard ? G.BakeYard.height + 0.05 : 2); } }
     if (g('axe') >= 4 && within(INETO)) put(list, MS.logs, INETO[0] - .375, INETO[1] + .123, 0.3);
     if (eq.keti && eq.keti.wheel && within(DADAT)) put(list, MS.wheel, DADAT[0] + 1.2, DADAT[1] - 0.8, 0.6);
@@ -545,5 +645,5 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
       { const k = LOAD === 'pots' ? 0.7 : LOAD === 'nest' ? 0.95 : 0.8; G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, k, k, k); } list.push({ mesh: LOAD === 'pots' ? MS.pots : LOAD === 'nest' ? MS.nest : LOAD === 'slabL' ? MS.slabL : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
-G.EgyptQ = { E, WT: () => WT };
+G.EgyptQ = { E, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm, doe: doeFilm, pair: huntPair, fish: fishFilm } };
 })(window.G);
