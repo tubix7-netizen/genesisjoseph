@@ -9,7 +9,8 @@ const Game = G.Game; if (!Game) return;
 const Nv = G.Nav = {};
 const CELL = 4;
 /* v18.35 low things a wagon still can't cross: fire rings, troughs (solidAt leaves out what is shorter than 0.7 m) */
-const lowAt = (W, x, z) => { for (const c of W.near(x, z)) { if (!c.on || c.npcOnly) continue; if (c.t === 'c' ? c.r > 0.45 && Math.hypot(x - c.x, z - c.z) < c.r + 1.1 : false) return true; if (c.t === 'b') { const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + 0.9 && Math.abs(lz) < c.hd + 0.9) return true; } } return false; };
+/* (v62 thin round things too: a tree trunk or a post of 35 cm stops the team, and the ways used to lead straight into them) */
+const lowAt = (W, x, z) => { for (const c of W.near(x, z)) { if (!c.on || c.npcOnly) continue; if (c.t === 'c' ? c.r > 0.1 && c.y1 - c.y0 > 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 1.1 : false) return true; if (c.t === 'b') { const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + 0.9 && Math.abs(lz) < c.hd + 0.9) return true; } } return false; };
 let grid = null, N = 0, half = 0, path = null, goal = null, lastT = 0, worldRef = null, colN = 0;
 /* the fixed part of what blocks a wagon (built once per world): houses and rocks, towns, steep ground */
 /* v18.40 a cell is open only if the wagon fits anywhere in it, not just at its middle (it used to steer into a wall corner or a fire
@@ -24,6 +25,8 @@ function build() { const W = Game.W(); if (!W) return false; worldRef = W; colN 
 let bumps = []; /* v61 자동 이동이 걸린 자리 (격자에 안 잡힌 작은 항아리 따위): 두 분 동안 막힌 칸으로 치고 다른 길을 찾아요 */
 Nv.bump = (x, z) => { if (!grid) return; const P = Game.P, [i, j] = cellOf(x, z), [pi, pj] = cellOf(P.x, P.z); bumps = bumps.filter(q => performance.now() < q.till); if (i === pi && j === pj) return; bumps.push({ k: j * N + i, till: performance.now() + 120000 }); path = null; goal = null; };
 Nv.clearTo = (ax, az, bx, bz) => { const W = Game.W(); if (!grid || !W) return true; const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let t = 2; t <= n; t++) { const [i, j] = cellOf(ax + (bx - ax) * t / n, az + (bz - az) * t / n), x = ax + (bx - ax) * t / n, z = az + (bz - az) * t / n; if (!open(W, i, j) || tight(W, i, j, x, z)) return false; } return true; };
+/* is there room for the team here (r: half its width and a hand's breadth)? walls, trunks, jars, people */
+Nv.room = (x, z, r, far) => { const W = Game.W(); if (!W) return true; for (const c of W.near(x, z)) { if (!c.on || c.npcOnly || c.y1 - c.y0 < 0.25) continue; if (c.t === 'b') { const dx = x - c.x, dz = z - c.z, lx = Math.abs(dx * c.ca - dz * c.sa) - c.hw, lz = Math.abs(dx * c.sa + dz * c.ca) - c.hd; if (Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) < r) return false; } else if (Math.hypot(x - c.x, z - c.z) < c.r + r) return false; } return !Nv.wetNear(x, z, 1.2); };
 const wet = (W, x, z) => W.water && W.heightAt(x, z) < W.water.level - 0.6;
 const cellOf = (x, z) => [Math.max(0, Math.min(N - 1, Math.floor((x + half) / CELL))), Math.max(0, Math.min(N - 1, Math.floor((z + half) / CELL)))];
 const ctr = (i, j) => { const o = OFF[shift ? shift[j * N + i] : 0]; return [-half + (i + 0.5) * CELL + o[0], -half + (j + 0.5) * CELL + o[1]]; };
@@ -80,7 +83,7 @@ Nv.wetNear = (x, z, r) => { const W = Game.W(); if (!W || !W.water) return false
 Nv.on = () => { const s = Game.S(); return !!(s && s.q && s.q.riding && s.q.chariotOk) || !!(G.Ride && G.Ride.isHorse && G.Ride.isHorse()); };
 function offPath(P) { if (!path || path.length < 2) return true; let bd = 1e9; for (let i = 0; i < path.length - 1; i++) { const [ax, az] = path[i], [bx, bz] = path[i + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((P.x - ax) * dx + (P.z - az) * dz) / L)); bd = Math.min(bd, Math.hypot(P.x - ax - dx * t, P.z - az - dz * t)); } return bd > 10; }
 /* trim the part already driven */
-function trim(P) { if (!path) return; while (path.length > 2 && Math.hypot(path[1][0] - P.x, path[1][1] - P.z) < CELL * 1.5) path.splice(1, 1); path[0] = [P.x, P.z]; }
+function trim(P) { if (!path) return; while (path.length > 2 && Math.hypot(path[1][0] - P.x, path[1][1] - P.z) < CELL * 1.5 && (Math.hypot(path[1][0] - P.x, path[1][1] - P.z) < 2 || !grid || clear(Game.W(), [P.x, P.z], path[2]))) path.splice(1, 1); path[0] = [P.x, P.z]; }
 Nv.tick = function (dt) { const P = Game.P, tg = target(); if (!Nv.on() || !tg || Game.cineOn || (G.Cave && G.Cave.inside && G.Cave.inside()) || (G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy())) { path = null; goal = null; return; }
   const now = performance.now(); const moved = !goal || Math.hypot(goal[0] - tg.x, goal[1] - tg.z) > 4;
   if (moved || (now - lastT > 4000 && offPath(P))) { lastT = now; goal = [tg.x, tg.z]; try { path = solve(tg.x, tg.z); } catch (e) { console.error('nav', e); path = null; } }
