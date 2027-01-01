@@ -38,7 +38,7 @@ function tick(dt) { tk -= dt; if (tk > 0) return; tk = 0.5; const s = S(), p = P
   if (G.DW && G.DW.on && G.DW.on()) return; if (G.Byblos && G.Byblos.inBy && G.Byblos.inBy()) return;
   for (const q of EP.places || []) { const r = q.k === 'town' ? 24 : 15; if (Math.abs(q.x - p.x) > r || Math.abs(q.z - p.z) > r) continue; if (Math.hypot(q.x - p.x, q.z - p.z) < r) MF.mark(q, 'seen'); }
   if (pend.length && !UI.busy() && !(G.Cine && G.Cine.on)) { const seen = pend.filter(x => x[1] === 'seen'), heard = pend.filter(x => x[1] === 'heard'); pend = [];
-    for (const [n] of seen) { if (UI.pop) UI.pop('지도에 새 장소', n, 'map'); else UI.toast('지도에 새 장소 · ' + n); }
+    for (const [n] of seen) { const q = (EP.places || []).find(q => q.n === n); if (q && Math.hypot(q.x - p.x, q.z - p.z) > (q.k === 'town' ? 40 : 28)) continue; /* v59b a film has brought him on meanwhile: the name of a land he has left is not written over the next one */ if (UI.pop) UI.pop('지도에 새 장소', n, 'map'); else UI.toast('지도에 새 장소 · ' + n); }
     if (heard.length) UI.toast(`지도에 표시했어요 · ${heard.map(x => x[0]).join(', ')} (들은 곳 ?)`); if (seen.length || heard.length) G.Audio && G.Audio.sfx('page', { vol: 0.5 }); } }
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; try { tick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); } catch (e) { console.error('mapfog', e); } return r; };
 })(window.G);

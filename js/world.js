@@ -239,9 +239,9 @@ class World {
       if (Math.abs(lx) > r.hw || Math.abs(lz) > r.hd) continue; if (r.y < y + 1.3 || r.y > y + 9) continue; if (!best || r.y < best.y) best = r; }
     return best;
   }
-  inRoof(x, z, y, skip) { // a roofed room that contains this point (for keeping the camera out of rooms the hero isn't in)
+  inRoof(x, z, y, skip, hx, hz) { // a roofed room that contains this point (for keeping the camera out of rooms the hero isn't in)
     for (const r of this.roofs) { if (r === skip || r.on === false) continue; const dx = x - r.x, dz = z - r.z, lx = dx * r.ca - dz * r.sa, lz = dx * r.sa + dz * r.ca;
-      if (Math.abs(lx) < r.hw + 0.2 && Math.abs(lz) < r.hd + 0.2 && y < r.y + 0.35 && y > r.y - 7) return r; }
+      if (Math.abs(lx) < r.hw + 0.2 && Math.abs(lz) < r.hd + 0.2 && y < r.y + 0.35 && y > r.y - 7) { if (hx !== undefined) { const ex = hx - r.x, ez = hz - r.z; if (Math.abs(ex * r.ca - ez * r.sa) < r.hw && Math.abs(ex * r.sa + ez * r.ca) < r.hd) continue; } /* v59b he stands under this roof too (Joseph's cell lies inside the row of cells): it is his own room, the lens may stay in it */ return r; } }
     return null;
   }
   addAvoid(c) { c.on = c.on !== false; this.avoids.push(c); return c; }

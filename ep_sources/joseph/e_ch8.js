@@ -534,7 +534,11 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || G
 
 // ------------------------------------------------------------------ every frame
 let t8 = 0;
-function ch8Tick(dt, S) { if (!S || !/^g(3|6|8|10)_/.test(S.step || '')) return; try { const G = Gm(), c = C8(S), st = S.step, free = !GG.UI.busy() && !GG.Cine.on && !G.cineOn;
+/* v59b the feast tables are really there: he walks round them (he used to walk straight through the boards). Off in a film and where a table has just come to stand on his own place */
+let tcol8 = null;
+function tables8(S) { const G = Gm(), W = G.W(), st = S && S.step || '', up = /^g3_(return|feast)$/.test(st) || (st === 'g4_cup' && !C8(S).dawn); if (!W || (!up && !tcol8)) return; if (!tcol8 || tcol8.W !== W) { if (!up) { tcol8 = null; return; } tcol8 = { W }; for (const k of ['j', 'h', 'e']) { const T0 = TAB8[k]; tcol8[k] = W.addCol({ x: T0.x, z: T0.z - (k === 'j' ? 0.38 : 0) /* (his stool with it) */, w: k === 'h' ? 13 : k === 'e' ? 0.8 : 1.5, d: k === 'h' ? 0.8 : k === 'e' ? 2.6 : 1.52, h: 0.62, cam: false }); tcol8[k].on = false; } }
+  const play = up && !GG.Cine.on && !G.cineOn, tb = up ? C8(S).tb : null; for (const k of ['j', 'h', 'e']) { const q = tcol8[k], want = !!(play && tb && tb[k]); if (want === q.on) continue; if (want && Math.abs(G.P.x - q.x) < q.hw + 0.34 && Math.abs(G.P.z - q.z) < q.hd + 0.34) continue; q.on = want; } }
+function ch8Tick(dt, S) { try { tables8(S); } catch (e) { } if (!S || !/^g(3|6|8|10)_/.test(S.step || '')) return; try { const G = Gm(), c = C8(S), st = S.step, free = !GG.UI.busy() && !GG.Cine.on && !G.cineOn;
   if ((t8 -= dt) > 0) return; t8 = 0.3; if (RT.st8 !== st) stage8(S);
   if (st === 'g3_return' && !c.met && free && near8(G7GRAN[0], G7GRAN[1], 8)) cine8Return(S, G);
   if (st === 'g6_palace' && !c.orderGo && free && near8(COURT8[0], COURT8[1], 9)) cine8Command(S, G);

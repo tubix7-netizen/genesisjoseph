@@ -36,7 +36,7 @@ D.shore = function (p) { const W = Game.W(); if (!W || !W.water || p.x > 1000) r
 
 // =================================================================== 2. 무엇을 하는가 (단추 하나)
 const hasJar = () => Game.tool('bigjar') || Game.tool('jar');
-function filled(S) { S.water = S.jarMax; D.wetT = 9; G.UI.toast(`물을 길었다 (${S.water}/${S.jarMax})`); G.UI.hud(); }
+function filled(S) { S.water = S.jarMax; D.wetT = 9; G.UI.toast(`물을 길었어요 (${S.water}/${S.jarMax})`); G.UI.hud(); }
 D.action = function (st) { const S = Game.S(), P = Game.P, g = D.geo(st), mx = S.jarMax;
   if (!hasJar()) return st.auto || st.edge ? null : { label: '물항아리가 없어요', disabled: true };
   if (S.water >= mx && !st.force) return st.auto || st.edge ? null : { label: '항아리가 가득 찼어요', disabled: true };

@@ -86,7 +86,7 @@ const have = (k, n) => inv(k) >= (n || 1);
 function give(k, n, quiet) { n = n || 1; S.inv[k] = inv(k) + n; S.stats.got[k] = (S.stats.got[k] || 0) + n; if (!quiet) G.UI.gain(k, n); }
 function take(k, n) { n = n || 1; if (!have(k, n)) return false; S.inv[k] -= n; if (S.inv[k] <= 0) delete S.inv[k]; return true; }
 function tool(k) { return !!S.tools[k]; }
-function giveTool(k) { S.tools[k] = true; G.UI.toast(`도구를 얻었다 · ${TOOLS[k]}` + (TOOL_PROP[k] && G.UI.firstLesson('holdTool') ? ' · 손 버튼으로 들고 내려놓아요' : '')); if (k === 'bigjar') S.jarMax = 20; }
+function giveTool(k) { S.tools[k] = true; G.UI.toast(`도구를 얻었어요 · ${TOOLS[k]}` + (TOOL_PROP[k] && G.UI.firstLesson('holdTool') ? ' · 손 버튼으로 들고 내려놓아요' : '')); if (k === 'bigjar') S.jarMax = 20; }
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o); Game.sfx = sfx;
 // 진동 (Android 등 navigator.vibrate 지원 기기; iOS 사파리는 지원하지 않아 조용히 무시). 설정 → 진동으로 끔.
 const HAPTIC = { tap: 8, hit: 14, land: 18, thud: 32, hurt: [40, 30, 25], quest: [18, 50, 26] };
@@ -106,7 +106,7 @@ function hold(k, quiet = false) {
   if (k && (G.Phys && G.Phys.held || P.carry)) { G.UI.toast('들고 있는 것을 먼저 내려놓아요'); return false; } /* v18.35 two hands, one thing */
   if (k && EP.handOnly) { const only = EP.handOnly(S); if (only && !only.includes(k)) { G.UI.toast('지금은 항아리와 낫만 들 수 있어요'); return false; } }
   if (k && (k === 'weapon' ? !(G.Combat && G.Combat.hasWeapon()) : !tool(k))) return false; if (k && handLock()) { G.UI.toast('지금은 손에 아무것도 들 수 없어요'); return false; } const was = hand(); S.hand = k || null;
-  if (!quiet && S.hand !== was) { G.UI.toast(S.hand ? `손에 들었다 · ${handName(S.hand)}` : `${handName(was) || '도구'}를 내려놓았다 · 빈손`); sfx('pickup', { pitch: S.hand ? 1.1 : 0.8 }); }
+  if (!quiet && S.hand !== was) { G.UI.toast(S.hand ? `손에 들었어요 · ${handName(S.hand)}` : `내려놓았어요 · ${handName(was) || '도구'}`); sfx('pickup', { pitch: S.hand ? 1.1 : 0.8 }); }
   G.UI.hud(); return true;
 }
 Object.assign(Game, { inv, have, give, take, tool, giveTool, silver, stat, hand, hold, handName, handLock, TOOL_PROP });
@@ -801,14 +801,14 @@ Game.penAction = function (id, what) {
     if (S.water<=0) { G.UI.toast('항아리에 물을 먼저 길어 오세요'); return; }
     const u=Math.min(need,S.water);
     h.trough+=u; S.water-=u; G.Flock.invite?.(id,'water');
-    G.UI.toast(`구유에 물을 채웠다 (${h.trough}/12)`); stat('troughFill');
+    G.UI.toast(`구유에 물을 채웠어요 (${h.trough}/12)`); stat('troughFill');
   }
   if(what==='hay'){
     const u=Math.min(inv('hay'),20-h.hay);
     if(u<=0){G.UI.toast(h.hay>=20?'꼴통이 가득 찼어요':'마른 풀을 베어 오세요');return;}
     if(!take('hay',u))return;
     h.hay+=u;stat('rackFill');G.Flock.invite?.(id,'hay');
-    G.UI.toast(`꼴을 채웠다 (${h.hay}/20)`);
+    G.UI.toast(`꼴을 채웠어요 (${h.hay}/20)`);
   }
   if (what === 'shear') {
     if (!tool('shears')) { G.UI.toast('양털 가위가 필요해요'); return; }
@@ -829,7 +829,7 @@ Game.penAction = function (id, what) {
     give('milk',n); h.milk=false; stat('milked',n);
     Game.useAction({anim:'milk',dur:.8},true);
   }
-  if (what === 'rods') { if (!take('rod', 2)) { G.UI.toast('껍질 벗긴 가지 2개가 필요해요'); return; } h.rods = 3; G.UI.toast('물구유 앞에 가지를 세웠다 (3일)'); S.flags.rodsUsed = (S.flags.rodsUsed || 0) + 1; }
+  if (what === 'rods') { if (!take('rod', 2)) { G.UI.toast('껍질 벗긴 가지 2개가 필요해요'); return; } h.rods = 3; G.UI.toast('물구유 앞에 가지를 세웠어요 (3일)'); S.flags.rodsUsed = (S.flags.rodsUsed || 0) + 1; }
   G.UI.hud(); if (EP.onPen) EP.onPen(id, what, S, Game); checkStep();
 };
 // representative animals rendered in pens
@@ -1066,7 +1066,7 @@ function resolveContext() {
   return cands[0] || null;
 }
 function stationAction(st) {
-  if (st.type === 'well') { if (G.DrawWater) return G.DrawWater.action(st); /* v59 js/drawwater.js: at the rim, over the opening, with the rope */ const mx = S.jarMax; if (!(tool('jar') || tool('bigjar'))) return { label: '물항아리가 없어요', disabled: true }; if (S.water >= mx) return { label: '항아리가 가득 찼어요', disabled: true }; return { label: '물 긷기', anim: 'pick', dur: 1.1, hits: 2, prop: 'jar', well: G.WELL.stand, fn: () => { S.water = mx; G.UI.toast(`물을 길었다 (${mx}/${mx})`); G.UI.hud(); checkStep(); } }; }
+  if (st.type === 'well') { if (G.DrawWater) return G.DrawWater.action(st); /* v59 js/drawwater.js: at the rim, over the opening, with the rope */ const mx = S.jarMax; if (!(tool('jar') || tool('bigjar'))) return { label: '물항아리가 없어요', disabled: true }; if (S.water >= mx) return { label: '항아리가 가득 찼어요', disabled: true }; return { label: '물 긷기', anim: 'pick', dur: 1.1, hits: 2, prop: 'jar', well: G.WELL.stand, fn: () => { S.water = mx; G.UI.toast(`물을 길었어요 (${mx}/${mx})`); G.UI.hud(); checkStep(); } }; }
   if (st.type === 'bed') return { label: '잠자기', use: () => G.UI.sleepAsk() };
   if (st.torchOnly) return { label: '횃불기둥 · 횃불을 들면 불을 옮겨요', disabled: true }; /* v18.35 cave torch pillars: fire for a torch, nothing else */
   if (st.type === 'fire' && S.step === 'p_wake') return null; if (st.type === 'fire' && !st.oven && G.Fireside && G.Fireside.sit && G.EP && EP === G.EP.joseph) return { label: '모닥불가에 앉기', use: () => G.Fireside.sit(st) }; /* v18.23 sit first; cooking is in the fireside menu */
@@ -1658,6 +1658,11 @@ function peekAt(dt, dist, cp) { const W = Game.W(), of = CAM.cOff || 0, bx = Mat
   if (!any) { pkT = Math.max(0, pkT - dt * 2); if (pkT <= 0) pkS = 0; return 0; } pkT = Math.min(0.6, pkT + dt); if (pkT < (P.spd > 3 ? 0.4 : 0.12)) return CAM.peek || 0;
   const good = k => { const a = Math.atan(need[k]); if (a > 0.85) return 0; const w = CAM.yaw + (k ? -a : a) * -1, q = W.ray(CAM.tx, CAM.ty, CAM.tz, CAM.tx + Math.sin(w) * L, y1, CAM.tz + Math.cos(w) * L); return q > 0.9 ? a : 0; };
   const A = good(0), Bq = good(1); if (!pkS || !(pkS > 0 ? Bq : A)) pkS = A && (!Bq || A <= Bq) ? -1 : Bq ? 1 : 0; return pkS < 0 ? -A : pkS > 0 ? Bq : 0; }
+/* v59b his back (almost) to a wall and no room for the lens: it used to end 75 cm behind him, off to one side, so that he was cut by the edge of the picture and the rest was bare wall.
+   Standing still, the view swings round to the nearest side with room (at once after a film or a jump of place); walking, the lens goes over the middle of his head (CAM.sq). */
+let roomT = 0, roomA = 0;
+function roomAt(dist, cp, roof) { const W = Game.W(), h = Math.sin(CAM.pitch) * dist, free = a => { const w = CAM.yaw + a, x = Math.sin(w) * cp, z = Math.cos(w) * cp, px = CAM.tx + Math.cos(w) * (CAM.cOff || 0) * (1 - 0.9 * (CAM.sqO || 0)), pz = CAM.tz - Math.sin(w) * (CAM.cOff || 0) * (1 - 0.9 * (CAM.sqO || 0)); let d = dist * W.ray(px, CAM.ty, pz, px + x * dist, CAM.ty + h, pz + z * dist); if (W.roofs.length) for (let i = 0; i < 5 && d > 0.8 && W.inRoof(px + x * d, pz + z * d, CAM.ty + h * d / dist, roof, P.x, P.z); i++) d *= 0.8; return d; };
+  const now = free(0), ok = Math.min(2.5, dist * 0.8); if (now > 1.7) return 0; let b = 0, bd = now + 0.5; for (let i = 1; i <= 7; i++) for (const q of roomA < 0 ? [-1, 1] : [1, -1]) { const a = q * i * 0.38, d = free(a); if (d >= ok) return a; if (d > bd + 0.25) { bd = d; b = a; } } return b; }
 function updateCamera(dt, snap) {
   if (!Game.cineCam && EP && EP.camera && Game.mode === 'play') { const c = EP.camera(S, Game, dt); if (c) { CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.lx = c.lx; CAM.ly = c.ly; CAM.lz = c.lz; CAM.fov = c.fov || 1; CAM.tx = P.x; CAM.tz = P.z; CAM.ty = P.y + 1.4; CAM.cDist = undefined; if (c.yaw !== undefined) CAM.yaw = c.yaw; return; } }
   if (Game.cineCam) { const c = Game.cineCam; CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.lx = c.lx; CAM.ly = c.ly; CAM.lz = c.lz; CAM.fov = c.fov; CAM.tx = P.x; CAM.tz = P.z; CAM.ty = P.y + 1.4; CAM.cDist = undefined; return; }
@@ -1698,7 +1703,7 @@ function updateCamera(dt, snap) {
   const greet=inCave()?null:G.Struggle?.camera(live||!SET.autoCam||SET.fixView,dt)||G.Flock.frame(P,CAM,dt,snap,SET.autoCam&&!SET.fixView&&!Game.cineOn&&aw<.02&&!G.Scout?.on,live||CAM.lookT<.077);
   const hands=P.caveContainer?G.Rockwork.frame(P,CAM,dt,!snap&&!live&&CAM.lookT>.22&&SET.autoCam&&!SET.fixView&&aw<.02):null;
   if(!hands)CAM.grip=null;
-  const close=greet?.k||0,orbit=CAM.yaw+(greet?.turn||0)*close+(hands?hands.angle*hands.k:0);
+  const close=greet?.k||0;let orbit=CAM.yaw+(greet?.turn||0)*close+(hands?hands.angle*hands.k:0);
   const centre=greet?.a||P;
   let targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK,greet?.h??(centre.lamb?.648:.833),close);
   if(hands)targetHeight=lerp(targetHeight,hands.pivot,hands.k);
@@ -1726,6 +1731,9 @@ function updateCamera(dt, snap) {
   // shoulder offset along camera right
   if(close)dist=lerp(dist,greet?.dist?(isPortrait()?greet.dist*1.225:greet.dist):clamp(dist*.71,2.28,3.92),close);
   if(hands)dist=lerp(dist,Math.min(dist,isPortrait()?2.43:2.04),hands.k*.83);
+  if (!caveRoom && !greet && !hands && aw < 0.05 && !Game.cineOn && !CAM.regK && !CAM.tripK && !(G.Deed && G.Deed.k) && !P.ride && W.roofs) { const still = (P.spd || 0) < 0.25 && Math.abs(INPUT.mx) + Math.abs(INPUT.my) < 0.05 && !live && CAM.last > 0.7 && SET.autoCam && !SET.fixView;
+    if (snap || (roomT -= dt) <= 0) { roomT = 0.2; roomA = snap || still ? roomAt(dist, Math.cos(CAM.pitch), roof) : 0; }
+    if (!still && !snap) roomA = 0; if (roomA) { const q = snap ? roomA : Math.sign(roomA) * Math.min(Math.abs(roomA), dt * Math.min(1.9, 0.35 + Math.abs(roomA) * 2.2)); CAM.yaw += q; orbit += q; roomA -= q; } } else roomA = 0;
   const rx=Math.cos(orbit),rz=-Math.sin(orbit);
   let off=lerp(sh ? C.off * side : 0, AC.off * side, aw2)*(1-.94*close);
   if(hands)off=lerp(off,-.16,hands.k);
@@ -1741,9 +1749,12 @@ function updateCamera(dt, snap) {
     off = sign*G.Caves.boom(caveRoom,CAM.tx,CAM.ty,CAM.tz,rx*sign,0,rz*sign,Math.abs(off));
     CAM.cOff=off;
   }
-  const px = CAM.tx + rx * off, pz = CAM.tz + rz * off, py = CAM.ty;
+  const sq = CAM.sq = caveRoom || aw > 0.05 ? 0 : CAM.sq || 0, off0 = off; if (!sq && (caveRoom || aw > 0.05)) CAM.sqO = 0; off *= 1 - 0.9 * (CAM.sqO || 0);
+  const px = CAM.tx + rx * off, pz = CAM.tz + rz * off, py = CAM.ty + Math.min(0.66, Math.max(0.2, CAM.inK > 0.5 && CAM.ceil ? CAM.ceil - CAM.ty - 0.4 : 1)) * sq;
   if (CAM.inK > 0.01 && dy > 0.01) { const top = (CAM.ceil || py + 9) - 0.4; const lim = (top - py) / dy; if (lim < dist) dist = lerp(dist, Math.max(0.8, lim), CAM.inK); }
-  const f = W.ray(px, py, pz, px + dx * dist, py + dy * dist, pz + dz * dist,!!caveRoom?.ceiling); if (f < 1) dist = Math.max(caveRoom ? .32 : sh || aw > 0.5 ? 0.75 : 1.2, dist * f - (caveRoom ? .16 : .3));
+  const want0 = dist, f = W.ray(px, py, pz, px + dx * dist, py + dy * dist, pz + dz * dist,!!caveRoom?.ceiling); if (f < 1) dist = Math.max(caveRoom ? .32 : sh || aw > 0.5 ? 0.75 : 1.2, dist * f - (caveRoom ? .16 : .3));
+  if (!caveRoom && aw <= 0.05) { /* the shoulder line decides about the shoulder (not the line after he was moved to the middle: that one is free again, and the lens would go in and out) */
+    let d0 = dist; if ((CAM.sqO || 0) > 0.01) { const ax = CAM.tx + rx * off0, az = CAM.tz + rz * off0; d0 = want0 * W.ray(ax, CAM.ty, az, ax + dx * want0, CAM.ty + dy * want0, az + dz * want0) - 0.3; } const k = clamp((1.8 - d0) / 0.7, 0, 1), q = CAM.sqO || 0; CAM.sqO = snap ? k : lerp(q, k, 1 - Math.exp(-dt * (k > q ? 9 : 2))); }
   if(caveRoom){
     // Lead the first bend. The tunnel turns 90 degrees when the first
     // ledge fills the frame. Glide in starting at takeoff while it is clear.
@@ -1755,11 +1766,12 @@ function updateCamera(dt, snap) {
     dist=Math.min(dist,G.Caves.boom(caveRoom,px,py,pz,dx,dy,dz,dist));
   }
   if (W.roofs.length) { // never park the camera inside a room the hero isn't in (looking out through cell bars or a wall)
-    for (let it = 0; it < 6 && dist > 0.8 && W.inRoof(px + dx * dist, pz + dz * dist, py + dy * dist, roof); it++) dist = Math.max(0.8, dist * 0.72); }
+    for (let it = 0; it < 6 && dist > 0.8 && W.inRoof(px + dx * dist, pz + dz * dist, py + dy * dist, roof, P.x, P.z); it++) dist = Math.max(0.8, dist * 0.72); }
   if (!caveRoom && W.canopies && W.canopies.length && !P.indoor) { /* v32 the lens never sits inside a tree's crown or looks through one: the boom draws in softly before the leaves */
     let lim = dist; for (const c of W.canopies) { const cx = c.x - px, cz = c.z - pz; if (Math.abs(cx) > c.r + dist || Math.abs(cz) > c.r + dist) continue; const rr = c.r * 0.94 + 0.25; if (py > c.y0 - 0.3 && py < c.y1 && cx * cx + cz * cz < rr * rr) continue; /* he is in the leaves himself */
       for (let i = 1; i <= 10; i++) { const u = lim * i / 10, y = py + dy * u; if (y > c.y0 - 0.45 && y < c.y1 + 0.2 && Math.hypot(px + dx * u - c.x, pz + dz * u - c.z) < rr) { lim = Math.max(1.7, lim * (i - 1) / 10); break; } } }
     CAM.leafK = snap || CAM.leafK === undefined ? lim / dist : lerp(CAM.leafK, lim / dist, 1 - Math.exp(-dt * (lim / dist < CAM.leafK ? 7 : 1.6))); dist *= CAM.leafK; }
+  { const k = clamp((1.7 - dist) / 0.7, 0, 1); CAM.sq = snap ? k : lerp(sq, k, 1 - Math.exp(-dt * (k > sq ? 9 : 3))); }
   if (snap || CAM.cDist === undefined || dist < CAM.cDist) CAM.cDist = dist; else CAM.cDist = lerp(CAM.cDist, dist, 1 - Math.exp(-dt * 3.5)); /* v18.42 the boom shortens at once when a wall comes between (it slid behind walls for a few frames), and eases back out */
   let ex2 = px + dx * CAM.cDist, ey2 = py + dy * CAM.cDist, ez2 = pz + dz * CAM.cDist;
   const gAt = (x, z) => { if(caveRoom)return caveRoom.st.y; const h = W.heightAt(x, z); if (!EP.floor) return h; const f = EP.floor(x, z, S); return f != null && f > h ? f : h; }; /* v18.34 floors (caves, rooms, the stage) count as ground for the camera too: it sank under the cave floor */
@@ -1770,7 +1782,7 @@ function updateCamera(dt, snap) {
   CAM.x = ex2; CAM.y = py + dy * CAM.cDist + CAM.gy; CAM.z = ez2;
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.2); const a = CAM.shake * CAM.shake * 0.22; CAM.x += (Math.random() - 0.5) * a; CAM.y += (Math.random() - 0.5) * a; CAM.z += (Math.random() - 0.5) * a; }
   // look point: parallel to view direction so the hero sits off-centre (일반 3인칭 looks at the hero, blending to parallel while aiming)
-  const plx = CAM.x - dx * 10, ply = CAM.y - dy * 10, plz = CAM.z - dz * 10;
+  const plx = CAM.x - dx * 10, ply = CAM.y - dy * 10 - 3.2 * sq, plz = CAM.z - dz * 10;
   CAM.lx = lerp(CAM.tx, plx, shW); CAM.ly = lerp(CAM.ty, ply, shW); CAM.lz = lerp(CAM.tz, plz, shW);
   if (G.Still && !snap && aw < 0.05) { /* v34 somebody holds this camera: it breathes, and it feels his steps */ const T = CAM.hT = (CAM.hT || 0) + dt, sp = clamp((P.spd || 0) / 5, 0, 1), st = Math.sin((P.phase || 0) * 2) * sp;
     CAM.lx += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rx; CAM.lz += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rz; CAM.ly += (Math.sin(T * 0.83 + 2) + 0.5 * Math.sin(T * 1.71)) * 0.04 + st * 0.05; CAM.y += st * 0.012; }
@@ -2238,14 +2250,14 @@ Game.recipes = () => RECIPES.filter(r => !EP.recipes || EP.recipes.includes(r.id
 /* v18.34 a thing never sells for more than 70% of the cheapest price any shop asks for it (buying in one shop and selling in another made endless silver) */
 let buyMin = null; const cheapest = k => { if (!buyMin) { buyMin = {}; for (const id in (EP.shops || {})) for (const x of (EP.shops[id].buy || [])) { if (!x.item) continue; const u = (x.price || x.p || 0) / (x.qty || x.n || 1); if (u > 0 && (!(x.item in buyMin) || u < buyMin[x.item])) buyMin[x.item] = u; } } return buyMin[k]; };
 Game.price = (k, mul) => { let p = Math.max(1, Math.round(ITEMS[k].p * (EP.sellMul || 1) * ((mul && mul[ITEMS[k].cat]) || 1))); const c = cheapest(k); if (c) p = Math.max(1, Math.min(p, Math.floor(c * 0.7))); return p; };
-Game.sell = function (k, n, mul) { n = Math.min(n, inv(k)); if (n <= 0) return; if (ITEMS[k] && (ITEMS[k].cat === 'quest' || ITEMS[k].cat === 'key')) { G.UI.toast('퀘스트 물건은 팔 수 없어요'); return; } /* v18.40 */ const price = Game.price(k, mul); take(k, n); silver(price * n); S.stats.sold += n; G.UI.toast(`${ITEMS[k].n} ${n}개를 팔았다 · 은 ${price * n}`); checkStep(); };
+Game.sell = function (k, n, mul) { n = Math.min(n, inv(k)); if (n <= 0) return; if (ITEMS[k] && (ITEMS[k].cat === 'quest' || ITEMS[k].cat === 'key')) { G.UI.toast('퀘스트 물건은 팔 수 없어요'); return; } /* v18.40 */ const price = Game.price(k, mul); take(k, n); silver(price * n); S.stats.sold += n; G.UI.toast(`${ITEMS[k].n} ${n}개를 팔았어요 · 은 ${price * n}`); checkStep(); };
 Game.buy = function (entry) {
   if (S.silver < entry.price) { G.UI.toast('은이 부족해요'); return false; } silver(-entry.price);
   if (entry.mount) { if (!G.Ride || !G.Ride.buy(entry)) { silver(entry.price); return false; } }
-  if (entry.item) give(entry.item, entry.qty || 1); if (entry.tool) giveTool(entry.tool); if (entry.gear && G.Combat) G.Combat.giveGear(entry.gear); if (entry.animal) { const pid = entry.pen(S, Game); if (!pid) { silver(entry.price); G.UI.toast(entry.noPen || '가축을 둘 우리가 없어요'); return false; } Game.addAnimal(pid, entry.animal, entry.pattern || 'plain', entry.sex, 10); G.UI.toast(`${entry.n}을(를) 우리로 보냈다`); }
+  if (entry.item) give(entry.item, entry.qty || 1); if (entry.tool) giveTool(entry.tool); if (entry.gear && G.Combat) G.Combat.giveGear(entry.gear); if (entry.animal) { const pid = entry.pen(S, Game); if (!pid) { silver(entry.price); G.UI.toast(entry.noPen || '가축을 둘 우리가 없어요'); return false; } Game.addAnimal(pid, entry.animal, entry.pattern || 'plain', entry.sex, 10); G.UI.toast(`우리로 보냈어요 · ${entry.n}`); }
   checkStep(); return true;
 };
-Game.eat = function (k) { const it = ITEMS[k]; const fv = G.Surv ? G.Surv.food(k) : 0; if (!(it.stam || it.hp || fv) || !take(k)) return; if (G.Acts && !P.act && !P.ride && !P.atk) { G.Acts.play(it.cat === 'drink' || k === 'milk' ? 'drink' : 'eat', { quiet: true }); if (G.Hearth) G.Hearth.eatStart(k); } if (G.Surv) G.Surv.fed(k, fv); if (it.stam) { P.stam = (S.hero && S.hero.stamMax) || 100; P.exhausted = false; } if (it.hp && S.hero) S.hero.hp = Math.min(S.hero.hpMax, S.hero.hp + it.hp); sfx('eat'); G.UI.toast(`${it.n}을(를) 먹었다 · ${[fv && Game.feat('surv') ? `배부름 +${fv}` : '', it.hp ? `체력 +${it.hp}` : '', it.stam ? '기운이 났다' : ''].filter(Boolean).join(' · ')}`); G.UI.hud(); };
+Game.eat = function (k) { const it = ITEMS[k]; const fv = G.Surv ? G.Surv.food(k) : 0; if (!(it.stam || it.hp || fv) || !take(k)) return; if (G.Acts && !P.act && !P.ride && !P.atk) { G.Acts.play(it.cat === 'drink' || k === 'milk' ? 'drink' : 'eat', { quiet: true }); if (G.Hearth) G.Hearth.eatStart(k); } if (G.Surv) G.Surv.fed(k, fv); if (it.stam) { P.stam = (S.hero && S.hero.stamMax) || 100; P.exhausted = false; } if (it.hp && S.hero) S.hero.hp = Math.min(S.hero.hpMax, S.hero.hp + it.hp); sfx('eat'); G.UI.toast(`먹었어요 · ${it.n} · ${[fv && Game.feat('surv') ? `배부름 +${fv}` : '', it.hp ? `체력 +${it.hp}` : '', it.stam ? '기운이 났어요' : ''].filter(Boolean).join(' · ')}`); G.UI.hud(); };
 Game.jump = () => { P.jumpBuf = 0.15; INPUT.jumpHeld = true; P.jumpTap = true; };
 Game.jumpRelease = () => { INPUT.jumpHeld = false; P.jumpTap = false; if (P.vy > 0 && !P.grounded && !P.leap && !P.jumpAir?.rail) P.jumpCut = true; };
 Game.toggleSprint = () => { if (P.exhausted) return; P.sprint = !P.sprint; if (P.sprint && P.crouch && G.Vitals) G.Vitals.crouch(false); };
