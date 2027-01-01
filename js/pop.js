@@ -42,13 +42,19 @@ UI.pop = function (t, sub, ic, guide) {
   q.push({t,sub,ic,guide,owner:Game.S(),area:UI.noticeArea()});
   if (!busy) next();
 };
+/* a card never comes up on the last frame of a film nor over hands at work: the eye gets its place back first.
+   UI.freeFor(): seconds since a film, a talk or an act of his ended (0 while one is on) */
+let fClock = 0, fFilm = 0, fAct = 0;
+const working = () => { const p = Game.P; return !!(p && (p.act || (p.emote && !p.emote.idle && !p.emote.amb) || p.cpose || p.atk)) || !!UI._bf?.dialog; };
+setInterval(() => { const n = performance.now(), d = Math.min(.5, (n - fClock) / 1000); fClock = n; fFilm = scene() || UI._bf?.fade || UI._bf?.narr ? 0 : fFilm + d; fAct = working() ? 0 : fAct + d; }, 120);
+UI.settled = () => fFilm > 4 && fAct > .8 && !scene() && !working();
 const mapOpen = () => { const m = document.getElementById('bigmap'); return !!(m && !m.hidden); };
 const featUp = () => { const f = document.getElementById('featCard'); return !!(f && !f.hidden && f.classList.contains('show')); };
 UI.cardUp = () => !!document.getElementById('helpC') || featUp() || !!(box && box.children.length); /* v18.42 one card on screen at a time */
 function next() {
   const index=UI.noticeIndex(q);
   if(index<0){busy=false;return;}
-  if (UI.handsBusy() || covered() || UI.titleWait || UI.titleUp() || toastUp() ||
+  if (!UI.settled() || UI.handsBusy() || covered() || UI.titleWait || UI.titleUp() || toastUp() ||
       document.body.classList.contains('after') || UI._bf?.fade || UI._bf?.narr ||
       mapOpen() || document.getElementById('helpC') || featUp()) {
     busy=true;

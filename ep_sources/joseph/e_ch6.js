@@ -29,7 +29,7 @@ function nile6(S, G) { const [x, z] = NILO6, h = hAt(x, z); act('gather', 1); ci
 function cry6(S, G) { const [gx, gz] = SPOTS.palaceGate, h = hAt(gx, gz + 6); C6(S).cry = 1;
   cine([{ fn: () => { place('pharaoh', gx, gz - 1.2, 0); G.teleport(gx + 5.5, gz + 13, -2.6); }, cam: [gx + 7, h + 3.4, gz + 18], look: [gx, h + 1.4, gz + 6], dur: 7, music: 'j_famine', t: '애굽 온 땅이 주리매 백성이 바로에게 부르짖어 양식을 구하는지라.', ref: '창세기 41:55' },
     { cam: [gx + 1.6, h + 1.7, gz + 2.8], look: [gx, h + 1.8, gz - 1.2], dur: 7, fov: 0.6, n: '바로', t: '요셉에게 가서 그가 너희에게 이르는 대로 하라.', ref: '창세기 41:55' },
-    { fn: () => { CROWD6.forEach((_, i) => { const n = G.npc('cr6_' + i); if (n) { n.act = null; n.face = Math.atan2(G.P.x - n.x, G.P.z - n.z); } }); }, cam: [gx - 4, h + 2.2, gz + 6], look: [gx + 5.5, h + 1.4, gz + 13], dur: 6, t: '백성이 일제히 요셉을 바라보았어요.' }],
+    { fn: () => { CROWD6.forEach((_, i) => { const n = G.npc('cr6_' + i); if (n) { n.act = null; n.face = Math.atan2(G.P.x - n.x, G.P.z - n.z); } }); }, cam: [gx - 4, h + 2.2, gz + 6], look: [gx + 5.5, h + 1.4, gz + 13], dur: 6, t: '백성이 일제히 요셉을 바라보았습니다.' }],
   () => { const n = G.npc('pharaoh'); if (n) G.npcTo('pharaoh', -30, -177.2, 0, false); G.checkStep(); }); }
 
 // ------------------------------------------------------------------ ② 성읍 곳간 · 파는 법 배우기 (41:56)
@@ -40,7 +40,9 @@ CH6.c6_open = {
   check: S => !!(C6(S).sold || {}).byFarmer,
   done(S, G, next) {
     for (const id of ['A', 'B', 'C']) (S.q.opened = S.q.opened || {})[id] = 1;
-    narr([{ kick: '창세기 41:56', title: '모든 창고를 열고', t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며.', ref: '창세기 41:56' }], next);
+    const g = GRA6('A'), h = hAt(g.x, g.z); /* 받은 자루를 지고 돌아가는 사람들 (예전에는 아무도 없는 저녁 장터가 지나갔다) */
+    cine([{ fn: () => { queue6(true); G.teleport(g.x - 1.5, g.z + 3.7, .9); porters5([g.x - 2.2, g.z + 5.2], [g.x - 9, g.z + 13.5], 1.9, 1.1); }, each: () => { sacks5(); for (const id of POR5) { const n = Gm().npc(id); if (n && n._ld) n._ld.k = 'basket'; } } /* a basket of grain in both arms */, hour: 10, fadeIn: .6, keepFrame: true, cam: [g.x - 7.8, h + 2.4, g.z + 13.6], cam2: [g.x - 7.1, h + 2.1, g.z + 12.6], look: [g.x - 1.4, h + 1.5, g.z + 4.4], fov: .9, dur: 8,
+      title: '모든 창고를 열고', sub: '', part: 1, t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며.', ref: '창세기 41:56', fadeOut: .7 }], () => { noPorters5(); queue6(false); next(); });
   },
   next: 'c6_sell',
   talk: { byFarmer(S, G) {
@@ -66,12 +68,28 @@ CH6.c6_open = {
     });
   } }
 };
+/* 곳간 문이 정말로 열려요: 가운데 곳간의 문짝이 바깥으로 돌아가고, 안에 쌓인 곡식이 문턱까지 보여요. 한 번 연 문은 그 뒤로도 열려 있어요. */
+const QUE6 = [[.5, 4.5], [.1, 5.7], [.6, 6.9], [.15, 8.1], [.55, 9.3], [.2, 10.5]];
+function queue6(on, from) { const G = Gm(), g = GRA6('A'); QUE6.forEach(([dx, dz], i) => { const id = 'qu6_' + i; if (!on) { if (G.npc(id)) G.removeNPC(id); return; }
+    if (!G.npc(id)) G.spawnNPC({ id, name: '굶주린 백성', look: i % 3 === 1 ? LOOK.woman : LOOK.farmerThin, x: g.x + dx, z: g.z + dz, face: Math.PI, noTalk: true, noTag: true, noBond: true });
+    place(id, g.x + dx + (from ? 2.6 + i * .5 : 0), g.z + dz + (from ? 2.2 + i * .7 : 0), Math.PI); if (from) walkTo(id, g.x + dx, g.z + dz, 1.05, n => { n.face = n.homeFace = Math.PI; }); }); }
 function seal6(S, G) {
   const g = GRA6('A'), h = hAt(g.x, g.z);
-  cine([{ cam: [g.x + 4.5, h + 2, g.z + 8.5], look: [g.x, h + 1.8, g.z + 1], dur: 5, sfx: 'door',
-    t: '곳간 문이 열리자, 기다리던 사람들이 줄을 섰습니다.' }],
-  () => { C6(S).seal = 1; (S.q.opened = S.q.opened || {}).A = 1; GG.UI.quest(); });
+  doorPush(G, () => cine([
+    { fn: () => { G.teleport(g.x + .95, g.z + 2.05, -2.75); G.P.emote = { k: 'pushDoor', t: -.5, dur: 2.2 }; setTimeout(() => { (S.q.opened = S.q.opened || {}).A = 1; G.sfx('door', { vol: .7 }); G.FX.burst(g.x, h + 1.5, g.z + 1.7, 18, { c: [0.95, 0.82, 0.45], sp: .9, up: 1 }); }, 1100); },
+      cut: true, keepFrame: true, cam: [g.x + .9, h + 2.5, g.z + 6], cam2: [g.x + .8, h + 2.35, g.z + 5.3], look: [g.x + .42, h + 1.5, g.z + 1.4], fov: .84, dur: 4.6 },
+    { fn: () => { G.teleport(g.x - 1.5, g.z + 3.7, .9); queue6(true, true); }, cut: true, keepFrame: true, cam: [g.x + 5.6, h + 2.5, g.z + 10.6], cam2: [g.x + 5.1, h + 2.3, g.z + 10], look: [g.x - .1, h + 1.25, g.z + 4.6], fov: .84, dur: 6.5,
+      t: '곳간 문이 열리자, 기다리던 사람들이 줄을 섰습니다.' }],
+  () => { C6(S).seal = 1; (S.q.opened = S.q.opened || {}).A = 1; GG.UI.quest(); }));
 }
+function ch6Dyn(list, S, G) { const op = S.q.opened, P = G.P; if (RT.ten5) { const [x, z] = RT.ten5, m = mk('sack6', g => { g.sph(.3, 12, 8, { at: [0, .33, 0], s: [1, 1.2, .9], c: 0xc8b088, j: .03 }); g.cyl(.1, .15, .13, 8, { at: [0, .72, 0], c: 0xa8906a }); g.cyl(.108, .108, .03, 8, { at: [0, .67, 0], c: 0x7a5a38 }); });
+    for (let i = 0; i < 10; i++) { const sx = i < 2 ? x - 1.35 + i * .62 : x + .75 + ((i - 2) % 4) * .62, sz = z - 1.25 - (i < 2 ? 0 : Math.floor((i - 2) / 4) * .6); list.push({ mesh: m, m: mat('sack6_' + i, sx, hAt(sx, sz), sz, i * 1.3), outline: true }); } }
+  if (!op || !between(S, 'c6_open')) return; const dt = clamp(GG.Game.dt || .033, 0, .05);
+  for (const k of ['A', 'B', 'C']) { if (!op[k]) continue; const g = GRA6(k); if (!g || Math.hypot(P.x - g.x, P.z - g.z) > 80) continue; const key = 'gd6' + k, far = RT[key] === undefined && !GG.Cine.on; const o = RT[key] = far ? 1 : Math.min(1, (RT[key] || 0) + dt / 1.5), e = o * o * (3 - 2 * o), y = hAt(g.x, g.z);
+    const inn = mk('gdin6', q => { q.box(.8, 1.16, .05, { at: [0, .58, 0], c: 0x1c120a, j: 0 }); for (const s of [1, -1]) q.box(.1, 1.2, .3, { at: [s * .44, .6, -.06], c: 0x6a4428, j: .03 }); q.box(1.02, .12, .32, { at: [0, 1.2, -.06], c: 0x6a4428, j: .03 }); q.sph(.37, 14, 8, { at: [0, .02, .03], s: [1, 1.15, .5], c: 0xf0c868, j: .09 }); q.sph(.3, 12, 7, { at: [.1, 0, .2], s: [1.25, .42, .9], c: 0xf4d27c, j: .09 }); });
+    const leaf = mk('gdlf6', q => { for (let i = 0; i < 3; i++) q.box(.245, 1.1, .06, { at: [.13 + i * .25, .57, 0], c: i % 2 ? 0x80583a : 0x70492c, j: .03 }); for (const v of [.2, .95]) q.box(.74, .08, .1, { at: [.38, v, 0], c: 0x5a3c24 }); q.cyl(.03, .03, .16, 7, { at: [.66, .6, .06], rx: Math.PI / 2, c: 0xb08040 }); });
+    if (o > .02) list.push({ mesh: inn, m: mat(key + 'i', g.x, y + .87, g.z + 1.42, 0), outline: true });
+    list.push({ mesh: leaf, m: mat(key + 'l', g.x - .4, y + .87, g.z + 1.5, -e * 1.95), outline: true }); } }
 /* one sale: the buyer's words (background people), then the work itself — Joseph says nothing */
 function sell6(S, G, id, lines, how, after) { const c = C6(S);
   const measure = then => MG6('count', { title: '됫박으로 되기', hint: '됫박에 곡식을 수북이 담고 손바닥으로 위를 깎아 고르게 되어요.', need: 3, dur: 10, btn: '되기', unit: '됫박' }, then);
@@ -90,7 +108,7 @@ CH6.c6_west = { ch: 7, obj: S => { const c = C6(S); return !c.wOpen ? '버금 �
   check: S => !!C6(S).wSold, done(S, G, next) { narr([{ kick: '서쪽 마을', title: '두 자리', t: '이제 서쪽 마을 곳간에는 파는 자리가 둘이에요. 줄이 반으로 줄었어요. 남쪽 마을 곳간으로 가요.', ref: '' }], next); }, next: 'c6_south',
   talk: { overseerW(S, G) { const c = C6(S); if (c.wMet || !c.wOpen) return false; say([N('overseerW', '총리님! 「그 양식으로 칠 년 흉년을 예비하자」 하시던 그 말씀이 오늘을 두고 하신 말씀이었군요.', '', 'tender'), N('overseerW', '그런데 줄이 너무 깁니다. 자리 하나로는 해가 져도 다 못 팝니다. 저 짐수레에 됫박과 저울이 하나씩 더 있습니다.')], () => { c.wMet = 1; GG.UI.quest(); }); } } };
 function open6(S, G, k, then) { const g = GRA6(k), h = hAt(g.x, g.z);
-  doorPush(G, () => cine([{ cam: [g.x + 4.5, h + 2, g.z + 8.5], look: [g.x, h + 1.8, g.z + 1], dur: 5, sfx: 'door', t: k === 'B' ? '진흙 봉인을 떼고 서쪽 마을 곳간 문을 열었어요. 줄 선 사람들이 술렁였어요.' : '언덕 위 곳간 문을 열었어요. 강물이 닿지 않은 곡식은 한 톨도 상하지 않았어요.', fn: () => { G.FX.burst(g.x, h + 1.5, g.z + 2.5, 22, { c: [0.95, 0.82, 0.45], sp: 2, up: 2 }); (S.q.opened = S.q.opened || {})[k] = 1; } }], then)); }
+  doorPush(G, () => cine([{ cam: [g.x + 3, h + 2.3, g.z + 6.2], cam2: [g.x + 2.5, h + 2.2, g.z + 5.2], look: [g.x, h + 1.5, g.z + 1.3], keepFrame: true, dur: 6, sfx: 'door', t: k === 'B' ? '진흙 봉인을 떼고 서쪽 마을 곳간 문을 열었어요. 줄 선 사람들이 술렁였어요.' : '언덕 위 곳간 문을 열었어요. 강물이 닿지 않은 곡식은 한 톨도 상하지 않았어요.', fn: () => { G.FX.burst(g.x, h + 1.5, g.z + 2.5, 22, { c: [0.95, 0.82, 0.45], sp: 2, up: 2 }); (S.q.opened = S.q.opened || {})[k] = 1; } }], then)); }
 
 // ------------------------------------------------------------------ ④ 남쪽 마을 곳간 · 나귀로 강가 마을에
 CH6.c6_south = { ch: 7, obj: S => { const c = C6(S); return !c.sOpen ? '남쪽 마을 곳간 (남쪽 나루 건너 · 언덕 위)' : !c.load ? '나귀에 곡식 자루 싣기' : !c.down ? '나귀를 끌고 강가 마을까지 내려가기' : '나귀 짐에서 자루 내려 팔기'; },
@@ -113,8 +131,12 @@ CH6.c6_sell = {
   target: () => { const g = GRA6('A'); return { x: g.x, z: g.z + 7 }; },
   check: (S, G) => { const g = GRA6('A'); return G.dist(g.x, g.z + 7) < 8; },
   done(S, G, next) {
-    narr([{ kick: '창세기 41:57', title: '각국 백성', t: '각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니, 기근이 온 세상에 심함이었더라.', ref: '창세기 41:57' }],
-    () => cinBrothers(S, G, next));
+    /* 먼 나라 사람들이 나귀와 낙타를 끌고 곳간으로 와요 (예전에는 빈 벌판만 보였다) */
+    const g = GRA6('A'), h = hAt(g.x, g.z + 16), W6 = [['sidon'], ['edom'], [0, 'camel'], ['canaan'], ['sidon'], [0, 'donkey'], ['edom']], a = [g.x + 3.5, g.z + 27], b = [g.x + .8, g.z + 9];
+    cine([{ fn: () => { G.teleport(g.x - 1.5, g.z + 3.7, .2); W6.forEach(([l, an], i) => { const id = 'na6_' + i, sx = (i % 2 ? .9 : -.9), x = a[0] + sx, z = a[1] + i * 1.7; if (!G.npc(id)) G.spawnNPC(Object.assign({ id, x, z, face: Math.PI, noTalk: true, noTag: true, noBond: true }, an ? { name: '짐승', animal: an, extra: an === 'camel' ? { saddle: 0xb3472e } : undefined } : { name: '먼 나라 사람', look: LOOK[l] || LOOK.canaanite })); const n = G.npc(id); if (n) n.wander = null; walkTo(id, b[0] + sx, b[1] + i * 1.7, 1.15); }); }, hour: 15.4, fadeIn: .6, keepFrame: true,
+      cam: [g.x + 5.4, h + 1.9, g.z + 11], cam2: [g.x + 4.9, h + 2.2, g.z + 9.6], look: [a[0] - .2, h + 1.1, g.z + 27], look2: [g.x + 1.9, h + 1.1, g.z + 18], fov: .9, dur: 9, title: '각국 백성', sub: '', part: 1,
+      t: '각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니, 기근이 온 세상에 심함이었더라.', ref: '창세기 41:57', fadeOut: .7 }],
+    () => { W6.forEach((_, i) => G.npc('na6_' + i) && G.removeNPC('na6_' + i)); cinBrothers(S, G, next); });
   },
   next: 'g1_spy'
 };

@@ -133,7 +133,7 @@ const up0 = EP.update; let tT = 0, chk = 0; EP.update = function (dt) { const r 
     if (v && isOn(s, v)) { const [cx, cz] = spotOf(v), p = P(), dx = p.x - cx, dz = p.z - cz;
       for (const sx of [-1, 1]) { const lx = dx - sx * 1.6, r = 0.35; if (Math.abs(lx) < 1.5 + r && Math.abs(dz) < 0.45 + r) { const px = 1.5 + r - Math.abs(lx), pz = 0.45 + r - Math.abs(dz); if (px < pz) p.x += Math.sign(lx || 1) * px; else p.z += Math.sign(dz || 1) * pz; } }
       if (Math.hypot(dx, dz) < 30 && (tT -= d) <= 0) { tT = 4 + Math.random() * 4; const ids = v.folk.map(fo => Game.ENT.npcs[fo.id]).filter(n => n && n.vis && !n.walk && !n.talking && !n._chat && Math.hypot(n.x - cx, n.z - cz) < 8);
-        if (ids.length) G.Life.bubble(rnd(ids).id, rnd(REASON[f.why].say.concat(['하하하!', '한 곡 더!', '얼쑤!', '이 빵 좀 드셔 보세요!'])), 2.6); }
+        if (ids.length && !Game.cineOn && !(G.Cine && G.Cine.on)) G.Life.bubble(rnd(ids).id, rnd(REASON[f.why].say.concat(['하하하!', '한 곡 더!', '얼쑤!', '이 빵 좀 드셔 보세요!'])), 2.6); }
       if (G.Weather && G.Weather.kind && ['storm', 'dust'].includes(G.Weather.kind(s)) && G.Weather.set) G.Weather.set('clear', 3); } } catch (e) { console.error('feast', e); } return r; };
 /* music for a feast */
 const mu0 = EP.music; EP.music = function (s, g, hr) { try { if (STAGE && Math.hypot(P().x - STAGE.x, P().z - STAGE.z) < 35) return 'j_plenty'; const f = today(s); const v = f && (EP.villages || []).find(x => x.id === f.v); if (v && isOn(s, v)) { const [cx, cz] = spotOf(v); if (Math.hypot(P().x - cx, P().z - cz) < 35) return 'j_plenty'; } } catch (e) { } return mu0 ? mu0.apply(this, arguments) : undefined; };

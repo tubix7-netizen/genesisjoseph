@@ -953,7 +953,7 @@ function featTick(dt) {
     if (shownFeat && (!UI.noticeHere(shownFeat) || UI.handsBusy())) closeFeat();
     return;
   }
-  if (!fq.length || UI.busy() || UI.handsBusy() || $('hint').classList.contains('show') || $('toast').classList.contains('show') || +getComputedStyle($('toast')).opacity > 0.03 /* v48 still fading */ || UI.titleWait || (UI.titleUp && UI.titleUp()) || (G.Cine && G.Cine.on) || (G.DLC && G.DLC.cur())) return; /* v18.61 Joseph's new-feature cards wait until he is back from a story */ { const pb = $('popBox'); if ((pb && pb.children.length) || $('helpC') || (Game.P && Game.P.swim)) return; } /* v18.42 one card at a time: not over a pop or a help card, not while swimming */
+  if (!fq.length || UI.busy() || (UI.settled && !UI.settled()) || UI.handsBusy() || $('hint').classList.contains('show') || $('toast').classList.contains('show') || +getComputedStyle($('toast')).opacity > 0.03 /* v48 still fading */ || UI.titleWait || (UI.titleUp && UI.titleUp()) || (G.Cine && G.Cine.on) || (G.DLC && G.DLC.cur())) return; /* v18.61 Joseph's new-feature cards wait until he is back from a story */ { const pb = $('popBox'); if ((pb && pb.children.length) || $('helpC') || (Game.P && Game.P.swim)) return; } /* v18.42 one card at a time: not over a pop or a help card, not while swimming */
   const i=UI.noticeIndex(fq);
   if(i<0)return;
   const item=fq.splice(i,1)[0];
