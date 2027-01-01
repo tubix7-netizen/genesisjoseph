@@ -1927,6 +1927,12 @@ void main(){
     float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
     vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
     c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)*(1.0+1.5*uRoad)+pow(rdd,7.0)*0.30*uRoad+pow(nh,mix(220.0,120.0,uRoad))*1.8*kN)*mix(sh,1.0,0.3));
+    if(uPtN>0&&uGfxE.z>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
+      vec2 hr=-V.xz/max(length(V.xz),0.05);float up=V.y/max(length(V.xz),0.05);
+      for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
+        float sd=(dot(d.xz,vec2(-hr.y,hr.x))+(n1-n2)*(0.5+al*0.10)*kN+hs*al*0.5)/(0.16+al*0.035),tl=(up-d.y/al)/(0.10+up*0.55);
+        float fs=exp(-sd*sd)*exp(-tl*tl)*(0.34+0.9*spk)*(1.0-smoothstep(18.0,34.0,al))*uGfxD.x;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);}
+    }
     // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
     float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
     float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
