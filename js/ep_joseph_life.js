@@ -10,6 +10,9 @@
      Canaan; date palms, herbs and nests on the Nile banks; game on the desert edges of Egypt. Roads and towns stay clear. */
 'use strict';
 (function (G) {
+/* the crowns of the groves, like every other tree's (b_build.js CANOPY): the camera looked straight into their leaves */
+const CROWN = { oak: [3.6, 11.5, 6], olive: [1.8, 6, 3.5], fig: [1.6, 5.2, 3.6], acacia: [3, 6.2, 4.5], tamarisk: [2, 7, 3.2], datePalm: [8, 12.5, 3.5] };
+const crown = G.crownAt = (W, fn, x, z, s) => { const c = CROWN[fn], k = s || 1, y = c && W.heightAt(x, z); if (c) (W.canopies = W.canopies || []).push({ x, z, y0: y + c[0] * k, y1: y + c[1] * k, r: c[2] * k }); };
 const EP = G.EP && G.EP.joseph; if (!EP) return;
 const Game = G.Game, between = (S, a, b) => { const o = Game.stepOrder(), i = o.indexOf(S.step); return i >= o.indexOf(a) && (b ? i <= o.indexOf(b) : true); };
 Game.TOOLS.fishrod = '낚싯대'; if (Game.TOOL_PROP) Game.TOOL_PROP.fishrod = Game.TOOL_PROP.fishrod || 'fishrod';
@@ -79,12 +82,12 @@ EP.build = function (W, G2) {
   // v12 landscape: the wilderness between Canaan and Egypt gets shrubs, outcrops and lone acacias; the hill country gets real groves
   { const rr = G.rng(9071), okD = (x, z) => roadD(x, z) > 4 && !settled(x, z) && Math.hypot(x - 168, z + 140) > 16 && (!W.water || W.heightAt(x, z) > W.water.level + 0.5) && W.slopeAt(x, z) < 0.5;
     /* 들풀과 나무는 집이 다 선 뒤에 심는다: 집 안, 문 앞, 계단 발치에 걸리는 것은 빼고 (자리 계산에 쓰는 충돌 원은 그대로 두었다가 끈다) */
-    const wild = (fn, x, z, o) => { const c = o.col && W.addCol(Object.assign({ x, z }, o.col)); const put = () => { if (W.inBuilding(x, z, 0.3) || G.Homes?.doors?.inWay?.(x, z, 0.5)) { if (c) c.on = false; return; } W.place(fn, x, z, Object.assign({}, o, { col: null })); }; if (W._defer) W._defer.push(put); else put(); };
+    const wild = (fn, x, z, o) => { const c = o.col && W.addCol(Object.assign({ x, z }, o.col)); const put = () => { if (W.inBuilding(x, z, 0.3) || G.Homes?.doors?.inWay?.(x, z, 0.5)) { if (c) c.on = false; return; } W.place(fn, x, z, Object.assign({}, o, { col: null })); crown(W, fn, x, z, o.s); }; if (W._defer) W._defer.push(put); else put(); };
     for (let i = 0, n = 0; i < 1400 && n < 360; i++) { const x = -60 + rr() * 300, z = -200 + rr() * 400; if (!okD(x, z)) continue; const ar = EP.aridAt ? EP.aridAt(x, z) : 0.5; if (ar < 0.45 || rr() > ar) continue;
       const k = rr(); if (k < 0.62) wild('desertShrub', x, z, { ry: rr() * 6, s: 0.8 + rr() * 0.6, detail: true }); else if (k < 0.86) wild('rockField', x, z, { ry: rr() * 6, s: 0.6 + rr() * 0.8, col: { r: 1.1, h: 1 } }); else wild('acacia', x, z, { ry: rr() * 6, s: 0.8 + rr() * 0.3, col: { r: 0.35, h: 3 } }); n++; }
     for (const [cx, cz, R0, N0] of [[150, 128, 26, 26], [205, 128, 22, 20], [150, 30, 24, 22], [214, -60, 24, 22], [150, -96, 20, 16], [210, 70, 20, 16]]) for (let i = 0, n = 0; i < N0 * 6 && n < N0; i++) {
       const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * R0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!okD(x, z) || W.cols.some(c => c.t === 'c' && Math.hypot(c.x - x, c.z - z) < 4)) continue;
-      W.place(rr() < 0.55 ? 'oak' : rr() < 0.6 ? 'olive' : 'fig', x, z, { ry: rr() * 6, s: 0.85 + rr() * 0.35, col: { r: 0.45, h: 4 } }); n++; } }
+      const fn = rr() < 0.55 ? 'oak' : rr() < 0.6 ? 'olive' : 'fig', o = { ry: rr() * 6, s: 0.85 + rr() * 0.35, col: { r: 0.45, h: 4 } }; W.place(fn, x, z, o); crown(W, fn, x, z, o.s); n++; } }
   // ladders: up to the flat roof of Potiphar's hall, and onto a few flat-roofed houses in the city and the villages
   const ladder = (x, z, a, top) => { const y0 = W.heightAt(x, z), h = top - y0; if (h < 1.5 || h > 8) return;
     W.place((g, M) => { for (const s of [1, -1]) g.box(0.07, h + 0.5, 0.07, { m: M, at: [s * 0.26, (h + 0.5) / 2, 0], rx: -0.08, c: 0x7a5a3a }); for (let i = 1; i < h / 0.34; i++) g.box(0.5, 0.05, 0.05, { m: M, at: [0, i * 0.34, ((h + 0.5) / 2 - i * 0.34) * 0.08], c: 0x8a6a48 }); }, x, z, { ry: a });
@@ -162,7 +165,7 @@ EP.noClimb = (x, z, S) => !(between(S, 'p_wake', 'p_approach') || between(S, 'c5
   // the places themselves: a little set dressing so they look like somewhere
   const prevB = EP.build;
   EP.build = function (W, G2) { prevB(W, G2); const r = G.rng(1616), X = EP.envx || {};
-    const pl = (fn, x, z, o) => { try { W.place(typeof fn === 'string' && X[fn] ? X[fn] : fn, x, z, o); } catch (e) { console.error('site', fn, e); } };
+    const pl = (fn, x, z, o) => { try { W.place(typeof fn === 'string' && X[fn] ? X[fn] : fn, x, z, o); G.crownAt(W, fn, x, z, o && o.s); } catch (e) { console.error('site', fn, e); } };
     for (const s of SITES) { const { x, z } = s;
       if (s.props === 'ruin' || s.props === 'ruin2') { for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + r(), d = 3.4 + r(); pl('wallSeg', x + Math.cos(a) * d, z + Math.sin(a) * d, { ry: -a + PI / 2, args: [2 + r() * 1.6, 0.6 + r() * 1.2], col: { w: 2.5, d: 0.6, h: 1.6, a: -a + PI / 2 } }); }
         pl('pillar', x - 2.2, z + 1.6, { col: { r: 0.4, h: 3 } }); if (s.props === 'ruin2') { pl('pots', x + 2.4, z - 1.8); pl('rockField', x + 5, z + 4, { s: 0.7 }); } }

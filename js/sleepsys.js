@@ -21,8 +21,17 @@ Sl.bad = function () { const s = S(), Wx = G.Weather, C = G.Climate || {}, Sv = 
 /* the sky while he sleeps: from where he lies, up into the night; the hours run on to the morning */
 Sl.sky = function (text, done) { const s = S(), p = P(), W = Game.W(); if (!s || !W || !G.Cine) { done && done(); return; } const y = W.heightAt(p.x, p.z), f = p.face, t0 = s.time;
   const t1 = t0 < 18 && t0 >= 4.5 ? t0 + 3 : Math.min(29.3, t0 < 4.5 ? t0 + 24 : Math.max(t0, 29.3)); /* (a nap by day: three hours; a night: on to just before dawn) */
-  p.emote = { k: 'lie', t: 0, dur: 0 }; const lx = p.x - Math.sin(f) * 6, lz = p.z - Math.cos(f) * 6;
-  G.Cine.play([{ cam: [p.x + Math.sin(f) * 1.1, y + 0.9, p.z + Math.cos(f) * 1.1], cam2: [p.x + Math.sin(f) * 1.0, y + 1.1, p.z + Math.cos(f) * 1.0], look: [lx, y + 14, lz], look2: [lx, y + 18, lz], dur: 7, fov: 1.15, t: text || '요셉은 하늘을 올려다보다 스르르 잠이 들었습니다.',
+  p.emote = { k: 'lie', t: 0, dur: 0 };
+  /* under a roof or a tree the lens looked into the boards: then the sky is taken from the nearest open ground, looking away from the house */
+  const open = (x, z) => !(W.roofAt && W.roofAt(x, z, y)) && !(W.coverAt && W.coverAt(x, z, y)) && !(W.inBuilding && W.inBuilding(x, z, 0.9)) && ![1, 5, 9].some(k => G.Cine.canopyAt && G.Cine.canopyAt(x - Math.sin(f) * k * 0.4, y + k, z - Math.cos(f) * k * 0.4));
+  let ox = p.x, oz = p.z, a = f; if (!open(ox, oz)) { let ok = false; for (let d = 3; d <= 18 && !ok; d += 1.5) for (let i = 0; i < 12 && !ok; i++) { const b = f + Math.PI + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 6, x = p.x + Math.sin(b) * d, z = p.z + Math.cos(b) * d; if (open(x, z) && open(x + Math.sin(b) * 4, z + Math.cos(b) * 4)) { ok = true; ox = x; oz = z; a = b + Math.PI; } } }
+  const gy = W.heightAt(ox, oz), lx = ox - Math.sin(a) * 6, lz = oz - Math.cos(a) * 6, shots = [];
+  /* first he lies there, seen from his side: face and chest in the picture */
+  for (const s1 of [1, -1]) { const hd = k => { const w = p.rig && p.rig.world, h = w && w[G.HBI.head], c = w && w[0], q = h && c ? [c[12] + (h[12] - c[12]) * k, h[13], c[14] + (h[14] - c[14]) * k] : [p.x, y + 0.3, p.z]; return q; },
+      cam = t => { const q = hd(0.6), e = 1 - Math.min(1, t / 2.6) * 0.1; return [q[0] + Math.cos(f) * 1.9 * s1 * e, y + 1.5 * e, q[2] - Math.sin(f) * 1.9 * s1 * e]; };
+    if (!G.Cine.clearAt || !G.Cine.clearAt([p.x + Math.cos(f) * 2 * s1, y + 1.5, p.z - Math.sin(f) * 2 * s1], [p.x, y + 0.45, p.z])) continue; shots.push({ fn: () => { if (p.rig) p.rig.cut = 1; }, cam, look: () => { const q = hd(0.6); return [q[0], q[1] - 0.02, q[2]]; }, dur: 2.9, fadeIn: 0.7, fov: 0.85, keepFrame: true, still: true }); break; }
+
+  G.Cine.play([...shots, { cam: [ox + Math.sin(a) * 1.1, gy + 0.9, oz + Math.cos(a) * 1.1], cam2: [ox + Math.sin(a) * 1.0, gy + 1.1, oz + Math.cos(a) * 1.0], look: [lx, gy + 14, lz], look2: [lx, gy + 18, lz], dur: 7, fov: 1.15, t: text || '요셉은 하늘을 올려다보다 스르르 잠이 들었습니다.',
     each: tt => { s.time = t0 + (t1 - t0) * Math.min(1, tt / 6.5); }, fadeOut: 1.2 }], () => { s.time = Math.max(s.time, t1); if (p.emote && p.emote.k === 'lie') p.emote = null; done && done(); }, { cut: true }); };
 Sl.go = function (kind, after) { const s = S(); if (!s) return;
   if (kind === 'fire') { const b = Sl.bad(); if (b) { G.UI.toast(`${b} · 이런 날은 텐트(장막)나 집에서만 잘 수 있어요`, true); after && after(false); return; } }

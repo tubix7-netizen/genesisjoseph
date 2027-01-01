@@ -412,7 +412,9 @@ function manWalk(S, dt) { const G = Gm(), n = G.npc('man'); if (!n || !S.q.prWal
     const [x, z] = MAN_PATH[i]; G.npcWalk('man', x, z, () => { S.q.prWalkI = i + 1; }, 1.4); if (i === 1) GG.Life.bubble('man', '도단 우물은 물맛이 좋다네.', 3); } }
 /* the second day's view of the Shechem valley at dusk */
 function viewShechem(S, G) { const p = G.P, x = SPOTS.shechemView[0], z = SPOTS.shechemView[1], h = hAt(x, z); if (G.hour() < 18.2) S.time = GG.Game.clockTo(S, 18.3, 0);
-  cine([{ cam: [x - 1.5, h + 2.4, z + 2], cam2: [x - 1, h + 2.6, z + 1.2], look: [188, hAt(188, -12) + 4, -12], dur: 6, t: '해 질 녘, 언덕 위에서 두 산 사이로 펼쳐진 세겜 골짜기가 보였습니다. 들판 어귀에 큰 상수리나무 한 그루가 서 있었습니다.', music: 'j_night' }],
+  const at = (X, Z, u) => [X, hAt(X, Z) + u, Z];
+  cine([{ cam: at(150, 4, 6.4), cam2: at(150.6, 3.4, 9), look: at(196, -28, 4.4), look2: at(196, -28, 3), fov: 1, dur: 6.4, fadeIn: 0.5, t: '해 질 녘, 언덕 위에서 두 산 사이로 펼쳐진 세겜 골짜기가 보였습니다.', music: 'j_night' },
+    { cam: at(169.4, 12.6, 3), cam2: at(171.4, 11.2, 2.8), look: at(188, -12, 5), fov: 0.92, dur: 5, t: '들판 어귀에 큰 상수리나무 한 그루가 서 있었습니다.' }], /* (from the open side of the rise: the old camera stood in front of a trunk) */
     () => { PR(S).view2 = 1; G.checkStep(); }); }
 /* hooks: cooking, eating and sleeping by the fire on the Shechem night; the lost wander; the walk */
 setTimeout(() => { if (GG.Hearth && GG.Hearth.done) GG.Hearth.done.push(() => { try { const S = Gm().S(); if (S && S.step === 'p_micah' && S.q.camp1Lit && !PR(S).cooked1) { PR(S).cooked1 = 1; GG.UI.quest(); setTimeout(() => GG.UI.toast('다 익었어요 · 「가방」에서 먹어요'), 600); } } catch (e) { } }); }, 0);

@@ -79,9 +79,10 @@ function cine8Noon(S, G) { const c = C8(S), hh = hAt(HX8, HZ8 + 4); c.noon = 1;
     { fn: () => cpose('weep', 5), cam: [HX8 + 1, hh + 1.6, HZ8 + 2.6], look: [HX8, hh + 1.5, HZ8 + 1.4], dur: 6, fov: 0.5, t: '요셉이 아우를 인하여 마음이 타는 듯하므로 급히 울 곳을 찾아', ref: '창세기 43:30' },
   ], () => { recallEnd(); cpose(null); GG.UI.quest(); });
 }
-function weep8(S, G) { const [rx, rz] = ROOM8, h = hAt(rx, rz); G.teleport(rx - 0.4, rz + 0.2, Math.PI / 2);
+const FLIP8 = GG.m4trs(GG.m4(), 0, -0.06, 0.12, 0, Math.PI, 0, 1, 1, 1);
+function weep8(S, G) { const [rx, rz] = ROOM8, h = hAt(rx, rz); G.teleport(rx - 0.4, rz + 0.2, 0.25);
   cine([
-    { fn: () => cpose('weep', 6), cam: [rx - 3.6, h + 1.5, rz + 0.8], look: [rx - 0.2, h + 1.2, rz + 0.1],
+    { fn: () => cpose('weep', 6), cam: [rx - 3.1, h + 1.5, rz + 0.95], cam2: [rx - 2.75, h + 1.42, rz + 0.9], look: [rx - 0.35, h + 1.12, rz + 0.25], fov: 0.66,
       dur: 6, music: 'j_mourn', t: '안방으로 들어가서 울고', ref: '창세기 43:30' },
     { fn: () => { cpose(null); G.teleport(HX8, HZ8 + 2.6, 0); G.sfx('splash', { vol: 0.45 }); },
       cam: [HX8 + 1.5, hAt(HX8, HZ8 + 4) + 1.7, HZ8 + 4.2], look: [HX8, hAt(HX8, HZ8 + 4) + 1.6, HZ8 + 2.6],
@@ -98,13 +99,17 @@ function seat8(S, G) {
   });
 }
 
-function cinMarvel(S, G, next) { /* v18.79 (redeclared): 43:33 was just read at the seating, so the scene shows the three tables (43:32) and the portions (43:34) */ const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
+function cinMarvel(S, G, next) { /* v18.79 (redeclared): 43:33 was just read at the seating, so the scene shows the three tables (43:32) and the portions (43:34) */ const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), bx = hx + 6, N = id => G.npc(id);
+  const em = (id, k, dur, d) => { const n = N(id); if (n) n.emote = { k, t: -(d || 0), dur, amb: true }; };
   cine([
-    { fn: () => { BRO11.forEach((id, i) => showAt(id, hx - 6 + i * 1.2, hz + 7, Math.PI, { sit: true, act: 'eat' })); G.teleport(hx, hz + 3.4, 0); cpose('sitg', 40, true); showAt('steward2', hx + 8, hz + 4.6, -Math.PI / 2, { sit: true, act: 'eat' }); },
-      cam: [hx - 9, hh + 3.2, hz + 2.6], look: [hx + 1, hh + 0.8, hz + 5.4], dur: 9, music: 'j_finale',
+    { fn: () => { RT.give8 = 0; BRO11.forEach((id, i) => showAt(id, hx - 6 + i * 1.2, hz + 7, Math.PI, { sit: true, act: i % 3 === 1 ? 'drink' : 'eat' })); G.teleport(hx, hz + 3.4, 0); cpose('stoolEat', 0, true); showAt('steward2', hx + 8, hz + 4.6, -Math.PI / 2, { sit: true, act: 'eat' }); },
+      cam: [hx - 8.6, hh + 3.5, hz + 1.6], cam2: [hx - 7.4, hh + 3.1, hz + 1.2], look: [hx + 0.6, hh + 0.7, hz + 5.6], dur: 9, music: 'j_finale',
       t: '그들이 요셉에게 따로 하고 그 형제들에게 따로 하고 배식하는 애굽 사람에게도 따로 하니 애굽 사람은 히브리 사람과 같이 먹으면 부정을 입음이었더라.', ref: '창세기 43:32' },
-    { cam: [hx + 6.6, hh + 1.3, hz + 5], look: [hx + 6, hh + 0.9, hz + 7], dur: 8, t: '요셉이 자기 식물로 그들에게 주되 베냐민에게는 다른 사람보다 오배나 주매, 그들이 마시며 요셉과 함께 즐거워하였더라.', ref: '창세기 43:34' },
-  ], () => { cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.sit = false; n.act = null; } }); { const st = G.npc('steward2'); if (st) { st.sit = false; st.act = null; } } next && next(); });
+    /* 43:34 from his own table: he lifts his dish towards them */
+    { fn: () => { RT.give8 = 1; cpose('stoolTake', 2.4, true); }, cam: [hx + 1.6, hh + 1.5, hz + 5.75], cam2: [hx + 1.45, hh + 1.46, hz + 5.55], look: [hx - 0.1, hh + 0.84, hz + 3.6], fov: 0.68, dur: 4.6, t: '요셉이 자기 식물로 그들에게 주되', ref: '창세기 43:34' },
+    { fn: () => { RT.give8 = 0; cpose('stoolEat', 0, true); const b = N('benjamin2'); if (b) b.act = null; em('zebulun', 'nod', 1.6, 1.2); }, cam: [bx + 0.5, hh + 1.66, hz + 4.3], cam2: [bx + 0.35, hh + 1.54, hz + 4.55], look: [bx + 0.42, hh + 0.84, hz + 6.9], fov: 0.66, dur: 5.5, t: '베냐민에게는 다른 사람보다 오배나 주매', ref: '창세기 43:34' },
+    { fn: () => { BRO11.forEach((id, i) => { const n = N(id); if (!n) return; n.act = i % 2 ? 'drink' : 'eat'; if (i % 4 === 2) em(id, 'laugh', 3, 0.5 + i * 0.25); }); em('benjamin2', 'laugh', 2.6, 1.6); }, cam: [hx + 8.4, hh + 1.9, hz + 4.9], cam2: [hx + 7.6, hh + 1.8, hz + 4.3], look: [hx + 2.6, hh + 0.9, hz + 6.7], fov: 0.72, dur: 6, t: '그들이 마시며 요셉과 함께 즐거워하였더라.', ref: '창세기 43:34', e: 'happy' },
+  ], () => { RT.give8 = 0; cpose(null); BRO11.forEach(id => { const n = G.npc(id); if (n) { n.sit = false; n.act = null; n.emote = null; } }); { const st = G.npc('steward2'); if (st) { st.sit = false; st.act = null; } } next && next(); });
 }
 
 // ------------------------------------------------------------------ 7장 · 셋째 마디 · 은잔 (44:1–17)
@@ -515,14 +520,16 @@ function ch8Tick(dt, S) { if (!S || !/^g(3|6|8|10)_/.test(S.step || '')) return;
 
 // ------------------------------------------------------------------ things to see (dyn meshes · f_runtime draws them)
 function ch8Dyn(list, S, G, t) { const st = S.step; if (!/^g(3|4|6|9|10)_/.test(st || '')) return; const c = C8(S), P = G.P, WD = 0x8a6440, LIN = 0xeee4cc;
-  const tbl = k => mk('tab8' + k, g => { const w = k === 'h' ? 13 : k === 'e' ? 0.8 : 1.5, d = k === 'h' ? 0.8 : k === 'e' ? 2.6 : 0.75; g.box(w, 0.06, d, { at: [0, 0.42, 0], c: WD }); g.box(w + 0.04, 0.012, d + 0.04, { at: [0, 0.455, 0], c: LIN, j: 0 });
-    const lx = w / 2 - 0.12, lz = d / 2 - 0.12, xs = k === 'h' ? [-lx, -lx / 2, 0, lx / 2, lx] : [-lx, lx]; for (const x of xs) for (const z of [-lz, lz]) g.box(0.07, 0.4, 0.07, { at: [x, 0.2, z], c: 0x6a4a30 }); });
-  if ((st === 'g3_return' || st === 'g3_feast' || st === 'g4_cup') && c.tb) for (const k of ['j', 'h', 'e']) if (c.tb[k]) { const T0 = TAB8[k]; list.push({ mesh: tbl(k), m: mat('tab8' + k, T0.x, hAt(T0.x, T0.z), T0.z, 0), outline: true }); }
+  const TH = 0.6, tbl = k => mk('tab8' + k, g => { const w = k === 'h' ? 13 : k === 'e' ? 0.8 : 1.5, d = k === 'h' ? 0.8 : k === 'e' ? 2.6 : 0.75; g.box(w, 0.06, d, { at: [0, TH - 0.04, 0], c: WD }); g.box(w + 0.04, 0.012, d + 0.04, { at: [0, TH - 0.005, 0], c: LIN, j: 0 });
+    const lx = w / 2 - 0.12, lz = d / 2 - 0.12, xs = k === 'h' ? [-lx, -lx / 2, 0, lx / 2, lx] : [-lx, lx]; for (const x of xs) for (const z of [-lz, lz]) g.box(0.07, TH - 0.02, 0.07, { at: [x, TH / 2 - 0.01, z], c: 0x6a4a30 }); });
+  const sts = k => mk('seat8' + k, g => { const w = k === 'h' ? 13 : 0.62; g.box(w, 0.06, 0.4, { at: [0, 0.43, 0], c: WD }); for (const x of k === 'h' ? [-6.2, -3.1, 0, 3.1, 6.2] : [-0.24, 0.24]) g.box(0.07, 0.41, 0.34, { at: [x, 0.205, 0], c: 0x6a4a30 }); });
+  if ((st === 'g3_return' || st === 'g3_feast' || st === 'g4_cup') && c.tb) for (const k of ['j', 'h', 'e']) if (c.tb[k]) { const T0 = TAB8[k]; list.push({ mesh: tbl(k), m: mat('tab8' + k, T0.x, hAt(T0.x, T0.z), T0.z, 0), outline: true }); const q = k === 'h' ? [T0.x, T0.z + 1.06] : k === 'e' ? [T0.x + 0.86, T0.z] : [T0.x, T0.z - 0.94]; list.push({ mesh: sts(k), m: mat('seat8' + k, q[0], hAt(q[0], q[1]), q[1], k === 'e' ? Math.PI / 2 : 0), outline: true }); }
   if (S.q.c8carry && TAB8[S.q.c8carry] && st === 'g3_return') { const k = S.q.c8carry; list.push({ mesh: tbl(k), m: mat('tab8c', P.x, P.y + 2.02, P.z, P.face + (k === 'e' ? Math.PI / 2 : 0), Math.PI, 0, k === 'h' ? 0.16 : 0.8, 0.5, 0.8), outline: true }); } /* (upside down on his head; the long one is shown folded short) */
   if (st === 'g3_return' && c.met) { const left = ['j', 'h', 'e'].filter(k => !(c.tb || {})[k] && S.q.c8carry !== k); left.forEach((k, i) => list.push({ mesh: tbl(k), m: mat('tab8s' + i, STACK8[0] + i * 0.15, hAt(STACK8[0], STACK8[1]) + i * 0.08, STACK8[1] + i * 0.1, 0.3, 0, 0, k === 'h' ? 0.16 : 0.8, 0.9, 0.8), outline: true })); } /* (the tables waiting by the house wall) */
-  if ((st === 'g3_feast' && c.serve) || (st === 'g4_cup' && !c.dawn)) { const dish = mk('dish8', g => { g.cyl(0.13, 0.1, 0.05, 10, { at: [0, 0.025, 0], c: 0xc8a070 }); g.sph(0.07, 6, 4, { at: [0, 0.07, 0], s: [1, 0.5, 1], c: 0xb86a3a }); });
-    const put = (key, x, z) => list.push({ mesh: dish, m: mat(key, x, hAt(x, z) + 0.46, z, 0), outline: false });
-    put('dish8j', TAB8.j.x, TAB8.j.z); put('dish8e0', TAB8.e.x, TAB8.e.z - 0.6); put('dish8e1', TAB8.e.x, TAB8.e.z + 0.6);
+  if ((st === 'g3_feast' && c.serve) || (st === 'g4_cup' && !c.dawn)) { const dish = mk('dish8', g => { g.cyl(0.13, 0.1, 0.05, 10, { at: [0, 0.025, 0], c: 0xc8a070 }); g.sph(0.07, 6, 4, { at: [0, 0.07, 0], s: [1, 0.5, 1], c: 0xb86a3a }); g.lathe([[0.022, 0], [0.036, 0.02], [0.04, 0.085]], 9, { at: [-0.2, 0, -0.1], c: 0x8fb0a8 }); });
+    if (GG.Cine.on) for (const id of [...BRO11, 'steward2', 'hero']) { const n = id === 'hero' ? P : G.npc(id), q = n && (n === P ? P.cpose && P.cpose.k === 'stoolEat' && 'eat' : n.sit && !n.emote && n.act), w = q && n.vis !== false && n.rig && n.rig.world; if (!w || q !== 'eat' && q !== 'drink') continue; const M = RT['in8' + id] || (RT['in8' + id] = GG.m4()); if (q === 'eat') M.set(w[B.handR]); else GG.m4mul(M, w[B.handR], FLIP8); list.push({ mesh: G.propMesh(q === 'eat' ? 'bread' : 'bowl'), m: M, outline: false }); } /* (bread in the hand that eats, a bowl in the hand that drinks) */
+    const put = (key, x, z) => list.push({ mesh: dish, m: mat(key, x, hAt(x, z) + TH, z, 0), outline: false }), hr = P.rig && P.rig.world;
+    if (RT.give8 && hr && GG.Cine.on) { const L = hr[B.handL], R = hr[B.handR]; list.push({ mesh: dish, m: mat('dish8j', (L[12] + R[12]) / 2, (L[13] + R[13]) / 2, (L[14] + R[14]) / 2, 0), outline: true }); } else put('dish8j', TAB8.j.x, TAB8.j.z); put('dish8e0', TAB8.e.x, TAB8.e.z - 0.6); put('dish8e1', TAB8.e.x, TAB8.e.z + 0.6);
     for (let i = 0; i < 11; i++) { const [x] = SEAT8(i), n = i === 10 && c.portion ? 5 : 1; for (let k = 0; k < n; k++) put('dish8b' + i + '_' + k, x + (k ? ((k % 2) ? -1 : 1) * Math.ceil(k / 2) * 0.24 : 0), TAB8.h.z + (k ? 0.18 : 0)); } }
   if(st==='g4_cup'&&GG.Cine.on)silverFind8(list,G);
   if (st === 'g4_cup' && !c.dawn) { const sack = mk('sack8', g => { g.sph(0.3, 7, 5, { at: [0, 0.32, 0], s: [1, 1.25, 0.9], c: 0xc8b088 }); g.cyl(0.1, 0.14, 0.12, 6, { at: [0, 0.7, 0], c: 0xa8906a }); });

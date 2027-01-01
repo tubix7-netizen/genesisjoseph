@@ -155,9 +155,9 @@ function cinParade4(S, G, next) {
       t: '무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
     { keepFrame:true,cam:cAt(7.5,-5.423,-.91,3.298),look:cAt(7.5,3.379,.26,1.012), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
     { keepFrame:true,cam:cAt(13.5,1.186,2.421,1.651),cam2:cAt(13.5,1.341,2.254,1.695),look:cAt(13.5,.264,0,1.593),dur:5,fov:.707, each: t => drive(13.5, t) },
-    { keepFrame:true, cam:cAt(18.5,9.15,-1.94,5.92),cam2:cAt(18.5,5.08,-2.375,18.95),look:cAt(18.5,1.062,0,.728),fov:.86,dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
+    { keepFrame:true, cam:cAt(18.5,9.15,-1.94,5.92),cam2:cAt(18.5,2.9,-2.9,9.2),look:cAt(18.5,1.062,0,.728),fov:.86,dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
     { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); pharSeat(true); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
-      cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
+      cam: [px + 1.25, ph + 1.05, pz + 3.9], cam2: [px + 1.05, ph + 1.05, pz + 3.3], look: [px, ph + 0.95, pz], fov: 0.66, dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
     { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 6, t: '그가 요셉의 이름을 사브낫바네아라 하고,', ref: '창세기 41:45', fadeOut: 1.2 },
   ], () => { GG.Game.musicOverride = null; next(); });
 }
@@ -176,7 +176,7 @@ function wedStart(S, G, re) { const c = C4(S);
   /* the two of them at the head of the table, everybody round them (it was twelve seconds of an empty house wall) */
   const h = hAt(WED.x, WED.z), jx = WED.x + 0.37, ax = WED.x - 0.37, z0 = WED.z - 2, couple = k => { G.teleport(jx, z0, -0.7 * k); place('asenath', ax, z0, 0.7 * k, { sit: false }); if (G.npc('wg6')) place('wg6', WED.x + 2.6, WED.z - 3.4, -0.65); /* (his raised hands stood out behind Joseph's head) */ };
   cine([
-    { fn: () => couple(0.35), fadeIn: 1.2, keepFrame: true, title: '혼인 잔치', sub: '', cam: [WED.x + 2.6, h + 3.1, WED.z + 9.4], cam2: [WED.x + 1.7, h + 2.5, WED.z + 7.2], look: [WED.x, h + 1.25, z0], fov: 0.86, dur: 5.6 },
+    { fn: () => couple(0.35), fadeIn: 1.2, keepFrame: true, title: '혼인 잔치', sub: '', cam: [WED.x + 1.9, h + 1.62, WED.z + 7.4], cam2: [WED.x + 1.45, h + 1.6, WED.z + 6.2], look: [WED.x, h + 1.42, z0], fov: 0.86, dur: 5.6 },
     { cut: true, fn: () => couple(1), keepFrame: true, cam: [WED.x - 1.7, h + 1.75, z0 + 4.4], cam2: [WED.x - 1.35, h + 1.7, z0 + 3.9], look: [WED.x, h + 1.2, z0], fov: 0.66, dur: 7, t: '또 온 제사장 보디베라의 딸 아스낫을 그에게 주어 아내를 삼게 하니라.', ref: '창세기 41:45' }],
   () => { c.wedIn = 1; G.checkStep(); });
 }

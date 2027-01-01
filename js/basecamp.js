@@ -41,7 +41,9 @@ Ba.cur = () => { if (!mine()) return null; const s = S(); return B.find(b => at(
 Ba.last = () => { if (!mine()) return null; const i = ix(S().step); let r = null; for (const b of B) if (b.a <= i) r = b; return r; };
 const rec = Ba.rec = b => { const s = S(), A = s.base || (s.base = {}); return A[b.id] || (A[b.id] = { day: s.day, w: 0, all: 0, up: {} }); };
 const has = (b, k) => !!rec(b).up[k];
-for (const b of B) { b.isFolk = (n, id) => b.cast.includes(id); b.when = s => at(b, s) && !(b.after && ix(s.step) < ix(b.after)); Co.sites.push(b); }
+/* the brothers' three tables stand where the yard's fire is (창 43): while they are guests the fire, its pot and its logs are cleared away */
+const guests = s => /^g(3_feast|4_cup|5_reveal)$/.test(s.step) || s.step === 'g3_return' && !!(s.q && s.q.c8 && s.q.c8.met);
+for (const b of B) { b.isFolk = (n, id) => b.cast.includes(id); b.when = s => at(b, s) && !(b.after && ix(s.step) < ix(b.after)) && !(b.id === 'vizier' && guests(s)); Co.sites.push(b); }
 
 // =================================================================== 거점 사람들 (성경에 없는 사람들)
 const inB = (id, aft) => s => mine() && at(BY[id], s) && !(aft && ix(s.step) < ix(aft)), wantL = o => Object.assign({ wrap: null }, o);
