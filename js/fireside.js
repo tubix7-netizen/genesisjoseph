@@ -59,7 +59,7 @@ const TALK = [ /* (people of the Bible say nothing by the fire: js/quiet.js) */
 const talkOf = n => { const s = n.name + ' ' + (n.d.role || ''); for (const [rx, l] of TALK) if (rx.test(s)) return l; return TALK[TALK.length - 1][1]; };
 const one = (n, T) => G.NpcAI && G.NpcAI.by ? G.NpcAI.by(n, T) : rnd(Array.isArray(T) ? T : T.adult), vzNow = () => !!(G.NpcAI && G.NpcAI.vz && G.NpcAI.vz());
 /* v18.73 Joseph's own made-up thoughts by the fire are gone: only what is seen and heard */
-const ALONE = ['요셉은 한동안 말없이 타는 불을 바라보았습니다.', '불똥이 하늘로 올라가 별 사이로 사라졌습니다.', '장작이 타닥타닥 타는 소리만 들렸습니다.', '불빛이 일렁이며 둘레의 어둠을 밀어냈습니다.'];
+const ALONE = ['요셉은 한동안 말없이 타는 불을 바라보았어요.', '불똥이 하늘로 올라가 별 사이로 사라졌어요.', '장작이 타닥타닥 타는 소리만 들렸어요.', '불빛이 일렁이며 둘레의 어둠을 밀어냈어요.'];
 
 // ------------------------------------------------------------------ sitting by the fire
 const TREEISH = /oak|palm|acacia|tamarisk|sycamore|retama|bush|tree|olive|fig|willow|cedar|pine|shrub|thorn|herb|crop|reed|papyrus|vine/i;
@@ -139,7 +139,7 @@ F.sit = function (f, back) { const S = Game.S(), P = Game.P, C = G.Climate; if (
     ring.cam = { x: bc.x, z: bc.z }; if (!kp && G.Seats) G.Seats.set(ring); Game.cineCam = { x: bc.x, y: bc.y, z: bc.z, lx: mx, ly: gy + 0.72, lz: mz, fov: 1.0 };
     Game.CAM.yaw = P.face; Game.noDlgCam = true; if (!kp) invite(ring, S); }, () => {
     if (back) { menu(); return; } /* back from cooking: straight to the menu */
-    const wetNow = C && (C.wet > 0.2 || C.cold), w = G.Weather && G.Weather.rainy() ? '빗소리 사이로 불이 타닥타닥 탑니다.' : !isNight(S) && !wetNow ? rnd(['모닥불 곁에 앉았어요. 장작이 타닥타닥 탑니다.', '불가에 앉으니 마음이 느긋해져요.']) : isNight(S) ? rnd(['밤하늘에 별이 쏟아질 듯합니다. 불꽃이 타닥타닥 튀어 오릅니다.', egypt(S) ? '나일 쪽에서 서늘한 바람이 불어오고, 모닥불이 따뜻하게 일렁입니다.' : '서늘한 밤바람이 불어오고, 모닥불이 따뜻하게 일렁입니다.']) /* v18.76 (no Nile in Canaan) */ : '젖은 옷에서 김이 피어오릅니다. 불기운이 몸을 녹입니다.';
+    const wetNow = C && (C.wet > 0.2 || C.cold), w = G.Weather && G.Weather.rainy() ? '빗소리 사이로 불이 타닥타닥 타요.' : !isNight(S) && !wetNow ? rnd(['모닥불 곁에 앉았어요. 장작이 타닥타닥 타요.', '불가에 앉으니 마음이 느긋해져요.']) : isNight(S) ? rnd(['밤하늘에 별이 쏟아질 듯해요. 불꽃이 타닥타닥 튀어 올라요.', egypt(S) ? '나일 쪽에서 서늘한 바람이 불어오고, 모닥불이 따뜻하게 일렁여요.' : '서늘한 밤바람이 불어오고, 모닥불이 따뜻하게 일렁여요.']) /* v18.76 (no Nile in Canaan) */ : '젖은 옷에서 김이 피어올라요. 불기운이 몸을 녹여요.';
     const intro = [{ n: '', t: w }]; if (first) intro.push({ n: '', t: (wetNow ? '몸이 마르고 따뜻해졌어요' : '몸이 따뜻해졌어요') + ' · 정신력 +15' });
     if (ring.come.length) intro.push({ n: '', t: '불빛을 보고 누군가 이쪽으로 오려는 것 같아요.' });
     G.UI.say(intro, () => { if (G.Recall && !ring.come.length && (S.recallNew || 0) >= 3 && isNight(S)) G.Recall.play(menu); else menu(); }); }); };
@@ -153,7 +153,7 @@ function menu() { const S = Game.S(), r = ring; if (!r) return; r.atMenu = false
   if (r.ids.length) ch.push({ t: '이야기 나누기', then: () => { r.atMenu = false; setTimeout(talkMenu, 30); } });
   else ch.push({ t: '활동하기', then: () => { r.atMenu = false; setTimeout(soloMenu, 30); } });
   if (r.ids.length && G.Hearth) ch.push({ t: '요리하기', then: () => { r.atMenu = false; setTimeout(cook, 30); } }); else ch.push({ t: '기도하기', then: () => { r.atMenu = false; setTimeout(pray, 30); } }); /* v54 with people beside him he can cook for them; the prayer together sits inside the talk */ ch.push({ t: '일어나기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(stand, 30); } });
-  G.UI.say(news(r).concat([{ n: '', t: r.ids.length ? '무엇을 할까요?' : '홀로 불가에 앉아 있습니다.', choices: ch }]), null); r.atMenu = true; }
+  G.UI.say(news(r).concat([{ n: '', t: r.ids.length ? '무엇을 할까요?' : '홀로 불가에 앉아 있어요.', choices: ch }]), null); r.atMenu = true; }
 /* stories by the fire: two choices at a time, the next one opens after each — always a way back */
 let tk = 0;
 function talkMenu() { const r = ring; if (!r) return; inTalk = 1; r.atMenu = false; const opts = [{ t: teller() ? '아버지께 옛이야기 청하기' : '옛이야기 들려주기', f: tellPick }].concat(r.ids.filter(id => !quiet(id)).map(id => ({ t: `${Cs() ? Cs().me(id) : npc(id).name}의 이야기 듣기`, f: () => listen(id) })));
@@ -184,25 +184,25 @@ function tellPick() { const S = Game.S(), told = S.flags.told = S.flags.told || 
   G.UI.say([{ n: '', t: tl ? `${npc(tl).name}에게 어떤 이야기를 청할까요?` : '어떤 이야기를 들려줄까요?', choices: STORIES.map(s => ({ t: (told[s.k] ? '' : '✦ ') + s.n, then: () => setTimeout(() => tell(s), 30) })).concat([{ t: '다음에', then: () => setTimeout(menu, 30) }]) }], null); }
 function tell(s) { const S = Game.S(), r = ring, told = S.flags.told = S.flags.told || {}, B = G.Bond; const tl = teller(), byDad = tl && tellOf(tl, s.k);
   const elder = r.ids.find(id => id === 'jacob'); /* with his father at the fire, they tell it together */
-  const lines = byDad ? byDad.map(t => ({ n: npc(tl).name, t })) : [{ n: '', t: elder ? `불가에 둘러앉아 「${s.n}」 이야기를 나누었습니다.` : `요셉이 「${s.n}」 이야기를 들려주었습니다.` }].concat((VERSE[s.k] || []).map(([t, ref]) => ({ n: '', t, ref })));
+  const lines = byDad ? byDad.map(t => ({ n: npc(tl).name, t })) : [{ n: '', t: elder ? `불가에 둘러앉아 「${s.n}」 이야기를 나누었어요.` : `요셉이 「${s.n}」 이야기를 들려주었어요.` }].concat((VERSE[s.k] || []).map(([t, ref]) => ({ n: '', t, ref })));
   for (const id of r.ids) { if (byDad && id === tl) continue; lines.push(...reactOf(id, s.k)); }
-  if (byDad) lines.push({ n: '', t: '요셉은 그 이야기를 마음에 새겼습니다.' });
+  if (byDad) lines.push({ n: '', t: '요셉은 그 이야기를 마음에 새겼어요.' });
   G.UI.say(lines, () => { const fresh = !byDad && !told[s.k]; if (!byDad) told[s.k] = 1;
     for (const id of r.ids) { const b = B && B.get(id); if (b && b.fire !== r.key) { b.fire = r.key; B.add(id, 4, '모닥불 이야기'); } }
     if (fresh) { G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(8); if (Object.keys(told).length === STORIES.length && !S.flags.storyteller) { S.flags.storyteller = 1; sfx('quest');
       G.UI.featCard && G.UI.featCard('story', { kick: '모닥불 이야기꾼', n: '여섯 이야기를 모두 들려주었어요', ic: 'star', d: '조상들의 하나님 이야기가 애굽 사람들의 불가로 퍼져 나가요. 깨달음 +2' }); Game.insight && Game.insight(2, '모닥불 이야기꾼'); } }
     menu(); }); }
-function listen(id) { const n = npc(id), B = G.Bond, cf = castFire(id); const lv = B ? B.level(id).i : 0, pool = talkOf(n), nod = { n: '', t: '요셉이 고개를 끄덕이며 귀 기울였습니다.' }; /* v18.73 Joseph listens (no made-up replies) */
+function listen(id) { const n = npc(id), B = G.Bond, cf = castFire(id); const lv = B ? B.level(id).i : 0, pool = talkOf(n), nod = { n: '', t: '요셉이 고개를 끄덕이며 귀를 기울였어요.' }; /* v18.73 Joseph listens (no made-up replies) */
   if (cf && cf.listen) { const ls = [{ n: n.name, t: Cs().next(id, 'fire:' + era(), cf.listen) }, nod];
     G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); return; }
   const ls = [{ n: n.name, t: one(n, pool) }]; if (lv >= 2 && !FAM.includes(id)) ls.push({ n: n.name, t: one(n, { adult: ['이렇게 앉아 있으니까 오래된 벗 같아요.', '이건 아무한테나 하는 얘기 아니에요.'], old: ['이렇게 앉아 있으니 오래된 벗 같구먼.', '이건 아무한테나 하는 얘기가 아닐세.'] }) });
   ls.push(nod);
   G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); }
 /* v18.73 the prayer: Joseph prays without made-up words of his (the narration only); people not of the Bible keep their own way of waiting */
-function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.emote = r && r.seat && G.Motion.POSES.stoolPray ? { k: 'stoolPray', t: 0, dur: 1e4 } : { k: 'pray', t: 0, dur: 4 }; const ls = [{ n: '', t: '요셉이 눈을 감고 조용히 기도했습니다.' }];
+function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.emote = r && r.seat && G.Motion.POSES.stoolPray ? { k: 'stoolPray', t: 0, dur: 1e4 } : { k: 'pray', t: 0, dur: 4 }; const ls = [{ n: '', t: '요셉이 눈을 감고 조용히 기도했어요.' }];
   const others = r.ids.filter(id => !quiet(id));
   for (const id of others) { const cf = castFire(id); if (cf && cf.amen) ls.push({ n: npc(id).name, t: cf.amen }); }
-  if (r.ids.some(quiet)) ls.push({ n: '', t: '불가에 앉은 가족도 고개를 숙였습니다.' });
+  if (r.ids.some(quiet)) ls.push({ n: '', t: '불가에 앉은 가족도 고개를 숙였어요.' });
   if (others.length && !others.some(id => castFire(id) && castFire(id).amen)) ls.push({ n: npc(others[0]).name, t: G.Cast && G.Cast.gentile && G.Cast.gentile(npc(others[0])) ? one(npc(others[0]), { adult: ['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는군요. 처음 봐요.', vzNow() ? '총리님이 섬기시는 신은 형상이 없다면서요. 그런데도 들으신다니 신기해요.' : '히브리 사람의 신은 형상이 없다면서요? 그런데도 듣는다니 신기하네요.'], old: ['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는구먼. 처음 보네.'] }) : rnd(['…아멘.', '(조용히 눈을 감고 함께 기도한다)']) });
   G.UI.say(ls, () => { P.emote = null; P.emote = { k: sitK(), t: 0, dur: 1e4 }; if (S.flags.fsPray !== r.key) { S.flags.fsPray = r.key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); G.UI.toast('마음이 고요해졌어요 · 정신력 +20'); } menu(); }); }
 /* 요리하기: get up quietly, open the cooking sheet; when the dish is done (or the sheet is closed) sit back down by the same fire (the others stay seated) */
@@ -244,7 +244,7 @@ const talk0 = G.Life && G.Life.talk;
 if (G.Life) G.Life.talk = function (id) { const S = Game.S(), th = S && S.flags && S.flags.thirst; if (!th || th.id !== id) return talk0.apply(this, arguments);
   const n = npc(id), done = () => { n.talking = false; }, has = S.water > 0;
   const give = () => { S.water--; S.flags.thirst = null; n.emote = { k: 'drink', t: 0, dur: 2.5 }; sfx('water', { vol: 0.5 }); const g = rnd(GIFT);
-    setTimeout(() => G.UI.say([{ n: '', t: `${nameGa(n.name)} 물을 벌컥벌컥 들이켭니다.` }, { n: n.name, t: one(n, { adult: ['살았다! 이 은혜를 어떻게 갚지요?', '아이고, 시원해라! 이제 정신이 좀 드네요.', '고마워요, 정말 고마워요. 이거라도 받아 주세요.'], old: ['아이고, 시원하다! 이제 살겠네.', '고맙네, 정말 고마워. 이거라도 받게.'] }) }], () => {
+    setTimeout(() => G.UI.say([{ n: '', t: `${nameGa(n.name)} 물을 벌컥벌컥 들이켜요.` }, { n: n.name, t: one(n, { adult: ['살았다! 이 은혜를 어떻게 갚지요?', '아이고, 시원해라! 이제 정신이 좀 드네요.', '고마워요, 정말 고마워요. 이거라도 받아 주세요.'], old: ['아이고, 시원하다! 이제 살겠네.', '고맙네, 정말 고마워. 이거라도 받게.'] }) }], () => {
       if (g[0]) { Game.give(g[0], g[1], true); G.UI.gain && G.UI.gain(g[0], g[1]); } else Game.silver(g[1]); G.Bond && G.Bond.add(id, 6, '물 한 모금');
       const k = S.flags.thirstN = (S.flags.thirstN || 0) + 1; if (k % 5 === 0) { Game.insight && Game.insight(1, '목마른 이에게 물을'); G.UI.featCard && G.UI.featCard('water', { kick: '한낮의 물 한 모금', n: `목마른 이웃 ${k}명에게 물을 건넸어요`, ic: 'drop', d: '작은 친절이 쌓여 깨달음 +1' }); }
       done(); }), 30); };

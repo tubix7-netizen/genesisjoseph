@@ -33,16 +33,16 @@ const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments)
 } catch (e) { console.error('egypt3', e); } };
 // the old gauge keeper (added while the world is built: the NPCs are made right after)
 const vl = id => { for (const v of EP.villages || []) { const f = (v.folk || []).find(q => q.id === id); if (f) return f.look; } return null; };
-const NEB = ['눈금이 넉넉히 차오르면 풍년이에요. 모자라면 배고프고, 너무 넘치면 마을이 잠기지.', '내 아버지도, 할아버지도 이 계단에서 물을 쟀어요. 강은 거짓말을 안 해요.', '총리께서 바로의 꿈을 푸셨다지요? 나는 그 뒤로 눈금을 더 꼼꼼히 적소.', '옛날, 우리 할아버지 때 일곱 해 동안 강이 안 분 적이 있었답니다. 그때 사람들은 나무껍질까지 먹었다지.', '물은 남쪽 먼 산에서 온답니다. 거기 비가 와야 여기 밭이 산다니, 참 신기하지 않아요?'];
-const NEBF = ['요즘 눈금을 보면 가슴이 철렁해요. 총리께서 곳간을 지어 두지 않았다면…', '흉년에도 나는 날마다 눈금을 적소. 언젠가 다시 물이 차오르는 날을 첫 번째로 보려고.'];
+const NEB = ['눈금이 넉넉히 차오르면 풍년이에요. 모자라면 배고프고, 너무 넘치면 마을이 잠기지요.', '내 아버지도, 할아버지도 이 계단에서 물을 쟀어요. 강은 거짓말을 안 해요.', '총리께서 바로의 꿈을 푸셨다지요? 저는 그 뒤로 눈금을 더 꼼꼼히 적어요.', '옛날, 우리 할아버지 때 일곱 해 동안 강이 안 분 적이 있었답니다. 그때 사람들은 나무껍질까지 먹었다지요.', '물은 남쪽 먼 산에서 온답니다. 거기 비가 와야 여기 밭이 산다니, 참 신기하지 않아요?'];
+const NEBF = ['요즘 눈금을 보면 가슴이 철렁해요. 총리께서 곳간을 지어 두지 않았다면…', '흉년에도 저는 날마다 눈금을 적어요. 언젠가 다시 물이 차오르는 날을 첫 번째로 보려고요.'];
 function addKeeper(W) { if (!NM.ok || !EP.npcs) return; for (let i = EP.npcs.length - 1; i >= 0; i--) if (EP.npcs[i].id === 'nmNeb') EP.npcs.splice(i, 1); const L = vl('ct_mer') || vl('ct_pot');
   const x = NM.x + Math.cos(NM.f) * 1.9 - Math.sin(NM.f) * 1.2, z = NM.z - Math.sin(NM.f) * 1.9 - Math.cos(NM.f) * 1.2; /* v18.34 behind his seat, not in it */
   EP.npcs.push({ id: 'nmNeb', name: '수위 서기 하피', look: Object.assign({}, L || {}, { skin: 0x9a6a40, top: 0xece2c8, age: 'old', beard: null, hair: 0xd8d0c0 } /* v18.42 shaved */), x, z, face: NM.f + Math.PI, talkR: 2.4, noBond: true, show: s => after('c5_patrol'), persona: '나일 강 수위를 평생 재 온 늙은 서기. 숫자에 엄격하지만 강 이야기만 나오면 눈이 반짝인다.' }); }
 if (G.Life && G.Life.talk) { const t0 = G.Life.talk; G.Life.talk = function (id) { if (id !== 'nmNeb') return t0.apply(this, arguments); const n = Game.ENT.npcs[id]; if (n) n.talking = true;
   const s = S(), log = s.flags.nmLog || {}, met = s.flags.nebMet; s.flags.nebMet = 1; let t;
-  if (!met) t = '처음 뵙소, 총리님. 나는 이 계단을 마흔 해 지켜 온 수위 서기 하피요. 강물이 얼마나 불었는지 날마다 이 눈금에 적지요.';
-  else if (s.step === 'j_end') t = '총리님! 어제 눈금이 한 자 올랐어요! 마른 해가 끝나 가는 거예요. 내가 제일 먼저 봤어요!';
-  else if (s.flags.nmCard) t = rnd(['허허, 이제 총리께서 나보다 강을 더 잘 읽으세요.', '세 계절 눈금을 다 적으셨으니, 우리 서기들 사이에서 소문이 났어요.']);
+  if (!met) t = '처음 뵙겠습니다, 총리님. 저는 이 계단을 마흔 해 지켜 온 수위 서기 하피예요. 강물이 얼마나 불었는지 날마다 이 눈금에 적지요.';
+  else if (s.step === 'j_end') t = '총리님! 어제 눈금이 한 자 올랐어요! 마른 해가 끝나 가는 거예요. 제가 제일 먼저 봤어요!';
+  else if (s.flags.nmCard) t = rnd(['허허, 이제 총리께서 저보다 강을 더 잘 읽으세요.', '세 계절 눈금을 다 적으셨으니, 우리 서기들 사이에서 소문이 났어요.']);
   else if (Object.keys(log).length) { const left = ['akhet', 'peret', 'shemu'].filter(k => !log[k]).map(k => ({ akhet: '범람기', peret: '씨 뿌림', shemu: '거둠' })[k]); t = left.length ? `${Object.keys(log).length === 1 ? '첫 눈금을' : '눈금을'} 적으셨네요. 이제 ${left.join('·')} 철만 남았어요.` : rnd(NEB); }
   else t = rnd(famine() ? NEBF.concat(NEB.slice(3)) : NEB);
   G.UI.say([{ n: '수위 서기 하피', t }], () => { if (n) n.talking = false; }); return true; }; } /* v18.34 return true: otherwise the default 「평안하시오.」 replaced his line */

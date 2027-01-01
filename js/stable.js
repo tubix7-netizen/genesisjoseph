@@ -85,7 +85,7 @@ Q.ketiQ = { giver: 'stKeeper', title: '케티의 작은 바퀴', when: s => !!(s
     { n: KN, t: '이건… 아버지의 자귀! 그리고 이 그림은, 어릴 때 아버지가 밤마다 그리시던 그 마차예요.', e: 'tender' },
     { n: '요셉', t: '아버님께서 그러셨어요. 「내가 바퀴만 고집해서 그 아이 마음을 몰라주었다」고. 그리고 이 마차를 그대가 꼭 완성해 주면 좋겠다고 하셨어요.' },
     { n: KN, t: '(눈물을 훔치며) 아버지가 저를 원망하지 않으셨다니… 총리님, 정말 고맙습니다.', e: 'cry' },
-    { n: '요셉', t: '나도 오래 떨어져 지낸 아버지가 있어요. 스무 해 남짓 만에야 다시 뵈었지. 살아 계실 때 찾아뵙는 것보다 큰 효도는 없어요.', e: 'tender' },
+    { n: '요셉', t: '나도 오래 떨어져 지낸 아버지가 있어요. 스무 해 남짓 만에야 다시 뵈었어요. 살아 계실 때 찾아뵙는 것보다 큰 효도는 없어요.', e: 'tender' },
     { n: KN, t: '네, 다음 장날엔 꼭 아버지를 찾아뵐게요. 그리고… 이 그림 속 마차, 제가 완성해 보고 싶어요.', e: 'happy' }],
   reward: { xp: 30 },
   finish: s => { s.flags.ketiStory = 1; setTimeout(() => pop('케티와 아버지가 화해했어요', '케티에게 다시 말을 걸어 보세요', 'heart'), 900); } };
@@ -120,8 +120,8 @@ function dadTalk(id) { const s = S(), n = Game.npc(id); if (n) { n.talking = tru
     G.UI.say([{ n: DAD, t: L[(s.day + (s.flags.ketiBack ? 1 : 0)) % L.length], e: 'tender' }], end); s.flags.ketiBack = s.day > (s.flags.ketiDay || s.day) ? 1 : s.flags.ketiBack; return; }
   if (!s.flags.ketiMet) {
     G.UI.say([{ n: DAD, t: '(바퀴살을 깎던 손을 멈추고) 아이고, 총리님께서 이 늙은이를 다 찾아오시다니요!', e: 'awe' }, { n: '요셉', t: '도성 마구간지기 케티가 아버님 안부를 여쭈어 달라 했어요.' },
-      { n: DAD, t: '…케티가요? (한참 말이 없다가) 그 녀석이 나를 기억하기나 한답디까?', e: 'sad', choices: [
-        { t: '"날마다 아버님이 깎아 주신 작은 바퀴를 만지작거리오."', lines: [{ n: DAD, t: '그 장난감 바퀴를… 아직도요? (눈시울이 붉어진다) 내가 바퀴만 고집해서 그 아이 마음을 몰라준 거예요.', e: 'cry' }] },
+      { n: DAD, t: '…케티가요? (한참 말이 없다가) 그 녀석이 나를 기억하기나 한대요?', e: 'sad', choices: [
+        { t: '"날마다 아버님이 깎아 주신 작은 바퀴를 만지작거려요."', lines: [{ n: DAD, t: '그 장난감 바퀴를… 아직도요? (눈시울이 붉어진다) 내가 바퀴만 고집해서 그 아이 마음을 몰라준 거예요.', e: 'cry' }] },
         { t: '"아버님이 아직 서운해하실까 봐 겁을 내고 있어요."', lines: [{ n: DAD, t: '서운하다니… 서운한 건 그 아이 쪽이겠지요. 말이 좋다는 아이를 붙잡고 바퀴만 깎으라 했으니.', e: 'sad' }] }] },
       { n: DAD, t: '큰물과 흉년이 지나는 동안 총리님 곳간 덕분에 우리 마을이 살았어요. 그 아이가 총리님 곁에 있다니, 이제야 마음이 놓이네요.' },
       { n: DAD, t: '이걸 그 아이에게 전해 주시겠어요? 내 자귀와, 평생 만들고 싶었던 마차 그림이에요. 손이 떨려 이제 나는 못 만드니, 그 아이가 꼭 완성해 주면 좋겠어요.', e: 'tender' },
@@ -132,7 +132,7 @@ function buy() { const s = S(); G.UI.say([{ n: KN, t: '어느 말이 마음에 �
 function buyOne(h) { const s = S(); if (s.silver < h.price) { G.UI.say([{ n: KN, t: `${h.n}은 은 ${h.price}이에요. 조금 더 모아 오세요!` }]); return; }
   const ok2 = Rd.buy({ mount: 'horse', mname: h.n }); if (!ok2) return; Game.silver(-h.price); const r = Rd.list[Rd.list.length - 1]; r.m.hide = h.hide; r.m.mane = h.mane; r.mesh = Game.animalMesh('horse', 'plain', { saddle: Rd.MT.horse.saddle, hide: h.hide, mane: h.mane });
   if (ST) { r.x = r.m.x = ST.yard[0]; r.z = r.m.z = ST.yard[1]; if (r.col) { r.col.x = r.x; r.col.z = r.z; } }
-  G.UI.say([{ n: KN, t: `${h.n}이 총리님 말이 되었어요! 이 녀석 이름은 뭐라고 할까요… 제가 몰래 「바람」이라고 불렀는데, 마음에 드시면 그대로 부르세요.` }, { n: KN, t: mode(s) === 'cart' ? '지금은 수레로 다니시니, 말 타고 다니시려면 저에게 「말 타고 다니기」라고 말씀하세요.' : '「말 부르기」로 휘파람을 불면 달려올 거예요!' }]); }
+  G.UI.say([{ n: KN, t: `${h.n}이 총리님 말이 되었어요! 이 녀석 이름은 뭐라고 할까요… 제가 몰래 「바람」이라고 불렀는데, 마음에 드시면 그대로 부르세요.` }, { n: KN, t: mode(s) === 'cart' ? '지금은 수레로 다니시니, 말 타고 다니시려면 저에게 말씀하세요.' : '휘파람을 부시면 달려올 거예요!' }]); }
 function setMode(m) { const s = S(); s.flags.travel = m; const p = P();
   if (m === 'horse') { if (!Rd.list.length) { G.UI.say([{ n: KN, t: '말 타고 다니시려면 먼저 말이 있어야 해요. 한 마리 고르시겠어요?' }], () => setTimeout(buy, 40)); s.flags.travel = 'cart'; return; } /* v18.34 asked first: the cart is no longer sent away when you have no horse */
     if (s.q.riding && G.Cart) G.Cart.dismount(true); if (ST) s.q.cartAt = { x: ST.cart[0], z: ST.cart[1], f: ST.f };

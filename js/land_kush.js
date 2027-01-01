@@ -67,10 +67,10 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
   // ----------------------------------------------------------------- talk
   talk: {
     kuChief(s, done, K) { const N = '마을 어른 케르마';
-      const first = s.flags.kuChief ? [] : [K.Ln(N, '애굽의 총리가 몸소 구스까지 오다니! 먼 길 잘 오셨소.'), K.Ln(N, '흉년이 든 뒤로 우리 젊은이들이 금과 흑단을 지고 애굽에 내려가 곡식을 사 왔소. 총리의 곳간이 우리를 먹였지.')];
-      s.flags.kuChief = 1; K.say(first.concat([K.Ln(N, '애굽 사람들은 우리 땅을 「활의 땅」이라 부르오. 세티의 활 솜씨를 보시오. 그리고 밤에는 아마니의 북소리를 들어 보시오!')]), () => { if (first.length) { Game.silver(25); K.pop('구스의 환영', '은 25', 'star'); } done(); }); },
-    kuTrader(s, done, K) { K.say([K.Ln('흑단 장수 네헤시', '어서 오시오! 물에 가라앉는 흑단, 눈처럼 흰 상아! 애굽 장인들이 줄을 서서 사 가지요.')], () => { done(); G.UI.shop('kuShop'); }); },
-    kuCapt(s, done, K) { K.say([K.Ln('요새 대장 세네브', '총리님! 국경 요새의 대장 세네브입니다. 이 요새는 강을 오르내리는 배와 짐을 살피지요.'), K.Ln('요새 대장 세네브', '흉년 뒤로 구스 사람들과 다툼이 줄었습니다. 곡식이 있으니 칼을 들 까닭이 없지요.'), { n: '요셉', t: '배고픈 이웃을 먹이는 것이 성벽보다 든든한 법이오.' }], done); },
+      const first = s.flags.kuChief ? [] : [K.Ln(N, '애굽의 총리께서 몸소 구스까지 오다니! 먼 길 잘 오셨어요.'), K.Ln(N, '흉년이 든 뒤로 우리 젊은이들이 금과 흑단을 지고 애굽에 내려가 곡식을 사 왔어요. 총리님 곳간이 우리를 먹였지요.')];
+      s.flags.kuChief = 1; K.say(first.concat([K.Ln(N, '애굽 사람들은 우리 땅을 「활의 땅」이라고 불러요. 세티의 활 솜씨를 보고 가세요. 밤에는 아마니의 북소리도 들어 보시고요!')]), () => { if (first.length) { Game.silver(25); K.pop('구스의 환영', '은 25', 'star'); } done(); }); },
+    kuTrader(s, done, K) { K.say([K.Ln('흑단 장수 네헤시', '어서 오세요! 물에 가라앉는 흑단, 눈처럼 흰 상아! 애굽 장인들이 줄을 서서 사 가지요.')], () => { done(); G.UI.shop('kuShop'); }); },
+    kuCapt(s, done, K) { K.say([K.Ln('요새 대장 세네브', '총리님! 국경 요새의 대장 세네브입니다. 이 요새는 강을 오르내리는 배와 짐을 살피지요.'), K.Ln('요새 대장 세네브', '흉년 뒤로 구스 사람들과 다툼이 줄었습니다. 곡식이 있으니 칼을 들 까닭이 없지요.'), { n: '요셉', t: '배고픈 이웃을 먹이는 것이 성벽보다 든든하지요.' }], done); },
     kuDrum(s, done, K) { const N = '북 치는 아마니';
       if (s.flags.kuDrumDay === s.day) { K.say([K.Ln(N, '오늘은 손바닥이 얼얼해요! 내일 또 함께 쳐요!')], done); return; }
       K.say([K.Ln(N, '총리님, 북 장단 맞춰 보실래요? 우리 구스 장단은 발이 먼저 알아요!'), { n: N, t: '제가 치는 장단을 따라 쳐 주세요!', choices: [{ t: '북 장단 맞추기', then: () => { done(); G.UI.minigame('rhythm', { title: '구스 북 장단', need: 9, beats: 14, gap: 0.62, hint: '북소리 표시가 선에 닿을 때 눌러요!' }, ok => {
@@ -79,9 +79,9 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
         K.pop('구스 북 장단', '정신력 +15', 'star'); }); } }, { t: '다음에요', then: done }] }], done); },
     kuArcher(s, done, K) { const N = '활의 땅 궁수 세티';
       if (s.flags.kuArrowDay === s.day) { K.say([K.Ln(N, '오늘 과녁은 쉬게 해 줍시다. 내일 또 겨뤄요!')], done); return; }
-      K.say([K.Ln(N, '애굽 총리님, 활을 쏘아 보신 적 있소? 구스 활은 애굽 활보다 시위가 질기다오.'), { n: N, t: '바람을 읽고, 숨을 멈추고, 놓는 거요. 해 보시겠소?', choices: [{ t: '과녁 맞히기', then: () => { done(); G.UI.minigame('wrestle', { title: '활 쏘기', need: 4, dur: 30, btn: '쏘기', unit: '명중', act: null, hint: '하얀 표시가 초록 과녁에 들어올 때 「쏘기」! 한가운데면 두 발 몫이에요.' }, () => {
+      K.say([K.Ln(N, '애굽 총리님, 활을 쏘아 보신 적 있으세요? 구스 활은 애굽 활보다 시위가 질겨요.'), { n: N, t: '바람을 읽고, 숨을 멈추고, 놓는 거예요. 해 보시겠어요?', choices: [{ t: '과녁 맞히기', then: () => { done(); G.UI.minigame('wrestle', { title: '활 쏘기', need: 4, dur: 30, btn: '쏘기', unit: '명중', act: null, hint: '하얀 표시가 초록 과녁에 들어올 때 「쏘기」! 한가운데면 두 발 몫이에요.' }, () => {
         s.flags.kuArrowDay = s.day; const clean = G.UI.mgLast && G.UI.mgLast.miss === 0; const m = Game.npc('kuArcher'); if (m && G.Voice) G.Voice.react(m, clean ? 'surprise' : 'laugh');
-        setTimeout(() => K.say([K.Ln(N, clean ? '한 발도 빗나가지 않았소! 총리님은 활의 땅에서 태어났어야 했소!' : '좋은 솜씨요! 구스 활이 총리님 손에 맞나 보오.')], () => { Game.give('ebony', 1); K.pop('과녁을 맞혔어요', '흑단 1', 'star'); }), 700); }); } }, { t: '다음에요', then: done }] }], done); } },
+        setTimeout(() => K.say([K.Ln(N, clean ? '한 발도 안 빗나갔어요! 총리님은 활의 땅에서 태어나셨어야 해요!' : '좋은 솜씨예요! 구스 활이 총리님 손에 맞나 봐요.')], () => { Game.give('ebony', 1); K.pop('과녁을 맞혔어요', '흑단 1', 'star'); }), 700); }); } }, { t: '다음에요', then: done }] }], done); } },
   ctx(s, lx, lz, K) { const out = []; const today = s.flags.kuPanDay === s.day ? s.flags.kuPanToday || 0 : 0;
     if (today < 3) PAN.forEach(([x, z], i) => { const d = Math.hypot(lx - x, lz - z); if (d < 2.2) out.push({ d: d - 1.2, label: `사금 이기 (오늘 ${today}/3)`, x: K.BX + x, z: K.BZ + z, yAbs: K.BY, key: 'kuPan' + i, use: () => pan(s, K) }); });
     return out; } });

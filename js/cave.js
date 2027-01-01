@@ -98,38 +98,38 @@ Object.assign(EP.quests, {
     start(s) { if (!s.tools.torch) { s.tools.torch = true; G.UI.featCard ? G.UI.featCard('torch', { kick: '새 도구', n: '횃불', ic: 'star', d: '손 단추로 들고, 모닥불·화로 앞에서 A키 「횃불에 불 붙이기」' }) : pop('횃불을 받았어요', '모닥불에서 불을 붙여요', 'star'); } if (Game.hand() !== 'torch') Game.hold('torch'); },
     prog: '횃불 꼭 붙이고 들어가세요! 저는 무서워서 여기 있을게요…', done: ['돌아오셨어요? 그 할아버지 무서운 사람 아니죠?'], reward: { silver: 3 } },
   k_clock: { giver: 'kiin', title: '물시계 만들기', when: s => free(s) && !!s.q.kMet,
-    offer: ['밤에도 시간을 알 수 있다면 얼마나 좋겠나! 해시계는 해가 져 버리면 그만이거든.', '그래서 생각했지. 항아리 바닥에 작은 구멍을 내고 물이 일정하게 새게 하면, 남은 물 높이로 시간을 잴 수 있지 않겠나?', '고운 진흙 세 덩이와 곧은 갈대 두 대만 구해 오게. 갈대로 눈금을 새길 거야.'],
+    offer: ['밤에도 시간을 알 수 있다면 얼마나 좋겠어요! 해시계는 해가 져 버리면 그만이거든요.', '그래서 생각했지요. 항아리 바닥에 작은 구멍을 내고 물이 일정하게 새게 하면, 남은 물 높이로 시간을 잴 수 있지 않겠어요?', '고운 진흙 세 덩이와 곧은 갈대 두 대만 구해다 주세요. 갈대로 눈금을 새길 거예요.'],
     obj: [{ t: s => `진흙 (${Math.min(3, Game.inv('clay'))}/3) · 갈대 (${Math.min(2, Game.inv('reed'))}/2)`, ok: s => Game.have('clay', 3) && Game.have('reed', 2) }], take: { clay: 3, reed: 2 },
-    prog: '진흙 셋, 갈대 둘! 나일 강가에 가면 다 있다네.',
-    done: ['오오, 이 진흙 결 좀 보게! 자, 반죽하고… 구멍은 머리카락만 하게… 물을 붓고…', { n: '', t: '(펑! 항아리 옆 실험 그릇에서 연기가 솟아요)' }, '콜록콜록! 그건 다른 실험이었고! 보게, 물이 똑, 똑, 일정하게 떨어지지? 성공이야!', '이건 자네 몫일세. 밤에도 시간을 알려 주는 물시계지. 신전 사람들이 보면 깜짝 놀랄 거야. 흠흠.'],
+    prog: '진흙 셋, 갈대 둘! 나일 강가에 가면 다 있어요.',
+    done: ['오오, 이 진흙 결 좀 보세요! 자, 반죽하고… 구멍은 머리카락만 하게… 물을 붓고…', { n: '', t: '(펑! 항아리 옆 실험 그릇에서 연기가 솟아요)' }, '콜록콜록! 그건 다른 실험이었고요! 보세요, 물이 똑, 똑, 일정하게 떨어지지요? 성공이에요!', '이건 총리님 몫이에요. 밤에도 시간을 알려 주는 물시계지요. 신전 사람들이 보면 깜짝 놀랄 거예요. 흠흠.'],
     finish(s) { puff(); s.flags.kClock = 1; }, reward: { silver: 15, items: { waterclock: 1 }, xp: 20 } },
   k_crystal: { giver: 'kiin', title: '동굴 깊은 곳의 빛나는 돌', when: s => free(s) && done('k_clock'),
-    offer: ['자네, 이 동굴 벽에서 푸르스름하게 빛나는 돌 봤나? 빛을 머금었다가 내놓는 돌이야. 정말 신기하지!', '그 돌 셋과 반짝이게 간 구리를 맞추면, 해님 빛을 모아 굴 안까지 끌어올 거울을 만들 수 있을 걸세.', '지하 샘 굴 둘레에 둘, 동쪽 맨 끝 막다른 굴에 하나 있을 거야. 박쥐한테 인사도 하고!'],
+    offer: ['총리님, 이 동굴 벽에서 푸르스름하게 빛나는 돌 보셨어요? 빛을 머금었다가 내놓는 돌이에요. 정말 신기하지요!', '그 돌 셋과 반짝이게 간 구리를 맞추면, 해님 빛을 모아 굴 안까지 끌어올 거울을 만들 수 있을 거예요.', '지하 샘 굴 둘레에 둘, 동쪽 맨 끝 막다른 굴에 하나 있을 거예요. 박쥐한테 인사도 하시고요!'],
     obj: [{ t: s => `빛나는 돌 (${Math.min(3, Game.inv('crystal'))}/3) · 지하 샘 굴과 깊은 막다른 굴`, ok: s => Game.have('crystal', 3) }], take: { crystal: 3 },
-    prog: '샘 굴 둘레에 둘, 막다른 굴에 하나! 횃불 꺼지지 않게 조심하고.',
-    done: ['바로 이거야! 이 돌을 거울 둘레에 박고… 각도는 이렇게…', { n: '', t: '(펑! 이번엔 거울에서 눈부신 빛이 번쩍해요)' }, '보게! 하늘 창의 햇빛이 거울을 타고 공방까지 들어왔어! 이제 등잔 기름을 아끼겠군. 하하하!', '이 작은 거울은 자네 거야. 무덤 속 그림 그리는 장인들도 이렇게 거울로 빛을 들여간다네.'],
+    prog: '샘 굴 둘레에 둘, 막다른 굴에 하나! 횃불 꺼지지 않게 조심하시고요.',
+    done: ['바로 이거예요! 이 돌을 거울 둘레에 박고… 각도는 이렇게…', { n: '', t: '(펑! 이번엔 거울에서 눈부신 빛이 번쩍해요)' }, '보세요! 하늘 창의 햇빛이 거울을 타고 공방까지 들어왔어요! 이제 등잔 기름을 아끼겠네요. 하하하!', '이 작은 거울은 총리님 거예요. 무덤 속 그림 그리는 장인들도 이렇게 거울로 빛을 들여간답니다.'],
     finish(s) { puff(); s.flags.kMirror = 1; }, reward: { silver: 20, items: { mirror: 1 }, xp: 25 } },
   k_star: { giver: 'kiin', title: '하늘을 재는 막대', when: s => free(s) && done('k_crystal'),
-    offer: ['마지막으로 가장 큰 실험이야. 나는 별로 나일 강이 불어날 날을 맞히고 싶네.', '해 뜨기 직전 동쪽 하늘에 "소프데트"라는 밝은 별이 처음 다시 보이는 무렵이면 강물이 불기 시작하거든!', '별을 재려면 "메르케트"가 필요해. 곧은 나무 막대에 실로 추를 단 거지. 통나무 하나와 실 두 타래를 가져오게.', '그리고 밤에 하늘 창 굴, 천장 구멍 아래에 서서 별을 봐 주게. 내 눈은 이제 침침해서 말이야.'],
+    offer: ['마지막으로 가장 큰 실험이에요. 저는 별로 나일 강이 불어날 날을 맞히고 싶어요.', '해 뜨기 직전 동쪽 하늘에 "소프데트"라는 밝은 별이 처음 다시 보이는 무렵이면 강물이 불기 시작하거든요!', '별을 재려면 "메르케트"가 필요해요. 곧은 나무 막대에 실로 추를 단 거지요. 통나무 하나와 실 두 타래를 가져다주세요.', '그리고 밤에 하늘 창 굴, 천장 구멍 아래에 서서 별을 봐 주세요. 제 눈은 이제 침침해서요.'],
     obj: [{ t: s => `통나무 (${Math.min(1, Game.inv('wood'))}/1) · 실 (${Math.min(2, Game.inv('thread'))}/2)`, ok: s => Game.have('wood', 1) && Game.have('thread', 2) }, { t: '밤에 하늘 창 굴의 천장 구멍 아래서 별 보기', ok: s => !!s.q.kStar }], take: { wood: 1, thread: 2 },
-    prog: s => s.q.kStar ? '별을 보았다고? 재료만 가져오면 되네!' : '밤에 하늘 창 아래 서 보게. 이 동굴에서 하늘이 보이는 곳은 거기뿐이야.',
-    done: ['자네가 본 별 위치를 이 막대로 재면… 흠, 흠… 이 줄과 저 별이 만나고…', { n: '', t: '(펑! 아무것도 안 했는데 왜 연기가 나는지는 아무도 몰라요)' }, '나왔다! 열두 밤 뒤 새벽에 소프데트가 뜬다! 그러면 곧 강물이 불어나겠지. 아케트, 범람의 계절이 올 거야!', '자네 덕분이야. 이 별 지도를 받게. 그리고… 고맙네. 다들 나를 미친 늙은이라 했는데, 자네는 끝까지 들어 주었어.'],
+    prog: s => s.q.kStar ? '별을 보셨다고요? 재료만 가져오시면 돼요!' : '밤에 하늘 창 아래 서 보세요. 이 동굴에서 하늘이 보이는 곳은 거기뿐이에요.',
+    done: ['총리님이 보신 별 위치를 이 막대로 재면… 흠, 흠… 이 줄과 저 별이 만나고…', { n: '', t: '(펑! 아무것도 안 했는데 왜 연기가 나는지는 아무도 몰라요)' }, '나왔다! 열두 밤 뒤 새벽에 소프데트가 떠요! 그러면 곧 강물이 불어나겠지요. 아케트, 범람의 계절이 올 거예요!', '총리님 덕분이에요. 이 별 지도를 받아 주세요. 그리고… 고마워요. 다들 저를 미친 늙은이라 했는데, 총리님은 끝까지 들어 주셨어요.'],
     finish(s) { puff(); s.flags.kStar = 1; s.flags.kLetterDay = s.day + 2; }, reward: { silver: 40, items: { starmap: 1 }, xp: 40, insight: 1 } },
   k_more1: { giver: 'kiin', title: '기인의 실험 재료 · 석청', repeat: 3, when: s => free(s) && done('k_star'),
-    offer: ['자네 왔나! 이번엔 꿀이 상처를 덧나지 않게 하는지 보려고 하네. 석청 한 덩이만!'], obj: [{ t: '석청 1', ok: () => Game.have('honey', 1) }], take: { honey: 1 }, prog: '바위 틈 석청, 벌한테 쏘이지 말고!',
-    done: ['(펑!) …꿀은 왜 터졌을까? 아무튼 상처엔 좋더군! 고맙네!'], finish: () => puff(), reward: { silver: 12, items: { herb: 2 } } },
+    offer: ['오셨어요! 이번엔 꿀이 상처를 덧나지 않게 하는지 보려고요. 석청 한 덩이만!'], obj: [{ t: '석청 1', ok: () => Game.have('honey', 1) }], take: { honey: 1 }, prog: '바위 틈 석청이에요. 벌한테 쏘이지 마시고요!',
+    done: ['(펑!) …꿀은 왜 터졌을까요? 아무튼 상처엔 좋더군요! 고마워요!'], finish: () => puff(), reward: { silver: 12, items: { herb: 2 } } },
   k_more2: { giver: 'kiin', title: '기인의 실험 재료 · 올리브기름', repeat: 3, when: s => free(s) && done('k_star'),
-    offer: ['기름을 물에 띄우면 왜 위로 갈까? 올리브기름 하나만 구해 오게!'], obj: [{ t: '올리브기름 1', ok: () => Game.have('oil', 1) }], take: { oil: 1 }, prog: '기름 한 병이면 충분해!',
-    done: ['보게, 기름은 물보다 가벼워서 위로 뜬다네! 이건 (펑!) …불 가까이 두면 안 되는 거였군. 콜록.'], finish: () => puff(), reward: { silver: 12, items: { bread: 2 } } },
+    offer: ['기름을 물에 띄우면 왜 위로 갈까요? 올리브기름 하나만 구해다 주세요!'], obj: [{ t: '올리브기름 1', ok: () => Game.have('oil', 1) }], take: { oil: 1 }, prog: '기름 한 병이면 충분해요!',
+    done: ['보세요, 기름은 물보다 가벼워서 위로 떠요! 이건 (펑!) …불 가까이 두면 안 되는 거였군요. 콜록.'], finish: () => puff(), reward: { silver: 12, items: { bread: 2 } } },
   k_more3: { giver: 'kiin', title: '기인의 실험 재료 · 갈대 다발', repeat: 3, when: s => free(s) && done('k_star'),
-    offer: ['갈대를 엮어 하늘을 나는 새를 만들어 볼 생각이야! …웃지 말게. 갈대 네 대만!'], obj: [{ t: s => `갈대 (${Math.min(4, Game.inv('reed'))}/4)`, ok: () => Game.have('reed', 4) }], take: { reed: 4 }, prog: '갈대 넷! 곧고 가벼운 걸로!',
-    done: ['자, 날아라!… (갈대 새가 툭 떨어져요) …바람이 부족했어. 다음엔 바람이 센 날 해 보세!'], finish: () => puff(), reward: { silver: 10, xp: 8 } },
+    offer: ['갈대를 엮어 하늘을 나는 새를 만들어 볼 생각이에요! …웃지 마세요. 갈대 네 대만!'], obj: [{ t: s => `갈대 (${Math.min(4, Game.inv('reed'))}/4)`, ok: () => Game.have('reed', 4) }], take: { reed: 4 }, prog: '갈대 넷이요! 곧고 가벼운 걸로요!',
+    done: ['자, 날아라!… (갈대 새가 툭 떨어져요) …바람이 부족했어요. 다음엔 바람이 센 날 해 봐요!'], finish: () => puff(), reward: { silver: 10, xp: 8 } },
 });
 /* meeting the sage for the first time */
 const lt0 = G.Life.talk; G.Life.talk = function (id) { const s = S(); if (id === 'kiin' && !s.q.kMet) { const n = Game.npc('kiin'), fin = () => { if (n) n.talking = false; };
-    G.UI.say([{ n: KN, t: '누, 누구냐! …아니, 횃불을 든 걸 보니 도둑은 아니군. 도둑은 어둠을 좋아하지.' }, { n: KN, t: '나는 네브세니. "생명의 집"에서 글과 별을 가르치던 학자였지. 실험하다 두루마리 몇 개를… 태워 먹고 쫓겨났다네.' },
-      { n: KN, t: '사람들은 나를 기인(奇人)이라 부르지. 이상한 사람이라는 뜻이야. 나는 "남다른 생각을 하는 사람"이라는 뜻으로 듣는다네! 흠흠.' }, { n: '요셉', t: '저는 요셉입니다. 바로의 꿈을 풀었던…' },
-      { n: KN, t: '알지, 알고말고! 일곱 해 풍년과 일곱 해 흉년! 하늘의 일을 미리 안 사람이라니, 내가 가장 만나고 싶던 사람이야!' }, { n: KN, t: '자네라면 내 실험을 비웃지 않겠지. 도와주겠나? 이 늙은이가 세상을 조금 더 알고 싶어서 말이야.' }],
+    G.UI.say([{ n: KN, t: '누, 누구세요! …아니, 횃불을 든 걸 보니 도둑은 아니군요. 도둑은 어둠을 좋아하지요.' }, { n: KN, t: '저는 네브세니예요. "생명의 집"에서 글과 별을 가르치던 학자였지요. 실험하다 두루마리 몇 개를… 태워 먹고 쫓겨났답니다.' },
+      { n: KN, t: '사람들은 저를 기인(奇人)이라고 불러요. 이상한 사람이라는 뜻이지요. 저는 "남다른 생각을 하는 사람"이라는 뜻으로 들어요! 흠흠.' }, { n: '요셉', t: '저는 요셉이에요. 곳간을 맡고 있어요.' },
+      { n: KN, t: '총리님이시라고요! 일곱 해 풍년과 일곱 해 흉년! 제가 가장 만나고 싶던 분이에요!' }, { n: KN, t: '총리님이라면 제 실험을 비웃지 않으시겠지요. 도와주시겠어요? 이 늙은이가 세상을 조금 더 알고 싶어서요.' }],
       () => { fin(); s.q.kMet = 1; if (s.side && s.side.act && s.side.act.k_find) G.Life.complete('k_find'); Game.save(true); setTimeout(() => { if(s===S()&&inCave()&&!G.UI.busy()&&!Game.cineOn)G.Life.talk('kiin'); }, 300); }); if (n) n.talking = true; return true; }
   if (id === 'cvBoy' && s.q.kMet && !(s.side && s.side.act && s.side.act.k_find)) { G.UI.say([{ n: '목동 아이 메리', t: rnd(['그 할아버지가 저한테도 반짝이는 돌 보여 주셨어요!', '오늘도 펑 소리 났어요. 이번엔 웃음소리도 들렸어요!', '횃불 꺼지면 화로에서 다시 붙이세요!']) }], () => { const n = Game.npc('cvBoy'); if (n) n.talking = false; }); return true; }
   return lt0.apply(this, arguments); };
@@ -194,7 +194,7 @@ const POT = [23.4, 39.8];
 Game.CTX.push(function (s) { if (!inCave() || s.flags.cvLoot_sage) return null; const p = P(), d = Math.hypot(p.x - CX - POT[0], p.z - CZ - POT[1]); if (d > 1.7) return null;
   return [{ d: d - 0.4, label: '깨진 항아리 뒤지기', x: CX + POT[0], z: CZ + POT[1], yAbs: CY + 1, key: 'cvPotSage', anim: 'pick', caveOpen:true, approach:.652, dur: 1.66, fn: () => { if(s!==S()||!inCave()||s.flags.cvLoot_sage)return; s.flags.cvLoot_sage = 1; G.Rockwork.touch('sage'); Game.silver(20); Game.give('dates', 3, true); sfx('quest'); pop('깨진 항아리 속에서', '옛 상인의 은 20 · 말라 버린… 아니, 아직 먹을 만한 대추야자 3', 'coin'); G.Caves_piece('sage'); Game.save(true); } }]; });
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; const s = S(); if (Game.mode !== 'play' || !s || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60;
-  try { sync(); if (s.flags.kLetterDay && s.day >= s.flags.kLetterDay && G.Letters) { s.flags.kLetterDay = 0; G.Letters.send(KN, '요셉에게,\n자네 덕분에 내 물시계가 신전에까지 소문이 났다네. 생명의 집에서 다시 와 달라는군! …불은 조심하라는 조건으로.\n별 지도대로 소프데트가 떴네. 곧 강물이 불 걸세. 하늘을 지으신 분이 정하신 때를 우리는 그저 재어 볼 뿐이지.\n언제든 동굴에 들르게. 차는 없지만 펑 소리는 많다네. — 네브세니', ['$', 10], 'kiin'); }
+  try { sync(); if (s.flags.kLetterDay && s.day >= s.flags.kLetterDay && G.Letters) { s.flags.kLetterDay = 0; G.Letters.send(KN, '요셉 총리님께,\n총리님 덕분에 제 물시계가 신전에까지 소문이 났어요. 생명의 집에서 다시 와 달래요! …불은 조심하라는 조건으로요.\n별 지도대로 소프데트가 떴어요. 곧 강물이 불 거예요.\n언제든 동굴에 들르세요. 대접할 건 없지만 펑 소리는 많답니다. — 네브세니', ['$', 10], 'kiin'); }
     if (!inCave()) { if (s.flags.cave) s.flags.cave = 0; return r; }
     const p=P();
     LGT += (lightAt(s) - LGT) * Math.min(1, d * 3);
