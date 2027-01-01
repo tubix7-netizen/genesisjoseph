@@ -141,7 +141,7 @@ function cinBrothers(S, G, next) { /* v18.78 (redeclared) */
     { fn: () => { recallEnd(); GG.Audio && GG.Audio.sfx('insight', { pitch: 1.0, vol: 0.7 }); BRO.forEach((id, i) => { const n = G.npc(id); if (n) { n.act = null; n.emote = { k: 'prostrate', t: 1.6 + i * 0.05, dur: 9, amb: true }; } }); }, cam: [gx + 1.4, gh + 0.55, gz + 8.5], cam2: [gx + 1.1, gh + 0.6, gz + 7.6], look: [jx, gh + 1.5, jz], dur: 6, fov: 0.6, fadeIn: 0.6, fadeOut: 1.6,
       t: '곡식 단들이 둘러서서 절하던 그 꿈이었어요.', ref: '창세기 37:7' },
   ], () => { recallEnd(); GG.Game.musicOverride = null; npcSet('jacob', { look: LOOK.jacob }); const H = S.hero || { lvl: 1 };
-    narr([{ kick: '나의 여정', title: `${S.day}일의 기록`, t: `배운 애굽 말 ${Object.keys(S.q.words || {}).length}개 · 지은 곳간 ${['granA', 'granB', 'granC'].filter(k => S.built[k]).length}채 · 곡식을 판 사람 ${Object.keys(C6(S).sold || {}).length}명 · 살펴서 알아낸 것 ${Object.keys(S.flags.lore || {}).length}개 · 만들어 본 요리 ${Object.keys(S.flags.dishes || {}).length}가지 · 체력 Lv ${H.lvl}`, ref: '' }], () => next()); });
+    narr([{ kick: '나의 여정', title: `${S.day}일의 기록`, t: [['배운 애굽 말', Object.keys(S.q.words || {}).length, '개'], ['지은 곳간', ['granA', 'granB', 'granC'].filter(k => (S.built || {})[k]).length, '채'], ['곡식을 판 사람', Object.keys({ ...(S.q.sold || {}), ...(C6(S).sold || {}) }).length, '명'], ['살펴서 알아낸 것', Object.keys(S.flags.lore || {}).length, '개'], ['만들어 본 요리', Object.keys(S.flags.dishes || {}).length, '가지']].filter(r => r[1] > 0).map(r => `${r[0]} ${r[1]}${r[2]}`).join(' · ') || '여기까지 걸어온 날들을 돌아봐요.' /* r6: a count of 0 is not shown; no level number */, ref: '' }], () => next()); });
 }
 
 // ------------------------------------------------------------------ the actions (A)
