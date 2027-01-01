@@ -378,7 +378,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     wall(-56, -16.6, 12, 0.7, 2.6); wall(-41.5, -16.6, 5, 0.7, 2.6); for (const x of [-49.6, -45.6]) { box(1.1, 3.6, 1.1, x, BY + 1.8, -16.6, MUD, { j: 0.03 }); col(x, -16.6, 1.1, 1.1, BY - 1, BY + 3.6); }
     put('pots', -44.4, -14.6); put('sacks', -50.6, -14.2);
     // ---- 다른 목자들의 장막 · 밤 모닥불
-    for (const [x, z, ry] of [[30, -42, 0.2], [42, -45, -0.3]]) { put('tent', x, z, { ry, args: [0x3a302c] }); col(x, z, 6, 4, BY - 1, BY + 2.6); }
+    for (const [x, z, ry] of [[30, -42, 0.2], [42, -45, -0.3]]) { put('tent', x, z, { ry, args: [0x3a302c] }); B.tent(x, z, ry, 1); }
     put('campfire', CAMPF[0], CAMPF[1]); colR(CAMPF[0], CAMPF[1], 0.7, BY + 0.5);
     // ---- 강가 미루나무(백양목 · 창 30:37) · 들의 상수리나무 · 위성류
     const poplar = (x, z, h) => { cyl(0.12, 0.18, h * 0.55, 6, x, BY + h * 0.275, z, 0x8a8478); sph(1.1, x, BY + h * 0.62, z, 0x6e8e4e, { s: [0.75, h * 0.26, 0.75], j: 0.08 }); sph(0.8, x + 0.2, BY + h * 0.86, z - 0.1, 0x7e9e5a, { s: [0.7, h * 0.2, 0.7], j: 0.08 }); colR(x, z, 0.3); };

@@ -73,6 +73,7 @@ X.make = function (spec) {
       sph: (r, x, y, z, c, o) => gAt(x, z).sph(r, 10, 6, Object.assign({ at: [x, y, z], c }, o || {})),
       col: (x, z, w, d, y0, y1, cam) => W.addCol({ x, z, w, d, y0: y0 === undefined ? BY - 2 : y0, y1: y1 === undefined ? BY + 5 : y1, cam: !!cam }),
       colR: (x, z, r, y1) => W.addCol({ x, z, r, y0: BY - 2, y1: y1 === undefined ? BY + 4 : y1 }),
+      tent: (x, z, a, s) => W.addTent(x, z, a, s, W.heightAt(x, z)),
       put: (fn, x, z, o) => { const f = E[fn]; if (!f) return false; if (LATE && NATURE.test(fn) && !(o && o.keep)) { LATE.push([fn, x, z, o]); return true; } const res = W.place(f, x, z, Object.assign({ gb: gAt(x, z), y: W.heightAt(x, z) }, o || {})); G.DLCLOG && G.DLCLOG.push([fn, x, z]);
         /* v18.85 a tree's crown is known to the world (shade from the sun, shelter from the rain, cutscene cameras keep out); a booth's leafy top keeps the rain off */
         const c = CROWN[fn], k = (o && o.s) || 1; if (c && res) W.canopies.push({ x, z, y0: res.y + c[0] * k, y1: res.y + c[2] * k, r: c[1] * k }); if (fn === 'booth' && res) W.addCover(x, z, 3.2, 2.4, (o && o.ry) || 0, res.y + 2.1); return true; },
@@ -109,6 +110,7 @@ X.make = function (spec) {
     id, dlc: true, dlcKey: story, hero: spec.hero || '', timeScale: 1, noSleepAnim: false,
     spec: { size: SIZE, cell: spec.cell || 1.5, seed: spec.seed || 7, height, color, water: spec.water || null },
     build(W) { build(W); },
+    floor: (x, z) => { const W = Game.W(), y = W && W.stairAt ? W.stairAt(x, z) : null; return y; }, /* steps in a side story are walked like those of the big map (world.js addStair) */
     npcs: (spec.people || []).map(d0 => Object.assign({ noBond: true }, d0, { show: d0.show || (() => true) })),
     steps: { play: { ch: 1, obj: s => { const r = rows(s); return r[0] ? r[0].t : ''; }, list: s => rows(s).slice(1),
       target: s => { const def = G.DLC && G.DLC.defs[story]; try { const v = def && def.target && def.target(G.DLC.st(story)); return v ? { x: v[0], z: v[1] } : null; } catch (e) { return null; } } } },

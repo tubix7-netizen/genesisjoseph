@@ -129,6 +129,8 @@ function archive(B){
   for(let i=0;i<19;i++)box(30+(i%3),1.28,5.8,0,i*1.26,z-1.69,stripes[(i+4)%10]);
   col(0,z-.78,32,4.5,-2,27,true);
   for(let k=0;k<4;k++)box(28-k*.6,.24,6.7-k*.45,0,k*.22,z+1,0xdd936a);
+  // the four broad steps are walked (js/world.js addStair): front edge 3.35 before the middle, .225 a tread, .78 at the columns' feet
+  B.W.addStair?.({x:0,z:z+1,y:0,u0:-13.6,u1:13.6,va:.3,vb:3.6,v0:3.35,y0:0,v1:2.45,y1:.78,n:4,npc:true});
   for(const x of [-9,0,9]){
     box(5.8,7.98,.65,x,4.73,z+1.43,0x713936);
     box(4.9,7.71,.34,x,4.5,z+1.82,black);

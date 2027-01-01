@@ -36,7 +36,7 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
     { id: 'kuDrum', n: '북 장단 세 번', h: '구스 마을의 북 치는 아마니', v: s => s.flags.kuDrumN || 0, max: 3 }] },
   quest: s => [{ t: `구스 · 사금 이기 (오늘 ${(s.flags.kuPanDay === s.day ? s.flags.kuPanToday : 0) || 0}/3)`, ok: (s.flags.kuPanDay === s.day ? s.flags.kuPanToday : 0) >= 3 }],
   // ----------------------------------------------------------------- the ground: a bank south of the river, rocks and rapids in it
-  floor: (lx, lz) => { if (Math.abs(lx) < 60 && lz > -15 && lz < 46) return 64; if (Math.abs(lx) < 60 && lz <= -15 && lz > -18.5) return 64 - (-15 - lz) * 0.55; return null; },
+  floor: (lx, lz) => { if (Math.abs(lx + 32) < 1.5 && lz > -19 && lz <= -15) return 64.04; /* the boat's landing stage */ if (Math.abs(lx) < 60 && lz > -15 && lz < 46) return 64; if (Math.abs(lx) < 60 && lz <= -15 && lz > -18.5) return 64 - (-15 - lz) * 0.55; return null; },
   water: (lx, lz) => { if (Math.abs(lx) < 70 && lz <= -15 && lz > -80) return { level: 62.6, bed: lz > -18.5 ? 64 - (-15 - lz) * 0.55 : 60.4 }; return null; },
   build(B) { const { box, cyl, sph, put, col, colR, rng, g, X, Z, BY } = B;
     box(120, 14, 62, 0, BY - 7, 15, SAND); box(121, 1.2, 4, 0, BY - 1.6, -16.6, 0xa07a50, { rx: 0.5 }); g.box(460, 1, 340, { at: [X, BY - 0.6, Z + 190], c: 0xb08a5a, j: 0.05 });
@@ -60,7 +60,7 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
     // palms, acacias, the boatman's landing
     for (const [x, z] of [[-30, 4], [-26, 10], [-40, 6], [20, -6], [34, -8], [-52, 34], [54, 22]]) { put('palm', x, z, { s: 1.05 }); colR(x, z, 0.4); }
     for (const [x, z] of [[-24, 36], [28, 42], [-46, -6], [40, -10]]) { put('acacia', x, z, { s: 1 }); colR(x, z, 0.4); }
-    put('felucca', -34, -21, { s: 1.2, ry: 0.2, y: 62.4 }); box(3, 0.2, 4, -32, BY - 0.35, -17, 0x8a6a48);
+    put('felucca', -34, -21, { s: 1.2, ry: 0.2, y: 62.4 }); box(3, 0.2, 4, -32, BY - 0.06, -17, 0x8a6a48);
     for (const [fn, x, z] of [['baskets', -18, -6], ['sacks', -14, -6], ['pots', 12, 8]]) put(fn, x, z);
     for (const [x, z, w, d] of [[60.4, 15, 0.8, 62], [-60.4, 15, 0.8, 62], [0, 46.4, 121, 0.8], [0, -40, 140, 0.8], [70, -28, 0.8, 26], [-70, -28, 0.8, 26]]) col(x, z, w, d);
     return { water: B.sea(62.6, [0.3, 0.5, 0.42], [0.1, 0.26, 0.24], 40) }; },

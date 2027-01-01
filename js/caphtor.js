@@ -131,7 +131,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W
   box(0.8, 1.1, 72, -55.4, BY + 0.55, 6, 0xa8987a); box(0.8, 1.1, 72, 55.4, BY + 0.55, 6, 0xa8987a); box(111.6, 1.1, 0.8, 0, BY + 0.55, 42.4, 0xa8987a);
   // ---------------------------------------------------------- the palace
   box(38, PH, 28, 0, BY + PH / 2, 20, GYP); box(18, 0.04, 19.5, 0, TOP + 0.02, 20.75, 0xeee4cc, { j: 0.02 }); // the terrace · the court's pale paving
-  box(7, PH, 4, 0, BY + PH / 2, 4, GYP2, { rx: -0.24 }); // the ramp up to the gate
+  box(7, PH, 4.14, 0, BY + PH / 2 - 0.515, 4, GYP2, { rx: -Math.atan(PH / 4) }); /* its top is the floor below: from the town (z 2) to the terrace (z 6); it stood half a metre too high and the feet went into it */ // the ramp up to the gate
   // horns of consecration and Minoan columns (wider at the top, black cushion capitals)
   const horns = (x, y, z, s, ry) => { const o = { ry: ry || 0 }; box(0.9 * s, 0.22 * s, 0.32 * s, x, y + 0.11 * s, z, 0xeee6d2, o); for (const k of [-1, 1]) box(0.17 * s, 0.6 * s, 0.24 * s, x + k * 0.34 * s * Math.cos(ry || 0), y + 0.48 * s, z - k * 0.34 * s * Math.sin(ry || 0), 0xeee6d2, Object.assign({ rz: k * 0.18 }, o)); };
   const column = (x, z, h) => { g.cyl(0.36, 0.24, h - 0.5, 10, { at: [X + x, TOP + (h - 0.5) / 2, Z + z], c: RED }); g.cyl(0.5, 0.38, 0.3, 10, { at: [X + x, TOP + h - 0.35, Z + z], c: BLK }); box(1.0, 0.18, 1.0, x, TOP + h - 0.1, z, BLK); C({ x: X + x, z: Z + z, r: 0.42, y0: BY - 1, y1: TOP + h }); };

@@ -1337,6 +1337,7 @@ function updatePlayer(dt) {
       if (ax && (!az || Math.abs(P.vx) >= Math.abs(P.vz))) { P.z = oz; P.vz *= 0.5; } else if (az) { P.x = ox; P.vx *= 0.5; } else { P.x = ox; P.z = oz; P.vx *= 0.3; P.vz *= 0.3; } }
     if(!underground&&!Game.cineOn&&!P.ride&&!cartOn&&!P.swim&&P.grounded&&ENT.animals.length)
       G.Flock.pass(P,ENT.animals,ox,oz);
+    if (W.stairPush && !underground && !P.ride) W.stairPush(P, P.y);
     W.settle(P, 0.38, P.y);
   }
   if (P.onSeat && seatRise(P, dt, 0.38)) W.settle(P, 0.38, P.y);

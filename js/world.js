@@ -127,7 +127,9 @@ class World {
     /* v18.85 trees, bushes and rocks the map scattered are put down now that every house, tent and wall stands; then no gatherable plant grows inside a building */
     if (this._defer) { const d = this._defer; this._defer = null; for (const f of d) f(); }
     if (this.nodes && this.nodes.length) this.nodes = this.nodes.filter(n => /reed/.test(n.type) || !this.inBuilding(n.x, n.z, 0.3));
-    if (this.wells && this.colTexData) { for (const w of this.wells) this.bare(w.x, w.z, 2.4); if (this._bare) { this._bare = 0; R.texUpdate(this.colTex, this.N, this.N, this.colTexData); } } /* v59 no grass grows up through the shaft */
+    /* nor through a floor: under every roofed room the ground is trodden earth (blades stood between the floor tiles of the houses on the green) */
+    if (this.colTexData) for (const q of this.roofs) if (q.k !== 'cave' && q.on !== false) this.bareBox(q);
+    if (this.colTexData) { for (const w of this.wells || []) this.bare(w.x, w.z, 2.4); if (this._bare) { this._bare = 0; R.texUpdate(this.colTex, this.N, this.N, this.colTexData); } } /* v59 no grass grows up through the shaft */
     // v18.5: a chunk's vertices are plain JS numbers (8 bytes each); on a phone holding all of them while the GPU copies are made crashed the tab (iOS memory limit).
     // So each chunk is converted to one Float32Array, uploaded, handed to the cell-sort worker, and its JS array is released before the next chunk starts.
     for (const map of [this.chunks, this.dchunks]) for (const [k, g] of map) { const L = g.leaf; if (!L || !L.count) continue; const bs = L.bounds(), q = L.takeBlocks(), m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.leaf = true; m.leafR = L.leafR || 2; m.shadow = true; if (map === this.dchunks) m.cullDist = 75; this.statics.push(m); if (map === this.dchunks || !(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; }
@@ -138,6 +140,9 @@ class World {
   }
   /* v59 the grass is gone round a point (the ground texture says where it grows); k: how much of it is left */
   bare(x, z, r, k = 0) { const N = this.N, T = this.colTexData, ix = Math.round((x + this.half) / this.cell), iz = Math.round((z + this.half) / this.cell), n = Math.ceil(r / this.cell) + 1; for (let j = iz - n; j <= iz + n; j++) for (let i = ix - n; i <= ix + n; i++) { if (i < 0 || j < 0 || i >= N || j >= N) continue; if (Math.hypot(i * this.cell - this.half - x, j * this.cell - this.half - z) > r) continue; const o = (j * N + i) * 4 + 3, v = Math.round(T[o] * k); if (T[o] > v) { T[o] = v; this._bare = 1; } } }
+  /* the same under a floor: {x, z, hw, hd, ca, sa} */
+  bareBox(q) { if (!this.colTexData) return; const m = this.cell * 0.7, n = Math.ceil((Math.hypot(q.hw, q.hd) + m) / this.cell), ix = Math.round((q.x + this.half) / this.cell), iz = Math.round((q.z + this.half) / this.cell);
+    for (let j = iz - n; j <= iz + n; j++) for (let i = ix - n; i <= ix + n; i++) { const x = i * this.cell - this.half, z = j * this.cell - this.half, dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.ca - dz * q.sa) < q.hw + m && Math.abs(dx * q.sa + dz * q.ca) < q.hd + m) this.bare(x, z, 0.1); } }
   // ------------------------------------------------ collision (circles & oriented boxes)
   addCol(c) {
     c.on = c.on !== false; if (c.r) c.t = 'c'; else { c.t = 'b'; c.hw = c.w / 2; c.hd = c.d / 2; c.ca = Math.cos(c.a || 0); c.sa = Math.sin(c.a || 0); }
@@ -156,7 +161,7 @@ class World {
   collide(p, r, y) {
     const list = this.near(p.x, p.z);
     for (const c of list) {
-      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c) || (c.seat && (p._rest || p.onSeat === c))) continue; /* v60 seat: whoever sits on it, or is just getting up (js/seats.js) */ if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue;
+      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c) || (c.seat && (p._rest || p.onSeat === c))) continue; /* v60 seat: whoever sits on it, or is just getting up (js/seats.js) */ if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue; /* on a flight of steps the platform they lead onto is not a wall: its edge is the next riser (a dais, a quay) */ if (y !== undefined && c.t === 'b' && !c.noTop && c.y1 - y < 0.75 && this.stairHash && this.stairAt(p.x, p.z) !== null) continue;
       if (c.t === 'c') { const dx = p.x - c.x, dz = p.z - c.z, R2 = r + c.r; const d2 = dx * dx + dz * dz; if (d2 < R2 * R2 && d2 > 1e-8) { const d = Math.sqrt(d2); p.x = c.x + dx / d * R2; p.z = c.z + dz / d * R2; p.hit = c; } }
       else {
         const dx = p.x - c.x, dz = p.z - c.z; const lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca;
@@ -186,6 +191,10 @@ class World {
   /* v18.85 something overhead that keeps the rain off but is no room (an awning, a booth's leafy top): rain cover only, the camera ignores it */
   addCover(x, z, w, d, a, y) { const c = { x, z, w, d, hw: w / 2, hd: d / 2, a: a || 0, ca: Math.cos(a || 0), sa: Math.sin(a || 0), y }; (this.covers || (this.covers = [])).push(c); return c; }
   coverAt(x, z, y) { for (const c of this.covers || []) { if (c.y < y + 1.3 || c.y > y + 5) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) return c; } return null; }
+  /* a goat-hair tent (models.js env.tent) is open in front: its back, its sides, the gathered door cloths, the poles and the few things in it are solid, and
+     under its roof you are inside. (x, z, a, s) is where the model stands, how it is turned and its scale; add: who puts the colliders in (a stage that comes and goes) */
+  addTent(x, z, a, s = 1, y = this.heightAt(x, z), add = null) { const ca = Math.cos(a), sa = Math.sin(a); for (const c of World.TENT) { const q = { x: x + (c.dx * ca + c.dz * sa) * s, z: z + (-c.dx * sa + c.dz * ca) * s, y0: y - 0.4, y1: y + c.h * s, cam: !!c.cam }; if (c.r) q.r = c.r * s; else { q.w = c.w * s; q.d = c.d * s; q.a = a; } add ? add(q) : this.addCol(q); }
+    if (!add) this.addRoof({ x, z, w: 5.6 * s, d: 3.6 * s, a, y: y + 2.35 * s, k: 'tent' }); }
   /* stairs and ramps: a drawn flight is a surface you really walk up and down. (x, z, a) is where the model stands and how it is turned
      (the same turn as a collider's a); u0..u1 x va..vb is the footprint in the model's own metres; the flight rises from (v0, y0) to (v1, y1)
      and is level beyond both ends (a landing). n: the number of steps, the first riser at v0, the last tread ending at v1 (without n: a plain ramp). y: the height the model stands on. The hero's ground comes from stairAt() (through the
@@ -212,6 +221,10 @@ class World {
       if (side) { if (v < s.va || v > s.vb) continue; const d1 = u < s.u0 ? s.u0 - u : u > s.u1 ? u - s.u1 : 0, d0 = ou < s.u0 ? s.u0 - ou : ou - s.u1; if (d1 < d0 - 1e-4 && this.stairY(s, v) > y + 0.12) return true; } /* only a step that goes closer is stopped: he can always walk away */
       else { if (u < s.u0 || u > s.u1) continue; const d1 = v < s.va ? s.va - v : v > s.vb ? v - s.vb : 0, d0 = ov < s.va ? s.va - ov : ov - s.vb; if (d1 < d0 - 1e-4 && this.stairY(s, v < s.va ? s.va : v > s.vb ? s.vb : v) > y + 0.4) return true; } }
     return false; }
+  /* someone walking along a flight keeps his shoulder out of its side (like a collider's push, a little at a time so that nothing jumps) */
+  stairPush(p, y) { const H = this.stairHash; if (!H) return; const L = H.get(Math.floor(p.x / 8) * 10007 + Math.floor(p.z / 8)); if (!L) return; const M = 0.25;
+    for (let i = 0; i < L.length; i++) { const s = L[i]; if (s.on === false) continue; const ex = p.x - s.x, ez = p.z - s.z, u = ex * s.ca - ez * s.sa, v = ex * s.sa + ez * s.ca; if (v < s.va || v > s.vb || u >= s.u0 && u <= s.u1 || u < s.u0 - M || u > s.u1 + M || this.stairY(s, v) <= y + 0.12) continue;
+      const d = u < s.u0 ? -Math.min(0.03, u - s.u0 + M) : Math.min(0.03, s.u1 + M - u); p.x += d * s.ca; p.z -= d * s.sa; } }
   addRoof(o) { const r = Object.assign({ a: 0 }, o); r.ca = Math.cos(r.a); r.sa = Math.sin(r.a); r.hw = r.w / 2; r.hd = r.d / 2; this.roofs.push(r); return r; }
   roofAt(x, z, y) { // the lowest roof above a standing person at (x, y, z), or null
     let best = null;
@@ -445,5 +458,7 @@ function poisson(r, x0, z0, x1, z1, rFn, rMin, rMax, k) {
     if (!found) { act[ai] = act[act.length - 1]; act.pop(); } }
   return pts;
 }
+World.TENT = [{ w: 5.7, d: 0.3, dx: 0, dz: -1.68, h: 2.4, cam: true }, { w: 0.3, d: 3.5, dx: 2.72, dz: 0, h: 2.4, cam: true }, { w: 0.3, d: 3.5, dx: -2.72, dz: 0, h: 2.4, cam: true }, { w: 0.8, d: 0.14, dx: 2.28, dz: 1.84, h: 2.3 }, { w: 0.8, d: 0.14, dx: -2.28, dz: 1.84, h: 2.3 },
+  { r: 0.07, dx: 0, dz: 0, h: 2.4 }, { r: 0.07, dx: 1.4, dz: 1.8, h: 2.3 }, { r: 0.07, dx: -1.4, dz: 1.8, h: 2.3 }, { r: 0.26, dx: -1.6, dz: -0.8, h: 0.5 }, { w: 0.6, d: 0.6, dx: 1.5, dz: -0.9, h: 0.3 }];
 Object.assign(G, { World, envAt, FX, poisson });
 })(window.G);

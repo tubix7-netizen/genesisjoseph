@@ -35,6 +35,7 @@ function build(W) { ST = findSpot(W); const { x, z, f } = ST, y = ST.lo !== unde
     g.box(1.2, 0.5, 0.06, { m: M, at: [0, 1.7, 2.26], c: 0x2c4f9a }); g.box(1.3, 0.06, 0.08, { m: M, at: [0, 1.98, 2.27], c: 0xe2b440 }); }, x, z, { y, ry: f, col: null });
   for (const lx of [-5, -1.7, 1.7, 5]) for (const lz of [-2.2, 2.2]) { const [px, pz] = at(lx, lz); W.addCol({ x: px, z: pz, r: 0.2, h: 2.8 }); }
   /* v18.35b the yard fence is solid: use the gate (v18.42: too high to jump) */ for (const sx of [-1, 1]) { const [px, pz] = at(sx * 6.6, 5.8), [qx, qz] = at(sx * 3.85, 10.3); W.addCol({ x: px, z: pz, w: 0.3, d: 9, a: f, h: 1.35 }); W.addCol({ x: qx, z: qz, w: 5.5, d: 0.3, a: f, h: 1.35 }); } { const [gx, gz] = at(0, 10.3); (G.GATES = G.GATES || []).push({ x: gx, z: gz, a: f, col: W.addCol({ x: gx, z: gz, w: 2.2, d: 0.3, a: f, h: 1.35 }), open: 0, want: 0 }); }
+  for (const lx of [-4.2, 0, 4.2]) { const [px, pz] = at(lx, -1.8); W.addCol({ x: px, z: pz, w: 1.6, d: 0.5, a: f, h: 0.56 }); } for (const [lx, lz] of [[-6, -3.4], [-5.2, -3.6], [6, -3.2]]) { const [px, pz] = at(lx, lz); W.addCol({ x: px, z: pz, w: 1.0, d: 0.8, a: f + lx, h: 0.7 }); } /* the troughs and the hay bales are things, not pictures */
   for (const lx of [-3.4, 0, 3.4]) { const [px, pz] = at(lx, -0.1); W.addCol({ x: px, z: pz, w: 0.2, d: 4.2, a: f, h: 1.1 }); }
   for (const sx of [-1, 1]) { const [px, pz] = at(sx * 6.6, 5.8); W.addCol({ x: px, z: pz, w: 0.2, d: 9, a: f, h: 1.0 }); }
   ST.yard = at(0, 6.5); ST.keeper = at(2.4, 3.2); ST.cart = at(10.5, 4); }

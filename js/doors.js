@@ -59,8 +59,12 @@ D.shell = function (g, m, o) {
   const lot=building;
   r.ground=(u,v)=>lot.heightAt(...world(r,u,v))-r.y;
   r.awning=!!o.awning;
-  const step=r.floor-building.heightAt(...world(r,0,hd+0.6));
-  r.run=Math.min(1.55,Math.max(0.44,step*1.8));
+  // The flight before the door ends where the ground really is at its foot, also on a slope.
+  let step=r.floor-building.heightAt(...world(r,0,hd+0.6));
+  for(let k=0;k<3;k++) {
+    r.run=Math.min(1.9,Math.max(0.44,step*1.8));
+    step=r.floor-Math.min(...[-.5,0,.5].map(u=>building.heightAt(...world(r,u,hd+r.run+.05))));
+  }
   const seed = Math.abs(Math.round(x*133 + z*71)), band = [0x8e4635,0x38665d,0x476383,0xb07537][seed%4];
   const box=(X,Y,Z,W,A,B,C,rz=0)=>g.box(W,A,B,{m,at:[X,Y,Z],rz,c:C,j:0.02});
   const clay = (px,py) => G.mixHex(G.mixHex(c,0x896747,0.24),G.mixHex(c,0xffe4b4,0.21),Math.max(0,Math.min(1,py/h+0.5)));
@@ -80,9 +84,10 @@ D.shell = function (g, m, o) {
   wall(0,(h+tall)/2,hd-0.1,2*gap,h-tall,0.2);
   box(0,tall+0.1,hd+0.05,2*gap+0.54,0.2,0.29,0xd9be90);
   box(0,tall+0.1,hd+0.206,2*gap+0.38,0.09,0.024,band);
-  box(0,0.09,hd+0.08,2*gap+0.36,0.07,0.48,0xb5946a);
+  box(0,-0.035,hd+0.08,2*gap+0.36,0.32,0.48,0xb5946a);
   if (step>0.23) {
     const count=Math.ceil(step/0.17);
+    r.porch={n:count,step};
     for(let i=0;i<count;i++) {
       const tread=r.run/count;
       box(0,0.112-0.55-i*step/count,hd+(i+0.5)*tread,2*gap+0.5,1.1,tread+0.01,0xba9a70);
@@ -179,7 +184,10 @@ function outworks(W,r) {
     const [x,z]=world(r,t,r.hd+1.3);
     W.addCol({x,z,r:.07,y0:r.y-1,y1:r.y+2.2,cam:false,noTop:true,noClimb:true});
   }
-  const f=r.steps;
+  const f=r.steps, e=r.porch;
+  // The steps before the door are walked too, whether it is open or shut.
+  if(e)W.addStair({x:r.x,z:r.z,a:r.a,u0:-gap-.25,u1:gap+.25,va:r.hd-.12,vb:r.hd+r.run+.04,
+    v0:r.hd+r.run,y0:r.floor-e.step,v1:r.hd,y1:r.floor,n:e.n,npc:true});
   // The flight itself is one of the world's stairs (world.js addStair): the same surface for every drawn stair.
   if(f)W.addStair({x:r.x,z:r.z,a:r.a,u0:f.x0-.04,u1:f.x1+.06,va:f.back-.06,vb:f.front+.7*f.tread,
     v0:f.front,y0:r.y+f.low,v1:f.front-f.n*f.tread,y1:r.y+f.top,n:f.n});
@@ -202,6 +210,7 @@ E.build=function(W) {
     if(r.solid)r.solid.y1=r.top;
     if(r.retreat&&r.solid)G.Shelters.register(r);
     r.finish();r.finish=null;
+    W.bareBox?.({x:r.x,z:r.z,hw:r.hw,hd:r.hd,ca:r.c,sa:r.s}); // no grass through the floor tiles
     outworks(W,r);
     G.m4trs(r.inside,r.x,r.floor,r.z,r.a+pi,0,0,r.sx,1,r.sz);
   }
@@ -302,7 +311,7 @@ function makeRoom(r,a) {
   for (const n of Object.values(game.ENT.npcs)) {
     if(a.yielding.some(q=>q.n===n))continue;
     if (!n.vis || !n.d.folk || n.d.fixed || n.talking || n._chat || n.sleep || n.pass || n.follow || n.schedHidden || n._inCart) continue;
-    if (Math.hypot(n.x-r.dx,n.z-r.dz)>2) continue;
+    if (Math.hypot(n.x-r.dx,n.z-r.dz)>1.56+r.run) continue;
     const [u,v]=local(r,n.x,n.z);
     if (Math.abs(u)>0.91 || v<r.hd-0.25)continue;
     if (n.walk && Math.hypot(n.walk.x-r.dx,n.walk.z-r.dz)>1.4)continue;
@@ -507,6 +516,7 @@ E.floor=function(x,z) {
       const [u,v]=local(r,x,z);
       if(Math.abs(u)<r.hw && v>-r.hd && v<r.hd+r.run){
         if(v<=r.hd-0.1)return r.floor;
+        if(r.porch || Math.abs(u)>gap+.25)return game.W().stairAt?.(x,z) ?? null;
         const y=game.W().heightAt(x,z);
         return y+(r.floor-y)*(r.hd+r.run-v)/(r.run+0.1);
       }

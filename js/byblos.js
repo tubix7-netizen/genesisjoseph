@@ -100,7 +100,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
     C({ x: X + x, z: Z + z, w: W2, d: D2, y0: BY - 1, y1: BY + h + 0.3, cam: true }); };
   for (const h of [[-30, -12, 7, 6, 4.2], [-21, -14, 6, 5, 3.6], [-35, 1, 6, 6, 4, 1], [-26, 10, 7, 5, 4.4], [-37, 13, 5, 5, 3.4], [-10, -12, 5, 5, 3.6], [24, -13, 7, 5, 4], [33, -11, 6, 6, 3.8], [35, 2, 6, 5, 4.2, 1], [26, 12, 7, 6, 4], [-14, 12, 5, 5, 3.8]]) house(...h);
   // the king's hall: cedar columns, a deep porch, steps
-  box(16, 6.4, 9, 0, BY + 3.2, 16, LIME); box(17, 0.45, 13, 0, BY + 6.6, 14.2, LIME2); box(9, 0.3, 1.3, 0, BY + 0.15, 9.3, LIME2); box(10, 0.6, 0.5, 0, BY + 5.9, 8.4, CEDAR);
+  box(16, 6.4, 9, 0, BY + 3.2, 16, LIME); box(17, 0.45, 13, 0, BY + 6.6, 14.2, LIME2); box(9, 0.32, 2.9, 0, BY, 10.1, LIME2); box(10, 0.6, 0.5, 0, BY + 5.9, 8.4, CEDAR);
   for (let i = 0; i < 6; i++) { const x = -6.5 + i * 2.6; g.cyl(0.32, 0.36, 5.8, 10, { at: [X + x, BY + 2.9, Z + 8.8], c: CEDAR }); g.cyl(0.46, 0.46, 0.3, 10, { at: [X + x, BY + 5.75, Z + 8.8], c: 0xc8a040 }); C({ x: X + x, z: Z + 8.8, r: 0.38, y0: BY - 1, y1: BY + 6 }); }
   box(2.2, 3, 0.1, 0, BY + 1.5, 11.47, 0x3a2818, { j: 0 }); C({ x: X, z: Z + 16, w: 16, d: 9, y0: BY - 1, y1: BY + 7, cam: true });
   // the city wall with a gate and towers
@@ -140,7 +140,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
 const beach = lz => BY + 0.02 - (-28.8 - lz) / 5.6 * 3.2; /* the shore slopes into the water over 5.6 m (you could not climb back out over a 2.5 m step) */
 EP.waterAt = function (x, z, s) { if (!inBy()) return null; const lx = x - BX, lz = z - BZ; if (lz < -28.8 && lz > -92 && Math.abs(lx) < 62 && !(lx > -16.6 && lx < -11.4 && lz > -44.6)) return { level: SEA, bed: lz > -34.4 ? beach(lz) : SEA - 2.6 - Math.min(3, (-28.8 - lz) * 0.08) }; return null; };
 // the floor: the Byblos stage while you are there; the Nile quay's deck otherwise
-const fl0 = EP.floor; EP.floor = function (x, z, s) { if (inBy()) { const lx = x - BX, lz = z - BZ; if ((lx > -48.5 && lx < 48.5 && lz > -28.8 && lz < 30.8) || (lx > -16.6 && lx < -11.4 && lz > -44.6 && lz <= -28.8)) return BY; if (Math.abs(lx) < 48.5 && lz <= -28.8 && lz > -34.4) return beach(lz); /* v18.34 */ }
+const fl0 = EP.floor; EP.floor = function (x, z, s) { if (inBy()) { const lx = x - BX, lz = z - BZ; if (Math.abs(lx) < 4.5 && lz > 8.5 && lz < 11.6) return BY + 0.16 * Math.min(1, (lz - 8.5) / 0.2, (4.5 - Math.abs(lx)) / 0.2); /* the porch of the king's hall: one low step, walked on */ if ((lx > -48.5 && lx < 48.5 && lz > -28.8 && lz < 30.8) || (lx > -16.6 && lx < -11.4 && lz > -44.6 && lz <= -28.8)) return BY; if (Math.abs(lx) < 48.5 && lz <= -28.8 && lz > -34.4) return beach(lz); /* v18.34 */ }
   else { const q = EP._quay; if (q && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q.y; } return fl0 ? fl0.apply(this, arguments) : null; };
 // while overseas: draw Byblos instead of Egypt, and keep the wild things of the real map away
 const EMPTY = [];
