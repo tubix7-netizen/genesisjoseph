@@ -1004,7 +1004,7 @@ function resolveContext() {
   // specials
   for (const sp of ENT.specials) {
     const d = Math.hypot(sp.x - P.x, sp.z - P.z); if (d > (sp.r || 2.4)) { if ((++ctxN & 15) === 0 && sp.on) sp.on(S, Game); continue; } if (sp.on && !sp.on(S, Game)) continue; /* v48 how far first, then whether (the few that note something down when asked are still asked now and then) */
-    cands.push({ d: d - 1.5, label: typeof sp.label === 'function' ? sp.label(S, Game) : sp.label, x: sp.x, z: sp.z, y: sp.y || 1.6, use: () => sp.use(S, Game), key: 'sp:' + sp.id, reach: sp.reach || 0.8 }); // v16.6: step right up to the thing you pick up
+    cands.push({ d: d - 1.5, label: typeof sp.label === 'function' ? sp.label(S, Game) : sp.label, x: sp.x, z: sp.z, y: sp.y || 1.6, use: () => sp.use(S, Game), key: 'sp:' + sp.id, reach: sp.reach || 0.8, post: sp.post, far: sp.far }); /* (post: 서야 할 자리와 볼 쪽이 정해진 곳: 문, 책상) */ // v16.6: step right up to the thing you pick up
   }
   // npcs
   for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || n.noTalkNow || (typeof n.d.noTalk === 'function' ? n.d.noTalk(S, Game) : n.d.noTalk)) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d > (n.d.talkR || 2.6)) continue;

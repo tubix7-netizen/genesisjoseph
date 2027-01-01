@@ -297,10 +297,12 @@ function famineEnter(S, G, re) {
 }
 function openGranary(S, G, k) {
   const g = sites.find(s => s.id === 'gran' + k), h = hAt(g.x, g.z);
-  cine([{ cam: [g.x + 5, h + 2.2, g.z + 9], look: [g.x, h + 2, g.z], dur: 5, sfx: 'door', t: k === 'A' ? '요셉이 모든 창고를 열고 애굽 백성에게 팔았습니다.' : k === 'B' ? '서쪽 마을 사람들이 곳간 앞으로 몰려들었습니다.' : '물이 닿지 않는 언덕 위 곳간의 곡식은 한 톨도 상하지 않았습니다.', ref: k === 'A' ? '창세기 41:56' : '',
+  doorPush(G, () => cine([{ cam: [g.x + 5, h + 2.2, g.z + 9], look: [g.x, h + 2, g.z], dur: 5, sfx: 'door', t: k === 'A' ? '요셉이 모든 창고를 열고 애굽 백성에게 팔았습니다.' : k === 'B' ? '서쪽 마을 사람들이 곳간 앞으로 몰려들었습니다.' : '물이 닿지 않는 언덕 위 곳간의 곡식은 한 톨도 상하지 않았습니다.', ref: k === 'A' ? '창세기 41:56' : '',
     fn: () => { (S.q.opened = S.q.opened || {})[k] = 1; G.sfx('cheerC'); G.FX.burst(g.x, h + 1.5, g.z + 3, 26, { c: [0.95, 0.82, 0.45], sp: 2, up: 2 }); } }],
-  () => { G.UI.quest(); G.checkStep(); });
+  () => { G.UI.quest(); G.checkStep(); }));
 }
+/* 문을 미는 몸짓이 보인 다음에 장면이 시작돼요 (예전에는 누르자마자 장면이 잘라 들어와 미는 것이 보이지 않았어요) */
+function doorPush(G, go) { if (/[?&]feel=0\b/.test(location.search) || !(GG.Fit && !GG.Fit.off)) { go(); return; } act('pushDoor', 1.1); G.sfx('door', { vol: 0.5 }); setTimeout(() => { try { go(); } catch (e) { console.error(e); } }, 820); }
 steps.c6_sell.talk = {
   byFarmer(S, G) { return sellTo(S, G, 'byFarmer', [N('farmer', '총리님… 풍년에 오분의 일을 바치라 하실 때는 원망도 했습니다. 그 곡식이 이렇게 돌아올 줄이야.', '', 'weary'),
     { n: '', t: '어떻게 할까요?', choices: [{ t: '"정한 값으로 파세요. 그리고 씨앗도 조금 덤으로 드리세요. 흉년이 끝나면 다시 뿌려야 하니까."', ok: true }, { t: '"값을 두 배로 받으세요. 모자라니까요."', ok: false, fb: '곳간은 백성을 살리려고 지은 것이었어요.' }] },

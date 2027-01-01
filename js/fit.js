@@ -32,7 +32,7 @@ reg('inspect', (rig, p) => { const e = emo(), y = e.y || N.lookY, up = bell(0, 0
 /* 문 밀기: 두 손바닥을 문에 대고 몸을 실어요 */
 reg('pushDoor', (rig, p) => { const up = bell(0, 0.25, 0.8, 1, p), push = sst(0.3, 0.7, p); lean(rig, 0.1 + 0.16 * push, -0.06, up); H.reach(rig, 'L', 'c', [0.16, N.doorY, N.doorZ + 0.08 * push], up); H.reach(rig, 'R', 'c', [-0.16, N.doorY, N.doorZ + 0.08 * push], up); });
 /* 인 치기: 왼손으로 문서를 누르고 오른손의 인장을 눌러 찍어요 */
-reg('stamp', (rig, p) => { const up = bell(0, 0.22, 0.86, 1, p), dn = bell(0.42, 0.55, 0.68, 0.8, p), y = N.sealY; hinge(rig, N.bowSeal * up); lean(rig, 0.2, 0.26, up); H.reach(rig, 'L', 'c', [0.16, y, 0.4], up); H.reach(rig, 'R', 'c', [-0.06, y + 0.16 - 0.16 * dn, 0.42], up); });
+reg('stamp', (rig, p) => { const up = bell(0, 0.22, 0.86, 1, p), dn = bell(0.42, 0.55, 0.68, 0.8, p), y = (rig === (Game.P && Game.P.rig) && Game.P.fitY) || N.sealY; hinge(rig, (N.bowSeal + 1.8 * Math.max(0, N.sealY - y)) * up); lean(rig, 0.2, 0.26, up); H.reach(rig, 'L', 'c', [0.16, y, 0.4], up); H.reach(rig, 'R', 'c', [-0.06, y + 0.16 - 0.16 * dn, 0.42], up); });
 /* 붓기: 두 손으로 안은 항아리를 앞으로 내밀어 기울여요 (항아리는 두 손 사이에 그대로 있어요: game.js 가 P.carryTilt 만큼 기울여 그려요) */
 reg('pourOut', (rig, p) => { const up = bell(0, 0.22, 0.86, 1, p), tip = bell(0.2, 0.42, 0.74, 0.9, p), y = N.pourY - 0.05 * tip, z = N.pourZ + 0.06 * tip; if (rig === (Game.P && Game.P.rig)) Game.P.carryTilt = N.pourTilt * tip; lean(rig, 0.1 + 0.12 * tip, 0.18, up); H.reach(rig, 'L', 'c', [0.17, y + 0.05 * tip, z - 0.05 * tip], up); H.reach(rig, 'R', 'c', [-0.17, y + 0.05 * tip, z - 0.05 * tip], up); });
 /* 건넬 사람이 곁에 있으면 손에서 손으로 (js/deed.js), 없으면 내밀기만 해요 */
