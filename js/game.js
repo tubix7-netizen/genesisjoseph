@@ -119,13 +119,15 @@ const HANDS = Game.HANDS = {
   hoe: ['hoe'], chop: ['axe'], mine: ['hammer', 'axe'], harvest: ['sickle'], fish: ['fishrod'], cast: ['fishrod'],
   water: ['jar', 'bigjar'], drawWater: ['jar', 'bigjar'], drink: ['jar', 'bigjar'],
   look: '*', lookAround: '*', nod: '*' };
+let heldLast = null, stowing = null, frameN = 0; // what was in his fist on the last drawn frame; a tool on its way to his back
+const LABOR_KEEP = { hoe: ['hoe'], axe: ['axe'], mallet: ['hammer'], fend: ['staff'] }; // hand tasks of js/labor.js that are done WITH the tool he holds
 const NO_TOOL = [], GEAR_TOOL = { staff: 1, weapon: 1, torch: 1 }; // (gear a traveller has in his hand while he walks, climbs or crosses water; the rest are work tools)
 let workT = null; // the tool he took up for the work: { k, t }
 const toolsOf = prop => Object.keys(TOOL_PROP).filter(k => TOOL_PROP[k] === prop);
 /* the tools that may stay in the hand for this ('*' = whatever he holds) */
 Game.handsFor = (act, prop) => { const own = prop ? toolsOf(prop) : NO_TOOL; return own.length ? own : HANDS[act] || NO_TOOL; };
 /* put the tool away by himself, without a word */
-function freeHands() { workT = null; if (!S || !S.hand) return false; S.hand = null; sfx('pickup', { pitch: 0.75, vol: 0.22 }); G.UI.hud(); return true; }
+function freeHands() { workT = null; if (!S || !S.hand) return false; if (heldLast && heldLast.f === frameN && !(G.Cine && G.Cine.on)) stowing = { mesh: heldLast.mesh, m: heldLast.m.slice(), t: 0 }; /* (put away in a short motion, not a pop) */ S.hand = null; sfx('pickup', { pitch: 0.75, vol: 0.22 }); G.UI.hud(); return true; }
 /* take up the tool the work needs (an axe at a tree, the jar at a well): it goes back by itself when the work is done */
 function takeUp(prop) { const ks = toolsOf(prop); if (ks.includes(S.hand)) { if (workT) workT.t = 0; return true; } const k = ks.find(q => q === 'jar' ? !tool('bigjar') && tool(q) : tool(q)); if (!k || handLock()) return false;
   const only = EP.handOnly && EP.handOnly(S); if (only && !only.includes(k)) return false; S.hand = k; workT = { k, t: 0 }; G.UI.hud(); return true; }
@@ -134,6 +136,8 @@ function handsTick(dt) {
   if (!S || Game.mode !== 'play') return; const film = !!(G.Cine && G.Cine.on);
   if (P.atk || P.atkPose || P.dodgeT > 0 || P.staffGuard || P.knock || P.stag || P.roll || P.downed || P.magnet || (G.Sling && G.Sling.on)) return; // a fight has its own hands
   const prop = P.act ? P.actProp : P.holdProp; if (prop && !film && toolsOf(prop).length && !P.ride) { if (!takeUp(prop) && S.hand) freeHands(); return; }
+  if (prop && !film && !P.ride && S.hand) { freeHands(); return; } // a thing that is no tool is in his hands (a lamp, a bowl, a letter): they are full
+  if (G.Labor && G.Labor.on && S.hand) { const q = G.Labor.q, keep = q && LABOR_KEEP[q.kd]; if (!keep || !keep.includes(S.hand)) freeHands(); return; } // a hand task: both hands on the work, and empty afterwards
   const k = S.hand; if (!k) { workT = null; return; }
   if (!hand()) { S.hand = workT = null; G.UI.hud(); return; } // (taken from him, or not allowed here)
   let ok = true; const gear = GEAR_TOOL[k];
@@ -2131,6 +2135,12 @@ function render(dt) {
     else m4trs(P.propD.m, hm[12], hm[13] + 0.02, hm[14], P.face, PI - 0.12 + sw * 0.1); // sickle, axe, hammer: held by the handle, head down
   }
   if (hp === 'staff' && G.Grasp) P.propD.mesh = G.Grasp.mesh('staff');
+  /* v61 the tool he puts away by himself goes over his shoulder to his back in a third of a second (it used to vanish in his fist) */
+  frameN++; if (hp && S.hand && !(P.act && P.actProp) && !P.holdProp && P.propD && Game.mode === 'play' && !Game.cineOn) { const h = heldLast || (heldLast = { m: m4() }); h.mesh = P.propD.mesh; h.m.set(P.propD.m); h.f = frameN; }
+  if (stowing) { try { const st = stowing, k = (st.t += dt) / 0.34, b = P.rig.world[HBI.chest !== undefined ? HBI.chest : HBI.spine];
+      if (hp || k >= 1 || !b || Game.mode !== 'play') stowing = null;
+      else { const e = k * k * (3 - 2 * k), sc = 1 - 0.8 * e * e, m = st.d || (st.d = m4()), bx = b[12] - Math.sin(drawnFace) * 0.16, by = b[13] - 0.25, bz = b[14] - Math.cos(drawnFace) * 0.16; m.set(st.m);
+        for (let i = 0; i < 12; i++) if ((i & 3) !== 3) m[i] *= sc; m[12] = st.m[12] + (bx - st.m[12]) * e; m[13] = st.m[13] + (by - st.m[13]) * e + Math.sin(e * PI) * 0.12; m[14] = st.m[14] + (bz - st.m[14]) * e; scene.dyn.push({ mesh: st.mesh, m, outline: true }); } } catch (e) { stowing = null; } }
   { const m = hp === 'torch' && P.propD ? P.propD.m : null; P.torchTip = m && gk ? [m[4] * 0.52 + m[12], m[5] * 0.52 + m[13], m[6] * 0.52 + m[14]] : m ? [m[4] * 0.62 + m[8] * 0.03 + m[12], m[5] * 0.62 + m[9] * 0.03 + m[13], m[6] * 0.62 + m[10] * 0.03 + m[14]] : null; } /* v18.34 where the flame sits */
   if (G.Hearth && Game.mode === 'play') G.Hearth.dyn(scene.dyn);
   if (G.Phys) G.Phys.dyn(scene.dyn); if (G.Loot) G.Loot.dyn(scene.dyn); if (G.Deed) G.Deed.dyn(scene.dyn); if (G.Climate) G.Climate.dyn(scene.dyn);
