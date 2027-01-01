@@ -464,6 +464,7 @@ function pageOn(k) {
     if (k === 'gear') { const H = S.hero || {}; return !!(H.weapon || H.ranged || H.armor || Game.tool('staff') || Object.keys(H.gear || {}).some(g => G.Combat.GEAR[g])); }
     if (k === 'craft') { if (late || S.flags.jmMake) return true; const on = Game.recipes().some(r => !r.st && Object.keys(r.in).some(i => Game.have(i, 1))); if (on) S.flags.jmMake = 1; return on; } /* nothing to make on the first road until he has picked something up */
     if (k === 'build') return !!(Game.feat('build') && G.Build);
+    if (k === 'base') return !!(G.Base && G.Base.cur && G.Base.cur()); /* on the road there is no camp to look after: the page would only say so */
     if (k === 'dreams') return !G.Dreams || G.Dreams.list.some(d => d.open());
     if (k === 'trail') return late || !G.Trail || G.Trail.GROUPS.some(gr => gr.list.some(g => { try { return +g.v(S) > 0; } catch (e) { return false; } }));
   } catch (e) { }
@@ -532,7 +533,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmDin{display:flex;flex-direction:column;gap:8px;padding:2px 10px 12px}#panel.jm .jmDin[hidden],#panel.jm .jmDin:empty{display:none}
 #panel.jm .jmList{display:flex;flex-direction:column;gap:8px;flex:none}
 #panel.jm .jmMoreB{grid-column:1/-1;flex:none;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,238,208,.24);background:transparent;color:var(--muted);font-size:13.5px;font-weight:700}
-#panel.jm .jmHid{display:none!important}
+#panel.jm .jmHid{display:none!important}#panel.jm .set.jm4 .seg{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel.jm .sbtn,#panel.jm .seg button,#panel.jm .p-body .chip{min-height:44px}#panel.jm .card .bb .sbtn{font-size:13px}
 #panel.jm .card[data-lore] .bb{display:none}#panel.jm .card[data-lore].loreOn .bb{display:flex}
 #panel.jm .bagG .card{align-items:center}#panel.jm .bagG .card .t b{white-space:normal;word-break:keep-all}#panel.jm .card.inHand{border-color:var(--gold)}#panel.jm .card .bmk{color:var(--gold);font-size:12px}#panel.jm .card.cant{opacity:.72}
@@ -642,7 +643,8 @@ function renderMenu(tab, body) {
     const chap = (c, i, k) => `<div class="chap ${k}"><span class="s">${k === 'done' ? '✓' : k === 'cur' ? '▸' : (c.t.match(/^\d+/) || ['·'])[0]}</span><span>${esc(c.t)}</span><span class="r">${esc(c.r)}</span></div>`;
     let now = '', list = ''; chs.forEach((c, i) => { if (c.same) return; let e = i + 1; while (chs[e] && chs[e].same) e++; const k = cur > e ? 'done' : cur > i ? 'cur' : 'lock'; /* v54 a chapter on this list may hold several inner ones (`same`) */ const row = chap(c, i, k); list += row; if (k === 'cur') now = row; });
     const led = EP.ledger ? EP.ledger(S, Game) : null;
-    body.innerHTML = `<div class="jmH"><b>여정 ${S.day}일째</b><span>${UI.dayLabel(S.day)}</span></div>${now}
+    const when = String(UI.dayLabel(S.day) || '').replace(new RegExp('^' + S.day + '일째(\\s*·\\s*)?'), ''); /* in the first month the short label is the same day count: say it once */
+    body.innerHTML = `<div class="jmH"><b>여정 ${S.day}일째</b>${when ? `<span>${esc(when)}</span>` : ''}</div>${now}
       ${G.GrainRecord?.leaf(S)||''}
       ${fold('chaps', esc(EP.title), list)}
       ${G.Chapters ? fold('chapters', '생각해 볼 질문 · 장 다시 하기', '', 'chapters') : ''}
@@ -654,7 +656,7 @@ function renderMenu(tab, body) {
       <div class="set"><span>진행 상황</span><div class="seg"><button id="sSave">저장하기</button><button id="sTitle">타이틀로</button></div></div>
       <div class="set"><span>음악</span><input type="range" id="sMus" min="0" max="1" step="0.05" value="${SET.music === undefined ? 0.6 : SET.music}"></div>
       <div class="set"><span>효과음</span><input type="range" id="sSfx" min="0" max="1" step="0.05" value="${SET.sfx === undefined ? 0.8 : SET.sfx}"></div>
-      <div class="set"><span>글자·버튼 크기</span><div class="seg">${[['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '최대']].map(q => `<button data-ui="${q[0]}" class="${(SET.ui || 'm') === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>
+      <div class="set stack jm4"><span>글자·버튼 크기</span><div class="seg">${[['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '최대']].map(q => `<button data-ui="${q[0]}" class="${(SET.ui || 'm') === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>
       <div class="set"><span>대사 자동 넘김</span><div class="seg"><button data-au="on" class="${SET.auto === 'on' ? 'on' : ''}">켜기</button><button data-au="off" class="${SET.auto !== 'on' ? 'on' : ''}">끄기</button></div></div>
       ${G.Dub && G.Dub.ready ? `<div class="set"><span>한국어 더빙</span><div class="seg"><button data-db="on" class="${SET.dub !== 'off' ? 'on' : ''}">켜기</button><button data-db="off" class="${SET.dub === 'off' ? 'on' : ''}">끄기</button></div></div>` : ''}
       ${navigator.vibrate ? `<div class="set"><span>진동</span><div class="seg"><button data-hp="on" class="${SET.haptic !== 'off' ? 'on' : ''}">켜기</button><button data-hp="off" class="${SET.haptic === 'off' ? 'on' : ''}">끄기</button></div></div>` : ''}
