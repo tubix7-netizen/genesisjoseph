@@ -76,8 +76,8 @@ UI.mapMarks = function (c, sx, sz, k, w, h, boxes = []) {
       c.fillStyle='#58341c'; c.beginPath(); c.arc(u,v,2.2,0,7); c.fill();
     }
     if (on) {
-      const t = performance.now()/1000; c.strokeStyle=col; c.lineWidth=2.5;
-      c.beginPath(); c.arc(x,y,r+5+3*Math.sin(t*3.4),0,7); c.stroke();
+      c.strokeStyle=col; c.lineWidth=2.5; /* 고른 것은 깜빡이지 않고 가만히 테를 둘러요 */
+      c.beginPath(); c.arc(x,y,r+6,0,7); c.stroke();
     }
     c.fillStyle=col; c.strokeStyle=se || on ? '#fff8dc' : '#382416'; c.lineWidth=2.2;
     c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.stroke();

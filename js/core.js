@@ -337,7 +337,13 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFet
 float fbm(vec2 p){float s=0.0,a=0.5;for(int i=0;i<5;i++){s+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return s/0.97;}
 `;
 const VS_LIT = `
+#ifdef SKIN
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNrm;layout(location=2) in vec4 aCol;layout(location=3) in float aBone;
+#else
+/* v59 still things come as 16-byte vertices (R.packQ): uQ = where their box starts and how long it is. uQ.w = 0: the ordinary 28-byte ones */
+layout(location=0) in vec3 aPos0;layout(location=1) in vec4 aNrm0;layout(location=2) in vec4 aCol0;layout(location=3) in float aBone0;layout(location=7) in vec2 aQ;
+uniform vec4 uQ;vec3 aPos,aNrm;vec4 aCol;float aBone;
+#endif
 #ifdef INST
 layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 #endif
@@ -426,6 +432,10 @@ out vec2 vGrowth;
 out vec4 vCoat;out vec3 vComb;uniform float uFleece;uniform vec4 uBrush;flat out float vNap;
 #endif
 void main(){
+#ifndef SKIN
+  aPos=aPos0;aNrm=aNrm0.xyz;aCol=aCol0;aBone=aBone0;
+  if(uQ.w>0.0){aPos=aPos0*uQ.w+uQ.xyz;aCol.a=unpackHalf2x16(uint(aQ.y*65535.0+0.5)).x;aBone=-(floor(aCol0.a*255.0+0.5)*128.0+floor(aNrm0.w*127.0+0.5))/256.0;}
+#endif
   vec4 p=vec4(aPos,1.0);vec3 n=aNrm;
 #ifdef OUTLINE
   if(uHull>0.5)n=aCol.rgb; // v30 the textured people carry an unbroken direction for their ink line
@@ -1985,6 +1995,30 @@ function packBlocks(blocks, n) { const nV = Math.floor(n / 11), out = packBuf(nV
     for (; i + 11 <= L && v < nV; i += 11) packInto(out, v++, b, i);
     while (i < L) tmp[k++] = b[i++]; }
   return out.f; }
+/* v59 still things (walls, pots, trunks: 4 million corners) in 16 bytes a corner instead of 28, ~50 MB less for the graphics chip and less to read every frame:
+   position 3 × 16 bit on a lattice of 1/1024 m (1/512, 1/256 for a piece wider than 64, 128 m) that all pieces share, so nothing shifts against its neighbour;
+   sway half; normal 3 × 8 bit and colour 3 × 8 bit; the wood-grain / bark code (0 … −127.99 in steps of 1/256) in the two bytes left over.
+   Returns { ab, q: [x, y, z, size] }, or null when a piece does not fit (leaf cards, colours over 1): it then stays in the 28-byte form. The same code is in js/meshworker.js. */
+R.packQ = function (blocks, n) {
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (const b of blocks) { if (b.length % 11) return null; for (let i = 0, L = b.length; i < L; i += 11) { const x = b[i], y = b[i + 1], z = b[i + 2], k = b[i + 10], r = b[i + 6], g = b[i + 7], u = b[i + 8]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; if (!(k <= 0 && k > -127.99) || !(r >= 0 && r <= 1.002 && g >= 0 && g <= 1.002 && u >= 0 && u <= 1.002)) return null; } }
+  const ext = Math.max(x1 - x0, y1 - y0, z1 - z0), st = ext < 63.9 ? 1 / 1024 : ext < 127.9 ? 1 / 512 : ext < 255.9 ? 1 / 256 : 0; if (!st) return null;
+  const ox = Math.floor(x0 / st) * st, oy = Math.floor(y0 / st) * st, oz = Math.floor(z0 / st) * st, iv = 1 / st, nV = Math.floor(n / 11), ab = new ArrayBuffer(nV * 16), U = new Uint16Array(ab), I = new Int8Array(ab), C = new Uint8Array(ab); let v = 0;
+  for (const b of blocks) for (let i = 0, L = b.length; i < L && v < nV; i += 11, v++) { const u = v * 8, c = v * 16;
+    U[u] = (b[i] - ox) * iv + 0.5; U[u + 1] = (b[i + 1] - oy) * iv + 0.5; U[u + 2] = (b[i + 2] - oz) * iv + 0.5; U[u + 3] = half(b[i + 9]);
+    for (let k = 0; k < 3; k++) { const m = b[i + 3 + k]; I[c + 8 + k] = Math.round((m > 1 ? 1 : m < -1 ? -1 : m) * 127); const w = b[i + 6 + k]; C[c + 12 + k] = (w > 1 ? 1 : w) * 255 + 0.5; }
+    const h = Math.round(-b[i + 10] * 256); C[c + 11] = h & 127; C[c + 15] = h >> 7; }
+  return { ab, q: [ox, oy, oz, 65535 * st] };
+};
+function bindQ() {
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 2, gl.UNSIGNED_SHORT, true, 16, 4);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12);
+}
+function meshQ(ab) { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, ab, gl.STATIC_DRAW); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); bindQ(); gl.bindVertexArray(null); return { buf, vao, count: ab.byteLength / 16 }; }
+const QOK = PACK && !/[?&]q16=0\b/.test(location.search); // ?q16=0: the 28-byte form for everything (for comparing)
+R.meshStill = function (blocks, n) { // a piece of the still world (only drawn through drawStatic)
+  const k = QOK ? R.packQ(blocks, n) : null; if (!k) return R.meshBlocks(blocks, n); const m = meshQ(k.ab); m.q = k.q; m.bs = [0, 0, 0, 1e6]; return m;
+};
 function bindLayout() {
   if (PACK) { gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 28, 12);
@@ -2013,11 +2047,14 @@ R.mesh = function (src) {
    and the shadow pass touches a lot of them. js/meshworker.js sorts the triangles of the big chunks into 12 m cells in a Web Worker and
    R.applyCells swaps the sorted buffer in (m.cells = each cell's range and bounding sphere); drawStatic then draws only the cells that are
    inside the current frustum, neighbouring visible cells in one call. Until the sorted buffer arrives (or without a worker) the chunk is drawn whole, as before. */
-R.applyCells = function (m, data, cells, lod) {
-  if (m.freed) return; const m2 = R.mesh(data); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); m.buf = m2.buf; m.vao = m2.vao; m.cells = cells; if (m.leaf) for (const c of cells) c.bs[3] += m.leafR || 2;
-  if (lod && lod.length) { const m3 = R.mesh(lod); m.lbuf = m3.buf; m.lvao = m3.vao; } // v18.9 the far-LOD copy of the same cells (cells[i].lf / lc)
+R.applyCells = function (m, data, cells, lod, q) { // (v59 q: data and lod are already packed in the 16-byte form by the worker)
+  if (m.freed) return; const m2 = q ? meshQ(data) : R.mesh(data); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); m.buf = m2.buf; m.vao = m2.vao; m.q = q || null; m.cells = cells; if (m.leaf) for (const c of cells) c.bs[3] += m.leafR || 2;
+  if (lod && (lod.byteLength || lod.length)) { const m3 = q ? meshQ(lod) : R.mesh(lod); m.lbuf = m3.buf; m.lvao = m3.vao; } // v18.9 the far-LOD copy of the same cells (cells[i].lf / lc)
 };
-function drawStatic(m, cam, far, lodD) { // draws the cells of m that are inside the current frustum (R.noCellCull = true draws it whole, for comparing); v18.6: with cam/far, cells wholly beyond the draw distance (all fog there) are skipped too
+R.q16 = QOK;
+let UQ = null; // the uQ of the program in use (set where drawStatic is called)
+function drawStatic(m, cam, far, lodD) { if (!m.q || !UQ) { drawStill(m, cam, far, lodD); return; } gl.uniform4f(UQ, m.q[0], m.q[1], m.q[2], m.q[3]); drawStill(m, cam, far, lodD); gl.uniform4f(UQ, 0, 0, 0, 0); }
+function drawStill(m, cam, far, lodD) { // draws the cells of m that are inside the current frustum (R.noCellCull = true draws it whole, for comparing); v18.6: with cam/far, cells wholly beyond the draw distance (all fog there) are skipped too
   gl.bindVertexArray(m.vao); const cs = m.cells;
   if (!cs || R.noCellCull) { gl.drawArrays(gl.TRIANGLES, 0, m.count); return; }
   let first = -1, cnt = 0; const lod = lodD && m.lvao && cam && !R.noLod, L = lod ? (m.visibleLod || (m.visibleLod = [])) : null; if (L) L.length = 0; // v18.9: cells farther than lodD from the camera are drawn from the simplified copy (second pass below)
@@ -2064,6 +2101,10 @@ R.meshWelded = function (w, bs) {
   gl.bindVertexArray(null);
   return { vao, buf, ibuf, count: n, ib: true, it: big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, uniq: uc, bs: bs || [0, 0, 0, 1e6] };
 };
+/* v59 one piece of ground: its corners (11 floats each) and an index list shared by all pieces of the same size (R.groundIdx). R.groundSet writes new corners into it. */
+R.groundIdx = function (ind) { const b = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ind, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); return { b, n: ind.length }; };
+R.ground = function (verts, idx) { const m = R.mesh(verts); gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx.b); gl.bindVertexArray(null); m.ib = true; m.it = gl.UNSIGNED_SHORT; m.count = idx.n; return m; };
+R.groundSet = function (m, verts) { gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pack(verts)); };
 /* v31 the same vertices drawn with another, shorter index list (far copies of the animals) */
 R.meshShare = function (m, ind) { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); bindLayout(); const ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ind, gl.STATIC_DRAW); gl.bindVertexArray(null); return { vao, ibuf, count: ind.length, ib: true, it: gl.UNSIGNED_SHORT, bs: m.bs }; };
 R.meshIdx = function (src) { let bs = [0, 0, 0, 1e6]; if (src instanceof GB) bs = src.bounds(); const m = R.meshWelded(G.weld(src), bs); m.leaf = !!src.hasLeaf; return m; };
@@ -2324,16 +2365,16 @@ R.render = function (S, W, H) {
     const SV = { cam:S.cam, env, time:S.time, breeze:S.breeze, shadowOn:0 };
     // static + terrain
     let P = R.P.dLit; gl.useProgram(P.p); setCommonDepth(P, SV);
-    for (const m of S.terrain) if (visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
+    for (const m of S.terrain) if (visible(m.bs)) { gl.bindVertexArray(m.vao); R.draw(m); }
     const shFar = shFarOf(sd, ext); // (v18.6, see shFarOf)
-    let shLeaf = 0; for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; m._sv = m.shadow !== false && !(m.cullDist && farOff(m, S.cam, 40)) && visible(m.bs); if (!m._sv) continue; if (m.leaf) shLeaf++; else drawStatic(m, shFar ? f : null, shFar); }
+    UQ = P.U.uQ; let shLeaf = 0; for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; m._sv = m.shadow !== false && !(m.cullDist && farOff(m, S.cam, 40)) && visible(m.bs); if (!m._sv) continue; if (m.leaf) shLeaf++; else drawStatic(m, shFar ? f : null, shFar); }
     if (!split) shadowMovers(S, SV, P);
     gl.uniformMatrix4fv(P.U.uModel, false, IDM);
     P = R.P.dInst; gl.useProgram(P.p); setCommonDepth(P, SV); let nLeaf = 0;
     for (const s of S.insts) if (s.n && s.shadow && visible(s.bs)) { if (s.mesh.leaf) nLeaf++; else instDraw(s, true, f, shFar); }
     if (nLeaf) { P = R.P.dInstLeaf; gl.useProgram(P.p); setCommonDepth(P, SV); for (const s of S.insts) if (s.n && s.shadow && s.mesh.leaf && visible(s.bs)) instDraw(s, true, f, shFar); }
     P = R.P.dLeaf; gl.useProgram(P.p); setCommonDepth(P, SV);
-    if (shLeaf) for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; if (m._sv && m.leaf) drawStatic(m, shFar ? f : null, shFar); }
+    UQ = P.U.uQ; if (shLeaf) for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; if (m._sv && m.leaf) drawStatic(m, shFar ? f : null, shFar); }
     for (const d of S.dyn) if (d.mesh.leaf && d.shadow !== false && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
     if (!split) shadowSkinned(S, SV);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE);
@@ -2357,7 +2398,7 @@ R.render = function (S, W, H) {
   // terrain (v26: the sky is drawn after the solid things, below, so its clouds and stars are worked out only where the sky shows)
   // statics + dynamic
   const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
-  gl.disable(gl.CULL_FACE);
+  gl.disable(gl.CULL_FACE); UQ = P.U.uQ;
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.leaf) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist); }
   let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
   for (const d of S.dyn) {
@@ -2376,12 +2417,12 @@ R.render = function (S, W, H) {
   /* v48 the ground after what stands on it: walls, trunks and rocks hide much of it */
   gl.enable(gl.CULL_FACE); P = R.P.terrain; gl.useProgram(P.p); setCommon(P, S); gl.uniform3fv(P.U.uRock, env.rock || ROCK0);
   const terrainFar=R_FAR+62*(S.air||0);
-  for (let i = 0, T = S.terrain; i < T.length; i++) { const m = T[i]; if (!farOff(m, S.cam, terrainFar) && visible(m.bs)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); } }
+  for (let i = 0, T = S.terrain; i < T.length; i++) { const m = T[i]; if (!farOff(m, S.cam, terrainFar) && visible(m.bs)) { gl.bindVertexArray(m.vao); R.draw(m); } }
   gl.disable(gl.CULL_FACE);
   // v29 leaves (cut out of their cards; with multisampling the cut edge is smoothed by coverage)
   if (R.a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   P = R.P.leaf; gl.useProgram(P.p); setCommon(P, S);
-  for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (m.leaf) drawStatic(m, R.farK < 1 ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0); }
+  UQ = P.U.uQ; for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (m.leaf) drawStatic(m, R.farK < 1 ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0); }
   if(dynLeaf) for(const d of S.dyn){
     if(!d.mesh.leaf || !visible(d.mesh.bs,d.m))continue;
     gl.uniformMatrix4fv(P.U.uModel,false,d.m);
@@ -2443,7 +2484,7 @@ R.render = function (S, W, H) {
   for (const k of S.skinned) { if (!k.outline || k.cull || k.sight>.046) continue; if (k.bs) { const d = Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]); if (0.0058 * Math.min(4, Math.max(0.7, d * 0.045)) < d * lnK * 0.2) continue; } const mo = k.meshO || k.mm; if (P.hull !== (mo.hull || 0)) gl.uniform1f(P.U.uHull, P.hull = mo.hull || 0); /* v24 a lighter body is enough for the ink line beyond a few metres */ skinBones(P, k); gl.bindVertexArray(mo.vao); R.draw(mo); }
   P = R.P.out; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.016); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, env.line || [0.16, 0.11, 0.09]);
   for (const d of S.dyn) { if (!d.outline || d.mesh.leaf || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
-  for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.outline) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
+  UQ = P.U.uQ; for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.outline) continue; gl.uniformMatrix4fv(P.U.uModel, false, IDM); drawStatic(m); }
   gl.cullFace(gl.BACK); }
   // grass
   if (S.grass && S.grass.on && R.grass) {

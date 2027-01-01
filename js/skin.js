@@ -25,7 +25,8 @@ body.st #controls .cbtn,.cbtn{border:1.5px solid var(--gline);background:var(--g
 /* quiet on the picture: dark clear glass everywhere, and only a brighter rim on the one thing he can do now */
 body.st #controls #btnA:not(.off),#btnA:not(.off){background:rgba(46,30,24,.74);color:#fff4de;border:2px solid rgba(255,230,184,.86);font-size:15px;font-weight:700;box-shadow:0 2px 0 rgba(30,18,14,.3)}
 #btnA.long:not(.off){font-size:13px;line-height:1.2;text-wrap:balance}body:not(.desk) #btnA::after{display:none}
-#btnA.on::before{background:rgba(255,226,166,.2)}#btnA.foc::before{border:1.5px dashed rgba(255,244,222,.6);inset:-6px}
+/* 할 수 있는 일이 곁에 있으면 「행동」은 가만히 노란 테를 둘러요 (깜빡이지 않아요). 없으면 다른 단추와 같은 유리예요 */
+body.st #controls #btnA.on:not(.off),#btnA.on:not(.off){border:2.5px solid #ffd257;color:#fff3cf;background:rgba(84,58,22,.74);box-shadow:0 0 18px rgba(255,205,80,.55)}#btnA.on::before{background:rgba(255,210,87,.24)}#btnA.foc::before{border:1.5px dashed rgba(255,244,222,.6);inset:-6px}
 body.st #controls #btnAtk,#btnAtk{background:rgba(104,44,30,.7);border-color:rgba(255,214,184,.44);color:#ffeedd}
 body.st #controls #btnGuard,#btnGuard{background:rgba(46,68,58,.68);border-color:rgba(214,236,222,.38)}
 body.st #controls .cbtn.on:not(#btnA),#btnRun.on,#btnCrouch.on,#btnLock.on{background:rgba(255,241,214,.88);color:var(--bark);border-color:var(--pline)}
@@ -33,10 +34,12 @@ body.st #controls .cbtn.on:not(#btnA),#btnRun.on,#btnCrouch.on,#btnLock.on{backg
 /* The hands already know where the buttons are, so every place and size stays as it was (an even grid looked tidy, but it made the
    attack button smaller and put 앉기 · 집중 · 조준 out of the thumbs' reach). Only the press area is a little wider than what is drawn. */
 #controls .cbtn:not(#btnA)::after{content:"";position:absolute;inset:-5px;border-radius:50%}
-.hot button,.hot button.xb{max-width:none;padding:0 14px 0 12px}
-@media (max-aspect-ratio:1/1){.hot{gap:7px;align-items:stretch;width:max-content;min-width:92px}.hot button,.hot button.xb{width:100%}#btnFocus{margin-left:5px}body.st #stDot{bottom:calc(var(--sab) + 84px)}}
-@media (min-aspect-ratio:1/1){.hot{left:calc(50% - 62px)}} /* clear of 달리기 */
-.hot button{min-height:40px;box-sizing:border-box;border-radius:14px;border:1px solid var(--gline);background:var(--glass);color:var(--sand);gap:8px;font-size:13px;letter-spacing:.01em;word-spacing:.08em;box-shadow:none}.hot button svg{width:18px;height:18px;flex:none}
+/* 왼쪽 세로줄은 「집중」(왼쪽에서 86px)에 닿지 않게 너비를 78px로 묶고, 긴 이름은 두 줄로 써요. 가로 화면의 아랫줄은 왼쪽 스틱과 「달리기」 사이에만 놓이고 모자라면 두 줄이 돼요. (줄이 너무 길 때: hudfold.js) */
+.hot button,.hot button.xb{position:relative;max-width:94px;padding:3px 11px 3px 10px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.16;text-align:left}.hot button::after{content:"";position:absolute;inset:-3px;border-radius:17px}.hot #waterBtn:has(.wbar){white-space:nowrap;max-width:none}
+@media (max-aspect-ratio:1/1){.hot{gap:7px;align-items:stretch;align-content:flex-start;width:78px}.hot button,.hot button.xb{width:100%;max-width:none;padding:3px 5px 3px 7px;gap:5px}.hot button svg{width:17px!important;height:17px!important}.hot button.noIc{justify-content:center;text-align:center;padding:3px 5px}.hot button.noIc :is(svg,.liq){display:none}#btnFocus{margin-left:5px}body.st #stDot{bottom:calc(var(--sab) + 84px)}
+  body.padNar #btnGuard{bottom:calc(var(--sab) + 201px)}} /* 좁은 화면에서는 「막기」가 「집중」 위로 비켜요 */
+@media (min-aspect-ratio:1/1){.hot{left:calc(50% + (var(--gl) - var(--gr)) / 2 - 78px);width:max-content;max-width:calc(100% - var(--gl) - var(--gr) - 424px);flex-wrap:wrap-reverse;justify-content:center}}
+.hot button{min-height:40px;box-sizing:border-box;border-radius:14px;border:1px solid var(--gline);background:var(--glass);color:var(--sand);gap:7px;font-size:13px;letter-spacing:.01em;word-spacing:.08em;box-shadow:none}.hot button svg{width:18px;height:18px;flex:none}
 #hotFoldBtn{min-height:32px!important;justify-content:center;border-style:solid!important;border-color:rgba(255,238,208,.2)!important;font-size:12px!important}
 #btnAtkN{left:auto;right:-3px;bottom:auto;top:-3px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:999px;background:var(--paper);color:var(--bark);border:1.5px solid var(--pline);font-size:11px;line-height:17px;opacity:1}
 
@@ -53,9 +56,10 @@ html body.st #questBox,.quest{background:rgba(38,25,21,.5)!important;border:0!im
 html body.st #questBox .q-ch,.q-ch{color:var(--gold-hi);font-size:12px;letter-spacing:.02em;line-height:1.3;opacity:.86}html body.st #questBox .q-obj,.q-obj{font-size:15px;line-height:1.42;text-shadow:none;color:var(--sand);text-wrap:pretty}
 .pills{gap:6px}html body.st .pills .pill,html body.st .pills .mbtn{height:32px;min-height:32px;box-sizing:border-box;padding:0 12px;border-radius:999px;background:rgba(38,25,21,.42)!important;display:inline-flex;align-items:center;font-size:12.5px;line-height:1;text-shadow:none!important}
 html body.st .pills .mbtn{background:rgba(255,247,230,.86)!important;color:var(--bark);font-weight:700}
+.pills .mbtn{position:relative}.pills .mbtn::after,#hotFoldBtn::after{content:"";position:absolute;inset:-6px -4px;border-radius:999px} /* 보이는 크기는 그대로, 누르는 자리만 44px로 */
 html body.st #compass{height:30px;padding:0 12px 0 8px;background:rgba(38,25,21,.42)!important;text-shadow:none!important;font-size:13px;box-sizing:border-box}
 #minimap{border:2px solid rgba(255,244,222,.9);box-shadow:0 2px 0 rgba(58,39,32,.35)}
-#autoBtn,#tripBtn{height:38px!important;min-height:38px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--gline)!important;background:var(--glass)!important;color:var(--sand)!important;font-size:13px!important}
+#autoBtn::after,#tripBtn::after,#dreamBtn::after{content:"";position:absolute;inset:-4px;border-radius:999px}#autoBtn,#tripBtn{height:38px!important;min-height:38px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--gline)!important;background:var(--glass)!important;color:var(--sand)!important;font-size:13px!important}
 .gain{height:32px;box-sizing:border-box;padding:0 12px 0 8px;gap:8px;border:1px solid var(--gline);background:var(--glass);font-size:13px}
 #climChip b{padding:4px 10px;background:var(--glass)}
 

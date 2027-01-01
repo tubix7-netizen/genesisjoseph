@@ -57,7 +57,7 @@ Ls.make({ key: 'haran', name: '하란', BX: 120, BZ: 40, BY: 64, hours: 6, seed:
     // sheep pens with fences; the old house of Laban, fallen in
     for (const [x, z] of [[-26, 6], [-14, 22]]) { for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, ox = Math.cos(a) * 3.2, oz = Math.sin(a) * 3.2; box(k % 2 ? 0.2 : 6.4, 0.9, k % 2 ? 6.4 : 0.2, x + ox, BY + 0.45, z + oz, 0x7a5a3a); col(x + ox, z + oz, k % 2 ? 0.3 : 6.4, k % 2 ? 6.4 : 0.3, BY - 1, BY + 1); } }
     for (const [x, z, w, d, h] of [[-30, 32, 8, 0.6, 1.4], [-34, 28, 0.6, 8, 1.1], [-26, 28, 0.6, 5, 0.8], [-31, 24, 4, 0.6, 0.6]]) { box(w, h, d, x, BY + h / 2, z, MUD2, { j: 0.08 }); col(x, z, w, d, BY - 1, BY + h); }
-    put('well', 22, 12); colR(22, 12, 1.6, BY + 1); for (const [x, z] of [[46, -10], [48, -3]]) put('camelSit', x, z, { ry: -1.6 });
+    put('well', 22, 12); colR(22, 12, G.WELL.col, BY + 1.9); for (const [x, z] of [[46, -10], [48, -3]]) put('camelSit', x, z, { ry: -1.6 });
     // the edges: steep river banks are open (swim); far sides closed
     for (const [x, z, w, d] of [[62.4, 0, 0.8, 92], [0, 46.4, 130, 0.8], [0, -46.4, 130, 0.8], [-66.4, 0, 0.8, 92]]) col(x, z, w, d);
     return { water: B.sea(63.4, [0.22, 0.42, 0.36], [0.08, 0.2, 0.18], 40) }; },

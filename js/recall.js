@@ -11,7 +11,7 @@ const key = () => 'genesisRecall_' + (Game.S() && Game.S().ep) + '_' + Game.slot
 const run = () => { const s = Game.S(); return s.recallId || (s.recallId = Math.random().toString(36).slice(2, 9)); };
 function load() { const k = key(), r = run(); if (mem && memK === k && memRun === r) return mem; memK = k; memRun = r; try { const o = JSON.parse(localStorage.getItem(k) || 'null'); mem = o && o.run === r && Array.isArray(o.list) ? o.list : []; } catch (e) { mem = []; } return mem; }
 function save() { while (mem.length) { try { localStorage.setItem(memK, JSON.stringify({ run: memRun, list: mem })); return; } catch (e) { if (mem.length < 5) return; mem.splice(1, 1); } } }
-T.list = () => load().slice();
+T.list = () => load().slice(); T.thin = n => { const L = load(); if (L.length <= n) return false; while (L.length > n) L.splice(1 + (L.length >> 1), 1); if (L.length) save(); else try { localStorage.removeItem(memK); } catch (e) { } return true; }; // v59 fewer pictures when the save has no room (js/steady.js)
 // ------------------------------------------------------------------ keeping a picture (right after the frame is drawn, in the same task)
 const cv = document.createElement('canvas');
 function snap(sh) { const src = G.R.gl.canvas, tall = src.height > src.width, w = tall ? 300 : 420, h = Math.round(w * (tall ? 1.36 : 0.56)), ih = src.height * (tall ? 0.725 : 0.72), iy = src.height * 0.07, iw = Math.min(src.width, ih * w / h), ih2 = iw * h / w; cv.width = w; cv.height = h;

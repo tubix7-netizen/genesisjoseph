@@ -57,6 +57,8 @@ Au.init = function () {
   sched = setInterval(tick, 60);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => { }); else ctx.resume().catch(() => { }); });
   ambInit();
+  /* v59 the four strings of the 「새 할 일」 tune, one at a time: they used to be worked out together in the very frame a chapter changes */
+  [62, 66, 69, 74].forEach((m, i) => setTimeout(() => { try { pluckBuf(m, 1); } catch (e) { } }, 5000 + i * 700));
 };
 let ducked = false;
 Au.applyVolume = function () { if (!ctx) return; const s = SETV(); musicBus.gain.setTargetAtTime(0.5 * (s.music === undefined ? 0.6 : s.music) * (ducked ? 0.58 : 1) * (Au.roam === undefined ? 1 : Au.roam), ctx.currentTime, ducked ? 0.25 : Au.roam < 1 ? 5 : 0.9); sfxBus.gain.setTargetAtTime(s.sfx === undefined ? 0.8 : s.sfx, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(0.75 * (s.sfx === undefined ? 0.8 : s.sfx) * (ducked ? 0.7 : 1), ctx.currentTime, 0.3); };
@@ -156,39 +158,77 @@ const DRUMS = { // per 8 eighth-notes of a 4-beat bar
 };
 let seq = null;
 // ------------------------------------------------------------------ recorded music (rendered orchestral tracks)
-/* Episodes register files: Au.addTracks({ key: { url, loop (seconds of one cycle), gain, once } }). A track plays as
-   cycles started exactly `loop` seconds apart, so the reverb tail of one cycle rings into the next (seamless). Only a few
-   decoded buffers are kept; if a file can't load, the procedural score below takes over for that mood. */
-const TR = Au.TRACKS = {}, BUF = new Map(); let fileCur = null, fileGen = 0;
+/* Episodes register files: Au.addTracks({ key: { url, loop (seconds until the next one starts), gain, once } }) or { list: [{ url, loop }, …] } (songs that take
+   turns); if a file can't load, the procedural score below takes over for that mood.
+   v59 A song decoded whole is 30–54 MB of plain samples. From the wedding over the chapter card to the patrol four of them were alive within a minute, and walking
+   up to the overseer crossed a music border that decoded one more: phones closed the game there, every time. Now a song is kept as its file (1–2 MB) and only
+   pieces of ~10 s are decoded, shortly before they are heard: cut at MP3 frame borders with a few frames of run-up and laid over each other sample by sample.
+   Two or three pieces (~4 MB each) are alive at a time. A file that is not a plain MP3 is still decoded whole. */
+const TR = Au.TRACKS = {}, FILES = new Map(); let fileCur = null, fileGen = 0, LAG = 0;
+const FRM = 1152, SEG = 392 /* frames = 10.24 s: a whole number of samples at 44.1 and at 48 kHz */, RUN = 4, XF = 0.03, AHEAD = 7;
 Au.addTracks = function (map) { Object.assign(TR, map || {}); };
 Au.hasTrack = k => !!TR[k];
-function getBuf(url) {
-  if (BUF.has(url)) { const p = BUF.get(url); BUF.delete(url); BUF.set(url, p); return p; } // LRU touch
-  const p = fetch(url).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => { try { const q = ctx.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); } catch (e) { rej(e); } }));
-  p.catch(() => BUF.delete(url)); BUF.set(url, p);
-  while (BUF.size > 2) BUF.delete(BUF.keys().next().value);
+const align = t => Math.ceil(t * ctx.sampleRate) / ctx.sampleRate;
+const decode = ab => new Promise((res, rej) => { try { const q = ctx.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); } catch (e) { rej(e); } });
+/* gives the samples of a finished buffer back at once instead of whenever the garbage collector comes by (where the browser allows it) */
+Au.letGo = function (buf) { try { for (let i = 0; i < buf.numberOfChannels; i++) { const ab = buf.getChannelData(i).buffer; if (ab.transfer) ab.transfer(0); } } catch (e) { } };
+function mp3Frames(u) { // where every frame starts (and the last one ends); null when it is not a plain MPEG-1 layer III file
+  let p = 0, sr = 0; if (u[0] === 73 && u[1] === 68 && u[2] === 51) p = 10 + ((u[6] & 127) << 21 | (u[7] & 127) << 14 | (u[8] & 127) << 7 | (u[9] & 127));
+  const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000], at = [];
+  while (p + 4 <= u.length) { if (u[p] !== 255 || (u[p + 1] & 254) !== 250) break; const b = BR[u[p + 2] >> 4], s = SR[(u[p + 2] >> 2) & 3]; if (!b || !s || (sr && s !== sr)) break; sr = s; at.push(p); p += Math.floor(144000 * b / s) + ((u[p + 2] >> 1) & 1); }
+  if (at.length < 3 || p < u.length - 4096) return null;
+  let tag = ''; for (let i = at[0] + 4; i < at[0] + 44; i++) tag += String.fromCharCode(u[i]); if (/Xing|Info/.test(tag)) at.shift(); // the encoder's own note, not music
+  at.push(Math.min(p, u.length)); return { at: Uint32Array.from(at), n: at.length - 1, sr };
+}
+function openFile(url) { // the last three files stay
+  if (FILES.has(url)) { const p = FILES.get(url); FILES.delete(url); FILES.set(url, p); return p; }
+  const p = fetch(url).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(ab => { const u = new Uint8Array(ab); return Object.assign({ u, whole: false }, mp3Frames(u) || { whole: true }); });
+  p.catch(() => FILES.delete(url)); FILES.set(url, p); while (FILES.size > 3) FILES.delete(FILES.keys().next().value);
   return p;
 }
-Au.prefetch = function (k) { if (ctx && TR[k]) getBuf((TR[k].list || [TR[k]])[0].url).catch(() => { }); };
+async function piece(f, k) {
+  if (f.whole) { const buf = await decode(f.u.slice().buffer); return { buf, lead: 0, dur: buf.duration, end: true }; }
+  const a = k * SEG, b = Math.min(f.n, a + SEG), p = Math.max(0, a - RUN), q = Math.min(f.n, b + RUN), buf = await decode(f.u.slice(f.at[p], f.at[q]).buffer);
+  return { buf, lead: (a - p) * FRM / f.sr, dur: (b - a) * FRM / f.sr, end: b >= f.n };
+}
+Au.files = { open: openFile, piece, frames: mp3Frames, get cur() { return fileCur; } }; // (for tests)
+Au.prefetch = function (k) { if (ctx && TR[k]) openFile((TR[k].list || [TR[k]])[0].url).catch(() => { }); };
+/* both pieces hold the music around their border: how many samples the new one lies off (0 with every decoder seen so far; one that cuts its run-up differently is followed) */
+function fit(A, ta, B, tb) {
+  const a = A.getChannelData(0), b = B.getChannelData(0), n = 640, ia = Math.round(ta * A.sampleRate), ib = Math.round(tb * B.sampleRate); let p = 0; for (let i = 0; i < n; i++) p += (a[ia + i] || 0) ** 2; if (!(p > 1e-4) || ia + n > a.length) return LAG;
+  const err = l => { if (ib + l < 0 || ib + l + n > b.length) return 9; let e = 0; for (let i = 0; i < n; i++) { const x = a[ia + i] - b[ib + l + i]; e += x * x; } return e / p; };
+  if (err(LAG) < 0.05) return LAG; let bl = 0, be = 9; for (let l = -2700; l <= 2700; l++) { const e = err(l); if (e < be) { be = e; bl = l; } } if (be < 0.15) LAG = bl; return LAG;
+}
+function lay(c, s, q) { // puts one piece on the time line
+  const P = s.last, first = !P && s.k === 0, now = ctx.currentTime; if (first && s.fresh) { s.t0 = align(now + 0.06); s.fresh = false; const tr = TR[c.key] || {}; c.g.gain.setValueAtTime(0, s.t0); c.g.gain.linearRampToValueAtTime(tr.gain || 1, s.t0 + (tr.fadeIn || 2.0)); c.next = s.t0 + s.loop; }
+  const ts = s.t0 + s.at, late = Math.max(0, now + 0.01 - ts), t = ts + late, off = Math.max(0, q.lead + (P ? fit(P.buf, P.off + P.dur, q.buf, q.lead) / q.buf.sampleRate : 0));
+  s.k++; s.at += q.dur; if (q.end) s.done = true; if (late >= q.dur) { Au.letGo(q.buf); return; }
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = q.buf; src.connect(g); g.connect(c.g); src.start(t, off + late);
+  if (P) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + XF); P.g.gain.setValueAtTime(1, t); P.g.gain.linearRampToValueAtTime(0, t + XF); try { P.src.stop(t + XF + 0.02); } catch (e) { } }
+  const r = s.last = { src, g, buf: q.buf, off, dur: q.dur, end: t + q.buf.duration - off - late }; c.srcs.push(r);
+}
+const drop = r => { try { r.src.stop(); } catch (e) { } try { r.src.disconnect(); r.g.disconnect(); r.src.buffer = null; } catch (e) { } Au.letGo(r.buf); r.gone = true; };
 function fileStop(fade) {
   if (!fileCur) return; const old = fileCur; fileCur = null; old.dead = true; const now = ctx.currentTime, f = fade === undefined ? 2.4 : fade;
   old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now); old.g.gain.linearRampToValueAtTime(0, now + f);
-  setTimeout(() => { old.srcs.forEach(x => { try { x.s.stop(); } catch (e) { } }); try { old.g.disconnect(); } catch (e) { } }, f * 1000 + 200);
+  setTimeout(() => { old.srcs.forEach(drop); old.srcs = []; old.songs = []; try { old.g.disconnect(); } catch (e) { } }, f * 1000 + 200);
 }
-/* v53 a track may be a list of songs ({ list: [{ url, loop }, …] }): they take turns, and the next one is fetched a little before the last ends.
-   Two moods that share their song don't start it over. */
+/* v53 a track may be a list of songs: they take turns, and the next one is fetched a little before the last ends. Two moods that share their song don't start it over. */
 function filePlay(k) {
   const tr = TR[k], my = ++fileGen, L = tr.list || [tr]; if (fileCur && !fileCur.dead && fileCur.L[0].url === L[0].url) { fileCur.key = k; return; } fileStop(tr.xfade || 2.4);
   const g = ctx.createGain(); g.gain.value = 0; g.connect(musicBus);
-  const cur = fileCur = { key: k, g, srcs: [], next: 0, L, i: 0, loop: L[0].loop, buf: null, gen: my, once: !!tr.once };
-  getBuf(L[0].url).then(buf => { if (fileCur !== cur) return; cur.buf = buf; const t = ctx.currentTime + 0.06; cur.next = t; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(tr.gain || 1, t + (tr.fadeIn || 2.0)); fileTick(); })
-    .catch(() => { if (fileCur !== cur) return; fileCur = null; try { g.disconnect(); } catch (e) { } const fb = tr.fallback || (MOODS[k] ? k : 'haran'); curMood = null; procMood(fb); curMood = k; });
+  const cur = fileCur = { key: k, g, srcs: [], songs: [], next: 0, L, i: 0, gen: my, once: !!tr.once };
+  cur.fail = () => { if (fileCur !== cur) return; fileCur = null; cur.dead = true; try { g.disconnect(); } catch (e) { } const fb = tr.fallback || (MOODS[k] ? k : 'haran'); curMood = null; procMood(fb); curMood = k; };
+  openFile(L[0].url).then(f => { if (fileCur !== cur) return; cur.songs.push({ f, t0: ctx.currentTime, at: 0, k: 0, loop: L[0].loop, fresh: true, last: null }); cur.next = Infinity; fileTick(); }).catch(cur.fail);
 }
 function fileTick() {
   const c = fileCur; if (!c || c.dead) return; const now = ctx.currentTime;
-  if (!c.buf) { if (c.want && !c.asked && c.next < now + 14) { c.asked = true; const e = c.L[c.i]; getBuf(e.url).then(b => { c.buf = b; c.want = c.asked = false; c.loop = e.loop; c.next = Math.max(c.next, ctx.currentTime + 0.1); }).catch(() => { c.asked = false; c.i = (c.i + 1) % c.L.length; c.next = Math.max(c.next, ctx.currentTime + 20); /* (tried again in a few seconds) */ }); } if (!c.buf) return; }
-  while (c.buf && c.next < now + 1.2 && !(c.once && c.srcs.length)) { const s = ctx.createBufferSource(); s.buffer = c.buf; s.connect(c.g); s.start(Math.max(c.next, now + 0.01)); c.srcs.push({ s, end: c.next + c.buf.duration }); c.next += c.loop; if (c.L.length > 1) { c.i = (c.i + 1) % c.L.length; c.buf = null; c.want = true; } }
-  c.srcs = c.srcs.filter(x => x.end > now - 0.5);
+  for (const s of c.songs) { if (s.done || s.busy || (!s.fresh && s.t0 + s.at - now > AHEAD)) continue; s.busy = true;
+    piece(s.f, s.k).then(q => { s.busy = false; if (c.dead) Au.letGo(q.buf); else lay(c, s, q); }).catch(() => { s.busy = false; if (!s.k && !s.f.whole) { s.f.whole = true; return; } /* (tried once more in one go) */ s.done = true; if (s.fresh) c.fail(); }); }
+  if (!c.once && !c.ask && c.next - now < AHEAD + 2) { c.ask = true; const i = (c.i + 1) % c.L.length, e = c.L[i];
+    openFile(e.url).then(f => { c.ask = false; c.i = i; if (c.dead) return; const t0 = align(Math.max(c.next, ctx.currentTime + 0.5)); c.songs.push({ f, t0, at: 0, k: 0, loop: e.loop, last: null }); c.next = t0 + e.loop; }).catch(() => { c.ask = false; c.i = i; c.next = Math.max(c.next, ctx.currentTime + 20 + AHEAD); /* (tried again in a while) */ }); }
+  if (c.srcs.length) c.srcs = c.srcs.filter(r => { if (r.end > now - 0.3) return true; for (const s of c.songs) if (s.last === r) s.last = null; drop(r); return false; });
+  c.songs = c.songs.filter(s => !(s.done && s.t0 + s.at < now - 1));
 }
 Au.setMood = function (m) {
   if (!ctx || !m || m === curMood) return;
@@ -363,7 +403,7 @@ const SFX = {
   moo: (d, t, p) => { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(140 * p, t); o.frequency.linearRampToValueAtTime(116 * p, t + 0.9); lp.type = 'lowpass'; lp.frequency.setValueAtTime(380, t); lp.frequency.linearRampToValueAtTime(900, t + 0.3); lp.frequency.linearRampToValueAtTime(340, t + 1.0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.15); g.gain.linearRampToValueAtTime(0, t + 1.1); o.connect(lp); lp.connect(g); g.connect(d); o.start(t); o.stop(t + 1.2); },
   bell2: (d, t, p) => { bell(d, t, 79 * (p || 1), 1.2); bell(d, t + 0.02, 86, 0.6); },
   water: (d, t) => { for (let i = 0; i < 6; i++) osc(d, t + i * 0.07 + Math.random() * 0.03, 'sine', 600 + Math.random() * 700, 1100 + Math.random() * 400, 0.06, 0.04); },
-  wind: (d, t) => { nz(d, t, 'bandpass', 400, 0.8, 2.2, 0.25, 900, 0.8); },
+  wind: (d, t) => { if (G.RealSfx && G.RealSfx.gust && G.RealSfx.gust(d, t)) return; nz(d, t, 'bandpass', 300, 0.6, 4.6, 0.05, 480, 1.8); }, /* v58 a soft gust that rises and dies away, not a two-second hiss as loud as the music */
   stamp: (d, t) => { osc(d, t, 'sine', 140, 60, 0.12, 0.6); nz(d, t, 'bandpass', 900, 1.5, 0.08, 0.35); },
 };
 
@@ -374,16 +414,18 @@ function ambInit() {
   amb = { wind: loopNoise('bandpass', 420, 0.6, 0), water: loopNoise('lowpass', 1100, 0.5, 0), rain: loopNoise('highpass', 900, 0.4, 0), rainLo: loopNoise('lowpass', 500, 0.6, 0), crick: null, nextBird: 0, nextCrick: 0, nextFire: 0, nextAnimal: 0 };
   const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 220; lfo.connect(lg); lg.connect(amb.wind.fl.frequency); lfo.start();
 }
+/* v58 how much wind there is to hear, 0 … 1.1: a hush on a still day, a little more on open sand and hilltops, and only a real blow is a sound of its own */
+Au.windBed = o => (0.1 + 0.12 * (o.arid || 0) + 0.1 * (o.high || 0) + 0.42 * Math.pow(clamp(((o.wind === undefined ? 1 : o.wind) - 1) / 1.9, 0, 1), 1.5)) * (o.indoor ? 0.35 : 1);
 /* o: {hour, arid (0..1), water (distance), fire (distance), pens (distance), night} */
 Au.ambient = function (o, dt) {
   if (!amb || !ctx || ctx.state !== 'running') return; const now = ctx.currentTime;
   if (o.cave) o = Object.assign({}, o, { arid: 0.1, water: 99, high: 0, rain: 0, wind: 0.6, indoor: true }); /* v50 underground: no river, rain, birds or gale from the land outside */
   const night = o.hour < 5.3 || o.hour > 20.4, R = Au.realAmb ? Au.realAmb(o, ambBus) : {}; /* v50 recorded wind, water, rain, birds, crickets and fire take over once they are loaded */
-  amb.wind.g.gain.setTargetAtTime(R.wind ? 0 : (0.05 + 0.13 * o.arid + (o.high || 0) * 0.08 + Math.max(0, (o.wind || 1) - 1) * 0.12) * (o.indoor ? 0.3 : 1), now, 0.8);
-  amb.rain.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.32 * (o.indoor ? 0.5 : 1), now, 0.8); amb.rainLo.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.22, now, 0.8);
-  amb.water.g.gain.setTargetAtTime(R.water ? 0 : clamp(1 - o.water / 22, 0, 1) * 0.22, now, 0.5);
+  amb.wind.g.gain.setTargetAtTime(R.wind ? 0 : Au.windBed(o) * 0.07, now, 2.5); /* v58 these stand-ins (until the recordings are there) were as loud as the music; now a bed under the footsteps */
+  amb.rain.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.026 * (o.indoor ? 0.45 : 1), now, 1.6); amb.rainLo.g.gain.setTargetAtTime(R.rain ? 0 : (o.rain || 0) * 0.09 * (o.indoor ? 0.45 : 1), now, 1.6);
+  amb.water.g.gain.setTargetAtTime(R.water ? 0 : Math.pow(clamp(1 - o.water / 22, 0, 1), 1.8) * 0.05, now, 1.4);
   if (!o.cave && !R.birds && !night && now > amb.nextBird && o.arid < 0.75 && !(o.rain > 0.3)) { amb.nextBird = now + 9 + Math.random() * 14 * (0.5 + o.arid); const P = G.Game && G.Game.P; if (P && Math.random() < 0.7) { const a = Math.random() * 6.283, r = 8 + Math.random() * 18; Au.sfx('chirp', { x: P.x + Math.sin(a) * r, z: P.z + Math.cos(a) * r, y: (P.y || 0) + 3 + Math.random() * 4, vol: 0.7, pitch: 0.8 + Math.random() * 0.5 }); } } /* v18.52d fewer birds, each from a tree somewhere round Joseph */
-  if (!o.cave && !R.night && night && now > amb.nextCrick) { amb.nextCrick = now + 0.4 + Math.random() * 0.5; const t = now + 0.01, g = ctx.createGain(); g.gain.value = 0.05; g.connect(ambBus); for (let i = 0; i < 3; i++) { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = 4400 + Math.random() * 300; g2.gain.setValueAtTime(0, t + i * 0.05); g2.gain.linearRampToValueAtTime(1, t + i * 0.05 + 0.01); g2.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.035); o2.connect(g2); g2.connect(g); o2.start(t + i * 0.05); o2.stop(t + i * 0.05 + 0.05); } }
+  if (!o.cave && !R.night && night && now > amb.nextCrick) { amb.nextCrick = now + 0.4 + Math.random() * 0.5; const t = now + 0.01, g = ctx.createGain(); g.gain.value = 0.02; g.connect(ambBus); for (let i = 0; i < 3; i++) { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = 4400 + Math.random() * 300; g2.gain.setValueAtTime(0, t + i * 0.05); g2.gain.linearRampToValueAtTime(1, t + i * 0.05 + 0.01); g2.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.035); o2.connect(g2); g2.connect(g); o2.start(t + i * 0.05); o2.stop(t + i * 0.05 + 0.05); } }
   if (!R.fire && o.fire < 14 && now > amb.nextFire) { amb.nextFire = now + 0.15 + Math.random() * 0.35; Au.sfx('fire', { vol: clamp(1 - o.fire / 14, 0, 1) * 0.8, gap: 0.05 }); }
   /* v18.52 pen animals now call by their own kind, from where they stand (js/voice.js) */
 };

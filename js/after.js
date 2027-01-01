@@ -1,6 +1,6 @@
 /* 약속의 길 — v37 여운 (after.js)
    큰 장면이 끝나고 다시 걷기 시작하면, 한동안은 게임이 말을 걸지 않아요.
-   할 일 · 지도 · 단추가 물러나고, 그 장면의 음악이 이어지고, 카메라가 천천히 물러나 사람과 하늘이 함께 보여요. 걷는 동안 방금 지나온 말씀 한 줄이 풍경 위에 떠올랐다 사라져요.
+   알림이 멎고(단추를 숨기는 설정이면 할 일 · 지도 · 단추도 물러나고), 그 장면의 음악이 이어지고, 카메라가 천천히 물러나 사람과 하늘이 함께 보여요. 걷는 동안 방금 지나온 말씀 한 줄이 풍경 위에 떠올랐다 사라져요.
    조작은 그대로예요. 화면 맨 위를 누르거나, 누가 말을 걸거나, 위험하거나, 할 일을 하면 바로 끝나요. 한 장면에 한 번. 말씀은 개역한글 그대로, 지어낸 글은 없어요. 끄기: ?after=0 */
 'use strict';
 (function (G) {
@@ -23,8 +23,8 @@ const A = G.After = { V, on: false, k: 0, t: 0 }, B = document.body.classList, C
 const css = document.createElement('style'); css.textContent = `
 #afterV{position:fixed;left:0;right:0;top:17%;z-index:8;pointer-events:none;text-align:center;opacity:0;transition:opacity 2.2s;color:#f6ecd6;font-family:var(--serif);text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 22px rgba(0,0,0,.6)}#afterV.on{opacity:1}
 #afterV p{margin:0;font-size:clamp(17px,4.7vw,24px);line-height:1.75;letter-spacing:.05em;white-space:pre-line;word-break:keep-all}#afterV small{display:block;margin-top:9px;font-size:12px;letter-spacing:.14em;opacity:.8}
-body.after :is(#questBox,#mapwrap,#compass,#clock,#silverPill,#menuBtn,#climChip,#tripBtn,#tags,#stDot,#hint,#featCard,#popBox,#helpC,#misMark,#toast,#exHud,.cbtn:not(.fNew):not(#btnA),.hot){opacity:0!important;pointer-events:none!important;transition:opacity 1.2s!important}
-body.busy #afterV,body.cine #afterV,body.photo #afterV{visibility:hidden}@media (min-aspect-ratio:1/1){#afterV{top:13%}}`; document.head.appendChild(css);
+body.after:not(.padAll) :is(#questBox,#mapwrap,#compass,#clock,#silverPill,#menuBtn,#climChip,#tripBtn,.cbtn:not(.fNew):not(#btnA),.hot),body.after :is(#tags,#stDot,#hint,#featCard,#popBox,#helpC,#misMark,#toast,#exHud){opacity:0!important;pointer-events:none!important;transition:opacity 1.2s!important}
+body.busy #afterV,body.cine #afterV,body.photo #afterV{visibility:hidden}@media (min-aspect-ratio:1/1){#afterV{top:13%}}body.padAll #afterV{top:calc(var(--laneH,26%) + 4px)}`; document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'afterV'; el.innerHTML = '<p></p><small></small>'; document.body.appendChild(el);
 let wait = '', since = 0;
 const cine = () => !!((G.Cine && G.Cine.on) || Game.cineOn || Game.cineCam || (G.Opening && G.Opening.on) || (G.Seam && G.Seam.holding));
