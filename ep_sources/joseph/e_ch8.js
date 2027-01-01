@@ -353,10 +353,10 @@ function cine8Phar1(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); FIVE8.for
   cine([
     { fn: () => { G.teleport(cx + 1.6, cz - 1, Math.PI); FIVE8.forEach((id, i) => showAt(id, cx - 2.4 + i * 1.2, cz + 1.4, Math.PI)); }, cam: [cx + 5, ch + 2.6, cz + 5], look: [cx, ch + 1.4, cz - 6], dur: 6, music: 'j_finale', t: '요셉이 바로에게 가서 고하여 가로되', ref: '창세기 47:1' },
     { cam: [cx + 2.6, ch + 1.7, cz - 0.2], look: [cx + 1.6, ch + 1.6, cz - 1], dur: 9, fov: 0.55, n: '요셉', t: '나의 아비와 형들과 그들의 양과 소와 모든 소유가 가나안 땅에서 와서 고센 땅에 있나이다.', ref: '창세기 47:1' },
-    { cam: [cx + 6, ch + 3, cz + 6], look: [cx, ch + 1.4, cz - 6], dur: 6, t: '형들 중 오인을 택하여 바로에게 보이니', ref: '창세기 47:2' },
-    { cam: [cx - 2, ch + 2.4, cz - 2], look: PHAR8(), dur: 5, n: '바로', t: '너희 생업이 무엇이냐?', ref: '창세기 47:3' },
+    { keepFrame: true, cam: [cx - 5.2, ch + 2.1, cz - 2.4], cam2: [cx - 4.9, ch + 2.05, cz - 2.0], look: [cx + 0.2, ch + 1.1, cz + 1.2], fov: 0.8, dur: 6, t: '형들 중 오인을 택하여 바로에게 보이니', ref: '창세기 47:2' },
+    { cam: [cx - 0.9, ch + 2.3, cz - 4.2], look: PHAR8(), fov: 0.6, dur: 5, n: '바로', t: '너희 생업이 무엇이냐?', ref: '창세기 47:3' },
     { cam: [cx + 2.4, ch + 1.5, cz - 1], look: [cx - 1, ch + 1.4, cz + 1.4], dur: 11, n: '형들', t: '종들은 목자이온데 우리와 선조가 다 그러하니이다. … 가나안 땅에 기근이 심하여 종들의 떼를 칠 곳이 없기로 종들이 이곳에 우거하러 왔사오니, 청컨대 종들로 고센 땅에 거하게 하소서.', ref: '창세기 47:3–4' },
-    { cam: [cx - 1.6, ch + 2.2, cz - 3], look: PHAR8(), dur: 11, n: '바로', t: '네 아비와 형들이 네게 왔은즉 애굽 땅이 네 앞에 있으니 땅의 좋은 곳에 네 아비와 형들로 거하게 하되 고센 땅에 그들로 거하게 하고, 그들 중에 능한 자가 있는 줄 알거든 그들로 나의 짐승을 주관하게 하라.', ref: '창세기 47:5–6' },
+    { cam: [cx + 1.1, ch + 2.3, cz - 4.6], cam2: [cx + 0.9, ch + 2.3, cz - 5.1], look: PHAR8(), fov: 0.5, dur: 11, n: '바로', t: '네 아비와 형들이 네게 왔은즉 애굽 땅이 네 앞에 있으니 땅의 좋은 곳에 네 아비와 형들로 거하게 하되 고센 땅에 그들로 거하게 하고, 그들 중에 능한 자가 있는 줄 알거든 그들로 나의 짐승을 주관하게 하라.', ref: '창세기 47:5–6' },
   ], () => { const c = C8(S); c.phar1 = 1; FIVE8.forEach((id, i) => showAt(id, cx + 4 + (i % 3) * 1.2, cz + 3 + Math.floor(i / 3) * 1.2, Math.PI)); showAt('jacob', PALG8[0], PALG8[1], Math.PI); GG.UI.quest(); GG.UI.toast('아버지가 궁 문 밖에서 기다리고 계세요', true); });
 }
 function cine8Phar2(S, G) { const [cx, cz] = COURT8, ch = hAt(cx, cz); C8(S).walkEnd = 1;

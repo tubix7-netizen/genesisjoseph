@@ -93,7 +93,7 @@ addPose('pleadFamily',false,(r,p,t)=>{
   handIK(r,'R',-.073,.639,.229,.94*v);
   handIK(r,'L',.179,.222,.264,.82);
 },true);
-function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah');
+function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), jd = () => G.npc('judah'), as = G.npc('asenath'), av = as && as.forceVis; /* (she stood half cut off at the edge of his close take) */
   cine([
     { fn:()=>{
         BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act='kneelRest';});
@@ -109,9 +109,9 @@ function cinPlea(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4), j
       fn:()=>{if(jd())jd().act='pleadFamily';},
       cam:[hx+1.352,hh+1.118,hz+1.629],cam2:[hx+1.241,hh+1.023,hz+1.792],
       look:[hx+.416,hh+.788,hz+3.192],fov:.689,dur:9,n:'유다', t: '주의 종으로 아이를 대신하여 있어서 주의 종이 되게 하시고 아이는 형제와 함께 도로 올려 보내소서. 내가 어찌 아이와 함께 하지 아니하고 내 아비에게로 올라 갈 수 있으리이까.', ref: '창세기 44:33–34', e: 'cry' },
-    { fn:()=>{GG.Gaze?.at(G.P,jd(),6.4);},keepFrame:true,
-      cam:[hx+.634,hh+1.599,hz+2.726],look:[hx+.026,hh+1.481,hz+1.214],dur:7,fov:.56,t:'스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
-  ],()=>{BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act=null;}); next?.();});
+    { fn:()=>{GG.Gaze?.at(G.P,jd(),6.4);if(as)as.forceVis=false;},keepFrame:true,
+      cam:[hx+1.02,hh+1.56,hz+2.49],look:[hx+.03,hh+1.46,hz+1.21],dur:7,fov:.56,t:'스무 해 남짓 전, 아우 요셉을 팔자고 했던 유다가 이제 아우 베냐민을 위해 자기를 내어 주고 있었습니다.', ref: '창세기 37:26–27; 44:33' },
+  ],()=>{if(as)as.forceVis=av;BRO11.forEach(id=>{const n=G.npc(id);if(n)n.act=null;}); next?.();});
 }
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   /* v18.58 when Joseph speaks the lens finds his real head (he weeps bent over, so a fixed height looked over the top of it or cut him off at the edge) */

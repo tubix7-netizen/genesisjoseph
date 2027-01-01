@@ -147,14 +147,16 @@ function clue(S, G, k, i) {
 // p_dothan: from the brothers' side of the valley (창 37:18–22)
 function cinPlot(S, G, next) {
   const P = G.P, px = P.x, pz = P.z, ph = hAt(px, pz), fx = DOTHAN.x, fz = DOTHAN.z, fh = hAt(fx, fz);
+  const L0 = Math.hypot(fx - px, fz - pz) || 1, dx = (fx - px) / L0, dz = (fz - pz) / L0, behind = (b, s, y) => [px - dx * b - dz * s, ph + y, pz - dz * b + dx * s]; /* behind his shoulder, wherever he came over the rise */
+  const [ax, az] = broRing(1), [lx, lz] = broRing(2);
   stage(S, G); GG.UI.hint(null);
   cine([
-    { cam: [px + 2.6, ph + 2.35, pz + 4.3], cam2: [px + 1.65, ph + 2.6, pz + 3.6], look: [fx, fh + 1.1, fz], dur: 3.2, fov: 0.76, t: '도단 들판. 형들은 요셉을 먼저 보았습니다.', music: 'j_dread' },
-    { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 2.8, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
-    { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
+    { fn: () => { P.face = Math.atan2(dx, dz); place('simeon', ax, az, Math.atan2(px - ax, pz - az)); /* (far off: he is already on his feet when we come to him) */ }, keepFrame: true, cam: behind(6.4, 0.85, 1.9), cam2: behind(5.2, 0.7, 1.75), look: [fx, ph - 2.6, fz], dur: 3.8, fov: 0.7, t: '도단 들판. 형들은 요셉을 먼저 보았습니다.', music: 'j_dread' },
+    { keepFrame: true, cam: [ax + 1.35, fh + 1.5, az + 2.5], cam2: [ax + 1.2, fh + 1.5, az + 2.2], look: [ax - 0.1, fh + 1.3, az], fov: 0.72, dur: 3.2, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3.4); } },
+    { keepFrame: true, cam: [lx + 1.3, fh + 1.2, lz - 1.95], cam2: [lx + 1.1, fh + 1.12, lz - 1.7], look: [lx + 0.05, fh + 0.92, lz], fov: 0.72, dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
     { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 5.5, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
     { pit: true, cam: [PIT.x + 5.39, PIT.rim + 3.82, PIT.z + 5.39], cam2: [PIT.x + 3.16, PIT.rim + 5.03, PIT.z + 3.16], look: [PIT.x, PIT.rim -.47, PIT.z], look2: [PIT.x, PIT.rim -1.035, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
-  ], next);
+  ], () => { stage(S, G); next && next(); });
 }
 /* v18.13 the garment motif: three clothes carry the story — the coat torn off (37:23), the cloak left behind (39:12), the linen
    Pharaoh puts on him (41:42). Each gets the same shot: low, close, a slow push toward the cloth, the same chime (lower on the
@@ -341,14 +343,16 @@ function afterNight(S, G) {
     () => { w.stop(); const g = SPOTS.egyptGate, a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]); stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
 }
 function cinReveal(S, G, then) {
-  S.q.reveal = 1; const P = G.P, h = P.y;
+  S.q.reveal = 1; const P = G.P, p0 = [P.x, P.z, P.face, P.cpose], w = carFilm(LEG2, 42, 1.25), back = w.cam(2.98, 4.9, 2.2), ahead = w.look(6, 0.9); let b0 = null;
+  /* the caravan walks on down into the green land: the lens leaves Joseph's shoulder and climbs over the line of men and camels (it used to start beside him and fly over an empty fence) */
   cine([
-    { cam: [P.x - 1.5, h + 2.4, P.z + 3.5], cam2: [P.x - 20, h + 32, P.z + 12], look: [P.x - 10, h + 1, P.z - 3], look2: [-92, 0, 80], dur: 8, music: 'j_egypt', title: '애굽', sub: '나일 강의 땅',
+    { fn: () => { w.start(); b0 = back(); }, each: w.each, keepFrame: true, cam: t => { const k = sst(1.6, 8.6, t), q = back(); return [lerp(q[0], b0[0] - 20, k), lerp(q[1], b0[1] + 25, k * k), lerp(q[2], b0[2] + 9, k)]; },
+      look: t => { const k = sst(1.4, 7.6, t), q = ahead(); return [lerp(q[0], -80, k), lerp(q[1], 0, k), lerp(q[2], 84, k)]; }, fov: 0.92, dur: 8.8, music: 'j_egypt', title: '애굽', sub: '나일 강의 땅',
       t: '광야가 끝나는 곳에, 끝없이 푸른 땅이 펼쳐졌습니다.' },
-    { cam: [-58, 15, 92], cam2: [-72, 13, 70], look: [-108, 3, 34], look2: [-116, 3, 14], dur: 6, t: '강을 따라 늘어선 종려나무와 푸른 밭, 흰 벽의 집들.' },
-    { cam: [-70, 5, -146], cam2: [-84, 7, -150], look: [-205, 20, -172], fov: 0.85, dur: 6.4, ease: 'lin', t: '그리고 저 멀리, 하늘을 찌르는 거대한 돌산이 서 있었습니다.' }, // v34 (it was said but never seen: 250 m away in the haze)
-    { cam: [P.x - 1.6, h + 1.6, P.z - 2.4], look: [P.x, h + 1.5, P.z], dur: 4, fov: 0.65 },
-  ], () => { G.UI.quest(); if (then) then(); });
+    { each: w.each, cam: [-58, 15, 92], cam2: [-72, 13, 70], look: [-108, 3, 34], look2: [-116, 3, 14], dur: 6, t: '강을 따라 늘어선 종려나무와 푸른 밭, 흰 벽의 집들.' },
+    { each: w.each, cam: [-70, 5, -146], cam2: [-84, 7, -150], look: [-205, 20, -172], fov: 0.85, dur: 6.4, ease: 'lin', t: '그리고 저 멀리, 하늘을 찌르는 거대한 돌산이 서 있었습니다.' }, // v34 (it was said but never seen: 250 m away in the haze)
+    { each: w.each, keepFrame: true, cam: w.cam(-0.55, 2.3, 1.45), look: w.look(0, 1.36), dur: 4.4, fov: 0.62 },
+  ], () => { w.stop(); G.UI.quest(); if (then) then(); else { G.teleport(p0[0], p0[1], p0[2]); P.cpose = p0[3]; } });
 }
 // c1_market · sold again (창 37:36; 39:1)
 function cinMarket(S, G) {

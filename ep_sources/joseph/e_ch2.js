@@ -179,7 +179,7 @@ const CH2 = {
   /* v46 「요셉이 그 주인에게 은혜를 입어 섬기매」(39:4): he waits on his master before anything is given into his hand */
   c2_serve: { ch: 3, obj: S => ['주인의 손 씻을 물 길어 가기', '주인께 물 부어 드리기', '부엌에서 저녁상 받기', '저녁상 차려 드리기', '안채에 등불 켜기'][C2(S).sv || 0] || '하루가 저물었어요', list: () => [],
     target: S => { const q = SERVE[C2(S).sv || 0]; return q ? { x: q[0], z: q[1] } : null; },
-    enter(S, G, re) { stage(S, G); const c = C2(S); if (!re) c.sv = 0; if (c.sv === 1 || c.sv === 3) serveCarry(S); if (!re) S.time = GG.Game.clockTo(S, 16.6, 0); if (!re) say([N('neb', '히브리 종, 이 인. 오늘부터 안채 일을 거들어라. 주인어른 곁의 일이다. 말은 적게, 발은 조용히.')]); },
+    enter(S, G, re) { stage(S, G); const c = C2(S); if (!re) c.sv = 0; if (c.sv === 1 || c.sv === 3) serveCarry(S); const call = () => say([N('neb', '히브리 종, 이 인. 오늘부터 안채 일을 거들어라. 주인어른 곁의 일이다. 말은 적게, 발은 조용히.')]); if (re) return; if (S.time > 17) fade(() => { S.day += 1; S.time = 16.6; }, call); /* (after the feast it is late at night: the water for his hands is carried on the next afternoon) */ else { S.time = GG.Game.clockTo(S, 16.6, 0); call(); } },
     check: S => (C2(S).sv || 0) >= 5, done(S, G, next) { cinTrust(S, G, next); }, next: 'c2_manage' },
   c2_seasons: { ch: 3, obj: S => { const c = C2(S); return c.se >= 3 ? '여러 해가 흘렀어요' : SEAS[c.se][0]; },
     list: S => { const c = C2(S), t = c.st || {}; return c.se === 0 ? [{ t: '흙벽돌 찍기', ok: !!t.brick }, { t: '곡식 자루 높은 곳으로', ok: !!t.lift }] : c.se === 1 ? [{ t: '씨앗 나눠 주기', ok: !!t.seed }, { t: '소에 쟁기 매기', ok: !!t.plough }] : [{ t: '곡식 세어 장부에 적기', ok: !!t.count }]; },
