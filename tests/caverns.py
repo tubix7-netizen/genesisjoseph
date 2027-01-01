@@ -326,7 +326,7 @@ def check(page, port):
     state=run("""()=>{
       delete stat().inv.crystal;
       p.x=active().st.x+1.4;p.z=active().st.z+43.7;tick(10);resume(true);
-      const before=g.inv('crystal');use('vqR0',6);g.save(true);
+      const before=g.inv('crystal');use('vqR0',50);g.save(true);
       return [before,g.readSlot('joseph').inv.crystal,u.mgActive()];
     }""")
     assert state==[3,3,True],state
