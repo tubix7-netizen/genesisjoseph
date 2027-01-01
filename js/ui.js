@@ -455,14 +455,15 @@ const costHTML = (cost, silver) => { const S = Game.S(); let h = ''; for (const 
 const DOORS = [['bag', '가방', 'bag'], ['todo', '할 일', 'star'], ['log', '기록', 'scroll'], ['make', '만들기', 'hammer']];
 const PAGES = { bag: ['bag', '소지품'], gear: ['bag', '장비'], quest: ['todo', '할 일'], journal: ['log', '일지'], kin: ['log', '인물'], skill: ['log', '배움'], dreams: ['log', '꿈 앨범', '꿈'], trail: ['log', '발자취'], letters: ['log', '편지'], cavemap: ['log', '동굴 지도', '동굴'], craft: ['make', '제작'], build: ['make', '짓기'], base: ['make', '거점'] };
 const INSIDE = { mission: 'quest', watch: 'skill' }, FROM_MODULE = { kin: 1, dreams: 1, trail: 1, letters: 1, cavemap: 1, base: 1 };
-const menuMem = { door: 'bag', page: {}, open: {}, more: {}, lore: null };
+const menuMem = { door: 'bag', page: {}, open: {}, more: {}, lore: null, force: null };
 const xtab = k => (UI.extraTabs || []).find(t => t.k === k);
 const xOn = k => { const x = xtab(k); try { return !!x && (!x.on || !!x.on()); } catch (e) { return false; } };
 function pageOn(k) {
   try { const S = Game.S(), st = Game.step(), late = !!st && st.ch > 1;
+    if (menuMem.force === k) return true; /* a workbench asked for this page by name (the loom, the smith's fire): it opens even when it would not be listed yet */
     if (FROM_MODULE[k] && !xOn(k)) return false;
     if (k === 'gear') { const H = S.hero || {}; return !!(H.weapon || H.ranged || H.armor || Game.tool('staff') || Object.keys(H.gear || {}).some(g => G.Combat.GEAR[g])); }
-    if (k === 'craft') { if (late || S.flags.jmMake) return true; const on = Game.recipes().some(r => !r.st && Object.keys(r.in).some(i => Game.have(i, 1))); if (on) S.flags.jmMake = 1; return on; } /* nothing to make on the first road until he has picked something up */
+    if (k === 'craft') { if (late || S.flags.jmMake) return true; const on = Game.recipes().some(r => Object.keys(r.in).some(i => Game.have(i, 1))); if (on) S.flags.jmMake = 1; return on; } /* nothing to make on the first road until he has picked something up */
     if (k === 'build') return !!(Game.feat('build') && G.Build);
     if (k === 'base') return !!(G.Base && G.Base.cur && G.Base.cur()); /* on the road there is no camp to look after: the page would only say so */
     if (k === 'dreams') return !G.Dreams || G.Dreams.list.some(d => d.open());
@@ -546,6 +547,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 `; document.head.appendChild(st); }
 UI.menu = function (tab) {
   if (UI.busy() || panelLock) return;
+  menuMem.force = null; if ((tab === 'craft' || tab === 'gear') && !pageOn(tab)) menuMem.force = tab;
   const pages = menuPages(), inner = INSIDE[tab] ? tab : null; let k = INSIDE[tab] || tab;
   if (DOORS.some(d => d[0] === k) && !PAGES[k]) { const p = pages.filter(q => q.door === k); k = (p.find(q => q.k === menuMem.page[k]) || p[0] || {}).k; } /* a door by its own name: UI.menu('log') */
   if (k === undefined || k === null || k === '') { const p = pages.filter(q => q.door === menuMem.door); k = (p.find(q => q.k === menuMem.page[menuMem.door]) || p[0] || pages[0]).k; } /* no key: where he left it */
