@@ -344,7 +344,7 @@ function drawShechemTracks(list, G, t) {
   }
   const sense = GG.Focus?.sense;
   const highlight = sense && sense.t < 8;
-  shechemHooves.color = highlight ? [0.93, 0.78, 0.43, 0.85 + Math.sin(t * 4) * 0.1] : [0.18, 0.11, 0.065, 0.77];
+  shechemHooves.color = highlight ? [0.93, 0.78, 0.43, 0.9] : [0.18, 0.11, 0.065, 0.77];
   list.push(shechemHooves);
 }
 
@@ -367,7 +367,7 @@ function flats(list, S, G, t) {
     if(v){
       const {x,z}=v,y=hAt(x,z);
       light.draw(list,'path',[x,y+5.2,z],[x,y+.056,z],1.816,
-        light.warm,.865+.115*Math.sin(t*1.63),t,{noSource:true,hot:true,length:1.44});
+        light.warm,.9,t,{noSource:true,hot:true,length:1.44});
     }
   }
 }
