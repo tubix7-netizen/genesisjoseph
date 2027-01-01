@@ -107,7 +107,7 @@ def check(page, port):
     print('touch and visibility ok',flush=True)
     run("""async()=>{
       if(P.crouch)G.Vitals.crouch();
-      s.step='j_end';s.done=true;s.flags.dlcCanaan=1;
+      s.step='j_end';s.done=true;s.flags.freeIntro=1;s.flags.dlcCanaan=1;
       gotoPoint(205,108);
       const a=window.a=G.Combat.spawn('gazelle',210,95);
       stepFrames(21);
