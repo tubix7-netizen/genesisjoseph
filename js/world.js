@@ -2,7 +2,7 @@
 'use strict';
 // v16.1: solid by default — trees, rocks, tents, wells, pyramids… that were placed without a collider (you walked through them like
 // a painted backdrop) get one sized to the model. An explicit col: null still means "no collider" (rugs, things you walk into).
-const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, h: 0.45 }), fan: () => ({ r: 0.15, h: 2 }), throne: () => ({ w: 1.4, d: 1.3, h: 3 }), oak: k => ({ r: 0.5 * k, h: 4 }), olive: k => ({ r: 0.35 * k, h: 3 }), fig: k => ({ r: 0.35 * k, h: 3 }), acacia: k => ({ r: 0.3 * k, h: 3 }), tamarisk: k => ({ r: 0.35 * k, h: 3 }),
+const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, h: 0.45 }), fan: () => ({ r: 0.15, h: 2 }), throne: () => ({ w: 1.4, d: 1.3, h: 3 }), oak: k => ({ r: 0.8 * k, h: 4 }), olive: k => ({ r: 0.35 * k, h: 3 }), fig: k => ({ r: 0.35 * k, h: 3 }), acacia: k => ({ r: 0.3 * k, h: 3 }), tamarisk: k => ({ r: 0.35 * k, h: 3 }),
   datePalm: k => ({ r: 0.32 * k, h: 5 }), palm: k => ({ r: 0.32 * k, h: 5 }), opuntia: k => ({ r: 0.5 * k, h: 1.2 }), retama: k => ({ r: 0.45 * k, h: 1.2 }), bush: k => ({ r: 0.45 * k, h: 1 }),
   rock: k => ({ r: 1.0 * k, h: 1.2 }), outcrop: k => ({ r: 1.7 * k, h: 2 }), rockField: k => ({ r: 1.1 * k, h: 1 }), cliff: k => ({ r: 3.4 * k, h: 5 }), honeyRock: k => ({ r: 0.9 * k, h: 1 }),
   tent: (k, o) => ({ w: 5.6 * k, d: 3.6 * k, h: 2.6, cam: true, a: o.ry || 0 }), well: k => ({ r: 1.5 * k, h: 1 }), trough: (k, o) => ({ w: 2.2 * k, d: 0.8 * k, h: 0.6, a: o.ry || 0 }),
@@ -12,7 +12,13 @@ const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, 
   jars: (k, o) => { const n = (o.args && o.args[0]) || 4; return { w: n * 0.62 * k, d: 0.7 * k, h: 1, a: o.ry || 0 }; }, shelves: (k, o) => ({ w: 2.5 * k, d: 0.6 * k, h: 1.9, a: o.ry || 0 }),
   chestEg: (k, o) => ({ w: 0.95 * k, d: 0.6 * k, h: 0.7, a: o.ry || 0 }), bedEg: (k, o) => ({ w: 1.9 * k, d: 0.8 * k, h: 0.6, a: o.ry || 0 }), offering: (k, o) => ({ w: 1.8 * k, d: 0.8 * k, h: 0.9, a: o.ry || 0 }),
   potPlant: k => ({ r: 0.32 * k, h: 1 }), scribeDesk: (k, o) => ({ w: 1.2 * k, d: 0.6 * k, h: 0.6, a: o.ry || 0 }), tableEg: (k, o) => ({ w: 1.8 * k, d: 0.8 * k, h: 0.9, a: o.ry || 0 }), couch: (k, o) => ({ w: 2 * k, d: 0.8 * k, h: 0.8, a: o.ry || 0 }),
-  fence: (k, o) => ({ w: ((o.args && o.args[0]) || 4) * k, d: 0.3, h: 1.35, a: o.ry || 0 }), /* v18.42 0.95 → 1.35: a fence is not jumped over */ brazier: k => ({ r: 0.32 * k, h: 1.2 }), lampStand: k => ({ r: 0.22 * k, h: 1.6 }), bales: k => ({ r: 0.8 * k, h: 1 }), baskets: k => ({ r: 0.45 * k, h: 0.6 }), stool: k => ({ r: 0.24 * k, h: 0.5 }), felucca: (k, o) => ({ w: 1.6 * k, d: 4.8 * k, h: 1.2, below:.43, a: o.ry || 0 }), woodStack: (k, o) => ({ w: 0.6 * k, d: 0.9 * k, h: 0.4, a: o.ry || 0 }) };
+  fence: (k, o) => ({ w: ((o.args && o.args[0]) || 4) * k, d: 0.3, h: 1.35, a: o.ry || 0 }), /* v18.42 0.95 → 1.35: a fence is not jumped over */ brazier: k => ({ r: 0.32 * k, h: 1.2 }), lampStand: k => ({ r: 0.22 * k, h: 1.6 }), bales: k => ({ r: 0.8 * k, h: 1 }), baskets: k => ({ r: 0.45 * k, h: 0.6 }), stool: k => ({ r: 0.22 * k, h: 0.45, seat: true }), felucca: (k, o) => ({ w: 1.6 * k, d: 4.8 * k, h: 1.2, below:.43, a: o.ry || 0 }), woodStack: (k, o) => ({ w: 0.6 * k, d: 0.9 * k, h: 0.4, a: o.ry || 0 }),
+  /* v60 통나무 의자 · 쓰러진 통나무 · 모닥불 돌 · 장작더미 · 항아리 시렁: 그려진 만큼 몸도 막아요 (seat: 거기 앉는 사람은 지나가요) */
+  logSeat: k => ({ r: 0.24 * k, h: 0.46, seat: true }), seatEg: (k, o) => ({ w: 0.58 * k, d: 0.54 * k, h: 0.45, a: o.ry || 0, seat: true }), logX: (k, o) => ({ w: 7.4 * k, d: 0.8 * k, h: 0.76 * k, a: o.ry || 0, rail: 'log' }),
+  campfire: k => ({ r: 0.62 * k, h: 0.45 }), fireWood: k => ({ r: 0.34 * k, h: 0.45 }), ampRack: (k, o) => ({ w: 1.8 * k, d: 0.5 * k, h: 1.1, a: o.ry || 0 }), loomX: (k, o) => ({ w: 1.9 * k, d: 0.24 * k, h: 2.2, a: o.ry || 0 }) };
+/* v60 a prop handed over as a function (W.place(E.logX, …)) is known by its name too: such logs, wood piles and bales had no body at all */
+const KINDS = new Map(); let kindsN = 0;
+function kindOf(fn) { const E = window.G, L = [E.env, E.EP && E.EP.joseph && E.EP.joseph.envx], n = L.reduce((q, o) => q + (o ? Object.keys(o).length : 0), 0); if (n !== kindsN) { kindsN = n; KINDS.clear(); for (const o of L) for (const k in o || {}) if (typeof o[k] === 'function' && !KINDS.has(o[k])) KINDS.set(o[k], k); } return KINDS.get(fn) || null; }
 const ROCKY = { rock: 1.2, outcrop: 2.4, rockField: 3.4, cliff: 4.5, honeyRock: 1.2 }; // footprint radius (m) of rock-like props
 (function (G) {
 const { GB, R, m4, m4trs, clamp, lerp, smooth, rng, hexRGB, fbm, vnoise } = G;
@@ -107,7 +113,8 @@ class World {
     if (!(typeof fn === 'string' && G.FieldPlants.place(this,fn,x,z,o,r))) {
       (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
     }
-    const kind = o.kind || (typeof fn === 'string' ? fn : null);
+    const kind = o.kind || (typeof fn === 'string' ? fn : kindOf(fn));
+    if (kind === 'oak' && o.col && o.col.r) o = Object.assign({}, o, { col: Object.assign({}, o.col, { r: Math.max(o.col.r, 0.8 * (o.s || 1)) }) }); /* v60 the trunk grew (models.js ×1.85–2.2) and its body did not: people stood half inside it */
     if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
       const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
       if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
@@ -141,6 +148,7 @@ class World {
     }
     this.cols.push(c); return c;
   }
+  dropCol(c) { c.on = false; const i = this.cols.indexOf(c); if (i < 0) return; this.cols.splice(i, 1); const H = this.HC, ext = (c.t === 'c' ? c.r : Math.hypot(c.hw, c.hd)) + 0.9; for (let gx = Math.floor((c.x - ext) / H); gx <= Math.floor((c.x + ext) / H); gx++) for (let gz = Math.floor((c.z - ext) / H); gz <= Math.floor((c.z + ext) / H); gz++) { const a = this.hash.get(gx * 10007 + gz), j = a ? a.indexOf(c) : -1; if (j >= 0) a.splice(j, 1); } }
   /* v18.85 is (x, z) inside a building, tent, pyramid or cave mouth (a solid box wider than a fence), or under a walk-in roof? (m: how far outside it still counts · above: only walls that reach higher than this, for a tree's crown) */
   inBuilding(x, z, m, above) { m = m || 0; const H = this.HC, seen = new Set(); for (let gx = Math.floor((x - m) / H); gx <= Math.floor((x + m) / H); gx++) for (let gz = Math.floor((z - m) / H); gz <= Math.floor((z + m) / H); gz++) for (const c of this.hash.get(gx * 10007 + gz) || []) { if (seen.has(c)) continue; seen.add(c); if (!c.on || c.t !== 'b' || c.hw < 0.3 || c.hd < 0.3 || c.npcOnly || (above !== undefined && c.y1 < above)) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m) return true; }
     for (const r of this.roofs || []) { if (above !== undefined && r.y < above) continue; const dx = x - r.x, dz = z - r.z, ca = Math.cos(r.a || 0), sa = Math.sin(r.a || 0), lx = dx * ca - dz * sa, lz = dx * sa + dz * ca; if (Math.abs(lx) < r.w / 2 + m && Math.abs(lz) < r.d / 2 + m) return true; } return false; }
@@ -148,7 +156,7 @@ class World {
   collide(p, r, y) {
     const list = this.near(p.x, p.z);
     for (const c of list) {
-      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c)) continue; if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue;
+      if (!c.on || (c.rail && p.jumpAir?.rail?.c===c) || (c.seat && (p._rest || p.onSeat === c))) continue; /* v60 seat: whoever sits on it, or is just getting up (js/seats.js) */ if (y !== undefined && (c.npcOnly || y > c.y1 - 0.05 || y + 1.6 < c.y0)) continue;
       if (c.t === 'c') { const dx = p.x - c.x, dz = p.z - c.z, R2 = r + c.r; const d2 = dx * dx + dz * dz; if (d2 < R2 * R2 && d2 > 1e-8) { const d = Math.sqrt(d2); p.x = c.x + dx / d * R2; p.z = c.z + dz / d * R2; p.hit = c; } }
       else {
         const dx = p.x - c.x, dz = p.z - c.z; const lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca;
