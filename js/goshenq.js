@@ -34,7 +34,7 @@ const near = (p, r) => Math.hypot(P().x - p[0], P().z - p[1]) < r;
 const homeOf = id => { const n = Game.npc(id); return n ? { x: n.x, z: n.z, f: n.face } : null; };
 function walkWith(id, on) { const n = Game.npc(id); if (!n) return; if (on) { n.walk = null; n.wander = null; n.sit = false; n.act = null; Game.npcFollow(id, true); } else { Game.npcFollow(id, false); } }
 function goHome(id) { const n = Game.npc(id), T0 = TENT[id] ? TENT[id]() : null; if (!n) return; Game.npcFollow(id, false); const x = T0 ? T0[0] + 1.6 : n.x, z = T0 ? T0[1] + 2.2 : n.z; Game.npcWalk(id, x, z, () => { n.wander = { r: 3, cx: x, cz: z, tx: null, wait: 2 }; }, 1.6); }
-function sleepHere(kind, text, then) { /* fair weather: by the fire · foul weather: a tent (the rule of the road) */ const bad = G.Sleep && G.Sleep.bad && G.Sleep.bad(); if (G.Sleep && G.Sleep.sky) G.Sleep.sky(bad ? '궂은 밤이라 작은 텐트를 치고 그 안에서 잤습니다.' : text, () => { Game.sleep(); setTimeout(() => then && then(), 1400); }); else { Game.sleep(); then && then(); } }
+function sleepHere(kind, text, then) { /* fair weather: by the fire · foul weather: a tent (the rule of the road) */ const bad = G.Sleep && G.Sleep.bad && G.Sleep.bad(); if (G.Sleep && G.Sleep.sky) G.Sleep.sky(bad ? '궂은 밤이라 작은 텐트를 치고 그 안에서 잤어요.' : text, () => { Game.sleep(); setTimeout(() => then && then(), 1400); }); else { Game.sleep(); then && then(); } }
 const spawn = (id, o) => { if (!Game.npc(id)) Game.spawnNPC(Object.assign({ id, noTalk: true, noTag: true, noBond: true }, o)); return Game.npc(id); };
 const kill = id => { if (Game.npc(id)) { Game.npcFollow(id, false); Game.removeNPC(id); } };
 const act = k => { const p = P(); p.emote = { k, t: 0, dur: 1.4 }; };
@@ -56,7 +56,7 @@ function lambSplint() { mg('balance', { title: '부목 대기', hint: '어린양
   say([L('reuben', '목자 손이구나. 아버지가 너한테만 그런 걸 가르치셨지. …그땐 그게 그렇게 샘이 났다.', 'tender'), T('해가 졌어요. 바위 그늘에서 불을 피우고 밤을 지내요.')]); }); }
 function lambNight() { const r = ROCK, h = hAt(r[0], r[1]); cine([{ hour: 20.6, fn: () => { Game.teleport(r[0] - 1.6, r[1] + 1.2, 1.2); const n = Game.npc('reuben'); if (n) { Game.npcFollow('reuben', false); Game.npcTo('reuben', r[0] - 3.2, r[1] + 0.2, 1.4, false); n.sit = true; } Game.FX && Game.FX.burst(r[0] - 2.4, h + 0.3, r[1] + 1.4, 30, { c: [1, 0.6, 0.2], sp: 0.6, up: 1.6, size: 0.08, life: 1 }); sfx('fire', { vol: 0.5 }); },
   cam: [r[0] - 6, h + 1.8, r[1] + 5], look: [r[0] - 2, h + 0.8, r[1] + 0.6], dur: 8, t: '바위 그늘에 불을 피웠어요. 요셉은 어린양을 품에 안고, 르우벤은 불 건너편에서 밤새 불을 지켰어요.' }],
-  () => sleepHere('fire', '불이 사위어 가고, 품속의 어린양이 따뜻했습니다. 요셉은 별을 보다 잠이 들었습니다.', () => { const f = F('lamb'); f.s = 4; const n = Game.npc('reuben'); if (n) n.sit = false; walkWith('reuben', true); const l = spawn('gqLamb', { name: '다친 어린양', animal: 'sheep', scale: 0.6, x: r[0] - 1, z: r[1] + 2, face: 0 }); l.noTalk = true; Game.npcFollow('gqLamb', true); G.UI.quest(); toast('어린양이 절뚝이며 따라와요 · 우리로 돌아가요'); })); }
+  () => sleepHere('fire', '불이 사위어 가고, 품속의 어린양이 따뜻했어요. 요셉은 별을 보다 잠이 들었어요.', () => { const f = F('lamb'); f.s = 4; const n = Game.npc('reuben'); if (n) n.sit = false; walkWith('reuben', true); const l = spawn('gqLamb', { name: '다친 어린양', animal: 'sheep', scale: 0.6, x: r[0] - 1, z: r[1] + 2, face: 0 }); l.noTalk = true; Game.npcFollow('gqLamb', true); G.UI.quest(); toast('어린양이 절뚝이며 따라와요 · 우리로 돌아가요'); })); }
 function lambFence() { mg('wrestle', { title: '울타리 구멍 막기', hint: '가시나무 가지를 엮어 뜯긴 울을 메워요. 르우벤이 말뚝을 잡아 줘요.', need: 6, dur: 14, btn: '엮기', unit: '번' }, () => { F('lamb').s = 5; sfx('rustle'); const p = PEN(), r = Game.npc('reuben'), l = Game.npc('gqLamb'); walkWith('reuben', false); if (r) { Game.npcTo('reuben', p[0] + 8.6, p[1] + 1.2, -Math.PI / 2, false); r.walk = null; r.wander = null; } if (l) { Game.npcFollow('gqLamb', false); Game.npcWalk('gqLamb', p[0], p[1], null, 0.8); } G.UI.quest(); toast('울타리를 막았어요 · 어린양이 어미에게 갔어요 · 르우벤에게 말해요'); }); } /* (he stops following, so he can be talked to) */
 
 // ------------------------------------------------------------------ ② 레위의 장막 말뚝
@@ -85,13 +85,13 @@ QS.g_bread = { giver: 'judah', title: '유다네 아이들의 빵', when: after,
   done: [L('judah', '(빵을 받아 들고) …남겨 둔 거라고? 이 녀석들이?', 'awe'), L('judah', '흉년에 이 아이들이 굶을까 밤마다 잠을 못 잤다. 그런데 오늘은 삼촌이랑 화덕까지 쌓았다고 자랑이구나.', 'tender'), T('유다의 장막 앞에 작은 돌 화덕이 남았어요. 아이들은 그 뒤로도 그 화덕에서 빵을 구워요.')],
   finish() { kill('gqKid0'); kill('gqKid1'); S().flags.gqOven = 1; const j = Game.npc('judah'); if (j) j.forceVis = undefined; }, reward: { silver: 10, heart: 1 } };
 const KIDS = [['헤스론', { look: { kid: true, skin: 0xc8946a, top: 0xb0784a, under: 0xd8c4a4, trim: 0x6a4a2a, hair: 0x2a1a10 } }], ['하물', { look: { kid: true, skin: 0xc08a5a, top: 0x8a9a5a, under: 0xd8c4a4, trim: 0x4a3a2a, hair: 0x241810 } }]];
-function spawnKids() { const t = TENT.judah(); KIDS.forEach(([n, o], i) => { const k = spawn('gqKid' + i, Object.assign({ name: n + ' (유다의 손주)', scale: 0.62, x: t[0] + 2.2 + i * 1.2, z: t[1] + 3.2, face: Math.PI, wander: 1.2 }, o)); if (k) k.noTalk = true; }); }
+function spawnKids() { const t = TENT.judah(); KIDS.forEach(([n, o], i) => { const k = spawn('gqKid' + i, Object.assign({ name: '유다의 손주', scale: 0.62, x: t[0] + 2.2 + i * 1.2, z: t[1] + 3.2, face: Math.PI, wander: 1.2 }, o)); if (k) k.noTalk = true; }); }
 const bake = () => { const f = F('bread'); return f; };
-function breadMeet() { say([{ n: '헤스론', t: '삼촌이 요셉 할아버지… 아니 요셉 삼촌이에요? 진짜 총리예요?', e: 'awe' }, { n: '하물', t: '우리 빵 구워요? 화덕은 어디 있어요?', e: 'happy' }, T('화덕부터 쌓아요. 장막 옆 돌무더기와 우물가 진흙이면 돼요.')], () => { bake().s = 1; G.UI.quest(); }); }
+function breadMeet() { say([{ n: '유다의 손주', t: '진짜 총리님이에요? 우리 보러 오신 거예요?', e: 'awe' }, { n: '유다의 손주', t: '우리 빵 구워요? 화덕은 어디 있어요?', e: 'happy' }, T('화덕부터 쌓아요. 장막 옆 돌무더기와 우물가 진흙이면 돼요.')], () => { bake().s = 1; G.UI.quest(); }); }
 function breadOven() { mg('balance', { title: '돌 화덕 쌓기', hint: '납작한 돌을 둥글게 쌓고 틈에 진흙을 발라요. 한쪽으로 기울지 않게.', dur: 9 }, () => { bake().s = 2; sfx('thud'); G.UI.quest(); GG_bub('gqKid1', '화덕이다!'); }); }
 function breadKnead() { mg('push', { title: '반죽 치대기', hint: '꾹 눌러 치대다가, 팔이 아프면 잠깐 쉬어요. 아이들이 밀가루를 날려요.', btn: '치대기' }, () => { const f = bake(); f.s = 3; f.t0 = (S().day | 0) * 24 + S().time; /* v18.84 counted across days (the clock goes 6 → 30 and starts again) */ G.UI.quest(); say([T('반죽을 젖은 천으로 덮었어요. 반나절쯤 부풀어야 해요. 그동안 다른 일을 해도 돼요.')]); }); }
 function breadBake() { mg('rhythm', { title: '달군 돌판에 굽기', hint: '반죽을 돌판에 펴 얹었다가, 노릇해지면 뒤집어요.', need: 5 }, () => { const f = bake(); f.s = 5; sfx('eat'); G.UI.quest(); const t = TENT.judah(), h = hAt(t[0], t[1]);
-  cine([{ cam: [t[0] + 6, h + 1.8, t[1] + 6], look: [t[0] + 2.6, h + 0.8, t[1] + 3], dur: 7, t: '아이들이 뜨거운 빵을 호호 불며 먹었어요. 하물이 한 덩이를 천에 싸 두었어요. 「할아버지 거예요.」' }], () => toast('밤에 돌아온 유다에게 빵을 건네요')); }); }
+  cine([{ cam: [t[0] + 6, h + 1.8, t[1] + 6], look: [t[0] + 2.6, h + 0.8, t[1] + 3], dur: 7, t: '아이들이 뜨거운 빵을 호호 불며 먹었어요. 그리고 한 덩이를 천에 싸 두었어요. 「할아버지 거예요.」' }], () => toast('밤에 돌아온 유다에게 빵을 건네요')); }); }
 function GG_bub(id, t) { if (G.Life && G.Life.bubble && Game.npc(id)) G.Life.bubble(id, t, 2.6); }
 
 // ------------------------------------------------------------------ ④ 아버지와 저녁 이야기 (세 밤, 밤마다 다른 일)
@@ -168,7 +168,7 @@ if (QS.dq_pit) { const q0 = QS.dq_pit;
   const f0 = q0.finish; q0.finish = function (s) { f0 && f0.apply(this, arguments); walkWith('reuben', false); goHome('reuben'); }; }
 function pitCamp() { const p = PITM, h = hAt(p[0], p[1]); cine([{ hour: 20.4, fn: () => { Game.teleport(p[0] + 1.4, p[1], -1.6); const n = Game.npc('reuben'); if (n) { Game.npcFollow('reuben', false); Game.npcTo('reuben', p[0] - 1.4, p[1] + 0.3, 1.6, false); n.sit = true; } Game.FX && Game.FX.burst(p[0], h + 0.3, p[1], 30, { c: [1, 0.6, 0.2], sp: 0.6, up: 1.6, size: 0.08, life: 1 }); sfx('fire', { vol: 0.5 }); },
   cam: [p[0] + 0.4, h + 1.6, p[1] + 4.4], look: [p[0], h + 0.8, p[1]], dur: 8, t: '길가에 불을 피웠어요. 르우벤은 한참 말이 없다가, 도단 쪽 하늘을 오래 바라보았어요.' }],
-  () => say([L('reuben', '…스무 해 동안 이 길을 다시 걷는 꿈을 꿨다. 혼자서. 오늘은 네가 옆에 있구나.', 'tender')], () => sleepHere('fire', '형제는 불가에서 잠이 들었습니다.', () => { const n = Game.npc('reuben'); if (n) n.sit = false; F('pit').s = 1; walkWith('reuben', true); G.UI.quest(); toast('도단까지 남은 길 · 르우벤과 함께'); }))); }
+  () => say([L('reuben', '…스무 해 동안 이 길을 다시 걷는 꿈을 꿨다. 혼자서. 오늘은 네가 옆에 있구나.', 'tender')], () => sleepHere('fire', '형제는 불가에서 잠이 들었어요.', () => { const n = Game.npc('reuben'); if (n) n.sit = false; F('pit').s = 1; walkWith('reuben', true); G.UI.quest(); toast('도단까지 남은 길 · 르우벤과 함께'); }))); }
 
 // ------------------------------------------------------------------ ⑨ 세라의 검은 염소털 장막 (tentq.js 위에) · 털 빗기 다섯 번 → 한 번, 실 잣기
 if (QS.tq_tent) { const q0 = QS.tq_tent; const SERAH = [GO[0] - 14.5, GO[1] + 1.5];
