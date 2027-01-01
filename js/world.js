@@ -313,12 +313,74 @@ const KEYS2 = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
   [20.6, [0.22, 0.20, 0.34], [0.21, 0.22, 0.37], [0.10, 0.09, 0.14], [0.06, 0.08, 0.24], [0.26, 0.21, 0.40], [0.20, 0.17, 0.32], [0.36, 0.31, 0.44]],
   [21.9, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]],
   [24, [0.11, 0.145, 0.25], [0.15, 0.195, 0.33], [0.07, 0.075, 0.12], [0.025, 0.045, 0.14], [0.08, 0.12, 0.24], [0.08, 0.11, 0.21], [0.22, 0.26, 0.38]]];
+/* v63 ONE small model of the air (G.Atmo, switch G.GFX.atmo): a single scattering in a flat layer of air, fitted, worked out here once per frame; no loop per pixel.
+   From the height of the light and ONE number for the haze (turbidity: 1.6 clear hills … 3 a river valley … 6 and more dust) it gives
+     the colour of the sun after its path through the air (white at noon, gold when low, orange-red at the rim of the land), the moon dim and cool,
+     the three colours of the sky: overhead, at the rim of the land beside the light, and how that rim changes under the light and opposite it
+       (a warm bright band under a low sun, the rose band and under it the blue shadow of the earth opposite),
+     the light of the sky and of the ground on things, warmer on the faces turned to the low sun's side of the sky and cooler on the others,
+     and how the distance fades: blue goes first (far things turn blue, then pale), into the colour the rim of the sky has in that direction.
+   Numbers to start from: Rayleigh 5.8, 13.5, 33.1 e-6 per metre over 8 km; haze 2e-5 x turbidity over 1.2 km; ozone, which takes orange out of long paths (the deep blue
+   overhead at dusk, the rose of the far side); the length of the path by the height of the light (Kasten and Young). Then fitted by eye: see the a… values of G.GFX.
+   The hand keys above stay as the BRIGHTNESS of every hour (an exposure, and the art of the night); every colour comes from here. */
+const Atmo = G.Atmo = { turb: 2.2, want: 2.2, tint: [1, 1, 1], wantTint: [1, 1, 1] };
+{ const AR = [0.0464, 0.108, 0.265], AO = [0.022, 0.030, 0.002], AMC = [0.96, 1, 1.05], A3 = [0, 1, 2], MOON = [0.74, 0.9, 1.2];
+  const aMass = mu => { const m = clamp(mu, 0, 1), z = Math.acos(m) * 57.29578; return 1 / (m + 0.50572 * Math.pow(96.07995 - z, -1.6364)); };
+  const aLum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], pR = x => 0.0597 * (1 + x * x), pM = x => 0.4224 / (12.566 * Math.pow(1.5776 - 1.52 * x, 1.5)); // (haze: Henyey-Greenstein, g = 0.76)
+  /* one light at height mu (the sine; under the rim of the land it is negative) in air of turbidity T: its own colour after the path, the sky overhead, the rim of the
+     land beside it, under it and opposite it. L = phase · mv/(mv − ms) · (e^(−τ·ms) − e^(−τ·mv)), mv and ms = the lengths of the view's and the light's path. */
+  Atmo.part = function (mu, T, tint) {
+    const ms = aMass(mu) * (1 + 7 * Math.max(-mu, 0)), tM = 0.024 * T, c = Math.sqrt(Math.max(0, 1 - mu * mu)), MH = 9, mq = Math.min(ms, 13);
+    const sc = (mv, ct, kM, kS) => A3.map(i => { const t = AR[i] + tM * AMC[i], m2 = ms * kS, d = mv - m2, slab = Math.abs(d) < 0.01 ? t * mv * Math.exp(-t * mv) : mv / d * (Math.exp(-t * m2) - Math.exp(-t * mv));
+      return (AR[i] * pR(ct) + tM * AMC[i] * tint[i] * kM * pM(ct)) / t * slab * Math.exp(-AO[i] * (m2 + mv * 0.4)); });
+    // (kS: the light that reaches the air under the sun has come a shorter way than the light that reaches the air on the far side; the sun's own colour stops at orange)
+    return { ms, sun: A3.map(i => Math.exp(-(AR[i] + tM * AMC[i] + AO[i]) * mq)), zen: sc(1, mu, 0.04 * T, 1), hor: sc(MH, 0, 1, 1), horS: sc(MH, Math.min(c, 0.93), 1, 0.7), horA: sc(MH, -c, 1, 1.7) };
+  };
+  Atmo.apply = function (e, hour) {
+    const g = G.GFX, k = clamp(g.atmo, 0, 1), wx = (G.Weather && G.Weather.cur) || {};
+    Atmo.turb += (Atmo.want - Atmo.turb) * 0.03; for (let i = 0; i < 3; i++) Atmo.tint[i] += (Atmo.wantTint[i] - Atmo.tint[i]) * 0.03; // the air changes over seconds, never in a jump
+    const T = clamp((Atmo.turb + (wx.dust || 0) * 3.5 + (wx.fog || 0) * 2 + (wx.rain || 0) * 1.5) * (g.turb || 1), 1, 14);
+    // the heights of the sun (it goes on under the rim of the land) and of the moon, on the paths drawn below
+    const dT = (hour - 5.8) / 13, sa = dT * Math.PI, sy = Math.sin(sa) * 0.74 + 0.05, mu = dT < -0.45 || dT > 1.45 ? -0.7 : sy / Math.hypot(Math.cos(sa), sy, 0.5);
+    const nt = Math.min(((hour + 24 - 19.5) % 24) / 10.5, 1), my = Math.sin(nt * Math.PI) * 0.8 + 0.2, mm = my / Math.hypot(Math.cos(nt * Math.PI), my, 0.3);
+    const night = clamp(1 - smooth(4.3, 6.3, hour) + smooth(18.9, 21.3, hour), 0, 1), tw = Math.exp(30 * Math.min(mu, 0)), Em = 0.004; // tw: what is left of the sun's light once it is under the rim
+    const S = Atmo.part(mu, T, Atmo.tint), M = Atmo.part(mm, T * 0.8, [1, 1, 1]), add = (a, b) => a.map((v, i) => v * tw + b[i] * Em * MOON[i]);
+    const zen = add(S.zen, M.zen), hor = add(S.hor, M.hor), horS = add(S.horS, M.hor), horA = add(S.horA, M.hor);
+    const low = smooth(0.5, 0.08, mu) * Math.pow(tw, 0.3), up = smooth(-0.04, 0.08, mu), nk = smooth(0.35, 0.75, night), gold = low * up;
+    const unit = c => { const l = aLum(c) || 1e-9; return c.map(v => v / l); };
+    const at = (u, key, sat, lv) => { const kl = aLum(key) * (lv === undefined ? 1 : lv); return key.map((v, i) => v + (Math.max(0, kl * (1 + (u[i] - 1) * sat)) - v) * k); }; // the model's colour at the key's brightness
+    // the light: the sun itself; once it has set, the glow of the sky it left; by night the moon in the colour the night was painted with
+    const uz = unit(zen), direct = unit(S.sun), glow = unit(horS), keyL = unit(e.sunCol);
+    e.sunCol = at(A3.map(i => lerp(lerp(glow[i], direct[i], up), keyL[i], nk)), e.sunCol, g.aSunSat * lerp(0.55, 1, up), (1 + g.aGold * gold) * (1 + g.aHold * smooth(0.13, 0.02, mu) * up) * lerp(hour < 12 ? lerp(0.25, 1, smooth(0.0, 0.12, mu)) : lerp(0.6, 1, smooth(-0.02, 0.06, mu)), 1, smooth(0.5, 0.95, night))); // (evening: the keys fade the sun themselves, so it keeps its gold until it is down) // (aHold: the keys let the sun fade before it has set; it keeps its strength until it touches the rim. And it comes up and goes down with the sun's own height, over forty minutes, not in a quarter of an hour)
+    // the sky: overhead; the rim of the land beside the light (a part of the blue overhead lies in every long path); toward the light and away from it as multipliers of that
+    const top1 = c => { const x = Math.max(c[0], c[1], c[2]) || 1e-9; return c.map(v => v / x); }, zt = top1(zen), bl = lerp(0.12, 0.38, low);
+    const rim = (c, b) => { const u = top1(c); return unit(u.map((v, i) => v * (1 - b) + zt[i] * b)); }, lim = (m, hi) => { const x = Math.max(m[0], m[1], m[2]), s = x > hi ? hi / x : 1; return m.map(v => Math.max(0.3, v * s)); };
+    const base = rim(hor, bl), lh = aLum(hor) || 1e-9, BELT = [1.13, 0.86, 1.12];
+    let mS = rim(horS, bl * 0.4).map((v, i) => v * aLum(horS) / lh / base[i]), mA = rim(horA, bl).map((v, i) => v * aLum(horA) / lh / base[i] * lerp(1, BELT[i], low));
+    { const l = aLum(mS), gain = Math.min(l, 1.15 + 0.4 * low) / l, sat = 1 + 0.5 * low; mS = mS.map(v => Math.max(0.3, (l + (v - l) * sat) * gain)); } // (under a low sun the rim is richer in colour rather than whiter)
+    mS = mS.map(v => 1 + (v - 1) * g.aDir * k); mA = lim(mA, 1.25).map(v => 1 + (v - 1) * g.aDir * k);
+    const avg = 1 / (1 + 0.25 * (aLum(mS) - 1) + 0.25 * (aLum(mA) - 1)); // (round the whole rim the brightness of the key stays)
+    e.skyTop = at(uz, e.skyTop, g.aSkySat * (1 - 0.25 * low), 1); e.skyHor = at(base, e.skyHor, g.aSkySat * 0.62, avg); e.fogCol = at(base, e.fogCol, g.aSkySat * 0.62, avg);
+    { const x = Math.max(e.skyHor[0] * mS[0], e.skyHor[1] * mS[1], e.skyHor[2] * mS[2]); if (x > 1.05) mS = mS.map(v => v * 1.05 / x); } // (the rim under the sun stays a colour: it does not burn out to white)
+    // the light of the sky on things (mostly from overhead; the side of the low sun comes in by `w` below) and the light the ground throws back
+    const th = top1(hor), ta = top1(horA), sky = unit(A3.map(i => 0.8 * zt[i] + 0.1 * (th[i] + ta[i]))), ka = unit(e.skyAmb), ambC = A3.map(i => lerp(ka[i], sky[i], lerp(g.aAmb, Math.max(g.aAmb, 0.8), low))); // (by day the shade keeps the colour it was tuned with; under a low sun it is the blue-violet of the sky overhead)
+    e.skyAmb = at(ambC, e.skyAmb, 1, 1 - g.aShade * gold);
+    const sc1 = unit(e.sunCol), dk = Math.sqrt(Math.max(mu, 0)) * (1 - nk) * 0.62, alb = [1.0, 0.84, 0.62];
+    e.gndAmb = at(unit(A3.map(i => alb[i] * (sc1[i] * dk + ambC[i] * (1 - dk)))), e.gndAmb, 1, 1 - g.aShade * 0.5 * gold);
+    // the distance: blue is lost first. Faces turned to the low sun's side of the sky are warmer and lighter, the others cooler.
+    const bm = 20 * T, bx = [5.8 + bm, 13.5 + bm, 33.1 + bm], bmean = (bx[0] + bx[1] + bx[2]) / 3, kx = g.aExt * k * (1 - 0.5 * night);
+    const w = A3.map(i => clamp((mS[i] - mA[i]) * 0.5 * g.aWarm * (1 - nk), -0.45, 0.6));
+    e.atm = { mu, T, k, s: mS, a: mA, x: bx.map(v => 1 + (v / bmean - 1) * kx), w, halo: clamp(0.30 + 0.07 * (T - 2) + 0.55 * low, 0.15, 1.3) * g.aHalo * k,
+      es: smooth(0.03, -0.09, mu) * Math.pow(tw, 0.25) * (1 - nk) * k, mist: (0.08 + smooth(4.6, 5.8, hour) * (1 - smooth(7.0, 8.8, hour))) * g.aMist * k, low: gold };
+  };
+}
 function envAt(hour, mood) {
   const GX = G.GFX && G.GFX.on ? G.GFX : null, HR = !!(GX && GX.hours && G.PAINT), KEYS = HR ? KEYS2 : KEYS1; // v62 the look table of js/core.js (air, hours)
   let a = KEYS[0], b = KEYS[1];
   for (let i = 0; i < KEYS.length - 1; i++) if (hour >= KEYS[i][0] && hour <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   const t = (hour - a[0]) / (b[0] - a[0] || 1), L = (i) => [lerp(a[i][0], b[i][0], t), lerp(a[i][1], b[i][1], t), lerp(a[i][2], b[i][2], t)];
   const e = { sunCol: L(1), skyAmb: L(2), gndAmb: L(3), skyTop: L(4), skyHor: L(5), fogCol: L(6), cloudCol: L(7) };
+  if (GX && GX.atmo && G.PAINT) { try { Atmo.apply(e, hour); } catch (er) { e.atm = null; } } // v63 the model of the air gives the colours, the keys their brightness
   if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), f0 = e.fogCol;
     if (!HR) { e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
     if (GX && GX.air) e.fogCol = m3(e.fogCol, m3(f0, e.skyHor, 0.8), Math.min(1, GX.air)); /* v62 the air is the colour of the sky's foot, not a grey-white veil */ }
@@ -340,7 +402,8 @@ function envAt(hour, mood) {
       e.sunCol = e.sunCol.map(v => v * k); e.skyAmb = e.skyAmb.map((v, i) => v + lost[i] * 0.42); e.gndAmb = e.gndAmb.map((v, i) => v + lost[i] * 0.18); e.sunDir = [x / n, Math.max(0.08, y / n), z / n]; }
     e.swap = smooth(0.45, 0.9, w); }
   e.fogDen = (1 + 0.64 * (1 - sy) * (1 - e.night)) / (G.REAL ? 400 : 295); e.wind = 1; e.cloud = 0.5; e.rock = [0.66, 0.58, 0.48];
-  if (mood && mood.mod) mood.mod(e, hour);
+  const top0 = e.skyTop; if (mood && mood.mod) mood.mod(e, hour);
+  if (e.atm && e.skyTop !== top0) e.atm = null; // v63 a mood that paints its own sky (dream, vision, cave, title) keeps its own air too
   return e;
 }
 

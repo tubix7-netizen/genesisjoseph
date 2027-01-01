@@ -41,7 +41,7 @@ function cinOfficers(S, G) {
     /* (v18.72 the long look between Potiphar and Joseph was not in Scripture) */
     { cam: [gx + 1.2, gh + 1.6, gz - 6.2], look: [gx, gh + 1.6, gz - 1.6], dur: 7, t: '시위대장이 요셉으로 그들에게 수종하게 하매 요셉이 그들을 섬겼더라.', ref: '창세기 40:4' },
     { fn: () => { walkTo('potiphar', gx, gz + 6, 1.6); place('cupbearer', CELL[3][0] - 1.1, CELL[3][1] - 0.2, 0); place('baker', CELL[3][0] + 1.1, CELL[3][1] - 0.4, 0); },
-      cam: [CELL[3][0] + 1, hAt(CELL[3][0], -3) + 1.6, -2.4], look: [CELL[3][0], hAt(CELL[3][0], -8) + 1.1, -8], dur: 6, t: '시위대장이 요셉으로 그들에게 수종하게 하매 요셉이 그들을 섬겼더라.', ref: '창세기 40:4' },
+      keepFrame: true, cam: [CELL[3][0] - 0.45, hAt(CELL[3][0], -3) + 1.5, -1.2], look: [CELL[3][0], hAt(CELL[3][0], -8) + 1.15, -7.9], fov: 1.0, dur: 6, t: '시위대장이 요셉으로 그들에게 수종하게 하매 요셉이 그들을 섬겼더라.', ref: '창세기 40:4' }, // (keepFrame: left to itself the camera went into the next cell and showed a bare wall)
   ], () => { S.q.potPrison = 0; GG.Game.musicOverride = null; stage(S, G); });
 }
 // the officers' dreams (창 40:5–19)
