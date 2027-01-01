@@ -533,9 +533,9 @@ if (QS.dq_sack) { const q0 = QS.dq_sack; QS.dq_sack = Object.assign({}, q0, {
     obj: q0.obj.slice(0, 2).concat([{ t: '밤에 곳간 뒤에 숨어 지켜보기', ok: () => !!E('sack').watch || (dq().sack | 0) >= 3 /* (the spilt grain leads there too: the quest could not be finished that way) */ }, { t: '들키지 않게 뒤따라가기', ok: () => (dq().sack | 0) >= 3 }], q0.obj.slice(3)),
     loc: s => { const f = E('sack'), d = dq(); if ((d.sack | 0) === 2 && d.w1 && d.w2 && !f.watch) return { x: BEHIND[0], z: BEHIND[1] }; if (f.watch && (d.sack | 0) < 3) { const n = Game.npc('eqSeti'); return n ? { x: n.x, z: n.z } : { x: WIDOW[0], z: WIDOW[1] }; } return q0.loc(s); } }); }
 let TRAIL = null;
-function sackWatch() { const f = E('sack'); waitAt(BEHIND, 4.5, 9, Math.max(1, 23 - hour()), () => { f.watch = 1; G.UI.quest(); const w2 = Game.npc('dqW2'); kill('eqSeti'); spawn('eqSeti', { name: '짐꾼 세티', look: Object.assign({}, (w2 && w2.d && w2.d.look) || {}, { top: 0x6a5a48 }), x: GRAN[0] + 10, z: GRAN[1] + 7, face: 0, act: 'carry' }); /* (a figure of his own: at night the real Seti is kept at home by the villagers' sleep) */
-    TRAIL = { t: 0, i: 0, seen: 0 }; say([T('달빛 아래 곳간 뒷문이 살짝 열렸어요. 작은 자루를 멘 그림자가 남쪽 길로 나가요.'), T('세티예요. 들키지 않게 따라가 봐요.')], () => sackNext()); }, 23); WT.key = 'sack'; toast('곳간 뒤 그늘에 숨어 지켜봐요'); }
-const SPATH = [[GRAN[0] + 9, GRAN[1] + 13], [10, -54], [3, -51], [WIDOW[0] + 1.2, WIDOW[1] - 1.4]];
+function sackWatch() { const f = E('sack'); waitAt(BEHIND, 4.5, 9, Math.max(1, 23 - hour()), () => { f.watch = 1; G.UI.quest(); const w2 = Game.npc('dqW2'); kill('eqSeti'); spawn('eqSeti', { name: '짐꾼 세티', look: Object.assign({}, (w2 && w2.d && w2.d.look) || {}, { top: 0x6a5a48 }), x: GRAN[0] - 2.4, z: GRAN[1] + 2.5, face: 0, act: 'carry' }); /* (the far corner of the wall: he used to step out two paces from the hiding place, walk straight into Joseph and stand there) */ /* (a figure of his own: at night the real Seti is kept at home by the villagers' sleep) */
+    TRAIL = { t: 0, i: 0, seen: 0 }; say([T('달빛 아래 곳간 뒷문이 살짝 열렸어요. 작은 자루를 멘 그림자가 남쪽 길로 나가요.'), T('세티예요. 들키지 않게 따라가 봐요.')], () => sackNext()); }, 23, { see: [GRAN[0] - 2.4, GRAN[1] + 4] }); WT.key = 'sack'; toast('곳간 뒤 그늘에 숨어 지켜봐요'); }
+const SPATH = [[GRAN[0] - 2.4, GRAN[1] + 7.5], [9, -54], [3, -51], [WIDOW[0] + 1.2, WIDOW[1] - 1.4]];
 function sackNext() { const n = Game.npc('eqSeti'); if (!n || !TRAIL) return; const q = SPATH[TRAIL.i]; if (!q) return; Game.npcWalk('eqSeti', q[0], q[1], () => { if (!TRAIL) return; TRAIL.i++; if (TRAIL.i >= SPATH.length) sackHome(); else if (!TRAIL.hold) sackNext(); }, 1.25); }
 /* 분위기 · 교훈(말 없는 밤 장면): 훔친 자루가 놓이는 자리에서, 벌할 사람이 아니라 굶는 아이가 보여요 */
 function nightFilm(done) { const n = Game.npc('eqSeti'), p = P(), F0 = [WIDOW[0] + 1.0, WIDOW[1] - 1.5]; if (!n || !(G.Cine && G.Cine.play)) { done(); return; }
@@ -597,8 +597,9 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
     /* (저장했다가 이어 하면 앞서가던 세티가 없어요: 그 집 앞까지 오면 이어져요) */
     if (!TRAIL && on('dq_sack') && (dq().sack | 0) === 2 && E('sack').watch && !Game.npc('eqSeti') && !G.UI.busy() && !(G.Cine && G.Cine.on) && Math.hypot(WIDOW[0] - p.x, WIDOW[1] - p.z) < 9) sackHome();
     if (TRAIL && on('dq_sack')) { const n = Game.npc('eqSeti'); if (n) { const dd = Math.hypot(n.x - p.x, n.z - p.z); TRAIL.t -= d;
-        if (dd < 3.6 && !TRAIL.hold) { TRAIL.hold = 1; n.walk = null; n.face = Math.atan2(p.x - n.x, p.z - n.z); bub('eqSeti', '…누구요?'); toast('너무 가까워요! 세티가 돌아봐요 · 멀찍이 물러나요'); }
-        else if (TRAIL.hold && dd > 7) { TRAIL.hold = 0; sackNext(); }
+        if (TRAIL.cool > 0) TRAIL.cool -= d;
+        if (dd < 3.6 && !TRAIL.hold && !(TRAIL.cool > 0)) { TRAIL.hold = 1; TRAIL.ht = 0; n.walk = null; n.face = Math.atan2(p.x - n.x, p.z - n.z); bub('eqSeti', '…누구요?'); toast('너무 가까워요! 세티가 돌아봐요 · 멀찍이 물러나요'); }
+        else if (TRAIL.hold && (dd > 7 || (TRAIL.ht += d) > 5)) { TRAIL.hold = 0; TRAIL.cool = 6; sackNext(); } /* (after a while he takes it for a cat and goes on, so the night never stops there) */
         else if (dd > 26 && TRAIL.t <= 0) { TRAIL.t = 6; toast('놓치겠어요 · 흘린 낟알을 따라 서둘러요'); } } }
     if ((tk -= d) > 0) return r; tk = 0.25; if (!QRN && (((s.flags.eq || {}).grain || {}).s | 0) >= 5) quernSpot();
     /* ① the gazelle in the snare: down when it is dead */

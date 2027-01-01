@@ -128,11 +128,11 @@ function solidTick(dt, s) {
 // ------------------------------------------------------------------ ③ 뒷이야기
 /* D.after('부탁', { k: 열쇠, who, days: 며칠 뒤, from / until: 이야기 걸음, when(s), prev: 먼저 들어야 하는 뒷이야기, hail: 부르는 말,
      lines: [말…] 또는 (기록, s) => [말…], ask: { k, opts: [고르기…] 또는 (기록) => [고르기…] }, gift: { 물건: 수 }, then(s, 고른 값), tale: '지난 이야기에 덧붙일 글' }) */
-const AFTER = [], DUE = {};
+const AFTER = D.list = [], DUE = {};
 D.after = (q, o) => { AFTER.push(Object.assign({ q, k: '1', days: 2 }, o)); };
 function scan() {
   for (const k in DUE) delete DUE[k];
-  const s = S(); if (OFF || !s || !s.side || !s.side.done || (Game.mainBusy && Game.mainBusy())) return;
+  const s = S(); if (OFF || !s || !s.side || !s.side.done) return; /* (while the story itself is moving nobody calls out to him and no mark shows, but whoever he goes to and speaks with still tells it: they used to give small talk, as if nothing had happened) */
   for (const a of AFTER) {
     const day0 = s.side.done[a.q]; if (day0 === undefined) continue;
     const h = peek(a.q).heard || {}; if (h[a.k] !== undefined || (a.prev && h[a.prev] === undefined)) continue;
@@ -159,8 +159,11 @@ function tell(id) {
 }
 /* they call out when he comes by, not from across the square, and not again and again */
 let hailT = 6; const HAIL = {};
+const busy = () => !!(Game.mainBusy && Game.mainBusy());
+let woken = null; /* someone shaken awake says his sleepy word first and then the news, instead of falling silent until asked again */
+function wokenTick() { if (!woken || !free()) return; const id = woken, n = Game.npc(id), p = P(); woken = null; if (DUE[id] && n && n.vis && !n.sleep && hyp(n.x - p.x, n.z - p.z) < 4) Game.talkTo(id); }
 function hailTick(dt) {
-  if ((hailT -= dt) > 0 || !free()) return; hailT = 1.2; const p = P(), s = S(); if (p.ride || (s.q && s.q.riding)) return;
+  if ((hailT -= dt) > 0 || !free() || busy()) return; hailT = 1.2; const p = P(), s = S(); if (p.ride || (s.q && s.q.riding)) return;
   for (const id in DUE) {
     const a = DUE[id], n = Game.npc(id); if (!n || !n.vis || n.sleep || !a.hail || HAIL[id] === s.day) continue;
     const d = hyp(n.x - p.x, n.z - p.z); if (d > 11 || d < 1.5) continue;
@@ -215,7 +218,8 @@ function wear() {
   worn = true;
   const talk0 = Lf.talk, mark0 = Lf.mark, complete0 = Lf.complete;
   Lf.talk = function (id) { return tell(id) || talk0.apply(this, arguments); };
-  Lf.mark = function (id) { const m = mark0.apply(this, arguments); return m === '?' || !DUE[id] ? m : '…'; };
+  Lf.mark = function (id) { const m = mark0.apply(this, arguments); return m === '?' || !DUE[id] || busy() ? m : '…'; };
+  const Pe = G.Persona; if (Pe && Pe.wake) { const wake0 = Pe.wake; Pe.wake = function (n) { const r = wake0.apply(this, arguments), id = n && (n.id || n.d && n.d.id); if (r && id && DUE[id]) woken = id; return r; }; }
   Lf.complete = function (id) { const q = QS[id]; if (q && q.rewardOf) try { q.reward = q.rewardOf(S()); } catch (e) { console.error('depth reward', e); } return complete0.apply(this, arguments); };
 }
 let scanT = 0, me = null;
@@ -226,8 +230,8 @@ const up0 = EP.update; EP.update = function (dt, s) {
   const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60;
   try { solidTick(d, s); turnTick(d); } catch (e) { if (!D.err) { D.err = 1; console.error('depth', e); } }
   if (OFF) return r;
-  if (me !== s) { me = s; scanT = 0; sayT = 0; talker = null; turn = null; for (const k in HAIL) delete HAIL[k]; } /* (another save) */
-  try { if ((scanT -= d) <= 0) { scanT = 0.8; scan(); } wayTick(d); hailTick(d); } catch (e) { if (!D.err) { D.err = 1; console.error('depth', e); } }
+  if (me !== s) { me = s; scanT = 0; sayT = 0; talker = null; turn = null; woken = null; for (const k in HAIL) delete HAIL[k]; } /* (another save) */
+  try { if ((scanT -= d) <= 0) { scanT = 0.8; scan(); } wayTick(d); wokenTick(); hailTick(d); } catch (e) { if (!D.err) { D.err = 1; console.error('depth', e); } }
   return r;
 };
 })(window.G);
