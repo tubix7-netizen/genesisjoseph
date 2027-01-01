@@ -13,7 +13,7 @@ function mesh() { const g = new GB(3), N = 20, P = [[0, 1], [0.35, 0.86], [0.68,
 // bone, width, length, reach (fades out this high above the ground), strength, ahead (the foot's middle lies in front of the ankle), rest (height of the bone itself when it touches)
 const PART = [[B.footL, 0.135, 0.225, 0.22, 0.95, 0.05, 0.072], [B.footR, 0.135, 0.225, 0.22, 0.95, 0.05, 0.072], [B.pelvis, 0.42, 0.44, 2.0, 0.66, 0, 0.13], [B.chest, 0.36, 0.46, 0.55, 0.6, 0, 0.13], [B.head, 0.21, 0.24, 0.4, 0.62, 0, 0.13, 0.15],
   [B.shinL, 0.13, 0.17, 0.24, 0.34, 0, 0.07], [B.shinR, 0.13, 0.17, 0.24, 0.34, 0, 0.07], [B.handL, 0.09, 0.11, 0.16, 0.3, 0, 0.05], [B.handR, 0.09, 0.11, 0.16, 0.3, 0, 0.05]];
-function body(out, rig, x, y, z, face, sc, air, far, night) {
+function body(out, rig, x, y, z, face, sc, air, far, night) { if (night < 0.03) return;
   const W = G.Game.W(), g0 = W.heightAt(x, z), floor = !air && Math.abs(y - g0) > 0.1; // on a floor, a deck or a roof the ground is flat at the feet
   for (let i = 0; i < (far ? 3 : PART.length); i++) { const p = PART[i], m = rig.world[p[0]]; if (!m) continue;
     const up = p[7] || 0; let bx = m[12] + m[4] * up, bz = m[14] + m[6] * up; const by = m[13] + m[5] * up; bx += Math.sin(face) * p[5] * sc; bz += Math.cos(face) * p[5] * sc;
@@ -27,5 +27,5 @@ function body(out, rig, x, y, z, face, sc, air, far, night) {
 C.flats = function (out) { const Game = G.Game; C.n = 0; if (!C.on || Game.SET.quality === 'low') return; const P = Game.P, S = Game.S(), ENT = Game.ENT, cam = Game.CAM; if (!P.rig || !P.rig.world) return; if (!disc) disc = mesh();
   const nt = Game.scene.env ? 1 - 0.45 * (Game.scene.env.night || 0) : 1, lim = Game.COARSE ? 6 : 14;
   if (!P.swim && !P.ride && Game.mode === 'play') body(out, P.rig, P.x, P.y, P.z, P.face, 1, !P.grounded, false, nt);
-  let c = 0; for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (c >= lim) break; if (!n.vis || !n.near || n.d.animal || !n.rig || !n.rig.world || n.d.emis) continue; const d = Math.hypot(n.x - cam.x, n.z - cam.z); if (d > 22) continue; c++; body(out, n.rig, n.x, n.y, n.z, n.face, n.scale || (n.d && n.d.scale) || 1, false, d > 11, nt); } };
+  let c = 0; for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (c >= lim) break; if (!n.vis || !n.near || n.d.animal || !n.rig || !n.rig.world || n.d.emis) continue; const d = Math.hypot(n.x - cam.x, n.z - cam.z); if (d > 22) continue; c++; body(out, n.rig, n.x, n.y, n.z, n.face, n.scale || (n.d && n.d.scale) || 1, false, d > 11, nt * (1 - ((n.sk && n.sk.sight) || 0)) /* whoever is thinned out because he stands before the lens takes his shade with him */); } };
 })(window.G);

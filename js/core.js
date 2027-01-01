@@ -1326,10 +1326,11 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
         float some=noise(vW.xz*0.31+float(i)*9.0);if(r.x<(i==0?0.30:0.36)*smoothstep(0.50,0.82,some)*(1.0-0.6*green)){
           float rd=0.035+0.20*r.y*r.y*r.y+0.03*r.z;vec2 c0=vec2(0.28)+0.44*r.zw,dq=fq-c0;float an=r.y*19.0;dq=vec2(cos(an)*dq.x-sin(an)*dq.y,sin(an)*dq.x+cos(an)*dq.y)*vec2(1.0,1.35+r.z*0.5);
           float l=length(dq)*(1.0+0.10*sin(atan(dq.y,dq.x)*3.0+an)),aa=px/cs*0.8+0.004;
-          vec2 sq=fq-c0+sl*rd*0.55;float shd=(1.0-smoothstep(rd*0.9-aa,rd*1.35+aa,length(sq)));
-          col*=1.0-0.34*shd*near*flat0*smoothstep(rd,rd+aa,l)*(1.0-0.45*gq);
+          float tg=uGfxA.w;vec2 sq=fq-c0+sl*rd*mix(0.55,0.42,tg);if(tg>0.5)sq=vec2(cos(an)*sq.x-sin(an)*sq.y,sin(an)*sq.x+cos(an)*sq.y)*vec2(1.0,1.35+r.z*0.5); /* v66 the shade has the stone's own long shape and its blue: a round brown patch made it hover */
+          float shd=1.0-smoothstep(rd*mix(0.9,0.96,tg)-aa,rd*mix(1.35,1.22,tg)+aa,length(sq));
+          col*=mix(vec3(1.0),vec3(0.66,0.66,mix(0.66,0.80,tg)),shd*near*flat0*smoothstep(rd,rd+aa,l)*(1.0-0.45*gq*(1.0-tg)));
           float on=(1.0-smoothstep(rd-aa,rd+aa,l))*near*flat0,li=dot(normalize(fq-c0+1e-4),sl)*l/rd;
-          vec3 st0=mix(vec3(0.70,0.655,0.60),vec3(0.80,0.70,0.56),r.w)*mix(0.86,1.12,smoothstep(-0.05,0.12,li+0.15))*(1.0+0.12*smoothstep(0.42,0.5,li));
+          vec3 st0=mix(vec3(0.70,0.655,0.60),vec3(0.80,0.70,0.56),r.w)*mix(mix(0.86,0.74,tg),1.12,smoothstep(-0.05,0.12,li+0.15))*(1.0+0.12*smoothstep(0.42,0.5,li));
           st0=mix(st0,st0*0.66,smoothstep(rd-aa*2.6,rd-aa*0.6,l)*0.8);col=mix(col,mix(col*1.04,st0*(0.55+0.6*dot(col,vec3(0.34))),0.78),on);}}
       if(gq<0.5){vec2 e3=vec2(noise(vW.xz*3.1+vec2(0.22,0.0))-noise(vW.xz*3.1),noise(vW.xz*3.1+vec2(0.0,0.22))-noise(vW.xz*3.1))*0.75;N=normalize(N-vec3(e3.x,0.0,e3.y)*(0.35/(1.0+14.0*slope))*near*(1.0-2.0*gq));} // (v61 bare ground: no bent light)
     }
