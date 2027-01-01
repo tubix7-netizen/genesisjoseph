@@ -270,7 +270,7 @@ function dyn(list, S, G, t) {
       mesh:mk('scribe.stool',GG.StoreYard.stool),
       m:mat('scribe.stool',n.x,n.y??hAt(n.x,n.z),n.z,n.homeFace),outline:true});
   }
-  dreamDyn(list, S, G, t); if (typeof prDyn === 'function') prDyn(list, S, G, t); if (typeof plDyn === 'function') plDyn(list, S); slDyn(list, S); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t); ch4Dyn(list, S); ch6Dyn(list, S, G);
+  dreamDyn(list, S, G, t); if (typeof prDyn === 'function') prDyn(list, S, G, t); if (typeof plDyn === 'function') plDyn(list, S); slDyn(list, S); if (typeof ch8Dyn === 'function') ch8Dyn(list, S, G, t); ch4Dyn(list, S); sup2Dyn(list); ch6Dyn(list, S, G);
 }
 function band2(g) { for (let i = 0; i < 6; i++) g.box(0.2, 0.08, 0.02, { at: [-0.5 + i * 0.2, 0.92, 0.52], c: [0x2c5aa0, 0xb3472e, 0x2f8a77][i % 3] }); }
 const HR = { rigs: [new Rig(AB.horse), new Rig(AB.horse)], ph: 0 };
