@@ -42,7 +42,7 @@ function cSit() { say([T('창살 사이로 흙 낙타를 건네요. 타후가 �
   () => waitAt(BARS, 3.4, 10, 20.5, () => { E().s = 5; G.UI.quest(); say([T('타후의 숨소리가 고르게 바뀌었어요. 흙 낙타를 꼭 쥔 채 잠들었어요.'), J('(이 아이를 지키시는 분이 나도 지키신다. 구덩이에서도, 여기서도.)', 'tender'), T('아침에 타후에게 말을 걸어 마무리해요')]); })); }
 
 Game.CTX.push(function (s) { const p = P(); if (!s || !on() || p.ride || p.act || Game.cineOn || G.UI.busy()) return null; const out = [], k = E().s | 0;
-  const at = (pt, r, label, key, use) => { const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use }); };
+  const at = (pt, r, label, key, use) => { const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use, ...(G.Fit && G.Fit.near && G.Fit.near(d)) }); };
   if (k === 0) at(BARS, 2.6, '창살 사이로 기억놀이', 'cqM', cMem); if (k === 1) at(STRAW, 2.6, '마른 짚 고르기', 'cqS', cStraw); if (k === 2) at(BARS, 2.6, '창살 사이로 짚 넣어 주기', 'cqG', cGive);
   if (k === 3) at(GARDEN, 2.8, '채소밭 흙으로 낙타 빚기', 'cqC', cCamel); if (k === 4 && !WT) at(BARS, 2.8, '창살 곁에 앉아 있기', 'cqW', cSit);
   return out.length ? out : null; });

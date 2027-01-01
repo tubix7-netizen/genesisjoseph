@@ -171,7 +171,7 @@ function birdFly() { mg('balance', { title: '갈대 새 띄우기', hint: '머�
 
 // ------------------------------------------------------------------ 행동 단추
 Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.cineOn || G.UI.busy()) return null; const out = [], ins = inCave();
-  const at = (pt, r, label, key, use, rel) => { const q = rel ? W2(pt) : pt; const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < r) out.push(Object.assign({ d: Math.min(d - 1, 0.4), x: q[0], z: q[1], label, key, story: true, noMagnet: true, use }, rel ? { yAbs: CY + 1.2 } : { y: 1 })); };
+  const at = (pt, r, label, key, use, rel) => { const q = rel ? W2(pt) : pt; const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < r) out.push(Object.assign({ d: Math.min(d - 1, 0.4), x: q[0], z: q[1], label, key, story: true, noMagnet: true, use }, G.Fit && G.Fit.near && G.Fit.near(d), rel ? { yAbs: CY + 1.2 } : { y: 1 })); };
   if (ins) {
     if (on('k_clock')) { const k = E('clock').s | 0; if (k === 0) at(T1, 2.4, '항아리 빚기', 'vqC0', clockShape, 1); if (k === 1) at(T1, 2.4, '구멍 뚫기', 'vqC1', clockHole, 1); if (k === 2 && !waiting('clock')) at(T1, 2.6, '물 붓고 지켜보기', 'vqC2', clockWait, 1); if (k === 3) at(T1, 2.4, '눈금 새기기', 'vqC3', clockMark, 1); }
     if (on('k_crystal')) { const k = E('cry').s | 0; if (k <= 1) at(T2, 2.4, '구리판 갈기', 'vqR0', cryPolish, 1); if (k === 2) at(T2, 2.4, '거울 틀에 돌 박기', 'vqR1', crySet, 1); if (k === 3 && !waiting('cry')) at(SKYP, 2.4, '하늘 창 아래 앉아 한낮 기다리기', 'vqR2', cryNoon, 1); if (k === 4) at(SKYP, 2.4, '빛 꺾기', 'vqR3', cryAim, 1); }
