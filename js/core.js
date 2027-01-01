@@ -2560,7 +2560,9 @@ R.dummyShadow = function () {
 /* v18.6: only things that could throw a shadow into the map's ±ext square are drawn: a caster of height h at horizontal distance D from the focus reaches it only if h ≥ D·tan(sun height),
    so with ~16 m the tallest caster that matters, D ≤ ext·1.42 + 16/tan(sun) (cells wholly beyond that are skipped; R.noShadowFar = true draws them all, for comparing) */
 function shFarOf(sd, ext) { const sunH = Math.hypot(sd[0], sd[2]); return R.noShadowFar ? 0 : Math.min(150, ext * 1.42 + 16 * sunH / Math.max(sd[1], 0.08)); }
-function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
+/* v66 the lowest tier: of what moves only the near and the not-too-small things in front of the lens cast (a street used to draw 150 pieces into the map in every frame, twice the picture itself) */
+function lowSkip(S, x, z, r) { if (!R.shadowOne) return false; const fx = x - S.focus[0], fz = z - S.focus[2], q = fx * fx + fz * fz; if (q > 121) return true; if (r !== undefined && r < (q > 16 ? 0.45 : 0.16)) return true; const tx = S.target[0] - S.cam[0], tz = S.target[2] - S.cam[2]; return (x - S.cam[0]) * tx + (z - S.cam[2]) * tz < -3 * Math.hypot(tx, tz); }
+function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && !lowSkip(S, d.m[12], d.m[14], d.mesh.bs ? d.mesh.bs[3] * Math.hypot(d.m[0], d.m[1], d.m[2]) : 1) && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
 const NO_FACE_WARP = [0, 0, 0, 0], ROCK0 = [0.6, 0.5, 0.42];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
@@ -2577,7 +2579,7 @@ function skinBones(P, k) {
   P.faceWarp = warp;
 }
 function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setCommonDepth(P, SV);
-  for (const k of S.skinned) { if (k.shadow === false || (k.bs && !visible(k.bs))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
+  for (const k of S.skinned) { if (k.shadow === false || (k.bs && (lowSkip(S, k.bs[0], k.bs[2]) || !visible(k.bs)))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
 /* scene: {cam:[x,y,z], target:[x,y,z], fov, near, far, env:{...}, time, focus:[x,y,z], shadowOn,
    terrain:[mesh], statics:[mesh], insts:[inst], dyn:[{mesh, m, tint, emis, outline}], skinned:[{mesh, bones, outline, tint}],
    grass:{on, center, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
@@ -2593,7 +2595,7 @@ R.render = function (S, W, H) {
   /* v17.3 P13 shadow update rate: R.shadowRate = 2 redraws the shadow map every second frame and reuses the last map (and its matrix) in between.
      Game sets it only while frames are slow; at 1 (the default) nothing changes. A fresh map is forced when the hero has moved >2.5 m since the last one. */
   const useShadow = R.shadowSize && S.shadowOn; let redo = useShadow;
-  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 6 : (R.shadowRate || 1) + (split ? 1 : 0); // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
+  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 12 : (R.shadowRate || 1) + (split ? 1 : 0); // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
   if (split !== R.shadowSplit) { R.shadowSplit = split; R.shadowValid = false; }
   if (!useShadow) R.shadowValid = false;
   else if (rate > 1 && R.shadowValid && R.shadowAge + 1 < rate && Math.hypot(S.focus[0] - R.shadowFx, S.focus[2] - R.shadowFz) < 2.5) { redo = false; R.shadowAge++; }
