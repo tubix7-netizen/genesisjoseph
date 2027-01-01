@@ -51,19 +51,21 @@ function cupDream(S, G) {
       { t: '"제가 꿈을 잘 풉니다. 말씀해 보세요."', ok: false, fb: '요셉은 「해석은 하나님께 있지 아니하니이까」 하고 말했어요(창 40:8). 다시 골라 보세요.' }] },
     J('해석은 하나님께 있지 아니하니이까? 청컨대 내게 고하소서…', '창세기 40:8'),
     T('관원장이 꿈을 이야기하는 동안, 요셉은 가만히 귀를 기울였습니다.')], () => intoDream(S, G, 'vine')); }
-function cupTell(S, G) { say([T('요셉은 눈을 떴습니다.')], () => { say([
+/* the answer is given to a man: the talk camera needs to know to whom (it stayed on his back) */
+function tellTo(id, on) { const G = GG.Game, n = G.npc(id); if (!n) return; n.talking = !!on; if (on) { G.teleport(-24.5 + (id === 'baker' ? 0.35 : -0.35), -4.5, Math.PI); /* before their cell, as he was when they spoke */ G.dlgNpc = n; G.P.face = Math.atan2(n.x - G.P.x, n.z - G.P.z); } }
+function cupTell(S, G) { tellTo('cupbearer', 1); say([T('요셉은 눈을 떴습니다.')], () => { say([
     { n: '', t: '세 가지는 무엇을 뜻할까요?', choices: [{ t: '사흘', ok: true }, { t: '세 해', ok: false, fb: '기도할 때 마음에 또렷해진 뜻을 떠올려 보세요. 해석은 하나님께 있습니다 (창세기 40:8).' }, { t: '세 사람', ok: false, fb: '가지가 자라 열매 맺기까지의 「때」를 생각해 보세요.' }] },
     J('그 해석이 이러하니, 세 가지는 사흘이라. 지금부터 사흘 안에 바로가 당신의 머리를 들고 당신의 전직을 회복하리니, 당신이 이왕에 술 맡은 자가 되었을 때에 하던것 같이 바로의 잔을 그 손에 받들게 되리이다.', '창세기 40:12–13'),
     J('당신이 득의하거든 나를 생각하고 내게 은혜를 베풀어서, 내 사정을 바로에게 고하여 이 집에서 나를 건져내소서…', '창세기 40:14', 'urgent'),
-    J('나는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 행치 아니하였나이다.', '창세기 40:15', 'sad')], () => tick(S, 'cupDone')); });
+    J('나는 히브리 땅에서 끌려온 자요, 여기서도 옥에 갇힐 일은 행치 아니하였나이다.', '창세기 40:15', 'sad')], () => { tellTo('cupbearer'); tick(S, 'cupDone'); }); });
 }
 function bakerDream(S, G) {
   say([N('baker', '(해석이 좋은 것을 보고) 나도 꿈에 보았네! 나도 좀 풀어 주게.', '창세기 40:16'), T('이번에는 떡 굽는 관원장의 꿈이었습니다. 요셉은 다시 눈을 감고 귀를 기울였습니다.')], () => intoDream(S, G, 'baskets')); }
-function bakerTell(S, G) { say([T('요셉은 한참을 말없이 앉아 있었습니다.')], () => { say([
+function bakerTell(S, G) { tellTo('baker', 1); say([T('요셉은 한참을 말없이 앉아 있었습니다.')], () => { say([
     T('요셉의 얼굴이 굳어졌습니다. 좋은 소식이 아니었습니다.'),
     { n: '', t: '어떻게 할까요?', choices: [{ t: '꿈의 해석을 그대로 말한다', ok: true }, { t: '좋은 꿈이라고 둘러댄다', ok: false, fb: '듣기 좋은 거짓말은 그 사람을 준비하지 못하게 해요. 하나님이 보이신 것을 요셉은 그대로 전했어요.' }] },
     J('그 해석은 이러하니, 세 광주리는 사흘이라. 지금부터 사흘 안에 바로가 당신의 머리를 끊고 당신을 나무에 달리니, 새들이 당신의 고기를 뜯어 먹으리이다.', '창세기 40:18–19', 'solemn'),
-    N('baker', '……', '', 'fear')], () => tick(S, 'bakeDone')); });
+    N('baker', '……', '', 'fear')], () => { tellTo('baker'); tick(S, 'bakeDone'); }); });
 }
 function cinBirthday(S, G, next) {
   const px = -30, pz = -176.8, ph = hAt(px, -176) + 1.1, ch = hAt(-30, 10);

@@ -50,7 +50,7 @@ function place(id, x, z, face, o) { const Gx = Gm(), n = Gx.npc(id); if (!n) ret
   // cut can be morning, and the night routine must not send them back.
   if (n._nh && GG.Night) GG.Night.release(n,id,false);
   if (n._psleep) { n.sleep=false; n._psleep=false; }
-  Gx.npcTo(id, x, z, face, false); n.walk = null; n.sit = !!(o && o.sit); n.act = (o && o.act) || null; n.emote = null; if (o && o.vis !== undefined) n.forceVis = o.vis; if (o && o.dy) { if (n._dy0 === undefined) n._dy0 = n.d.dy || 0; n.d.dy = o.dy; } else if (n._dy0 !== undefined) { n.d.dy = n._dy0; n._dy0 = undefined; } /* v48 (dy: up on a platform, until he is placed again) */ return n; }
+  Gx.npcTo(id, x, z, face, false); n.walk = null; n.sit = !!(o && o.sit); n.act = (o && o.act) || null; n.emote = null; n._ract = null; /* (this pose is the story's now: the day routine took back a like-named one of its own, and a seated man stood up in his film) */ if (o && o.vis !== undefined) n.forceVis = o.vis; if (o && o.dy) { if (n._dy0 === undefined) n._dy0 = n.d.dy || 0; n.d.dy = o.dy; } else if (n._dy0 !== undefined) { n.d.dy = n._dy0; n._dy0 = undefined; } /* v48 (dy: up on a platform, until he is placed again) */ return n; }
 function walkTo(id, x, z, sp, cb) { const n = Gm().npc(id); if (!n) return; n.sit = false; n.act = null; Gm().npcWalk(id, x, z, () => { cb && cb(n); }, sp || 2); if (n.walk) n.walk.solid = false; }
 function emote(id, k, dur) { const n = Gm().npc(id); if (n) n.emote = { k, t: 0, dur: dur || 2.5 }; }
 function face(id, x, z) { const n = Gm().npc(id); if (n) { n.face = n.homeFace = Math.atan2(x - n.x, z - n.z); } }

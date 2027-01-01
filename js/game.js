@@ -1729,6 +1729,7 @@ function updateCamera(dt, snap) {
   const rx=Math.cos(orbit),rz=-Math.sin(orbit);
   let off=lerp(sh ? C.off * side : 0, AC.off * side, aw2)*(1-.94*close);
   if(hands)off=lerp(off,-.16,hands.k);
+  if (G.CamFree && Game.mode === 'play' && !Game.cineOn && !live && aw < .05 && CAM.lookT > 1) { /* a place may turn the eye to its free side: bars, a wall at his back, a straw heap in between */ const w = G.CamFree(CAM, P, dist, dt, snap); if (w) CAM.yaw += w; }
   const cp = Math.cos(CAM.pitch); { const pk = snap || caveRoom || aw > 0.05 || Game.cineOn || CAM.regK || CAM.tripK ? 0 : peekAt(dt, dist, cp); CAM.peek = snap ? 0 : lerp(CAM.peek || 0, pk, 1 - Math.exp(-dt * (pk ? 4 : 2.2))); if (Math.abs(CAM.peek) < 0.002) CAM.peek = 0; } const yw = orbit + CAM.peek;
   const dx = Math.sin(yw) * cp, dy = Math.sin(CAM.pitch), dz = Math.cos(yw) * cp;
   // obstruction: from character to shoulder, then shoulder to camera
@@ -1845,6 +1846,7 @@ function dialogCam(dt) {
         cx=x;cy=y;cz=z;tx=midX;ty=(ay+by)*.5-clamp(radius*.112,.24,.46);tz=midZ;
       }
     }
+    const own = G.TalkShot && G.TalkShot(n, heroTalks, P); if (own) { [cx, cy, cz] = own.cam; [tx, ty, tz] = own.look; } /* a place where neither shoulder is free (people behind bars) has its own two pictures */
     const side = (heroTalks ? 'h' : 'n') + (n.id || ''); // shot / reverse-shot: cut when the speaker changes sides instead of swinging the camera through the pair
     if (!DC.ok || (DC.side && DC.side !== side && Game.dlgW > 0.9)) { DC.ax = cx; DC.ay = cy; DC.az = cz; DC.lx = tx; DC.ly = ty; DC.lz = tz; DC.ok = true; }
     DC.side = side;
