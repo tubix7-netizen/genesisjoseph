@@ -150,9 +150,9 @@ const specials = [
     G.UI.minigame('push', { title: '진흙에 빠진 송아지', hint: 'A를 누르고 있으면 끌어당겨요. 기운이 빠지면 잠깐 놓았다가 다시!', rate: 18, btn: '꾹 눌러 당기기' }, () => { G.sfx('moo', { pitch: 1.4 }); G.FX.burst(SPOTS.canal[0], G.W().heightAt(SPOTS.canal[0], SPOTS.canal[1]) + 0.4, SPOTS.canal[1], 22, { c: [0.35, 0.28, 0.2], sp: 2, up: 2 });
       say([N('boy', '살았다! 고마워요, 히브리 형! 이 송아지는 제가 제일 아끼는 애예요!', '', 'happy')], () => tick(S, 'calf')); }); }, { r: 2.6 }),
   ...[['wine', '포도주 항아리', 14, 3.4 - 0.6, -2.6], ['oil', '기름병', 9, 3.4 - 0.6, 2.6], ['grain', '곡식 자루', 22, 0.6, -3.3 + 0.6], ['figs', '무화과 바구니', 6, 0.6, 3.3 - 0.6]].map(([k, n, c, dx, dz]) =>
-    SP('sh_' + k, SPOTS.store[0] - 0.5 + dx, SPOTS.store[1] + 0.5 + dz, n + ' 세기', S => S.step === 'c2_store' && !(S.q.shelf || {})[k], (S, G) => { act('pick', 1.0); (S.q.shelf = S.q.shelf || {})[k] = c; G.UI.quest();
+    SP('sh_' + k, SPOTS.store[0] - 0.5 + dx, SPOTS.store[1] + 0.5 + dz, n + ' 세기', S => S.step === 'c2_store' && !(S.q.shelf || {})[k], (S, G) => { act('countOff', 1.5); (S.q.shelf = S.q.shelf || {})[k] = c; G.UI.quest();
       say([J(`${n}… 하나, 둘, 셋… 모두 ${KNUM[c]}.`, '', 'calm')]); }, { r: 1.7, y: 1.2 })),
-  SP('assign', -30, 44.9, '일꾼 명부에 일 적기', S => S.step === 'c2_manage' && !S.q.assign, (S, G) => { G.P.face = Math.PI; act('pick', 0.7); assignPuzzle(S, G); }, { r: 2.2, y: 1.4 }),
+  SP('assign', -30, 44.9, '일꾼 명부에 일 적기', S => S.step === 'c2_manage' && !S.q.assign, (S, G) => { G.P.face = Math.PI; act('tally', 0.9); assignPuzzle(S, G); }, { r: 2.2, y: 1.4 }),
   SP('serveT', -40.1, 43.1, S => S.q.carry ? `들고 있는 것 · ${S.q.carry}` : '시중 상에서 음식 들기', S => S.step === 'c2_banquet', (S, G) => serveTable(S, G), { r: 1.9, reach: 1.2 }),
   SP('ledgerT', -22.5, 41.6, '장부 정리하기', S => S.step === 'c2_tempt3' && S.q.empty && !S.q.called, (S, G) => { S.q.called = 1; S.q.grab = 1; GG.UI.quest(); cinGrab(S, G); /* (its first picture says it: the line is not read twice) */ }, { r: 2.2 }), /* v18.72 (the note and the chest in the inner room were not in Scripture: 39:11–12) */
   SP('potDoor', -30.5, 33.6, '안방 문', S => between(S, 'c2_arrive', 'c2_tempt3') && !(S.step === 'c2_tempt3' && S.q.called), (S, G) => { G.sfx('thud', { vol: 0.4, pitch: 1.4 }); GG.UI.toast('주인 내외의 안방이에요 · 부르시기 전엔 들어갈 수 없어요'); }, { r: 1.5, y: 1.3 }),

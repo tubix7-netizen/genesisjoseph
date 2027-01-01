@@ -242,7 +242,7 @@ GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || p.ride || p.a
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); }; /* (the scene's own thing wins over chatting with whoever stands by the well) */
   if (st === 'p_road' || st === 'p_micah') {
     if (st === 'p_road' && q.rescue === 'search') {
-      const k = q.sign || 0; if (k < 2) at(LAMB_SIGN[k][0], LAMB_SIGN[k][1], 2.8, { label: k ? '까만 양털 살피기' : '발굽 자국 살피기', key: 'lambSign' + k, use: () => { p.emote = { k: 'reach', t: 0, dur: 1.4 }; G.sfx('rustle', { vol: 0.5 }); q.sign = k + 1; G.UI.quest(); G.save(true); G.UI.toast(k ? '가시에 걸린 까만 양털이에요. 아직 따뜻해요. 언덕 위에서 울음소리가 나요.' : '아주 작은 발굽 자국이에요. 비틀비틀 서쪽 비탈로 올라갔어요.'); } });
+      const k = q.sign || 0; if (k < 2) at(LAMB_SIGN[k][0], LAMB_SIGN[k][1], 2.8, { label: k ? '까만 양털 살피기' : '발굽 자국 살피기', key: 'lambSign' + k, use: () => { p.emote = k ? { k: 'inspect', t: 0, dur: 1.5, y: 0.9 } : { k: 'pick', t: 0, dur: 1.5 }; /* 발자국은 무릎을 굽혀, 가시에 걸린 털은 허리를 숙여 살펴요 */ G.sfx('rustle', { vol: 0.5 }); q.sign = k + 1; G.UI.quest(); G.save(true); G.UI.toast(k ? '가시에 걸린 까만 양털이에요. 아직 따뜻해요. 언덕 위에서 울음소리가 나요.' : '아주 작은 발굽 자국이에요. 비틀비틀 서쪽 비탈로 올라갔어요.'); } });
       const greet=kamangAction(S,G,p);
       if(greet)at(...LOST_LAMB,3.56,greet);
     }
