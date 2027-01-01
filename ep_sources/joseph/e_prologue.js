@@ -10,14 +10,14 @@
    ⑦ 세겜 들판: 흔적 넷(식은 재 · 발굽 자국 · 돌 표시 · 깨진 물동이) → 헤매기(창 37:15) → 들판의 사람(37:15–17) · 언덕까지 함께 걷기
    ⑧ 도단 길: 바위 골짜기 → 도단 우물가 여인들 → 언덕에서 형들이 먼저 본다(37:18) → 도단 들판(37:19–24) */
 Object.assign(NM, { shepBoy: '목동 아이 미가', prDad: '미가의 아버지', prTrav: '지친 나그네', prWellW: '우물가의 가나안 여인', prDotW1: '도단 우물가의 여인', prDotW2: '물동이 진 소녀', hServ: '종 엘닷' });
-{ const sb = npcs.find(n => n.id === 'shepBoy'); if (sb) Object.assign(sb, { name: '목동 아이 미가', x: SPOTS.micah[0], z: SPOTS.micah[1], wander: 0, show: S => between(S, 'p_road', 'p_road2') && !(S.q.pr && S.q.pr.mGone), chat: ['형, 그 알록달록한 옷 정말 멋지다!', '우리 양들 중에 제일 말썽쟁이는 꼬리 까만 녀석이야.'] }); }
+{ const sb = npcs.find(n => n.id === 'shepBoy'); if (sb) Object.assign(sb, { name: '목동 아이 미가', x: SPOTS.micah[0], z: SPOTS.micah[1], wander: 0, show: S => between(S, 'p_road', 'p_road2') && !(S.q.pr && S.q.pr.mGone), chat: ['형, 그 알록달록한 옷 정말 멋져요!', '우리 양들 중에 제일 말썽쟁이는 꼬리 까만 녀석이에요.'] }); }
 { const hs = npcs.find(n => n.id === 'hServ'); if (hs) hs.name = '종 엘닷'; }
 npcs.push(
   { id: 'prTrav', name: '지친 나그네', look: { skin: 0xb88456, top: 0x8a7a60, trim: 0x4a3a2a, hair: 0xb8b0a6, beard: 'long', beardCol: 0xd0c8be, age: 'old', headwear: 'cloth', clothCol: 0xc8b896, bandCol: 0x4a3a2a, legWrap: 0x6a5a48 }, x: SPOTS.shadeOak[0] + 1.6, z: SPOTS.shadeOak[1] - 1.2, face: 0.9, sit: true, talkR: 2.8, noBond: true, show: S => S.step === 'p_road' },
   { id: 'prDad', name: '미가의 아버지', look: { skin: 0xc08a5a, top: 0x8a8462, under: 0xd0c4a4, trim: 0x5a4a32, belt: 0x4a3420, hair: 0x2a1c14, beard: 'short', beardCol: 0x2a1c14, headwear: 'band', bandCol: 0x9a3a2a, goatskin: true, legWrap: 0x6a5a48 }, x: SPOTS.micahTent[0] + 4, z: SPOTS.micahTent[1] + 2, face: -1.2, prop: 'staff', talkR: 2.8, noBond: true, show: S => !!(S.q.pr && S.q.pr.mi >= 6) && before(S, 'p_night') },
   { id: 'prWellW', name: '우물가의 가나안 여인', look: { skin: 0xc8946a, fem: true, long: true, top: 0x9a5a3a, under: 0x9a5a3a, trim: 0x3a3a5a, headwear: 'veil', clothCol: 0xd8c8a8, clothStripe: 0x9a5a3a, hair: 0x2a1a12 }, x: SPOTS.hamletWell[0] + 0.51, z: SPOTS.hamletWell[1] + 0.74, face: -2.54, talkR: 2.8, noBond: true, act: 'gather', show: S => between(S, 'p_road2', 'p_night') },
   { id: 'prDotW1', name: '도단 우물가의 여인', look: { skin: 0xc08a5a, fem: true, long: true, top: 0x6a7a5a, under: 0x6a7a5a, trim: 0x8a3a2a, headwear: 'veil', clothCol: 0xe0d4bc, clothStripe: 0x6a7a5a, hair: 0x1a1410 }, x: SPOTS.dothanWell[0] + 1.6, z: SPOTS.dothanWell[1], face: -1.5, talkR: 2.8, noBond: true, show: S => S.step === 'p_dothan' },
-  { id: 'prDotW2', name: '물동이 진 소녀', look: KID({ fem: true, top: 0xb8a47e, hairStyle: 'braid' }), scale: 0.78, x: SPOTS.dothanWell[0] - 1.4, z: SPOTS.dothanWell[1] + 1.2, face: 1.2, talkR: 2.4, noBond: true, show: S => S.step === 'p_dothan', chat: ['언니, 물동이가 너무 무거워요.', '아저씨 옷 진짜 예쁘다!'] });
+  { id: 'prDotW2', name: '물동이 진 소녀', look: KID({ fem: true, top: 0xb8a47e, hairStyle: 'braid' }), scale: 0.78, x: SPOTS.dothanWell[0] - 1.4, z: SPOTS.dothanWell[1] + 1.2, face: 1.2, talkR: 2.4, noBond: true, show: S => S.step === 'p_dothan', chat: ['언니, 물동이가 너무 무거워요.', '그 옷 진짜 예뻐요!'] });
 for (let i = 0; i < 5; i++) npcs.push({ id: 'prFlock' + i, name: '미가네 양', animal: i === 3 ? 'goat' : 'sheep', pattern: i === 1 ? 'black' : 'plain', x: SPOTS.micah[0] - 6 + (i % 3) * 2.2, z: SPOTS.micah[1] - 4 + Math.floor(i / 3) * 2, wander: 4, noTalk: true, noTag: true, show: S => between(S, 'p_road', 'p_road2') });
 /* the old pick-ups are now part of the scenes: the bread comes from Leah, the straw bed is not where he sleeps (he sleeps by his fire) */
 { const bed = specials.find(sp => sp.id === 'restBed'); if (bed) bed.on = () => false; }
@@ -397,10 +397,10 @@ const PRO_STEPS = {
   p_dothan: { ch: 1, obj: S => { const q = PR(S); return !q.gorge ? '도단으로 · 바위 골짜기 지나기' : '언덕 너머 도단 평원으로'; },
     target: S => !PR(S).gorge ? { x: SPOTS.gorge[0] + 1, z: SPOTS.gorge[1] - 8 } : 'spot:dothanView',
     talk: { prDotW1(S, G) { const q = PR(S); if (q.dwell) { say([N('prDotW1', S.flags.metBro ? '물은 넉넉해요. 언제든 들러요.' : '저 아래 들판이에요. 조심해서 가요.')]); return; }
-      if (S.flags.metBro) { say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), N('prDotW2', '아저씨 옷 진짜 예쁘다!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); return; }
+      if (S.flags.metBro) { say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), N('prDotW2', '그 옷 진짜 예뻐요!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); return; }
       say([N('prDotW1', '물 좀 드시겠어요? 먼 데서 오신 것 같은데.'), J('내가 나의 형들을 찾으오니…', '창세기 37:16'),
         N('prDotW1', '아, 열 명쯤 되는 형제들 말이지요? 어제 이 우물에서 양을 먹이고 저 아래 들판에 장막을 쳤어요.'),
-        N('prDotW2', '아저씨 옷 진짜 예쁘다!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); } },
+        N('prDotW2', '그 옷 진짜 예뻐요!', '', 'happy')], () => { S.water = S.jarMax || 12; q.dwell = 1; GG.UI.quest(); }); } },
     check: (S, G) => { const q = PR(S); if (!q.gorge && G.P.z < SPOTS.gorge[1] - 6) { q.gorge = 1; GG.UI.quest(); } return !!q.gorge && G.P.z < -98; }, /* (the well women are on the way; speaking to them is up to you) */
     done(S, G, next) { cinPlot(S, G, next); }, next: 'p_approach' }
 };

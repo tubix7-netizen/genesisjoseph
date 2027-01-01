@@ -521,7 +521,7 @@ function morningFire(S, G) {
         const m=clamp((t-1.55)/2.106,0,1),v=sst(0,1,m);
         const X=bx+Math.sin(ff)*.444*u,Z=bz+Math.cos(ff)*.444*u;
         const a0=Math.atan2(X-176,Z-153),a=lerp(a0,-.474,v);
-        const rad=lerp(Math.hypot(X-176,Z-153),1.568,v);
+        const rad=lerp(Math.hypot(X-176,Z-153),1.44,v); /* (1.568 ended a hand's width inside the camp log, which is solid now: the first frame of play pushed him 11 cm aside) */
         P.x=176+Math.sin(a)*rad;P.z=153+Math.cos(a)*rad;
         P.y=P.airTop=hAt(P.x,P.z);
         P.spd=P.travelSpeed=6*m*(1-m)*Math.hypot(rad*(a0+.474),.316)/2.106;

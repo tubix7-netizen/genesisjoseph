@@ -61,7 +61,14 @@ def check(page, port):
         const v=(P.x-pen.x)*Math.sin(pen.ry)+(P.z-pen.z)*Math.cos(pen.ry);
         if(v>3.86)throw Error('entry '+v);
         const h=g.herd(pen.id);h.trough=6;s.water=4;
-        gotoPoint(...local(pen,-3,-2),pen.ry);
+        // A ewe may be standing between Joseph and the trough (then the nearer
+        // offer is to stroke her, which is right). This check is about the
+        // trough, so stand where no animal is within a step.
+        const spot=local(pen,-3,-2);
+        for(const q of g.ENT.animals)if(q.pen===pen.id&&Math.hypot(q.x-spot[0],q.z-spot[1])<1.1){
+          [q.x,q.z]=local(pen,2.2,1.5);if(q.tx!==undefined){q.tx=q.x;q.tz=q.z;}
+        }
+        gotoPoint(...spot,pen.ry);
         if(g.ctx()?.key!=='basin:'+pen.id)throw Error('basin '+g.ctx()?.key);
         g.pressAction();stepFrames(61);
         if(h.trough<=6||s.water===4)throw Error('water '+pen.n);

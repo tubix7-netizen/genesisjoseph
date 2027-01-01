@@ -28,7 +28,7 @@ const CUL = [
   { id: 'culSebek', q: 'x_jail2', n: '자루 도둑 세베크', crime: '남쪽 마을 곳간 앞에서 곡식 자루 다섯을 실어 간 자', at: [-136, 138], cell: 3, look: tint(PRIS, { skin: 0x8a5a32, top: 0x6a5a40, beard: 'short', build: 1.1 }),
     run: ['곡식은 내가 먼저 봤다고!', '못 잡을걸!', '저리 가세요!'], got: '…흉년 대비라 하길래 나 먼저 챙기려 했어요. 내 욕심이었어요.' },
   { id: 'culKa', q: 'x_jail3', n: '가짜 저울 상인 카', crime: '나루에서 속인 저울로 곡식을 팔아 사람들을 속인 상인', at: [-90, -64], cell: 0, look: tint(PRIS, { skin: 0xc08a58, top: 0x3e6a8a, long: true, hairStyle: 'bald' }),
-    run: ['저울이 좀 기울었을 뿐이에요!', '장사꾼끼리 다 그러는 거예요!', '나, 난 아무것도 몰라!'], got: '…추를 깎은 게 맞아요. 속인 곡식은 다 돌려주겠어요.' }];
+    run: ['저울이 좀 기울었을 뿐이에요!', '장사꾼끼리 다 그러는 거예요!', '나, 난 아무것도 몰라!'], got: '…추를 깎은 게 맞아요. 속인 곡식은 다 돌려줄게요.' }];
 const showCul = c => S => { if (!viz()) return false; const f = F(); return !!(f.jailed[c.id] || (S.side && S.side.act && S.side.act[c.q])); };
 for (const c of CUL) EP.npcs.push({ id: c.id, name: c.n, look: c.look, x: c.at[0], z: c.at[1], face: 0, noBond: true, show: showCul(c), chat: () => F().jailed[c.id] ? ['…반성하고 있어요.', '여기 밥은 생각보다 먹을 만하네요.'] : ['…뭐예요?'] });
 EP.npcs.push(
