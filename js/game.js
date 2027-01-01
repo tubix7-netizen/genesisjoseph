@@ -1080,6 +1080,9 @@ function moveIntent() {
   const k = INPUT.keys;
   return Math.hypot(INPUT.mx + (+!!k.KeyD - +!!k.KeyA), INPUT.my + (+!!k.KeyS - +!!k.KeyW));
 }
+/* 손맛 숫자 (한 곳): stop = 다 걷던 빠르기에서 설 때의 제동 배율(작을수록 길게 섬, 예전 .57), stopFrom..stopFull = 그 배율로 넘어가는 빠르기(m/s). ?feel=0 이면 예전 그대로 */
+const FEELK = /[?&]feel=0\b/.test(location.search) ? { stop: .57, stopFrom: 1.5, stopFull: 3.2 } : { stop: .34, stopFrom: 1.5, stopFull: 3.2 };
+Game.FEELK = FEELK;
 const MAG_STOP = a => a.approach || (a.npc ? 1.25 : a.well ? a.well : a.node ? (NODE[a.node.type].r || 0.4) + 0.75 : a.reach || 1.0);
 function magnetFor(a) {
   if (!a || a.disabled || a.tile || a.x === undefined || (a.noMagnet && !a.approach) || P.ride || P.swim || P.act || P.magnet || (G.Cine && G.Cine.on)) return false;
@@ -1264,7 +1267,9 @@ function updatePlayer(dt) {
   const freeFoot = P.grounded && !P.ride && !cartOn && !P.swim && !P.atk && !P.dodgeT && !P.lungeT;
   const braking = freeFoot && !mag && !target;
   // Let the last step end at a doorway instead of coasting through it.
-  const k = -Math.expm1(-acc * dt * (braking ? (P.act || busy ? 1 : .57) : 1/3));
+  /* 손맛: 걷거나 달리다 막대를 놓으면 그 자리에 얼어붙지 않고 한두 걸음으로 몸을 세워요 (놓은 순간의 빠르기만큼 길게; 천천히 걷다 서면 예전 그대로) */
+  if (braking) { if (!P.brk0) P.brk0 = Math.max(.01, Math.hypot(P.vx, P.vz)); } else P.brk0 = 0;
+  const k = -Math.expm1(-acc * dt * (braking ? (P.act || busy ? 1 : lerp(.57, FEELK.stop, smooth(FEELK.stopFrom, FEELK.stopFull, P.brk0))) : 1/3));
   /* v24 조작감: on the ground the speed and the heading are eased separately — a change of direction swings the run round at full
      pace instead of blending the old and new velocity through zero (that felt like sliding on ice). A near-reversal at speed still
      brakes through, as a body would. */
