@@ -428,7 +428,7 @@ $('dialog').addEventListener('click', UI.advance);
 let NR = null;
 /* v18.64 switching to another map (a story of the ancestors and back): whatever was being said there is dropped, its callbacks with it */
 UI.hush = function () { clearInterval(typeT); DL = null; NR = null; busyFlags.dialog = false; busyFlags.narr = false; $('dialog').hidden = true; $('narr').hidden = true; };
-UI.narr = function (cards, done) { NR = { cards, i: 0, done }; busyFlags.narr = true; $('narr').hidden = false; showCard(); };
+UI.narr = function (cards, done) { if (!Array.isArray(cards)) cards = [{ title: cards.s ? cards.t : '', t: cards.s || cards.t || '' }]; /* (one card on its own) */ NR = { cards, i: 0, done }; busyFlags.narr = true; $('narr').hidden = false; showCard(); };
 function showCard() {
   $('narr').classList.toggle('reunion',!!NR.cards[NR.i].reunion);
   $('narr').querySelector('.n-next').textContent=UI.firstLesson('advance')?'화면을 눌러 계속':'▼';
