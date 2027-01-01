@@ -90,7 +90,8 @@ def check(page, port):
     growth=run("""async()=>{
       const h=g.herd(pen),out=[];
       for(const n of [0,7,7]){
-        h.trough=n;g.newDay();await ready();
+        // A calf born in the night can raise what the herd eats by a portion.
+        h.trough=n;h.hay=8;g.newDay();await ready();
         out.push([!!h.happyToday,adult().mesh.coat.clip,!!h.wool]);
       }
       return out;
