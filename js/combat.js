@@ -567,7 +567,7 @@ function updateProjectiles(dt){
 // =================================================================== BUTCHERING (context action)
 C.context = function () {
   const P = Game.P, S = Game.S(); const out = [];
-  for (const a of C.wild()) { if (a.st !== 'dead') continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (d > 2.4) continue;
+  for (const a of C.wild()) { if (a.st !== 'dead') continue; if (G.HitFeel && G.HitFeel.on && (a.deadT || 0) < 0.9) continue; /* not while it is still falling from the blow */ const d = Math.hypot(a.x - P.x, a.z - P.z); if (d > 2.4) continue;
     out.push({ d: d - 0.8, label: `${a.name} 손질하기`, x: a.x, z: a.z, yAbs: a.y + 1, anim: 'gather', dur: 1.1, prop: 'knife', fn: () => butcher(a), key: 'carcass:' + a.id }); }
   // fishing
   const W = Game.W(); if (W && W.water && Game.hand() === 'fishrod' && !C.fish) { /* v18.21 only with the rod in hand */ const fx = Math.sin(P.face), fz = Math.cos(P.face);

@@ -15,7 +15,7 @@ const HF = G.HitFeel = { on: !OFF, T: 0, dt: 0, lag: 0, src: null, log: null, S:
 let seed = 0x9e3779b1; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296, rr = (a, b) => a + (b - a) * rnd();
 
 // =================================================================== 표: 세기 (0 가벼운 타격 · 1 묵직한 타격 · 2 사냥을 끝내는 한 방)
-const STOP = [0.05, 0.08, 0.11], KICK = [0.3, 0.6, 1], SHAKE = [0, 0.26, 0.5], PUNCH = [0, 0.04, 0.09], FLASH = [0.8, 1, 1], BUZZ = ['hit', 'thud', [35, 25, 60]];
+const STOP = [0.05, 0.08, 0.11], KICK = [0.3, 0.8, 1.25], SHAKE = [0, 0.36, 0.55], PUNCH = [0, 0.04, 0.09], FLASH = [0.8, 1, 1], BUZZ = ['hit', 'thud', [35, 25, 60]];
 // 표: 덩치 (0 토끼·새 · 1 가젤·사슴·염소·이리 · 2 멧돼지·곰·사자)
 const SQUASH = [0.14, 0.11, 0.08], PUSH = [[0.7, 1.1, 1.5], [0.35, 0.6, 0.9], [0.1, 0.2, 0.34]], HOP = [0.26, 0.07, 0], MASS = [0.12, 0.5, 1], KNEEL = [0, 0.95, 0.7], DECAY = 9;
 // 표: 무기 (닿는 소리와 높낮이, 내려치는 정도, 돌 부스러기)
@@ -47,7 +47,7 @@ HF.dress = (a, dmg, crit, kx, kz, dead) => {
   // 2 번쩍
   a.hfT = T; a.hfK = FLASH[s];
   // 3 찌그러짐 (맞은 방향으로 눌리고 옆으로 부푼다) · 작은 짐승은 튀어 오른다
-  const down = src.down !== undefined ? src.down : src.fin ? 0.75 : 0.12, hz = Math.sqrt(1 - down * down); a.sqT = T; a.sqH = stop; a.sqA = SQUASH[z] * (0.78 + 0.11 * s); a.sqX = side * hz; a.sqY = down; a.sqZ = fwd * hz;
+  const down = src.down !== undefined ? src.down : src.fin ? 0.92 : 0.12, hz = Math.sqrt(1 - down * down); a.sqT = T; a.sqH = stop; a.sqA = SQUASH[z] * (0.78 + 0.11 * s); a.sqX = side * hz; a.sqY = down; a.sqZ = fwd * hz;
   a.hopH = a.fly ? 0 : HOP[z] * (0.75 + 0.2 * s); a.hopD = 0.24 + 0.05 * s; a.hopR = z === 0 ? (side >= 0 ? -1 : 1) * 0.5 : 0;
   // 4 밀림: 거리 = 처음 빠르기 / DECAY
   a.kbV = PUSH[z][s] * DECAY; a.kbX = kx; a.kbZ = kz;
