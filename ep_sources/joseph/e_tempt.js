@@ -168,7 +168,7 @@ function cinGrab(S,G){
     // 8 · out between the columns and past us
     { cut:true, fn:()=>{cpose(null);start=GG.Cine.T-1.2;run(1.2);if(P.rig)P.rig.cut=1;CLK.next(()=>CLK.stop());},
       each:()=>{run(GG.Cine.T-start);if(P.spd>1.5&&Math.random()<.3)GG.FX.burst(P.x,P.y+.08,P.z,2,{c:[.85,.76,.6],sp:.6,up:.5,size:.14,a:.34,life:.5});},
-      keepFrame:true, cam:[-29.15,yh+1.15,54.2], look:()=>[lerp(P.x,-28.3,.3),yh+1.2,Math.min(P.z,51.4)], fov:.84, dur:2.35, min:1.2, mood:{'요셉':['urgent',.8]} },
+      keepFrame:true, cam:[-29.15,yh+1.15,54.2], look:()=>[lerp(P.x,-28.3,.3),yh+1.2,Math.min(P.z,51.4)], fov:.84, dur:2.15, min:1.2, /* (the cut comes while he is still in the picture) */ mood:{'요셉':['urgent',.8]} },
     // 9 · from the house: the garment in her hand, and he is gone through the gate
     { cut:true, fn:()=>{GRAB.rest=1;GRAB.show=.2;const n=wife(-28.86,43.3,.03,'cloakCarry');go=actorPath(n,[[0,-28.86,43.3,0,.75],[1.0,-28.84,43.9,0,.3],[1.35,-28.84,43.95,0,0]],()=>.08);eyes(n,'hero');start=GG.Cine.T-4.3;run(4.3);CLK.next(()=>CLK.hang('wife',true,...GRIP_AT,true));},
       each:t=>{go(t);run(GG.Cine.T-start);}, keepFrame:true, cam:[-28.3,hh+1.62,38.4], look:[-28.12,hh+1.15,60], fov:.68, dur:3.6, min:2, fadeOut:.6, t:'도망하여 나가매', ref:'창세기 39:12' },
