@@ -302,7 +302,7 @@ Game.start = function (epId, fresh, preview) {
   { const tm = /[?&]trees=(hi|lo)\b/.exec(location.search); G.treeLod = tm ? (tm[1] === 'lo' ? 1 : 0) : (COARSE && SET.quality !== 'high' ? 1 : 0); } // v18.6 tree detail (phones: lighter)
   if (!reuse) {
     if (window.__bc) __bc('terrain'); W = new World(EP.spec); W.buildTerrain();
-    if (window.__bc) __bc('build'); G.POOLS = []; EP.build(W, Game); W.pools = poolMesh(G.POOLS); G.POOLS = [];
+    if (window.__bc) __bc('build'); G.POOLS = []; EP.build(W, Game); W.poolBase = G.POOLS; W.pools = poolMesh(G.POOLS); G.POOLS = [];
     if (window.__bc) __bc('statics'); W.finishStatics();
     Game.worldEp = epId; Game.worldPreview = !!preview; Game.worldSaved = !!(saved && saved.v === 2); Game.worldSlot = Game.slot;
   } else { Game.worldPreview = false; if (window.__bc) __bc('reuse'); }
@@ -340,6 +340,8 @@ function poolMesh(list) { if (!list || !list.length) return null; const d = []; 
     const at = (u, w) => [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * u + (e[k] - a[k]) * w);
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const u0 = i / nu, u1 = (i + 1) / nu, w0 = j / nv, w1 = (j + 1) / nv; v(at(u0, w0)); v(at(u1, w0)); v(at(u1, w1)); v(at(u0, w0)); v(at(u1, w1)); v(at(u0, w1)); } }
   return R.mesh(new Float32Array(d)); }
+/* v59 water that comes and goes with the story (a channel that was cleared): more quads in the same water mesh. Game.poolExtra(key, [[a, b, c, e], …] | null) */
+Game.poolExtra = function (key, quads) { if (!W) return; const X = W.poolX || (W.poolX = {}); if (quads && quads.length) X[key] = quads; else if (X[key]) delete X[key]; else return; let L = (W.poolBase || []).slice(); for (const k in X) L = L.concat(X[k]); const old = W.pools; W.pools = poolMesh(L); if (old) R.free(old); };
 Game.dispose = function () {
   painted=null;
   if (!W) return; W.terrain.forEach(R.free); if (W.gIdx) for (const e of W.gIdx.values()) R.gl.deleteBuffer(e.b); if (W.pools) R.free(W.pools); W.statics.forEach(R.free); if (W.flora) W.flora.forEach(R.free); if (W.water) R.free(W.water.mesh);

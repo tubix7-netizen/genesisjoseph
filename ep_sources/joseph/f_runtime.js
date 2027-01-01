@@ -401,6 +401,7 @@ function onLoad(S, G) {
   if (between(S, 'c6_open') && S.step !== 'c6_open') { /* the land stays dry */ }
   if (S.step === 'c1_pit') S.q.inPit = 1; if (!S.q.inPit) G.P.cpose = null;
   if (S.step === 'c2_field' && !S.q.flaxPlanted) { ripe(S, 'pflax', 'flax'); S.q.flaxPlanted = 1; }
+  RT.ch5t = 0; RT.ch5say = 0; RT.ch5a = null;
   try { if (between(S, 'c2_field') && (S.step !== 'c2_field' || S.q.c2 && S.q.c2.fBind)) fallow(S, 'pflax', 'flax'); if (between(S, 'c5_farm') && S.unlocked && S.unlocked.royal && !(S.step === 'c5_farm' && PB(S).i === 0)) fallow(S, FIELD5, between(S, 'c6_dry') ? null : 'wheat'); } catch (e) { }
   if (between(S, 'c5_year2')) G.unlock('royal');
   G.P.sleeping = false; G.P.sit = false; G.P.kneel = false;

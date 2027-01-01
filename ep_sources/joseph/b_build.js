@@ -114,6 +114,10 @@ const campAnimals=[
   [SPOTS.caravanNight[0]+5,SPOTS.caravanNight[1]+3,-1.2,LAPIS],
   [10,118,2.4,TURQ],[13,114,2,OCHRE]
 ].map(([x,z,face,saddle],i)=>({x,z,face,extra:{saddle},sp:'camel',seed:1.27+i*2.63}));
+/* v59 the south village's field channel (e_plenty.js, Genesis 41:46): from a head basin under a shaduf on the river bank to the village field. [x of the head, x of the far end, z] */
+const CHAN5 = [-99.5, -117.5, 112.6];
+ENVX.runnel = function (g, M, r, w, d) { g.box(w + 0.1, 0.05, d + 0.5, { m: M, at: [0, 0.025, 0], c: 0x5a4632, j: 0.03 });
+  for (const s of [1, -1]) for (let i = 0; i < 2; i++) g.sph(0.5, 8, 5, { m: M, at: [-w / 2 + (i + 0.5) * w / 2 + (r() - 0.5) * 0.2, 0.02, s * (d / 2 + 0.34 + r() * 0.06)], s: [1.25, 0.5 + r() * 0.1, 0.8], ry: r() * 0.4, c: [0x8a6a44, 0x7c5e3c, 0x94744c][(i + (s > 0 ? 1 : 0)) % 3], j: 0.04 }); };
 function build(W, Game) {
   const r = rng(91); W.nodes = []; let nid = 0;
   const node = (type, x, z, s) => { if (waterDist(x, z) < 4 && type !== 'reeds') return; const id = 'n' + (nid++), ry = r() * 6, sc = s || (0.85 + r() * 0.3); if (type === 'reeds' && roadD(x, z) < 4.5) return; /* v18.42 no reeds on the ferry roads (the same random numbers and ids are used up, so nothing else moves) */ W.nodes.push({ id, type, x, y: W.heightAt(x, z), z, ry, s: sc }); };
@@ -312,6 +316,12 @@ function build(W, Game) {
   // ================= WEST BANK & SOUTH: villages, fields, pyramids
   for (const [cx, cz] of [SPOTS.westVillage, SPOTS.southVillage]) { for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + 0.3, d = 11 + (i % 2) * 4; P('egHouse', cx + Math.cos(a) * d, cz + Math.sin(a) * d, { ry: -a - PI / 2, args: [{ w: 5, d: 4, h: 2.6 }], col: { w: 5, d: 4, h: 3, a: -a - PI / 2, cam: true } }); } /* 문은 우물 마당 쪽으로 (등을 돌리고 둘러서 있었다) */
     P('well', cx, cz, { col: { r: 1.7, h: 1 } }); P('shaduf', cx + 18, cz + 4); P('dovecote', cx - 6, cz + 17); P('crops', cx + 22, cz - 10, { args: [12, 8, true] }); P('crops', cx - 24, cz + 6, { args: [10, 8, false] }); }
+  { /* v59 the channel: trodden banks all the way, water only in the head basin (the rest is silted up until the vizier clears it, e_plenty.js); no grass in it, nor in the rows beside it, nor in the two worked fields */
+    const [x0, x1, z] = CHAN5; for (let x = x0 - 1; x > x1; x -= 2) P('runnel', x, z, { args: [2, 0.72], col: null }); P('shaduf', x0 + 2.1, z, { ry: PI / 2 });
+    for (const s of [1, -1]) P((g, M) => g.sph(0.5, 8, 5, { m: M, at: [0, 0.02, 0], s: [0.8, 0.55, 1.5], c: 0x7c5e3c, j: 0.04 }), s > 0 ? x0 + 0.35 : x1 - 0.35, z, { col: null });
+    { const a = x0 - 4, ya = W.heightAt(a, z) + 0.14, yb = W.heightAt(x0, z) + 0.14; (GG.POOLS = GG.POOLS || []).push([[a, ya, z - 0.36], [x0, yb, z - 0.36], [x0, yb, z + 0.36], [a, ya, z + 0.36]]); }
+    if (W.bare && W.colTexData) { for (let x = x0 + 1; x >= x1 - 1; x -= 1) W.bare(x, z, 1.5); for (let x = -115; x <= -105.5; x += 1.2) for (let zz = 114.4; zz <= 118.2; zz += 1.2) W.bare(x, zz, 1.3);
+      for (const f of fields) { const ts = f.ts || 1.6; for (let i = 0; i < f.cols; i++) for (let j = 0; j < f.rows; j++) W.bare(f.x - f.cols * ts / 2 + (i + 0.5) * ts, f.z - f.rows * ts / 2 + (j + 0.5) * ts, ts * 0.8); } } }
   P('pyramid', -205, -175, { args: [30] }); P('pyramid', -178, -214, { args: [22] }); P('pyramid', -216, -122, { args: [18] });
   // the Nile: papyrus, palms, boats; fields along the banks
   for (let z = -205; z < 205; z += 7) { const s = r() < 0.5 ? -1 : 1; node('reeds', nileX(z) + s * (9.5 + r() * 2.5), z); if (r() < 0.22) P('datePalm', nileX(z) + s * (18 + r() * 8), z + r() * 3, { col: tree }); }
