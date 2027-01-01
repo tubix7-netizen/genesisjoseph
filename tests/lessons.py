@@ -32,7 +32,7 @@ def check(p,port):
           const out=[],start=s.hero.ip;
           for(let i=0;i<2;i++){
             g.insight(1,'관찰');
-            out.push(toast.textContent.includes('메뉴 → 깨달음'));
+            out.push(toast.textContent.includes('메뉴 → 기록 → 배움'));
             if(!toast.textContent.includes('깨달음 +1'))throw Error('missing reward');
           }
           g.insight(1,'발자취',true);
