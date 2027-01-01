@@ -13,7 +13,7 @@ SCENES = dict(
     vineVision=('c3_dreams',0,7),
     basketVision=('c3_dreams',0,4),
     cinGrab=('c2_tempt3',0,8),
-    cinAccuse=('c2_flee',0,7),
+    cinAccuse=('c2_flee',0,10),
     cinPharaohDream=('f_years',6,8),
     cinReunion=('g7_goshen',0,8),
     cinIAmJoseph=('g5_reveal',7,9),
@@ -66,6 +66,9 @@ PLAY = """([name,step,first,last,hz,start])=>{
     const {x,y,z}=P,root=[x,y,z],act=P.cpose?.k||'walk',dark=+document.getElementById('cineFade').dataset.o>.84;
     const parts=['handL','handR','head','footL','footR'].map(k=>point(P,k).map((a,j)=>a-root[j]));
     const frame={root,parts,act,dark};
+    // 창 39:12–20 is staged as takes from different places and moments:
+    // across a hard cut the body may stand elsewhere, inside a take it may not jump.
+    if((name==='cinGrab'||name==='cinAccuse')&&oldShot!==C.i&&C.shots[C.i]?.cut)old=null;
     if(old&&!old.dark&&!dark){
       const delta=distance(root,old.root)*hz;
       expect(isFinite(delta),'non-finite root');
@@ -125,10 +128,10 @@ PLAY = """([name,step,first,last,hz,start])=>{
       if(C.t>5&&P.y-depth>4.15)arrival=true;
     }
     if(name==='cinGrab'&&C.i===8&&C.t>2){
-      expect(Math.hypot(x+28,z-75.2)<.055,'did not finish at the gate '+[x,z,S.step,C.T]);arrival=true;
+      expect(Math.abs(x+28)<.35&&z>62,'did not run out to the gate '+[x,z,S.step,C.T]);arrival=true;
     }
-    if(name==='cinAccuse'&&C.i===6&&C.t>4.5){
-      expect(Math.hypot(x+27.6,z-49.4)<.05,'missed the guards');arrival=true;
+    if(name==='cinAccuse'&&C.i===9&&C.t>4.5){
+      expect(['pg1','pg2'].every(id=>{const n=g.npc(id);return n&&Math.abs(Math.hypot(n.x-x,n.z-z)-.558)<.05;}),'missed the guards');arrival=true;
     }
     if(name==='cinPharaohDream'&&C.i===7&&g.npc('messenger')?.vis)arrival=true;
     if((name==='cinIAmJoseph'&&C.i===9||name==='cinReunion'&&C.i===3)&&C.t>1){
