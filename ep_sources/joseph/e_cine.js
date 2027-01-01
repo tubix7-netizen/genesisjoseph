@@ -147,14 +147,16 @@ function clue(S, G, k, i) {
 // p_dothan: from the brothers' side of the valley (창 37:18–22)
 function cinPlot(S, G, next) {
   const P = G.P, px = P.x, pz = P.z, ph = hAt(px, pz), fx = DOTHAN.x, fz = DOTHAN.z, fh = hAt(fx, fz);
+  const L0 = Math.hypot(fx - px, fz - pz) || 1, dx = (fx - px) / L0, dz = (fz - pz) / L0, behind = (b, s, y) => [px - dx * b - dz * s, ph + y, pz - dz * b + dx * s]; /* behind his shoulder, wherever he came over the rise */
+  const [ax, az] = broRing(1), [lx, lz] = broRing(2);
   stage(S, G); GG.UI.hint(null);
   cine([
-    { cam: [px + 2.6, ph + 2.35, pz + 4.3], cam2: [px + 1.65, ph + 2.6, pz + 3.6], look: [fx, fh + 1.1, fz], dur: 3.2, fov: 0.76, t: '도단 들판. 형들은 요셉을 먼저 보았습니다.', music: 'j_dread' },
-    { cam: [fx + 2.4, fh + 1.3, fz - 1.4], look: [fx - 1, fh + 1.0, fz + 1.5], dur: 2.8, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3); } },
-    { cam: [fx - 2.2, fh + 1.2, fz + 2.6], look: [fx + 1, fh + 1.0, fz - 1], dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
+    { fn: () => { P.face = Math.atan2(dx, dz); place('simeon', ax, az, Math.atan2(px - ax, pz - az)); /* (far off: he is already on his feet when we come to him) */ }, keepFrame: true, cam: behind(6.4, 0.85, 1.9), cam2: behind(5.2, 0.7, 1.75), look: [fx, ph - 2.6, fz], dur: 3.8, fov: 0.7, t: '도단 들판. 형들은 요셉을 먼저 보았습니다.', music: 'j_dread' },
+    { keepFrame: true, cam: [ax + 1.35, fh + 1.5, az + 2.5], cam2: [ax + 1.2, fh + 1.5, az + 2.2], look: [ax - 0.1, fh + 1.3, az], fov: 0.72, dur: 3.2, n: '시므온', t: '꿈 꾸는 자가 오는도다.', ref: '창세기 37:19', e: 'cold', fn: () => { emote('simeon', 'point', 3.4); } },
+    { keepFrame: true, cam: [lx + 1.3, fh + 1.2, lz - 1.95], cam2: [lx + 1.1, fh + 1.12, lz - 1.7], look: [lx + 0.05, fh + 0.92, lz], fov: 0.72, dur: 5.5, n: '레위', t: '자, 그를 죽여 한 구덩이에 던지고, 우리가 말하기를 악한 짐승이 그를 잡아먹었다 하자. 그 꿈이 어떻게 되는 것을 우리가 볼 것이니라.', ref: '창세기 37:20', e: 'cold' },
     { cam: [fx + 3.2, fh + 1.4, fz + 2.4], cam2: [fx + 2.6, fh + 1.3, fz + 1.8], look: [fx + 1.6, fh + 1.2, fz + 2.6], dur: 5.5, n: '르우벤', t: '우리가 그 생명은 상하지 말자. 르우벤이 또 그들에게 이르되 피를 흘리지 말라. 그를 광야 그 구덩이에 던지고 손을 그에게 대지 말라.', ref: '창세기 37:21–22', e: 'urgent', fn: () => emote('reuben', 'think', 6) },
     { pit: true, cam: [PIT.x + 5.39, PIT.rim + 3.82, PIT.z + 5.39], cam2: [PIT.x + 3.16, PIT.rim + 5.03, PIT.z + 3.16], look: [PIT.x, PIT.rim -.47, PIT.z], look2: [PIT.x, PIT.rim -1.035, PIT.z], dur: 3.8, t: '이는 그가 요셉을 그들의 손에서 구원하여 그 아비에게로 돌리려 함이었더라.', ref: '창세기 37:22' },
-  ], next);
+  ], () => { stage(S, G); next && next(); });
 }
 /* v18.13 the garment motif: three clothes carry the story — the coat torn off (37:23), the cloak left behind (39:12), the linen
    Pharaoh puts on him (41:42). Each gets the same shot: low, close, a slow push toward the cloth, the same chime (lower on the
