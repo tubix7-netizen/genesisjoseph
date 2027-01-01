@@ -864,7 +864,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   if (st.ride || st.sit) {
     rig.set(B.thighL, -1.45, 0, 0.12); rig.set(B.thighR, -1.45, 0, -0.12); rig.set(B.shinL, 1.3, 0, 0); rig.set(B.shinR, 1.3, 0, 0);
     rig.set(B.uArmL, -0.5, 0, 0.1); rig.set(B.uArmR, -0.5, 0, -0.1); rig.set(B.fArmL, -0.8, 0, 0); rig.set(B.fArmR, -0.8, 0, 0);
-    if (st.sit) rig.off[1] = -0.5; rig.set(B.chest, Math.sin(t * 2) * 0.02, 0, 0); return true;
+    if (st.sit) rig.off[1] = st.seatH === undefined ? -0.5 : st.seatH + 0.085 - (rig.def[B.thighL][3] + rig.def[B.thighR][3]) / 2; /* v60 (seatH: the real top of the log or stool under them) */ rig.set(B.chest, Math.sin(t * 2) * 0.02, 0, 0); return true;
   }
   // locomotion — stride-matched legs, pelvis bob/roll/twist, counter-rotating shoulders, lagging arm swing, a head that
   // stays level, lean into acceleration and turns, breathing and weight shifts at rest
@@ -1690,30 +1690,22 @@ env.granary = function (g, M, r, built, p, opt) {
   for (let k = 0; k < 3; k++) for (let i = 0; i < 6 - k; i++) for (let j = 0; j < 2; j++) g.box(0.34, 0.14, 0.2, { m: M, at: [-3.9 + (i + k * 0.5) * 0.38, 0.07 + k * 0.15, 3.7 + j * 0.24], ry: r() * 0.06, c: BR[(i + k + j) % 3], j: 0.05 });
 };
 /* v50 a newborn wrapped in linen: a short plump bundle, a big round face in a soft hood, one tiny fist (origin at the middle of the back, head to +x, face up). cry: the mouth wide open */
-env.baby = function (g, M, skin, cry) { const L = 0xf6eedd, S = skin || 0xecb48c, PK = 0xf09a88, X0 = 0.215, Y0 = 0.05;
-  const br = x => 0.116 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs((x + 0.01) / 0.185), 2.6)), 0.5); /* the bundle's own roundness, along its length */
-  g.surf((u, v) => { const x = -0.194 + v * 0.368, r = Math.max(0.0005, br(x)), a = -u * PI * 2; return [x, Math.sin(a) * r, Math.cos(a) * r]; }, 34, 26, { m: M, ds: true, c: L, j: 0 });
-  /* the linen folded over him, one side over the other */
-  for (const s of [1, -1]) g.surf((u, v) => { const x = 0.12 - v * 0.2 + (u - 0.5) * 0.02, w = 0.34 * Math.sin(Math.min(1, v * 1.3 + 0.25) * PI * 0.5) * (1 - v * v * 0.75), a = PI / 2 + s * (1.15 - v * 1.35) + (u - 0.5) * w, r = br(x) + (s > 0 ? 0.0045 : 0.002) * Math.sin(Math.PI * (0.12 + u * 0.76)); return [x, Math.sin(a) * r, Math.cos(a) * r]; }, 8, 20, { m: M, ds: true, c: s > 0 ? 0xe6d6b4 : 0xecdfc4, j: 0 });
-  for (const x of [-0.085, -0.125]) g.surf((u, v) => { const X = x + (v - 0.5) * 0.013, r = br(X) + 0.0035 * Math.sin(PI * v), a = -u * PI * 2; return [X, Math.sin(a) * r, Math.cos(a) * r]; }, 34, 4, { m: M, ds: true, c: 0xa8c8dc, j: 0 });
-  /* the hood, and its soft rolled edge round the face */
-  g.sph(0.132, 28, 20, { m: M, at: [X0 + 0.012, 0.012, 0], s: [1.02, 0.86, 1.04], c: L });
-  g.surf((u, v) => { const a = u * PI * 2, b = v * PI * 2, R = 0.109 + Math.cos(b) * 0.019; return [X0 + 0.003 + Math.cos(a) * R, Y0 + 0.02 + Math.sin(b) * 0.021 + Math.cos(a) * 0.006, Math.sin(a) * (R + 0.004)]; }, 40, 12, { m: M, ds: true, c: 0xefe0c0, j: 0 });
-  g.sph(0.108, 30, 22, { m: M, at: [X0, Y0, 0], s: [0.98, 0.86, 1.04], c: S });
-  const up = (x, z, k) => { const q = 1 - (x / 0.106) ** 2 - (z / 0.112) ** 2; return Y0 + 0.093 * Math.sqrt(Math.max(0.05, q)) + (k || 0); }, dot = (x, z, r, c, o) => g.sph(r, r > 0.012 ? 18 : 9, r > 0.012 ? 12 : 7, Object.assign({ m: M, at: [X0 + x, up(x, z, (o && o.k) || 0), z], s: [1, 0.45, 1], c }, o && o.s ? { s: o.s } : {}));
-  const line = (P, r, c) => { for (let i = 0; i < P.length; i++) dot(P[i][0], P[i][1], r * (P[i][2] || 1), c, { s: [1, 0.6, 1] }); };
-  for (const s of [1, -1]) { g.sph(0.036, 14, 10, { m: M, at: [X0 - 0.034, Y0 + 0.058, s * 0.058], s: [0.95, 0.7, 1], c: mixHex(S, PK, 0.35) }); dot(-0.03, s * 0.064, 0.02, PK, { k: 0.012, s: [0.8, 0.3, 1] });
-    const E = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; E.push([(cry ? 0.012 - 0.013 * u * u : -0.006 + 0.014 * u * u) + (cry ? -s * u * 0.004 : 0), s * 0.041 + u * 0.021, 1 - 0.35 * u * u]); } line(E, 0.0052, 0x3a2218);
-    if (!cry) for (const u of [0.55, 0.95]) line([[-0.006 + 0.014 * u * u - 0.004, s * (0.041 + u * 0.021)], [-0.006 + 0.014 * u * u - 0.009, s * (0.041 + u * 0.024)]], 0.0034, 0x3a2218);
-    const W = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; W.push([0.038 - 0.006 * u * u + (cry ? -s * u * 0.007 : 0), s * 0.04 + u * 0.014]); } line(W, 0.0036, 0xb07a58);
-    if (cry) dot(-0.018, s * 0.05, 0.007, 0xd8f0ff, { k: 0.01, s: [1.5, 0.7, 0.8] }); }
-  g.sph(0.0125, 12, 9, { m: M, at: [X0 - 0.02, up(-0.02, 0, 0.002), 0], s: [0.85, 0.8, 1.15], c: mixHex(S, PK, 0.3) });
-  if (cry) { dot(-0.056, 0, 0.019, 0xe08a74, { k: 0.0005, s: [0.95, 0.4, 1.15] }); dot(-0.056, 0, 0.0165, 0x6a201c, { k: 0.004, s: [0.9, 0.4, 1.1] }); dot(-0.064, 0, 0.01, 0xf08a80, { k: 0.006, s: [0.7, 0.4, 1.1] }); }
-  else { const K = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; K.push([-0.058 + 0.007 * u * u, u * 0.015, 1 - 0.3 * u * u]); } line(K, 0.0046, 0xc8604e); }
-  /* a curl of new hair */
-  for (const [x, z, r] of [[0.078, 0, 0.016], [0.076, 0.02, 0.012], [0.076, -0.02, 0.012], [0.064, 0.005, 0.009], [0.055, 0.01, 0.006]]) dot(x, z, r, 0x4a2a1a, { k: 0.002, s: [1, 0.5, 1] });
-  /* one small fist out of the linen, under the chin */
-  g.sph(0.027, 14, 10, { m: M, at: [0.088, 0.108, 0.036], s: [1.05, 0.85, 1], c: S }); for (let i = 0; i < 4; i++) g.sph(0.0095, 9, 7, { m: M, at: [0.108, 0.114 - Math.abs(i - 1.5) * 0.002, 0.02 + i * 0.0115], c: mixHex(S, PK, 0.12) }); g.sph(0.01, 9, 7, { m: M, at: [0.098, 0.128, 0.03], s: [1.3, 0.9, 0.9], c: S }); };
+env.baby = function (g, M) { /* v61 the child himself is not shown: only the swaddling cloth in his mother's arms (a drawn face on a ball never belonged to this world's faces). One length of linen wound round him, in the same drapery as the people's clothes: folds as real ripples of the surface, darker in their valleys (as the skirts and mantles do it) */
+  const LIN = 0xf4ecd8, X0 = -0.215, X1 = 0.305, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const smax = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return b + (a - b) * h + k * h * (1 - h); };
+  /* his length under the cloth: the feet end narrow, widest at the breast, a soft hollow at the neck, the round of the head */
+  const prof = x => { const bd = 0.106 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs((x + 0.03) / 0.185), 2.5))), hd = 0.098 * Math.sqrt(Math.max(0, 1 - ((x - 0.2) / 0.105) ** 2)), m = Math.max(bd, hd); return smax(bd, hd, 0.034) * Math.sqrt(clamp(m / 0.03, 0, 1)); };
+  /* the windings slant round him; over the head the cloth lies smoother, gathered at the crown */
+  const fold = (a, x) => (1 - 0.55 * ss(0.1, 0.18, x)) * (0.026 * Math.sin(2 * a + 17 * x + 0.4) + 0.013 * Math.sin(3 * a - 23 * x + 1.7) + 0.006 * Math.sin(7 * a + 9 * x)) + 0.012 * ss(0.2, 0.3, x) * Math.sin(6 * a + 0.5);
+  const lapE = (a, x) => Math.sin(a + 5.2 * x - 0.5), lapK = x => 1 - ss(0.1, 0.16, x); /* one layer lies over the other: a soft step slanting across him */
+  const rad = (a, x) => { const p = prof(x); return p * (1 + fold(a, x)) + 0.0065 * ss(-0.12, 0.12, lapE(a, x)) * lapK(x) * clamp(p / 0.05, 0, 1); };
+  g.surf((u, v) => { const x = X0 + v * (X1 - X0), a = -u * PI * 2, r = rad(a, x); return [x, Math.sin(a) * r * 0.9, Math.cos(a) * r]; }, 44, 40, { m: M, ds: true, j: 0,
+    cuv: (u, v) => { const x = X0 + v * (X1 - X0), a = -u * PI * 2, e = lapE(a, x); return shade(LIN, clamp(fold(a, x) * 3.4, -0.2, 0.07) - 0.11 * Math.exp(-(((e + 0.14) / 0.07) ** 2)) * lapK(x) - 0.05 * ss(0.1, 0.13, x) * (1 - ss(0.13, 0.165, x))); } });
+  /* the lower corner of the cloth folded back up over his feet */
+  { const a0 = -PI / 2 + 0.3; g.surf((u, v) => { const x = X0 + 0.012 + v * 0.2, w = 1.3 * Math.pow(1 - v, 0.8), a = a0 + (u - 0.5) * 2 * w, r = rad(a, x) + 0.0055 + 0.0035 * Math.sin(u * PI) * (1 - v); return [x, Math.sin(a) * r * 0.9, Math.cos(a) * r]; }, 14, 12, { m: M, ds: true, j: 0, cuv: (u, v) => shade(LIN, 0.025 - 0.13 * Math.pow(Math.abs(u - 0.5) * 2, 5) - 0.1 * ss(0.86, 1, v)) }); }
+  /* the hood's soft rolled edge, turned to his mother's breast; within it only the same linen */
+  g.surf((u, v) => { const a = u * PI * 2, b = v * PI * 2, R = 0.074 + Math.cos(b) * 0.011; return [0.198 + Math.cos(a) * R, 0.052 + Math.sin(b) * 0.012 + Math.cos(a) * 0.004 - 0.02 * Math.abs(Math.sin(a)) ** 2, Math.sin(a) * (R + 0.006)]; }, 32, 8, { m: M, ds: true, j: 0, cuv: (u, v) => shade(LIN, -0.02 - 0.07 * (0.5 - 0.5 * Math.sin(v * PI * 2))) });
+};
 env.column = function (g, M, r, h) { h = h || 7.5; g.cyl(0.75, 0.8, h, 12, { m: M, at: [0, h / 2, 0], c: 0xe4d2a9, j: 0.02 }); g.cyl(1.15, 0.75, 1.0, 12, { m: M, at: [0, h + 0.4, 0], c: 0x2f8a77 }); g.cyl(0.78, 0.78, 0.35, 12, { m: M, at: [0, h * 0.72, 0], c: 0xb3472e }); g.cyl(0.78, 0.78, 0.25, 12, { m: M, at: [0, h * 0.62, 0], c: 0x2f8a77 }); };
 env.obelisk = function (g, M) { g.cyl(0.45, 0.7, 8, 4, { m: M, at: [0, 4, 0], ry: PI / 4, c: 0xe0c48e }); g.cyl(0, 0.5, 1, 4, { m: M, at: [0, 8.5, 0], ry: PI / 4, c: 0xd9a73a }); };
 env.pyramid = function (g, M, r, s) { g.cyl(0, s, s * 1.25, 4, { m: M, at: [0, s * 0.625 - 1, 0], ry: PI / 4, c: 0xe3c891, flat: true, j: 0.02 }); };

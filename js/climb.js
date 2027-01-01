@@ -12,9 +12,10 @@ const Cl = G.Climb = {};
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 
 // world support: walkable tops of boxes and roofs
-G.climbTopAt = function (W, x, z, y) { // highest walkable top under the feet (within a step), or -Infinity
-  let best = -Infinity;
-  for (const c of W.near(x, z)) { if (!c.on || c.t !== 'b' || c.noTop) continue; if (c.y1 > y + 0.45 || c.y1 < y - 1.2) continue; if (Math.min(c.hw, c.hd) < 0.22) continue;
+G.climbTopAt = function (W, x, z, y, sits) { // highest walkable top under the feet (within a step), or -Infinity
+  let best = -Infinity; const over = Game.P.jumpAir && Game.P.jumpAir.rail && Game.P.jumpAir.rail.c; /* v60 (vaulting over it he does not land on it) · sits: he is sitting on a log, or just getting up: his feet stay on the ground, not on the seat */
+  for (const c of W.near(x, z)) { if (!c.on || c === over || c.noTop || (c.t !== 'b' && !c.seat) || (sits && c.seat && y < c.y1 - 0.1)) continue; if (c.y1 > y + 0.45 || c.y1 < y - 1.2) continue;
+    if (c.t !== 'b') { if (c.r >= 0.2 && Math.hypot(x - c.x, z - c.z) <= c.r && c.y1 > best) best = c.y1; continue; } /* (a log stool can be stood on) */ if (Math.min(c.hw, c.hd) < 0.22) continue;
     const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd && c.y1 > best) best = c.y1; }
   for (const r of W.roofs || []) { const top = r.top ?? r.y + 0.28; if (top > y + 0.45 || top < y - 1.2) continue; const dx = x - r.x, dz = z - r.z, lx = dx * r.ca - dz * r.sa, lz = dx * r.sa + dz * r.ca; if (Math.abs(lx) <= r.hw + 0.2 && Math.abs(lz) <= r.hd + 0.2 && top > best) best = top; }
   return best;
