@@ -14,6 +14,7 @@ uniform mat4 uVP;
 uniform vec3 uCamPos,uSunDir,uSunCol,uSkyAmb,uTop,uFogCol;
 uniform float uAir;
 uniform vec4 uGfxD;
+uniform vec4 uAtmX,uAtmL; // v63 the model of the air (js/world.js G.Atmo; uAtmS and uAtmA come with airCol)
 out vec3 vPaint;
 `+(G.AIRCOL||'vec3 airCol(vec3 b,vec3 s,vec3 L,vec3 d,float k){return b;}')+`
 void main(){
@@ -54,6 +55,16 @@ void main(){
     vec3 far=mix(air,uTop,.16+.18*scale);
     float clar=mix(.80,.40,scale)*(.52+.48*smoothstep(0.,.9,height));
     vec3 p2=mix(air,mix(far,rock2,clar*uAir),uAir*base);
+    if(uAtmS.a>.5){
+      // v63 range behind range, each in more air than the one before it. Blue is lost first: the first range keeps its own colours, the second
+      // has turned blue, the last is a pale shape just darker than the sky; the foot of each stands deeper in the air than its crest.
+      // Toward a low sun the air between them is gold, away from it rose and blue (airCol), and the lit flanks take the sun's colour.
+      vec3 air3=airCol(uFogCol,uSunCol,uSunDir,ray,uGfxD.w)+uSunCol*vista*(uAtmL.a*.9);
+      float dep=mix(.42,2.3,scale)*(1.22-.62*smoothstep(0.,.9,height));
+      vec3 tr=exp(-dep*uAtmX.rgb)*uAir;
+      vec3 rock3=body*(uSkyAmb*1.05+uTop*.30)*(1.+uAtmL.rgb*dot(nS.xz,uSunDir.xz))+warm*uSunCol*(.46*sun2);
+      p2=mix(air3,air3+(rock3-air3)*tr,uAir*base);
+    }
     vPaint=mix(vPaint,p2,uGfxD.y);
   }
   gl_Position=uVP*vec4(aPos,1.);
