@@ -774,8 +774,8 @@ uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp;
 vec3 ptS(vec3 c,vec3 a,float k){if(uGfxE.z<1.01)return a;k*=uGfxE.z-1.0;vec3 w=vec3(0.3,0.5,0.2);float la=dot(a,w),x=max(dot(c,w)*0.8+la-0.34,0.0)*k;return a/(1.0+x*3.0)*mix(vec3(1.0),vec3(1.05,1.02,0.72),min(x*1.6,1.0))-c*vec3(0.03,0.10,0.26)*min(la*2.2*k,1.0);} // v66 what is bright already takes less of the flame, and that part deeper in colour: linen by the fire is honey-coloured, not white (k: cloth and skin 1, ground and walls less)
 vec3 ptL(vec3 p,vec3 n,float k){
   if(uGfxE.z>0.5){ // a light out of reach costs one compare; within reach it falls off like a real flame (steep near it, a long soft skirt that ends exactly at its reach)
-    vec3 s=vec3(0.0);
-    for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r2=dot(d,d),q2=uPt[i].w*uPt[i].w;if(r2>=q2)continue;float x=r2/q2,a=(1.0-x)*(1.0-x)/(1.0+5.0*x);s+=uPtK[i]*(a*mix(1.0,max(dot(n,d*inversesqrt(max(r2,0.0025))),0.0),k));}
+    vec3 s=vec3(0.0);float far=smoothstep(24.0,40.0,distance(p,uCamPos)); // v66 far off, the corners of a house are merged (lodBuild) and its normals run round them: a lamp drew a hard fan of triangles there, now it wraps softly
+    for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r2=dot(d,d),q2=uPt[i].w*uPt[i].w;if(r2>=q2)continue;float x=r2/q2,a=(1.0-x)*(1.0-x)/(1.0+5.0*x),nd=dot(n,d*inversesqrt(max(r2,0.0025)));s+=uPtK[i]*(a*mix(1.0,mix(max(nd,0.0),0.62+0.18*nd,far),k));}
     float l=dot(s,vec3(0.3,0.5,0.2));if(l<=0.44)return s; // (several lamps together never burn a wall or a coat out)
     return s*((0.44+0.36*(1.0-exp((0.44-l)/0.36)))/l);}
   float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}s=s<0.55?s:0.55+0.45*(1.0-exp((0.55-s)/0.45));return uPtC*s;}
