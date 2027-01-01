@@ -10,7 +10,7 @@ const Game = G.Game, LB = G.Labor, H = G.Hearth; if (!Game || !LB || !LB.still |
    세상에 제 물건이 따로 있는 일(우물, 화덕, 부엌 맷돌), 이야기가 제 자리를 정해 두고 결과를 스스로 그리는 일(opt.at: 옥 뜰의 텃밭)은 빼요.
    빠진 것: tamp(달구가 혼자 서 있음), mallet/peg(줄이 허공에 남음), mark(새김 벽이 통째로 남음), tie·whittle·squeeze(손에 들려 나가 남는 것이 없음),
    stack/straw·wool·plank(이야기가 제 것을 따로 둠) */
-const KEEP = { 'axe/': 1, 'hoe/': 1, 'press/brick': 1, 'stack/brick': 1, 'stack/stone': 1, 'flint/': 1, 'sow/': 1, 'scoop/grain': 1, 'mould/jar': 1, 'mould/camel': 1, 'mallet/flax': 1, 'press/plant': 1, 'press/figcake': 1, 'pound/': 1, 'stack/clod': 1 };
+const KEEP = { 'axe/': 1, 'hoe/': 1, 'press/brick': 1, 'stack/brick': 1, 'stack/stone': 1, 'flint/': 1, 'sow/': 1, 'scoop/grain': 1, 'mould/jar': 1, 'mould/camel': 1, 'mallet/flax': 1, 'press/plant': 1, 'press/figcake': 1, 'pound/': 1, 'stack/clod': 1, 'tie/sheaf': 1 };
 const MAX = 14, NEAR = 2.5, FAR = 42, ST = G.StayWork = { KEEP, made: new WeakMap() };
 const box = () => { const S = Game.S(); return S && S.flags ? (Array.isArray(S.flags.left) ? S.flags.left : (S.flags.left = [])) : null; };
 const r3 = v => Math.round(v * 1000) / 1000, flat = v => typeof v === 'number' ? isFinite(v) : typeof v === 'string' ? v.length < 40 : typeof v === 'boolean';
@@ -22,7 +22,9 @@ const shot = q => { const rig = Game.P.rig, W = rig && rig.world, FX = G.FX, A =
   const same = (x, y) => y && x.mesh === y.mesh && Math.abs(x.m[12] - y.m[12]) + Math.abs(x.m[13] - y.m[13]) + Math.abs(x.m[14] - y.m[14]) < 0.02;
   return a.filter((x, i) => x.mesh && !x.bones && !x.glow && (a.length === b.length ? same(x, b[i]) : b.some(y => same(x, y)))).map(x => { const m = G.m4(); for (let i = 0; i < 16; i++) m[i] = x.m[i]; return Object.assign(x, { m }); }); };
 const ghost = r => { const q = LB.ghost(r); Object.assign(q, r.q, { o: r.o.slice(), f: r.f, fin: 9, c: 0, tl: null }); if (q.n === undefined) q.n = 5; if (q.i === undefined) q.i = q.n; return q; };
-const make = r => { let it = ST.made.get(r); if (it) return it; try { if (!LB.KD[r.k]) throw 0; it = shot(ghost(r)); } catch (e) { it = []; if (!ST.err) { ST.err = 1; console.warn('staywork', r.k, e); } } ST.made.set(r, it); return it; };
+/* v61 묶은 단: 장면에서는 손에 들려 있으니, 끝나면 그 단(같은 그물, 같은 크기)을 앉았던 자리 바로 앞 땅에 세워 둬요 */
+const SET = { 'tie/sheaf': r => { const q = ghost(r); q.O = [0.02, 0.42, 0.36]; q.pp = 1; q.pl = 0; q.T = 0; const a = LB.still(q, 2, 0)[0]; if (!a || !a.mesh) return []; const s = Math.hypot(a.m[0], a.m[1], a.m[2]) || 0.62, x = r.o[0] + Math.sin(r.f) * 0.42 + Math.cos(r.f) * 0.02, z = r.o[2] + Math.cos(r.f) * 0.42 - Math.sin(r.f) * 0.02, m = G.m4(); G.m4trs(m, x, Game.W().heightAt(x, z) + 0.2 * s / 0.62, z, r.f + 0.4, 0.05, 0.04, s, s, s); return [{ mesh: a.mesh, m, outline: true, shadow: true }]; } };
+const make = r => { let it = ST.made.get(r); if (it) return it; try { if (!LB.KD[r.k]) throw 0; const f = SET[r.k + '/' + (r.m && r.m.o || '')]; it = f ? f(r) : shot(ghost(r)); } catch (e) { it = []; if (!ST.err) { ST.err = 1; console.warn('staywork', r.k, e); } } ST.made.set(r, it); return it; };
 const ok = q => q && !q.opt.K && KEEP[q.kd + '/' + (q.m.o || '')] && !q.m.wet && !q.real && !q.opt.at && !q.opt.noStay;
 ST.keep = q => { const L = box(); if (!L || !ok(q)) return null; const S = Game.S(), m = {}; for (const k in q.m) if (flat(q.m[k])) m[k] = q.m[k];
   const r = { k: q.kd, m, o: q.o.map(r3), f: r3(q.f), d: S.day | 0, q: prim(q) }; r.q.Tq = 0; r.q.i = r.q.n = q.n;
