@@ -1702,16 +1702,16 @@ env.baby = function (g, M, skin, cry) { const L = 0xf6eedd, S = skin || 0xecb48c
   g.sph(0.108, 30, 22, { m: M, at: [X0, Y0, 0], s: [0.98, 0.86, 1.04], c: S });
   const up = (x, z, k) => { const q = 1 - (x / 0.106) ** 2 - (z / 0.112) ** 2; return Y0 + 0.093 * Math.sqrt(Math.max(0.05, q)) + (k || 0); }, dot = (x, z, r, c, o) => g.sph(r, r > 0.012 ? 18 : 9, r > 0.012 ? 12 : 7, Object.assign({ m: M, at: [X0 + x, up(x, z, (o && o.k) || 0), z], s: [1, 0.45, 1], c }, o && o.s ? { s: o.s } : {}));
   const line = (P, r, c) => { for (let i = 0; i < P.length; i++) dot(P[i][0], P[i][1], r * (P[i][2] || 1), c, { s: [1, 0.6, 1] }); };
-  for (const s of [1, -1]) { g.sph(0.036, 14, 10, { m: M, at: [X0 - 0.034, Y0 + 0.058, s * 0.058], s: [0.95, 0.7, 1], c: mixHex(S, PK, 0.35) }); dot(-0.03, s * 0.064, 0.02, PK, { k: 0.012, s: [0.8, 0.3, 1] });
-    const E = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; E.push([(cry ? 0.012 - 0.013 * u * u : -0.006 + 0.014 * u * u) + (cry ? -s * u * 0.004 : 0), s * 0.041 + u * 0.021, 1 - 0.35 * u * u]); } line(E, 0.0052, 0x3a2218);
-    if (!cry) for (const u of [0.55, 0.95]) line([[-0.006 + 0.014 * u * u - 0.004, s * (0.041 + u * 0.021)], [-0.006 + 0.014 * u * u - 0.009, s * (0.041 + u * 0.024)]], 0.0034, 0x3a2218);
-    const W = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; W.push([0.038 - 0.006 * u * u + (cry ? -s * u * 0.007 : 0), s * 0.04 + u * 0.014]); } line(W, 0.0036, 0xb07a58);
+  const EYE = mixHex(S, 0x5a3420, 0.72);
+  for (const s of [1, -1]) { g.sph(0.036, 14, 10, { m: M, at: [X0 - 0.036, Y0 + 0.056, s * 0.058], s: [0.95, 0.7, 1], c: mixHex(S, PK, 0.16) }); dot(-0.034, s * 0.064, 0.015, mixHex(S, PK, 0.42), { k: 0.0115, s: [0.8, 0.3, 1] }); /* v60 a soft flush, not two pink discs */
+    const E = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; E.push([(cry ? 0.002 - 0.011 * u * u : -0.015 + 0.011 * u * u) + (cry ? -s * u * 0.004 : 0), s * 0.04 + u * 0.017, 1 - 0.4 * u * u]); } line(E, 0.0036, EYE); /* v60 lower on the face (a newborn's brow is high), thin and warm brown: the thick black arcs with lashes made the face a mask */
+    const W = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; W.push([0.022 - 0.005 * u * u + (cry ? -s * u * 0.007 : 0), s * 0.04 + u * 0.012]); } line(W, 0.0026, mixHex(S, 0x8a5a3c, 0.45));
     if (cry) dot(-0.018, s * 0.05, 0.007, 0xd8f0ff, { k: 0.01, s: [1.5, 0.7, 0.8] }); }
   g.sph(0.0125, 12, 9, { m: M, at: [X0 - 0.02, up(-0.02, 0, 0.002), 0], s: [0.85, 0.8, 1.15], c: mixHex(S, PK, 0.3) });
   if (cry) { dot(-0.056, 0, 0.019, 0xe08a74, { k: 0.0005, s: [0.95, 0.4, 1.15] }); dot(-0.056, 0, 0.0165, 0x6a201c, { k: 0.004, s: [0.9, 0.4, 1.1] }); dot(-0.064, 0, 0.01, 0xf08a80, { k: 0.006, s: [0.7, 0.4, 1.1] }); }
-  else { const K = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; K.push([-0.058 + 0.007 * u * u, u * 0.015, 1 - 0.3 * u * u]); } line(K, 0.0046, 0xc8604e); }
+  else { const K = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; K.push([-0.06 + 0.005 * u * u, u * 0.011, 1 - 0.3 * u * u]); } line(K, 0.0034, mixHex(S, 0xc8604e, 0.7)); }
   /* a curl of new hair */
-  for (const [x, z, r] of [[0.078, 0, 0.016], [0.076, 0.02, 0.012], [0.076, -0.02, 0.012], [0.064, 0.005, 0.009], [0.055, 0.01, 0.006]]) dot(x, z, r, 0x4a2a1a, { k: 0.002, s: [1, 0.5, 1] });
+  for (const [x, z, r] of [[0.08, 0, 0.013], [0.078, 0.018, 0.01], [0.078, -0.018, 0.01], [0.068, 0.004, 0.007]]) dot(x, z, r, mixHex(S, 0x4a2a1a, 0.62), { k: 0.0012, s: [1, 0.38, 1] });
   /* one small fist out of the linen, under the chin */
   g.sph(0.027, 14, 10, { m: M, at: [0.088, 0.108, 0.036], s: [1.05, 0.85, 1], c: S }); for (let i = 0; i < 4; i++) g.sph(0.0095, 9, 7, { m: M, at: [0.108, 0.114 - Math.abs(i - 1.5) * 0.002, 0.02 + i * 0.0115], c: mixHex(S, PK, 0.12) }); g.sph(0.01, 9, 7, { m: M, at: [0.098, 0.128, 0.03], s: [1.3, 0.9, 0.9], c: S }); };
 env.column = function (g, M, r, h) { h = h || 7.5; g.cyl(0.75, 0.8, h, 12, { m: M, at: [0, h / 2, 0], c: 0xe4d2a9, j: 0.02 }); g.cyl(1.15, 0.75, 1.0, 12, { m: M, at: [0, h + 0.4, 0], c: 0x2f8a77 }); g.cyl(0.78, 0.78, 0.35, 12, { m: M, at: [0, h * 0.72, 0], c: 0xb3472e }); g.cyl(0.78, 0.78, 0.25, 12, { m: M, at: [0, h * 0.62, 0], c: 0x2f8a77 }); };
