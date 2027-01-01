@@ -156,8 +156,8 @@ Object.assign(steps.c3_charge.talk, {
     { n: '', t: '「키 큰 죄수 · 들어온 지 열넷째 달」. 명부에 어떻게 쓸까요?', choices: [{ t: '뒤꿈치뼈 하나, 막대 넷', ok: true }, { t: '막대 열넷', ok: false, fb: '보디발의 집에서 서기관 이피가 가르쳐 준 것을 떠올려요. 열은 뒤꿈치뼈 하나예요.' }, { t: '감긴 밧줄 하나, 막대 넷', ok: false, fb: '감긴 밧줄은 백이에요.' }] },
 ], () => { c.keys = 1; G.sfx('chain', { vol: 0.3, pitch: 1.6 }); GG.UI.quest(); G.checkStep(); }); },
   prisD(S, G) { const c = C3(S); if (!c.straw || c.neh) return false; say([N('prisD', '요셉! 오늘이에요. 오늘 내가 나가요!', '', 'happy'), J('잘됐어요, 네헤시. 나가기 전에 얼굴이라도 씻으세요. 대문까지 같이 가요.', '', 'happy')],
-    () => { c.neh = 2; GG.UI.quest(); fade(() => { place('prisD', bars3(3)[0], -3.4, 0); }, () => escort('prisD', [[-34, 2], [SPOTS.basin[0] + 1.4, SPOTS.basin[1] - 0.6, 2, '시원하다! 이 물맛도 이제 마지막이로군.'], [GATE3[0], GATE3[1] + 0.8, 1.6, '고마워요, 요셉. 남쪽 마을에 가면 당신 이야기를 할게요.'], [-30, 17.5]],
-      () => { G.npcShow('prisD', false); S.q.nehGone = 1; c.neh = 3; GG.UI.quest(); say([T('네헤시가 옥 문을 나섰습니다. 요셉은 처음으로 그 문이 열리는 것을 보았습니다.')], () => G.checkStep()); })); }); } });
+    () => { c.neh = 2; GG.UI.quest(); fade(() => { place('prisD', bars3(3)[0], -3.4, 0); }, () => escort('prisD', [[-34, 2], [SPOTS.basin[0] + 1.4, SPOTS.basin[1] - 0.6, 2, '시원하다! 이 물맛도 오늘이 마지막이네요.'], [GATE3[0], GATE3[1] + 0.8, 1.6, '고마워요, 요셉. 남쪽 마을에 가면 당신 이야기를 할게요.'], [-30, 17.5]],
+      () => { G.npcShow('prisD', false); S.q.nehGone = 1; c.neh = 3; GG.UI.quest(); say([T('네헤시가 옥 문을 나섰습니다. 그 문이 사람을 내보내려고 열리는 것을, 요셉은 처음 보았습니다.')], () => G.checkStep()); })); }); } });
 { const d = npcs.find(n => n.id === 'prisD'); if (d) { const s0 = d.show; d.show = S => s0(S) && !S.q.nehGone; } }
 /* ④ the two chief officials: the cell is made ready first; the cup is cleaned before the water */
 Object.assign(steps.c3_officers, {

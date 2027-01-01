@@ -32,16 +32,16 @@ Object.assign(steps.c5_patrol, {
 Object.assign(steps.c5_patrol.talk, {
   /* the wagon master teaches (no 「shall I learn?」 answer of Joseph's) */
   cartMan(S, G) { if (!S.q.needCart) return false; say([N('cartMan', '총리님! 바로께서 내리신 버금 수레입니다.', '창세기 41:43'), N('cartMan', '말은 제가 길들여 놓았습니다. 곡식 표본 자루도 짐칸에 실어 두었으니 서쪽 촌장에게 전해 주십시오.'),
-    N('cartMan', '수레 뒤에서 A키로 오르십시오. 왼쪽 스틱은 핸들입니다. 전진을 한 번 누르면 걷고, 두 번 누르면 보통 걸음, 세 번부터는 달리지만 말이 지칩니다.'),
-    N('cartMan', '「정지」로 세우고, 사람 곁에 서서 「태우기」로 옆자리에 태울 수 있어요. 서기 카이가 성읍 감독관에게 갈 일이 있으니 태워 주십시오.')], () => { S.q.cartTut = 1; S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; G.UI.quest(); }); },
+    N('cartMan', '말은 순합니다. 천천히 몰면 온종일도 가지만, 줄곧 달리면 금세 지칩니다.'),
+    N('cartMan', '서기 카이가 성읍 감독관에게 갈 일이 있습니다. 옆자리에 태워 주십시오.'), T('수레 뒤에서 A로 올라요. 왼쪽 스틱으로 방향을 잡고, 「전진」을 한 번 누르면 걷고 두 번이면 보통 걸음, 세 번부터는 달려요. 「정지」로 세우고, 사람 곁에서 「태우기」를 누르면 옆자리에 태워요.')], () => { S.q.cartTut = 1; S.q.needCart = 0; S.cartStore = S.cartStore || {}; S.cartStore.qSample = 1; G.UI.quest(); }); },
   overseerC(S, G) { if (S.q.metC) return false; const pax = qd(S, 'tPax');
     say([N('overseerC', '총리님! 바로께서 명하신 대로 성읍 동쪽에 곳간 터를 닦아 두었습니다. 말뚝과 줄도 쳐 두었지요.'), N('overseerC', '우니의 마당에 흙벽돌을 줄지어 말리고 있습니다. 터를 한번 재어 보시지요.')]
-      .concat(pax ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 거예요.', '', 'happy')] : []),
+      .concat(pax ? [N('kaiClerk', '감독관님, 곳간에 들어오는 곡식은 제가 날마다 장부에 적겠습니다.'), N('overseerC', '서기 카이까지 오셨군요! 장부가 있으면 한 톨도 새지 않겠습니다.', '', 'happy'), N('kaiClerk', '총리님, 여기까지 태워 주셔서 감사합니다. 걸어왔으면 해가 졌을 겁니다.', '', 'happy')] : []),
       () => { tick(S, 'metC'); if (pax && GG.Cart && GG.Cart.kaiOff) GG.Cart.kaiOff(); }); },
   /* v18.77 the villages are persuaded with Joseph's own words before Pharaoh (41:34–36) — the only words of his here */
   overseerW(S, G) { if (S.q.metW) return false;
     const inBag = G.inv('qSample') > 0, inCart = !!(S.cartStore && S.cartStore.qSample), inBox = !inBag && !inCart && Object.keys(S).some(k => (k === 'store' || /^horseBox_/.test(k)) && S[k] && S[k].qSample > 0);
-    if (inBox || (!inBag && inCart)) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶은데요.'), T(inBox ? '곡식 표본 자루를 다른 곳에 맡겨 두었어요. 가져와서 다시 와요.' : '곡식 표본 자루는 수레 짐칸에 있어요. 꺼내서 다시 말을 걸어요.')], () => { S.q.sampleAsk = inBox ? 2 : 1; G.UI.quest(); if (!inBox && GG.UI.help) setTimeout(() => GG.UI.help('cartBox', '짐칸에서 꺼내기', '수레 뒤에 서면 뜨는 「짐칸」 단추를 누르거나, 수레 위에서 「짐칸」 단추를 눌러요 · 곡식 표본 자루를 눌러 가방에 넣고 촌장에게 다시 말을 걸어요'), 300); }); return; }
+    if (inBox || (!inBag && inCart)) { say([N('overseerW', '총리님, 바로께서 곡식 표본을 보내신다 들었습니다. 우리 마을 곡식과 견주어 보고 싶습니다.'), T(inBox ? '곡식 표본 자루를 다른 곳에 맡겨 두었어요. 가져와서 다시 와요.' : '곡식 표본 자루는 수레 짐칸에 있어요. 꺼내서 다시 말을 걸어요.')], () => { S.q.sampleAsk = inBox ? 2 : 1; G.UI.quest(); if (!inBox && GG.UI.help) setTimeout(() => GG.UI.help('cartBox', '짐칸에서 꺼내기', '수레 뒤에 서면 뜨는 「짐칸」 단추를 누르거나, 수레 위에서 「짐칸」 단추를 눌러요 · 곡식 표본 자루를 눌러 가방에 넣고 촌장에게 다시 말을 걸어요'), 300); }); return; }
     say([N('overseerW', '오분의 일이라니요, 총리님! 풍년에 곡식을 왜 쌓아 둡니까? 지금 팔면 다 금이 될 텐데!', '', 'angry'),
       { n: '', t: '요셉은 바로 앞에서 아뢴 말을 촌장에게 들려주었어요. 무엇이라 했을까요?', choices: [
         { t: '「애굽 땅에 임할 일곱 해 흉년을 예비하시면 땅이 이 흉년을 인하여 멸망치 아니하리이다」', ok: true },

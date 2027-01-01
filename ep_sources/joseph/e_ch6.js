@@ -50,9 +50,9 @@ CH6.c6_open = {
     say([N('byFarmer', '밭이 말랐습니다. 이 은으론 집에서 먹을 곡식만 겨우 사겠습니다.'),
       { n: '왕궁 서기관', t: '총리님, 오늘 풀 수 있는 여분은 한 자루입니다. 어떻게 나눌까요?', choices: [
         { t: '끼니를 못 챙긴 집들에 나눠 준다', then: () => { allocation = 'meals'; },
-          lines: [N('buyElder', '오늘은 집에 돌아가서 물이라도 끓일 수 있겠군요. 고맙습니다.')] },
+          lines: [N('buyElder', '오늘은 집에 돌아가서 죽이라도 끓일 수 있겠군요. 고맙습니다.')] },
         { t: '다음 파종을 위해 씨곡식을 남겨 둔다', then: () => { allocation = 'seed'; },
-          lines: [N('byFarmer', '비가 오는 날, 다시 밭에 뿌릴 것이 남겠군요.')] }
+          lines: [N('byFarmer', '강물이 다시 차오르는 날, 밭에 뿌릴 것이 남겠군요.')] }
       ] }
     ], () => {
       if (!allocation) return;
@@ -163,7 +163,7 @@ function ch6Tick(dt, S) { if (!S || S.step !== 'c6_dry') return; try { const c =
 // ------------------------------------------------------------------ the side story after the main one: the old servant Ameni (moved out of chapter 6 · it is not in the Bible)
 EP_TALK6: { const t0 = talk.byAmeni; talk.byAmeni = function (S, G) { if (S.step !== 'j_end' || S.flags.ameniMet) return t0 ? t0(S, G) : false;
     say([T('곁이야기 · 늙은 종 아메니'), N('ameni', '총리님께 곡식을 사러 왔습니다. 보디발 나리 댁에서… 얘야? 너… 요셉이냐?', '', 'awe'), J('아메니! 아메니 할아버지!', '', 'happy'), T('요셉은 총리의 자리에서 내려와, 늙은 종을 끌어안았습니다.'),
-      N('ameni', '네 하나님이… 정말로 너와 함께 하셨구나. 그 구덩이에서도, 그 옥에서도.', '', 'cry'), J('할아버지가 가르쳐 주신 애굽 말로 바로 앞에서 말했어요. 엠 헤테프, 아메니. 평안히.', '', 'tender'), T('(이 만남은 성경에 기록되지 않은 「IF」 이야기예요.)')],
+      N('ameni', '네 하나님이… 정말로 너와 함께 하셨구나. 그 구덩이에서도, 그 옥에서도.', '', 'cry'), J('할아버지가 가르쳐 주신 애굽 말로 바로 앞에서 말했어요. 엠 헤테프, 아메니. 평안히.', '', 'tender'), T('(이 만남은 성경에 기록되지 않은, 지어낸 이야기예요.)')],
       () => { S.flags.ameniMet = 1; G.heart && G.heart(1); GG.UI.pop && GG.UI.pop('곁이야기', '늙은 종 아메니를 다시 만났어요', 'heart'); }); }; }
 
 // ------------------------------------------------------------------ put the steps in order (c6_dry first · the rest keep their names for old saves)
