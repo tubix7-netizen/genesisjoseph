@@ -262,12 +262,14 @@ const KEYS = [ // hour, sunCol, skyAmb, gndAmb, skyTop, skyHor, fog, cloud
   [21.9, [0.1, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]],
   [24, [0.10, 0.13, 0.22], [0.16, 0.2, 0.32], [0.08, 0.08, 0.12], [0.03, 0.05, 0.13], [0.09, 0.12, 0.22], [0.09, 0.11, 0.19], [0.22, 0.25, 0.35]]];
 function envAt(hour, mood) {
+  const GX = G.GFX && G.GFX.on ? G.GFX : null; // v62 the look table of js/core.js (air, hours)
   let a = KEYS[0], b = KEYS[1];
   for (let i = 0; i < KEYS.length - 1; i++) if (hour >= KEYS[i][0] && hour <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   const t = (hour - a[0]) / (b[0] - a[0] || 1), L = (i) => [lerp(a[i][0], b[i][0], t), lerp(a[i][1], b[i][1], t), lerp(a[i][2], b[i][2], t)];
   const e = { sunCol: L(1), skyAmb: L(2), gndAmb: L(3), skyTop: L(4), skyHor: L(5), fogCol: L(6), cloudCol: L(7) };
-  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour));
-    e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy); }
+  if (G.PAINT) { /* v41 a painter's sky: clear blue overhead, a warm cream horizon, honey in the sun */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), f0 = e.fogCol;
+    e.skyTop = m3(e.skyTop, [0.13, 0.38, 0.74], 0.55 * dy); e.skyHor = m3(e.skyHor, [0.86, 0.87, 0.82], 0.45 * dy); e.fogCol = m3(e.fogCol, [0.76, 0.80, 0.80], 0.5 * dy); e.sunCol = m3(e.sunCol, [1.15, 1.0, 0.80], 0.45 * dy);
+    if (GX && GX.air) e.fogCol = m3(e.fogCol, m3(f0, e.skyHor, 0.8), Math.min(1, GX.air)); /* v62 the air is the colour of the sky's foot, not a grey-white veil */ }
   else if (G.REAL) { /* v34 dust in the air, a deeper and quieter blue overhead */ const m3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), dy = smooth(5.2, 7.5, hour) * (1 - smooth(17.8, 19.6, hour)), gr = c => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [l, l, l]; };
     e.skyTop = m3(m3(e.skyTop, gr(e.skyTop), 0.22), [0.16, 0.34, 0.60], 0.5 * dy); e.skyHor = m3(e.skyHor, [0.80, 0.79, 0.74], 0.52 * dy); e.fogCol = m3(e.fogCol, [0.70, 0.69, 0.65], 0.55 * dy); e.sunCol = m3(e.sunCol, [1.12, 0.90, 0.64], 0.5 * dy); e.skyAmb = m3(e.skyAmb, gr(e.skyAmb), 0.25); if (dy < 1) { const k = 0.42 * (1 - dy); e.skyTop = m3(e.skyTop, gr(e.skyTop), k); e.skyHor = m3(e.skyHor, gr(e.skyHor), k * 0.6); } }
   // sun position: rises east (+x) at 6, sets west at 18.6

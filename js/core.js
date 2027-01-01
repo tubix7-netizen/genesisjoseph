@@ -686,9 +686,11 @@ vec3 tone(vec3 c){c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1
 vec3 fog(vec3 c,vec3 w){
   vec3 rv=w-uCamPos;float d=length(rv);
   float hk=exp(-max(rv.y,0.0)*uFogX.y); // things above the eye stand in thinner air (a valley is hazier than a ridge)
+  if(uGfxD.y>0.0)hk*=mix(1.0,0.66+0.52*exp(-max(w.y+0.5,0.0)*0.10),uGfxD.y); // v62 and low land lies in thicker air than the heights, by its own height: the river plain hazy, the ridges clear
   float f=1.0-exp(-d*uFogDen*hk);f=f*f*(3.0-2.0*f);f=max(f,smoothstep(105.0*uFogX.z,170.0*uFogX.z,d));
   float sc=pow(max(dot(rv/max(d,1e-3),uSunDir),0.0),5.0); // looking towards the sun the haze glows with its light
   vec3 haze=uFogCol+uSunCol*(uFogX.x*sc);
+  if(uGfxD.y>0.0)haze=mix(haze,airCol(uFogCol,uSunCol,uSunDir,rv,uGfxD.w)+uSunCol*(uFogX.x*sc),uGfxD.y); // v62 the far land fades into the colour the sky has in that direction
   // The high edge of the playable hills used to turn solid white
   // against the sky. Use the sky light on that side of the valley.
   float shoulder=smoothstep(.012,.196,rv.y/max(1.,d))*uValley;
@@ -1832,7 +1834,8 @@ void main(){
 }`;
 const VS_SKY = `layout(location=0) in vec3 aPos;out vec2 vP;void main(){vP=aPos.xy;gl_Position=vec4(aPos.xy,0.99999,1.0);}`;
 const FS_SKY = `in vec2 vP;out vec4 o;uniform mat4 uInvVP;uniform vec3 uCamPos,uSunDir,uSunCol,uTop,uHor,uGround,uCloudCol;uniform float uTime,uNight,uCloud,uFlash;
-` + NOISE + `
+uniform vec4 uGfxS; // v62 G.GFX for the sky: x = clouds and sun, y = air, z = how much of the sun or moon disc shows (0 while one hands over to the other), w = free
+` + NOISE + AIRCOL + `
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+vec2(3.1,1.7);a*=0.5;}return s/0.875;}
 void main(){
@@ -1931,9 +1934,12 @@ void main(){
     }
     c=mix(c,mix(uHor,uGround,0.35),(1.0-smoothstep(0.0,0.1,h))*0.35);
   }
+  float hzb=0.0;
+  if(uGfxS.y>0.0){ // v62 the foot of the sky is the same air the far land fades into, so there is no band where they meet
+    hzb=(1.0-smoothstep(-0.01,0.085,h))*uGfxS.y;c=mix(c,airCol(uGround,uSunCol,L,dir,day)+uSunCol*(0.6*pow(sd,5.0)),hzb*0.94);}
   c+=vec3(0.75,0.8,1.0)*uFlash;
 #ifdef PAINT
-  c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.10),0.0,1.0);
+  c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,mix(1.10,1.16,hzb)),0.0,1.0);
 #elif defined(REAL)
   c*=0.94;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);
 #else
@@ -2629,6 +2635,7 @@ R.render = function (S, W, H) {
   P = R.P.sky; gl.useProgram(P.p); gl.depthMask(false);
   gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
   gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
+  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, 0); }
   gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
   gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   // water
