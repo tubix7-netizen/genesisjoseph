@@ -1581,6 +1581,7 @@ layout(location=0) in vec3 aPos;layout(location=1) in vec3 aBlade;layout(locatio
 uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uGrassH;uniform vec4 uMap;uniform vec3 uCamPos;
 uniform sampler2D uHeight,uColTex,uPress;uniform vec4 uField;
 uniform float uCloudSh,uCloudLo;
+uniform vec4 uGfxB; // v62 w = G.GFX.grass
 out float vSun;
 out vec3 vC;out vec3 vW;out vec4 vS;out float vY;out vec2 vBrush;
 ` + WIND_BAND + `
@@ -1634,6 +1635,14 @@ void main(){
   vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*1.5+vec3(0.05,0.035,0.0)*(iA.w-0.5);
   vC=mix(gc*0.99+vec3(0.075,0.085,0.02)*band,tip,smoothstep(0.05,1.0,y01));
   vC*=1.-.138*sink+.033*(iA.w-.5);
+  if(uGfxB.w>0.0){ // v62 a carpet, not blades on a floor: the root has the colour the ground is painted with under it (its broad patches too), the tip is lighter and warmer, and the wind's light band runs over both
+    float n1g=wbN(base*0.35),brg=wbN(base*0.13+7.0);vec3 g0=ct.rgb*(0.955+0.11*n1g);
+    float grn=clamp((g0.g-max(g0.r*0.94,g0.b))*7.0,0.0,1.0);
+    g0=mix(g0,g0*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,brg)),0.75*grn);
+    vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+vec3(0.075,0.085,0.02)*band*2.0+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+    vec3 v2=mix(g0+vec3(0.075,0.085,0.02)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
+    vC=mix(vC,v2,uGfxB.w);
+  }
   if(spike>.5){
     // A few pale seeds at the top of a darker stem.
     vec3 straw=gc*vec3(1.185,1.041,.86)+vec3(.217,.118,.047);
@@ -1661,6 +1670,14 @@ void main(){
   float fil=clamp(vBrush.y,0.,1.)*(1.0-smoothstep(.18,.92,span));
   float rib=1.0-smoothstep(.014,.119+span*.45,abs(vBrush.x));
   c*=1.0+fil*(.079*sign(vBrush.x)+.085*rib+.026*sin(vBrush.x*21.0+vY*2.0));
+  if(uGfxB.w>0.0){ // v62 the root is lit exactly as the open ground under it (js: the v61 shade), so blade and ground are one surface; the tip is lighter, warmer in the sun, and glints
+    vec3 gcol=mix(vC,pow(vC,vec3(1.30)),0.8);float nd=uSunDir.y,tl=(0.60*smoothstep(-0.04,0.18,nd)+0.40*smoothstep(0.04,0.38,nd))*sh;
+    float al=dot(uSkyAmb,vec3(0.30,0.59,0.11));vec3 cool=mix(vec3(1.0),uSkyAmb/max(al,0.02),0.7)*mix(vec3(1.0),vec3(0.97,0.95,1.11),uGfxC.y);
+    vec3 aS=mix(uSkyAmb*vec3(0.86,0.91,1.13)*1.10,al*cool*uGfxC.x,uGfxA.x);aS=mix(aS,mix(uSkyAmb*0.92,al*cool*0.92,uGfxA.x),tl);
+    float tip=smoothstep(0.22,1.0,vY);
+    vec3 g2=gcol*(aS+uSunCol*1.24*tl)*(1.0+0.38*tip)+gcol*uSunCol*vec3(1.0,0.93,0.55)*(tl*(0.20*tip+0.30*smoothstep(0.80,1.0,vY)));
+    c=mix(c,g2*(1.0+fil*(.079*sign(vBrush.x)+.085*rib+.026*sin(vBrush.x*21.0+vY*2.0))),uGfxB.w);
+  }
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
@@ -2400,7 +2417,7 @@ function setCommon(P, S) {
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
   if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; // v61 the look table (top of this file); the dream and vision lands (x > 1500) keep most of the light their moods were painted with
     if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade * dk, on * g.bounce * dk, on * g.flat, on * g.ground * dk);
-    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), 0);
+    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), on * g.grass * dk);
     if (u.uGfxC) gl.uniform4f(u.uGfxC, g.sGain, g.sViolet, g.sVeil, g.bK); }
   if (u.uGfxD) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(u.uGfxD, on * g.water, on * g.air * dk, on * g.caustic, 1 - (S.env.night || 0)); } // v62 (z: the net of light in the water; the grass has its own uniform)
   if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
