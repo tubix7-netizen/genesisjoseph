@@ -59,11 +59,11 @@ function lane() { const st = document.documentElement.style, tall = innerHeight 
 // ------------------------------------------------------------------ the goal: clear when it is new, then a single line
 const qb = $('questBox'); let obj = null, list = null, openT = 0;
 const openQ = (ms, fresh) => { openT = Math.max(openT, now() + ms); qb.classList.remove('slim'); if (fresh) { qb.classList.remove('fresh'); void qb.offsetWidth; qb.classList.add('fresh'); } };
-if (qb) { const oc = qb.onclick; qb.onclick = function (e) { if (qb.classList.contains('slim')) { openQ(7000); return; } return oc && oc.call(this, e); }; }
+if (qb) { const oc = qb.onclick; qb.onclick = function (e) { if (qb.classList.contains('slim')) { openQ(7000); qb.classList.remove('all'); if (!qb.classList.contains('more')) return; } else if (qb.classList.contains('all')) openT = 0; else openQ(7000); return oc && oc.call(this, e); }; } /* a tap on the thin line opens it with its list; on the opened list it goes on to 할 일 */
 function questTick(t) { if (!qb) return; const o = $('qObj').textContent, l = $('qList').textContent + ($('qSide').hidden ? '' : $('qSide').textContent), seen = !UI.busy() && !cineOn();
   if (!seen) { if (openT > t) openT += 250; if (o !== obj) return; } /* a goal given in the middle of a scene is shown once the scene is over */
-  if (o !== obj) { obj = o; list = l; openQ(7500, true); } else if (l !== list) { list = l; openQ(4500); }
-  if (!FULL && t > openT) qb.classList.add('slim'); }
+  if (o !== obj) { obj = o; list = l; qb.classList.remove('all'); openQ(7500, true); } else if (l !== list) { list = l; openQ(4500); }
+  if (!FULL && t > openT) { qb.classList.add('slim'); qb.classList.remove('all'); } }
 
 // ------------------------------------------------------------------ gauges only when they say something
 const coreT = {};

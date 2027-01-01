@@ -149,6 +149,7 @@ function menu(box,i){
     }
     return;
   }
+  if(id==='panelWrap'&&(i===4||i===5)&&U.menuStep?.(i===5?1:-1)){point(null);return;} // LB/RB walk the doors of the journey menu
   if(i===1||i===9){
     if(box.classList.contains('slotAsk'))box.querySelector('[data-no]')?.click();
     else if(id==='panelWrap')press(i,'Escape');
