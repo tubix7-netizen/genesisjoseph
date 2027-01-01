@@ -11,7 +11,11 @@ window.G = window.G || {};
    ink/ao = the drawn line and the contact shade of js/post.js (thinner, in the colour of what lies under it)
    dream  = how much of shade, bounce, ground and cel reaches the dream and vision lands (their moods are painted light: mostly left alone)
    sGain, sViolet, sVeil, bK: the numbers behind shade and bounce (level of the shade light, its violet, the sky veil laid into it, strength of the bounce). */
-const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1 };
+const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1,
+  /* v62 part two: water = clear stylised water (colour by depth, calm far water, the sun's road, a foam line, the sky in it) · caustic = the net of light on a shallow bed
+     air = the distance fades into the colour the sky has in that direction, low land hazier than heights, clean far ridges · hours = the colour script by hour (js/world.js)
+     cloud = clouds with a lit edge and a cool underside, a soft sun with a wide glow · grass = blades that grow out of the ground's own colour · glow = the soft glow of js/post.js */
+  water: 1, caustic: 1, air: 1, hours: 1, cloud: 1, grass: 1, glow: 1 };
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -641,9 +645,19 @@ float cloudLight(vec2 p,float cover,float mobile){
 }
 float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
 `;
+/* v62 the colour the air has at the horizon in one direction: warmer and brighter toward the sun, a little rose-violet away from a low sun.
+   The far land (fog), the far ridges (js/vista.js), the foot of the sky and the sky mirrored in water all take it, so they sit in one air. */
+const AIRCOL = G.AIRCOL = `vec3 airCol(vec3 base,vec3 sunCol,vec3 L,vec3 dir,float day){
+  float side=dot(normalize(dir.xz+vec2(1e-4)),normalize(L.xz+vec2(1e-4)))*0.5+0.5;float low=pow(1.0-clamp(L.y,0.0,1.0),5.0)*day;
+  vec3 c=mix(base,base*vec3(1.08,1.0,0.92)+vec3(0.04,0.028,0.01),side*0.55*day);
+  c+=sunCol*vec3(1.0,0.5,0.26)*(low*side*side*side*0.42);
+  c+=vec3(0.18,0.08,0.22)*(low*(1.0-side)*(1.0-side)*0.30);
+  return c;}
+`;
 const FS_COMMON = `
 uniform vec3 uSunDir,uSunCol,uSkyAmb,uGndAmb,uFogCol,uCamPos;uniform float uFogDen,uShadowOn,uShadowTexel;
 uniform float uValley;
+uniform vec4 uGfxD; // v62 G.GFX part two: water, air, grass, day (1 - night)
 uniform vec4 uGfxA,uGfxB,uGfxC; // v61 G.GFX: A = shade, bounce, flat, ground · B = cel, rim, room (already × indoors), 0 · C = sGain, sViolet, sVeil, bK. All 0 = the old picture
 uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m full-fog band, 0.7 = 74–119 m)  // v18.3 P10: x = how much the haze glows towards the sun, y = how fast the air thins with height (0, 0 = the old fog exactly)
 uniform highp sampler2DShadow uShadow;
@@ -668,6 +682,7 @@ vec3 tone(vec3 c){c*=0.92;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1
 #else
 vec3 tone(vec3 c){c*=0.98;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.3),0.0,1.0);}
 #endif
+` + AIRCOL + `
 vec3 fog(vec3 c,vec3 w){
   vec3 rv=w-uCamPos;float d=length(rv);
   float hk=exp(-max(rv.y,0.0)*uFogX.y); // things above the eye stand in thinner air (a valley is hazier than a ridge)
@@ -1665,9 +1680,22 @@ in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float 
 ` + NOISE + FS_COMMON + `
 void main(){
   vec2 uv=(vW.xz-uMap.xy)/uMap.z;float th=texture(uHeight,uv).r;float depth=uPool>0.5?uPool:uLevel-th; /* a pool: a fixed depth (uPool metres) over its tiled bed */
+  float px=length(fwidth(vW.xz))+1e-4,dg=fwidth(depth); // v62 metres of water under one pixel
   if(depth<-0.03)discard;
   vec3 V=normalize(uCamPos-vW);float dist=length(uCamPos-vW);vec2 p=vW.xz;
   vec2 g=vec2(0.0);float hs=0.0;
+  float gx=uGfxD.x,n1=0.5,n2=0.5,kN=0.0;
+  if(gx>0.5){ /* v62 clear stylised water: a slow swell and small ripples whose every wave dies away before it gets smaller than a pixel, so the far river
+                 lies calm and mirrors the sky instead of breaking into blocks; two drifting layers of the shared noise bend the ripples out of their grid
+                 and serve the net of light on the bed and the glints as well (the same two look-ups on phones and on a desk) */
+    kN=1.0-smoothstep(0.16,0.55,px);
+    n1=noise(p*1.35+uTime*vec2(0.33,0.21));n2=noise(p*1.8-uTime*vec2(0.24,0.30));
+    for(int i=0;i<3;i++){float fi=float(i);float an=fi*2.39996+0.6;vec2 D=vec2(cos(an),sin(an));float L=6.5/(1.0+fi*0.9);float k=6.2832/L;
+      float A=0.034/(1.0+fi*0.9)*(1.0-smoothstep(0.10*L,0.40*L,px));
+      float ph=k*dot(D,p)-sqrt(9.8*k)*0.30*uTime+fi*1.7+(n1-0.5)*1.4;g+=D*(A*k*cos(ph));hs+=A*sin(ph);}
+    float f1=1.0-smoothstep(0.08,0.34,px);vec2 q=p*1.9;
+    float a1=dot(q,vec2(0.8,0.6))*3.1-uTime*2.3+n1*5.0,a2=dot(q,vec2(-0.5,0.86))*2.7-uTime*1.9+n2*5.0;g+=(vec2(0.8,0.6)*cos(a1)+vec2(-0.5,0.86)*cos(a2))*0.075*f1;
+  }else{
 #ifdef LITE
   for(int i=0;i<4;i++){float fi=float(i);
 #else
@@ -1683,6 +1711,7 @@ void main(){
   vec2 q=p*1.9+uTime*vec2(0.42,0.27);float e=0.05;
   float n0=noise(q),nx=noise(q+vec2(e,0.0)),nz=noise(q+vec2(0.0,e));g+=vec2(n0-nx,n0-nz)*(0.85/e)*0.05*fine;
 #endif
+  }
   // Radial displacement at a foot, oar, breathing animal or float.
   float ripple=0.0;
   if(uPool<.5&&dist<38.){
@@ -1705,17 +1734,21 @@ void main(){
   vec3 N=normalize(vec3(-g.x,1.0,-g.y));
   float cv=max(dot(N,V),0.0);float F=0.055+0.945*pow(1.0-cv,4.2);
   vec3 R=reflect(-V,N);R.y=abs(R.y);
-  vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(R,uSunDir),0.0),20.0)*0.22;
+  if(gx>0.5){vec3 Ns=normalize(vec3(-g.x*0.30,1.0,-g.y*0.30));F=min(0.03+0.97*pow(1.0-max(dot(Ns,V),0.0),5.0),0.80);R=reflect(-V,Ns);R.y=abs(R.y);} // (the mirror follows a gentler surface than the glints: soft ripples, no stripes at a flat angle)
+  vec3 sky=mix(gx>0.5?airCol(uSkyHor,uSunCol,uSunDir,R,uGfxD.w):uSkyHor,uSkyTop,pow(clamp(R.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(R,uSunDir),0.0),20.0)*0.22;
   float sh=shadowF(uShadowVP*vec4(vW,1.0));
-  vec3 T=exp(-vec3(0.55,0.2,0.12)*max(depth,0.0)*2.6);
-  vec3 bed=uShallow*(uSkyAmb+uSunCol*0.62*sh);
+  vec3 T=vec3(1.0),bed=vec3(0.0),body=vec3(0.0);
+  if(gx<0.5){
+  T=exp(-vec3(0.55,0.2,0.12)*max(depth,0.0)*2.6);
+  bed=uShallow*(uSkyAmb+uSunCol*0.62*sh);
 #ifdef LITE
   float ca=noise(p*1.35+uTime*vec2(0.33,0.21));ca*=ca;
 #else
   float ca=noise(p*1.35+uTime*vec2(0.33,0.21))*noise(p*1.8-uTime*vec2(0.24,0.3));
 #endif
   bed+=uSunCol*sh*pow(ca,2.0)*1.5*(1.0-smoothstep(0.0,1.8,depth));
-  vec3 body=uDeep*(uSkyAmb*0.85+uSunCol*0.3*sh);
+  body=uDeep*(uSkyAmb*0.85+uSunCol*0.3*sh);
+  }
   // A broken reflection of the adjacent vessel, in hull coordinates.
   // Two projected silhouettes suffice. No colour-buffer copy on mobile.
   float shade=0.;
@@ -1749,6 +1782,31 @@ void main(){
       sky=mix(sky,timber,ragged*max(spar*.72,board*.893));
       F=max(F,ragged*(.426*board+.234*sail));
     }
+  }
+  if(gx>0.5){
+    float dp=max(depth,0.0),own=uPool>0.5?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
+    float kd=1.0-exp(-dp*0.95);kd=kd*kd*(3.0-2.0*kd);
+    // colour by depth: clear at the very edge, light turquoise over the shelf, a deeper blue in the channel
+    vec3 wc=mix(mix(uShallow,vec3(0.30,0.82,0.76),own),mix(uDeep,vec3(0.09,0.38,0.66),own),kd)*(uSkyAmb*0.95+uSunCol*0.60*sh);
+    wc*=1.0+(hs*2.2+(n1-0.5)*0.10*kN)*own; // the swell shows as broad soft bands of lighter and deeper colour
+    // the net of light the ripples throw on a shallow bed, by day
+    float net=(1.0-smoothstep(0.012,0.095,abs(n1-n2)))*kN*(1.0-smoothstep(0.1,1.5,dp))*smoothstep(0.02,0.22,dp);
+    wc+=uSunCol*vec3(0.62,0.80,0.62)*(net*0.40*sh*uGfxD.w*uGfxD.z);
+    vec3 c=mix(wc*(1.0-shade*0.337),sky,F);
+    // the sun's road: one long soft streak under the sun, broken into glints near the eye, and sharp glints on the ripples
+    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float road=pow(max(dot(normalize(Rf),normalize(Ls)),0.0),110.0);
+    float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
+    vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
+    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)+pow(nh,220.0)*1.8*kN)*mix(sh,1.0,0.3));
+    // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
+    float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
+    float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
+    float w2=0.30+0.07*sin(uTime*0.9+n2*5.0);
+    float lace=(1.0-smoothstep(0.015,0.05+dg,abs(dp-w2)))*0.5*smoothstep(0.30,0.62,n1)*kN;
+    float foam=max(edge,lace),contact=clamp(ripple*0.72,0.0,1.0);
+    c=mix(c,vec3(0.93,0.985,0.98)*(uSkyAmb+uSunCol*0.71*sh),max(foam*0.88,contact*0.78));
+    float a=uPool>0.5?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.24,0.95,smoothstep(0.0,1.1,dp));a=clamp(a+F*0.5,0.0,0.97);a=max(a,foam*0.9);
+    o=vec4(tone(fog(c,vW)),a);return;
   }
   vec3 c=mix((bed*T+body*(1.0-T))*(1.-shade*.337),sky,F);
   float shelf=(1.0-smoothstep(0.2,2.3,depth))*smoothstep(0.0,0.36,depth);
@@ -2331,6 +2389,7 @@ function setCommon(P, S) {
     if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade * dk, on * g.bounce * dk, on * g.flat, on * g.ground * dk);
     if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), 0);
     if (u.uGfxC) gl.uniform4f(u.uGfxC, g.sGain, g.sViolet, g.sVeil, g.bK); }
+  if (u.uGfxD) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(u.uGfxD, on * g.water, on * g.air * dk, on * g.caustic, 1 - (S.env.night || 0)); } // v62 (z: the net of light in the water; the grass has its own uniform)
   if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
   if(u.uBreeze){
