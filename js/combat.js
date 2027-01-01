@@ -561,7 +561,9 @@ function updateProjectiles(dt){
     if(!done&&p.kind==='stone'&&G.Marksman)G.Marksman.flying(p,dt);
     if (done && !p.hitA && p.kind === 'stone' && G.Loot && G.Loot.spill) { /* v18.12j a sling stone that lands on the ground or knocks into something cracks: most leave a stone to pick up again */ const gy = W.heightAt(p.x, p.z); if (!(W.water && gy < W.water.level)) { if (Math.random() < 0.7) { G.Loot.spill(p.x, gy, p.z, { [p.sk || 'stone']: 1 }); } else G.FX.burst(p.x, gy + 0.1, p.z, 8, { c: [0.7, 0.66, 0.58], sp: 1.4, up: 1.2, size: 0.07, g: 9 }); } }
     if (done && !p.hitA && G.Stalk) G.Stalk.thud(p); /* v42 */
-    if (done) { proj.splice(i, 1); if (p.y < W.heightAt(p.x, p.z) + 0.3) G.FX.burst(p.x, W.heightAt(p.x, p.z) + 0.05, p.z, 5, { c: [0.75, 0.68, 0.55], sp: 0.8, up: 1 }); } }
+    if (done) { proj.splice(i, 1); if (p.y < W.heightAt(p.x, p.z) + 0.3) { const gy = W.heightAt(p.x, p.z) + 0.05;
+      if (p.kind === 'stone' && !p.hitA && !(W.water && gy < W.water.level)) { /* v61 the stone kicks up earth where it lands, on past the animal: a low cloud and a few clods, thrown forward */ const v = Math.hypot(p.vx, p.vz) || 1, fx = p.vx / v, fz = p.vz / v; for (let q = 0; q < 3; q++) G.FX.burst(p.x + fx * q * 0.22, gy + 0.06 + q * 0.05, p.z + fz * q * 0.22, 4, { c: [0.8, 0.71, 0.54], sp: 0.7 + q * 0.3, up: 0.9 - q * 0.15, size: 0.34 - q * 0.05, g: 0.5, life: 0.85, a: 0.5 }); G.FX.burst(p.x + fx * 0.1, gy + 0.05, p.z + fz * 0.1, 7, { c: [0.45, 0.36, 0.25], sp: 1.7, up: 2.1, size: 0.07, g: 9, life: 0.6 }); }
+      else G.FX.burst(p.x, gy, p.z, 5, { c: [0.75, 0.68, 0.55], sp: 0.8, up: 1 }); } } }
 }
 
 // =================================================================== BUTCHERING (context action)
