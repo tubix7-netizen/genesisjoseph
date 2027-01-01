@@ -11,7 +11,8 @@ const rnd = (a, b) => a + Math.random() * (b - a), hs = i => { const v = sin(i *
 /* 때를 따라 움직이는 값. [때, 값, 빠르기]: 1 = 점점 빨라져 내리꽂기, 2 = 처음에 확 */
 const kf = (x, A) => { if (x <= A[0][0]) return A[0][1]; for (let i = 1; i < A.length; i++) if (x <= A[i][0]) { let k = (x - A[i - 1][0]) / (A[i][0] - A[i - 1][0]); k = A[i][2] === 1 ? k * k * (0.4 + 0.6 * k) : A[i][2] === 2 ? 1 - (1 - k) * (1 - k) : ease(k); const a = A[i - 1][1], b = A[i][1]; return Array.isArray(a) ? a.map((v, j) => lerp(v, b[j], k)) : lerp(a, b, k); } return A[A.length - 1][1]; };
 // ------------------------------------------------------------------ 물건 (치수 1 = 10cm)
-const cache = {}, mk = (key, fn, sc) => cache[key] || (cache[key] = (() => { const b = new F.B(hs(key.length * 7 + key.charCodeAt(0)) * 99 | 0); fn(b); b.shade(); const d = b.d, n = d.length / NF, V = []; sc = sc || 0.1; for (let i = 0; i < n; i++) { const a = i * NF, k = d[a + 15], t = X.ns(d[a] * 2.2, d[a + 1] * 2.2, d[a + 2] * 2.2), m = (k === K.wood ? 0.78 + 0.34 * t : k === K.stone ? 0.8 + 0.32 * t : k === K.leaf ? 0.8 + 0.36 * t : 0.9 + 0.16 * t) * (0.72 + 0.28 * d[a + 16]); V.push([d[a] * sc, d[a + 1] * sc, d[a + 2] * sc, d[a + 3], d[a + 4], d[a + 5], ...[0, 1, 2].map(q => clamp(Math.pow(d[a + 6 + q], 0.86) * m * 1.1, 0, 1)), k]); } return up({ v: V, ix: b.ix }); })());
+const cache = {}; let ration = Infinity, short = false; /* v59 how many more things may be shaped in this frame (see idle below) */
+const mk = (key, fn, sc) => cache[key] || (ration-- <= 0 ? (short = true, null) : cache[key] = (() => { const b = new F.B(hs(key.length * 7 + key.charCodeAt(0)) * 99 | 0); fn(b); b.shade(); const d = b.d, n = d.length / NF, V = []; sc = sc || 0.1; for (let i = 0; i < n; i++) { const a = i * NF, k = d[a + 15], t = X.ns(d[a] * 2.2, d[a + 1] * 2.2, d[a + 2] * 2.2), m = (k === K.wood ? 0.78 + 0.34 * t : k === K.stone ? 0.8 + 0.32 * t : k === K.leaf ? 0.8 + 0.36 * t : 0.9 + 0.16 * t) * (0.72 + 0.28 * d[a + 16]); V.push([d[a] * sc, d[a + 1] * sc, d[a + 2] * sc, d[a + 3], d[a + 4], d[a + 5], ...[0, 1, 2].map(q => clamp(Math.pow(d[a + 6 + q], 0.86) * m * 1.1, 0, 1)), k]); } return up({ v: V, ix: b.ix }); })());
 const WOOD = 0x9a6a3a, BARK = 0x6e4c30, PALE = 0xe0b878, STONE = 0xa89c88, MUD = 0x7a5636, STRAW = 0xd8b050, REED = 0xb8a850, METAL = 0xb87838, ROPE = 0xb8965a, CLAY = 0xb06a42, CLOTH = 0xe8dcc0;
 const box = (b, w, h, d, o) => { o = Object.assign({ k: K.wood, c: WOOD }, o); const at = o.at || [0, 0, 0], q = (f, fl) => b.surf(5, 5, f, Object.assign({}, o, { at, flip: fl, occ: 0 })); for (const s of [-1, 1]) { q((u, v) => [(u - 0.5) * w * s, (v - 0.5) * h, s * d / 2]); q((u, v) => [s * w / 2, (v - 0.5) * h, (0.5 - u) * d * s]); q((u, v) => [(u - 0.5) * w, s * h / 2, (0.5 - v) * d * s]); } b.occ.push([at[0], at[1], at[2], Math.cbrt(w * h * d) * 0.45, 0, 0]); return b; };
 const ring = (c1, c2, r) => (u, v, p) => { const q = Math.hypot(p[0], p[2]); return mix(hx(c1), hx(c2), 0.5 + 0.5 * sin(q * 11 + X.ns(p[0] * 2, p[2] * 2, 1) * 3)); };
@@ -99,6 +100,9 @@ const pool = []; let pn = 0, D = null, Q = null; const mat = () => pool[pn] ? po
 const gy = (x, z) => { const h = Game.W().heightAt(x, z) - Q.o[1]; return Math.abs(h) < 0.35 ? h : 0; }, W3 = (p, ground) => { const w = add(Q.o, toW(Q.f, p)); if (ground) w[1] += gy(w[0], w[2]); return w; };
 const scl = (m, s) => { if (s === undefined || s === 1) return m; const a = Array.isArray(s) ? s : [s, s, s]; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) m[j * 4 + i] *= a[j]; return m; };
 const putW = (mesh, w, R, s, o) => { D.push(Object.assign({ mesh, m: scl(putAt(mat(), w, R || [0, 0, 0], Q.f), s), outline: true, shadow: true }, o)); }, put = (mesh, p, R, s, o) => putW(mesh, W3(p, !(o && o.air)), R, s, o);
+/* v59 what stands about while nobody works at it (the measuring table by the storehouse, the clerk's board): one new thing is shaped per frame and the whole is
+   shown when nothing is missing. All of it in the frame he first came near held a phone for half a second and more. */
+const idle = draw => { const n = D.length, p = pn; ration = 1; short = false; try { draw(); } finally { ration = Infinity; } if (short) { D.length = n; pn = p; } };
 const palmW = h => mW(Game.P.rig.world[h ? B.handR : B.handL], PALM), mid = () => l3(palmW(0), palmW(1), 0.5);
 const tool = (q, mesh, s) => { if (!q.tl) return; const E = eulA(q.tl.R); putW(mesh, sub(palmW(1), toW(Q.f, app(E, [0, q.tl.g, 0]))), q.tl.R, s); };
 /* 두 점을 잇는 줄 (길이 1m짜리 모형을 늘여서) */
@@ -305,12 +309,13 @@ H.dyn = function (list) {
   const clerk=Game.npc('scribeR');
   if(clerk?.vis && clerk.near && clerk.st.act==='registerGrain' && clerk.rig.world){
     Q={o:[clerk.x,clerk.y,clerk.z],f:clerk.face};
-    harvest.clerkProps(Q,clerk);
+    idle(()=>harvest.clerkProps(Q,clerk));
   }
   const anchor=G.GrainRecord?.nearby();
   if (anchor) {
     Q={o:[anchor.x,Game.W().heightAt(anchor.x,anchor.z),anchor.z],f:anchor.f};
-    harvest.station(Q,q?.kd!=='heqat');
+    const show=()=>harvest.station(Q,q?.kd!=='heqat');
+    if(LB.on)show();else idle(show);
   }
   if (LB.on && q && Game.P.rig.world) {
     Q=q;
