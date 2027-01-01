@@ -58,18 +58,18 @@ QS.x_keys = { giver: 'grdSeti', title: '잃어버린 열쇠꾸러미', when: () 
   done: [L('간수 앙쿠', '여기 있었군요! 물항아리 옆 짚더미 속에…'), L('간수 데디', '…항아리에 물 채우다가 내 허리띠에서 빠졌나 봐요. 앙쿠, 미안하게 됐어요.'), L('간수 앙쿠', '아니에요, 나도 다짜고짜 의심부터 했어요. 앞으로는 넘길 때 같이 세어 봅시다.'), L('간수 데디', '총리님 덕분에 둘 다 목이 붙어 있게 됐습니다. 하하!')],
   reward: { silver: 15, xp: 30, items: { bread: 2 } }, finish: () => { G.UI.toast('앙쿠와 데디가 화해했어요'); } };
 QS.x_wrong = { giver: 'nebka', title: '억울한 죄수', when: () => viz() && !F().freed,
-  offer: ['…총리님, 제 말 좀 들어 주십시오. 장터에서 하피 어른의 은잔이 없어진 날, 제가 그 노점 곁에 있었다는 이유로 여기 갇혔습니다.', '저는 맹세코 손대지 않았습니다. 아무도 제 말을 믿어 주지 않아요…', L('요셉', '(…나도 이 옥에서, 아무도 믿어 주지 않는 말을 품고 지낸 적이 있었다.)')],
+  offer: ['…총리님, 제 말 좀 들어 주십시오. 장터에서 하피 어른의 은잔이 없어진 날, 제가 그 노점 곁에 있었다는 이유로 여기 갇혔습니다.', '저는 맹세코 손대지 않았습니다. 아무도 제 말을 믿어 주지 않아요…'],
   obj: [{ t: '은잔 주인 하피의 이야기 듣기 (장터)', ok: () => F().wrong >= 1 }, { t: '장터 노점 뒤에서 은잔 찾기', ok: () => F().wrong >= 2 }, { t: '간수장에게 은잔 보여 주기', ok: () => F().wrong >= 3 }],
   loc: () => F().wrong < 1 ? 'npc:hapi' : F().wrong < 2 ? { x: -15.8, z: -77.6 } : F().wrong < 3 ? 'npc:keeper' : 'npc:nebka',
   prog: '…하피 어른은 장터에 계실 겁니다. 그날 일을 저보다 더 잘 아실 거예요.',
-  done: [L('간수장', '네브카, 나오너라. 총리님께서 네 누명을 벗겨 주셨다.'), L('죄수 네브카', '…정말입니까? 아아, 감사합니다, 총리님! 저 같은 자를 잊지 않으셨군요!'), L('요셉', '나도 이 옥에서 그렇게 기다렸다네. 하나님은 기다리는 사람을 잊지 않으시지.')],
+  done: [L('간수장', '네브카, 나오너라. 총리님께서 네 누명을 벗겨 주셨다.'), L('죄수 네브카', '…정말입니까? 아아, 감사합니다, 총리님! 저 같은 자를 잊지 않으셨군요!'), L('요셉', '이제 집으로 돌아가세요.')],
   reward: { silver: 25, xp: 45, insight: 1 }, finish: () => { F().freed = 1; const n = Game.npc('nebka'); if (n) { Game.npcTo('nebka', -30, -4, Math.PI); Game.npcWalk('nebka', -30, 16.5, () => { F().gone = 1; }, 1.6); } /* he walks out through the prison gate, then is gone */ } };
 
 // ------------------------------------------------------------------ talks that move the requests on
 const lt0 = G.Life.talk; G.Life.talk = function (id) { const f = F(), done = () => { const n = Game.npc(id); if (n) n.talking = false; };
-  if (id === 'grdPaneb' && act('x_keys') && f.keys < 1) { say([L('간수 데디', '열쇠? 난 못 받았다니까요! 앙쿠가 나한테 넘기는 척만 한 거겠지.'), L('간수 데디', '…어젯밤엔 마당 물항아리를 채우느라 정신이 없긴 했소만.'), L('요셉', '(물항아리… 마당 서쪽의 항아리 곁을 살펴보자.)')], () => { f.keys = 1; G.UI.quest(); done(); }); return true; }
-  if (id === 'hapi' && act('x_wrong') && f.wrong < 1) { say([L('은잔 주인 하피', '네브카 말이에요? …솔직히 그 젊은이가 가져갔는지는 모르겠어요. 잔은 노점 동쪽 끝 상에 두었는데.'), L('은잔 주인 하피', '그날 바람이 몹시 불어서 차양이 펄럭이고 바구니들이 굴러다녔지…'), L('요셉', '(바람에 떨어졌다면… 노점 뒤 바구니들을 살펴보자.)')], () => { f.wrong = 1; G.UI.quest(); done(); }); return true; }
-  if (id === 'keeper' && act('x_wrong') && f.wrong === 2) { say([L('요셉', '간수장, 이 은잔을 보세요. 장터 노점 뒤 바구니 속에 떨어져 있었어요. 바람에 굴러떨어진 것이에요.'), L('간수장', '…그렇다면 네브카는 아무 죄가 없군요. 제가 사람을 너무 쉽게 의심했습니다.'), L('간수장', '하피 어른께 잔을 돌려 드리고, 네브카에게 가서 직접 말씀해 주십시오.')], () => { f.wrong = 3; G.UI.quest(); done(); }); return true; }
+  if (id === 'grdPaneb' && act('x_keys') && f.keys < 1) { say([L('간수 데디', '열쇠요? 저는 못 받았다니까요! 앙쿠가 넘기는 척만 한 거겠지요.'), L('간수 데디', '…어젯밤엔 마당 물항아리를 채우느라 정신이 없긴 했습니다만.'), L('', '마당 서쪽, 물항아리 곁을 살펴봐요.')], () => { f.keys = 1; G.UI.quest(); done(); }); return true; }
+  if (id === 'hapi' && act('x_wrong') && f.wrong < 1) { say([L('은잔 주인 하피', '네브카 말이에요? …솔직히 그 젊은이가 가져갔는지는 모르겠어요. 잔은 노점 동쪽 끝 상에 두었는데.'), L('은잔 주인 하피', '그날 바람이 몹시 불어서 차양이 펄럭이고 바구니들이 굴러다녔지요…'), L('', '바람에 떨어졌을지도 몰라요. 노점 뒤 바구니들을 살펴봐요.')], () => { f.wrong = 1; G.UI.quest(); done(); }); return true; }
+  if (id === 'keeper' && act('x_wrong') && f.wrong === 2) { say([L('요셉', '간수장, 이 은잔을 보세요. 장터 노점 뒤 바구니 속에 떨어져 있었어요. 바람에 굴러떨어진 거예요.'), L('간수장', '…그렇다면 네브카는 아무 죄가 없군요. 제가 사람을 너무 쉽게 의심했습니다.'), L('간수장', '하피 어른께 잔을 돌려 드리고, 네브카에게 가서 직접 말씀해 주십시오.')], () => { f.wrong = 3; G.UI.quest(); done(); }); return true; }
   return lt0.apply(this, arguments); };
 
 // ------------------------------------------------------------------ chasing, catching, jailing; searching
@@ -80,7 +80,7 @@ function cTick(dt) { if (!viz()) return; const p = P(), f = F();
     if (f.caught[c.id] && !n.follow && !n._cartBack && Game.npcFollow) Game.npcFollow(c.id, true); /* v18.34 after a reload the caught one follows again (he stood frozen and the quest could not finish) */
     if (f.caught[c.id] || !act(c.q)) continue; const r = RUN[c.id] || (RUN[c.id] = { t: 0, w: 0, b: -9, tired: 0 }), d = Math.hypot(n.x - p.x, n.z - p.z);
     if (d < 9) { r.t += dt; p.chaseT = 1.5; /* v18.24 a chase: running is allowed even in the village */ if ((r.w -= dt) <= 0) { r.w = 0.35; const dx = n.x - p.x, dz = n.z - p.z, l = Math.hypot(dx, dz) || 1, sp = r.t < 9 ? 4.6 : 2.3; Game.npcWalk(c.id, n.x + dx / l * 6, n.z + dz / l * 6, null, sp); }
-      if (r.t - r.b > 3) { r.b = r.t; G.Life && G.Life.bubble && G.Life.bubble(c.id, r.t > 9 ? '헉… 헉… 숨이…' : c.run[Math.floor(Math.random() * c.run.length)], 2); } }
+      if (r.t - r.b > (r.t > 9 ? 6 : 3.5)) { r.b = r.t; r.k = (r.k | 0) + 1; G.Life && G.Life.bubble && G.Life.bubble(c.id, r.t > 9 ? ['헉… 헉… 숨이…', '헉… 다리가…'][r.k % 2] : c.run[r.k % c.run.length], 2); } /* v58v in turn, never the same words twice running */ }
     else if (r.t > 0) r.t = Math.max(0, r.t - dt * 0.5); } }
 Game.CTX.push(function (s) { const p = P(); if (!viz() || p.ride || p.act || p.climb || Game.cineOn) return null; const f = F(), out = [];
   for (const c of CUL) { const n = Game.npc(c.id); if (!n || !n.vis || !act(c.q) || f.jailed[c.id]) continue; const d = Math.hypot(n.x - p.x, n.z - p.z);

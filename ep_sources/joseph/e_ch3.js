@@ -19,11 +19,11 @@ function prisonSleep(text, nap, after) { const G = Gm(), S = G.S(), p = G.P, h =
     () => { S.time = Math.max(S.time, t1); if (p.emote && p.emote.k === 'lie') p.emote = null; if (nap) { GG.UI.quest(); after && after(); G.checkStep(); return; } G.sleep(); setTimeout(() => { after && after(); G.checkStep(); }, 1300); }, { cut: true }); }
 const toTime = (S, h, then) => fade(() => { if (S.time >= h) S.day += 1; S.time = h; }, () => { GG.UI.quest(); then && then(); }); /* S.time is the hour of S.day (it runs past 24 until the next sleep) */
 /* an NPC walks ahead along a path and waits for him (Nehesi to the gate, Paneb to the gate) */
-let ESC3 = null;
-function escort(id, path, after, sp, call) { ESC3 = { id, path: path.slice(), after, wt: 0, sp: sp || 1.3, call: call || '요셉, 이쪽이에요!' }; }
+let ESC3 = null; const ESCW = ['천천히 와도 돼요.', '여기서 기다릴게요.']; /* v58v the one call came every 5 s in the same words: now other words between, and longer and longer pauses */
+function escort(id, path, after, sp, call) { ESC3 = { id, path: path.slice(), after, wt: 0, nc: 0, sp: sp || 1.3, call: call || '요셉, 이쪽이에요!' }; }
 function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) return; const G = Gm(), n = G.npc(e.id); if (!n) { ESC3 = null; return; }
   if (e.pause > 0) { e.pause -= dt; return; } if (n.walk) return; const d = G.dist(n.x, n.z);
-  if (d > 7) { e.wt += dt; if (e.wt > 5) { e.wt = 0; GG.Life.bubble(e.id, e.call, 2.4); } return; } e.wt = 0;
+  if (d > 7) { e.wt += dt; if (e.wt > (e.nc ? 9 + Math.min(4, e.nc) * 4 : 5)) { e.wt = 0; GG.Life.bubble(e.id, e.nc % 3 ? ESCW[(e.nc - 1) % ESCW.length] : e.call, 2.4); e.nc++; } return; } e.wt = 0;
   const q = e.path.shift(); if (!q) { const a = e.after; ESC3 = null; a && a(); return; } G.npcWalk(e.id, q[0], q[1], () => { if (q[2]) e.pause = q[2]; if (q[3]) GG.Life.bubble(e.id, q[3], 3); }, e.sp); }
 
 // ------------------------------------------------------------------ hands-on things
@@ -205,7 +205,7 @@ function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) ret
       G.npcWalk(id, p[0], p[1], () => { n.face = n.homeFace = p[2]; n.act = 'hand3'; }, 1.6); if (S.npcPos) delete S.npcPos[id]; }
     GG.UI.toast('두 죄수가 마른 짚 한 단을 붙들고 다투고 있어요'); GG.UI.quest(); return; }
   if (GG.UI.busy() || GG.Cine.on) return; if (men.every(([id]) => { const n = G.npc(id); return n && !n.walk && n.act === 'hand3'; })) tug3(RT.t);
-  if ((FQ3t -= dt) > 0) return; FQ3t = 3.4; if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
+  if ((FQ3t -= dt) > 0) return; FQ3t = FQ3i < FQ3L.length ? 3.4 : 11; /* v58v one full round, then only now and then */ if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
   const [id, t] = FQ3L[FQ3i++ % FQ3L.length]; GG.Life.bubble(id, t, 2.8); }
 function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
     if (S.q.chain && !GG.Cine.on && S.outfit !== 'josephFettered') G.setOutfit('josephFettered');

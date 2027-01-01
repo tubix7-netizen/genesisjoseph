@@ -130,7 +130,7 @@ function cinNight(S, G) {
   const pf = innerHeight > innerWidth * 1.15 ? 1 : 0, m = 1 + pf * 0.45; /* v18.42 on a phone held upright the frame is narrow: the shots step back and widen so Joseph's head stays in */
   fade(() => { G.teleport(bx, bz, 1.9708); G.P.sleeping = true; /* v18.12j lie along the straw mat (its long side runs at ry 0.4) */ if (G.hour() < 22) S.time = GG.Game.clockTo(S, 22.2, 0); GG.UI.hint(null); }, () => cine([
     { cam: [bx + (ux * 3.2 + uz * 1.4) * m, h + 1.35 + pf * 0.7, bz + (uz * 3.2 - ux * 1.4) * m], cam2: [bx + (ux * 2.6 + uz * 1.1) * m, h + 1.1 + pf * 0.7, bz + (uz * 2.6 - ux * 1.1) * m], look: [bx, h + 0.3, bz], dur: 5, fov: 0.85 + pf * 0.2, t: '모닥불이 사위어 갈 무렵, 요셉은 짚자리에 누워 하늘을 올려다보았습니다.', music: 'j_night' },
-    { cam: overLying(1.15, 0.95, 0.62 * nightSide(ux, uz)), look: lyingFace(0.0), keepFrame: true, dur: 7, fov: 0.85, n: '요셉', t: '해와 달과 열한 별이 내게 절을 했지… 형들은 그 꿈 이야기에 더 화를 냈고.', ref: '창세기 37:9–11', e: 'tender' },
+    { cam: overLying(1.15, 0.95, 0.62 * nightSide(ux, uz)), look: lyingFace(0.0), keepFrame: true, dur: 7, fov: 0.85, n: '요셉', t: '내가 또 꿈을 꾼즉 해와 달과 열 한 별이 내게 절하더이다', ref: '창세기 37:9', e: 'tender' },
     { cam: overLying(1.5, 0.62, 1.05 * nightSide(ux, uz)), look: lyingFace(0.12), keepFrame: true, dur: 6, fov: 0.8, n: '', t: '그 형들은 시기하되 그 아비는 그 말을 마음에 두었더라.', ref: '창세기 37:11', e: 'sad' },
     { cam: [bx + (ux * 3.4 + uz * 0.6) * m, h + 2.3 + pf * 0.6, bz + (uz * 3.4 - ux * 0.6) * m], cam2: [bx + (ux * 3.1 + uz * 0.5) * m, h + 2.15 + pf * 0.6, bz + (uz * 3.1 - ux * 0.5) * m], look: [bx, h + 0.25, bz], dur: 4.5, fov: 0.8 + pf * 0.2, t: '모닥불이 꺼지고, 소년은 스르르 잠이 들었습니다.' },
     { cam: [bx + ux * 11, hAt(bx + ux * 11, bz + uz * 11) + 0.9, bz + uz * 11], look: sky(40, 24), look2: sky(40, 26), dur: 6, fov: 1.15, fadeIn: 0.6, t: '그날 밤, 별들은 말없이 소년을 내려다보았습니다.', fadeOut: 1.8 },
@@ -408,7 +408,7 @@ function ledgerPuzzle(S, G) {
     N('scribe', '기름이 셋, 무화과가 셋 모자란다고…? 그럼 누가 훔쳐 갔단 말인가!', '', 'fear'),
     { n: '', t: '모자란 기름 셋과 무화과 셋은 어디로 갔을까요?', choices: [
       { t: '"지난 잔치 때 부엌으로 내간 것을 장부에 적지 않으셨어요. 부엌에서 기름병 셋과 무화과 바구니 셋을 보았어요."', ok: true },
-      { t: '"누군가 훔쳐 간 게 틀림없어요."', ok: false, fb: '증거 없이 사람을 의심하면 안 돼요. 요셉은 오늘 부엌에서 일하며 본 것을 떠올렸습니다.' }] },
+      { t: '"누군가 훔쳐 간 게 틀림없어요."', ok: false, fb: '증거 없이 사람을 의심하면 안 돼요. 요셉은 오늘 부엌에서 일하며 본 것을 떠올렸어요.' }] },
     N('scribe', '아이고! 맞다, 지난번 잔치 때…! 내 정신 좀 봐. 히브리 청년, 자네는 눈이 밝기도 하구먼.', '', 'laugh'),
     N('potiphar', '…장부가 맞았다고? 저 종이 셈을 했단 말이냐.', '', 'awe')], () => tick(S, 'ledger'));
 }
@@ -471,7 +471,7 @@ function quarrel(S, G) {
   const ck = G.npc('cook'), gd = G.npc('gardener'); if (ck) { ck.act = 'point'; ck.face = ck.homeFace = gd ? Math.atan2(gd.x - ck.x, gd.z - ck.z) : ck.face; } if (gd) { gd.act = 'point'; gd.face = gd.homeFace = ck ? Math.atan2(ck.x - gd.x, ck.z - gd.z) : gd.face; } /* v18.35 they stay where the player found them (the cook used to vanish to the pool) */
   say([N('cook', '연못 물을 부엌에 써야겠어요! 잔치가 코앞인데 우물만으로는 모자라요!', '', 'angry'), N('gardener', '안 돼요! 연못 물을 퍼 가면 연꽃이 다 말라 죽어요! 마님이 아끼시는 연꽃이란 말이에요!', '', 'angry'),
     { n: '', t: '어떻게 해결할까요?', choices: [
-      { t: '"아침에는 부엌이 우물물을 먼저 쓰고, 연못은 앙쿠가 돌보세요. 그리고 샤두프로 수로 물을 길어 올려 연못을 채웁시다."', ok: true },
+      { t: '"아침에는 부엌이 우물물을 먼저 쓰고, 연못은 앙쿠가 돌보세요. 그리고 샤두프로 수로 물을 길어 올려 연못을 채워요."', ok: true },
       { t: '"헤누, 요리가 더 중요하니 연못 물을 쓰세요."', ok: false, fb: '앙쿠의 얼굴이 굳었습니다. 한쪽 편만 들면 다툼은 끝나지 않아요.' },
       { t: '"둘 다 그만! 오늘은 아무도 물을 쓰지 마세요."', ok: false, fb: '그러면 잔치도 정원도 망가져요. 둘 다 살리는 길은 없을까요?' }] },
     N('gardener', '샤두프로…? 아, 동쪽 담 곁의 그 두레박 장대 말이에요? 그거면 수로 물을 금방 퍼 올리겠네요!', '', 'happy'), N('cook', '흠… 아침에 우물을 먼저 쓴다면야. 좋아요, 총무님.', '', 'calm')],
