@@ -36,6 +36,8 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   mirror: 1,
   /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8: whole, only the courses press through) */
   wall: 1,
+  /* wood = grain, boards and joints on everything of wood (GB box/cyl in a wooden colour, or o.grain) */
+  wood: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
@@ -150,6 +152,30 @@ const TMP = m4();
 /* v41 rounder things: nothing a hand can hold is a prism any more. (?paint=0 and ?toon=1 keep the old shapes) */
 const FINE = !/[?&](paint=0|toon=1)/.test(location.search), JIT = FINE ? 0.28 : 1;
 const finer = (seg, r, o, z) => { if (!FINE || o.flat || seg < (z ? 8 : 7) || o.raw) return seg; const k = r * (o.s ? Math.max(Math.abs(o.s[0]), Math.abs(o.s[2])) : 1) * mScale(o.m); return k < 0.1 || k > 3 ? seg : Math.max(seg, Math.min(16, Math.round(8 + Math.sqrt(k) * 9))); }; // (only what is big enough to show its corners, and only shapes that were meant to be round)
+/* v66 wood: a box or a pole in the colour of wood takes the grain of wood along its longest side (js/core.js FS_LIT, codes -9 one board, -10 sawn end, -11 boards side by side, each BOARD wide).
+   The two unused numbers of a corner (sway, bone) carry its place on the board, so the grain travels with a door, a cart or a boat. o.grain: 0 = not wood, 1 = wood whatever the colour. People and beasts need those numbers themselves (GB.plain). */
+const BOARD = 0.23, woody = c => { if (typeof c !== 'number') return false; const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; if (r < 84 || r > 176 || g <= b || g >= r) return false; const sat = (r - b) / r, hue = (g - b) / (r - b); return sat > 0.43 && sat < 0.72 && hue > 0.27 && hue < 0.60; };
+function grainOf(w, h, d, o, round) {
+  if (o.grain === 0 || o.fibre || o.b !== undefined || o.bf || o.sw !== undefined || o.soft || o.metal || !(o.grain || woody(o.c))) return o;
+  const k = mScale(o.m), s = o.s || [1, 1, 1], D = [w * k * Math.abs(s[0]), h * k * Math.abs(s[1]), d * k * Math.abs(s[2])], L = D[0] >= D[1] && D[0] >= D[2] ? 0 : D[1] >= D[2] ? 1 : 2, A = D[(L + 1) % 3] >= D[(L + 2) % 3] ? (L + 1) % 3 : (L + 2) % 3, B = 3 - L - A;
+  if (D[L] < 0.22 || D[L] > 14 || D[B] > 1.6 || round && D[L] < D[A] * 2.2) return o;
+  const K = [k * s[0], k * s[1], k * s[2]], at = o.at || [0, 0, 0], sd = at[0] * 12.9898 + at[1] * 78.233 + at[2] * 37.719 + (o.m ? o.m[12] * 3.17 + o.m[14] * 5.91 : 0) + D[L] * 9.7, f = Math.sin(sd) * 43758.5453, r0 = f - Math.floor(f), u0 = D[L] / 2 + r0 * 9, v0 = r0 * 7 % 1 - 0.5;
+  const nA = Math.max(1, Math.round(D[A] / BOARD)), many = !round && D[A] > 0.36, nB = Math.max(1, Math.round(D[B] / BOARD)), thick = D[B] > 0.36, y0 = o.base ? h / 2 : 0;
+  return Object.assign({}, o, { _gr: (x, y, z, nx, ny, nz) => { const q = [x * K[0], (y - y0) * K[1], z * K[2]], n = [Math.abs(nx), Math.abs(ny), Math.abs(nz)], a = q[A], b = q[B];
+    if (n[L] > 0.75) return [10, a + v0, Math.max(-3.9, Math.min(3.9, b + 0.31))];
+    if (many) { if (n[A] > n[B]) return thick ? [11, q[L] + u0 + 3, Math.max(-3.98, Math.min(3.98, (b / D[B]) * nB + (nB % 2 ? 0 : 0.5)))] : [9, q[L] + u0, b + v0]; const nn = Math.min(nA, 7); return [11, q[L] + u0, (a / D[A]) * nn + (nn % 2 ? 0 : 0.5)]; }
+    return [9, q[L] + u0, Math.max(-3.9, Math.min(3.9, a + 0.77 * b + v0))]; } });
+}
+/* v66 a turned pot in the colour of clay shows the rings of the potter's hand (code -12); sackcloth (o.weave, -13) its coarse threads; a heap of corn (o.corn, -14) its kernels. The place on the thing is taken whole (x and z together), so there is no seam. */
+function clayOf(o) { const c = o.c; if (o.weave || o.corn) { const k = mScale(o.m), q = o.weave ? 13 : 14; return Object.assign({}, o, { _gr: (x, y, z) => q === 14 ? [q, z * k + 3, Math.max(-3.9, Math.min(3.9, x * k))] : [q, y * k + 2, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k))] }); }
+  if (typeof c !== 'number' || o.b !== undefined || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.grain === 0) return o;
+  const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, sat = (r - b) / Math.max(1, r), hue = (g - b) / Math.max(1, r - b); if (r < 128 || sat < 0.36 || sat > 0.76 || hue < 0.20 || hue > 0.56) return o;
+  const k = mScale(o.m), s = o.s || [1, 1, 1], at = o.at || [0, 0, 0], v0 = Math.abs(Math.sin(at[0] * 12.99 + at[2] * 78.2 + (o.m ? o.m[12] + o.m[14] * 3 : 0))) * 3; return Object.assign({}, o, { j: 0, _gr: (x, y, z) => [12, y * k * s[1] + 2 + v0, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k * s[0]))] }); }
+/* v66 a wall: an upright slab in the colour of mud, plaster or pale stone takes the courses of brick (code -3, or -2.8 when it is white and well kept) */
+function wallOf(w, h, d, o) { const c = o.c; if (typeof c !== 'number' || o.b !== undefined || o._gr || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.rx || o.rz || o.taper && o.taper < 0.8) return o;
+  const k = mScale(o.m), a = Math.max(w, d) * k; h *= k; if (h < 1.3 || a < 1.5 || Math.min(w, d) * k < 0.14 || h > 16) return o;
+  const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, sat = (r - b) / Math.max(1, r), hue = (g - b) / Math.max(1, r - b); if (r < 150 || sat < 0.05 || sat > 0.46 || hue < 0.38 || hue > 0.82) return o;
+  return Object.assign({}, o, { b: sat < 0.17 && r > 214 ? -2.8 : -3 }); }
 const mScale = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
 class GB {
   /* v18.12: vertices used to be pushed into one plain JS array (8 bytes per number, doubled again while it grew). Building the whole
@@ -177,6 +203,7 @@ class GB {
   set d(v) { this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; if (v && v.length) { const f = v instanceof Float32Array ? v : Float32Array.from(v); this._f = f; this._k = this._cap = f.length; } }
   take() { const f = this._flat(); delete f.push; this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; return f; } // hand over the data and let go of it
   _emit(P, N, o, colFn) {
+    const gr = o._gr || null;
     const m = m4trs(TMP, o.at ? o.at[0] : 0, o.at ? o.at[1] : 0, o.at ? o.at[2] : 0, o.ry || 0, o.rx || 0, o.rz || 0,
       o.s ? o.s[0] : 1, o.s ? o.s[1] : 1, o.s ? o.s[2] : 1);
     const M = o.m ? m4mul(m4(), o.m, m) : m; const nm = nmat(M);
@@ -200,7 +227,7 @@ class GB {
         const kk = (1 + jj) * (1 - (P.dk ? P.dk[t / 9 | 0] : dk));
         // Rigid props can use the two unused joint and sway channels
         // for local coordinates, with no change to the vertex stride.
-        const uv=o.fibre?o.fibre(x,y,z):null;
+        const uv=o.fibre?o.fibre(x,y,z):gr?gr(x,y,z,nx,ny,nz):null;
         this._v(wx, wy, wz, ox, oy, oz, clamp(c[0] * kk, 0, 1), clamp(c[1] * kk, 0, 1), clamp(c[2] * kk, 0, 1),
           uv ? -8-uv[1] : swv, uv ? -uv[0]*8-uv[2] : bf ? bf(wx, wy, wz) : b);
       }
@@ -224,7 +251,7 @@ class GB {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       P.push(...a, ...b, ...c, ...a, ...c, ...dd); for (let i = 0; i < 6; i++) N.push(nx, ny, nz);
     }
-    return this._emit(P, N, o);
+    return this._emit(P, N, this.plain ? o : wallOf(w, h, d, grainOf(w, h, d, o)));
   }
   cyl(rt, rb, h, seg, o) {
     o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
@@ -239,7 +266,7 @@ class GB {
       if (rt > 0 && o.cap !== false) { P.push(0, y1, 0, ...p11, ...p01); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0); }
       if (o.capB) { P.push(0, y0, 0, ...p00, ...p10); N.push(0, -1, 0, 0, -1, 0, 0, -1, 0); }
     }
-    return this._emit(P, N, o);
+    return this._emit(P, N, this.plain ? o : grainOf(rb * 2, h, rb * 2, o, 1));
   }
   sph(r, ws, hs, o) {
     o = o || {}; ws = ws || 10; hs = hs || 7; const t0 = o.t0 || 0, tl = o.tl || Math.PI, P = [], N = [];
@@ -277,7 +304,7 @@ class GB {
         for (let i = 0; i < seg; i++) { const A = Math.PI * 2 * i / seg, B = Math.PI * 2 * (i + 1) / seg, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B);
           P.push(ca * r0, y0, sa * r0, ca * r1, y1, sa * r1, cb * r1, y1, sb * r1, ca * r0, y0, sa * r0, cb * r1, y1, sb * r1, cb * r0, y0, sb * r0);
           N.push(ca * a[0], a[1], sa * a[0], ca * b[0], b[1], sa * b[0], cb * b[0], b[1], sb * b[0], ca * a[0], a[1], sa * a[0], cb * b[0], b[1], sb * b[0], cb * a[0], a[1], sb * a[0]); } }
-      return this._emit(P, N, o);
+      return this._emit(P, N, this.plain ? o : clayOf(o));
     }
     for (let k = 0; k < prof.length - 1; k++) {
       const [r0, y0] = prof[k], [r1, y1] = prof[k + 1]; const dy = y1 - y0, dr = r1 - r0, l = Math.hypot(dy, dr) || 1; const ny = -dr / l, nr = dy / l;
@@ -287,7 +314,7 @@ class GB {
         N.push(ca * nr, ny, sa * nr, ca * nr, ny, sa * nr, cb * nr, ny, sb * nr, ca * nr, ny, sa * nr, cb * nr, ny, sb * nr, cb * nr, ny, sb * nr);
       }
     }
-    return this._emit(P, N, o);
+    return this._emit(P, N, this.plain ? o : clayOf(o));
   }
   /* parametric surface: fn(u,v) -> [x,y,z]; u runs around (CCW seen from +y when it is an angle), v runs bottom -> top.
      Smooth normals from finite differences (poles averaged). o.ds: double sided (inner side darkened by o.inner, default 0.28). */
@@ -752,8 +779,8 @@ uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp;
 vec3 ptS(vec3 c,vec3 a,float k){if(uGfxE.z<1.01)return a;k*=uGfxE.z-1.0;vec3 w=vec3(0.3,0.5,0.2);float la=dot(a,w),x=max(dot(c,w)*0.8+la-0.34,0.0)*k;return a/(1.0+x*3.0)*mix(vec3(1.0),vec3(1.05,1.02,0.72),min(x*1.6,1.0))-c*vec3(0.03,0.10,0.26)*min(la*2.2*k,1.0);} // v66 what is bright already takes less of the flame, and that part deeper in colour: linen by the fire is honey-coloured, not white (k: cloth and skin 1, ground and walls less)
 vec3 ptL(vec3 p,vec3 n,float k){
   if(uGfxE.z>0.5){ // a light out of reach costs one compare; within reach it falls off like a real flame (steep near it, a long soft skirt that ends exactly at its reach)
-    vec3 s=vec3(0.0);
-    for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r2=dot(d,d),q2=uPt[i].w*uPt[i].w;if(r2>=q2)continue;float x=r2/q2,a=(1.0-x)*(1.0-x)/(1.0+5.0*x);s+=uPtK[i]*(a*mix(1.0,max(dot(n,d*inversesqrt(max(r2,0.0025))),0.0),k));}
+    vec3 s=vec3(0.0);float far=smoothstep(24.0,40.0,distance(p,uCamPos)); // v66 far off, the corners of a house are merged (lodBuild) and its normals run round them: a lamp drew a hard fan of triangles there, now it wraps softly
+    for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r2=dot(d,d),q2=uPt[i].w*uPt[i].w;if(r2>=q2)continue;float x=r2/q2,a=(1.0-x)*(1.0-x)/(1.0+5.0*x),nd=dot(n,d*inversesqrt(max(r2,0.0025)));s+=uPtK[i]*(a*mix(1.0,mix(max(nd,0.0),0.62+0.18*nd,far),k));}
     float l=dot(s,vec3(0.3,0.5,0.2));if(l<=0.44)return s; // (several lamps together never burn a wall or a coat out)
     return s*((0.44+0.36*(1.0-exp((0.44-l)/0.36)))/l);}
   float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}s=s<0.55?s:0.55+0.45*(1.0-exp((0.55-s)/0.45));return uPtC*s;}
@@ -818,7 +845,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall,uWood; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -1357,7 +1384,37 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #endif
 #if !defined(SKIN) && !defined(TERRAIN)
-  if(vSoft < -3.5){
+  if(vSoft< -8.5){ /* v66 wood: long strokes of lighter and darker grain that bend round a knot, boards side by side of slightly different tone, a dark joint between them; all of it fades before it is finer than a pixel */
+    if(uWood>0.0){
+      vec2 uv=vGrowth;float c=1.0;
+      if(vSoft< -11.5){ // (12 clay, 13 sackcloth, 14 corn)
+        float px=length(fwidth(uv)),md=1.0-smoothstep(.010,.045,px),fn=1.0-smoothstep(.002,.009,px);
+        if(vSoft> -12.5){float w=uv.x+.012*noise(uv*vec2(3.0,5.0));
+          c=1.0+.20*(noise(uv*vec2(5.0,4.0)+3.0)-.5)+md*.20*(noise(vec2(w*44.0,uv.y*1.3))-.5)+fn*.16*(noise(vec2(w*170.0,uv.y*3.0))-.5)-fn*.16*smoothstep(.86,.93,noise(uv*vec2(70.0,64.0)));
+        }else if(vSoft> -13.5){
+          c=1.0+.16*(noise(uv*6.0)-.5)+md*.22*(noise(vec2(uv.x*13.0,uv.y*105.0))+noise(vec2(uv.x*105.0,uv.y*13.0))-1.0)+fn*.10*(sin(uv.x*900.0)*sin(uv.y*900.0));
+        }else{float k1=noise(uv*vec2(118.0,90.0)+.35*noise(uv*31.0)),k2=noise(uv*17.0);
+          c=1.0+.12*(k2-.5)+md*.22*(noise(uv*46.0)-.5)+fn*(.30*(k1-.5)-.26*(1.0-smoothstep(.22,.36,k1))+.22*smoothstep(.70,.80,k1));}
+      }else if(vSoft< -9.5&&vSoft> -10.5){ // a sawn end: rings round a heart that lies off the middle
+        vec2 d=uv+vec2(.03,-.27);float px=length(fwidth(uv)),a=length(d)*(1.0+.05*sin(atan(d.y,d.x)*3.0)),g=a*46.0+noise(d*9.0)*.7;
+        c=.97+(.10*sin(g*6.283)+.10*(noise(d*60.0)-.5))*(1.0-smoothstep(.003,.010,px));
+      }else{
+        float w=vSoft< -10.5?.23:1.0,id=0.0,v=uv.y,rim=1.0;float px=fwidth(uv.y)*w,pl=max(px,length(fwidth(uv))*(w<.5?.5:1.0));
+        if(w<.5){id=floor(v+.5);float f=abs(v-id-sign(v-id)*.5)*w;rim=smoothstep(.0015+px*.3,.0055+px*1.1,f);v=(v-id)*w;}
+        float hs=fract(sin(id*12.99+4.1)*437.58),u=uv.x+hs*5.3;v+=hs*3.1;
+        float md=1.0-smoothstep(.012,.050,pl),fn=1.0-smoothstep(.003,.014,pl);
+        c=1.0+(w<.5?.20*(hs-.5):0.0);
+        if(md>.0){
+          float kc=floor(u/.83),kr=fract(sin(kc*7.13+hs*31.0)*915.7);vec2 kd=vec2(u-(kc+.5)*.83,v-hs*3.1-(kr-.5)*.16);float kn=exp(-dot(kd*vec2(7.5,24.0),kd*vec2(7.5,24.0)))*step(.45,kr);
+          float h=v+.016*sin(u*2.1+hs*9.0)+.018*noise(vec2(u*1.3,v*5.0))+kd.y*kn*1.6;
+          float g1=noise(vec2(u*.9,h*34.0)),g2=noise(vec2(u*3.1,h*118.0));
+          c+=md*(.30*(g1-.5)-.17*(1.0-smoothstep(.20,.31,g1))+.10*smoothstep(.70,.80,g1)-.30*kn*kn)+fn*.20*(g2-.5);
+        }
+        c*=mix(.52,1.0,rim);
+      }
+      col*=mix(1.0,c,uWood);
+    }
+  }else if(vSoft < -3.5){
     // Coordinates travel with the prop, including a log which has been
     // split and thrown. Fade the fine work before its pitch is sub-pixel.
     vec2 uv=vGrowth;
@@ -1523,20 +1580,21 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col*=mix(1.0,1.075,smoothstep(0.55-e0,0.55+e0,k1))*mix(1.0,0.90,smoothstep(0.41+e0,0.41-e0,k1));
     col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr;
     }
-    if(vSoft>-3.5&&vSoft<-2.5&&an.y<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
+    if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
+  }
+  if(vSoft>-3.5&&vSoft<-2.5&&abs(N.y)<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
-      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?9.0:0.655;
-      float mk=vSoft<-3.1?1.0:smoothstep(wl-e,wl+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45;
+      float mk=vSoft<-3.1?1.0:vSoft>-2.9?0.0:smoothstep(0.655-e,0.655+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      if(mk+bn>0.0){ // (whole plaster far off: nothing to draw)
       vec4 rb=texelFetch(uNoise,ivec2(mod(id,256.0)),0);vec2 ed=min(f,1.0-f)*sz;float jw=0.011+pw*0.5,jt=1.0-smoothstep(jw*0.55,jw*1.25,min(ed.x,ed.y));
       vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
       float lip=mk*(1.0-smoothstep(0.0,0.05+pw,abs(mk-0.5)))*bn;
       vec2 tilt=vec2(smoothstep(0.045,0.0,(1.0-f.x)*sz.x)-smoothstep(0.045,0.0,f.x*sz.x),smoothstep(0.045,0.0,(1.0-f.y)*sz.y)-smoothstep(0.045,0.0,f.y*sz.y))*0.42+(rb.yz-0.5)*0.22;
       float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
-      col=mix(col,br,mk*uWall);col*=1.0-(0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0))+0.22*lip)*uWall;
+      col=mix(col,br,mk*uWall);col*=1.0-((jt*(1.0-mk)*bn>0.0?0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0)):0.0)+0.22*lip)*uWall;}
     }
-    if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
-  }
 #elif defined(REAL)&&!defined(LEAF)
   if(uDet>0.5){ // plaster, mud brick, wood and rock are never one flat colour
     vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float k1=noise(q*1.7+3.0),k2=noise(q*vec2(9.0,11.0)),k3=noise(q*vec2(31.0,27.0));float nr=1.0-smoothstep(0.006,0.05,length(fwidth(q)));
@@ -1712,7 +1770,7 @@ void main(){
     float flower=smoothstep(.364,.652,wbN(base*.287+19.));
     sc*=mix(.72,1.26,flower)*smoothstep(.022,.39,flower);
   }
-  sc*=mix(0.12,1.0,smoothstep(0.7,2.6,eye));
+  sc*=mix(0.12,1.0,smoothstep(0.8,mix(3.0,4.6,spike),eye)); // v66 right before the lens the blades stay low, seed heads more so (big pale seeds there looked cut from paper)
   if(sc<.008){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
   float ang=iA.z*61.0+iA.w*13.0,c=cos(ang),s=sin(ang);
   float wd=(.85+.4*sc)*(1.0+dl*mix(.075,.021,fine));
@@ -1757,7 +1815,7 @@ void main(){
   if(spike>.5){
     // A few pale seeds at the top of a darker stem.
     vec3 straw=gc*vec3(1.185,1.041,.86)+vec3(.217,.118,.047);
-    vC=mix(vC*.88,straw,aRoot.w);
+    vC=mix(vC*.88,straw,aRoot.w*mix(.45,1.,smoothstep(2.5,6.,eye)));
   }
   vY=y01;vW=w;vS=uShadowVP*vec4(w.x,h+0.05,w.z,1.0);
   gl_Position=uVP*vec4(w,1.0);
@@ -2566,6 +2624,7 @@ function setCommon(P, S) {
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
+  if(u.uWood)gl.uniform1f(u.uWood,GFX.on?GFX.wood:0);
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
   if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; // v61 the look table (top of this file); the dream and vision lands (x > 1500) keep most of the light their moods were painted with

@@ -174,7 +174,7 @@ F.fit = (L, profiles) => {
     HEADS[1] = profiles.heads[1];
     SP = profiles.skin;
   }
-  const g = new GB(hash(gearKey(L)) % 997 + 5);
+  const g = new GB(hash(gearKey(L)) % 997 + 5); g.plain = 1; /* (people need the numbers the wood grain uses) */
   [HP, HS] = HEADS[hairOf(L)[0] > 0.55 && L.headwear !== 'turban' ? 1 : 0];
   BP = HEADS[L.satchel ? 0 : 1][2];
   build(g, L);

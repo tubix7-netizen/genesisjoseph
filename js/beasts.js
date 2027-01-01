@@ -98,7 +98,7 @@ function paint(sp, f, o) { // → 11 floats per vertex
     out[k + 10] = wt < 0.02 || ba === bb ? ba : ba + bb * 32 + Math.round(wt * 255) * 1024; }
   return out; }
 // ------------------------------------------------------------------ tack, fitted to the body
-function dress(sp, o, f) { if (!(o.saddle || o.pack || o.bags || o.royal || o.collar)) return null; const g = new G.GB(5), d = D[sp], H = d.H, b = d.b, { P, W, n, q } = f, v3 = (a, c, k) => [a[0] + c[0] * k, a[1] + c[1] * k, a[2] + c[2] * k];
+function dress(sp, o, f) { if (!(o.saddle || o.pack || o.bags || o.royal || o.collar)) return null; const g = new G.GB(5); g.plain = 1; const d = D[sp], H = d.H, b = d.b, { P, W, n, q } = f, v3 = (a, c, k) => [a[0] + c[0] * k, a[1] + c[1] * k, a[2] + c[2] * k];
   const near = (bones, test) => { const L = []; for (let i = 0; i < n; i++) if (bones.has(W[i * 8]) && W[i * 8 + 3] < 8) { const p = [P[i * 3] * q, P[i * 3 + 1] * q, P[i * 3 + 2] * q]; if (test(p)) L.push(p); } return L; };
   const cy=b[0][3],rings=new Map();
   // A blanket lies on the convex perimeter of a transverse section.

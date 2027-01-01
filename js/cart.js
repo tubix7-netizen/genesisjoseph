@@ -442,16 +442,16 @@ function wagon() { const g = new G.GB(43), PI = Math.PI, GOLD = 0xe2b440, GOLDH 
 /* ================================================================== v18.45 three vehicles: the chariot (Pharaoh's gift), the ox cart
    (bought from the stable after the story — the 「수레」 of 창 45:19), and the vizier's pleasure coach (a side quest). */
 function discWheel(r) { const g = new G.GB(61), PI = Math.PI, WD = 0x8a6038, DK = 0x5e4026; /* a solid wheel of three planks, as on Egyptian and Canaanite carts */
-  g.cyl(r, r, 0.12, 18, { at: [0, 0, 0], rz: PI / 2, c: WD, j: 0.04 }); for (const z of [-r * 0.36, r * 0.36]) g.box(0.13, r * 1.9, 0.025, { at: [0, 0, z], c: DK, j: 0 });
+  g.cyl(r, r, 0.12, 18, { at: [0, 0, 0], rz: PI / 2, c: WD, j: 0.04, fibre: (x, y, z) => [11, z + 2, x / 0.24] }); for (const z of [-r * 0.36, r * 0.36]) g.box(0.13, r * 1.9, 0.025, { at: [0, 0, z], c: DK, j: 0 });
   g.box(0.13, 0.06, r * 1.7, { at: [0, r * 0.45, 0], c: DK, j: 0 }); g.box(0.13, 0.06, r * 1.7, { at: [0, -r * 0.45, 0], c: DK, j: 0 });
   g.cyl(0.13, 0.13, 0.2, 10, { at: [0, 0, 0], rz: PI / 2, c: DK, j: 0 }); return G.R.mesh(g); }
 function oxModel() { const g = new G.GB(62), PI = Math.PI, WD = 0x9a6c40, DK = 0x6a4a2c, LT = 0xb8905c, BD = 0.82;
   // the bed: plank floor, low slatted sides, a front board with the driver's bench
-  g.box(1.6, 0.08, 2.5, { at: [0, BD - 0.04, -1.35], c: LT, j: 0.05 }); for (let i = 0; i < 6; i++) g.box(0.012, 0.012, 2.5, { at: [-0.65 + i * 0.26, BD + 0.005, -1.35], c: DK, j: 0 });
+  g.box(1.6, 0.08, 2.5, { at: [0, BD - 0.04, -1.35], grain: 1, c: LT, j: 0.05 }); for (let i = 0; i < 6; i++) g.box(0.012, 0.012, 2.5, { at: [-0.65 + i * 0.26, BD + 0.005, -1.35], c: DK, j: 0 });
   for (const sx of [1, -1]) { g.box(0.07, 0.07, 2.55, { at: [sx * 0.8, BD + 0.42, -1.35], c: WD }); g.box(0.06, 0.06, 2.55, { at: [sx * 0.8, BD + 0.12, -1.35], c: DK });
     for (let i = 0; i < 6; i++) g.box(0.06, 0.4, 0.06, { at: [sx * 0.8, BD + 0.24, -0.15 - i * 0.48], c: WD }); }
   g.box(1.6, 0.34, 0.07, { at: [0, BD + 0.17, -2.6], c: WD }); g.box(1.6, 0.5, 0.07, { at: [0, BD + 0.25, -0.1], c: WD });
-  g.box(1.3, 0.08, 0.36, { at: [0, BENCH_OX - 0.04, 0.02], c: LT }); for (const sx of [1, -1]) g.box(0.08, BENCH_OX - BD, 0.08, { at: [sx * 0.55, (BENCH_OX + BD) / 2, 0.02], c: DK });
+  g.box(1.3, 0.08, 0.36, { at: [0, BENCH_OX - 0.04, 0.02], grain: 1, c: LT }); for (const sx of [1, -1]) g.box(0.08, BENCH_OX - BD, 0.08, { at: [sx * 0.55, (BENCH_OX + BD) / 2, 0.02], c: DK });
   g.box(1.25, 0.06, 0.34, { at: [0, BENCH_OX + 0.01, 0.02], c: 0xc8b088 }); // a folded blanket on the bench
   // the axle under the middle of the bed, the pole forward to the yoke over the two oxen
   g.box(0.12, 0.12, 2.3, { at: [0, 0.72, -1.3], rz: PI / 2, c: DK }); g.cyl(0.06, 0.06, 2.3, 8, { at: [0, 0.72, -1.3], rz: PI / 2, c: DK });

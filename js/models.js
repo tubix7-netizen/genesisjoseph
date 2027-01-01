@@ -110,7 +110,7 @@ function softG(g, cosMin) { const d = g.d, n = d.length / 11, map = new Map(), l
   for (let i = 0; i < n; i++) { const o = i * 11, q = i * 6; for (let c = 0; c < 6; c++) d[o + 3 + c] = nn[q + c]; } return g; }
 G.softG = softG;
 function humanoid(o, lod) {
-  o = o || {}; const g = new GB(o.seed || 3), lv = lod || 0, lo = lv >= 1, lo2 = lv >= 2, Q = (a, b, c) => lv === 0 ? a : lv === 1 ? b : (c === undefined ? b : c);
+  o = o || {}; const g = new GB(o.seed || 3); g.plain = 1; const lv = lod || 0, lo = lv >= 1, lo2 = lv >= 2, Q = (a, b, c) => lv === 0 ? a : lv === 1 ? b : (c === undefined ? b : c);
   const skin = o.skin || 0xd29a6c, top = o.top === undefined ? 0xd9c9a6 : o.top, bot = o.bottom === undefined ? top : o.bottom;
   const hair = o.hair === undefined ? 0x2a1a12 : o.hair, sandal = o.sandal || 0x6a4a2e;
   const kid = !!o.kid, old = o.age === 'old' || (o.hair !== undefined && ((o.hair >> 16) & 255) > 0xb0 && ((o.hair >> 8) & 255) > 0xa8);
@@ -1106,7 +1106,7 @@ function horseHull(g, hide, B0, H) { g.surf((u, v) => { const a = u * 6.28318, t
   seg(g, [0, B0 + 0.14, 0.5], [0, H[3] + 0.08, H[4] - 0.02], 0.25, 0.125, { c: hide, b: 1, nu: 10, nv: 4, j: 0 }); g.sph(0.28, 10, 8, { at: [0, B0 + 0.12, 0.5], s: [0.92, 1.05, 1], c: hide, b: 0, j: 0 }); }
 function horseLegs(g, def, hide, hoof) { for (let i = 2; i <= 5; i++) { const q = def[i], x = q[2] * 0.92, z = q[4]; g.sph(0.15, 9, 7, { at: [x, q[3] + 0.02, z], s: [0.72, 1.9, 1.05], c: hide, b: i, j: 0 }); seg(g, [x, q[3] - 0.1, z], [x, 0.14, z + 0.02], 0.085, 0.048, { c: hide, b: i, nu: 8, nv: 3, j: 0 }); g.sph(0.058, 7, 5, { at: [x, 0.13, z + 0.02], c: shade(hide, -0.15), b: i }); g.cyl(0.05, 0.075, 0.1, 8, { at: [x, 0.05, z + 0.03], c: hoof, b: i }); } }
 function animal(sp, o) {
-  o = o || {}; const g = new GB(o.seed || 11); const def = AB[sp]; const r = rng(o.seed || 11);
+  o = o || {}; const g = new GB(o.seed || 11); g.plain = 1; const def = AB[sp]; const r = rng(o.seed || 11);
   const pat = o.pattern || 'plain';
   if (BEAST[sp]) { BEAST[sp](g, o, def, r); }
   else if (sp === 'sheep') {
@@ -1382,7 +1382,7 @@ function animAnimal(rig, st, t) {
 function prop(kind) {
   const g = new GB(5);
   switch (kind) {
-    case 'sack': { /* v46 real sackcloth: sagging grain, folds running to a tied neck, two woven bands */ const W = t => (0.055 + 0.145 * Math.pow(Math.sin(PI * Math.min(1, 0.1 + t * 0.86)), 0.62)) * (t > 0.86 ? 1 - (t - 0.86) * 3.6 : 1); g.tube(q => { const t = (q + 0.29) / 0.58, w = W(t); return [w, w * 0.8, 0, 0, 2.3]; }, -0.29, 0.29, 26, 22, { at: [0, -0.04, 0], rz: PI / 2, cap0: 0.03, cap1: 0.01, mod: (a, h) => { const t = (h + 0.29) / 0.58; return 1 + (0.012 + 0.09 * Math.pow(Math.max(0, t - 0.45) * 1.8, 2)) * Math.sin(a * 9 + 1) + 0.03 * Math.sin(a * 3 + h * 14); }, c: (x, y) => Math.abs(y + 0.16) < 0.014 || Math.abs(y + 0.12) < 0.008 ? 0x8a5a34 : 0xb08a52, j: 0.07 });
+    case 'sack': { /* v46 real sackcloth: sagging grain, folds running to a tied neck, two woven bands */ const W = t => (0.055 + 0.145 * Math.pow(Math.sin(PI * Math.min(1, 0.1 + t * 0.86)), 0.62)) * (t > 0.86 ? 1 - (t - 0.86) * 3.6 : 1); g.tube(q => { const t = (q + 0.29) / 0.58, w = W(t); return [w, w * 0.8, 0, 0, 2.3]; }, -0.29, 0.29, 26, 22, { at: [0, -0.04, 0], rz: PI / 2, cap0: 0.03, cap1: 0.01, mod: (a, h) => { const t = (h + 0.29) / 0.58; return 1 + (0.012 + 0.09 * Math.pow(Math.max(0, t - 0.45) * 1.8, 2)) * Math.sin(a * 9 + 1) + 0.03 * Math.sin(a * 3 + h * 14); }, c: (x, y) => Math.abs(y + 0.16) < 0.014 || Math.abs(y + 0.12) < 0.008 ? 0x8a5a34 : 0xb08a52, j: 0.03, fibre: (x, y, z) => [13, y + 2, x + 0.63 * z] });
       g.lathe([[0.034, 0], [0.05, 0.03], [0.085, 0.085], [0.075, 0.088], [0.03, 0.04]], 14, { at: [-0.285, -0.04, 0], rz: PI / 2, c: 0xa27f4a }); g.cyl(0.043, 0.043, 0.022, 10, { at: [-0.287, -0.04, 0], rz: PI / 2, c: 0x6e4c2c }); } break; // v31 a sack across the shoulders
     case 'torch': g.cyl(0.025, 0.03, 0.72, 6, { at: [0, 0.1, 0.03], c: 0x6a4428 }); g.cyl(0.055, 0.035, 0.15, 6, { at: [0, 0.52, 0.03], c: 0x2e241c }); break; // v17.9 P5
     case 'staff': g.cyl(0.022, 0.026, 1.8, 6, { at: [0, -0.05, 0.03], c: 0x7a5232 }); g.sph(0.04, 6, 5, { at: [0, 0.83, 0.03], c: 0x6a4428 }); break;
@@ -1660,7 +1660,7 @@ env.stallM = function (g, M, r, col, bare) {
   g.box(2.2, 0.8, 1.0, { m: M, at: [0, 0.4, 0.2], c: 0x8a6440 });
   if (!bare) for (let i = 0; i < 4; i++) g.sph(0.2, 6, 5, { m: M, at: [-0.75 + i * 0.5, 0.95, 0.2], c: [0xd8a43a, 0x9a5a2a, 0x6e9a3a, 0xc04a3a][i] });
 };
-env.sacks = function (g, M, r) { for (let i = 0; i < 4; i++) g.lathe([[0.2, 0], [0.32, 0.15], [0.3, 0.45], [0.12, 0.62], [0.16, 0.7]], 8, { m: M, at: [(i % 2) * 0.6, 0, Math.floor(i / 2) * 0.6], c: 0xd8c49a }); };
+env.sacks = function (g, M, r) { for (let i = 0; i < 4; i++) g.lathe([[0.2, 0], [0.32, 0.15], [0.3, 0.45], [0.12, 0.62], [0.16, 0.7]], 8, { m: M, at: [(i % 2) * 0.6, 0, Math.floor(i / 2) * 0.6], c: 0xd8c49a, weave: 1 }); };
 env.pots = function (g, M, r) { for (let i = 0; i < 3; i++) g.lathe([[0.08, 0], [0.25, 0.15], [0.28, 0.45], [0.14, 0.75], [0.15, 0.85]], 10, { m: M, at: [i * 0.55, 0, (i % 2) * 0.3], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); };
 // ---- Egypt
 env.egHouse = function (g, M, r, o) { env.house(g, M, r, Object.assign({ c: r() < 0.5 ? 0xeee4cc : 0xdcc7a0, stair: true }, o)); };

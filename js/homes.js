@@ -32,7 +32,7 @@ const MESH = {}; const mk = (k, fn) => MESH[k] || (MESH[k] = (() => { const g = 
 const WALL = 0xdcc8a4, BAND = 0x9a6a40, FLOOR = 0xb89a70, WOOD = 0x7a5a3a;
 function room(g) { const hw = RW / 2, hd = RD / 2;
   g.box(RW + 0.6, 0.3, RD + 0.6, { at: [0, -0.15, 0], c: FLOOR }); g.box(RW + 0.6, 4, RD + 0.6, { at: [0, -2.3, 0], c: 0xa88a60 }); // packed-earth floor on a plinth
-  const wall = (x, z, w, d) => { g.box(w, WH, d, { at: [x, WH / 2, z], c: (px, py) => py < 0.32 ? BAND : WALL }); };
+  const wall = (x, z, w, d) => { g.box(w, WH, d, { at: [x, WH / 2, z], b: -3, c: (px, py) => py < 0.32 ? BAND : WALL }); };
   wall(0, hd + 0.15, RW + 0.6, 0.3); wall(-hw - 0.15, 0, 0.3, RD + 0.6); wall(hw + 0.15, 0, 0.3, RD + 0.6);
   wall(-(hw + 0.7) / 2 - 0.35, -hd - 0.15, hw - 0.7 + 0.3, 0.3); wall((hw + 0.7) / 2 + 0.35, -hd - 0.15, hw - 0.7 + 0.3, 0.3);
   g.box(1.6, 0.4, 0.34, { at: [0, WH - 0.2, -hd - 0.15], c: WALL }); // lintel over the doorway
