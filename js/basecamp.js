@@ -25,7 +25,7 @@ const B = Ba.list = [
   { id: 'house', n: '종들의 마당', place: '보디발의 집', ref: '창세기 39:1–6', v: ['여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어', '창세기 39:2'], from: 'c2_work', to: 'c2_tempt2', x: -35.6, z: 55, fire: [-35.6, 54.4], own: 1, at: [-37.7, 48.7, 0], chop: [-32.9, 61.6], pile: [-31.9, 66.4], rugR: 1.98,
     lamp: [[-31.8, 51], [-39.6, 57.4], [-31.8, 57.6], [-41, 52]], herb: [-32.2, 48.5, 0], shade: [-40.9, 66.4, PI], geese: [-47.4, 65.2], view: [0.25, 27, 15, 14, 6], cast: ['ameni', 'cook', 'weaver', 'gardener', 'neb', 'scribe'], fam: [],
     show: [['ameni', '늙은 종 아메니. 이 집에서 가장 먼저 일어나 불을 지핍니다.'], ['weaver', '베 짜는 여인 타뮈. 팔려 온 지 열두 해가 되었습니다.'], ['cook', '요리사 헤누. 솥 앞에서는 청지기도 그의 말을 듣습니다.']], home: '팔려 온 땅에서도 해가 뜨고, 할 일이 있고, 함께 밥을 먹는 사람들이 있습니다.' },
-  { id: 'jail', n: '옥 마당', place: '왕의 옥', ref: '창세기 39:20–23', v: ['여호와께서 그의 범사에 형통케 하셨더라', '창세기 39:23'], from: 'c3_keeper', to: 'f_years', x: -30.5, z: 0.6, fire: [-30.5, -1.6], own: 1, at: [-44.3, 2.4, PI / 2], chop: [-24.6, 1.8], pile: [-26.4, 9.4], rugR: 1.92, fac: { water: 0.8, bread: 0.55, wood: 0.6, grain: 22 },
+  { id: 'jail', n: '옥 마당', place: '왕의 옥', ref: '창세기 39:20–23', v: ['여호와께서 그의 범사에 형통케 하셨더라', '창세기 39:23'], from: 'c3_keeper', to: 'f_years', x: -30.5, z: 0.6, fire: [-30.5, 1.6] /* (the fire and its four logs lay right before the cell doors and the straw: people at the bars stood in the logs. Now the lane along the cells is free) */, own: 1, at: [-44.3, 2.4, PI / 2], chop: [-24.6, 1.8], pile: [-26.4, 9.4], rugR: 1.92, fac: { water: 0.8, bread: 0.55, wood: 0.6, grain: 22 },
     lamp: [[-34.8, -4.2], [-26.2, -4.2], [-34.6, 2.2], [-27.4, 3.6]], herb: [-16.6, 4.4, -PI / 2], shade: [-36.6, 9.8, PI], view: [0.4, 24, 14, 13, 6.2], cast: ['bcHanu', 'bcSenu'], fam: [], bars: ['oldP', 'prisD', 'prisB', 'prisA'], after: 'c3_officers',
     show: [['oldP', '늙은 죄수. 창살 너머로 해가 몇 번 졌는지 벽에 그어 두었습니다.'], ['keeper', '간수장. 옥의 열쇠가 그의 허리에 있습니다.'], ['pg1', '문은 밖에서만 열립니다.']], home: '갇힌 곳에서도 요셉에게는 돌볼 사람들이 있습니다.' },
   { id: 'vizier', n: '총리의 마당', place: '총리의 집', ref: '창세기 41:41–57', v: ['내가 너로 애굽 온 땅을 총리하게 하노라', '창세기 41:41'], from: 'c5_patrol', to: 'f_wagons', x: 11.4, z: -128, fire: [11.4, -127.2], own: 1, at: [2.6, -128.6, PI], chop: [20.6, -139.2], pile: [4.4, -123.2], rugR: 1.98,
@@ -105,7 +105,7 @@ Ba.meshes = M_;
 
 // =================================================================== 자리 잡기: 부딪힘 · 불 · 통나무 자리
 let WW = null; const SEATS = {};
-function setup() { const W = Game.W(); if (!W || WW === W) return; WW = W; for (const b of B) { b.cols = []; const c = (x, z, o) => { const k = W.addCol(Object.assign({ x, z }, o)); b.cols.push(k); return k; }; SEATS[b.id] = null; b.cut = [];
+function setup() { const W = Game.W(); if (!W || WW === W) return; WW = W; for (const b of B) { b.cols = []; b.scol = null; const c = (x, z, o) => { const k = W.addCol(Object.assign({ x, z }, o)); b.cols.push(k); return k; }; SEATS[b.id] = null; b.cut = [];
     c(b.chop[0], b.chop[1], { r: 0.36, h: 0.6 }); if (b.own) c(b.fire[0], b.fire[1], { r: 0.75, h: 0.5 });
     b.ucol = { lamp: b.lamp.map(q => c(q[0], q[1], { r: 0.12, h: 1.8 })), herb: [c(b.herb[0], b.herb[1], { w: 1.9, d: 0.3, a: b.herb[2], h: 1.7 })], shade: [], geese: b.geese ? [c(b.geese[0], b.geese[1], { r: 1.75, h: 0.7 })] : [] };
     { const [x, z, a] = b.shade, C = Math.cos(a), s = Math.sin(a); for (const u of [-1.35, 1.35]) for (const v of [-0.95, 0.95]) b.ucol.shade.push(c(x + C * u + s * v, z - s * u + C * v, { r: 0.1, h: 2.2 })); b.ucol.shade.push(c(x - s * 0.55, z - C * 0.55, { w: 2.2, d: 0.45, a, h: 0.5 })); } } }
@@ -114,11 +114,13 @@ for (const b of B) if (b.own) (EP.stations = EP.stations || []).push({ type: 'fi
 function seats(b) { if (SEATS[b.id]) return SEATS[b.id]; const [fx, fz] = b.fire, L = []; for (let k = 0; k < 12 && L.length < 4; k++) { const a = (b.id==='hebron'?.936:.55) + [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11][k] * PI / 6, x = fx + Math.sin(a) * b.rugR, z = fz + Math.cos(a) * b.rugR; if (L.some(q => Math.abs(G.angDiff(q.a, a)) < 1.4)) continue; if ([-0.75, 0, 0.75].some(u => Game.solidAt(x + Math.cos(a) * u, z - Math.sin(a) * u, 0.3))) continue; L.push({ a, x, z }); }
   return SEATS[b.id] = L; }
 Ba.seats = seats;
+/* v60 the four logs are solid: people and children go round them, Joseph is stopped by them, vaults over or stands on top (js/world.js seat · js/jump.js rail) */
+function logCols(b, r) { const W = Game.W(); if (!b.scol) { b.scol = seats(b).map(q => W.addCol({ x: q.x, z: q.z, w: 1.72, d: 0.46, h: 0.44, a: q.a, seat: true, rail: 'log' })); b.cols.push(...b.scol); } const h = r && r.up.rug ? 0.5 : 0.44; for (const c of b.scol) c.y1 = c.y0 + h; }
 
 // ------------------------------------------------------------------ 그리기
 const chop = { b: null, n: 0, st: null, t: 0, bits: [] }, LT = { x: 0, z: 0 }; let sackB = null;
 const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); if (Game.mode !== 'play' || !mine() || P().x > 1000) { return; } setup(); const s = S(), C = Game.CAM, tt = performance.now() / 1000, h = s.time % 24, dark = h > 18 || h < 6;
-  for (const b of B) { const on = b.when(s), r = on && rec(b); if (b._on !== on || b._up !== (r ? Object.keys(r.up).length : -1)) { b._on = on; b._up = r ? Object.keys(r.up).length : -1; for (const c of b.cols || []) c.on = on; for (const k in b.ucol || {}) for (const c of b.ucol[k]) c.on = on && !!r.up[k]; } if (!on) continue; const d = hyp(b.x - C.x, b.z - C.z); if (d > 75) continue;
+  for (const b of B) { const on = b.when(s), r = on && rec(b); if (b._on !== on || b._up !== (r ? Object.keys(r.up).length : -1)) { b._on = on; b._up = r ? Object.keys(r.up).length : -1; for (const c of b.cols || []) c.on = on; for (const k in b.ucol || {}) for (const c of b.ucol[k]) c.on = on && !!r.up[k]; if (b.scol) logCols(b, r); } if (!on) continue; const d = hyp(b.x - C.x, b.z - C.z); if (d > 75) continue; if (!b.scol) logCols(b, r);
     const near = d < 40, put = (mesh, m, o) => list.push(Object.assign({ mesh, m, outline: near, shadow: near }, o || {})), K = b.id;
     if (b.own) put(M_.fire(), mat(K + 'f', b.fire[0], b.fire[1])); if (near) put(M_.pot(), mat(K + 'p', b.fire[0], b.fire[1], 0.4));
     seats(b).forEach((q, i) => { put(M_.bench(), mat(K + 'b' + i, q.x, q.z, q.a)); if (r.up.rug) put(M_.cushion(), mat(K + 'c' + i, q.x, q.z, q.a)); });
@@ -204,13 +206,13 @@ function gather(b) {
         if(next)return walk(next);
         n._chair=null;n._vil=null;n.schedSlot=-1;n.wander=o.back[5];return;
       }
-      Game.npcWalk(id,spot.x-Math.sin(spot.a)*.05,spot.z-Math.cos(spot.a)*.05,()=>{
+      Game.npcWalk(id,spot.x-Math.sin(spot.a)*.62,spot.z-Math.cos(spot.a)*.62,()=>{ /* v60 round the log to its front, then back onto it (they walked in through the wood) */
         if(n._vil!=='eve'||n._chair!==spot)return;
         if(G.Seats?.busy(spot.x,spot.z,n))return walk(spot);
         n._chair=null;
         if(hyp(n.x-spot.x,n.z-spot.z)>1.1){n._vil=null;n.schedSlot=-1;n.wander=o.back[5];return;}
-        n.face=n.homeFace=spot.a+PI;n.sit=true;n._eve=1;
-        n._benchSlide={x:n.x,z:n.z,t:0,spot};n._chair=spot;
+        n.homeFace=spot.a+PI;n.sit=true;n._eve=1;
+        n._benchSlide={x:n.x,z:n.z,f:n.face,t:0,spot};n._chair=spot;
       },1.2+(EVE.ids.indexOf(o)%3)*.2);
       if(S().npcPos)delete S().npcPos[id];
     };
@@ -221,8 +223,9 @@ function settleGuests(dt){
   for(const o of EVE.ids){
     const n=Game.ENT.npcs[o.id],m=n?._benchSlide;
     if(!m||!n._eve)continue;
-    m.t=Math.min(1,m.t+dt/.52);
+    m.t=Math.min(1,m.t+dt/.78);
     const k=m.t*m.t*(3-2*m.t);
+    n.face=m.f+G.angDiff(m.f,n.homeFace)*Math.min(1,k*1.7);
     const q={x:m.x+(m.spot.x-m.x)*k,z:m.z+(m.spot.z-m.z)*k};
     G.Seats?.approach(n,q,dt*.72);
     n.x=q.x;n.z=q.z;

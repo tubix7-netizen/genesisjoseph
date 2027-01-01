@@ -1237,6 +1237,7 @@ function updatePlayer(dt) {
   let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.knock || P.landT > 0.25 || (P.stag && P.stag.t < 0.3)) mag = 0;
   if (G.Lock && G.Lock.aim && !busy && G.Lock.steer(mx, my, dt)) mag = 0; // aiming a throw: the stick moves the landing mark
   if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
+  seatTrack(P, !!(P.emote && SITS.test(P.emote.k)));
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
   const underground = inCave();
   const wO = !underground && EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
@@ -1310,6 +1311,7 @@ function updatePlayer(dt) {
       G.Flock.pass(P,ENT.animals,ox,oz);
     W.settle(P, 0.38, P.y);
   }
+  if (P.onSeat && seatRise(P, dt, 0.38)) W.settle(P, 0.38, P.y);
   /* nobody is pushed into the side of a flight of stairs (by a passer-by's shoulder, a wall's corner): being inside it would put him on its top in one frame */
   if (W.stairAt && !underground) { const sy = W.stairAt(P.x, P.z); if (sy !== null && sy > P.y + 0.75) { const s0 = W.stairAt(stepStartX, stepStartZ); if (s0 === null || s0 <= P.y + 0.75) { P.x = stepStartX; P.z = stepStartZ; } } }
   for (const n of P.follow) { } // followers don't block
@@ -1322,7 +1324,7 @@ function updatePlayer(dt) {
   // vertical
   const terrainY = W.heightAt(P.x, P.z);
   let gnd = terrainY; if (EP.floor) { const f2 = EP.floor(P.x, P.z, S); if (f2 !== null && f2 > gnd - 0.3) gnd = Math.max(gnd, f2); }
-  if (!underground && G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
+  if (!underground && G.climbTopAt) { const tp = G.climbTopAt(W, P.x, P.z, P.y, P._rest || !!P.onSeat); if (tp > gnd) gnd = tp; } /* flat roofs and wall tops you climbed onto */ const floor = P.swim ? Math.max(gnd, wl - 1.25) : gnd;
   // Give the pose solver the resolved surface too. A roof may be several
   // metres above the ground sampled from the terrain height field.
   P.supportY=floor;
@@ -1376,11 +1378,17 @@ const C_fishing = () => !!(G.Combat && G.Combat.fish);
 
 // =================================================================== NPC / ANIMAL UPDATE
 /* v18.24 walkers look ahead: if a wall, house or stall stands in the next 1.6 m they turn aside (keeping to one side) instead of walking into it */
-function solidAt(x, z, pad, self) { const L = W.near(x, z); for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c.on || c === self || (c.y1 !== undefined && c.y1 - (c.y0 || 0) < 0.7)) continue;
+function inCol(c, x, z, pad) { const dx = x - c.x, dz = z - c.z; return c.t === 'b' ? Math.abs(dx * c.ca - dz * c.sa) < c.hw + pad && Math.abs(dx * c.sa + dz * c.ca) < c.hd + pad : dx * dx + dz * dz < (c.r + pad) * (c.r + pad); }
+/* v60 goal: [x, z] a walker is heading for. Then the low things count too (a log, a stool, a fire ring): people and children walk round them,
+   except the very thing they are walking to. Without a goal it is the old question (is there a wall here?). */
+const ANYWHERE = [1e6, 1e6];
+function solidAt(x, z, pad, self, goal) { const L = W.near(x, z); for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c.on || c === self) continue; const low = c.y1 !== undefined && c.y1 - (c.y0 || 0) < 0.7;
+    if (low && (!goal || c.y1 - c.y0 < 0.25 || inCol(c, goal[0], goal[1], 0.24))) continue;
     if (c.t === 'b') { const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + pad && Math.abs(lz) < c.hd + pad) return true; }
-    else if (c.r && c.r > 0.45 && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; } return false; }
-function aheadFree(n, a, L) { const s = Math.sin(a), c = Math.cos(a); return !solidAt(n.x + s * 0.55, n.z + c * 0.55, 0.3, n.col) && !solidAt(n.x + s, n.z + c, 0.3, n.col) && !solidAt(n.x + s * L, n.z + c * L, 0.3, n.col); }
-function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.min(1.6, d);
+    else if (c.r && c.r > (low ? 0.15 : 0.45) && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; } return false; }
+const GO = [0, 0];
+function aheadFree(n, a, L) { const s = Math.sin(a), c = Math.cos(a); return !solidAt(n.x + s * 0.55, n.z + c * 0.55, 0.3, n.col, GO) && !solidAt(n.x + s, n.z + c, 0.3, n.col, GO) && !solidAt(n.x + s * L, n.z + c * L, 0.3, n.col, GO); }
+function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.min(1.6, d); GO[0] = n.x + dx; GO[1] = n.z + dz;
   if (w.yieldT > 0 && !Game.cineOn) {
     w.yieldT -= dt;
     const pass = a0 + w.yieldAngle;
@@ -1393,7 +1401,20 @@ function steer(n, w, dx, dz, d, dt) { const a0 = Math.atan2(dx, dz), L = Math.mi
   const sd = w.side || (w.side = Math.random() < 0.5 ? 1 : -1);
   for (const o of [0.5, 0.95, 1.4, 1.9, 2.5]) for (const s2 of [sd, -sd]) { const a = a0 + o * s2; if (aheadFree(n, a, 1.3)) { w.det = { a, t: 0.5 }; if (s2 !== sd) w.side = s2; return a; } }
   return a0; }
-Game.solidAt = (x, z, pad) => solidAt(x, z, pad || 0.3, null);
+Game.solidAt = (x, z, pad, low) => solidAt(x, z, pad || 0.3, null, low ? ANYWHERE : undefined); /* (low: logs, stools and fire rings count too) */
+/* v60 앉는 자리(통나무 의자 · 걸상 · 불가의 통나무)는 이제 몸을 막는다. 앉은 사람만 그 안에 있고, 일어나면 보던 쪽으로 한 걸음 나와 선다:
+   뒤로 통나무를 뚫고 걸어 나가지 않는다. */
+const SITS = /^(stool|sit|savor|shareTake)/;
+const npcRests = n => !n.walk && !n.follow && !!(n.sit || n.d.sit || n._eve || n._seat || (n.act && SITS.test(n.act)));
+function seatTrack(p, rest) { if (p._rest && !rest) { p.onSeat = null; p._up = null; for (const c of W.near(p.x, p.z)) if (c.on && c.seat && inCol(c, p.x, p.z, 0.3)) { p.onSeat = c; break; } } p._rest = rest; }
+/* how high the seat under them is, in their own size: hips rest on the wood, neither in it nor above it (children's feet hang) */
+function seatPose(p, st, sc) { if (!p._rest) { if (st.seatH !== undefined) st.seatH = undefined; return; }
+  if (p._shx !== p.x || p._shz !== p.z || p._sh === undefined) { p._shx = p.x; p._shz = p.z; let b = null, bd = 0.5; for (const c of W.near(p.x, p.z)) { if (!c.on || !c.seat) continue; const dx = p.x - c.x, dz = p.z - c.z, d = c.t === 'b' ? Math.max(Math.abs(dx * c.ca - dz * c.sa) - c.hw, Math.abs(dx * c.sa + dz * c.ca) - c.hd) : Math.hypot(dx, dz) - c.r; if (d < bd) { bd = d; b = c; } } p._sh = b; }
+  st.seatH = p._sh ? clamp((p._sh.y1 - (p.y === undefined ? p._sh.y0 : p.y)) / (sc || 1), 0.2, 1.1) : undefined; }
+function seatRise(p, dt, r) { const c = p.onSeat; if (!c) return false; if (!c.on || !inCol(c, p.x, p.z, r)) { p.onSeat = p._up = null; return false; }
+  const u = p._up || (p._up = { x: Math.sin(p.face), z: Math.cos(p.face), d: -9, t: 0 }); if (c.t === 'b' && !u.set) { u.set = 1; const k = u.x * c.sa + u.z * c.ca < 0 ? -1 : 1; u.x = c.sa * k; u.z = c.ca * k; }
+  const d = (p.x - c.x) * u.x + (p.z - c.z) * u.z, need = (c.t === 'b' ? c.hd : c.r) + r + 0.01; u.t += dt; u.d = Math.min(need, Math.max(u.d, d) + 1.35 * dt); p.x += u.x * (u.d - d); p.z += u.z * (u.d - d);
+  if (u.d >= need || u.t > 1.4) p.onSeat = p._up = null; return true; }
 // A conversation borrows the actor. Keep their live walk (including
 // intermediate path, callback, wait and destination) and their work clock.
 function converse(n,dist,dt){
@@ -1467,11 +1488,12 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     const n = ENT.npcs[id]; n.vis = npcVisible(n); n.col.on = n.vis && !n.follow && !n.pass; if (!n.vis) continue;
     const dist = Math.hypot(n.x - P.x, n.z - P.z); const cc = Game.cineCam; n.near = dist < 90 || (!!cc && Math.hypot(n.x - cc.x, n.z - cc.z) < 90); if (!n.near) continue;
     const startX = n.x, startZ = n.z;
-    let speed = 0;
+    let speed = 0; seatTrack(n, npcRests(n));
     const pause=(n.exchange||n.talking)&&converse(n,dist,dt);
     const pace=n.exchange?.returning?n.exchange.pace:1;
     if(pause){speed=dt?Math.hypot(n.x-startX,n.z-startZ)/dt:0;}
     else if (n._inCart) { /* v18.23 seated in the chariot: cart.js places them */ }
+    else if (n.onSeat && !n.pass && seatRise(n, dt, 0.32)) speed = 0.9; /* v60 up from the log, forwards, before they walk off */
     else if (n.follow) {
       const idx = P.follow.indexOf(n); const back = 2.4 + Math.floor(idx / 2) * 1.6; const lat = (idx % 2 ? 1 : -1) * (SET.view === 'classic' ? 0.9 : 1.6); const sl = G.Companion && !n.d.animal ? G.Companion.slot(n, idx, dt) : null; // v17.8 P7: the best of eight spots (js/companion.js)
       const tx = sl ? sl[0] : P.x - Math.sin(P.face) * back + Math.cos(P.face) * lat, tz = sl ? sl[1] : P.z - Math.cos(P.face) * back - Math.sin(P.face) * lat;
@@ -1495,7 +1517,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       }
       else if (d < (w.job ? .052 : .3) && !det) { const cb = w.cb; n.walk = null; n.homeFace = n.face; cb && cb(); }
       else { speed = w.sp*pace; const st = Math.min(speed * dt, d), q = { x: n.x, z: n.z };
-        let mdx = dx, mdz = dz; if (!Game.cineOn && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
+        let mdx = dx, mdz = dz; if ((!Game.cineOn || w.dodge || (w.dodge = w.stuck > 0.12)) && d > 0.6 && (dist < 70)) { const a = steer(n, w, dx, dz, d, dt); mdx = Math.sin(a) * d; mdz = Math.cos(a) * d; }
         /* walkers always respect walls now (cutscene walkers used to glide through them). If one is truly wedged for a moment,
            it slips sideways along the wall first and only as a last resort steps through, so a story beat can never stall */
         if (dist < 70 || (Game.cineCam && Math.hypot(n.x - Game.cineCam.x, n.z - Game.cineCam.z) < 70)) { n.col.on = false; W.move(q, mdx / d * st, mdz / d * st, 0.32); n.col.on = true; const mv = Math.hypot(q.x - n.x, q.z - n.z);
@@ -1517,7 +1539,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
         }
         { const mx2 = q.x - n.x, mz2 = q.z - n.z; n.x = q.x; n.z = q.z; const fa = Math.hypot(mx2, mz2) > st * 0.2 ? Math.atan2(mx2, mz2) : Math.atan2(mdx, mdz); n.face += angDiff(n.face, fa) * Math.min(1, dt * 8); } } /* (they face where they actually go) */
     } else if (n.wander && !n.talking && (dist > 3 || n.finishStroll)) {
-      const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
+      const w = n.wander; if (w.tx === null || w.stuck > 1.2) { for (let k = 0; k < 5; k++) { const a = Math.random() * PI * 2, r = Math.random() * w.r; w.tx = w.cx + Math.cos(a) * r; w.tz = w.cz + Math.sin(a) * r; if (!solidAt(w.tx, w.tz, 0.45, n.col, ANYWHERE) && !(G.NpcAI && G.NpcAI.blocked && G.NpcAI.blocked(n.x, n.z, w.tx, w.tz, !!n.d.folk))) break; if (k === 4) { w.tx = n.x; w.tz = n.z; } } w.wait = 1 + Math.random() * 4; w.stuck = 0; } /* v18.24 never a spot inside or behind a wall */
       if (w.wait > 0) w.wait -= dt; else { const dx = w.tx - n.x, dz = w.tz - n.z, d = Math.hypot(dx, dz); if (d < 0.4) {w.tx = null;n.finishStroll=false;} else { speed = (n.d.animal ? 0.9 : 1.3)*pace; const q = { x: n.x, z: n.z }; const sa = steer(n, w, dx, dz, d, dt); n.col.on = false; W.move(q, Math.sin(sa) * speed * dt, Math.cos(sa) * speed * dt, 0.35); n.col.on = true; if (W.avoids.length) W.avoid(q, n.x, n.z); if (Math.hypot(q.x - n.x, q.z - n.z) < speed * dt * 0.4) w.stuck += dt; n.x = q.x; n.z = q.z; n.face += angDiff(n.face, sa) * Math.min(1, dt * 6); } }
     } else {
       // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
@@ -1552,6 +1574,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       const vx = -Math.sin(CAM.yaw), vz = -Math.cos(CAM.yaw), bx = n.x - CAM.x, bz = n.z - CAM.z, behind = dist > 7 && vx * bx + vz * bz < -0.25 * Math.hypot(bx, bz);
       const lk = PERF.lod, k = behind ? 4 : dist > 55 * lk ? 3 : dist > 28 * lk ? 2 : 1; /* v26 (lk: the distance detail, 1 = as before) */ if (k > 1 && (npcFrame + n._ah) % k) { const M = n.M; if (M[12] === Math.fround(n.x) && M[13] === Math.fround(n.y + (n.d.dy || 0) + (n.hopY || 0)) && M[14] === Math.fround(n.z) && n._uf === n.face) continue; /* v48 (standing still: the bones are already there) */ n._uf = n.face; n.rig.update(m4trs(n.M, n.x, n.y + (n.d.dy || 0) + (n.hopY || 0), n.z, n.face, 0, 0, n.scale, n.scale, n.scale)); continue; } } /* (only the pose maths is skipped; the bones follow the body every frame) */
     if(n._chore){n.st.pole=false;n.st.tool=null;}
+    if (n._rest || n.st.seatH !== undefined) seatPose(n, n.st, n.scale);
     if (G.Gaze) G.Gaze.npc(n, dist, dt, t);
     if (n.d.grainClerk && n.st.sit && !n.walk && !n.pass && !n.st.sleep && !n.st.ride)
       G.Labor?.clerk?.(n,dt);
@@ -2034,7 +2057,7 @@ function render(dt) {
   pst.tool = P.knock?.brace?null:gk; if (gk && G.Grasp.CARRY[gk]) pst.carry = null; if (gk === 'hoe') pst.staff = false;
   heroAsset();
   if (G.Gaze) { G.Gaze.tick(dt); G.Gaze.hero(pst, dt, tAll); }
-  pst.frameDt=dt;
+  pst.frameDt=dt; if (P._rest || pst.seatH !== undefined) seatPose(P, pst, P.scale);
   const drawnFace=G.Continuity?G.Continuity.begin(P,pst,dt):P.face;
   pst.petting=pst.act==='pet'&&P.petTarget?.pen?P.petTarget:null;
   pst.flight=G.JumpMotion?.frame(P,pst,strideDt);

@@ -15,7 +15,13 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   /* v62 part two: water = clear stylised water (colour by depth, calm far water, the sun's road, a foam line, the sky in it) · caustic = the net of light on a shallow bed
      air = the distance fades into the colour the sky has in that direction, low land hazier than heights, clean far ridges · hours = the colour script by hour (js/world.js)
      cloud = clouds with a lit edge and a cool underside, a soft sun with a wide glow · grass = blades that grow out of the ground's own colour · glow = the soft glow of js/post.js */
-  water: 1, caustic: 1, air: 1, hours: 1, cloud: 1, grass: 1, glow: 1 };
+  water: 1, caustic: 1, air: 1, hours: 1, cloud: 1, grass: 1, glow: 1,
+  /* v63 part three: atmo = ONE model of the air (js/world.js G.Atmo) gives the colour of sun, moon, sky, shade and distance at every hour; 0 = the keys of part two alone
+     turb = haze in the air, x the place's own (1 = as set) · aSunSat, aSkySat = how much of the model's colour the light and the sky take (1 = all)
+     aGold = the low sun weighs more against the sky (aHold: and keeps its strength until it touches the rim of the land) · aShade = the sky's light sinks a little when the sun is low (gold light, blue-violet shade)
+     aAmb = how much of the sky's own colour is in the shade · aDir = the rim of the sky toward the light and away from it · aWarm = faces turned to that side of the sky
+     aExt = blue fades first with distance · aHalo = the glow of haze round the sun · aMist = mist in the low land at dawn · road = the sun's road on water · shaft = rays of light */
+  atmo: 1, turb: 1, aSunSat: 0.82, aSkySat: 1.3, aGold: 0.32, aHold: 0.4, aShade: 0.26, aAmb: 0.4, aDir: 1, aWarm: 0.5, aExt: 1, aHalo: 0.75, aMist: 1, road: 1, shaft: 1 };
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -647,8 +653,11 @@ float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=
 `;
 /* v62 the colour the air has at the horizon in one direction: warmer and brighter toward the sun, a little rose-violet away from a low sun.
    The far land (fog), the far ridges (js/vista.js), the foot of the sky and the sky mirrored in water all take it, so they sit in one air. */
-const AIRCOL = G.AIRCOL = `vec3 airCol(vec3 base,vec3 sunCol,vec3 L,vec3 dir,float day){
-  float side=dot(normalize(dir.xz+vec2(1e-4)),normalize(L.xz+vec2(1e-4)))*0.5+0.5;float low=pow(1.0-clamp(L.y,0.0,1.0),5.0)*day;
+const AIRCOL = G.AIRCOL = `uniform vec4 uAtmS,uAtmA; // v63 the model of the air (js/world.js G.Atmo): rgb = what the rim of the sky is multiplied by toward the light (S) and away from it (A) · S.a = on · A.a = the shadow of the earth opposite a set sun
+vec3 airCol(vec3 base,vec3 sunCol,vec3 L,vec3 dir,float day){
+  float cs=dot(normalize(dir.xz+vec2(1e-4)),normalize(L.xz+vec2(1e-4)));
+  if(uAtmS.a>0.5){float s=max(cs,0.0),a=max(-cs,0.0);a*=a;return base*(1.0+(uAtmS.rgb-1.0)*(s*s)+(uAtmA.rgb-1.0)*a)*mix(vec3(1.0),vec3(0.62,0.70,0.90),a*uAtmA.a);}
+  float side=cs*0.5+0.5;float low=pow(1.0-clamp(L.y,0.0,1.0),5.0)*day;
   vec3 c=mix(base,base*vec3(1.08,1.0,0.92)+vec3(0.04,0.028,0.01),side*0.55*day);
   c+=sunCol*vec3(1.0,0.5,0.26)*(low*side*side*side*0.42);
   c+=vec3(0.18,0.08,0.22)*(low*(1.0-side)*(1.0-side)*0.30);
@@ -658,6 +667,7 @@ const FS_COMMON = `
 uniform vec3 uSunDir,uSunCol,uSkyAmb,uGndAmb,uFogCol,uCamPos;uniform float uFogDen,uShadowOn,uShadowTexel;
 uniform float uValley;
 uniform vec4 uGfxD; // v62 G.GFX part two: water, air, grass, day (1 - night)
+uniform vec4 uAtmX,uAtmL; // v63 the model of the air: X.rgb = how fast each colour is lost with distance, X.a = mist in the low land · L.rgb = warmer light on faces turned to the low sun's side of the sky (cooler on the others), L.a = the glow of haze round the sun
 uniform vec4 uGfxA,uGfxB,uGfxC; // v61 G.GFX: A = shade, bounce, flat, ground · B = cel, rim, room (already × indoors), 0 · C = sGain, sViolet, sVeil, bK. All 0 = the old picture
 uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m full-fog band, 0.7 = 74–119 m)  // v18.3 P10: x = how much the haze glows towards the sun, y = how fast the air thins with height (0, 0 = the old fog exactly)
 uniform highp sampler2DShadow uShadow;
@@ -687,10 +697,13 @@ vec3 fog(vec3 c,vec3 w){
   vec3 rv=w-uCamPos;float d=length(rv);
   float hk=exp(-max(rv.y,0.0)*uFogX.y); // things above the eye stand in thinner air (a valley is hazier than a ridge)
   if(uGfxD.y>0.0)hk*=mix(1.0,0.66+0.52*exp(-max(w.y+0.5,0.0)*0.10),uGfxD.y); // v62 and low land lies in thicker air than the heights, by its own height: the river plain hazy, the ridges clear
-  float f=1.0-exp(-d*uFogDen*hk);f=f*f*(3.0-2.0*f);f=max(f,smoothstep(105.0*uFogX.z,170.0*uFogX.z,d));
+  bool atm=uAtmS.a>0.5;float band=smoothstep(105.0*uFogX.z,170.0*uFogX.z,d);vec3 f3;
+  if(atm){hk*=1.0+uAtmX.a*exp(-max(w.y+0.4,0.0)*0.5); // v63 mist lies in the low land and over the river at dawn
+    f3=1.0-exp(-(d*uFogDen*hk)*uAtmX.rgb);f3=max(f3*f3*(3.0-2.0*f3),vec3(band));} // v63 blue is lost first: what is far turns blue, then pale, range behind range
+  else{float f=1.0-exp(-d*uFogDen*hk);f=f*f*(3.0-2.0*f);f3=vec3(max(f,band));}
   float sc=pow(max(dot(rv/max(d,1e-3),uSunDir),0.0),5.0); // looking towards the sun the haze glows with its light
   vec3 haze=uFogCol+uSunCol*(uFogX.x*sc);
-  if(uGfxD.y>0.0)haze=mix(haze,airCol(uFogCol,uSunCol,uSunDir,rv,uGfxD.w)+uSunCol*(uFogX.x*sc),uGfxD.y); // v62 the far land fades into the colour the sky has in that direction
+  if(uGfxD.y>0.0)haze=mix(haze,airCol(uFogCol,uSunCol,uSunDir,rv,uGfxD.w)+uSunCol*((atm?min(uAtmL.a,0.4):uFogX.x)*sc),uGfxD.y); // v62 the far land fades into the colour the sky has in that direction
   // The high edge of the playable hills used to turn solid white
   // against the sky. Use the sky light on that side of the valley.
   float shoulder=smoothstep(.012,.196,rv.y/max(1.,d))*uValley;
@@ -706,8 +719,8 @@ vec3 fog(vec3 c,vec3 w){
   float edge=1.-smoothstep(.721*end,end,d);
   form+=height*edge*(.109+.157*fade);
 #endif
-  f*=1.-shoulder*form;
-  return mix(c,haze,clamp(f,0.0,1.0));}
+  f3*=1.-shoulder*form;
+  return mix(c,haze,clamp(f3,0.0,1.0));}
 `;
 const FS_LIT = `
 in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;
@@ -1343,6 +1356,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   sh*=daylight;
 #endif
   vec3 amb=mix(uGndAmb,uSkyAmb,N.y*0.5+0.5);
+  amb*=1.0+uAtmL.rgb*dot(N.xz,uSunDir.xz); // v63 the sky is warm and bright on the low sun's side and cool on the other: so is its light on the faces turned there (all 0 = as before)
   if(uGfxA.y>0.0){float up=0.5-0.5*N.y;amb+=uSunCol*vec3(0.80,0.60,0.40)*(uGfxA.y*uGfxC.w*0.30*up*(1.0-0.55*up)*max(uSunDir.y,0.0)*(1.0-uGfxB.z));} // v61 bounce: the sunlit ground throws warm light up onto walls and undersides (none onto what faces the sky)
   if(uGfxB.z>0.0)amb=mix(amb,(uSunCol*0.31+uSkyAmb*0.31+uGndAmb*0.26)*vec3(1.06,1.0,0.89)*(0.81+0.19*N.y),uGfxB.z); // v61 under a roof: the light of door and window thrown about the room, warm and even, never the blue of the open sky
   vec3 V=normalize(uCamPos-vW);
@@ -1693,7 +1707,8 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
    Ocean Water"; Finch 2004, GPU Gems ch.1) plus fine ripples that fade with distance, Schlick's Fresnel with water's F0 ≈ 0.02,
    Beer–Lambert absorption through the water depth (red goes first, so deep water turns blue-green), sun caustics on a shallow bed,
    a light scattered through wave crests, a sharp sun glint and foam broken up along the shore. */
-const FS_WATER = `uniform vec4 uPulses[7],uHull;
+const FS_WATER = `uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
+uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
 in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
 ` + NOISE + FS_COMMON + `
@@ -1813,10 +1828,10 @@ void main(){
     wc+=uSunCol*vec3(0.62,0.80,0.62)*(net*0.40*sh*uGfxD.w*uGfxD.z);
     vec3 c=mix(wc*(1.0-shade*0.337),sky,F);
     // the sun's road: one long soft streak under the sun, broken into glints near the eye, and sharp glints on the ripples
-    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float road=pow(max(dot(normalize(Rf),normalize(Ls)),0.0),110.0);
+    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float rdd=max(dot(normalize(Rf),normalize(Ls)),0.0),road=pow(rdd,mix(110.0,26.0,uRoad)); // v63 the lower the sun, the wider its road, and a long soft sheen lies round it
     float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
     vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
-    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)+pow(nh,220.0)*1.8*kN)*mix(sh,1.0,0.3));
+    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)*(1.0+1.5*uRoad)+pow(rdd,7.0)*0.30*uRoad+pow(nh,mix(220.0,120.0,uRoad))*1.8*kN)*mix(sh,1.0,0.3));
     // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
     float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
     float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
@@ -1852,6 +1867,7 @@ void main(){
 const VS_SKY = `layout(location=0) in vec3 aPos;out vec2 vP;void main(){vP=aPos.xy;gl_Position=vec4(aPos.xy,0.99999,1.0);}`;
 const FS_SKY = `in vec2 vP;out vec4 o;uniform mat4 uInvVP;uniform vec3 uCamPos,uSunDir,uSunCol,uTop,uHor,uGround,uCloudCol;uniform float uTime,uNight,uCloud,uFlash;
 uniform vec4 uGfxS; // v62 G.GFX for the sky: x = clouds and sun, y = air, z = how much of the sun or moon disc shows (0 while one hands over to the other), w = free
+uniform vec4 uAtmL; // v63 a = the glow of haze round the sun (the model of the air; uAtmS, uAtmA come with airCol)
 ` + NOISE + AIRCOL + `
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+vec2(3.1,1.7);a*=0.5;}return s/0.875;}
@@ -1863,13 +1879,19 @@ void main(){
   // gradient: horizon -> zenith, warmer and brighter on the sun side; a sunset band hugging the horizon
   float g=pow(smoothstep(-0.03,0.62,h),0.62);
   vec3 c=mix(uHor,uTop,g);
+  if(uAtmS.a>0.5){ // v63 the model of the air: the rim takes the colours it has toward the light and away from it (a warm bright band under a low sun, rose opposite), fading upward; low opposite a set sun the blue shadow of the earth
+    float cs=dot(dxz,lxz),s2=max(cs,0.0),a2=max(-cs,0.0),hb=exp(-max(h,0.0)*(3.2+2.0*L.y));s2*=s2;a2*=a2;
+    c*=1.0+((uAtmS.rgb-1.0)*s2+(uAtmA.rgb-1.0)*a2)*hb;
+    c=mix(c,c*vec3(0.62,0.70,0.90),a2*uAtmA.a*(1.0-smoothstep(0.03,0.22,h)));
+  }else{
   c=mix(c,c*vec3(1.07,1.0,0.94)+vec3(0.035,0.025,0.01),side*(1.0-g)*0.55*day);
   c+=uSunCol*vec3(1.0,0.5,0.26)*low*pow(side,3.0)*exp(-max(h,0.0)*6.5)*0.6;
-  c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;
+  c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;}
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
   float sunT=0.0;
-  if(uGfxS.x>0.0)sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+pow(sd,64.0)*0.46+pow(sd,9.0)*0.15+low*pow(sd,3.5)*0.24; // v62 a soft round sun inside a wide glow
+  if(uAtmS.a>0.5){float q=1.5776-1.52*sd;sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+uAtmL.a*(0.0138/(q*sqrt(q))+0.05*sd*sd*sd);} // v63 the sun in its haze: forward scattering (Henyey-Greenstein, g 0.76), wider and stronger in dusty air and at a low sun
+  else if(uGfxS.x>0.0)sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+pow(sd,64.0)*0.46+pow(sd,9.0)*0.15+low*pow(sd,3.5)*0.24; // v62 a soft round sun inside a wide glow
   else sunT=pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18;
   c+=uSunCol*sunT*day*(1.0-uCloud*0.55)*uGfxS.z;
   c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6)*uGfxS.z;
@@ -1960,7 +1982,7 @@ void main(){
   }
   float hzb=0.0;
   if(uGfxS.y>0.0){ // v62 the foot of the sky is the same air the far land fades into, so there is no band where they meet
-    hzb=(1.0-smoothstep(-0.01,0.085,h))*uGfxS.y;c=mix(c,airCol(uGround,uSunCol,L,dir,day)+uSunCol*(0.6*pow(sd,5.0)),hzb*0.94);}
+    hzb=(1.0-smoothstep(-0.01,0.085,h))*uGfxS.y;c=mix(c,airCol(uGround,uSunCol,L,dir,day)+uSunCol*((uAtmS.a>0.5?min(uAtmL.a,0.4):0.6)*pow(sd,5.0)),hzb*0.94);}
   c+=vec3(0.75,0.8,1.0)*uFlash;
 #ifdef PAINT
   c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,mix(1.10,1.16,hzb)),0.0,1.0);
@@ -2390,6 +2412,18 @@ const SEEN = [], byDist = (a, b) => a._sd - b._sd; function seenStatics(S) { SEE
 R.skyOn = !/[?&]sky=0\b/.test(location.search); R.fogX = R.skyOn ? [0.6, 0.03] : [0, 0]; R.cloudSh = R.skyOn ? 1 : 0; // v18.3 P10: ?sky=0 = the old look
 const VP = m4(), V = m4(), PR = m4(), IVP = m4(), LV = m4(), LP = m4(), LVP = m4(), IDM = m4();
 R.VP = VP; R.LVP = LVP; R.V = V; R.PR = PR;
+/* v63 the model of the air (js/world.js G.Atmo → env.atm) for every program that asks: S, A = the rim of the sky toward the light and away from it (A.a: the shadow of the earth
+   after sunset), X = how fast each colour is lost with distance (a: mist in the low land), L = warmer light on faces turned to the low sun's side of the sky (a: the glow of
+   haze round the sun). Off (the old formulas) in the dream and vision lands and wherever a mood paints its own sky; under a roof only the distance keeps it. */
+function setAtm(u, S) {
+  if (!u.uAtmS && !u.uAtmX && !u.uAtmL && !u.uRoad) return;
+  const e = S.env, a = GFX.on && GFX.atmo && e.atm && !(S.cam && S.cam[0] > 1500) ? e.atm : null;
+  if (u.uAtmS) { if (a) gl.uniform4f(u.uAtmS, a.s[0], a.s[1], a.s[2], 1); else gl.uniform4f(u.uAtmS, 1, 1, 1, 0); }
+  if (u.uAtmA) { if (a) gl.uniform4f(u.uAtmA, a.a[0], a.a[1], a.a[2], a.es); else gl.uniform4f(u.uAtmA, 1, 1, 1, 0); }
+  if (u.uAtmX) { if (a) gl.uniform4f(u.uAtmX, a.x[0], a.x[1], a.x[2], a.mist); else gl.uniform4f(u.uAtmX, 1, 1, 1, 0); }
+  if (u.uRoad) gl.uniform1f(u.uRoad, a ? clamp(a.low * (0.55 + 0.45 * Math.min(1, a.halo)) * GFX.road, 0, 1) : 0);
+  if (u.uAtmL) { if (a) { const d = e.sunDir, q = (1 - (R.gfxRoom || 0) * GFX.room) / Math.max(0.25, Math.hypot(d[0], d[2])); gl.uniform4f(u.uAtmL, a.w[0] * q, a.w[1] * q, a.w[2] * q, a.halo); } else gl.uniform4f(u.uAtmL, 0, 0, 0, 0); }
+}
 function setCommon(P, S) {
   if (P.U.uFootL) {
     const l = S.footL, r = S.footR;
@@ -2419,6 +2453,7 @@ function setCommon(P, S) {
     if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade * dk, on * g.bounce * dk, on * g.flat, on * g.ground * dk);
     if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), on * g.grass * dk);
     if (u.uGfxC) gl.uniform4f(u.uGfxC, g.sGain, g.sViolet, g.sVeil, g.bK); }
+  setAtm(u, S);
   if (u.uGfxD) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(u.uGfxD, on * g.water, on * g.air * dk, on * g.caustic, 1 - (S.env.night || 0)); } // v62 (z: the net of light in the water; the grass has its own uniform)
   if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
@@ -2659,6 +2694,7 @@ R.render = function (S, W, H) {
   P = R.P.sky; gl.useProgram(P.p); gl.depthMask(false);
   gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
   gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
+  setAtm(P.U, S);
   if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, 0); }
   gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
   gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
