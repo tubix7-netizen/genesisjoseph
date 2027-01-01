@@ -1731,7 +1731,7 @@ function updateCamera(dt, snap) {
   // shoulder offset along camera right
   if(close)dist=lerp(dist,greet?.dist?(isPortrait()?greet.dist*1.225:greet.dist):clamp(dist*.71,2.28,3.92),close);
   if(hands)dist=lerp(dist,Math.min(dist,isPortrait()?2.43:2.04),hands.k*.83);
-  if (!caveRoom && !greet && !hands && aw < 0.05 && !Game.cineOn && !CAM.regK && !CAM.tripK && !(G.Deed && G.Deed.k) && !P.ride && W.roofs) { const still = (P.spd || 0) < 0.25 && Math.abs(INPUT.mx) + Math.abs(INPUT.my) < 0.05 && !live && CAM.last > 0.7 && SET.autoCam && !SET.fixView;
+  if (!caveRoom && !greet && !hands && aw < 0.05 && !Game.cineOn && !CAM.regK && !CAM.tripK && !(G.Deed && G.Deed.k) && !P.ride && W.roofs && !(G.CamFree && G.CamFree.zone(P))) { /* (where a place turns the eye itself, only one of the two does it) */ const still = (P.spd || 0) < 0.25 && Math.abs(INPUT.mx) + Math.abs(INPUT.my) < 0.05 && !live && CAM.last > 0.7 && SET.autoCam && !SET.fixView;
     if (snap || (roomT -= dt) <= 0) { roomT = 0.2; roomA = snap || still ? roomAt(dist, Math.cos(CAM.pitch), roof) : 0; }
     if (!still && !snap) roomA = 0; if (roomA) { const q = snap ? roomA : Math.sign(roomA) * Math.min(Math.abs(roomA), dt * Math.min(1.9, 0.35 + Math.abs(roomA) * 2.2)); CAM.yaw += q; orbit += q; roomA -= q; } } else roomA = 0;
   const rx=Math.cos(orbit),rz=-Math.sin(orbit);

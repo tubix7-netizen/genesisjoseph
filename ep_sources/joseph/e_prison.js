@@ -377,10 +377,11 @@ function free3cam(CAM, P, dist, yaw) { const W = Gm().W(), cp = Math.cos(CAM.pit
   for (let i = 0; i < 5; i++) { if ((DOOR3[i] || 0) < 0.5) continue; const A = leaf3(i, 0, 0), B = leaf3(i, 2.3, 0), sd = (ax, az, bx, bz, qx, qz) => (bx - ax) * (qz - az) - (bz - az) * (qx - ax); if (sd(A[0], A[2], B[0], B[2], P.x, P.z) * sd(A[0], A[2], B[0], B[2], x, z) < 0 && sd(P.x, P.z, x, z, A[0], A[2]) * sd(P.x, P.z, x, z, B[0], B[2]) < 0) return false; } // (an open door leaf)
   for (const [hx, hz, r, top] of HEAPS3) { const dx = x - P.x, dz = z - P.z, L = dx * dx + dz * dz || 1, u = ((hx - P.x) * dx + (hz - P.z) * dz) / L; if (u < 0.15 || u > 1.15) continue; const q = Math.min(1, u), d = Math.hypot(P.x + dx * q - hx, P.z + dz * q - hz); if (d < r && lerp(P.y + 0.6, y, q) < hAt(hx, hz) + top + 0.25) return false; }
   return true; }
-GG.CamFree = (CAM, P, dist, dt, snap) => { const S = Gm().S(); if (!S || !/^(c3_|f_years)/.test(S.step || '') || P.x < -45 || P.x > -15 || P.z < ROWZ3 || P.z > 14) return 0; const ad = a => Math.atan2(Math.sin(a), Math.cos(a));
+GG.CamFree = (CAM, P, dist, dt, snap) => { if (!GG.CamFree.zone(P)) return 0; const ad = a => Math.atan2(Math.sin(a), Math.cos(a));
   if (!snap && P.spd > 2.2) { CF3.w = null; return 0; }
   CF3.t -= dt; if (snap || CF3.t <= 0) { CF3.t = 0.25; if (free3cam(CAM, P, dist, CAM.yaw)) { if (CF3.w === null || Math.abs(ad(CF3.w - CAM.yaw)) < 0.05 || snap) CF3.w = null; } else if (CF3.w === null || !free3cam(CAM, P, dist, CF3.w)) { CF3.w = null; for (let k = 1; k <= 10 && CF3.w === null; k++) for (const s of (CF3.s = CF3.s || 1) > 0 ? [1, -1] : [-1, 1]) if (free3cam(CAM, P, dist, CAM.yaw + s * k * 0.3)) { CF3.w = CAM.yaw + s * (k * 0.3 + 0.08); CF3.s = s; break; } } }
   if (CF3.w === null) return 0; const d = ad(CF3.w - CAM.yaw); return snap ? d : d * Math.min(1, dt * 2.4); };
+GG.CamFree.zone = P => { const S = Gm().S(); return !!S && /^(c3_|f_years)/.test(S.step || '') && P.x >= -45 && P.x <= -15 && P.z >= ROWZ3 && P.z <= 14; };
 /* in talk, with the bars between: both are seen from inside the cell, his face through the bars, and hers or his without them */
 GG.TalkShot = (n, hero, P) => { const S = Gm().S(); if (!S || !/^c3_/.test(S.step || '') || !(P.z > ROWZ3 && n.z < ROWZ3) || n.x < -43.7 || n.x > -16.3) return null; const i = C3X.reduce((b, x, k) => Math.abs(x - n.x) < Math.abs(C3X[b] - n.x) ? k : b, 0), c = C3X[i], h = hAt(c, -6), s = n.x > c ? 1 : -1;
   if (hero) return { cam: [clamp(P.x + (P.x > c ? -0.75 : 0.75), c - 2.1, c + 2.1), h + 1.48, -7.3], look: [P.x, h + 1.3, P.z] };
