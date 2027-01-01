@@ -1147,7 +1147,7 @@ UI.frame = function (dt) {
     if (strikePrompt.textContent !== label) strikePrompt.textContent = label;
   }
   const charging = P.atk?.charging, canCharge = C?.staffComboReady();
-  const showCharge = charging || canCharge && (inC || C.wild().some(a => a.st !== 'dead' && a.st !== 'gone' && Game.dist(a.x, a.z) < 7)); /* 곁에 상대가 없으면 (쓰러진 뒤에는) 바로 사라져요 */
+  const beasts = canCharge && !inC ? C.wild().filter(a => a.st !== 'gone' && Game.dist(a.x, a.z) < 7) : null, showCharge = charging || canCharge && !(beasts && beasts.length && beasts.every(a => a.st === 'dead')); /* 상대가 방금 쓰러졌으면 더 칠 일이 없으니 바로 사라져요 */
   if(staffCharge.hidden && showCharge)teachingCharge=UI.firstLesson('staffCharge');
   staffCharge.hidden = !showCharge;
   if (charging || canCharge) {
