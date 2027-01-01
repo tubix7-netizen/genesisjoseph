@@ -25,7 +25,9 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   /* v64 part 3b, shadows and lights: soft = soft shadows (tight at the caster's foot, wider with the distance to it; they thin out toward the rim of the map; 0 = the old four taps)
      pen = how fast the edge widens and how wide it gets, x · fringe = a thin warm edge where sun meets shade on pale ground · lowSh = the lowest tier gets a small shadow map too (0 = none, as before)
      lamp = every flame its own colour, a long soft reach, lamps that burn in films and in dim rooms (0 = one colour, as before) · halo = the soft glow one sees round a flame */
-  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1 }; /* moonSh = shadows by moonlight through the whole night */
+  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1,
+  /* v65 part 3b finished and part four: cshadow = cloud shadows one sees, on every tier (0 = the faint old ones) */
+  cshadow: 1 }; /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -657,9 +659,10 @@ float wbN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch
 // phase change. Soft edges do not shimmer on thin moving geometry.
 float cloudLight(vec2 p,float cover,float mobile){
   if(cover<.01)return 1.;
-  vec2 a=(p-uBreeze.xy*uBreeze.z*1.425)*.0228;
+  vec2 a=(p-uBreeze.xy*uBreeze.z*1.425)*(cover>=2.?.041:.0228);
   float big=wbN(a+vec2(3.5,7.16));
   float soft=mobile>.5?.5:wbN(a*2.342+5.17);
+  if(cover>=2.){float cv=cover-2.,n=big*.813+.187*soft,th=mix(.66,.40,cv);return 1.-smoothstep(th,th+.19,n)*mix(.42,.58,cv);} // v65 cloud shadows one sees: under a clear sky a few dark, soft-edged islands drift over the land; more and wider ones as it clouds over
   return 1.-smoothstep(.427,.704,big*.813+.187*soft)*cover*.542;
 }
 float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
@@ -2517,7 +2520,7 @@ function setCommon(P, S) {
     else gl.uniform4f(u.uBreeze,.905,.425,S.time||0,S.env.wind||1);
   }
   if (u.uCloudLo) gl.uniform1f(u.uCloudLo, R.cloudLo ? 1 : 0); // v18.11 phones: one noise layer instead of two
-  if (u.uCloudSh) gl.uniform1f(u.uCloudSh, R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2));
+  if (u.uCloudSh) { const cs = GFX.on && GFX.cshadow && R.skyOn && !S.indoor; gl.uniform1f(u.uCloudSh, cs ? 2 + Math.min(1, (S.env.cloud || 0) * 1.1) * GFX.cshadow : R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2)); } /* v65 on every tier: the lowest pays one noise fetch (uCloudLo) */
   if (u.uTime) gl.uniform1f(u.uTime, S.time);
   if (u.uWind) gl.uniform1f(u.uWind, S.env.wind);
   if (u.uShadowOn) gl.uniform1f(u.uShadowOn, R.shadowSize && S.shadowOn ? 1 : 0);
