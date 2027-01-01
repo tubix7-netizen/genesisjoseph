@@ -122,7 +122,7 @@ TEST = """fps=>{
   }
   const W=H.allV().find(v=>v.id==='west');
   const slot=W.homes.findIndex((_,i)=>H.describe(W,i).kind==='private');
-  S.step='j_end';S.done=true;S.time=13;
+  S.step='j_end';S.done=true;S.flags.freeIntro=1;S.time=13;
   atHouse('west',slot);prev=null;
   advance('front',.686);
   const action=g.ctx()?.label;door=true;g.pressAction();advance('ask',4.6,0,0,true);

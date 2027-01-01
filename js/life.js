@@ -264,7 +264,7 @@ function applyGrade(sh) {
 function next() {
   askOff(); { const b = $('cineBox'); if (b) b.classList.remove('wait'); } Cine.i++; const sh = Cine.shots[Cine.i];
   if (!sh) { finish(); return; }
-  Cine.pending=true; Cine.rail=null; Cine.fw=0;
+  Cine.pending=true; Cine.rail=null; Cine.fw=0; if (Cine.enter && Cine.enter.checked) Cine.enter = null; /* v59 a glide into the last take ends with that take: carried into the next one (a take skipped while it still ran) it dragged the lens back through the people of the new picture */
   if(sh.black||sh.fadeIn)setFade(1);
   Cine.t = 0; const prev = Cine.shots[Cine.i - 1], snap = walkSnap(prev);
   if (sh.fn) { try { sh.fn(Game.S(), Game); } catch (e) { console.error('cine fn', e); } } if (sh.at) Object.assign(sh, sh.at(Game.S(), Game)); if (sh.hour !== undefined) Game.S().time = Game.clockTo(Game.S(), sh.hour, sh.hour < 12);
