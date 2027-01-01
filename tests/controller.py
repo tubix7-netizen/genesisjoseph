@@ -17,7 +17,7 @@ def check(p,port):
     run(BOOT)
     state=run("""()=>{
       const g=G.Game,P=g.P,s=g.S(),U=G.UI;
-      s.step='j_end';s.done=true;s.time=11;s.flags.dlcCanaan=1;
+      s.step='j_end';s.done=true;s.flags.freeIntro=1;s.time=11;s.flags.dlcCanaan=1;
       const setButton=(k,press)=>{pad0.buttons[k].pressed=press;stepFrames(1);};
       const tap=k=>{setButton(k,true);setButton(k,false);stepFrames(3);};
       const axis=(a,n)=>{pad0.axes.splice(0,4,...a);stepFrames(n);pad0.axes.fill(0);stepFrames(3);};
