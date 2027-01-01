@@ -904,7 +904,7 @@ function newDay(msg) {
   G.UI.dayCard(S.day, S.weather, msg);
   checkStep();
 }
-Game.sleep = function (msg) { G.UI.fade(() => { newDay(msg); }, () => { }); };
+Game.sleep = function (msg) { G.UI.fade(() => { newDay(msg); }, () => { try { checkStep(); } catch (e) { console.error('sleep', e); } /* the step that waited for this night moves on before the dark lifts: for half a second the bed button stood there again and the sleep film could be seen twice */ }); };
 Game.newDay = newDay;
 /* v18.42 the clock runs 6 → 30 (after midnight is 24–30). Story scenes used floor(time/24)*24 + h, which after midnight gave 43 h (the day ended at once and the sleep step vanished) and late at night wound the clock back. Now: the hour in this game day; evenings never wind back. */
 Game.clockTo = (S, h, back) => { const t = h < 6 ? h + 24 : h; return back || S.time < t ? t : S.time; };
