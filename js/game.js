@@ -350,7 +350,7 @@ Game.dispose = function () {
   R.gl.deleteTexture(W.heightTex); R.gl.deleteTexture(W.colTex); W = null; ENT.animals = []; ENT.nodes = [];
 };
 Game.applyQuality = function () {
-  const q = SET.quality; R.setShadow(q === 'high' ? 2048 : q === 'mid' ? 1024 : 0);
+  const q = SET.quality, lowSh = G.GFX && G.GFX.on && G.GFX.lowSh ? 768 : 0; R.shadowOne = q === 'low'; R.setShadow(q === 'high' ? 2048 : q === 'mid' ? 1024 : lowSh); // v64 the lowest tier keeps a small shadow map read with one tap (G.GFX.lowSh = 0: none, as before)
   R.setFarK(PERF.farMax = (/[?&]far=(\d(?:\.\d+)?)\b/.exec(location.search) || [])[1] ? +RegExp.$1 : (COARSE ? (q === 'high' ? 0.85 : q === 'mid' ? 0.7 : 0.6) : 1)); // v18.6 phone draw distance (?far=1 for the old one)
   R.cloudLo = COARSE; R.waterLite = COARSE && q !== 'high' && !/[?&]wlite=0\b/.test(location.search); R.cloudSh = R.skyOn && q !== 'low' ? 1 : 0; // v18.3 P10: cloud shadows (a little noise per pixel) are off on the lowest quality, as are shadows; ?sky=0 turns the whole new sky/fog look off
   if (R.grass) { R.grass.n0 = Math.min(R.grass.max, q === 'high' ? (COARSE ? 8000 : 15000) : q === 'mid' ? (COARSE ? 4600 : 9000) : 0); R.grass.n = PERF.lod < 1 ? Math.round(R.grass.n0 * (0.45 + 0.55 * (PERF.lod - 0.55) / 0.45)) : R.grass.n0; } // v26 n0: the quality's count (never past the buffer: a phone switched 중간 → 높음 asked for 5500 of 5000 and drew no grass at all); n: thinned by the distance detail
@@ -2018,7 +2018,7 @@ function render(dt) {
   scene.air=R.skyOn&&EP.id==='joseph'&&!inCave()&&!G.DW?.on()&&
     Math.max(Math.abs(CAM.x),Math.abs(CAM.z))<267 ?
     1-smooth(.0045,.0108,env.fogDen) : 0;
-  scene.shadowOn = SET.quality !== 'low' && env.night < 0.9; scene.shadowExt = COARSE ? 28 : 34; // v18.9 phones: a smaller shadow square (fewer casters, sharper texels)
+  scene.shadowOn = (SET.quality !== 'low' || !!R.shadowSize) && (env.night < 0.9 || !!(G.GFX && G.GFX.on && G.GFX.moonSh && SET.quality !== 'low')); // v64 the moon casts faint soft shadows all night (they used to switch off once it was fully dark) scene.shadowExt = R.shadowOne ? 22 : COARSE ? 28 : 34; // v18.9 phones: a smaller shadow square (fewer casters, sharper texels)
   scene.terrain = W.terrain; scene.statics = W.statics; scene.water = W.water; scene.pools = W.pools; if (G.Rain2) G.Rain2.frame(scene, dt); if (G.Fire) G.Fire.frame(scene, dt);
   scene.insts.length = 0; if (W.flora) for (const batch of W.flora) scene.insts.push(batch);
   for (const k in ENT.nodeSets) scene.insts.push(ENT.nodeSets[k]); for (const k in ENT.cropSets) scene.insts.push(ENT.cropSets[k]);

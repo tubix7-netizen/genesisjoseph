@@ -5,7 +5,8 @@
 (function (G) {
 const Game = G.Game, R = G.R; if (!Game || !R || /[?&]light=0\b/.test(location.search)) return;
 const L = G.Light = { src: [] }, buf = new Float32Array(32), col = new Float32Array(3); L.add = f => { L.src.push(f); };
-let list = [], T = 0; const push = (x, y, z, r) => { list.push([x, y, z, r]); };
+let list = [], T = 0, frameN = 0; const push = (x, y, z, r, kind) => { list.push([x, y, z, r, kind | 0]); }; /* v64 kind: 0 a wood fire or torch · 1 an oil lamp (steadier, yellower) · 2 an oven or forge (deep orange) · 3 a cool light */
+const colK = new Float32Array(24), live = new Map(), KIND = [[1.55, 0.8, 0.32], [0.98, 0.62, 0.29], [1.6, 0.6, 0.2], [0.5, 0.62, 0.9]], CAVE = [1.02, 0.68, 0.38];
 function collect(sc) {
   const special=Game.EP()?.lamps;
   if (special && Game.mode === 'play') {
@@ -17,11 +18,25 @@ function collect(sc) {
     },col,sc.time);
     return;
   }
-  const S = Game.S && Game.S(), E = Game.EP && Game.EP(), W = Game.W && Game.W(), n = sc.env ? sc.env.night || 0 : 0, dn = sc.env && sc.env.dark || 0; sc.ptN = 0; if (!S || !E || !W || !sc.env) return; const under = !!((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside())), su = sc.env.sunCol, lum = su[0] * 0.3 + su[1] * 0.59 + su[2] * 0.11, dk = Math.max(0, Math.min(1, (0.72 - lum) / 0.36)), k = Math.max(under ? 0.9 : 0, Math.min(1, Math.max(n, dn, dk * dk * (3 - 2 * dk)))); /* (dusk counts: the fire begins to colour things as the sun sinks) */ if (k < 0.06) return;
-  const C = Game.CAM, P = Game.P, now = performance.now(); if (now - T > 250) { T = now; list.length = 0; for (const s of E.stations || []) { if (s.type !== 'fire' || s.noFlame || (s.on && !s.on(S, Game)) || Math.hypot(s.x - P.x, s.z - P.z) > 55) continue; push(s.x + (s.fdx || 0), (E.floor ? E.floor(s.x, s.z, S) || W.heightAt(s.x, s.z) : W.heightAt(s.x, s.z)) + (s.torchOnly ? 1.8 : s.oven ? 0.8 : 0.95), s.z + (s.fdz || 0), s.oven ? 6 : 11); } for (const f of L.src) try { f(push); } catch (e) { console.error('light', e); } }
-  const all = list.slice(); if (G.Chem && G.Chem.torchT > 0 && P.rig && Game.hand && Game.hand() === 'torch') { const m = P.rig.world[G.HBI.handR]; all.push(m ? [m[12], m[13] + 0.5, m[14], 9] : [P.x, P.y + 2, P.z, 9]); } if (!all.length) return;
-  const cx = P.x, cz = P.z; all.sort((a, b) => (a[0] - cx) * (a[0] - cx) + (a[2] - cz) * (a[2] - cz) - (b[0] - cx) * (b[0] - cx) - (b[2] - cz) * (b[2] - cz)); const N = Math.min(all.length, Game.COARSE ? 4 : 8), t = now / 1000; for (let i = 0; i < N; i++) { const q = all[i], f = 1 + Math.sin(t * 7.3 + q[0]) * 0.035 + Math.sin(t * 17.1 + q[2] * 2) * 0.03; buf[i * 4] = q[0]; buf[i * 4 + 1] = q[1]; buf[i * 4 + 2] = q[2]; buf[i * 4 + 3] = q[3] * f; }
-  const kk = k * (G.Savor && G.Savor.on ? 0.62 : 1); /* v50 a face close to the fire was burnt out to white */ if (under) { col[0] = 1.02 * kk; col[1] = 0.68 * kk; col[2] = 0.38 * kk; } /* v50 softer on bare rock */ else { col[0] = 1.55 * kk; col[1] = 0.8 * kk; col[2] = 0.32 * kk; } sc.ptN = N; sc.pt = buf; sc.ptC = col; }
+  const S = Game.S && Game.S(), E = Game.EP && Game.EP(), W = Game.W && Game.W(), n = sc.env ? sc.env.night || 0 : 0, dn = sc.env && sc.env.dark || 0; sc.ptN = 0; sc.ptK = null; if (!S || !E || !W || !sc.env) return; const GF = G.GFX || {}, NEW = !!(GF.on && GF.lamp), under = !!((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside())), su = sc.env.sunCol, lum = su[0] * 0.3 + su[1] * 0.59 + su[2] * 0.11, dk = Math.max(0, Math.min(1, (0.72 - lum) / 0.36)),
+    room = NEW ? 0.62 * Math.min(1, R.gfxRoom || 0) : 0, /* v64 under a roof the lamps burn by day too: the room is dim */
+    k = Math.max(under ? 0.9 : 0, room, Math.min(1, Math.max(n, dn, dk * dk * (3 - 2 * dk)))); /* (dusk counts: the fire begins to colour things as the sun sinks) */ if (k < 0.06) { if (live.size) live.clear(); return; }
+  const C = Game.CAM, P = Game.P, now = performance.now(); if (now - T > 250) { T = now; list.length = 0; for (const s of E.stations || []) { if (s.type !== 'fire' || s.noFlame || (s.on && !s.on(S, Game)) || Math.hypot(s.x - P.x, s.z - P.z) > 55) continue; push(s.x + (s.fdx || 0), (E.floor ? E.floor(s.x, s.z, S) || W.heightAt(s.x, s.z) : W.heightAt(s.x, s.z)) + (s.torchOnly ? 1.8 : s.oven ? 0.8 : 0.95), s.z + (s.fdz || 0), s.oven ? 6 : 11, s.oven ? 2 : 0); } for (const f of L.src) try { f(push); } catch (e) { console.error('light', e); } if (NEW && W._lamps) for (const q of W._lamps) { const dx = q[0] - P.x, dz = q[2] - P.z; if (dx * dx + dz * dz < 1024 && Math.abs(q[1] - P.y) < 7) list.push(q); } /* the lamps, stands and braziers that stand in the world */ }
+  const all = list.slice(); if (G.Chem && G.Chem.torchT > 0 && P.rig && Game.hand && Game.hand() === 'torch') { const m = P.rig.world[G.HBI.handR]; all.push(m ? [m[12], m[13] + 0.5, m[14], 9, 0, 'hand'] : [P.x, P.y + 2, P.z, 9, 0, 'hand']); }
+  if (!all.length && !live.size) return;
+  const cx = P.x, cz = P.z; all.sort((a, b) => (a[0] - cx) * (a[0] - cx) + (a[2] - cz) * (a[2] - cz) - (b[0] - cx) * (b[0] - cx) - (b[2] - cz) * (b[2] - cz)); const M = Game.COARSE ? 4 : 8, N = Math.min(all.length, M), t = now / 1000;
+  const kk = k * (G.Savor && G.Savor.on ? 0.62 : 1); /* v50 a face close to the fire was burnt out to white */ if (under) { col[0] = 1.02 * kk; col[1] = 0.68 * kk; col[2] = 0.38 * kk; } /* v50 softer on bare rock */ else { col[0] = 1.55 * kk; col[1] = 0.8 * kk; col[2] = 0.32 * kk; }
+  if (!NEW) { for (let i = 0; i < N; i++) { const q = all[i], f = 1 + Math.sin(t * 7.3 + q[0]) * 0.035 + Math.sin(t * 17.1 + q[2] * 2) * 0.03; buf[i * 4] = q[0]; buf[i * 4 + 1] = q[1]; buf[i * 4 + 2] = q[2]; buf[i * 4 + 3] = q[3] * f; } sc.ptN = N; sc.pt = buf; sc.ptC = col; return; }
+  /* v64 every flame its own colour; a light that joins or leaves the nearest few comes and goes over half a second instead of popping */
+  const dt = Math.min(0.1, Math.max(0, (now - (collect.t || now)) / 1000)), step = collect.t && dt < 0.09 ? dt * 2 : 1; collect.t = now; frameN++;
+  for (let i = 0; i < N; i++) { const q = all[i], key = q[5] || (Math.round(q[0] * 2) + ',' + Math.round(q[2] * 2) + ',' + Math.round(q[1])); let e = live.get(key); if (!e) live.set(key, e = { w: 0 }); e.q = q; e.f = frameN; e.w = Math.min(1, e.w + step); }
+  let m = 0; for (const [key, e] of live) { if (e.f !== frameN) { e.w -= step; if (e.w <= 0) { live.delete(key); continue; } } if (m >= 8) continue;
+    const q = e.q, c = under ? CAVE : KIND[q[4] || 0] || KIND[0], slow = q[4] === 1 ? 0.5 : 1, f = 1 + slow * (Math.sin(t * 2.1 + q[0]) * 0.035 + Math.sin(t * 6.7 + q[2] * 2) * 0.022), s = kk * e.w * f; /* a slow breath and a smaller quick one, never a blink; an oil lamp burns steadier */
+    buf[m * 4] = q[0]; buf[m * 4 + 1] = q[1]; buf[m * 4 + 2] = q[2]; buf[m * 4 + 3] = q[3] * (q[4] === 1 ? 1.15 : 1.25); colK[m * 3] = c[0] * s; colK[m * 3 + 1] = c[1] * s; colK[m * 3 + 2] = c[2] * s;
+    /* the glow one sees round the flame: one wide soft sprite among the fire's own */
+    if (GF.halo > 0 && sc.fire && R.fireBuf && sc.fire.n < 318) { const d = R.fireBuf.data, o = sc.fire.n++ * 8, cd = sc.cam ? Math.hypot(q[0] - sc.cam[0], q[1] - sc.cam[1], q[2] - sc.cam[2]) : 8, nr = Math.max(0, Math.min(1, (cd - 2.2) / 3.5)), a = 0.105 * GF.halo * kk * e.w * f * nr * nr * (3 - 2 * nr); /* (none right before the lens: it would veil the whole picture) */ if (a > 0.004) { d[o] = q[0]; d[o + 1] = q[1] + (q[5] ? 0 : 0.1); d[o + 2] = q[2]; d[o + 3] = 1; d[o + 4] = c[1] / c[0] * 0.92; d[o + 5] = c[2] / c[0] * 0.8; d[o + 6] = a; d[o + 7] = Math.min(3.4, q[3] * 0.3); } else sc.fire.n--; }
+    m++; }
+  sc.ptN = m; sc.pt = buf; sc.ptC = col; sc.ptK = colK; }
 const r0 = R.render; R.render = function (sc) { try { collect(sc); } catch (e) { sc.ptN = 0; } return r0.apply(this, arguments); };
-if (G.Base) L.add(p => { const b = G.Base.cur(), W = Game.W(), S = Game.S(); if (!b || !b.when(S) || !G.Base.rec(b).up.lamp) return; for (const q of b.lamp) p(q[0], W.heightAt(q[0], q[1]) + 2.0, q[1], 6.5); });
+if (G.Base) L.add(p => { const b = G.Base.cur(), W = Game.W(), S = Game.S(); if (!b || !b.when(S) || !G.Base.rec(b).up.lamp) return; for (const q of b.lamp) p(q[0], W.heightAt(q[0], q[1]) + 2.0, q[1], 6.5, 1); });
 })(window.G);
