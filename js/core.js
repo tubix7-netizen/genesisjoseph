@@ -36,6 +36,8 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   mirror: 1,
   /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8: whole, only the courses press through) */
   wall: 1,
+  /* wood = grain, boards and joints on everything of wood (GB box/cyl in a wooden colour, or o.grain) */
+  wood: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
@@ -150,6 +152,20 @@ const TMP = m4();
 /* v41 rounder things: nothing a hand can hold is a prism any more. (?paint=0 and ?toon=1 keep the old shapes) */
 const FINE = !/[?&](paint=0|toon=1)/.test(location.search), JIT = FINE ? 0.28 : 1;
 const finer = (seg, r, o, z) => { if (!FINE || o.flat || seg < (z ? 8 : 7) || o.raw) return seg; const k = r * (o.s ? Math.max(Math.abs(o.s[0]), Math.abs(o.s[2])) : 1) * mScale(o.m); return k < 0.1 || k > 3 ? seg : Math.max(seg, Math.min(16, Math.round(8 + Math.sqrt(k) * 9))); }; // (only what is big enough to show its corners, and only shapes that were meant to be round)
+/* v66 wood: a box or a pole in the colour of wood takes the grain of wood along its longest side (js/core.js FS_LIT, codes -9 one board, -10 sawn end, -11 boards side by side, each BOARD wide).
+   The two unused numbers of a corner (sway, bone) carry its place on the board, so the grain travels with a door, a cart or a boat. o.grain: 0 = not wood, 1 = wood whatever the colour. People and beasts need those numbers themselves (GB.plain). */
+const BOARD = 0.23, woody = c => { if (typeof c !== 'number') return false; const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; if (r < 84 || r > 176 || g <= b || g >= r) return false; const sat = (r - b) / r, hue = (g - b) / (r - b); return sat > 0.43 && sat < 0.72 && hue > 0.27 && hue < 0.60; };
+function grainOf(w, h, d, o, round) {
+  if (o.grain === 0 || o.fibre || o.b !== undefined || o.bf || o.sw !== undefined || o.soft || o.metal || !(o.grain || woody(o.c))) return o;
+  const k = mScale(o.m), s = o.s || [1, 1, 1], D = [w * k * Math.abs(s[0]), h * k * Math.abs(s[1]), d * k * Math.abs(s[2])], L = D[0] >= D[1] && D[0] >= D[2] ? 0 : D[1] >= D[2] ? 1 : 2, A = D[(L + 1) % 3] >= D[(L + 2) % 3] ? (L + 1) % 3 : (L + 2) % 3, B = 3 - L - A;
+  if (D[L] < 0.22 || D[L] > 14 || D[B] > 1.6 || round && D[L] < D[A] * 2.2) return o;
+  const K = [k * s[0], k * s[1], k * s[2]], at = o.at || [0, 0, 0], sd = at[0] * 12.9898 + at[1] * 78.233 + at[2] * 37.719 + (o.m ? o.m[12] * 3.17 + o.m[14] * 5.91 : 0) + D[L] * 9.7, f = Math.sin(sd) * 43758.5453, r0 = f - Math.floor(f), u0 = D[L] / 2 + r0 * 9, v0 = r0 * 7 % 1 - 0.5;
+  const nA = Math.max(1, Math.round(D[A] / BOARD)), many = !round && D[A] > 0.36, nB = Math.max(1, Math.round(D[B] / BOARD)), thick = D[B] > 0.36, y0 = o.base ? h / 2 : 0;
+  return Object.assign({}, o, { _gr: (x, y, z, nx, ny, nz) => { const q = [x * K[0], (y - y0) * K[1], z * K[2]], n = [Math.abs(nx), Math.abs(ny), Math.abs(nz)], a = q[A], b = q[B];
+    if (n[L] > 0.75) return [10, a + v0, Math.max(-3.9, Math.min(3.9, b + 0.31))];
+    if (many) { if (n[A] > n[B]) return thick ? [11, q[L] + u0 + 3, Math.max(-3.98, Math.min(3.98, (b / D[B]) * nB + (nB % 2 ? 0 : 0.5)))] : [9, q[L] + u0, b + v0]; const nn = Math.min(nA, 7); return [11, q[L] + u0, (a / D[A]) * nn + (nn % 2 ? 0 : 0.5)]; }
+    return [9, q[L] + u0, Math.max(-3.9, Math.min(3.9, a + 0.77 * b + v0))]; } });
+}
 const mScale = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
 class GB {
   /* v18.12: vertices used to be pushed into one plain JS array (8 bytes per number, doubled again while it grew). Building the whole
@@ -177,6 +193,7 @@ class GB {
   set d(v) { this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; if (v && v.length) { const f = v instanceof Float32Array ? v : Float32Array.from(v); this._f = f; this._k = this._cap = f.length; } }
   take() { const f = this._flat(); delete f.push; this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; return f; } // hand over the data and let go of it
   _emit(P, N, o, colFn) {
+    const gr = o._gr || null;
     const m = m4trs(TMP, o.at ? o.at[0] : 0, o.at ? o.at[1] : 0, o.at ? o.at[2] : 0, o.ry || 0, o.rx || 0, o.rz || 0,
       o.s ? o.s[0] : 1, o.s ? o.s[1] : 1, o.s ? o.s[2] : 1);
     const M = o.m ? m4mul(m4(), o.m, m) : m; const nm = nmat(M);
@@ -200,7 +217,7 @@ class GB {
         const kk = (1 + jj) * (1 - (P.dk ? P.dk[t / 9 | 0] : dk));
         // Rigid props can use the two unused joint and sway channels
         // for local coordinates, with no change to the vertex stride.
-        const uv=o.fibre?o.fibre(x,y,z):null;
+        const uv=o.fibre?o.fibre(x,y,z):gr?gr(x,y,z,nx,ny,nz):null;
         this._v(wx, wy, wz, ox, oy, oz, clamp(c[0] * kk, 0, 1), clamp(c[1] * kk, 0, 1), clamp(c[2] * kk, 0, 1),
           uv ? -8-uv[1] : swv, uv ? -uv[0]*8-uv[2] : bf ? bf(wx, wy, wz) : b);
       }
@@ -224,7 +241,7 @@ class GB {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       P.push(...a, ...b, ...c, ...a, ...c, ...dd); for (let i = 0; i < 6; i++) N.push(nx, ny, nz);
     }
-    return this._emit(P, N, o);
+    return this._emit(P, N, this.plain ? o : grainOf(w, h, d, o));
   }
   cyl(rt, rb, h, seg, o) {
     o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
@@ -239,7 +256,7 @@ class GB {
       if (rt > 0 && o.cap !== false) { P.push(0, y1, 0, ...p11, ...p01); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0); }
       if (o.capB) { P.push(0, y0, 0, ...p00, ...p10); N.push(0, -1, 0, 0, -1, 0, 0, -1, 0); }
     }
-    return this._emit(P, N, o);
+    return this._emit(P, N, this.plain ? o : grainOf(rb * 2, h, rb * 2, o, 1));
   }
   sph(r, ws, hs, o) {
     o = o || {}; ws = ws || 10; hs = hs || 7; const t0 = o.t0 || 0, tl = o.tl || Math.PI, P = [], N = [];
@@ -818,7 +835,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall,uWood; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -1357,7 +1374,29 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #endif
 #if !defined(SKIN) && !defined(TERRAIN)
-  if(vSoft < -3.5){
+  if(vSoft< -8.5){ /* v66 wood: long strokes of lighter and darker grain that bend round a knot, boards side by side of slightly different tone, a dark joint between them; all of it fades before it is finer than a pixel */
+    if(uWood>0.0){
+      vec2 uv=vGrowth;float c=1.0;
+      if(vSoft< -9.5&&vSoft> -10.5){ // a sawn end: rings round a heart that lies off the middle
+        vec2 d=uv+vec2(.03,-.27);float px=length(fwidth(uv)),a=length(d)*(1.0+.05*sin(atan(d.y,d.x)*3.0)),g=a*46.0+noise(d*9.0)*.7;
+        c=.97+(.10*sin(g*6.283)+.10*(noise(d*60.0)-.5))*(1.0-smoothstep(.003,.010,px));
+      }else{
+        float w=vSoft< -10.5?.23:1.0,id=0.0,v=uv.y,rim=1.0;float px=fwidth(uv.y)*w,pl=max(px,length(fwidth(uv))*(w<.5?.5:1.0));
+        if(w<.5){id=floor(v+.5);float f=abs(v-id-sign(v-id)*.5)*w;rim=smoothstep(.0015+px*.3,.0055+px*1.1,f);v=(v-id)*w;}
+        float hs=fract(sin(id*12.99+4.1)*437.58),u=uv.x+hs*5.3;v+=hs*3.1;
+        float md=1.0-smoothstep(.012,.050,pl),fn=1.0-smoothstep(.003,.014,pl);
+        c=1.0+(w<.5?.20*(hs-.5):0.0);
+        if(md>.0){
+          float kc=floor(u/.83),kr=fract(sin(kc*7.13+hs*31.0)*915.7);vec2 kd=vec2(u-(kc+.5)*.83,v-hs*3.1-(kr-.5)*.16);float kn=exp(-dot(kd*vec2(7.5,24.0),kd*vec2(7.5,24.0)))*step(.45,kr);
+          float h=v+.016*sin(u*2.1+hs*9.0)+.018*noise(vec2(u*1.3,v*5.0))+kd.y*kn*1.6;
+          float g1=noise(vec2(u*.9,h*34.0)),g2=noise(vec2(u*3.1,h*118.0));
+          c+=md*(.30*(g1-.5)-.17*(1.0-smoothstep(.20,.31,g1))+.10*smoothstep(.70,.80,g1)-.30*kn*kn)+fn*.20*(g2-.5);
+        }
+        c*=mix(.52,1.0,rim);
+      }
+      col*=mix(1.0,c,uWood);
+    }
+  }else if(vSoft < -3.5){
     // Coordinates travel with the prop, including a log which has been
     // split and thrown. Fade the fine work before its pitch is sub-pixel.
     vec2 uv=vGrowth;
@@ -2566,6 +2605,7 @@ function setCommon(P, S) {
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
+  if(u.uWood)gl.uniform1f(u.uWood,GFX.on?GFX.wood:0);
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
   if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; // v61 the look table (top of this file); the dream and vision lands (x > 1500) keep most of the light their moods were painted with

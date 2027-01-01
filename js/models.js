@@ -110,7 +110,7 @@ function softG(g, cosMin) { const d = g.d, n = d.length / 11, map = new Map(), l
   for (let i = 0; i < n; i++) { const o = i * 11, q = i * 6; for (let c = 0; c < 6; c++) d[o + 3 + c] = nn[q + c]; } return g; }
 G.softG = softG;
 function humanoid(o, lod) {
-  o = o || {}; const g = new GB(o.seed || 3), lv = lod || 0, lo = lv >= 1, lo2 = lv >= 2, Q = (a, b, c) => lv === 0 ? a : lv === 1 ? b : (c === undefined ? b : c);
+  o = o || {}; const g = new GB(o.seed || 3); g.plain = 1; const lv = lod || 0, lo = lv >= 1, lo2 = lv >= 2, Q = (a, b, c) => lv === 0 ? a : lv === 1 ? b : (c === undefined ? b : c);
   const skin = o.skin || 0xd29a6c, top = o.top === undefined ? 0xd9c9a6 : o.top, bot = o.bottom === undefined ? top : o.bottom;
   const hair = o.hair === undefined ? 0x2a1a12 : o.hair, sandal = o.sandal || 0x6a4a2e;
   const kid = !!o.kid, old = o.age === 'old' || (o.hair !== undefined && ((o.hair >> 16) & 255) > 0xb0 && ((o.hair >> 8) & 255) > 0xa8);
@@ -1106,7 +1106,7 @@ function horseHull(g, hide, B0, H) { g.surf((u, v) => { const a = u * 6.28318, t
   seg(g, [0, B0 + 0.14, 0.5], [0, H[3] + 0.08, H[4] - 0.02], 0.25, 0.125, { c: hide, b: 1, nu: 10, nv: 4, j: 0 }); g.sph(0.28, 10, 8, { at: [0, B0 + 0.12, 0.5], s: [0.92, 1.05, 1], c: hide, b: 0, j: 0 }); }
 function horseLegs(g, def, hide, hoof) { for (let i = 2; i <= 5; i++) { const q = def[i], x = q[2] * 0.92, z = q[4]; g.sph(0.15, 9, 7, { at: [x, q[3] + 0.02, z], s: [0.72, 1.9, 1.05], c: hide, b: i, j: 0 }); seg(g, [x, q[3] - 0.1, z], [x, 0.14, z + 0.02], 0.085, 0.048, { c: hide, b: i, nu: 8, nv: 3, j: 0 }); g.sph(0.058, 7, 5, { at: [x, 0.13, z + 0.02], c: shade(hide, -0.15), b: i }); g.cyl(0.05, 0.075, 0.1, 8, { at: [x, 0.05, z + 0.03], c: hoof, b: i }); } }
 function animal(sp, o) {
-  o = o || {}; const g = new GB(o.seed || 11); const def = AB[sp]; const r = rng(o.seed || 11);
+  o = o || {}; const g = new GB(o.seed || 11); g.plain = 1; const def = AB[sp]; const r = rng(o.seed || 11);
   const pat = o.pattern || 'plain';
   if (BEAST[sp]) { BEAST[sp](g, o, def, r); }
   else if (sp === 'sheep') {
