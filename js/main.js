@@ -7,7 +7,7 @@ const Main = G.Main = {};
 const canvas = $('view');
 let ok = false;
 try { ok = R.init(canvas, { aa: R.post && !/[?&]post=0\b/.test(location.search) ? false /* v29 js/post.js multisamples its own target */ : /[?&]aa=1\b/.test(location.search) || !(Game.COARSE && Game.SET.quality !== 'high') && !/[?&]aa=0\b/.test(location.search) }); } catch (e) { console.error(e); ok = false; }
-if (!ok) { $('loadErr').hidden = false; $('title').hidden = true; return; }
+if (!ok) { const box = $('loadErr'); box.hidden = false; $('title').hidden = true; if (G.Steady && G.Steady.noGL) G.Steady.noGL(box); return; }
 FX.init(); Game.dpr = Math.min(window.devicePixelRatio || 1, 2); UI.resize();
 const EPS = Object.keys(G.EP).filter(k => G.EP[k] && G.EP[k].title); // every registered episode gets a title card
 let last = null; try { last = localStorage.getItem('genesisLast'); } catch (e) { }
