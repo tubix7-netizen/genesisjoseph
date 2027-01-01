@@ -32,6 +32,8 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   fireSoft: 1,
   /* v66 live = pollen, falling leaves, sand streams, dawn mist on the river, fireflies (js/livingair.js) */
   live: 1,
+  /* mirror = fires and lamps lie on the water as long trembling streaks */
+  mirror: 1,
   /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8: whole, only the courses press through) */
   wall: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
@@ -193,6 +195,7 @@ class GB {
         let ox = nm[0] * nx + nm[1] * ny + nm[2] * nz, oy = nm[3] * nx + nm[4] * ny + nm[5] * nz, oz = nm[6] * nx + nm[7] * ny + nm[8] * nz;
         const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l;
         let c = base; if (P.cols) c = hexRGB(P.cols[t / 3 + k]); else if (tc) c = tc; else if (fn) c = hexRGB(fn(x, y, z, wx, wy, wz));
+        if ((fn || P.cols || sw || o.ds) && !o.metal && c[0] > 0.68 && c[2] < c[0] * 0.342) c = [c[0], c[1], c[0] * 0.342]; // v66 a colour that changes from place to place (and a cloth that sways, a sheet with two sides) is dye, straw or paint, not metal: a hair less yellow, so that the shine of gold (known by its colour, FS_LIT) does not fall on it
         const swv = olv !== null ? olv : typeof sw === 'function' ? sw(x, y, z) : sw;
         const kk = (1 + jj) * (1 - (P.dk ? P.dk[t / 9 | 0] : dk));
         // Rigid props can use the two unused joint and sway channels
@@ -1626,7 +1629,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.25);
 #ifndef TERRAIN
   if(uGlo>0.0&&vC.r>0.70&&vC.b<vC.r*0.335){ // v66 gold and polished brass (known by their colour) shine: one clean highlight of the sun, a band of the sky, the lamps in it
-    float au=uGlo*smoothstep(0.335,0.30,vC.b/vC.r)*smoothstep(0.075,0.05,abs(vC.g/vC.r-0.775));vec3 R2=reflect(-V,N);
+    float au=uGlo*smoothstep(0.335,0.30,vC.b/vC.r)*smoothstep(0.742,0.757,vC.g/vC.r)*smoothstep(0.85,0.825,vC.g/vC.r) /* (ochre dye lies just below; woven patterns are kept out where they are made: GB._emit) */;vec3 R2=reflect(-V,N);
     float sl=dot(uSkyAmb,vec3(0.3,0.5,0.2));c+=au*(uSunCol*vec3(1.0,0.90,0.62)*(smoothstep(0.90,0.945,max(dot(N,normalize(uSunDir+V)),0.0))*0.85*sh)+vec3(0.95,0.62,0.16)*(sl*(0.20*(1.0-lit)+0.42*smoothstep(0.10,0.22,R2.y)*smoothstep(0.50,0.38,R2.y))));
     if(uPtN>0){vec3 pl=ptL(vW,R2,1.0);c+=au*pl*pl*vec3(1.5,1.3,1.0);}}
 #endif
@@ -1802,7 +1805,7 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
    Ocean Water"; Finch 2004, GPU Gems ch.1) plus fine ripples that fade with distance, Schlick's Fresnel with water's F0 ≈ 0.02,
    Beer–Lambert absorption through the water depth (red goes first, so deep water turns blue-green), sun caustics on a shallow bed,
    a light scattered through wave crests, a sharp sun glint and foam broken up along the shore. */
-const FS_WATER = `uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
+const FS_WATER = `uniform float uMir;uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
 uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
 in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
@@ -1927,11 +1930,11 @@ void main(){
     float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
     vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
     c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)*(1.0+1.5*uRoad)+pow(rdd,7.0)*0.30*uRoad+pow(nh,mix(220.0,120.0,uRoad))*1.8*kN)*mix(sh,1.0,0.3));
-    if(uPtN>0&&uGfxE.z>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
+    if(uPtN>0&&uGfxE.z>0.0&&uMir>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
       vec2 hr=-V.xz/max(length(V.xz),0.05);float up=V.y/max(length(V.xz),0.05);
-      for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
+      for(int i=0;i<4;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
         float sd=(dot(d.xz,vec2(-hr.y,hr.x))+(n1-n2)*(0.5+al*0.10)*kN+hs*al*0.5)/(0.16+al*0.035),tl=(up-d.y/al)/(0.10+up*0.55);
-        float fs=exp(-sd*sd)*exp(-tl*tl)*(0.34+0.9*spk)*(1.0-smoothstep(18.0,34.0,al))*uGfxD.x;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);}
+        if(abs(sd)>2.6)continue;float fs=exp(-sd*sd)*exp(-tl*tl)*(0.34+0.9*spk)*(1.0-smoothstep(18.0,34.0,al))*uMir;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);}
     }
     // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
     float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
@@ -2588,6 +2591,7 @@ function setCommon(P, S) {
   if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
+  if (u.uMir) gl.uniform1f(u.uMir, GFX.on ? GFX.mirror : 0);
   if (u.uGlo) gl.uniform1f(u.uGlo, GFX.on ? GFX.gloss || 0 : 0);
   if (u.uGfxN) gl.uniform1f(u.uGfxN, GFX.on && GFX.moonCool ? 0.58 * GFX.moonCool * smooth(0.45, 0.85, S.env.night || 0) * (1 - Math.min(1, R.gfxRoom || 0)) : 0); /* (not under a roof: there the lamp colours the floor) */
   if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 + (g.fireSoft || 0) : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
