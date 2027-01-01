@@ -807,10 +807,11 @@ function egypt(W){
       }
     }
   }
-  place(streetGoods,-27.47,-76.1,1.56,[0],{w:2.116,d:.86,h:.492},.047);
-  place(streetGoods,-27.57,-66.09,1.57,[1],{w:2.311,d:.92,h:.638},.051);
+  // v58z the goods stand behind the sellers (market.js: 1.6 m behind the stall's middle), not on their feet
+  place(streetGoods,-28.55,-76.1,1.56,[0],{w:2.116,d:.86,h:.492},.047);
+  place(streetGoods,-28.6,-66.09,1.57,[1],{w:2.311,d:.92,h:.638},.051);
   place(fishRack,-16.78,-66,1.57,[],{w:1.72,d:.164,h:1.431});
-  place(grainStore,-16.446,-76.05,1.57,[],{w:2.58,d:1.146,h:1.174});
+  place(grainStore,-15.33,-76.05,1.57,[],{w:2.58,d:1.146,h:1.174});
   place(wellSet,-21,-90,.05);
   for(const s of [-1,1]){
     for(const [dx,z] of [[5.166,-135.651],[10.189,-140.3],[5.32,-149.94],[5.32,-163.32]])

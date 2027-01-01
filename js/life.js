@@ -73,13 +73,14 @@ function back(n, a) { n.talking = false; if (a.def.stay) return; giveUp(n, a); }
 function giveUp(n, a) { appr.cur = null; const h = a.home; if (n.d.sched) { n.schedSlot = -1; return; } Game.npcWalk(n.id, h[0], h[1], () => { n.face = n.homeFace = h[2]; }, 1.8); }
 
 // =================================================================== DAILY SCHEDULES
+const atHomeSpawn = n => { const v = n.d.village, h = v && n.d.folk && v.homes && v.homes[n.d.folk.home || 0]; return !!h && Math.hypot(n.x - (h.x === undefined ? h[0] : h.x), n.z - (h.z === undefined ? h[1] : h.z)) < 1.2; };
 function schedules(S) {
   const ENT = Game.ENT, hr = S.time % 24;
   let departures = 0;
   for (const id in ENT.npcs) { const n = ENT.npcs[id], sc = n.d.sched; if (!sc || n.walk?.yieldDoor || n.follow || n.talking || n.exchange || n._chat || n.pass || n._vil || n._rain /* v18.92 sheltering from the rain (rainfolk.js) */ || (appr.cur && appr.cur.id === id) || (G.NpcAI && G.NpcAI.busyId && G.NpcAI.busyId() === id) || n.d.show && !n.d.show(S, Game)) continue;
     const needed = Game.questNeed && Game.questNeed(id);
     const duty = needed && n.d.folk && n.d.folk.questShifts;
-    if (needed && !duty) { if (n.schedHidden) { n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
+    if (needed && !duty) { if (n.schedHidden || !n.schedHeld && !n.walk && !(n.schedSlot >= 0) && atHomeSpawn(n)) { /* v58z also one who was needed from the first moment: he began in the middle of his house box */ n.schedHidden = false; n.schedSlot = -1; const hd = G.Night && G.Night.doorOfFolk(n); if (hd) Game.npcTo(id, hd[0], hd[1], hd[2], false); } if (n.schedHeld || (n.walk && n.d.folk && n.schedHome)) { n.walk = null; } n.schedHeld = 1; continue; } if (n.schedHeld) { n.schedHeld = 0; n.schedSlot = -1; } /* v18.35 needed by a quest: stays out until it is done */
     const list = duty || (typeof sc === 'function' ? sc(S, Game) : sc); if (!list || !list.length) continue;
     let k = list.length - 1; for (let i = 0; i < list.length; i++) if (hr >= list[i][0]) k = i; // last slot whose hour has passed (wraps from previous day)
     const key = list[k]._k || (list[k]._k = list[k].join(',')); /* v18.40 no new string per person per frame */ if (n.schedSlot === k && n.schedKey === key&&(!n.seatWait||(hr<n.seatWait&&n.seatWait-hr<.16))) continue;
