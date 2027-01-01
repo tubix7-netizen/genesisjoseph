@@ -251,7 +251,7 @@ function hideEnd(found) { const h = hide.on; if (!h) return; hide.on = null; hud
   else G.UI.say([{ n: '', t: '므낫세가 제 발로 걸어 나와 배를 잡고 웃어요. 이번에는 므낫세가 이겼어요.' }]); }
 function hideTick(dt) { const h = hide.on; if (!h) return; h.t += dt; h.g -= dt; const d = Math.hypot(P().x - h.x, P().z - h.z); h.n.x = h.x; h.n.z = h.z;
   if (d < 9 && h.g <= 0) { h.g = d < 4 ? 1.2 : 2.6; sfx('blip', { pitch: 1.8 + Math.random() * 0.3, vol: 0.5, x: h.x, z: h.z }); }
-  hud.hidden = false; hud.textContent = `숨바꼭질 · ${Math.max(0, Math.ceil(60 - h.t))}초${d < 9 ? ' · 킥킥… 가까워요!' : ''}`;
+  hud.hidden = G.UI.busy(); hud.textContent = `숨바꼭질 · ${Math.max(0, Math.ceil(60 - h.t))}초${d < 9 ? ' · 킥킥… 가까워요!' : ''}`;
   if (d < 2.2) hideEnd(true); else if (h.t > 60) hideEnd(false); }
 ctx.push({ id: 'hide', get x() { const n = Game.npc('manasseh'); return n ? n.x : 0; }, get z() { const n = Game.npc('manasseh'); return n ? n.z : 0; }, label: '므낫세와 숨바꼭질', on: () => { const n = Game.npc('manasseh'); return !!n && n.vis && !!S().q.born1 && !/^(g10_|j_end)/.test(S().step || '') && !X.busy(); }, use: hideStart });
 

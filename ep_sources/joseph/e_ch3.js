@@ -19,11 +19,11 @@ function prisonSleep(text, nap, after) { const G = Gm(), S = G.S(), p = G.P, h =
     () => { S.time = Math.max(S.time, t1); if (p.emote && p.emote.k === 'lie') p.emote = null; if (nap) { GG.UI.quest(); after && after(); G.checkStep(); return; } G.sleep(); setTimeout(() => { after && after(); G.checkStep(); }, 1300); }, { cut: true }); }
 const toTime = (S, h, then) => fade(() => { if (S.time >= h) S.day += 1; S.time = h; }, () => { GG.UI.quest(); then && then(); }); /* S.time is the hour of S.day (it runs past 24 until the next sleep) */
 /* an NPC walks ahead along a path and waits for him (Nehesi to the gate, Paneb to the gate) */
-let ESC3 = null; const ESCW = ['천천히 와도 돼요.', '여기서 기다릴게요.']; /* v58v the one call came every 5 s in the same words: now other words between, and longer and longer pauses */
+let ESC3 = null; const ESCW = { oldP: ['요셉, 이리 오너라.', '천천히 오렴.', '여기서 기다리마.'], prisD: ['요셉, 이쪽이에요!', '천천히 와도 돼요.', '여기서 기다릴게요.'] }; /* v58v the one call came every 5 s in the same words: now other words between, and longer and longer pauses */
 function escort(id, path, after, sp, call) { ESC3 = { id, path: path.slice(), after, wt: 0, nc: 0, sp: sp || 1.3, call: call || '요셉, 이쪽이에요!' }; }
 function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) return; const G = Gm(), n = G.npc(e.id); if (!n) { ESC3 = null; return; }
   if (e.pause > 0) { e.pause -= dt; return; } if (n.walk) return; const d = G.dist(n.x, n.z);
-  if (d > 7) { e.wt += dt; if (e.wt > (e.nc ? 9 + Math.min(4, e.nc) * 4 : 5)) { e.wt = 0; GG.Life.bubble(e.id, e.nc % 3 ? ESCW[(e.nc - 1) % ESCW.length] : e.call, 2.4); e.nc++; } return; } e.wt = 0;
+  if (d > 7) { e.wt += dt; if (e.wt > (e.nc ? 9 + Math.min(4, e.nc) * 4 : 5)) { e.wt = 0; GG.Life.bubble(e.id, ESCW[e.id] ? ESCW[e.id][e.nc % 3] : e.call, 2.4); e.nc++; } return; } e.wt = 0;
   const q = e.path.shift(); if (!q) { const a = e.after; ESC3 = null; a && a(); return; } G.npcWalk(e.id, q[0], q[1], () => { if (q[2]) e.pause = q[2]; if (q[3]) GG.Life.bubble(e.id, q[3], 3); }, e.sp); }
 
 // ------------------------------------------------------------------ hands-on things
