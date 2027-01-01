@@ -12,6 +12,8 @@ const NT = G.Night; if (NT) { const go0 = NT.go, rel0 = NT.release;
   NT.go = function (n, id) { if (id !== 'pharaoh') return go0.apply(this, arguments); if (n.d._dy0 === undefined) n.d._dy0 = n.d.dy; const ox = n.x, oz = n.z, walk = Game.dist(n.x, n.z) < 60; if (walk) { n.d.dy = 0; n.x = -30; n.z = -172; } const r = go0.apply(this, arguments); if (n._nh) { n._nh.ox = ox; n._nh.oz = oz; } else if (walk) { n.x = ox; n.z = oz; n.d.dy = n.d._dy0; } return r; };
   NT.release = function (n, id, morning) { if (id === 'pharaoh') { if (n.d._dy0 !== undefined) n.d.dy = n.d._dy0; n._inBed = 0; return rel0.call(this, n, id, false); } return rel0.apply(this, arguments); }; }
 EP.palacePath = PATH;
+/* v58z the low dais under the king's bed (6 x 4.4 m, 14 cm) is stood on, not waded through; its edge rises within a foot's length */
+const fl0 = EP.floor; EP.floor = function (x, z, s) { const e = Math.min(3 - Math.abs(x + 30), 2.2 - Math.abs(z + 208.6)); if (e > -0.18 && G.PALACE) return Game.W().heightAt(x, z) + 0.14 * Math.min(1, (e + 0.18) / 0.18); return fl0 ? fl0.apply(this, arguments) : null; };
 /* doors */
 let leaf = null; const DM = {};
 const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); if (Game.mode !== 'play' || !G.PALACE) return; const p = P(); if (Math.hypot(p.x + 30, p.z + 195) > 60) return; const W = Game.W();
