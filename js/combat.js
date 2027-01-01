@@ -54,7 +54,7 @@ C.giveGear = function (k, quiet) {
   if (g.kind === 'melee' && (!h.weapon || GEAR[h.weapon].dmg < g.dmg)) h.weapon = k;
   if (g.kind === 'ranged' && (!h.ranged || GEAR[h.ranged].dmg < g.dmg)) h.ranged = k;
   if (g.kind === 'armor' && (!h.armor || GEAR[h.armor].def < g.def)) { h.armor = k; Game.refreshLook && Game.refreshLook(); }
-  if (!quiet) { G.UI.toast(`${g.n}을(를) 얻었다`); sfx('craft'); } G.UI.hud();
+  if (!quiet) { G.UI.toast(`얻었어요 · ${g.n}`); sfx('craft'); } G.UI.hud();
 };
 C.upCost = k => { const lv = C.lv(k), g = GEAR[k]; const base = g.kind === 'armor' ? { leather: 1 + lv, thread: 1 + lv } : g.kind === 'ranged' ? { sinew: 1 + lv, bone: 1 + lv } : { bone: 2 + lv * 2, sinew: lv };
   if (lv >= 2) base.hide = lv; if (lv >= 3 && g.rareW) base.horn = lv - 1; for (const x in base) if (!base[x]) delete base[x]; return { items: base, silver: 8 * (lv + 1) * (lv + 1) }; };
