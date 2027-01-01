@@ -77,8 +77,25 @@ Object.assign(QS.x_jail2, { title: '옥에 가둘 자 · 자루 도둑 세베크
 function sebTracks() { say([T('곳간 문 앞 흙에 바퀴 자국이 깊게 패어 있어요. 짐을 무겁게 실은 자국이에요.')], () => {
   const go = () => ask('수레는 어디로 갔을까?', ['자국이 강 쪽으로 · 바퀴 사이에 나귀 발굽', ''], [['마을 안쪽으로 · 사람 발자국뿐', '그건 아침에 곳간을 드나든 마을 사람들 발자국이에요. 무거운 바퀴 자국을 다시 봐요.'], ['도성 쪽 큰길로 · 소 발굽', '큰길의 소 발굽 자국은 마르고 얕아요. 오늘 생긴 자국이 아니에요.']],
     () => say([J('(나귀 수레가 강가 갈대밭 쪽으로 갔구나.)'), T('담 그늘에서 누군가 이쪽을 엿보다 몸을 돌려요. 세베크예요!')], () => { E('seb').s = 1; G.UI.quest(); }), () => go()); go(); }); }
-function sebSacks() { mg('count', { title: '자루 되싣기', hint: '갈대 속에 숨긴 곡식 자루를 하나씩 끌어내 나귀 등에 실어요. 세베크가 고개를 숙이고 함께 들어요.', need: 5, btn: '한 자루 싣기', onPress: () => sfx('thud', { vol: 0.4, pitch: 0.9 }) },
-  () => { E('seb').s = 2; G.UI.quest(); say([N('자루 도둑 세베크', '…다섯 자루, 하나도 안 풀었어요. 흉년이 온다길래 겁이 나서 그랬어요.', 'sad'), J('곡식은 흉년을 위해 모으는 거예요. 혼자 쌓아 두면 그 곡식은 아무도 살리지 못해요.'), T('되찾은 자루는 남쪽 마을 곳간으로 보냈어요 · 이제 세베크를 옥으로')]); }); }
+/* 웃김 · 안 가는 거위: 자루를 지키려 사흘 밤을 새운 사람 앞에서, 거위들이 먼저 자루를 열었어요. 다 달아나도 한 마리는 꿈쩍 안 해요 */
+const GEESE = [[-0.5, 1.15, 2.7], [0.75, 1.0, -2.6], [1.3, 0.1, -1.5], [-1.35, 0.35, 1.5]];
+const gooseAt = (id, q, f) => { let n = Game.npc(id); if (!n) n = Game.spawnNPC({ id, name: '거위', animal: 'goose', x: q[0], z: q[1], face: f || 0, noTalk: true, noTag: true, noBond: true, show: () => true }); if (n) { n.walk = n.wander = null; Game.npcTo(id, q[0], q[1], f || 0, false); n.face = n.homeFace = f || 0; } return n; };
+function gooseFilm(done) { const p = P(), X = STASH[0], Z = STASH[1]; let n = null, k = 0; { const q = Game.npc('culSebek'); if (q) q._cartBack = 1; } /* (he would go on following Joseph through the film) */ const off = () => { for (let i = 1; i < 4; i++) if (Game.npc('sbGoose' + i)) Game.removeNPC('sbGoose' + i); };
+  film([
+    { fn: () => { Game.teleport(X - 3.4, Z + 3.6, Math.atan2(3.4, -3.6)); p.emote = null; p.cpose = null; n = put1('culSebek', [X - 2.5, Z + 4.3], Math.atan2(2.5, -4.3)); GEESE.forEach((g, i) => gooseAt(i ? 'sbGoose' + i : 'sbGoose', [X + g[0], Z + g[1]], g[2])); k = 0; }, cam: up(X + 1.7, Z + 3.6, 0.95), cam2: up(X + 1.4, Z + 3.3, 0.88), look: up(X - 0.1, Z + 0.5, 0.42), fov: 0.95, dur: 3.0, min: 1.2, each: t => { if (t > 0.5 && !k) { k = 1; sfx('rustle', { vol: 0.35, pitch: 1.4 }); } } },
+    { fn: () => { k = 0; Game.npcWalk('culSebek', X - 0.9, Z + 2.5, null, 3.2); }, cam: up(X + 4.3, Z + 4.9, 1.6), cam2: up(X + 4.0, Z + 4.6, 1.5), look: up(X - 0.75, Z + 1.75, 0.75), fov: 1.08, dur: 3.2, min: 1.6, each: t => { if (t > 0.45 && !k) { k = 1; em(n, 'shooBirds', 2.6); sfx('flap', { vol: 0.5 }); [[0], [5.5, -3], [7, 0.5], [-6, -3.2]].forEach((d, i) => { if (i) Game.npcWalk('sbGoose' + i, X + d[0], Z + d[1], null, 2.6 + i * 0.3); }); } } },
+    { fn: () => { k = 0; const g = gooseAt('sbGoose', [X - 0.3, Z + 1.2], 0); n = put1('culSebek', [X - 0.3, Z + 2.55], Math.PI, null); em(n, 'shooBirds', 1.8); void g; }, cam: up(X - 3.7, Z + 1.85, 1.05), cam2: up(X - 3.4, Z + 1.86, 1.0), look: up(X - 0.3, Z + 1.95, 0.8), fov: 1.02, dur: 4.4, min: 2, each: t => { if (t > 2.3 && !k) { k = 1; n.emote = null; n.act = 'squat'; } } },
+    { cam: up(X - 1.15, Z - 0.75, 1.2), cam2: up(X - 1.08, Z - 0.6, 1.15), look: up(X - 0.3, Z + 2.1, 0.62), fov: 0.98, dur: 3.0, min: 1.3, n: '자루 도둑 세베크', t: '…얘는 안 가네요.' },
+    { cam: up(X - 6.2, Z + 6.3, 2.0), look: up(X - 1.2, Z + 1.7, 0.9), fov: 0.95, dur: 1.3, min: 0.5, home: true }
+  ], () => { off(); E('seb').goose = 1; if (n) { n.act = null; n.emote = null; n._cartBack = null; } done(); }); }
+function sebSacks() { gooseFilm(sebLoad); }
+function sebLoad() { mg('count', { title: '자루 되싣기', hint: '갈대 속에 숨긴 곡식 자루를 하나씩 끌어내 나귀 등에 실어요. 세베크가 함께 들어요. 거위는 안 도와줘요.', need: 5, btn: '한 자루 싣기', onPress: () => sfx('thud', { vol: 0.4, pitch: 0.9 }) },
+  () => { E('seb').s = 2; G.UI.quest(); const tail = () => say([T('되찾은 자루는 남쪽 마을 곳간으로 보냈어요 · 이제 세베크를 옥으로')], () => walkWith('culSebek', true)), D = G.Depth;
+    const ls = [N('자루 도둑 세베크', '사흘 밤을 안 자고 지켰어요. 물 한 모금 마시고 온 사이에 저것들이 먼저 열었네요.'), N('자루 도둑 세베크', '…어릴 때 우리 집 곡식 항아리가 빈 적이 있어요. 뚜껑을 덮으면 소리가 났어요. 텅, 하고요. 흉년이 온다니까 그 소리가 또 들리더라고요.', 'sad')];
+    if (!D) { say(ls, tail); return; }
+    D.ask('x_jail2', 'keep', ls.concat([{ n: '요셉', t: '(뭐라고 할까?)' }]), [
+      { t: '곳간은 여럿이 지켜요. 혼자 사흘 밤을 새울 일은 없어요', v: 'many', r: [N('자루 도둑 세베크', '…그럼 잠은 잘 수 있겠네요.', 'tender')] },
+      { t: '그 항아리, 지금은 뭐가 들었어요?', v: 'jar', r: [N('자루 도둑 세베크', '어머니가 무화과를 넣어 두세요. 반은 늘 남겨 두시고요. 소리 안 나게요.', 'tender')] }], tail); }); }
 
 // ------------------------------------------------------------------ ③ 가짜 저울 상인 카
 Object.assign(QS.x_jail3, { title: '옥에 가둘 자 · 가짜 저울 상인 카',
@@ -109,8 +126,9 @@ const up = (x, z, h) => [x, hAt(x, z) + h, z];
   POSE.lookSun = (rig, p, t) => { const k = Math.min(1, p * 5) * Math.min(1, (1 - p) * 6 + 0.2), h = 0.03 * Math.sin(t * 2.1); add(rig, B.head, 0.1, 0.12, 0.05, k); add(rig, B.chest, -0.05, 0, 0, k); H.reach(rig, 'R', 'w', [-0.03, 1.56 + h * 0.3, 0.2], k); };
   POSE.pourLow = (rig, p, t) => { POSE.squat(rig, p, t); const k = Math.min(1, t * 1.6); add(rig, B.head, 0.22, 0, 0, 1); H.reach(rig, 'L', 'w', [0.08, 0.5, 0.46], k); H.reach(rig, 'R', 'w', [-0.08, 0.52, 0.46], k); };
   POSE.pourHigh = (rig, p, t) => { const k = Math.min(1, t * 2); add(rig, B.head, 0.26, 0, 0, k); add(rig, B.chest, 0.08, 0, 0, k); H.reach(rig, 'R', 'w', [0.0, 1.12, 0.42], k); H.reach(rig, 'L', 'w', [0.08, 1.06, 0.38], k); };
+  POSE.shooBirds = (rig, p, t) => { const w = Math.sin(t * 9) * 0.16; add(rig, B.chest, 0.16, 0, 0.05 * Math.sin(t * 4.5), 1); add(rig, B.head, 0.1, 0, 0, 1); H.reach(rig, 'L', 'w', [0.52, 1.28 + w, 0.26], 1); H.reach(rig, 'R', 'w', [-0.52, 1.28 - w, 0.26], 1); };
   POSE.cupHands = (rig, p, t) => { add(rig, B.head, 0.3, 0, 0, 1); add(rig, B.chest, 0.07, 0, 0, 1); H.reach(rig, 'L', 'w', [0.06, 1.08, 0.3], 1); H.reach(rig, 'R', 'w', [-0.06, 1.08, 0.3], 1); };
-  if (M0.HOLD_IK_OFF) { M0.HOLD_IK_OFF.add('lookSun'); M0.HOLD_IK_OFF.add('cupHands'); M0.HOLD_IK_OFF.add('pourLow'); M0.HOLD_IK_OFF.add('pourHigh'); } } }
+  if (M0.HOLD_IK_OFF) { M0.HOLD_IK_OFF.add('lookSun'); M0.HOLD_IK_OFF.add('shooBirds'); M0.HOLD_IK_OFF.add('cupHands'); M0.HOLD_IK_OFF.add('pourLow'); M0.HOLD_IK_OFF.add('pourHigh'); } } }
 /* 감동 · 물 반 그릇: 네브카는 반만 마시고, 남은 물을 벽 틈에 난 풀에 부어요 */
 function waterFilm(done) { const x = C3X[1], p = P(), w = E('wrong'); let n = null, wet = 0;
   film([
@@ -239,6 +257,10 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
     if ((tk -= d) > 0) return r; tk = 0.3; const f = F();
     /* ① Mer sits in the wall's shade until he is found */
     if (on('x_jail1') && (E('mer').s | 0) >= 2 && !f.caught.culMer && !f.jailed.culMer) { const n = Game.npc('culMer'); if (n && !n.talking) n.sit = true; }
+    /* ② the goose that would not go: it walks after them, then sits before his bars for good */
+    { const sb = E('seb'); if (sb.goose && !(G.Cine && G.Cine.on)) { let g = Game.npc('sbGoose'); const at = [CELLS.culSebek[0] + 0.55, CELLS.culSebek[1] + 0.95], jl = !!f.jailed.culSebek, sk = Game.npc('culSebek');
+      if (!jl) { if (sk && sk.vis && Math.hypot(sk.x - p.x, sk.z - p.z) < 30) { if (!g) g = gooseAt('sbGoose', [sk.x - Math.sin(sk.face) * 1.4, sk.z - Math.cos(sk.face) * 1.4], sk.face); if (g && !g.follow && !s.q.riding) Game.npcFollow('sbGoose', true); } }
+      else if (sk && Math.hypot(at[0] - p.x, at[1] - p.z) < 45) { if (!g) g = gooseAt('sbGoose', at, Math.PI); else if (g.follow || (!g.walk && Math.hypot(g.x - at[0], g.z - at[1]) > 0.8)) { Game.npcFollow('sbGoose', false); g.wander = null; if (Math.hypot(g.x - at[0], g.z - at[1]) < 12) Game.npcWalk('sbGoose', at[0], at[1], () => { g.face = g.homeFace = Math.PI; }, 0.9); else gooseAt('sbGoose', at, Math.PI); } } } }
     /* ⑤ Nebka walks with Joseph to Hapi; there they meet */
     if (on('x_wrong')) { const w = E('wrong'), n = Game.npc('nebka');
       if (n && w.out && !w.met) { if (!n.follow && !n.talking && Math.hypot(n.x - p.x, n.z - p.z) > 1.5) walkWith('nebka', true);
@@ -256,7 +278,10 @@ const MS = {}, MP = []; let mk = 0;
 const mkM = (seed, fn) => { const g = new G.GB(seed); fn(g); return G.R.mesh(g); };
 function meshes() {
   MS.basket = mkM(901, g => { g.lathe([[0.3, 0], [0.38, 0.1], [0.42, 0.28]], 12, { c: 0xb8925a }); for (let i = 0; i < 4; i++) g.sph(0.13, 7, 5, { at: [Math.cos(i * 1.6) * 0.16, 0.3, Math.sin(i * 1.6) * 0.16], s: [1.2, 0.7, 1], c: 0xc8904a }); g.box(0.04, 0.6, 0.04, { at: [0.5, 0.3, 0], c: 0x6a4a30 }); g.box(0.32, 0.2, 0.02, { at: [0.5, 0.62, 0], c: 0xe0d0a8 }); });
-  MS.sacks = mkM(902, g => { for (let i = 0; i < 5; i++) g.sph(0.34, 8, 6, { at: [(i % 3 - 1) * 0.62, 0.32 + Math.floor(i / 3) * 0.5, (i % 2) * 0.12], s: [0.9, 1.1, 0.8], c: [0xc8b088, 0xb8a078][i % 2], j: 0.06 }); });
+  const sack = (g, x, y, z, k, lie, ry) => { const P0 = [[0.001, 0], [0.2, 0.01], [0.255, 0.1], [0.265, 0.24], [0.24, 0.4], [0.17, 0.52], [0.065, 0.58], [0.06, 0.61], [0.1, 0.68], [0.085, 0.69], [0.001, 0.62]].map(q => [q[0] * k, q[1] * k]), o = lie ? { at: [x, y + 0.24 * k, z], rz: Math.PI / 2, ry: ry || 0 } : { at: [x, y, z], ry: ry || 0 }; g.lathe(P0, 14, Object.assign({ c: 0xbfa274, j: 0.05 }, o)); if (!lie) g.cyl(0.07 * k, 0.07 * k, 0.03, 10, { at: [x, y + 0.595 * k, z], c: 0x7a5a34 }); };
+  const five = g => { sack(g, -0.52, 0, 0.02, 1, 0, 0.3); sack(g, 0.02, 0, -0.08, 1.06, 0, 1.2); sack(g, 0.55, 0, 0.05, 0.96, 0, 2.1); sack(g, 0.1, 0, -0.56, 1, 0, 0.7); };
+  MS.sacks = mkM(902, g => { five(g); sack(g, 0.62, 0, 0.5, 0.95, 1, 0.5); });
+  MS.sacksO = mkM(917, g => { five(g); sack(g, 0.25, 0, 0.55, 0.95, 1, 0.15); g.sph(0.2, 12, 5, { at: [-0.5, 0, 0.62], s: [1.3, 0.3, 1], c: 0xd8b25a, j: 0.1 }); for (let i = 0; i < 46; i++) { const a = i * 2.4, q = 0.12 + (i % 11) * 0.035; g.sph(0.012, 5, 3, { at: [-0.52 + Math.cos(a) * q * 1.3, 0.008, 0.66 + Math.sin(a) * q], s: [1.5, 0.6, 1], ry: a, c: 0xe0bc68, ol: 0 }); } });
   MS.weights = mkM(903, g => { g.box(1.1, 0.06, 0.6, { at: [0, 0.72, 0], c: 0x8a6a48 }); for (const [x, z] of [[-0.48, -0.24], [0.48, -0.24], [-0.48, 0.24], [0.48, 0.24]]) g.box(0.06, 0.7, 0.06, { at: [x, 0.35, z], c: 0x6a4a30 });
     for (let i = 0; i < 5; i++) g.sph(0.05 + i * 0.022, 8, 6, { at: [-0.38 + i * 0.17, 0.77 + (0.05 + i * 0.022) * 0.8, 0.05], s: [1, 0.8, 1], c: 0x5a5a62 }); g.box(0.02, 0.5, 0.02, { at: [0.3, 1.0, -0.15], c: 0x6a4a30 }); g.box(0.6, 0.02, 0.02, { at: [0.3, 1.25, -0.15], c: 0x6a4a30 }); });
   MS.hook = mkM(904, g => { g.box(0.9, 0.3, 0.05, { at: [0, 1.5, 0], c: 0x7a5a3a }); for (let i = 0; i < 4; i++) { g.cyl(0.02, 0.02, 0.1, 5, { at: [-0.3 + i * 0.2, 1.48, 0.06], rx: Math.PI / 2, c: 0x4a3a2a }); g.cyl(0.04, 0.04, 0.012, 8, { at: [-0.3 + i * 0.2, 1.36, 0.08], rx: Math.PI / 2, c: 0xb09050 }); g.box(0.02, 0.1, 0.01, { at: [-0.3 + i * 0.2, 1.27, 0.08], c: 0x9a8a6a }); } });
@@ -282,7 +307,7 @@ const handsMid = (n, one) => { const R = n && n.rig && n.rig.world, a = R && R[G
 const put = (list, mesh, q, ry) => { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, q[0], hAt(q[0], q[1]), q[1], ry || 0, 0, 0, 1, 1, 1); list.push({ mesh, m, outline: true }); };
 const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, arguments); if (!s || Game.mode !== 'play' || !s.flags || !s.flags.pq) return; try { if (!MS.ok) meshes(); mk = 0; const pq = s.flags.pq, p = P(), within = (q, r) => Math.hypot(q[0] - p.x, q[1] - p.z) < (r || 70), g = k => (pq[k] && pq[k].s) | 0;
     if (g('mer') >= 4 && within(OVENW)) put(list, MS.basket, [OVENW[0] + 1.1, OVENW[1] + 0.6], 0.4);
-    if (on('x_jail2') && g('seb') < 2 && within(STASH)) put(list, MS.sacks, STASH, 0.8);
+    if (on('x_jail2') && g('seb') < 2 && within(STASH)) put(list, MS.sacksO, STASH, 0.3);
     if (g('seb') >= 2 && within(TRK)) put(list, MS.sacks, [TRK[0] - 1.6, TRK[1] - 0.8], 0.2);
     if (g('ka') >= 4 && within(KAST)) put(list, MS.weights, [KAST[0] + 0.8, KAST[1] + 0.4], 0.3);
     if (g('keys') >= 3 && within(HOOK)) { put(list, MS.hook, HOOK, Math.PI); /* (the hooks toward the yard) */ put(list, MS.dedi, HOOK, Math.PI); }
@@ -297,6 +322,12 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
 /* ③ 뒷이야기 */
 if (G.Depth) { const Dp = G.Depth, J0 = t => ({ n: '요셉', t });
   Dp.solid(STAND[0], STAND[1], { r: 0.28 }, { h: 0.8, when: s => !!(s.flags.pq && s.flags.pq.wrong && (s.flags.pq.wrong.met || on('x_wrong'))) });
+  Dp.after('x_jail2', { who: 'culSebek', days: 3, hail: '총리님, 이 녀석 좀 보세요!', when: () => !!E('seb').goose,
+    lines: ['밥을 반 나눠 줬더니 이제 제 밥인 줄 알아요. 늦게 주면 창살을 쪼아요.', '밤에 누가 오면 꽥꽥 울고요. 간수들이 그래요. 사흘 밤 새운 저보다 낫다고요.', J0('(뭐라고 할까?)')],
+    ask: { k: 'name', opts: [{ t: '이름은 지었어요?', v: 'six', r: ['여섯째요. 자루가 다섯이었으니까요.'] }, { t: '나가면 뭘 하고 싶어요?', v: 'guard', r: ['남쪽 마을 곳간을 지키고 싶어요. 이 녀석이랑요. 둘이면 하나는 자도 되잖아요.'] }] },
+    tale: r => r.name === 'guard' ? '세베크는 나가면 거위와 둘이 번갈아 곳간을 지키고 싶대요.' : '거위의 이름은 여섯째예요. 훔친 자루가 다섯이었으니까요.' });
+  Dp.word('x_jail2', ['south'], () => ({ adult: ['세베크네 어머니가 곡식 한 되를 곳간에 내고 가셨어요. 항아리 반은 남겨 두셨대요.', '되찾은 자루 하나에 거위 부리 자국이 나 있어요. 기우려다가 그냥 뒀어요. 보면 웃음이 나서요.'], kid: '우리 강에 거위가 넷이었는데 셋밖에 없어요! 하나는 옥에 갔대요!' }));
+  Dp.tale('x_jail2', () => '흉년이 온다는 말에 겁이 난 세베크가 곡식 자루 다섯을 갈대밭에 숨겼어요. 사흘 밤을 새워 지켰지만 거위들이 먼저 자루를 열었지요. 다 쫓아도 한 마리는 가지 않았고, 그 거위는 옥까지 따라왔어요.');
   Dp.after('x_keys', { who: 'grdPaneb', days: 3, hail: '총리님, 저 이제 숫자가 됐습니다!',
     lines: ['앙쿠가 밤마다 셉니다. 열쇠 넷, 데디 하나. 제가 대답을 해야 자러 갑니다.', '어제는 일부러 대답을 안 해 봤지요. 그랬더니 등불을 들고 감방을 다 뒤지더라고요. 어찌나 크게 부르던지 죄수들까지 같이 찾았습니다.', J0('(뭐라고 할까?)')],
     ask: { k: 'where', opts: [{ t: '그래서 어디 있었어요?', v: 'behind', r: ['바로 뒤에요. 따라다니면서 같이 찾았습니다.'] }, { t: '앙쿠가 걱정했겠네요', v: 'worry', r: ['예. 저를 보더니 한참 말을 안 하더라고요. …오늘부터는 부르면 바로 대답하려고요.'] }] },
@@ -308,5 +339,5 @@ if (G.Depth) { const Dp = G.Depth, J0 = t => ({ n: '요셉', t });
     ask: { k: 'grass', opts: [{ t: '이 풀은 이름이 뭐예요?', v: 'name', r: ['모릅니다. 흔한 풀이에요. 길에 나가면 발에 밟힙니다. …저한테는 하나뿐이지만요.'] }, { t: '차양 줄은 단단히 맸어요?', v: 'rope', r: ['예. 바람 부는 날이면 어른이 저보다 먼저 나와서 당겨 보십니다. 그러고는 저를 보고 머쓱하게 웃으세요.'] }] },
     tale: r => r.cup === 'plant' ? '은잔에 옮겨 심은 풀은 새 잎을 냈고, 하피는 은 이야기 대신 풀 이야기만 했어요.' : '하피는 아침마다 은잔에 물을 따라 주었고, 네브카는 반만 마시고 반은 풀에 주었어요.' });
   Dp.tale('x_wrong', () => '은잔을 훔쳤다는 누명을 쓰고 갇힌 네브카는 물 한 그릇을 받아 반만 마시고, 나머지는 벽 틈에 난 풀에 부었어요. 잔은 바람에 떨어져 바구니 속에 있었어요. 문이 열리던 날 네브카는 도로 들어가 그 풀을 흙째 담아 나왔어요.'); }
-G.PrisonQ = { E, films: { waterFilm, windFilm, freeFilm, cupFilm, dediFilm }, WT: () => WT, at: { OVENW, CRUMB, MER, TRK, STASH, KAST, RET, JAR, GATEIN, HOOK, BARS1, STALLH, NEBST } };
+G.PrisonQ = { E, films: { gooseFilm, waterFilm, windFilm, freeFilm, cupFilm, dediFilm }, WT: () => WT, at: { OVENW, CRUMB, MER, TRK, STASH, KAST, RET, JAR, GATEIN, HOOK, BARS1, STALLH, NEBST } };
 })(window.G);

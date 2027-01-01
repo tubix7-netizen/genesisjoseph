@@ -153,11 +153,29 @@ tidy('d_cook', {
   obj: stageObj('cook', [['맷돌 곁에서 마늘 찧기', 1], ['생선 손질하고 소금 뿌리기', 2], ['소금이 배기를 기다리기', 3], ['마늘 소금 생선구이 굽기 (생선 + 마늘 + 소금)', 4], ['잔치 상까지 이고 가 올리기 (회랑)', 5]]),
   loc: () => { const k = E('cook').s | 0; if (k === 0) return { x: QUERN[0], z: QUERN[1] }; if (k <= 2) return { x: SALT[0], z: SALT[1] }; if (k === 3) return 'npc:cook'; if (k === 4) return { x: HALLT[0], z: HALLT[1] }; return 'npc:cook'; },
   prog: () => ['마늘은 곱게! 덩어리 지면 쓴맛이 나.', '비늘은 꼬리에서 머리 쪽으로 긁어.', '소금이 살에 스며들 때까지 손대지 마!', '불은 세게, 짧게. 겉은 바삭 속은 촉촉!', '흘리면 다시 구워야 해!', '어때?'][Math.min(5, E('cook').s | 0)],
-  done: [L('cook', '주인님이 한 점 드시고 「누가 구웠느냐」 물으시더군. 자네라고 했지!', 'happy'), L('cook', '자, 커민이랑 고수 가져가게. 이걸로 뭘 만들지는 자네 몫이야.')],
+  done: [L('cook', '접시가 싹 비어서 돌아왔어! 뼈만 남았더라고.', 'happy'), L('cook', '난 아직 아무 맛도 몰라. 그래도 빈 접시 소리는 들리거든. 달그락, 하고. …그거면 됐어.', 'tender'), L('cook', '자, 커민이랑 고수 가져가게. 냄새는 자네가 대신 맡고.')],
   reward: { silver: 12, items: { cumin: 2, coriander: 2 }, xp: 26 } });
 function cookGarlic() { mg('rhythm', { title: '마늘 찧기', hint: '맷돌 공이로 박자에 맞춰 마늘을 곱게 찧어요.', need: 6, beats: 10, btn: '찧기' }, () => { E('cook').s = 1; Game.give('garlic', 1, true); G.UI.quest(); toast('알싸한 냄새! · 이제 생선 손질'); }); }
 function cookFish() { mg('count', { title: '생선 손질', hint: '비늘을 긁고 배를 갈라 씻은 뒤 소금을 고루 뿌려요.', need: 6, btn: '한 손질', onPress: () => sfx('step', { surf: 'stone', vol: 0.3, pitch: 1.6 }) },
-  () => { E('cook').s = 2; G.UI.quest(); say([L('cook', '좋아. 이제 소금이 밸 때까지 기다려. 그동안 화덕 곁에 앉아 있어도 돼.')]); }); }
+  () => { E('cook').s = 2; G.UI.quest(); tasteFilm(() => { const end = () => say([L('cook', '자, 이제 소금이 밸 때까지 기다려. 그동안 화덕 곁에 앉아 있어도 돼.')]), D = G.Depth, ls = [L('cook', '음. 오늘 마늘은 아주 순하구먼.'), J('(세 줌을 그냥 드셨다. 눈도 한 번 안 깜빡이시고.)'), L('cook', '…왜 그렇게 보나. 쉿. 문 닫고.', 'fear'), L('cook', '코감기를 앓고 나서 열흘째 아무 맛이 안 나. 어제는 꿀 과자에 소금을 넣었더라고. 손님들이 웃으면서 다 드시더군. 그게 더 무서웠네.', 'sad'), L('cook', '자네 손맛을 보자고 한 건… 실은 자네 혀를 좀 빌리려던 거야.')];
+      if (!D) { say(ls, end); return; }
+      D.ask('d_cook', 'nose', ls.concat([{ n: '요셉', t: '(뭐라고 할까?)' }]), [
+        { t: '제가 대신 맛을 볼게요. 아무한테도 말 안 하고요', v: 'tongue', r: [L('cook', '고맙네! 그런데 맛없어도 얼굴은 가만히 있어. 자넨 얼굴에 다 쓰여 있거든.', 'happy'), T('요리사가 작은 맛보기 접시 하나를 요셉 자리에 놓아 주었어요.')] },
+        { t: '단지에 끈을 묶어 두면 안 헷갈리시겠어요', v: 'knot', r: [L('cook', '끈? 오, 그거 좋네! 소금은 매듭 하나, 꿀은 둘, 밀가루는 셋.', 'happy'), L('cook', '…꿀이 왜 소금보다 많으냐고? 내가 꿀을 더 좋아하니까.')] }], end); }); }); }
+/* 웃김 · 마늘 세 줌: 온 집안이 무서워하는 요리사가 찧은 마늘을 태연히 퍼먹어요. 냄새만 맡은 요셉이 코를 막아요 */
+let DISH = null;
+{ const M0 = G.Motion, H = G.Human; if (M0 && M0._ && H && H.reach) { const { B, P: POSE, add } = M0._, sm = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  POSE.garlicEat = (rig, p, t) => { const u = (t % 1.7) / 1.7, m = sm(u, 0.16, 0.42) * (1 - sm(u, 0.62, 0.86)); H.reach(rig, 'L', 'w', [0.1, 1.08, 0.3], 1); H.reach(rig, 'R', 'w', [-0.02 - 0.03 * m, 1.14 + 0.28 * m, 0.3 - 0.1 * m], 1); add(rig, B.head, 0.18 - 0.16 * m + 0.02 * Math.sin(t * 11) * (1 - m), 0, 0, 1); };
+  POSE.garlicHold = (rig, p, t) => { const k = sm(t, 0, 0.5); H.reach(rig, 'L', 'w', [0.06, 1.1, 0.3 + 0.2 * k], 1); H.reach(rig, 'R', 'w', [-0.06, 1.1, 0.3 + 0.2 * k], k); add(rig, B.head, 0.08, 0, 0, 1); };
+  POSE.noseShut = (rig, p, t) => { const d = sm(t, 0.2, 0.8) * (1 - sm(t, 1.15, 1.4)), b = sm(t, 1.15, 1.45); add(rig, B.chest, 0.3 * d - 0.16 * b, 0.25 * b, 0, 1); add(rig, B.head, 0.3 * d - 0.05 * b + 0.05 * b * Math.sin(t * 17), 0.5 * b, 0, 1); H.reach(rig, 'R', 'w', [-0.02, 1.5, 0.15], b); };
+  if (M0.HOLD_IK_OFF) for (const k of ['garlicEat', 'garlicHold', 'noseShut']) M0.HOLD_IK_OFF.add(k); } }
+function tasteFilm(done) { const p = P(), C0 = [-11.1, 46.75], Q0 = [-11.1, 48.3]; let n = null, sn = 0; const poseC = k => { if (n) { n.emote = null; n.act = k; } }, face = (q, f) => { q.face = f; if (q.homeFace !== undefined) q.homeFace = f; };
+  film([
+    { fn: () => { n = Game.npc('cook'); if (n) { n.walk = n.wander = null; n.talking = false; Game.npcTo('cook', C0[0], C0[1], 0, false); face(n, 0); n.act = 'garlicEat'; if (n.rig) n.rig.cut = 1; } Game.teleport(Q0[0], Q0[1], Math.PI); p.emote = null; p.cpose = null; DISH = n; }, cam: up(C0[0] - 1.3, C0[1] + 3.0, 1.62), cam2: up(C0[0] - 1.25, C0[1] + 2.8, 1.58), look: up(C0[0] + 0.02, C0[1] + 0.3, 1.12), fov: 0.98, dur: 3.5, min: 1.5, each: t => { if (n) face(n, 0); if (t > 0.9 && !sn) { sn = 1; sfx('rustle', { vol: 0.2, pitch: 1.4 }); } } },
+    { cam: up(C0[0] + 0.75, C0[1] + 1.35, 1.5), cam2: up(C0[0] + 0.66, C0[1] + 1.2, 1.5), look: up(C0[0], C0[1], 1.42), fov: 0.6, dur: 2.6, min: 1.1 },
+    { fn: () => { poseC('garlicHold'); sn = 0; p.cpose = { k: 'noseShut', t: 0, dur: 9, hold: true }; }, cam: up(C0[0] - 1.25, C0[1] - 0.75, 1.6), cam2: up(C0[0] - 1.22, C0[1] - 0.6, 1.58), look: up(Q0[0] - 0.02, Q0[1] - 0.35, 1.2), fov: 0.95, dur: 3.2, min: 1.5, each: t => { if (t > 1.2 && !sn) { sn = 1; sfx('cloth', { vol: 0.3, pitch: 1.3 }); } } },
+    { fn: () => { poseC('garlicEat'); }, cam: up(C0[0] - 1.3, C0[1] + 3.0, 1.62), look: up(C0[0] + 0.02, C0[1] + 0.3, 1.12), fov: 0.98, dur: 2.3, min: 1, home: true }
+  ], () => { DISH = null; p.cpose = null; p.emote = null; if (n) { n.act = null; } done(); }); }
 function cookWait() { say([T('소금 친 생선 곁에 앉아 기다려요 · 자리를 뜨면 기다림이 멈춰요')], () => waitAt('cook', SALT, 3.6, 8, Math.min(18, hour() + 2), () => {
   E('cook').s = 3; Game.give('fish', 1, true); if (!Game.have('salt', 1)) Game.give('salt', 1, true); G.UI.quest(); say([L('cook', '됐어! 소금이 꼭 알맞게 뱄네. 이제 구워 봐. 생선 · 마늘 · 소금!')]); })); }
 function cookServe() { if (!Game.have('garlicFish', 1)) { toast('마늘 소금 생선구이가 없어요 · 불가에서 구워 와요'); return; }
@@ -206,7 +224,12 @@ function meshes() {
   MS.herbs = mkM(952, g => { g.box(1.6, 0.06, 1.0, { at: [0, 0.03, 0], c: 0x6a5032 }); for (let i = 0; i < 14; i++) g.sph(0.09, 5, 4, { at: [-0.65 + (i % 7) * 0.22, 0.12, -0.25 + Math.floor(i / 7) * 0.5], s: [1, 1.4, 1], c: [0x5a9a3a, 0x6aaa48][i % 2], j: 0.1 }); });
   MS.palm = mkM(953, g => { g.cyl(0.07, 0.1, 0.9, 6, { at: [0, 0.45, 0], c: 0x8a6a48 }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.box(0.08, 0.02, 0.8, { at: [Math.cos(a) * 0.32, 0.95, Math.sin(a) * 0.32], ry: -a + Math.PI / 2, rx: 0.5, c: 0x5a8a3a }); } g.cyl(0.4, 0.45, 0.08, 10, { at: [0, 0.04, 0], c: 0x5a4028 }); });
   MS.mouse = mkM(954, g => { g.sph(0.032, 10, 7, { at: [0, 0.03, 0], s: [0.9, 0.9, 1.65], c: 0x7d6c5c, j: 0.05 }); g.sph(0.02, 8, 6, { at: [0, 0.036, 0.058], s: [0.9, 0.9, 1.4], c: 0x85735f }); for (const k of [-1, 1]) { g.sph(0.012, 7, 5, { at: [k * 0.014, 0.058, 0.046], s: [1, 1, 0.4], c: 0xc99a88, ol: 0 }); g.sph(0.0035, 5, 4, { at: [k * 0.012, 0.043, 0.072], c: 0x140f0c, ol: 0 }); } g.sph(0.004, 5, 4, { at: [0, 0.035, 0.087], c: 0xc07a72, ol: 0 }); for (let i = 0; i < 5; i++) g.cyl(0.003 - i * 0.0004, 0.0034 - i * 0.0004, 0.03, 4, { at: [Math.sin(i * 0.7) * 0.008, 0.012, -0.06 - i * 0.027], rx: Math.PI / 2, c: 0xb98d7c, ol: 0 }); });
+  MS.dish = mkM(955, g => { g.lathe([[0.001, 0], [0.045, 0.004], [0.095, 0.045], [0.11, 0.075], [0.1, 0.075], [0.08, 0.045], [0.001, 0.02]], 16, { c: 0xa85c38, ds: true }); g.sph(0.07, 9, 5, { at: [0, 0.045, 0], s: [1, 0.3, 1], c: 0xe8e0c0, j: 0.06 }); });
+  const shelf = g => { g.box(0.95, 0.05, 0.34, { at: [0, 0.5, 0], c: 0x8a6848 }); for (const x of [-0.4, 0.4]) g.box(0.06, 0.5, 0.28, { at: [x, 0.25, 0], c: 0x6e5036 }); }, jar = (g, x, c, n) => { g.lathe([[0.001, 0], [0.06, 0.004], [0.1, 0.09], [0.095, 0.17], [0.06, 0.21], [0.068, 0.235], [0.001, 0.23]], 16, { at: [x, 0.525, 0], c }); if (n) { g.cyl(0.064, 0.064, 0.016, 12, { at: [x, 0.738, 0], c: 0xb0382c }); for (let i = 0; i < n; i++) g.sph(0.017, 7, 5, { at: [x + 0.012, 0.715 - i * 0.042, 0.082 + i * 0.008], c: 0xb0382c }); g.cyl(0.005, 0.005, 0.05 + n * 0.04, 4, { at: [x + 0.012, 0.7 - n * 0.02, 0.085], c: 0xb0382c }); } };
+  MS.jarsK = mkM(956, g => { shelf(g); jar(g, -0.3, 0xc8a070, 1); jar(g, 0, 0xb07048, 2); jar(g, 0.3, 0xd0b48a, 3); });
+  MS.jarsT = mkM(957, g => { shelf(g); jar(g, -0.3, 0xc8a070, 0); jar(g, -0.04, 0xb07048, 0); g.lathe([[0.001, 0], [0.05, 0.004], [0.09, 0.03], [0.082, 0.03], [0.001, 0.012]], 14, { at: [0.27, 0.525, 0.02], c: 0xe8dcc0, ds: true }); g.cyl(0.008, 0.008, 0.18, 5, { at: [0.3, 0.56, 0.02], rz: 1.2, c: 0x8a6440 }); });
   MS.ok = 1; }
+const JARS = [-12.72, 48.3], JARF = Math.PI / 2;
 const mouseDraw = list => { if (!MICE) return; for (const q of MICE) { if (q.hide) continue; const m = MP[mk] || (MP[mk] = G.m4()); mk++; const b = q.go ? Math.abs(Math.sin(q.t * 22)) * 0.012 : 0, u = q.up ? -0.95 - (Math.sin(q.t * 16) > 0.2 ? 0.05 : 0) : 0.12 * Math.max(0, Math.sin(q.t * 9)); G.m4trs(m, q.x, hAt(q.x, q.z) + b + (q.up ? 0.045 : 0), q.z, q.f, q.go ? 0 : u, 0, 1.5, 1.5, 1.5); list.push({ mesh: MS.mouse, m, outline: true }); } };
 /* 창고 고양이 (장부 위) */
 { const sk0 = EP.skinned; EP.skinned = function (list, s, g, t) { if (sk0) sk0.apply(this, arguments); const c = CAT; if (!c || !c.on || Game.mode !== 'play' || !s || Math.hypot(Game.CAM.x - c.x, Game.CAM.z - c.z) > 30) return; try { const tt = typeof t === 'number' ? t : performance.now() / 1000;
@@ -220,6 +243,8 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     mouseDraw(list);
     if (g('leah') >= 4 && within(LINE)) put(list, MS.yarn, LINE, 0.3);
     if (g('lent') >= 5 && within(HERBP)) put(list, MS.herbs, HERBP, 0.25);
+    if (DISH && DISH.rig && DISH.rig.world && G.HBI) { const q = DISH.rig.world[G.HBI.handL]; if (q) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, q[12] + Math.sin(DISH.face) * 0.07, q[13] - 0.02, q[14] + Math.cos(DISH.face) * 0.07, 0, 0, 0, 1, 1, 1); list.push({ mesh: MS.dish, m, outline: true }); } }
+    { const c = ((s.flags.dep || {}).d_cook || {}).nose; if (c && within(JARS, 30)) put(list, c === 'knot' ? MS.jarsK : MS.jarsT, JARS, JARF); }
     if (g('gard') >= 4 && within(SAPL)) put(list, MS.palm, SAPL, 0.6);
   } catch (e) { console.error('houseq dyn', e); } };
 if (G.Depth) { const Dp = G.Depth;
@@ -227,6 +252,11 @@ if (G.Depth) { const Dp = G.Depth;
     lines: ['고양이가 밤새 잡은 쥐를 아침마다 내 자리에 늘어놓네. 나란히. 내가 세기 좋게.', '그제는 셋, 어제는 넷이라고 적었지. 그런데 오늘 보니 하나가 눈을 뜨고 달아나더군.', { n: '요셉', t: '(뭐라고 할까?)' }],
     ask: { k: 'count', opts: [{ t: '그럼 셋이라고 고쳐 적으시지요', v: 'three', r: ['이미 적은 걸 고치라고? …「넷. 하나는 나갔음.」 이러면 되겠구먼.'] }, { t: '장부는 이제 꺼내셨어요?', v: 'book', r: ['아직 그 밑에 있네. 새 장부를 샀지. 첫 줄에 「헌 장부 하나, 고양이가 쓰는 중」이라고 적었네.'] }] },
     tale: '이피는 새 장부를 샀고, 헌 장부는 고양이가 쓰고 있어요.' });
-  Dp.tale('d_store', () => '창고의 곡식이 밤마다 조금씩 줄었어요. 지켜보니 쥐가 줄을 지어 다녔어요. 부엌 뒤 고양이를 데려오자 쥐는 사라졌는데, 고양이가 이피의 장부 위에 누워 버렸어요.'); }
-G.HouseQ = { E, films: { miceFilm, catFilm }, WT: () => WT };
+  Dp.tale('d_store', () => '창고의 곡식이 밤마다 조금씩 줄었어요. 지켜보니 쥐가 줄을 지어 다녔어요. 부엌 뒤 고양이를 데려오자 쥐는 사라졌는데, 고양이가 이피의 장부 위에 누워 버렸어요.');   Dp.after('d_cook', { who: 'cook', days: 1, until: 'c2_flee', hail: '요셉! 돌아왔어! 코가 돌아왔다고!', when: s => s.step !== 'c2_flee' && !!((s.flags.dep || {}).d_cook || {}).nose,
+    lines: ['아침에 화덕 앞을 지나는데 마늘 냄새가 확 나는 거야. 그 자리에서 울었네. …마늘이 매워서 그런 거야.', '그래서 그동안 내가 만든 걸 하나씩 다 먹어 봤지. 자네, 그걸 먹고도 아무 말 안 했어?', { n: '요셉', t: '(뭐라고 할까?)' }],
+    ask: { k: 'salt', opts: [{ t: '…조금 짰어요', v: 'bit', r: ['조금? 낙타도 뱉겠던데!'] }, { t: '다들 남기지 않고 드셨잖아요', v: 'all', r: ['그러게. 이 집에는 착한 사람이 왜 이리 많아. 오늘은 제대로 먹여야지.'] }] },
+    gift: { bread: 2 }, tale: '얼마 뒤 요리사의 코가 돌아왔어요. 그는 그동안 만든 것을 다 먹어 보고 한참 말이 없었대요.' });
+  Dp.tale('d_cook', r => '무섭기로 소문난 요리사가 요셉의 손맛을 시험했어요. 알고 보니 감기로 맛을 잃어 요셉의 혀를 빌리려던 것이었지요. ' + (r.nose === 'knot' ? '부엌 단지에는 매듭 묶은 끈이 달렸어요. 소금은 하나, 꿀은 둘, 밀가루는 셋.' : r.nose ? '그 뒤로 부엌에는 요셉의 맛보기 접시가 놓였어요.' : ''));
+}
+G.HouseQ = { E, films: { miceFilm, catFilm, tasteFilm }, WT: () => WT };
 })(window.G);
