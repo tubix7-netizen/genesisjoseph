@@ -125,7 +125,9 @@ function cinPharaohDream(S, G) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1;
   const [bx,bz]=SPOTS.basin,by=hAt(bx,bz);
   let water=false,heard=false;
-  cine([
+  /* v59 seen exactly once: a save made in the two years by an older version has had it already (it came before them then) */
+  const seen = !!S.flags.dream41 || (S.step === 'f_years' && !S.flags.yearsFirst);
+  const L = [
     { hour: 5.6, fn: () => { S.q.pharShow = 1; place('pharaoh', px, pz, 0, { sit: true }); place('magician', -36.5, -171, 0.7); place('sage', -23.5, -171, -0.7); place('cupbearerC', -26, -169, -0.4); },
       cam: [px + 3.4, ph + 1.3, pz + 3.4], cam2: [px + 2.4, ph + 1.1, pz + 2.4], look: [px, ph + 1.2, pz], dur: 7, music: 'j_dream', t: '만 이년 후에 바로가 꿈을 꾼즉, 자기가 하숫가에 섰는데', ref: '창세기 41:1' },
     { cam: [px + 4, ph + 3, -162], look: [px, ph + 0.8, pz + 2], dur: 8, music: 'j_court', t: '아침에 그 마음이 번민하여, 보내어 애굽의 술객과 박사를 모두 불러 그들에게 그 꿈을 고하였으나, 그것을 바로에게 해석하는 자가 없었더라.', ref: '창세기 41:8' },
@@ -174,7 +176,8 @@ function cinPharaohDream(S, G) {
       },
       t: '바로가 보내어 요셉을 부르매, 그들이 급히 그를 옥에서 낸지라.', ref: '창세기 41:14' },
     { black: true, title: '3장 · 바로의 꿈, 풍년과 흉년', sub: '창세기 41:14–42:9', cam: [-30, 4, 10], look: [-30, 1, 0], dur: 4 },
-  ], () => { cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
+  ]; if (seen) { L[6].t = '이튿날 아침, 요셉은 여느 날처럼 대야에서 물을 긷고 있었습니다.'; L[6].fadeIn = 1; }
+  cine(seen ? L.slice(6) : L, () => { S.flags.dream41 = 1; cpose(null);G.npcShow('messenger',undefined);G.P.travelSpeed=G.P.spd=0;
     S.q.pharShow = 0; GG.Game.musicOverride = null; G.go('c4_shave'); });
 }
 

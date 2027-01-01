@@ -55,7 +55,7 @@ const bundlePose = (r, u, t) => { const dn = sst(0, 0.3, u) * (1 - sst(0.42, 0.7
 addPose('lift3', false, (r, p, t) => bundlePose(r, p, t), true); addPose('put3', false, (r, p, t) => bundlePose(r, 1 - p, t), true);
 /* the back against a wall, one knee drawn up, the forearm on it, the face lifted to the light */
 addPose('leanSit3', false, (r, p, t) => { const br = Math.sin(t * 1.25); r.off[1] = -0.765; bset(r, B.pelvis, -0.16); bset(r, B.chest, -0.02 + 0.02 * br); bset(r, B.head, -0.02 + 0.03 * Math.sin(t * 0.31), 0.1 * Math.sin(t * 0.23), 0.02);
-  GG.Human.plant(r, 'L', [0.14, 0.075, 0.44], 1, [0.1, 1, 0.35]); bset(r, B.thighR, -1.36, 0.02, -0.12); bset(r, B.shinR, 0.12); handIK(r, 'L', 0.16, 0.58, 0.36, 1, [1, -0.6, -0.2]); handIK(r, 'R', -0.2, 0.2, 0.24, 1, [1, -0.5, -0.4]); r.faceE = 0.35; }, true);
+  GG.Human.plant(r, 'L', [0.14, 0.075, 0.44], 1, [0.1, 1, 0.35]); bset(r, B.thighR, -1.36, 0.02, -0.12); bset(r, B.shinR, 0.12); handIK(r, 'L', 0.16, 0.58, 0.36, 1, [1, -0.6, -0.2]); handIK(r, 'R', -0.2, 0.2, 0.24, 1, [1, -0.5, -0.4]); if (RT.ey3 > 0.02) r.faceE = 1 - RT.ey3; }, true); // (eyes open and blinking; RT.ey3 0..1 closes them)
 
 // ------------------------------------------------------------------ small things that go from hand to hand
 const ITEM3 = {
@@ -440,6 +440,20 @@ function farewell3(S, G, ok) { const gx = GATE3[0], gz = GATE3[1], h = hAt(gx, g
     { fn: () => { S.q.oldGone = 0; place('oldP', gx - 0.35, gz - 1.6, Math.PI - 0.3); G.teleport(gx + 0.3, gz - 2.75, -0.35); clk3(S, 17.2); }, cut: true, keepFrame: true, cam: [gx + 1.9, h + 1.65, gz - 3.6], cam2: [gx + 1.6, h + 1.6, gz - 3.4], look: [gx - 0.2, h + 1.25, gz - 1.7], fov: 0.72, dur: 5, music: 'j_hope', n: '늙은 죄수', t: '이 다리로 걸어 나갈 줄은 몰랐네. 자네가 갈아 준 마른 짚 덕분이야.', e: 'tender' },
     { fn: () => { emote('oldP', 'bow', 1.6); setTimeout(() => { if (GG.Cine.on) walkTo('oldP', gx - 0.2, gz + 6.5, 0.95); }, 1500); G.sfx('door'); }, keepFrame: true, cam: [gx + 1.55, h + 1.7, gz - 6.1], cam2: [gx + 1.2, h + 1.65, gz - 5.6], look: [gx, h + 1.1, gz - 0.8], look2: [gx - 0.1, h + 1.15, gz + 0.6], fov: 0.78, dur: 6.4, t: '그해, 노인이 풀려났습니다. 요셉은 열린 문으로 멀어지는 뒷모습을 오래 배웅했습니다.', fadeOut: 0.9 },
   ], () => { S.q.oldGone = 1; G.npcShow('oldP', false); ok(); }, { cut: true }); }
+
+// ------------------------------------------------------------------ 41:1 the evening that ends the two years
+/* he walks the last steps to the yard wall, turns, sits down against it; the sun goes behind the west wall, night falls on the yard. Then Pharaoh's night. */
+const LEAN3 = [-15.66, 3.4];
+function yearsEnd(S, G) { const [x, z] = LEAN3, h = hAt(x, z), p = G.P, a = [p.x, p.z], to = [x - 0.55, z], d = Math.hypot(to[0] - a[0], to[1] - a[1]), W = Math.max(0.6, d / 1.45), day = S.time % 24, late = day >= 16.6 && day < 18.6, T0 = S.time - day + (late ? day : 17.5), D = W + 9.5; let st = 0; RT.ey3 = 0;
+  if (G.hand && G.hand()) G.hold(null);
+  cine([
+    { fn: () => { S.time = T0; if (GG.Life) GG.Life.goal(null); S.wp = null; }, keepFrame: true, fadeIn: late ? 0 : 0.9, cam: [-21.5, h + 1.62, 0.55], cam2: [-19.5, h + 1.18, 1.75], look: [-16.3, h + 1.0, 3.3], look2: [-15.9, h + 0.78, 3.38], fov: 0.8, dur: D, music: 'j_prison', t: '해가 옥 담 너머로 기울었습니다.',
+      each: t => { S.time = T0 + 1.1 * Math.min(1, t / D);
+        if (t < W) { if (d > 0.08) runHero(p, a, to, sst(0, 1, t / W), 1.45); }
+        else if (t < W + 1.0) { const u = sst(0, 1, (t - W) / 1.0); p.spd = 0; p.x = lerp(to[0], x, u); p.z = z; let df = -Math.PI / 2 - p.face; df = Math.atan2(Math.sin(df), Math.cos(df)); p.face += df * Math.min(1, u * 1.2); }
+        else if (!st) { st = 1; p.x = x; p.z = z; p.face = -Math.PI / 2; p.spd = 0; cpose('leanSit3', 0, true); } } },
+    { fn: () => { p.x = x; p.z = z; p.face = -Math.PI / 2; cpose('leanSit3', 0, true); }, keepFrame: true, cam: [-17.75, h + 0.62, 2.55], cam2: [-17.55, h + 0.66, 2.7], look: [x - 0.1, h + 0.98, z], fov: 0.62, dur: 7, t: '날이 저물고, 옥 마당에 밤이 내렸습니다.', each: t => { S.time = T0 + 1.1 + 1.5 * Math.min(1, t / 6.4); RT.ey3 = 0.95 * sst(3.4, 5.6, t); }, fadeOut: 1.3 },
+  ], () => { cpose(null); RT.ey3 = 0; p.spd = 0; cinPharaohDream(S, G); }); }
 
 // ------------------------------------------------------------------ every frame
 const busy3 = S => S.step === 'c3_charge' ? (PB(S).i === 3 ? ['prisA', 'prisB'] : []) : S.step === 'c3_fire' ? ['prisA', 'prisB', 'prisD', 'oldP'] : [];

@@ -98,11 +98,15 @@ function waitSetup(S, G, re) { S.q.wait = S.q.wait || 0; if (S.q.wait === 0) S.q
 function waitNextGate(S, G) { const W = C3(S).w; if (W._tahu) { W._tahu = 0; W.tahu = 1; GG.UI.quest(); return true; }
   if (W._pan) { W._pan = 0; W.going = 1; GG.UI.quest(); escort('oldP', [[-34, 6.4], [GATE3[0], GATE3[1] + 0.8, 1.4, '…잘 있거라, 요셉.'], [-30, 17.5]], () => { G.npcShow('oldP', false); S.q.oldGone = 1; W.gone = 1; W.going = 0; GG.UI.quest(); say([T('파네브는 웃으며 옥 문을 나섰습니다. 문이 닫히고, 마당이 조용해졌습니다.')], () => toTime(S, 19.5)); }); return true; }
   return false; }
+/* v59 창 40:23 → the two forgotten years are lived first (free time f_years: the night ends, a morning like any other) → its last evening → Pharaoh's night (41:1), seen once.
+   (It used to play here AND again from the free time's own end.) Without free time the story goes straight on. */
+function yearsBegin(S, G) { if (!(GG.Mission && !GG.Mission.bypass && steps.f_years)) { cinPharaohDream(S, G); return; }
+  fade(() => { S.day++; S.time = 6.8; cpose(null); G.teleport(-19.2, -3.4, 0); }, () => { S.flags.yearsFirst = 1; G.go('f_years'); }); }
 /* the old waitNext (e_cine2.js), with the gate in front: a later declaration of the same name wins in the whole episode */
 function waitNext(S, G) { if (waitNextGate(S, G)) return;
   S.q.wait = (S.q.wait || 0) + 1; G.UI.quest();
-  if (S.q.wait >= 4) { cinPharaohDream(S, G); return; }
-  if (S.q.wait === 3) { fade(() => { S.day += 60; S.time = 20.4; }, () => narr([SEASON[3]], () => { S.q.wait = 4; cinPharaohDream(S, G); })); return; } /* (v18.72 the jailer's night talk was not in Scripture: two full years, then Pharaoh's dream) */
+  if (S.q.wait >= 4) { yearsBegin(S, G); return; }
+  if (S.q.wait === 3) { fade(() => { S.day += 60; S.time = 20.4; }, () => narr([SEASON[3]], () => { S.q.wait = 4; yearsBegin(S, G); })); return; } /* (v18.72 the jailer's night talk was not in Scripture: two full years, then Pharaoh's dream) */
   fade(() => { S.day += 60; S.time = GG.Game.clockTo(S, (S.q.wait === 3 ? 20.4 : 8.5), S.q.wait !== 3); if (S.q.wait === 2) S.q.oldGone = 1; }, () => narr([SEASON[S.q.wait]], () => G.UI.quest()));
 }
 
