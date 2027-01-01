@@ -94,7 +94,7 @@ const danger = () => C.wild().some(a => alive(a) && (a.angry && !St.prey(a) || /
 const today = k => { const F = S().flags, h = F.stDay = F.stDay || {}; if (h[k] === S().day) return false; h[k] = S().day; return true; };
 const busyStory = () => cine() || G.UI.busy() || Game.mode !== 'play' || C.busy || P.downed;
 const kill0 = C.kill;
-function fallScene(a) { St.calm = 9; Game.critSlow = 0.55; sfx('wind', { vol: 0.5 }); } /* v45 a slow breath in his own eyes instead of a cut */
+function fallScene(a) { St.calm = 9; if (!(G.HitFeel && G.HitFeel.on)) Game.critSlow = 0.55; /* the slow breath now comes with the blow itself: js/hitfeel.js */ sfx('wind', { vol: 0.5 }); } /* v45 a slow breath in his own eyes instead of a cut */
 St.fell = function (a) { if (!St.prey0(a)) return; St.calm = 7; St.ref = a.id; const sh = St.shot, by = sh && sh.a === a && St.T - sh.t < 2.5; if (by && !a.quiet && !a.special && !danger() && today('fall')) setTimeout(() => { if (a.st === 'dead' && !busyStory() && !danger()) fallScene(a); }, 260); };
 St.prey0 = a => !!(a && a.d && /flee|fly|defend/.test(a.d.beh));
 if (EP.onKill) { const k0 = EP.onKill; EP.onKill = function (a) { try { St.fell(a); } catch (e) { console.error('stalk', e); } return k0.apply(this, arguments); }; } else EP.onKill = a => St.fell(a);

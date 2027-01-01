@@ -1246,7 +1246,7 @@ function updatePlayer(dt) {
   let mx = INPUT.mx + ((INPUT.keys.KeyD ? 1 : 0) - (INPUT.keys.KeyA ? 1 : 0)), my = INPUT.my + ((INPUT.keys.KeyS ? 1 : 0) - (INPUT.keys.KeyW ? 1 : 0));
   let mag = Math.min(1, Math.hypot(mx, my)); if (busy || P.act || P.lock || P.downed || P.knock || P.landT > 0.25 || (P.stag && P.stag.t < 0.3)) mag = 0;
   if (G.Lock && G.Lock.aim && !busy && G.Lock.steer(mx, my, dt)) mag = 0; // aiming a throw: the stick moves the landing mark
-  if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k))) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
+  if (P.emote && mag > 0.15 && !(G.Acts && G.Acts.walkable(P.emote.k)) && !(G.Sling && G.Sling.on) /* the whirl and the drawn bow go on while he walks: the legs carry him, the arms keep the aim */) G.Acts.stop(); if (P.emote && G.Acts && G.Acts.locks(P.emote.k)) mag = 0;
   seatTrack(P, !!(P.emote && SITS.test(P.emote.k)));
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
   const underground = inCave();
@@ -1921,13 +1921,15 @@ Game.frame = function (now) {
     // A story meal can wait for the player. Leave scripted time (the night sky
     // during sleep) and the simulation running, but don't roll over at dawn.
     if (!modal && !EP.steps?.[S.step]?.holdClock) { const hh = S.time % 24, slowK = (hh > 4.2 && hh < 7) || (hh > 17.6 && hh < 21) ? 0.6 : 1; /* v18.35 dawn and dusk pass more slowly */ S.time += dt / SEC_PER_HOUR * (EP.timeScale || 1) * slowK; if (S.time >= 30) { const held = Game.cineOn || (G.Cine && G.Cine.on) || (S.q && S.q.inPit) || S.step === 'c1_caravan' || (EP.calmSurv && EP.calmSurv(S)); /* v18.48 not while the story holds him (the pit, the caravan, a scene): he could not have gone to bed */ if (G.Rest) G.Rest.pending = held ? { q: 'story' } : { q: 'vigil' }; /* v18.58 a sleepless night: rest.js shrinks his maximum health, stamina and mind until he sleeps under a roof */ newDay(); if (!held && !G.Rest) { P.stam = Math.min(P.stam, 40); setTimeout(() => { if (!(Game.cineOn || (G.Cine && G.Cine.on))) G.UI.toast('밤을 꼬박 새웠어요… 기력이 떨어졌어요 · 침대나 캠프에서 자요'); }, 2400); } } } /* v18.35 you sleep in a bed or a tent, never where you stand */ /* v18.34 after the day card, not on top of it */
-    if (G.Combat && G.Combat.hitStop > 0) { G.Combat.hitStop -= dt; dt *= 0.2; }
+    const HF = G.HitFeel; if (HF) HF.frame(dt); /* js/hitfeel.js: the clock of a hit */
+    if (G.Combat && G.Combat.hitStop > 0) { G.Combat.hitStop -= dt; if (!(HF && HF.pair())) dt *= 0.2; /* a blow on an animal holds only the two bodies (below and in js/combat.js); the world goes on */ }
     G.Struggle?.tick(dt);
-    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1)); else { filmAct(dt); if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
+    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1) * (HF && HF.heroHeld() ? 0.02 : 1)); else { filmAct(dt); if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
     if (G.Vitals) G.Vitals.update(dt, S); PM.e('player');
     PM.b('sys'); if (G.Focus) G.Focus.update(dt);
     if (Game.critSlow > 0) { Game.critSlow -= dt; Game.worldScale = Math.min(Game.worldScale || 1, 0.35); } // v18.12 a short slow beat after a great hit (the 집중 clock stays real-time)
-    const wdt = dt * (Game.worldScale || 1); // v16.7 집중: the world slows down; v18.12: Joseph slows too (not the camera or the 정신력 clock), and wdt is read after Focus.update so it follows the same frame
+    if (HF) Game.worldScale = Math.min(Game.worldScale || 1, HF.ws()); /* the slow breath of the blow that ends a hunt: eased in and out */
+    const wdt = dt * (Game.worldScale || 1); if (HF) HF.lag += dt - wdt; // v16.7 집중: the world slows down; v18.12: Joseph slows too (not the camera or the 정신력 clock), and wdt is read after Focus.update so it follows the same frame
     if (G.Phys) G.Phys.update(wdt); if (G.Loot) G.Loot.update(dt); if (G.Lock) G.Lock.update(dt); if (G.Bond) G.Bond.update(dt); if (G.Companion) G.Companion.update(wdt); if (G.Chem) G.Chem.update(wdt); if (G.Deeds) G.Deeds.update(dt); if (G.QCam) G.QCam.update(dt); if (G.Climate) G.Climate.update(wdt); if (G.Sling) G.Sling.update(wdt); if (G.Fireside) G.Fireside.update(dt); if (G.Sites) G.Sites.update(dt);
     if (G.Cine) G.Cine.update(dt); /* v47 before the camera and the people of this frame: at every cut they used to stand in the new shot for one frame while the camera was still in the old one */
     updateCamera(dt); dialogCam(dt); if (G.Seam) G.Seam.cam(dt, CAM); /* v33 js/seam.js */ PM.e('sys');
@@ -1985,7 +1987,7 @@ function clearSight(lines,dt) {
   const dx=vx/(L||1),dz=vz/(L||1);
   for(const k of lines) {
     const b=k.bs;
-    if(!on || !b || b[3]<1.01 || k.bones===P.rig.bones || k.gone){k.sight=0;continue;}
+    if(!on || !b || b[3]<1.01 || k.bones===P.rig.bones || k.gone || k.wild /* a hunted or charging beast must never vanish: js/combat.js */){k.sight=0;continue;}
     const x=b[0]-CAM.x,z=b[2]-CAM.z,along=x*dx+z*dz;
     const side=Math.abs(x*dz-z*dx), ahead=L-along;
     const y=CAM.y+(P.y+1.09-CAM.y)*(along/L);

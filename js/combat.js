@@ -135,6 +135,7 @@ C.sense = function (a, dist, dt, night) {
 C.panic=a=>G.Habitat.warn(a,true);
 C.update = function (dt, t) {
   const S = Game.S(), P = Game.P, W = Game.W(), EP = Game.EP(); if (!S || !S.hero) return;
+  const HF = G.HitFeel && G.HitFeel.on ? G.HitFeel : null; /* the feel of a hit: js/hitfeel.js */
   if (P.staffGuard) {
     if (!C.canGuard()) C.endGuard();
     else {
@@ -161,9 +162,10 @@ C.update = function (dt, t) {
     if (a.st === 'gone') { list.splice(i, 1); if (tgt === a) tgt = null; continue; }
     if (dist > 140 && !a.special) { list.splice(i, 1); if (tgt === a) tgt = null; continue; }
     a.near = dist < 80; if (!a.near) continue;
+    if (HF && a.holdU > HF.T && a.M) { /* hit stop: the struck body holds, squashed, while the world goes on */ a.hl = (a.hl || 0) + HF.dt; const q = HF.body(a); a.rig.update(m4trs(a.M, a.x, a.y + a.fy + q[3], a.z, a.face, 0, q[4], a.scale * q[0], a.scale * q[1], a.scale * q[2])); continue; }
     a.flash = Math.max(0, a.flash - dt * 4); a.t -= dt;
     let speed = 0, wantFace = a.face;
-    if (a.st === 'dead') { a.deadT = (a.deadT || 0) + dt; if (a.deadT > 240 && !a.special) a.st = 'gone'; }
+    if (a.st === 'dead') { a.deadT = (a.deadT || 0) + dt; if (HF && a.deadT < 0.7 && a.kbV) HF.push(a, dt, W); /* the last blow carries the body a little */ if (a.deadT > 240 && !a.special) a.st = 'gone'; }
     else if (a.scenePace!==undefined) {
       speed=a.scenePace;
       if(a.caution>0&&!G.UI.busy()&&!Game.cineOn){
@@ -182,7 +184,7 @@ C.update = function (dt, t) {
       if (aggro && G.Chem && G.Chem.scared && G.Chem.scared(a)) { aggro = false; a.angry = false; if (a.st !== 'flee') { a.st = 'flee'; a.t = 3 + Math.random() * 2; } } // v17.9 P5: beasts keep away from fire and from a lit torch
       let BK = 0, moved = 0; const MF = G.Maul; if (a.st === 'windup' || a.st === 'attack' || a.st === 'recover') { if (MF) { const o = MF.step(a, dist, dt, aggro); speed = o.speed; wantFace = o.face; BK = o.back; moved = o.moved; o.moved = 0; } else a.st = 'chase'; } /* v51 every beast has its own blows: js/maul.js */
       else if (a.st === 'stun') { speed = 0; if (!(G.Stalk && G.Stalk.prey(a)) && (a.starT = (a.starT || 0) - dt) <= 0) { a.starT = 0.35; G.FX.burst(a.x + Math.sin(t * 5) * 0.3, a.y + (a.d.big ? 1.8 : 1.0), a.z + Math.cos(t * 5) * 0.3, 2, { c: [1, 0.95, 0.5], sp: 0.2, up: 0.4, g: 0, life: 0.6, size: 0.07 }); } if (a.t <= 0) { a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; a.angry = hostile; } }
-      else if (a.st === 'hurt') { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
+      else if (a.st === 'hurt') { if (HF) { speed = HF.push(a, dt, W); moved = 1; /* pushed along the blow through the world's colliders; the feet catch up */ } else { a.x += a.kb[0] * dt; a.z += a.kb[1] * dt; a.kb[0] *= 0.85; a.kb[1] *= 0.85; } if (a.t <= 0) a.st = hostile || d.beh === 'defend' ? 'chase' : 'flee'; }
       else if (!aggro && a.st !== 'flee' && (al < 1 || (a.e && a.e.by)) && dist > 1.8 && C.mind && (MM = C.mind(a, dt, t, dist, night, list))) { speed = MM.sp; wantFace = MM.f; if (a.st === 'dead') continue; } /* v31 the food chain (eco.js) */
       else if (aggro && hostile && a.river?.hidden>.2) { a.st="chase"; wantFace=Math.atan2(P.x-a.x,P.z-a.z); }
       else if (aggro && hostile) { a.st = 'chase'; const o = MF.chase(a, dist, dt); speed = o.speed; wantFace = o.face; BK = o.back;
@@ -217,12 +219,13 @@ C.update = function (dt, t) {
     a.y = W.heightAt(a.x, a.z);
     if(d.water)G.RiverLife.level(a,W.water,t,dt);
     a.fy = lerp(a.fy, a.fly ? (a.fh || 3.2) + Math.sin(t * 3 + a.home[1]) * 0.5 : 0, Math.min(1, dt * (a.fh ? 1.1 : 3)));
-    a.back = a.st !== 'dead' && speed < 0; if (speed < 0) speed = -speed; if (a.mv && !/^(windup|attack|recover)$/.test(a.st)) a.mv = null; a.hitK = Math.max(0, (a.hitK || 0) - dt * 3.2); a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
+    a.back = a.st !== 'dead' && speed < 0; if (speed < 0) speed = -speed; if (a.mv && !/^(windup|attack|recover)$/.test(a.st)) a.mv = null; a.hitK = Math.max(0, (a.hitK || 0) - dt * 3.2); if (HF) HF.ease(a, dt); a.speed = speed; a.phase += speed * dt * (a.sp === 'hare' ? 5 : 3.2);
     if(a.snarl>0)a.snarl=Math.max(0,a.snarl-dt);
     animAnimal(a.rig, { speed, snarl:a.snarl, river:a.river, phase: a.phase, headYaw:G.Habitat.look(a,t,dt),pivot:a.pivot,
-      earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.river?.deep>.18 ? false : a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: !a.river?.deep && a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', grip:G.Struggle?.owns(a)?G.Struggle.current:null, mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, fly: a.fly, seed: a.home[0] }, t);
+      earTurn: a.listenT>0 ? clamp(angDiff(a.face,G.Habitat.face(a)),-1.1,1.1) : 0, gallop: speed > 3, graze: a.river?.deep>.18 ? false : a.st === 'eco' ? !speed && (a.em === 'feed' || a.em === 'drink') : a.st === 'idle' && !a.watch && (a.alert || 0) < 0.25 && Math.sin(t * 0.5 + a.home[0]) > 0, lie: !a.river?.deep && a.st === 'eco' && a.em === 'rest', alert: a.st === 'alert' || a.watch&&a.st==='idle' || (a.st === 'eco' && a.em === 'stalk'), glide: a.glide && a.fly, dead: a.st === 'dead', grip:G.Struggle?.owns(a)?G.Struggle.current:null, mv: a.mv, back: a.back, hit: a.hitK, hitS: a.hitS, kneel: a.kn || 0, limp: HF ? HF.limp(a) : 0, fly: a.fly, seed: a.home[0] }, HF ? t - HF.lag - (a.hl || 0) : t /* the body's own clock: it holds in a hit stop and slows with the world */);
     if(a.scenePace===undefined&&!G.Struggle?.owns(a))G.Habitat.contact(a,dist,dt);
-    a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
+    if (HF && a.sqT !== undefined) { const q = HF.body(a); a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy + q[3], a.z, a.face, 0, q[4], a.scale * q[0], a.scale * q[1], a.scale * q[2])); } /* squash and stretch, the hop of a small animal */
+    else a.rig.update(m4trs(a.M || (a.M = m4()), a.x, a.y + a.fy, a.z, a.face, 0, 0, a.scale, a.scale, a.scale));
   }
   // target selection
   tgtT -= dt; if (tgtT <= 0) { tgtT = 0.2; tgt = C.pickTarget(); }
@@ -233,7 +236,7 @@ C.update = function (dt, t) {
   // player regen out of combat
   if (!threat && !(G.Climate && (G.Climate.cold || (G.Climate.heat || 0) > 70)) /* v18.58 no mending while heat-struck */ && h.hp < h.hpMax && (C.lastHurt || 0) + 6 < t) { h.hp = Math.min(h.hpMax, h.hp + dt * 1.2); C.hpDirty = 1; }
   C.tAll = t;
-  updateAttack(dt); if (G.Swift) G.Swift.tick(dt);
+  updateAttack(HF && HF.heroHeld() ? dt * 0.02 : dt); if (G.Swift) G.Swift.tick(dt);
   updateProjectiles(dt);
   if (C.fish) fishUpdate(dt, t); if (G.Angler) G.Angler.after(dt);
 };
@@ -416,8 +419,8 @@ function fireAttack(atk) {
   const power = atk.power || 0, reach = g.reach + 0.3 + power * 0.65, fx = Math.sin(P.face), fz = Math.cos(P.face); let hit = false;
   for (const a of C.wild()) { if (a.st === 'dead' || a.st === 'gone') continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz) - (a.d.big ? 0.6 : 0.2); if (d > reach) continue;
     const ang = Math.acos(clamp((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), -1, 1)); if (ang > g.arc * 0.5 + (atk.fin ? 0.4 : 0) + power * 0.15 + (d < 1 ? 0.6 : 0)) continue;
-    const cr = critRoll(g); damage(a, C.wdmg(atk.k) * (1 + h.sk.str * 0.12) * (cr ? 1.8 : 1) * (atk.fin ? 1.35 : 1) * (1 + power * 0.85), cr, fx, fz); hit = true; }
-  if (atk.fin) { Game.CAM.shake = Math.max(Game.CAM.shake || 0, 0.45 + power * 0.16); G.FX.burst(P.x + fx * 1.1, P.y + 0.08, P.z + fz * 1.1, 10 + Math.round(power * 12), { c: [0.8 + 0.2 * power, 0.72, 0.58 - 0.3 * power], sp: 1.8 + power * 1.7, up: 0.7, size: 0.22 }); }
+    const cr = critRoll(g); if (G.HitFeel) G.HitFeel.src = { w: g.prop === 'club' || g.prop === 'knife' || g.prop === 'spear' ? g.prop : 'staff', fin: atk.fin, power, heavy: atk.combo === 2 }; damage(a, C.wdmg(atk.k) * (1 + h.sk.str * 0.12) * (cr ? 1.8 : 1) * (atk.fin ? 1.35 : 1) * (1 + power * 0.85), cr, fx, fz); hit = true; }
+  if (atk.fin) { if (!(G.HitFeel && G.HitFeel.on)) Game.CAM.shake = Math.max(Game.CAM.shake || 0, 0.45 + power * 0.16); /* a blow into the air does not shake the picture: js/hitfeel.js shakes it when it lands */ G.FX.burst(P.x + fx * 1.1, P.y + 0.08, P.z + fz * 1.1, 10 + Math.round(power * 12), { c: [0.8 + 0.2 * power, 0.72, 0.58 - 0.3 * power], sp: 1.8 + power * 1.7, up: 0.7, size: 0.22 }); }
   if (Game.EP().onSwing) Game.EP().onSwing(atk, hit);
 }
 // v16.9 sling head shot: the beast staggers and stands dazed for a moment (stars over its head), then comes back angry
@@ -425,19 +428,22 @@ function stun(a, s) { a.st = 'stun'; a.t = s; a.kb[0] = a.kb[1] = 0; if (!(G.Sta
 C.stun = stun;
 C.damage = (...a) => damage(...a); // (exported for tests and for other modules)
 function damage(a, dmg, crit, kx, kz) {
+  const HF = G.HitFeel && G.HitFeel.on && !Game.cineOn ? G.HitFeel : null; /* the nine parts of a hit are dressed in ONE place: js/hitfeel.js (?impact=0 gives the old way below) */
   a.alert = 1.6; C.panic(a);
-  dmg = Math.round(dmg); a.hp -= dmg; a.flash = 1; a.angry = true; sfx(crit ? 'crit' : 'hit', { x: a.x, z: a.z, pitch: (a.d.big ? 0.75 : 1.1) * (C.sndK || 1) });
+  dmg = Math.round(dmg); a.hp -= dmg; a.flash = 1; a.angry = true; if (!HF) sfx(crit ? 'crit' : 'hit', { x: a.x, z: a.z, pitch: (a.d.big ? 0.75 : 1.1) * (C.sndK || 1) });
   const hush = G.Stalk && G.Stalk.prey(a); /* v42 hunted game: no numbers over it, no shaking picture; its body shows the blow */
-  if (!hush) G.UI.dmg && G.UI.dmg(a.x, a.y + a.fy + (a.d.big ? 1.6 : 0.9), a.z, dmg, crit ? 'crit' : 'hit');
-  Game.CAM.shake = Math.max(Game.CAM.shake || 0, crit ? 0.7 : hush ? 0.38 : 0.45); C.hitStop = Math.max(C.hitStop || 0, crit ? 0.12 : 0.075); a.hitK = 1; if (G.Impact) G.Impact.hit({ x: a.x, y: a.y + (a.d.big ? 1 : 0.6), z: a.z, dx: kx, dz: kz, k: crit ? 1 : 0.62 }); a.hitS = kx * Math.cos(a.face) - kz * Math.sin(a.face) >= 0 ? 1 : -1; G.haptic && G.haptic('thud'); /* v51 a blow is felt: a held breath, a jolt, the body gives */
-  if (a.hp <= 0) { kill(a); return; } if (hush) G.Stalk.wound(a);
+  if (!hush && !HF) G.UI.dmg && G.UI.dmg(a.x, a.y + a.fy + (a.d.big ? 1.6 : 0.9), a.z, dmg, crit ? 'crit' : 'hit'); /* no numbers over an animal: its body tells it */
+  a.hitK = 1; a.hitS = kx * Math.cos(a.face) - kz * Math.sin(a.face) >= 0 ? 1 : -1;
+  if (HF) HF.dress(a, dmg, crit, kx, kz, a.hp <= 0);
+  else { Game.CAM.shake = Math.max(Game.CAM.shake || 0, crit ? 0.7 : hush ? 0.38 : 0.45); C.hitStop = Math.max(C.hitStop || 0, crit ? 0.12 : 0.075); if (G.Impact) G.Impact.hit({ x: a.x, y: a.y + (a.d.big ? 1 : 0.6), z: a.z, dx: kx, dz: kz, k: crit ? 1 : 0.62 }); G.haptic && G.haptic('thud'); if (G.HitFeel) G.HitFeel.src = null; } /* v51 a blow is felt: a held breath, a jolt, the body gives */
+  if (a.hp <= 0) { kill(a); if (HF) HF.knock(a); return; } if (hush) G.Stalk.wound(a);
   if (G.Motion && a.rig) G.Motion.react(a.rig, kx, kz, a.face, Math.min(1.4, 0.4 + dmg / (a.hpMax || 20) * 2.5 + (crit ? 0.3 : 0))); // v18.1 P8
-  if (a.st !== 'attack' && !(a.d.big && a.st === 'windup')) { a.st = 'hurt'; /* v18.34 a bear or lion is not stun-locked out of its windup */ a.t = 0.28; a.kb[0] = kx * (a.d.big ? 2 : 6); a.kb[1] = kz * (a.d.big ? 2 : 6); }
+  if (a.st !== 'attack' && !(a.d.big && a.st === 'windup')) { a.st = 'hurt'; /* v18.34 a bear or lion is not stun-locked out of its windup */ a.t = 0.28; a.kb[0] = kx * (a.d.big ? 2 : 6); a.kb[1] = kz * (a.d.big ? 2 : 6); if (HF) HF.knock(a); }
   if (a.fly) a.fly = 0;
 }
 function kill(a) {
   const h = C.hero(); a.st = 'dead'; a.hp = 0; a.fly = 0; a.deadT = 0; sfx('die', { x: a.x, z: a.z, pitch: a.d.big ? 0.6 : 1.2 }); h.kills[a.sp] = (h.kills[a.sp] || 0) + 1; Game.stat('kills');
-  if (G.Eco && G.Eco.hunted) G.Eco.hunted(a); Game.addXP(a.d.xp); G.FX.burst(a.x, a.y + 0.6, a.z, 14, { c: [0.85, 0.8, 0.7], sp: 1.6, up: 1.2 });
+  if (G.Eco && G.Eco.hunted) G.Eco.hunted(a); Game.addXP(a.d.xp); if (!(G.HitFeel && G.HitFeel.on && a.hfT === G.HitFeel.T)) G.FX.burst(a.x, a.y + 0.6, a.z, 14, { c: [0.85, 0.8, 0.7], sp: 1.6, up: 1.2 }); /* a blow has thrown its own dust along its way */
   if (tgt === a) tgt = null; const EP = Game.EP(); if (EP.onKill) EP.onKill(a, Game.S(), Game); if (G.Life && G.Life.onKill) G.Life.onKill(a); Game.checkStep();
 }
 C.kill = kill;
@@ -454,7 +460,7 @@ C.hurtPlayer = function (dmg, src) {
     return;
   }
   h.hp -= dmg; C.lastHurt = C.tAll || 0; P.tint = [1.2, 0.95, 0.92]; P.tintT = 0.1; /* v52 a flicker, not a red man */ sfx('hurt'); Game.haptic && Game.haptic('hurt'); Game.CAM.shake = 0.8;
-  G.UI.dmg && G.UI.dmg(P.x, P.y + 2.1, P.z, dmg, 'me');
+  if (!(G.HitFeel && G.HitFeel.on)) G.UI.dmg && G.UI.dmg(P.x, P.y + 2.1, P.z, dmg, 'me'); /* no number over him either: his body and the bar tell it */
   if (src) { const dx = P.x - src.x, dz = P.z - src.z, d = Math.hypot(dx, dz) || 1; const sh = G.Maul && G.Maul.soft ? 0 : 5; P.vx += dx / d * sh; P.vz += dz / d * sh; G.Motion && G.Motion.react(P.rig, dx, dz, P.face, Math.min(1.4, 0.4 + dmg / (h.hpMax || 100) * 3)); if (G.Impact) { const k = 0.55 + Math.min(0.6, dmg / (h.hpMax || 100) * 3); G.Impact.hit({ x: P.x, y: P.y + 1.1, z: P.z, dx, dz, k: sh ? k : Math.max(1.1, k), me: 1 }); if (sh && h.hp > 0) G.Impact.stagger(dx, dz, k); } } // v18.1 P8: a spring reaction away from the blow
   if (h.hp <= 0) { h.hp = 0; C.faint(); } G.UI.hud();
 };
@@ -511,18 +517,20 @@ function hitAnimal(p,a){
   if(p.timed&&!right){p.timed=p.crit=p.head=false;p.dmg=p.base}
   if(stone)G.Stones?.mark(a,p.sk,p.timed);
   p.hitA=1;C.sndK=p.sk==='basalt'?.72:p.sk==='flint'?1.3:p.sk==='smooth'?1.08:1;
+  const HF=G.HitFeel&&G.HitFeel.on?G.HitFeel:null;
+  if(G.HitFeel)G.HitFeel.src={w:stone?'stone':'arrow',head:p.head||p.timed,heavy:p.sk==='basalt',x:p.x,y:p.y,z:p.z};
   damage(a,p.dmg*ar*(p.crit?1.8:1),p.crit,p.vx/v,p.vz/v);
   C.sndK=1;
   if(stone)G.Marksman?.struck(p,a);
   if(p.sk==='flint')G.FX.burst(p.x,p.y,p.z,9,{c:[1,.86,.4],sp:2.6,up:1.3,size:.06,g:6,life:.5});
   else if(p.sk==='basalt')G.FX.burst(p.x,p.y,p.z,9,{c:[.3,.28,.3],sp:1.6,up:1,size:.16});
-  if(p.crit||p.head){
+  if((p.crit||p.head)&&!HF){
     C.hitStop=Math.max(C.hitStop||0,.09);Game.critSlow=.32;
     Game.CAM.punch=.1;
   }
   if((p.head||(p.stun&&Math.random()<p.stun))&&a.st!=='dead')stun(a,a.d.big?1.6:2.6);
   if(!stone)G.Marksman?.struck(p,a,1);
-  sfx('arrowHit',{x:p.x,z:p.z});
+  if(!HF)sfx('arrowHit',{x:p.x,z:p.z});
   return true;
 }
 function moveShot(p,dt,W){
@@ -559,7 +567,7 @@ function updateProjectiles(dt){
 // =================================================================== BUTCHERING (context action)
 C.context = function () {
   const P = Game.P, S = Game.S(); const out = [];
-  for (const a of C.wild()) { if (a.st !== 'dead') continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (d > 2.4) continue;
+  for (const a of C.wild()) { if (a.st !== 'dead') continue; if (G.HitFeel && G.HitFeel.on && (a.deadT || 0) < 0.9) continue; /* not while it is still falling from the blow */ const d = Math.hypot(a.x - P.x, a.z - P.z); if (d > 2.4) continue;
     out.push({ d: d - 0.8, label: `${a.name} 손질하기`, x: a.x, z: a.z, yAbs: a.y + 1, anim: 'gather', dur: 1.1, prop: 'knife', fn: () => butcher(a), key: 'carcass:' + a.id }); }
   // fishing
   const W = Game.W(); if (W && W.water && Game.hand() === 'fishrod' && !C.fish) { /* v18.21 only with the rod in hand */ const fx = Math.sin(P.face), fz = Math.cos(P.face);
@@ -640,12 +648,14 @@ C.cancelFish = function () { if (C.fish) fishEnd(); };
 const ARMOR = { stone: 0.55, smooth: 0.8, flint: 1, basalt: 1 }, STONE_C = { stone: 0xa8a090, smooth: 0x8fb4c4, flint: 0x58586a, basalt: 0x2c2c36 };
 let projMesh = { stone: null, arrow: null }, ringMesh = null;
 const TM = m4(), RM = m4();
+const SPECIAL_E = [0.12, 0.05, 0.0];
 C.render = function (scene) {
   const CAM = Game.CAM;
   for (const a of C.wild()) { if (!a.near) continue; const d = Math.hypot(a.x - CAM.x, a.z - CAM.z); if (d > 75 || d < 0.8) continue;
-    const sk = a.sk || (a.sk = { mesh: a.mesh, bones: a.rig.bones, bs: [0, 0, 0, a.d.big ? 2.2 : 1.4] }); sk.outline = d < 40; sk.bs[0] = a.x; sk.bs[1] = a.y + 0.7 + a.fy; sk.bs[2] = a.z;
-    sk.tint = a.flash > 0 ? (a.flashT || (a.flashT = [1, 1, 1])) : null; if (sk.tint) { const k = 1 + a.flash * 1.5; sk.tint[0] = k; sk.tint[1] = 1 + a.flash * 0.4; sk.tint[2] = 1 + a.flash * 0.3; }
-    sk.emis = a.special ? [0.12, 0.05, 0.0] : null; scene.skinned.push(sk); }
+    const sk = a.sk || (a.sk = { mesh: a.mesh, bones: a.rig.bones, wild: true, bs: [0, 0, 0, a.d.big ? 2.2 : 1.4] }); sk.outline = d < 40; sk.bs[0] = a.x; sk.bs[1] = a.y + 0.7 + a.fy; sk.bs[2] = a.z;
+    if (G.HitFeel && G.HitFeel.on) { if (!G.HitFeel.tint(a, sk)) { sk.tint = null; sk.emis = a.special ? SPECIAL_E : null; } } /* the struck body flashes pale for two or three pictures: js/hitfeel.js */
+    else { sk.tint = a.flash > 0 ? (a.flashT || (a.flashT = [1, 1, 1])) : null; if (sk.tint) { const k = 1 + a.flash * 1.5; sk.tint[0] = k; sk.tint[1] = 1 + a.flash * 0.4; sk.tint[2] = 1 + a.flash * 0.3; }
+      sk.emis = a.special ? SPECIAL_E : null; } scene.skinned.push(sk); }
   for (const p of proj) { const k = p.kind === 'stone' && p.sk && p.sk !== 'stone' ? 'stone_' + p.sk : p.kind; if (!projMesh[k]) { const g = new GB(3); if (p.kind === 'stone') g.sph(p.sk === 'basalt' ? 0.08 : 0.07, 6, 4, { c: STONE_C[p.sk || 'stone'] }); else { g.cyl(0.012, 0.012, 0.75, 4, { rx: PI / 2, c: 0xc8a070 }); g.cyl(0, 0.025, 0.08, 4, { rx: PI / 2, at: [0, 0, 0.4], c: 0x8a8a90 }); g.box(0.005, 0.05, 0.1, { at: [0, 0, -0.33], c: 0xe8e0d0 }); } projMesh[k] = R.mesh(g); }
     const yaw = Math.atan2(p.vx, p.vz), pit = -Math.atan2(p.vy, Math.hypot(p.vx, p.vz)); scene.dyn.push({ mesh: projMesh[k], m: m4trs(p.m || (p.m = m4()), p.x, p.y, p.z, yaw, pit, 0), shadow: false }); }
   if (tgt && tgt.st !== 'dead' && !G.Stalk) { if (!ringMesh) { const g = new GB(2); for (let i = 0; i < 24; i++) { const a0 = i / 24 * PI * 2, a1 = (i + 1) / 24 * PI * 2; const q = (a, r) => [Math.cos(a) * r, 0, Math.sin(a) * r]; for (const v of [q(a0, 0.85), q(a1, 0.85), q(a1, 1.0), q(a0, 0.85), q(a1, 1.0), q(a0, 1.0)]) g.d.push(v[0], v[1], v[2], 0, 1, 0, 1, 0.35, 0.25, 0.8, 0); } ringMesh = R.mesh(g); }
