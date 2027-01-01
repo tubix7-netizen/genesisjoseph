@@ -59,7 +59,7 @@ void main(){
       // v63 range behind range, each in more air than the one before it. Blue is lost first: the first range keeps its own colours, the second
       // has turned blue, the last is a pale shape just darker than the sky; the foot of each stands deeper in the air than its crest.
       // Toward a low sun the air between them is gold, away from it rose and blue (airCol), and the lit flanks take the sun's colour.
-      vec3 air3=airCol(uFogCol,uSunCol,uSunDir,ray,uGfxD.w)+uSunCol*vista*(uAtmL.a*.9);
+      vec3 air3=airCol(uFogCol,uSunCol,uSunDir,ray,uGfxD.w)+uSunCol*vista*min(uAtmL.a,.4);
       float dep=mix(.42,2.3,scale)*(1.22-.62*smoothstep(0.,.9,height));
       vec3 tr=exp(-dep*uAtmX.rgb)*uAir;
       vec3 rock3=body*(uSkyAmb*1.05+uTop*.30)*(1.+uAtmL.rgb*dot(nS.xz,uSunDir.xz))+warm*uSunCol*(.46*sun2);

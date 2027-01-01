@@ -353,6 +353,7 @@ const Atmo = G.Atmo = { turb: 2.2, want: 2.2, tint: [1, 1, 1], wantTint: [1, 1, 
     mS = mS.map(v => 1 + (v - 1) * g.aDir * k); mA = lim(mA, 1.25).map(v => 1 + (v - 1) * g.aDir * k);
     const avg = 1 / (1 + 0.25 * (aLum(mS) - 1) + 0.25 * (aLum(mA) - 1)); // (round the whole rim the brightness of the key stays)
     e.skyTop = at(uz, e.skyTop, g.aSkySat * (1 - 0.25 * low), 1); e.skyHor = at(base, e.skyHor, g.aSkySat * 0.8, avg); e.fogCol = at(base, e.fogCol, g.aSkySat * 0.8, avg);
+    { const x = Math.max(e.skyHor[0] * mS[0], e.skyHor[1] * mS[1], e.skyHor[2] * mS[2]); if (x > 1.05) mS = mS.map(v => v * 1.05 / x); } // (the rim under the sun stays a colour: it does not burn out to white)
     // the light of the sky on things (mostly from overhead; the side of the low sun comes in by `w` below) and the light the ground throws back
     const th = top1(hor), ta = top1(horA), sky = unit(A3.map(i => 0.8 * zt[i] + 0.1 * (th[i] + ta[i]))), ka = unit(e.skyAmb), ambC = A3.map(i => lerp(ka[i], sky[i], lerp(g.aAmb, Math.max(g.aAmb, 0.8), low))); // (by day the shade keeps the colour it was tuned with; under a low sun it is the blue-violet of the sky overhead)
     e.skyAmb = at(ambC, e.skyAmb, 1, 1 - g.aShade * gold);

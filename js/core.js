@@ -21,7 +21,7 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
      aGold = the low sun weighs more against the sky (aHold: and keeps its strength until it touches the rim of the land) · aShade = the sky's light sinks a little when the sun is low (gold light, blue-violet shade)
      aAmb = how much of the sky's own colour is in the shade · aDir = the rim of the sky toward the light and away from it · aWarm = faces turned to that side of the sky
      aExt = blue fades first with distance · aHalo = the glow of haze round the sun · aMist = mist in the low land at dawn · road = the sun's road on water · shaft = rays of light */
-  atmo: 1, turb: 1, aSunSat: 0.82, aSkySat: 1.3, aGold: 0.32, aHold: 0.4, aShade: 0.26, aAmb: 0.4, aDir: 1, aWarm: 0.5, aExt: 1, aHalo: 1, aMist: 1, road: 1, shaft: 1 };
+  atmo: 1, turb: 1, aSunSat: 0.82, aSkySat: 1.3, aGold: 0.32, aHold: 0.4, aShade: 0.26, aAmb: 0.4, aDir: 1, aWarm: 0.5, aExt: 1, aHalo: 0.75, aMist: 1, road: 1, shaft: 1 };
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -703,7 +703,7 @@ vec3 fog(vec3 c,vec3 w){
   else{float f=1.0-exp(-d*uFogDen*hk);f=f*f*(3.0-2.0*f);f3=vec3(max(f,band));}
   float sc=pow(max(dot(rv/max(d,1e-3),uSunDir),0.0),5.0); // looking towards the sun the haze glows with its light
   vec3 haze=uFogCol+uSunCol*(uFogX.x*sc);
-  if(uGfxD.y>0.0)haze=mix(haze,airCol(uFogCol,uSunCol,uSunDir,rv,uGfxD.w)+uSunCol*((atm?uAtmL.a*0.9:uFogX.x)*sc),uGfxD.y); // v62 the far land fades into the colour the sky has in that direction
+  if(uGfxD.y>0.0)haze=mix(haze,airCol(uFogCol,uSunCol,uSunDir,rv,uGfxD.w)+uSunCol*((atm?min(uAtmL.a,0.4):uFogX.x)*sc),uGfxD.y); // v62 the far land fades into the colour the sky has in that direction
   // The high edge of the playable hills used to turn solid white
   // against the sky. Use the sky light on that side of the valley.
   float shoulder=smoothstep(.012,.196,rv.y/max(1.,d))*uValley;
@@ -1707,7 +1707,8 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
    Ocean Water"; Finch 2004, GPU Gems ch.1) plus fine ripples that fade with distance, Schlick's Fresnel with water's F0 ≈ 0.02,
    Beer–Lambert absorption through the water depth (red goes first, so deep water turns blue-green), sun caustics on a shallow bed,
    a light scattered through wave crests, a sharp sun glint and foam broken up along the shore. */
-const FS_WATER = `uniform vec4 uPulses[7],uHull;
+const FS_WATER = `uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
+uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
 in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
 ` + NOISE + FS_COMMON + `
@@ -1827,10 +1828,10 @@ void main(){
     wc+=uSunCol*vec3(0.62,0.80,0.62)*(net*0.40*sh*uGfxD.w*uGfxD.z);
     vec3 c=mix(wc*(1.0-shade*0.337),sky,F);
     // the sun's road: one long soft streak under the sun, broken into glints near the eye, and sharp glints on the ripples
-    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float road=pow(max(dot(normalize(Rf),normalize(Ls)),0.0),110.0);
+    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float rdd=max(dot(normalize(Rf),normalize(Ls)),0.0),road=pow(rdd,mix(110.0,26.0,uRoad)); // v63 the lower the sun, the wider its road, and a long soft sheen lies round it
     float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
     vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
-    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)+pow(nh,220.0)*1.8*kN)*mix(sh,1.0,0.3));
+    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)*(1.0+1.5*uRoad)+pow(rdd,7.0)*0.30*uRoad+pow(nh,mix(220.0,120.0,uRoad))*1.8*kN)*mix(sh,1.0,0.3));
     // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
     float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
     float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
@@ -1889,7 +1890,7 @@ void main(){
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
   float sunT=0.0;
-  if(uAtmS.a>0.5){float q=1.5776-1.52*sd;sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+uAtmL.a*(0.0138/(q*sqrt(q))+0.10*sd*sd*sd);} // v63 the sun in its haze: forward scattering (Henyey-Greenstein, g 0.76), wider and stronger in dusty air and at a low sun
+  if(uAtmS.a>0.5){float q=1.5776-1.52*sd;sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+uAtmL.a*(0.0138/(q*sqrt(q))+0.05*sd*sd*sd);} // v63 the sun in its haze: forward scattering (Henyey-Greenstein, g 0.76), wider and stronger in dusty air and at a low sun
   else if(uGfxS.x>0.0)sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+pow(sd,64.0)*0.46+pow(sd,9.0)*0.15+low*pow(sd,3.5)*0.24; // v62 a soft round sun inside a wide glow
   else sunT=pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18;
   c+=uSunCol*sunT*day*(1.0-uCloud*0.55)*uGfxS.z;
@@ -1981,7 +1982,7 @@ void main(){
   }
   float hzb=0.0;
   if(uGfxS.y>0.0){ // v62 the foot of the sky is the same air the far land fades into, so there is no band where they meet
-    hzb=(1.0-smoothstep(-0.01,0.085,h))*uGfxS.y;c=mix(c,airCol(uGround,uSunCol,L,dir,day)+uSunCol*((uAtmS.a>0.5?uAtmL.a*0.9:0.6)*pow(sd,5.0)),hzb*0.94);}
+    hzb=(1.0-smoothstep(-0.01,0.085,h))*uGfxS.y;c=mix(c,airCol(uGround,uSunCol,L,dir,day)+uSunCol*((uAtmS.a>0.5?min(uAtmL.a,0.4):0.6)*pow(sd,5.0)),hzb*0.94);}
   c+=vec3(0.75,0.8,1.0)*uFlash;
 #ifdef PAINT
   c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);c=clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,mix(1.10,1.16,hzb)),0.0,1.0);
@@ -2415,11 +2416,12 @@ R.VP = VP; R.LVP = LVP; R.V = V; R.PR = PR;
    after sunset), X = how fast each colour is lost with distance (a: mist in the low land), L = warmer light on faces turned to the low sun's side of the sky (a: the glow of
    haze round the sun). Off (the old formulas) in the dream and vision lands and wherever a mood paints its own sky; under a roof only the distance keeps it. */
 function setAtm(u, S) {
-  if (!u.uAtmS && !u.uAtmX && !u.uAtmL) return;
+  if (!u.uAtmS && !u.uAtmX && !u.uAtmL && !u.uRoad) return;
   const e = S.env, a = GFX.on && GFX.atmo && e.atm && !(S.cam && S.cam[0] > 1500) ? e.atm : null;
   if (u.uAtmS) { if (a) gl.uniform4f(u.uAtmS, a.s[0], a.s[1], a.s[2], 1); else gl.uniform4f(u.uAtmS, 1, 1, 1, 0); }
   if (u.uAtmA) { if (a) gl.uniform4f(u.uAtmA, a.a[0], a.a[1], a.a[2], a.es); else gl.uniform4f(u.uAtmA, 1, 1, 1, 0); }
   if (u.uAtmX) { if (a) gl.uniform4f(u.uAtmX, a.x[0], a.x[1], a.x[2], a.mist); else gl.uniform4f(u.uAtmX, 1, 1, 1, 0); }
+  if (u.uRoad) gl.uniform1f(u.uRoad, a ? clamp(a.low * (0.55 + 0.45 * Math.min(1, a.halo)) * GFX.road, 0, 1) : 0);
   if (u.uAtmL) { if (a) { const d = e.sunDir, q = (1 - (R.gfxRoom || 0) * GFX.room) / Math.max(0.25, Math.hypot(d[0], d[2])); gl.uniform4f(u.uAtmL, a.w[0] * q, a.w[1] * q, a.w[2] * q, a.halo); } else gl.uniform4f(u.uAtmL, 0, 0, 0, 0); }
 }
 function setCommon(P, S) {
