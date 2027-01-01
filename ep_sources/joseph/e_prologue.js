@@ -170,7 +170,7 @@ function roadsideTalk(S, G) {
   if (q.rescue === 'learn') { if (micah) micah.talking = false; GG.Life.bubble('shepBoy', '저 바위 위예요! 꾹 눌러서 빙빙 돌려요!', 3); return; }
   if (q.rescue === 'done' && q.hunt === 'back') { quailMeal(S, G); return; }
   if (q.rescue === 'done' && /^(track|birds)$/.test(q.hunt || '')) { if (micah) micah.talking = false; GG.Life.bubble('shepBoy', '저 아래 풀밭이에요. 살금살금!', 3); return; }
-  if (q.rescue === 'done') { say([N('shepBoy', '이 녀석, 이제 눈 떼면 안 되겠어요.')]); return; }
+  if (q.rescue === 'done') { say([N('shepBoy', q.ate ? ['아빠 오시면 자랑할 거예요. 무지개 옷 입은 형이랑 메추라기 구워 먹었다고요!', '뼈는 까망이 못 먹게 묻어 놨어요. 형, 세겜 갔다 오는 길에 또 같이 먹어요!'][(q.ateN = (q.ateN | 0) + 1) % 2] : '이 녀석, 이제 눈 떼면 안 되겠어요.', '', q.ate ? 'happy' : '')]); return; }
   if (q.rescue === 'escort') {
     const lamb = roadsideLamb(S, G);
     if (Math.hypot(lamb.x - (micah ? micah.x : MICAH_ROADSIDE[0]), lamb.z - (micah ? micah.z : MICAH_ROADSIDE[1])) > 8) {

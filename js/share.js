@@ -8,6 +8,8 @@ const Game = G.Game, Cine = G.Cine, FS = G.Fireside, H = G.Human, MO = G.Motion,
 const { B, set, add, sst } = MO._, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, lerp = (a, b, k) => a + (b - a) * k, sfx = (n, o) => G.Audio && G.Audio.sfx(n, o), rnd = a => a[Math.random() * a.length | 0];
 const Sh = G.Share = { on: false, want: null, got: [] }, PALM = [0, -0.088, 0.02];
 const N = id => Game.ENT.npcs[id];
+/* v58t 이야기 속의 불(요리 화면으로 바로 들어가는 불)에도 곁에 앉은 사람이 있으면 나눠 먹어요: Sh.fire = { x, z } 를 잠깐 걸어 둬요 (미가와 메추라기) */
+Sh.fire = null; { const f0 = FS.fireOf; FS.fireOf = () => (f0 && f0()) || Sh.fire || null; }
 /* 불가에 함께 앉은 사람: 와서 앉은 이들 + 저녁이면 원래 둘러앉아 있던 이들 */
 Sh.with = () => { const f = FS.fireOf && FS.fireOf(); if (!f) return []; const L = FS.company().filter(id => N(id) && N(id).vis); for (const id in Game.ENT.npcs) { const n = N(id); if (L.length >= 4) break; if (!n.vis || n.d.animal || L.includes(id) || hyp(n.x - f.x, n.z - f.z) > 3.4 || !(n.sit || /^sit/.test(n.act || ''))) continue; L.push(id); } return L.slice(0, 4); };
 

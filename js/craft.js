@@ -89,7 +89,8 @@ Cr.act = function (n, dt) {
       return 'cr_'+c.k;
     }
     n.st.crRest=0;
-    return n._ldK?'cr_'+n._ldK:null;
+    /* v58t 앉아서 하는 몸짓(불가에 앉기 · 받아 먹기)은 말을 주고받는 동안에도 그대로예요: 대답한다고 벌떡 일어서지 않아요 */
+    return n._ldK?'cr_'+n._ldK:n.act&&/^(stool|sit|savor|share)/.test(n.act)?n.act:null;
   }
   let k = !n.walk && !n.talking && !n.sleep ? Cr.of(n) : null, c = n._cr; n._ldK = null;
   if (!k && !n.act && !n.walk && !n.talking && !n.sleep && !n.sit && !n.d.sit && !Game.cineOn && n.id && isVend(n)) { if (!c || !c.v) c = n._cr = { v: 1, k: 'tidy', ph: hash(n.id) * 7, rt: 8 + hash(n.id) * 9, r: 0, sw: 6 }; if ((c.sw -= dt) < 0) { c.sw = 9 + Math.random() * 12; c.k = c.k === 'tidy' ? 'weigh' : c.k === 'weigh' && Math.random() < 0.4 ? null : 'tidy'; } if (!c.k) return n.act; k = c.k; }
