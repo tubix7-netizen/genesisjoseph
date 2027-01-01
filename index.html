@@ -209,7 +209,7 @@ body.dlgcam #questBox,body.dlgcam #mapwrap{opacity:0;transition:opacity .25s}#qu
 /* v17.7 P3: the bars slide in when a cutscene starts (#cine.pre = just opened) and out for shots with bars:false (#cine.nobars); #cineGrade tints the picture per shot (shot.grade or the feeling, set in js/life.js) */
 #cine.pre .bar,#cine.nobars .bar{height:0}#cine.nobars .cbox{bottom:14px}#cine.nobars .ctap{top:8px}
 #cineGrade{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .45s ease;z-index:0}#cineFade{z-index:1}#cine .cbox,#cine .ctap,#cineTitle,#cineSkip{z-index:3}
-#cineBox.wait::after{content:'▼';position:absolute;right:12px;bottom:6px;font-size:12px;color:#e5b552;animation:cbw 1s ease-in-out infinite}@keyframes cbw{50%{transform:translateY(3px);opacity:.5}} /* v18.52 the last line waits for a tap */
+#cineBox.wait::after{content:'▼';position:absolute;right:12px;bottom:6px;font-size:12px;color:#f3c65a} /* v18.52 the last line waits for a tap */
 #cine .cbox{position:absolute;left:var(--gl);right:var(--gr);bottom:calc(9vh + 14px);margin-inline:auto;max-width:680px;padding:12px 16px;border-radius:12px;background:rgba(8,12,26,.72);display:flex;flex-direction:column;gap:4px;text-align:center}
 #cine .cbox b{font-size:13px;color:var(--gold)}#cine .cbox p{margin:0;font-family:var(--serif);font-size:17px;line-height:1.65;color:#fff6e0;text-wrap:pretty}#cine .cbox span{font-size:12px;color:var(--gold)}
 #cine .ctap{position:absolute;right:var(--gr);top:calc(9vh + 8px);font-size:12px;color:rgba(255,255,255,.6)}

@@ -79,7 +79,7 @@ Game.addXP = function (n) {
 Game.insight = function (n, why, quiet=false) {
   const S = Game.S(); if (!S || !S.hero || !n) return; S.hero.ip += n; S.hero.insight += n; sfx('insight');
   if (!quiet) G.UI.toast(`깨달음 +${n}${why ? ' · ' + why : ''}` +
-    (G.UI.firstLesson('findInsight') ? ' · 메뉴 → 깨달음' : ''));
+    (G.UI.firstLesson('findInsight') ? ' · 메뉴 → 기록 → 배움' : ''));
   G.UI.hud();
 };
 C.learn = function (k) { const h = C.hero(); if (h.ip < 1 || h.sk[k] >= 5) return false; h.ip--; h.sk[k]++; sfx('insight'); G.UI.hud(); return true; };
@@ -575,7 +575,7 @@ function butcher(a) {
   G.Stones?.trim(a,loot);
   for(const k in loot)Game.give(k,loot[k]);
   G.Stones?.finish(loot);
-  const rareK = Object.keys(loot).find(k => Game.ITEMS[k] && Game.ITEMS[k].rare); if (rareK) { G.UI.toast(`${Game.ITEMS[rareK].n} · 좀처럼 보기 힘든 것이에요 · 장비 탭에서 쓸 수 있어요`); sfx('levelup'); }
+  const rareK = Object.keys(loot).find(k => Game.ITEMS[k] && Game.ITEMS[k].rare); if (rareK) { G.UI.toast(`${Game.ITEMS[rareK].n} · 좀처럼 보기 힘든 것이에요 · 가방의 장비에서 쓸 수 있어요`); sfx('levelup'); }
   sfx('butcher', { x: a.x, z: a.z }); a.st = 'gone'; Game.stat('butchered'); G.FX.burst(a.x, a.y + 0.3, a.z, 12, { c: [0.6, 0.35, 0.3], sp: 1, up: 1 });
   const EP = Game.EP(); if (EP.onButcher) EP.onButcher(a, Game.S(), Game); Game.checkStep();
 }

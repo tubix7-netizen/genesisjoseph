@@ -85,10 +85,10 @@ function news(dt) { if ((nT -= dt) > 0) return; nT = 1.5; const s = S(), pool = 
 
 // ------------------------------------------------------------------ the list of missions in the menu
 const time = t => t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`;
-function render(body) { const s = S(), f = rec(), i = ORD.indexOf(s.step), now = missionOf(s.step), nx = nextOf(s.step), past = m => m.at < i && m !== now, n = L.filter(past).length; let h = `<div class="sec">임무 · ${n}/${L.length}</div>`, ch = 0;
+function render(body) { const s = S(), f = rec(), i = ORD.indexOf(s.step), now = missionOf(s.step), nx = nextOf(s.step), past = m => m.at < i && m !== now, n = L.filter(past).length; let h = `<div class="sec">이야기 · ${n}/${L.length}</div>`, ch = 0; /* v58n the menu calls this list 지나온 이야기 (it sits folded under 할 일) */
   for (const m of L) { const c = EP.steps[m.a].ch, ok = past(m), on = m === now, up = !now && m === nx; if (!ok && !on && !up) continue; if (c !== ch) { const hd = G.Chapters && G.Chapters.head || (x => x), same = ch && hd(c) === hd(ch); ch = c; if (!same) h += `<div class="trG">${esc((EP.chapters[c - 1] || {}).t || '')}</div>`; } const d = f.done[m.id];
-    h += `<div class="miRow ${ok ? 'ok' : on || up ? 'now' : ''}"><i>${ok ? '✓' : on ? '▶' : '★'}</i><div><b>${esc(m.t)}</b>${ok ? `<span>${esc(m.v)}</span>` : `<span>${on ? '지금 하고 있는 임무예요' : '다음 이야기 · 지도의 ★ 를 찾아가요'}</span>`}<em>${esc(ok ? m.vr : m.ref)}${d && d.t > 5 ? ' · ' + time(d.t) : ''}</em></div></div>`; }
-  if (n < L.length) h += `<div class="miRow"><i>…</i><div><b>아직 오지 않은 이야기</b><span>임무 ${L.length - n - (now || nx ? 1 : 0)}개가 남아 있어요</span></div></div>`; body.innerHTML = h; }
+    h += `<div class="miRow ${ok ? 'ok' : on || up ? 'now' : ''}"><i>${ok ? '✓' : on ? '▶' : '★'}</i><div><b>${esc(m.t)}</b>${ok ? `<span>${esc(m.v)}</span>` : `<span>${on ? '지금 하고 있는 이야기예요' : '다음 이야기 · 지도의 ★ 를 찾아가요'}</span>`}<em>${esc(ok ? m.vr : m.ref)}${d && d.t > 5 ? ' · ' + time(d.t) : ''}</em></div></div>`; }
+  if (n < L.length) h += `<div class="miRow"><i>…</i><div><b>아직 오지 않은 이야기</b><span>${L.length - n - (now || nx ? 1 : 0)}개가 남아 있어요</span></div></div>`; body.innerHTML = h; }
 if (!OFF) (UI.extraTabs = UI.extraTabs || []).unshift({ k: 'mission', n: '임무', render, on: mine });
 
 // ------------------------------------------------------------------ every frame
