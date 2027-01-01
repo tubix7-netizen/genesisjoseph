@@ -20,7 +20,7 @@ const E = k => { const s = S(), f = s.flags.hq || (s.flags.hq = {}); return f[k]
 const on = id => { const s = S(); return !!(s && s.side && s.side.act && s.side.act[id]); };
 const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), toast = m => G.UI.toast(m), pop = (a, b, c) => (G.UI.pop || G.UI.toast)(a, b, c);
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-const nm = id => { const n = Game.npc(id); return n ? n.name : id; };
+const nm = id => { const n = Game.npc(id) || (EP.npcs || []).find(d => d.id === id); return n ? n.name : id; }; /* (the closing words are written down while the game loads, before anybody stands in the world: the plate read 「cook」) */
 const L = (id, t, e) => ({ n: nm(id), t, e }), J = (t, e) => ({ n: '요셉', t, e }), T = t => ({ n: '', t });
 const hAt = (x, z) => Game.W().heightAt(x, z), hour = () => S().time % 24;
 const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });

@@ -22,7 +22,7 @@ const F = () => { const s = S(); return s.flags.px || (s.flags.px = { caught: {}
 const on = id => { const s = S(); return !!(s && s.side && s.side.act && s.side.act[id]); };
 const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), toast = m => G.UI.toast(m), pop = (a, b, c) => (G.UI.pop || G.UI.toast)(a, b, c);
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-const nm = id => { const n = Game.npc(id); return n ? n.name : id; };
+const nm = id => { const n = Game.npc(id) || (EP.npcs || []).find(d => d.id === id); return n ? n.name : id; };
 const L = (id, t, e) => ({ n: nm(id), t, e }), N = (n, t, e) => ({ n, t, e }), J = (t, e) => ({ n: '요셉', t, e }), T = t => ({ n: '', t });
 const hAt = (x, z) => Game.W().heightAt(x, z), hour = () => S().time % 24;
 const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });
@@ -103,7 +103,7 @@ Object.assign(QS.x_jail3, { title: '옥에 가둘 자 · 가짜 저울 상인 �
   obj: stageObj('ka', [['나루 사람들의 말 듣기', 1], ['카의 추와 궁의 바른 추 달아 보기', 2], ['깎인 추를 카에게 보이기', 3], ['옥의 빈 감방 앞에서 「옥에 가두기」', () => !!F().jailed.culKa], ['속은 사람들에게 곡식 되돌려 주기 (나루)', 4]]),
   loc: () => { const k = E('ka').s | 0; if (k <= 1) return { x: KAST[0], z: KAST[1] }; if (k === 2) return 'npc:culKa'; if (!F().jailed.culKa) return { x: CELLS.culKa[0], z: CELLS.culKa[1] }; if (k === 3) return { x: RET[0], z: RET[1] }; return 'npc:keeper'; },
   prog: () => ['나루 사람들 말부터 들어 보시지요.', '저울을 달아 보면 알 겁니다.', '증거를 보이면 그자도 할 말이 없겠지요.', '감방 하나를 비워 두었습니다.', '속은 사람들에게도 돌려주셨습니까?'][Math.min(4, E('ka').s | 0)],
-  done: [N('간수장', '바른 추가 나루에 놓였다지요. 이제 누구든 제 곡식을 달아 볼 수 있겠습니다.'), N('간수장', '세 사람 다 들어왔으니 애굽 길이 한결 편안하겠습니다. 이건 옥에서 드리는 작은 사례입니다.'), J('「속이는 저울은 여호와의 미워하시는 것」이라 들었어요. 바른 추가 백성을 살려요.'), T('북쪽 나루 카의 자리에 궁의 바른 추를 얹은 상이 놓였어요.')] });
+  done: [N('간수장', '바른 추가 나루에 놓였다지요. 이제 누구든 제 곡식을 달아 볼 수 있겠습니다.'), N('간수장', '세 사람 다 들어왔으니 애굽 길이 한결 편안하겠습니다. 이건 옥에서 드리는 작은 사례입니다.'), J('「속이는 저울은 여호와의 미워하시는 것」이라 들었어요. 바른 추가 백성을 살려요.')] });
 function kaListen() { say([N('나루의 아낙', '한 됫박 값을 냈는데 집에 와서 달아 보니 늘 모자라요. 우리 집만 그런 줄 알았지요.'), N('늙은 사공', '카의 저울은 이상하게 늘 그 사람 쪽으로만 기운답니다. 그런데 그 사람은 「추는 돌이라 닳을 리 없다」 하지.'), J('(추를 달아 보면 알 수 있겠다. 궁의 바른 추와 나란히.)')], () => { E('ka').s = 1; G.UI.quest(); }); }
 function kaWeigh() { say([T('궁에서 가져온 바른 추를 저울 한쪽에, 카의 「한 됫박 추」를 다른 쪽에 얹어요.')], () => mg('balance', { title: '추 달아 보기', hint: '저울대를 수평으로 맞춰 두 추를 견주어요. 흔들림이 멎을 때까지 기다려요.', dur: 9 },
   () => { E('ka').s = 2; sfx('coin', { pitch: 0.8 }); G.UI.quest(); say([T('저울대가 바른 추 쪽으로 툭 내려가요. 카의 추 밑바닥이 반들반들하게 깎여 있어요.'), J('(손으로 깎아 낸 자국이다. 닳은 것이 아니야.)')]); })); }
