@@ -335,7 +335,7 @@ if (Dp) {
 /* 분위기 · 감동(⑥): 도끼를 든 손이 멈추는 한순간. 구멍 속의 눈 넷, 소리 없는 밤의 날개. */
 /* v58m ⑥ 벨 나무에는 새끼 올빼미 둘이 살고 있었어요. 이네트가 마른 나무만 때는 데에는 까닭이 있고요(뒷집 할머니의 기침). */
 const nestStay = () => chose('l_axe', 'nest') === 'stay', nestMove = () => chose('l_axe', 'nest') === 'move';
-const NESTH = 1.15, NESTW = G.BakeYard ? [G.BakeYard.x + 0.9, G.BakeYard.z - G.BakeYard.depth / 2 - 0.02] : [-10, -56]; /* the gap in the bread yard's back wall */
+const NESTH = 1.25, NESTW = G.BakeYard ? [G.BakeYard.x + 0.55, G.BakeYard.z + G.BakeYard.depth / 2 - 0.31] : [-10, -56]; /* the gap in the bread yard's back wall, between the oven and the table (v58p: it hung in the air on the open side of the yard; the wall is on the other side) */
 if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, { desc: '빵 굽는 여인 이네트의 화덕에 땔 마른 나무를 구해요.',
     offer: ['총리님, 화덕 땔감이 다 떨어졌어요. 빵은 구워야 하는데요.', '아무 나무나 때면 연기가 나요. 바로 뒷집 할머니가 기침을 하셔서, 저는 꼭 바싹 마른 나무만 써요.', '손도끼부터 만들어 주세요. 가지 둘, 돌 셋을 모아서 모닥불 곁에서 「만들기」를 하면 돼요. 그다음엔 벨 나무를 잘 골라야 하고요.'],
     start(s) { if (q0.start) q0.start(s); const f = E('axe'); f.s = 0; f.put = 0; if (Dp) { const r = Dp.rec('l_axe'); delete r.nest; } },
@@ -343,11 +343,24 @@ if (QS.l_axe) { const q0 = QS.l_axe; QS.l_axe = Object.assign({}, q0, { desc: '�
     loc: s => { const k = E('axe').s | 0; if (!S().tools.axe) return null; return k <= 1 ? { x: DEADT[0], z: DEADT[1] } : k <= 4 ? { x: INETO[0], z: INETO[1] } : 'npc:ct_bak'; },
     take: undefined, prog: () => ['손도끼가 있으면 도성 밖 마른 아카시아로 가 보세요. 빵마당을 나서서 동쪽이에요.', nestStay() ? '떨어진 가지면 돼요. 굵은 걸로요!' : '그 나무예요. 마른 나무가 잘 타요.', nestMove() && !E('axe').put ? '올빼미요? 어머, 거기 담 구멍이 비었어요. 얼른 넣어 주세요!' : '나무를 화덕 곁으로 가져와 쪼개 주세요.', '장작을 볕에 널어 반나절 말려야 연기가 안 나요.', '거의 말랐어요. 조금만 더요.', '바싹 말랐어요!'][Math.min(5, E('axe').s | 0)],
     done: () => [L('ct_bak', '바싹 말랐네요! 보세요, 연기가 실처럼 가늘어요.', 'happy'), nestStay() ? L('ct_bak', '그 나무에 올빼미가 살았다고요? …안 베길 잘하셨어요. 저희 어머니가 그러셨거든요. 올빼미 사는 동네는 쥐가 빵을 못 먹는다고.') : nestMove() ? L('ct_bak', '담 구멍 애들은 하루 종일 자요. 제가 반죽을 치면 한쪽 눈만 뜨고 봐요. 시끄럽다는 거지요, 뭐.') : L('ct_bak', '덕분에 뒷집 할머니도 오늘은 창을 열어 두셨어요.'), L('ct_bak', '갓 구운 거 드세요. 뜨거우니까 반으로 갈라서요.')], reward: q0.reward }); }
+/* v58p 감동 · 도끼를 든 손이 멈춰요: 말 없는 짧은 영화. 나무 구멍 속의 눈 넷. */
+function hollowFilm(done) { const p = P(), a = 0.4, dx = Math.sin(a), dz = Math.cos(a), px = Math.cos(a), pz = -Math.sin(a), y0 = hAt(DEADT[0], DEADT[1]);
+  const q = (d, s, up) => [DEADT[0] + dx * d + px * s, y0 + up, DEADT[1] + dz * d + pz * s], hole = q(0.22, 0, 1.38), Jq = q(1.6, 0, 0); /* (d: out from the hollow's side of the trunk · s: sideways) */
+  const stage = () => { p.emote = null; Game.teleport(Jq[0], Jq[2], Math.atan2(-dx, -dz)); try { Game.hold && Game.hold('axe', true); } catch (e) { } p.cpose = { k: 'swing', t: 0, dur: 9, hold: false }; };
+  const end = () => { p.cpose = null; done && done(); };
+  if (!(G.Cine && G.Cine.play)) { end(); return; }
+  sideFilm([
+    { cam: q(4.1, -1.15, 0.85), cam2: q(3.8, -1.05, 0.85), look: q(0, 0, 1.75), fov: 0.95, dur: 3.0, min: 1.2, fn: stage },
+    { cam: q(0.98, 0.36, 1.5), cam2: q(0.9, 0.3, 1.48), look: hole, fov: 0.85, dur: 2.8, min: 1.2, cut: true, keepFrame: true, sfx: ['coo', { vol: 0.3 }] },
+    { cam: q(0.55, -0.55, 1.72), cam2: q(0.6, -0.5, 1.7), look: () => [p.x, y0 + 1.6, p.z], fov: 0.7, dur: 2.6, min: 1.0, cut: true, keepFrame: true, fn: () => { p.cpose = null; } },
+    { cam: q(0.9, 0.3, 1.48), cam2: q(0.74, 0.22, 1.45), look: hole, fov: 0.8, dur: 3.0, min: 1.2, cut: true, keepFrame: true },
+    { cam: q(3.8, -1.05, 0.85), look: q(0, 0, 1.75), fov: 0.95, dur: 2.2, min: 0.8, cut: true, home: true, fn: () => { p.cpose = null; } }
+  ], end); }
 function axePick() { const go = () => ask('어느 나무를 벨까?', ['죽어서 마른 아카시아', ''], [['열매가 달린 무화과나무', '이웃이 열매를 따 먹는 나무예요. 베면 안 돼요.'], ['물가의 푸른 버드나무', '물을 머금은 나무는 연기만 나고 잘 안 타요.']],
     () => { const next = () => { E('axe').s = 1; G.UI.quest(); toast(nestStay() ? '마른 나무 밑을 돌며 떨어진 가지를 모아요' : '마른 아카시아예요 · 손도끼로 베어요'); }; if (!Dp) { next(); return; }
-      Dp.ask('l_axe', 'nest', [T('도끼를 들자 나무 구멍 속에서 동그란 눈 네 개가 깜빡였어요. 솜털이 부슬부슬한 새끼 올빼미 둘이었어요.'), T('그래도 빵은 구워야 하고, 뒷집 할머니는 기침을 해요.'), { n: '요셉', t: '(어떻게 할까?)' }],
+      hollowFilm(() => Dp.ask('l_axe', 'nest', [T('빵은 구워야 하고, 뒷집 할머니는 기침을 해요.'), { n: '요셉', t: '(어떻게 할까?)' }],
         [{ t: '나무는 그대로 두고, 떨어진 가지만 모아요', v: 'stay', r: [T('마른 나무 밑에는 바람에 꺾인 굵은 가지가 꽤 있었어요. 허리를 여러 번 굽혀야 하지만, 화덕 하나 데우기에는 모자라지 않아요.')] },
-         { t: '둥지를 빵마당 담 구멍으로 옮기고 나무를 베요', v: 'move', r: [T('요셉은 새끼들을 마른풀째 바구니에 옮겨 나무 그늘에 내려놓았어요. 부리를 딱딱거렸지만 깨물지는 않았어요.'), T('빵마당 뒷담에는 벽돌 하나가 빠진 따뜻한 구멍이 있어요. 나무를 벤 다음 거기로 데려가요.')] }], next); }, () => go()); go(); }
+         { t: '둥지를 빵마당 담 구멍으로 옮기고 나무를 베요', v: 'move', r: [T('요셉은 새끼들을 마른풀째 바구니에 옮겨 나무 그늘에 내려놓았어요. 부리를 딱딱거렸지만 깨물지는 않았어요.'), T('빵마당 뒷담에는 벽돌 하나가 빠진 따뜻한 구멍이 있어요. 나무를 벤 다음 거기로 데려가요.')] }], next)); }, () => go()); go(); }
 function axeTwigs() { mg('count', { title: '떨어진 가지 모으기', hint: '마른 나무 밑을 돌며 바람에 꺾인 굵은 가지를 주워요. 올빼미 둘이 고개를 돌려 가며 구경해요.', need: 7, btn: '줍기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { Game.give('wood', 1, true); E('axe').s = 2; G.UI.quest(); pop('굵은 가지를 한 아름 모았어요', '이네트 화덕 곁으로 가져가 쪼개요', 'star'); }); }
 function axeNest() { mg('balance', { title: '둥지 옮기기', hint: '바구니를 기울이지 않게 가운데를 지키며, 담 구멍에 마른풀째 밀어 넣어요.', dur: 7 }, () => { E('axe').put = 1; setLoad(null); sfx('rustle', { vol: 0.5 }); G.UI.quest(); say([T('새끼들은 구멍 속에서 한 바퀴 돌더니 서로 어깨를 기댔어요. 화덕에서 데워진 벽돌이 따뜻했어요.'), T('저녁이 되면 어미가 울음소리를 듣고 찾아올 거예요.')]); }); }
 function axeSplit() { mg('rhythm', { title: '장작 쪼개기', hint: '도끼날이 줄에 닿을 때 내리쳐 통나무를 장작으로 쪼개요.', need: 6, beats: 10, btn: '내리치기' }, () => { const f = E('axe'); f.s = 3; Game.take && Game.take('wood', 1); sfx('thud'); G.UI.quest(); bub('ct_bak', '이제 볕에 널어요!'); }); }
@@ -542,7 +555,7 @@ function meshes() { const mkM = (seed, f) => { const g = new G.GB(seed); f(g); r
   const owl = (g, x, y, z, k, kid) => { g.sph(0.13 * k, 9, 7, { at: [x, y + 0.16 * k, z], s: [0.95, 1.3, 0.9], c: kid ? 0xd6cab2 : 0x9c7c54 }); if (!kid) for (const q of [-1, 1]) g.sph(0.1 * k, 7, 6, { at: [x + q * 0.09 * k, y + 0.15 * k, z - 0.03 * k], s: [0.5, 1.35, 0.95], c: 0x7e6040 }); g.sph(0.12 * k, 9, 7, { at: [x, y + 0.36 * k, z], s: [1.1, 0.95, 0.95], c: kid ? 0xe2d8c2 : 0xa8865c }); g.sph(0.1 * k, 9, 6, { at: [x, y + 0.355 * k, z + 0.055 * k], s: [1.05, 0.95, 0.6], c: 0xf2e9d6 });
     for (const q of [-1, 1]) { g.sph(0.027 * k, 7, 5, { at: [x + q * 0.043 * k, y + 0.375 * k, z + 0.108 * k], s: [1, 1, 0.5], c: 0x120d0a }); g.sph(0.008 * k, 5, 4, { at: [x + q * 0.043 * k + 0.008 * k, y + 0.384 * k, z + 0.122 * k], c: 0xf6f2ea }); } g.sph(0.017 * k, 5, 4, { at: [x, y + 0.342 * k, z + 0.12 * k], s: [0.7, 1.4, 0.8], c: 0xd8a868 }); };
   MS.owl = mkM(821, g => owl(g, 0, 0, 0, 1.05, false));
-  MS.hollow = mkM(822, g => { g.sph(0.16, 10, 8, { at: [0, 0, 0], s: [0.95, 1.2, 0.42], c: 0x2a1e14 }); owl(g, -0.055, -0.15, 0.03, 0.42, true); owl(g, 0.06, -0.16, 0.035, 0.4, true); });
+  MS.hollow = mkM(822, g => { g.sph(0.16, 10, 8, { at: [0, 0, 0], s: [0.86, 1.15, 0.42], c: 0x2a1e14 }); }); MS.chicks = mkM(827, g => { owl(g, -0.052, -0.15, 0.03, 0.4, true); owl(g, 0.056, -0.16, 0.035, 0.38, true); }); /* (the hole · and the two in it, who bob and turn their heads) */
   MS.wallNest = mkM(823, g => { g.box(0.44, 0.34, 0.06, { at: [0, 0, 0], c: 0x3a281a }); for (let i = 0; i < 9; i++) g.box(0.2, 0.012, 0.012, { at: [-0.14 + (i * 0.037) % 0.3, -0.15 + (i % 3) * 0.012, 0.05], ry: 0.5 * ((i % 3) - 1), rz: 0.2 * ((i % 4) - 1.5), c: [0xc8ae6a, 0xb09552][i % 2] }); owl(g, -0.085, -0.15, 0.03, 0.5, true); owl(g, 0.09, -0.155, 0.035, 0.47, true); });
   MS.nest = mkM(824, g => { g.lathe([[0, 0.02], [0.2, 0.02], [0.27, 0.12], [0.3, 0.24], [0.31, 0.25], [0.27, 0.23], [0.2, 0.12], [0, 0.11]], 16, { c: 0xb89458, j: 0.05 }); for (let i = 0; i < 12; i++) g.box(0.24, 0.012, 0.012, { at: [Math.cos(i * 1.9) * 0.12, 0.17 + (i % 3) * 0.014, Math.sin(i * 1.9) * 0.12], ry: i * 0.8, rz: 0.15 * ((i % 3) - 1), c: [0xc8ae6a, 0xd8c080][i % 2] }); owl(g, -0.09, 0.12, 0.02, 0.62, true); owl(g, 0.1, 0.12, 0.0, 0.58, true); });
   /* the hand mill the stone cutters sent · the little fair by the ford */
@@ -558,7 +571,7 @@ function meshes() { const mkM = (seed, f) => { const g = new G.GB(seed); f(g); r
   MS.fence = mkM(813, g => { for (let i = 0; i < 5; i++) g.cyl(0.06, 0.07, 1.1, 5, { at: [0, 0.55, (i - 2) * 1.6], c: 0x6a4a30 }); for (const y of [0.45, 0.85]) g.box(0.06, 0.06, 6.6, { at: [0, y, 0], c: 0x7a5a3a }); });
   MS.fenceB = mkM(814, g => { for (const i of [0, 1, 3, 4]) g.cyl(0.06, 0.07, 1.1, 5, { at: [0, 0.55, (i - 2) * 1.6], c: 0x6a4a30 }); g.cyl(0.06, 0.07, 1.1, 5, { at: [0.35, 0.18, 0], rz: 1.3, c: 0x6a4a30 }); for (const [z0, z1] of [[-3.3, -1.0], [1.0, 3.3]]) for (const y of [0.45, 0.85]) g.box(0.06, 0.06, z1 - z0, { at: [0, y, (z0 + z1) / 2], c: 0x7a5a3a }); });
   MS.plankB = mkM(815, g => { for (let i = 0; i < 4; i++) g.box(0.5, 0.08, 2.6, { at: [(i - 1.5) * 0.9, 0.04, (i % 2) * 0.6], ry: (i - 1.5) * 0.4, rz: (i % 2 ? 0.25 : -0.2), c: [0x6a5038, 0x5a4430][i % 2] }); }); /* broken planks in the shallows */
-  MS.dead = mkM(811, g => { g.cyl(0.14, 0.22, 2.6, 6, { at: [0, 1.3, 0], c: 0x7a6a58 }); for (let i = 0; i < 4; i++) g.cyl(0.04, 0.07, 1.4, 5, { at: [Math.cos(i * 1.6) * 0.4, 2.4, Math.sin(i * 1.6) * 0.4], rz: Math.cos(i * 1.6) * 0.7, rx: Math.sin(i * 1.6) * 0.7, c: 0x8a7a66 }); }); MS.ok = 1; }
+  MS.dead = mkM(811, g => { g.cyl(0.14, 0.22, 2.6, 6, { at: [0, 1.3, 0], c: 0x7a6a58 }); g.sph(0.25, 9, 7, { at: [0, 1.47, 0.03], s: [1, 1.35, 0.85], c: 0x7a6a58, j: 0.04 }); /* (the swelling round the old knot hole) */ for (let i = 0; i < 4; i++) g.cyl(0.04, 0.07, 1.4, 5, { at: [Math.cos(i * 1.6) * 0.4, 2.4, Math.sin(i * 1.6) * 0.4], rz: Math.cos(i * 1.6) * 0.7, rx: Math.sin(i * 1.6) * 0.7, c: 0x8a7a66 }); }); MS.ok = 1; }
 const put = (list, mesh, x, z, ry, dy) => { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, x, hAt(x, z) + (dy || 0), z, ry || 0, 0, 0, 1, 1, 1); list.push({ mesh, m, outline: true }); };
 const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, arguments); if (!s || Game.mode !== 'play' || !s.flags) return; try { if (!MS.ok) meshes(); mk = 0; const eq = s.flags.eq || {}, p = P(), within = (q, r) => Math.hypot(q[0] - p.x, q[1] - p.z) < (r || 70);
     const g = k => (eq[k] && eq[k].s) | 0;
@@ -570,8 +583,8 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (within(FIELD, 70)) { put(list, MS.wheat, FIELD[0] + 2.5, FIELD[1] - 3, 0.1); put(list, (g('hunt') >= 5 || !(on('e_hunt') || (S().side.done || {}).e_hunt !== undefined)) ? MS.fence : (g('hunt') >= 1 || on('e_hunt') ? MS.fenceB : MS.fence), FENCE[0] - 0.5, FENCE[1] + 2.4, 0); }
     if (g('grain') >= 6 && QRN && within(QRN)) put(list, MS.quern, QRN[0], QRN[1], QRN[2]); if (G.FairOn && G.FairOn(s) && within(FAIR)) put(list, MS.fair, FAIR[0], FAIR[1], 0.1);
     if (within(BOULDER)) put(list, MS.rock, BOULDER[0], BOULDER[1], 0.3); if (g('ham') >= 3 && within(SABUK)) { const fl = chose('l_hammer', 'slab') === 'floor'; put(list, fl ? MS.slabL : MS.slab, SABUK[0], SABUK[1], 0.2); if (fl && !on('l_hammer')) put(list, MS.bricksL, SABUK[0] + 1.5, SABUK[1] + 0.3, -0.3); }
-    if (eq.ham && eq.ham.well && within(WELL7)) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, WELL7[0], hAt(WELL7[0], WELL7[1]) + 0.38, WELL7[1], 0.9, 1.25, 0, 1, 1, 1); list.push({ mesh: MS.slabL, m, outline: true }); } /* (leaning by the well, the pattern outward) */
-    { const cut = g('axe') >= 2 && !nestStay(), day = s.time % 24, dark = day < 5.3 || day > 18.9; if (within(DEADT, 80) && !cut) { put(list, MS.dead, DEADT[0], DEADT[1], 0.4); if (!(nestMove() && g('axe') >= 1)) { put(list, MS.hollow, DEADT[0] + Math.sin(0.4) * 0.15, DEADT[1] + Math.cos(0.4) * 0.15, 0.4, 1.5); if (dark) put(list, MS.owl, DEADT[0] + 0.05, DEADT[1], 0.4, 2.6); } }
+    if (eq.ham && eq.ham.well && within(WELL7)) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, WELL7[0], hAt(WELL7[0], WELL7[1]) + 0.36, WELL7[1], 0.9, 1.25, 0, 1, 1, 1); list.push({ mesh: MS.slabL, m, outline: true }); { const bx = WELL7[0] - Math.sin(0.9) * 0.34, bz = WELL7[1] - Math.cos(0.9) * 0.34, m2 = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m2, bx, hAt(bx, bz) - 0.12, bz, 2.1, 0, 0, 0.3, 0.42, 0.3); list.push({ mesh: MS.rock, m: m2, outline: true }); } /* (v58p a stone behind it: it leaned on nothing) */ } /* (leaning by the well, the pattern outward) */
+    { const cut = g('axe') >= 2 && !nestStay(), day = s.time % 24, dark = day < 5.3 || day > 18.9; if (within(DEADT, 80) && !cut) { put(list, MS.dead, DEADT[0], DEADT[1], 0.4); if (!(nestMove() && g('axe') >= 1)) { { const hx = DEADT[0] + Math.sin(0.4) * 0.2, hz = DEADT[1] + Math.cos(0.4) * 0.2, tt = performance.now() / 1000, m = MP[mk] || (MP[mk] = G.m4()); put(list, MS.hollow, hx, hz, 0.4, 1.5); mk++; G.m4trs(m, hx, hAt(hx, hz) + 1.5 + Math.sin(tt * 2.1) * 0.007, hz, 0.4 + Math.sin(tt * 0.7) * 0.16, 0, 0, 1, 1, 1); list.push({ mesh: MS.chicks, m, outline: true }); } if (dark) put(list, MS.owl, DEADT[0] + 0.05, DEADT[1], 0.4, 2.6); } }
       if (on('l_axe') && nestMove() && g('axe') === 1 && within(DEADT)) put(list, MS.nest, DEADT[0] + 1.5, DEADT[1] + 1.3, 0.5); if (eq.axe && eq.axe.put && within(NESTW)) { put(list, MS.wallNest, NESTW[0], NESTW[1], Math.PI, NESTH); if (dark) put(list, MS.owl, NESTW[0] + 0.5, NESTW[1] + 0.15, Math.PI, G.BakeYard ? G.BakeYard.height + 0.05 : 2); } }
     if (g('axe') >= 4 && within(INETO)) put(list, MS.logs, INETO[0] - .375, INETO[1] + .123, 0.3);
     if (eq.keti && eq.keti.wheel && within(DADAT)) put(list, MS.wheel, DADAT[0] + 1.2, DADAT[1] - 0.8, 0.6);
@@ -579,5 +592,5 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
       { const k = LOAD === 'pots' ? 0.7 : LOAD === 'nest' ? 0.95 : 0.8; G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, k, k, k); } list.push({ mesh: LOAD === 'pots' ? MS.pots : LOAD === 'nest' ? MS.nest : LOAD === 'slabL' ? MS.slabL : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
-G.EgyptQ = { E, WT: () => WT, films: { board: boardFilm } };
+G.EgyptQ = { E, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm } };
 })(window.G);
