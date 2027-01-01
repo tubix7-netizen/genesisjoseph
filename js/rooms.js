@@ -4,7 +4,7 @@
        세넷 놀이방 — 애굽 사람들이 즐기던 판 놀이 「세넷」을 집주인과 한 판 (내기는 없어요)
        글 배우는 집 — 서기 할아버지에게 하루에 글자 하나씩 (해·물·입·집·빵·눈·갈대)
        치료하는 집 — 꿀과 약초로 상처를 돌봐 줘요 (하루 한 번, 체력 가득)
-   · 방 구조도 다섯 가지예요: 그냥 방 · 기둥방(파피루스 기둥 둘, 색 띠) · 흙벽돌 단이 있는 방 · 칸막이 뒤 잠자리 · 지붕으로 오르는 계단.
+   · 방 구조도 다섯 가지예요: 그냥 방 · 기둥방(파피루스 기둥 둘, 색 띠) · 흙벽돌 단이 있는 방 · 칸막이 뒤 잠자리 · 벽 따라 쌓은 세 단짜리 흙벽돌 선반(예전의 지붕 계단 자리).
      벽 색과 띠 색도 집마다 달라요 (아마르나 집터처럼 흰 벽에 파랑·빨강 띠).
    · 집 종류는 사는 사람의 일을 따라요: 상인·장사꾼 → 가게, 토기장이 → 토기장이 집, 베 짜는 이 → 베 짜는 집,
      빵 굽는 이 → 빵 굽는 집, 노인 → 글 배우는 집, 할머니 → 치료하는 집. */
@@ -92,7 +92,7 @@ function roomOf(L) { const r = RM(), RW = r.w, RD = r.d, WH = r.h, hw = RW / 2, 
       g.lathe([[0.2, 0], [0.32, 0.18], [0.34, 0.32], [0.26, 0.44], [0.3, 0.48]], 12, { at: [x, WH - 0.48, z], c: 0x3a8a5a }); g.cyl(0.31, 0.31, 0.08, 12, { at: [x, WH - 0.04, z], c: 0xc04a3a, j: 0 }); }
     if (Lc.bench) { const [x, z, w, d] = Lc.bench; g.box(w, 0.44, d, { at: [x, 0.22, z], c: 0xc8a074 }); g.box(w * 0.8, 0.08, 0.5, { at: [x, 0.48, z - 0.4], c: 0xa8482e }); g.box(w * 0.8, 0.08, 0.5, { at: [x, 0.48, z + 0.5], c: 0x2c5aa0 }); }
     if (Lc.part) { const [x, z, w, d] = Lc.part; g.box(w, 1.9, d, { at: [x, 0.95, z], c: WALL }); g.box(w + 0.03, 0.3, d + 0.03, { at: [x, 0.15, z], c: BAND, j: 0 }); g.box(w + 0.1, 0.1, d + 0.1, { at: [x, 1.92, z], c: BAND }); }
-    if (Lc.stair) { const [x, z, w, d] = Lc.stair, n = 7; for (let i = 0; i < n; i++) g.box(w, 0.36 * (i + 1), d / n, { at: [x, 0.18 * (i + 1), z - d / 2 + d / n * (i + 0.5)], c: i % 2 ? 0xd8c4a0 : 0xc8b08a }); }
+    if (Lc.stair) { const [x, z, w, d] = Lc.stair, n = 3; /* a stepped store bench (js/interiors.js) */ for (let i = 0; i < n; i++) g.box(w, 0.36 * (i + 1), d / n, { at: [x, 0.18 * (i + 1), z - d / 2 + d / n * (i + 0.5)], c: i % 2 ? 0xd8c4a0 : 0xc8b08a }); }
   }; }
 Ho.roomMesh = h => { const L = (h && h.L) || 'plain'; return Ho.mk('hRoom_' + L, roomOf(L)); };
 // colliders for the layout pieces (switched on only while you are in a house with that layout)
@@ -102,7 +102,7 @@ const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments)
   for (const [x, z] of LAY.pillar.cols) COLS.pillar.push(W.addCol({ x: X + x, z: Z + z, r: 0.26, y0, y1, on: false }));
   { const [x, z, w, d] = LAY.bench.bench; COLS.bench.push(W.addCol({ x: X + x, z: Z + z, w, d, y0, y1: r.y + 0.44, on: false })); }
   { const [x, z, w, d] = LAY.back.part; COLS.back.push(W.addCol({ x: X + x, z: Z + z, w, d, y0, y1: r.y + 1.9, on: false })); }
-  { const [x, z, w, d] = LAY.stair.stair; COLS.stair.push(W.addCol({ x: X + x, z: Z + z, w, d, y0, y1: r.y + 2.4, on: false })); }
+  { const [x, z, w, d] = LAY.stair.stair; COLS.stair.push(W.addCol({ x: X + x, z: Z + z, w, d, y0, y1: r.y + 1.6, on: false, noTop: true })); }
 } catch (e) { console.error('rooms', e); } };
 function syncCols() { const h = cur(), want = h ? h.L || 'plain' : null; if (want === colOn) return; colOn = want; for (const k in COLS) for (const c of COLS[k]) c.on = k === want; }
 
