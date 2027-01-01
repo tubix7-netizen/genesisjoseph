@@ -15,14 +15,18 @@ let grid = null, N = 0, half = 0, path = null, goal = null, lastT = 0, worldRef 
 /* v18.40 a cell is open only if the wagon fits anywhere in it, not just at its middle (it used to steer into a wall corner or a fire
    that sat off the cell's centre and then say the road was blocked) */
 const SAMP = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-function build() { const W = Game.W(); if (!W) return false; worldRef = W; colN = W.cols ? W.cols.length : 0; half = W.half; N = Math.ceil(W.size / CELL); grid = new Uint8Array(N * N);
+const OFF = [[0, 0], [0, 1.2], [0, -1.2], [1.2, 0], [-1.2, 0]], fits = (W, x, z) => { for (const [a, c] of SAMP) { const px = x + a * 0.95, pz = z + c * 0.95; if (Game.solidAt(px, pz, a ? 0.9 : 1.1) || lowAt(W, px, pz)) return false; } return true; }; let shift = null;
+function build() { const W = Game.W(); if (!W) return false; worldRef = W; colN = W.cols ? W.cols.length : 0; half = W.half; N = Math.ceil(W.size / CELL); grid = new Uint8Array(N * N); shift = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = -half + (i + 0.5) * CELL, z = -half + (j + 0.5) * CELL; let b = 0;
-    if (W.slopeAt(x, z) > 0.5) b = 1; else for (const [a, c] of SAMP) { const px = x + a * 0.95, pz = z + c * 0.95; if (Game.solidAt(px, pz, a ? 0.9 : 1.1) || lowAt(W, px, pz)) { b = 1; break; } }
+    if (W.slopeAt(x, z) > 0.5) b = 1; else if (!fits(W, x, z)) { b = 1; for (let o = 1; o < 5; o++) if (fits(W, x + OFF[o][0], z + OFF[o][1])) { b = 0; shift[j * N + i] = o; break; } } /* v61 한가운데는 못 지나도 한쪽으로 비키면 지나는 칸: 그쪽으로 길을 내요 (시장 북쪽 큰길이 막힌 줄 알고 왕궁 남쪽으로 빙 돌다 곳간 모퉁이에 걸리던 것) */
     if (!b && !wet(W, x, z)) for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; if (wet(W, x + Math.cos(an) * 2.1, z + Math.sin(an) * 2.1)) { b = 1; break; } } /* v18.41 keep a wagon's width away from deep water (fords stay open: they are shallow) */
-    grid[j * N + i] = b; } return true; }
+    grid[j * N + i] = b; } for (const q of bumps) if (performance.now() < q.till) grid[q.k] = 1; return true; }
+let bumps = []; /* v61 자동 이동이 걸린 자리 (격자에 안 잡힌 작은 항아리 따위): 두 분 동안 막힌 칸으로 치고 다른 길을 찾아요 */
+Nv.bump = (x, z) => { if (!grid) return; const P = Game.P, [i, j] = cellOf(x, z), [pi, pj] = cellOf(P.x, P.z); bumps = bumps.filter(q => performance.now() < q.till); if (i === pi && j === pj) return; bumps.push({ k: j * N + i, till: performance.now() + 120000 }); path = null; goal = null; };
+Nv.clearTo = (ax, az, bx, bz) => { const W = Game.W(); if (!grid || !W) return true; const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let t = 2; t <= n; t++) { const [i, j] = cellOf(ax + (bx - ax) * t / n, az + (bz - az) * t / n), x = ax + (bx - ax) * t / n, z = az + (bz - az) * t / n; if (!open(W, i, j) || tight(W, i, j, x, z)) return false; } return true; };
 const wet = (W, x, z) => W.water && W.heightAt(x, z) < W.water.level - 0.6;
 const cellOf = (x, z) => [Math.max(0, Math.min(N - 1, Math.floor((x + half) / CELL))), Math.max(0, Math.min(N - 1, Math.floor((z + half) / CELL)))];
-const ctr = (i, j) => [-half + (i + 0.5) * CELL, -half + (j + 0.5) * CELL];
+const ctr = (i, j) => { const o = OFF[shift ? shift[j * N + i] : 0]; return [-half + (i + 0.5) * CELL + o[0], -half + (j + 0.5) * CELL + o[1]]; };
 function open(W, i, j) { if (i < 0 || j < 0 || i >= N || j >= N || grid[j * N + i]) return false; const [x, z] = ctr(i, j); return !wet(W, x, z); }
 function nearestOpen(W, i0, j0) { if (open(W, i0, j0)) return [i0, j0]; for (let r = 1; r < 30; r++) { let best = null, bd = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; if (open(W, i0 + di, j0 + dj)) { const d = di * di + dj * dj; if (d < bd) { bd = d; best = [i0 + di, j0 + dj]; } } } if (best) return best; } return null; }
 /* A* over the cells, eight ways, a little dearer beside walls and water so the line keeps to open ground */
@@ -36,9 +40,12 @@ function astar(W, s, g) { const n = N * N, gs = new Float32Array(n).fill(1e9), f
       const nk = nj * N + ni, cost = gs[k] + (di && dj ? 1.414 : 1) + near(ni, nj) * 0.6; if (cost < gs[nk]) { gs[nk] = cost; from[nk] = k; push(nk, cost + Math.hypot(g[0] - ni, g[1] - nj)); } } }
   if (from[gk] < 0 && gk !== sk) return null; const out = []; for (let k = gk; k >= 0; k = from[k]) { out.push(k); if (k === sk) break; } return out.reverse(); }
 /* straighten: skip cells while the straight line between stays on open ground */
-function clear(W, a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / (CELL * 0.5)); for (let t = 1; t < n; t++) { const x = a[0] + (b[0] - a[0]) * t / n, z = a[1] + (b[1] - a[1]) * t / n, [i, j] = cellOf(x, z); if (!open(W, i, j)) return false; } return true; }
+function clear(W, a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / (CELL * 0.5)); for (let t = 1; t < n; t++) { const x = a[0] + (b[0] - a[0]) * t / n, z = a[1] + (b[1] - a[1]) * t / n, [i, j] = cellOf(x, z); if (!open(W, i, j) || tight(W, i, j, x, z)) return false; } return true; }
+const tight = (W, i, j, x, z) => !!shift[j * N + i] && (Game.solidAt(x, z, 1.25) || lowAt(W, x, z)); /* in a cell with something in it the line itself must be free */
 function smooth(W, pts) { if (pts.length < 3) return pts; const out = [pts[0]]; let i = 0; while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !clear(W, pts[i], pts[j])) j--; out.push(pts[j]); i = j; } return out; }
-function solve(tx, tz) { const W = Game.W(), P = Game.P; if (!W) return null; if (!grid || worldRef !== W || (W.cols && W.cols.length !== colN)) build(); /* v18.40 rebuilt when something new stands in the world (a fire, a house) */ const s = nearestOpen(W, ...cellOf(P.x, P.z)), g = nearestOpen(W, ...cellOf(tx, tz)); if (!s || !g) return null;
+let part = false; /* the way only gets near the goal */
+function solve(tx, tz) { part = false; const r = solve1(tx, tz); if ((r && !part) || !bumps.length) return r; bumps = []; grid = null; return solve1(tx, tz); }
+function solve1(tx, tz) { const W = Game.W(), P = Game.P; if (!W) return null; if (!grid || worldRef !== W || (W.cols && W.cols.length !== colN)) build(); /* v18.40 rebuilt when something new stands in the world (a fire, a house) */ const s = nearestOpen(W, ...cellOf(P.x, P.z)), g = nearestOpen(W, ...cellOf(tx, tz)); if (!s || !g) return null;
   let ks = astar(W, s, g);
   if (!ks) { /* v18.47 the goal's nearest open cell can be a walled-in pocket (a yard between houses): try the open cells round it, nearest first, before giving up */
     const [gi, gj] = cellOf(tx, tz), alt = []; for (let dj = -7; dj <= 7; dj++) for (let di = -7; di <= 7; di++) { if ((di === g[0] - gi && dj === g[1] - gj) || !open(W, gi + di, gj + dj)) continue; alt.push([di * di + dj * dj, gi + di, gj + dj]); }
@@ -47,7 +54,7 @@ function solve(tx, tz) { const W = Game.W(), P = Game.P; if (!W) return null; if
     const seen = new Uint8Array(N * N), q = new Int32Array(N * N); let qh = 0, qt = 0, best = -1, bd = 1e9; const sk = s[1] * N + s[0], [gi, gj] = cellOf(tx, tz); seen[sk] = 1; q[qt++] = sk;
     while (qh < qt) { const k = q[qh++], i = k % N, j = (k / N) | 0, d = (i - gi) * (i - gi) + (j - gj) * (j - gj); if (d < bd) { bd = d; best = k; }
       for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a2, nj = j + b2; if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue; const nk = nj * N + ni; if (seen[nk] || !open(W, ni, nj)) continue; seen[nk] = 1; q[qt++] = nk; } }
-    if (best >= 0 && best !== sk && bd < 40 * 40) ks = astar(W, s, [best % N, (best / N) | 0]); }
+    part = true; if (best >= 0 && best !== sk && bd < 40 * 40) ks = astar(W, s, [best % N, (best / N) | 0]); }
   if (!ks) return null; const pts = ks.map(k => ctr(k % N, (k / N) | 0)); pts[0] = [P.x, P.z]; return smooth(W, pts); }
 const target = () => { const s = Game.S(), j = s && s.q && s.q.dlJob; if (j && j.go && G.Errands && G.Errands.drop) { const d = G.Errands.drop(j.v); if (d) return { x: d[0], z: d[1] }; } /* a delivery: the whole road to the flag, fords and all */
   const t = Game.curTarget; if (!t || t.x === undefined) { Nv.park = null; return null; } const pk = parkFor(t); Nv.park = pk; return pk || t; };
@@ -78,14 +85,14 @@ Nv.tick = function (dt) { const P = Game.P, tg = target(); if (!Nv.on() || !tg |
   const now = performance.now(); const moved = !goal || Math.hypot(goal[0] - tg.x, goal[1] - tg.z) > 4;
   if (moved || (now - lastT > 4000 && offPath(P))) { lastT = now; goal = [tg.x, tg.z]; try { path = solve(tg.x, tg.z); } catch (e) { console.error('nav', e); path = null; } }
   else trim(P); };
-Nv.reset = () => { grid = null; path = null; goal = null; };
+Nv.reset = () => { bumps = bumps.filter(q => performance.now() < q.till); grid = null; path = null; goal = null; };
 if (G.Build) for (const k of ['relocate', 'remove', 'prebuild', 'confirm']) { const f0 = G.Build[k]; if (typeof f0 === 'function') G.Build[k] = function () { const r = f0.apply(this, arguments); grid = null; return r; }; }
 /* draw on a 2D map: toS(x, z) → [sx, sy] */
 Nv.draw = function (c, toS, w) { if (!path || path.length < 2) return false; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
   for (const [col, lw] of [['rgba(40,24,6,.85)', (w || 4) + 3], ['#ffd24a', w || 4]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); path.forEach((p, i) => { const [x, y] = toS(p[0], p[1]); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); }
   c.restore(); return true; };
 const EPj = G.EP && G.EP.joseph; if (EPj) { const up0 = EPj.update; EPj.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode === 'play') Nv.tick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); return r; };
-  const ol0 = EPj.onLoad; EPj.onLoad = function () { Nv.reset(); return ol0 ? ol0.apply(this, arguments) : undefined; }; }
+  const ol0 = EPj.onLoad; EPj.onLoad = function () { bumps = []; Nv.reset(); return ol0 ? ol0.apply(this, arguments) : undefined; }; }
 
 /* v18.42 on foot the compass arrow never points through a wall: when a wall stands between Joseph and the goal, a small 1 m grid
    search around them finds the way through the gate/door, and the arrow points at the farthest point of that way he can see. */
