@@ -166,6 +166,11 @@ function grainOf(w, h, d, o, round) {
     if (many) { if (n[A] > n[B]) return thick ? [11, q[L] + u0 + 3, Math.max(-3.98, Math.min(3.98, (b / D[B]) * nB + (nB % 2 ? 0 : 0.5)))] : [9, q[L] + u0, b + v0]; const nn = Math.min(nA, 7); return [11, q[L] + u0, (a / D[A]) * nn + (nn % 2 ? 0 : 0.5)]; }
     return [9, q[L] + u0, Math.max(-3.9, Math.min(3.9, a + 0.77 * b + v0))]; } });
 }
+/* v66 a turned pot in the colour of clay shows the rings of the potter's hand (code -12); sackcloth (o.weave, -13) its coarse threads; a heap of corn (o.corn, -14) its kernels. The place on the thing is taken whole (x and z together), so there is no seam. */
+function clayOf(o) { const c = o.c; if (o.weave || o.corn) { const k = mScale(o.m), q = o.weave ? 13 : 14; return Object.assign({}, o, { _gr: (x, y, z) => q === 14 ? [q, z * k + 3, Math.max(-3.9, Math.min(3.9, x * k))] : [q, y * k + 2, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k))] }); }
+  if (typeof c !== 'number' || o.b !== undefined || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.grain === 0) return o;
+  const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, sat = (r - b) / Math.max(1, r), hue = (g - b) / Math.max(1, r - b); if (r < 128 || sat < 0.36 || sat > 0.76 || hue < 0.20 || hue > 0.56) return o;
+  const k = mScale(o.m), s = o.s || [1, 1, 1], at = o.at || [0, 0, 0], v0 = Math.abs(Math.sin(at[0] * 12.99 + at[2] * 78.2 + (o.m ? o.m[12] + o.m[14] * 3 : 0))) * 3; return Object.assign({}, o, { j: 0, _gr: (x, y, z) => [12, y * k * s[1] + 2 + v0, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k * s[0]))] }); }
 /* v66 a wall: an upright slab in the colour of mud, plaster or pale stone takes the courses of brick (code -3, or -2.8 when it is white and well kept) */
 function wallOf(w, h, d, o) { const c = o.c; if (typeof c !== 'number' || o.b !== undefined || o._gr || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.rx || o.rz || o.taper && o.taper < 0.8) return o;
   const k = mScale(o.m), a = Math.max(w, d) * k; h *= k; if (h < 1.3 || a < 1.5 || Math.min(w, d) * k < 0.14 || h > 16) return o;
@@ -299,7 +304,7 @@ class GB {
         for (let i = 0; i < seg; i++) { const A = Math.PI * 2 * i / seg, B = Math.PI * 2 * (i + 1) / seg, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B);
           P.push(ca * r0, y0, sa * r0, ca * r1, y1, sa * r1, cb * r1, y1, sb * r1, ca * r0, y0, sa * r0, cb * r1, y1, sb * r1, cb * r0, y0, sb * r0);
           N.push(ca * a[0], a[1], sa * a[0], ca * b[0], b[1], sa * b[0], cb * b[0], b[1], sb * b[0], ca * a[0], a[1], sa * a[0], cb * b[0], b[1], sb * b[0], cb * a[0], a[1], sb * a[0]); } }
-      return this._emit(P, N, o);
+      return this._emit(P, N, this.plain ? o : clayOf(o));
     }
     for (let k = 0; k < prof.length - 1; k++) {
       const [r0, y0] = prof[k], [r1, y1] = prof[k + 1]; const dy = y1 - y0, dr = r1 - r0, l = Math.hypot(dy, dr) || 1; const ny = -dr / l, nr = dy / l;
@@ -309,7 +314,7 @@ class GB {
         N.push(ca * nr, ny, sa * nr, ca * nr, ny, sa * nr, cb * nr, ny, sb * nr, ca * nr, ny, sa * nr, cb * nr, ny, sb * nr, cb * nr, ny, sb * nr);
       }
     }
-    return this._emit(P, N, o);
+    return this._emit(P, N, this.plain ? o : clayOf(o));
   }
   /* parametric surface: fn(u,v) -> [x,y,z]; u runs around (CCW seen from +y when it is an angle), v runs bottom -> top.
      Smooth normals from finite differences (poles averaged). o.ds: double sided (inner side darkened by o.inner, default 0.28). */
@@ -1382,7 +1387,15 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   if(vSoft< -8.5){ /* v66 wood: long strokes of lighter and darker grain that bend round a knot, boards side by side of slightly different tone, a dark joint between them; all of it fades before it is finer than a pixel */
     if(uWood>0.0){
       vec2 uv=vGrowth;float c=1.0;
-      if(vSoft< -9.5&&vSoft> -10.5){ // a sawn end: rings round a heart that lies off the middle
+      if(vSoft< -11.5){ // (12 clay, 13 sackcloth, 14 corn)
+        float px=length(fwidth(uv)),md=1.0-smoothstep(.010,.045,px),fn=1.0-smoothstep(.002,.009,px);
+        if(vSoft> -12.5){float w=uv.x+.012*noise(uv*vec2(3.0,5.0));
+          c=1.0+.20*(noise(uv*vec2(5.0,4.0)+3.0)-.5)+md*.20*(noise(vec2(w*44.0,uv.y*1.3))-.5)+fn*.16*(noise(vec2(w*170.0,uv.y*3.0))-.5)-fn*.16*smoothstep(.86,.93,noise(uv*vec2(70.0,64.0)));
+        }else if(vSoft> -13.5){
+          c=1.0+.16*(noise(uv*6.0)-.5)+md*.22*(noise(vec2(uv.x*13.0,uv.y*105.0))+noise(vec2(uv.x*105.0,uv.y*13.0))-1.0)+fn*.10*(sin(uv.x*900.0)*sin(uv.y*900.0));
+        }else{float k1=noise(uv*vec2(118.0,90.0)+.35*noise(uv*31.0)),k2=noise(uv*17.0);
+          c=1.0+.12*(k2-.5)+md*.22*(noise(uv*46.0)-.5)+fn*(.30*(k1-.5)-.26*(1.0-smoothstep(.22,.36,k1))+.22*smoothstep(.70,.80,k1));}
+      }else if(vSoft< -9.5&&vSoft> -10.5){ // a sawn end: rings round a heart that lies off the middle
         vec2 d=uv+vec2(.03,-.27);float px=length(fwidth(uv)),a=length(d)*(1.0+.05*sin(atan(d.y,d.x)*3.0)),g=a*46.0+noise(d*9.0)*.7;
         c=.97+(.10*sin(g*6.283)+.10*(noise(d*60.0)-.5))*(1.0-smoothstep(.003,.010,px));
       }else{

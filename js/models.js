@@ -1382,7 +1382,7 @@ function animAnimal(rig, st, t) {
 function prop(kind) {
   const g = new GB(5);
   switch (kind) {
-    case 'sack': { /* v46 real sackcloth: sagging grain, folds running to a tied neck, two woven bands */ const W = t => (0.055 + 0.145 * Math.pow(Math.sin(PI * Math.min(1, 0.1 + t * 0.86)), 0.62)) * (t > 0.86 ? 1 - (t - 0.86) * 3.6 : 1); g.tube(q => { const t = (q + 0.29) / 0.58, w = W(t); return [w, w * 0.8, 0, 0, 2.3]; }, -0.29, 0.29, 26, 22, { at: [0, -0.04, 0], rz: PI / 2, cap0: 0.03, cap1: 0.01, mod: (a, h) => { const t = (h + 0.29) / 0.58; return 1 + (0.012 + 0.09 * Math.pow(Math.max(0, t - 0.45) * 1.8, 2)) * Math.sin(a * 9 + 1) + 0.03 * Math.sin(a * 3 + h * 14); }, c: (x, y) => Math.abs(y + 0.16) < 0.014 || Math.abs(y + 0.12) < 0.008 ? 0x8a5a34 : 0xc9ab76, j: 0.07 });
+    case 'sack': { /* v46 real sackcloth: sagging grain, folds running to a tied neck, two woven bands */ const W = t => (0.055 + 0.145 * Math.pow(Math.sin(PI * Math.min(1, 0.1 + t * 0.86)), 0.62)) * (t > 0.86 ? 1 - (t - 0.86) * 3.6 : 1); g.tube(q => { const t = (q + 0.29) / 0.58, w = W(t); return [w, w * 0.8, 0, 0, 2.3]; }, -0.29, 0.29, 26, 22, { at: [0, -0.04, 0], rz: PI / 2, cap0: 0.03, cap1: 0.01, mod: (a, h) => { const t = (h + 0.29) / 0.58; return 1 + (0.012 + 0.09 * Math.pow(Math.max(0, t - 0.45) * 1.8, 2)) * Math.sin(a * 9 + 1) + 0.03 * Math.sin(a * 3 + h * 14); }, c: (x, y) => Math.abs(y + 0.16) < 0.014 || Math.abs(y + 0.12) < 0.008 ? 0x8a5a34 : 0xc9ab76, j: 0.03, fibre: (x, y, z) => [13, y + 2, x + 0.63 * z] });
       g.lathe([[0.034, 0], [0.05, 0.03], [0.085, 0.085], [0.075, 0.088], [0.03, 0.04]], 14, { at: [-0.285, -0.04, 0], rz: PI / 2, c: 0xbf9f68 }); g.cyl(0.043, 0.043, 0.022, 10, { at: [-0.287, -0.04, 0], rz: PI / 2, c: 0x6e4c2c }); } break; // v31 a sack across the shoulders
     case 'torch': g.cyl(0.025, 0.03, 0.72, 6, { at: [0, 0.1, 0.03], c: 0x6a4428 }); g.cyl(0.055, 0.035, 0.15, 6, { at: [0, 0.52, 0.03], c: 0x2e241c }); break; // v17.9 P5
     case 'staff': g.cyl(0.022, 0.026, 1.8, 6, { at: [0, -0.05, 0.03], c: 0x7a5232 }); g.sph(0.04, 6, 5, { at: [0, 0.83, 0.03], c: 0x6a4428 }); break;
@@ -1660,7 +1660,7 @@ env.stallM = function (g, M, r, col, bare) {
   g.box(2.2, 0.8, 1.0, { m: M, at: [0, 0.4, 0.2], c: 0x8a6440 });
   if (!bare) for (let i = 0; i < 4; i++) g.sph(0.2, 6, 5, { m: M, at: [-0.75 + i * 0.5, 0.95, 0.2], c: [0xd8a43a, 0x9a5a2a, 0x6e9a3a, 0xc04a3a][i] });
 };
-env.sacks = function (g, M, r) { for (let i = 0; i < 4; i++) g.lathe([[0.2, 0], [0.32, 0.15], [0.3, 0.45], [0.12, 0.62], [0.16, 0.7]], 8, { m: M, at: [(i % 2) * 0.6, 0, Math.floor(i / 2) * 0.6], c: 0xd8c49a }); };
+env.sacks = function (g, M, r) { for (let i = 0; i < 4; i++) g.lathe([[0.2, 0], [0.32, 0.15], [0.3, 0.45], [0.12, 0.62], [0.16, 0.7]], 8, { m: M, at: [(i % 2) * 0.6, 0, Math.floor(i / 2) * 0.6], c: 0xd8c49a, weave: 1 }); };
 env.pots = function (g, M, r) { for (let i = 0; i < 3; i++) g.lathe([[0.08, 0], [0.25, 0.15], [0.28, 0.45], [0.14, 0.75], [0.15, 0.85]], 10, { m: M, at: [i * 0.55, 0, (i % 2) * 0.3], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); };
 // ---- Egypt
 env.egHouse = function (g, M, r, o) { env.house(g, M, r, Object.assign({ c: r() < 0.5 ? 0xeee4cc : 0xdcc7a0, stair: true }, o)); };
