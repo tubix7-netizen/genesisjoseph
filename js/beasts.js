@@ -611,7 +611,9 @@ function quad(rig, st, t, def, m) {
   if (st.hit > 0) { const k = st.hit * st.hit, s = st.hitS || 1; rig.off[1] -= 0.1 * H * k; rig.off[0] += s * 0.05 * H * k; R3[2] -= s * 0.3 * k; R3[1] += s * 0.16 * k; say(1, -0.35 * k, -s * 0.5 * k); say(11, 0.2 * k, 0, s * 0.3 * k); } /* v51 the blow goes through the whole body */
   if (st.kneel > 0.01) { /* struck again while it reels: the forelegs give way, the chest goes down, the hind legs still stand (js/hitfeel.js) */ const k = st.kneel, s = st.hitS || 1; body.oy = rig.off[1] -= 0.2 * H * k; body.p = R3[0] += 0.3 * k; R3[2] -= s * 0.08 * k;
     for (let i = 0; i < 4; i++) limb(rig, [0, def[2 + i][3], def[2 + i][4]], [0, def[7 + i][3], def[7 + i][4]], m.f[i], 2 + i, 7 + i, [m.f[i][2] - (i < 2 ? 0.1 * H * k : 0), gy[i]], body); say(1, 0.5 * k, -s * 0.2 * k); say(11, 0.22 * k); }
-  else if (st.limp > 0 && u > 0.3) { /* a wounded animal runs unevenly: it nods and dips on the hurt side at every stride */ const L = st.limp * (1 - wR * 0.45), c = Math.max(0, Math.sin(ph * TAU)), s = st.hitS || 1; rig.off[1] -= 0.045 * H * L * c; R3[2] -= s * 0.11 * L * c; say(1, 0.3 * L * c, 0); say(11, 0.1 * L * c); }
+  else if ((rig.lm = lerp(rig.lm || 0, st.limp > 0 && u > 0.3 ? st.limp : 0, -Math.expm1(-dt * 6))) > 0.01) { /* a wounded animal runs unevenly: it spares the foreleg on the hurt side (carried bent, only brushing the ground), and nods and dips at every stride */ const L = rig.lm * (1 - wR * 0.3), c = Math.max(0, Math.sin(ph * TAU)), s = st.hitS || 1, i = s > 0 ? 0 : 1;
+    body.oy = rig.off[1] -= 0.05 * H * L * c; R3[2] -= s * 0.13 * L * c; say(1, 0.38 * L * c, 0); say(11, 0.12 * L * c);
+    const sw = Math.sin(ph * TAU + 0.6), k = Math.min(1, L * 1.25), F = m.f[i]; if (k > 0.35) limb(rig, [0, def[2 + i][3], def[2 + i][4]], [0, def[7 + i][3], def[7 + i][4]], F, 2 + i, 7 + i, [F[2] + (0.04 * sw - 0.05) * H, gy[i] + (0.13 + 0.035 * sw) * H * k], body); }
   ear(wR * 0.7 * A + kg * 0.2 - al * 0.2 - tuck * .21, tuck*.085);
   if(river){
     const r=river.deep,air=r*river.air,breathe=r*river.breath;
