@@ -101,14 +101,12 @@ function tent(g, m, r, dye, family) {
   g.sph(0.33,8,5,{m,at:[-1.22,0.16,0.84],ry:-0.28,s:[1.42,0.47,0.85],c:dye});
 }
 function well(g,m,r,dye) {
-  // Spare water jar and a coil of rope on the stone lip, not in the dipping area.
-  jug(g,at(m,-1.32,0.884,0.61,0.47,0.88),dye);
-  bindings(g,m,1.62,1.436,0.2,0.088);
-  bend(g,m,1.25,1.13,-0.35,0.144,0.164,0.016,0,PI,flax);
-  g.surf((u,v)=>{
-    const a = 6*PI*v, rad = 0.12 + v*0.1 + 0.018*cos(2*PI*u);
-    return [1.16+rad*cos(a),0.91+0.018*sin(2*PI*u),0.922+rad*sin(a)];
-  },4,32,{m,c:0xa77747});
+  // A spare water jar on the trodden stones, the cord on the post and the handle of the leather bucket (models.js env.well),
+  // all outside the ring where people stand to draw.
+  const o = G.WELL.out;
+  jug(g,at(m,-1.21,0.02,0.79,0.47,0.88),dye);
+  bindings(g,m,o+0.1,1.05,0,0.062);
+  bend(g,m,o+0.34,0.27,0.28,0.144,0.164,0.016,0,PI,flax);
 }
 function crook(g,m,x) {
   g.cyl(0.036,0.041,1.6,6,{m,at:[x,0.78,-0.078],c:oak});

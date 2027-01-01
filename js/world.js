@@ -108,6 +108,9 @@ class World {
       (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
     }
     const kind = o.kind || (typeof fn === 'string' ? fn : null);
+    if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
+      const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
+      if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
     if (o.col) this.addCol(Object.assign({ x, z, a: o.ry || 0, y0: y - (o.col.below || 0), y1: y + (o.col.h || 3) }, o.col)); /* (below: reaches down into the ground) */
@@ -117,6 +120,7 @@ class World {
     /* v18.85 trees, bushes and rocks the map scattered are put down now that every house, tent and wall stands; then no gatherable plant grows inside a building */
     if (this._defer) { const d = this._defer; this._defer = null; for (const f of d) f(); }
     if (this.nodes && this.nodes.length) this.nodes = this.nodes.filter(n => /reed/.test(n.type) || !this.inBuilding(n.x, n.z, 0.3));
+    if (this.wells && this.colTexData) { for (const w of this.wells) this.bare(w.x, w.z, 2.4); if (this._bare) { this._bare = 0; R.texUpdate(this.colTex, this.N, this.N, this.colTexData); } } /* v59 no grass grows up through the shaft */
     // v18.5: a chunk's vertices are plain JS numbers (8 bytes each); on a phone holding all of them while the GPU copies are made crashed the tab (iOS memory limit).
     // So each chunk is converted to one Float32Array, uploaded, handed to the cell-sort worker, and its JS array is released before the next chunk starts.
     for (const map of [this.chunks, this.dchunks]) for (const [k, g] of map) { const L = g.leaf; if (!L || !L.count) continue; const bs = L.bounds(), q = L.takeBlocks(), m = R.meshBlocks(q.blocks, q.n); m.bs = bs; m.leaf = true; m.leafR = L.leafR || 2; m.shadow = true; if (map === this.dchunks) m.cullDist = 75; this.statics.push(m); if (map === this.dchunks || !(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; }
@@ -125,6 +129,8 @@ class World {
     G.FieldPlants.finish(this);
     this.chunks.clear(); this.dchunks.clear();
   }
+  /* v59 the grass is gone round a point (the ground texture says where it grows); k: how much of it is left */
+  bare(x, z, r, k = 0) { const N = this.N, T = this.colTexData, ix = Math.round((x + this.half) / this.cell), iz = Math.round((z + this.half) / this.cell), n = Math.ceil(r / this.cell) + 1; for (let j = iz - n; j <= iz + n; j++) for (let i = ix - n; i <= ix + n; i++) { if (i < 0 || j < 0 || i >= N || j >= N) continue; if (Math.hypot(i * this.cell - this.half - x, j * this.cell - this.half - z) > r) continue; const o = (j * N + i) * 4 + 3, v = Math.round(T[o] * k); if (T[o] > v) { T[o] = v; this._bare = 1; } } }
   // ------------------------------------------------ collision (circles & oriented boxes)
   addCol(c) {
     c.on = c.on !== false; if (c.r) c.t = 'c'; else { c.t = 'b'; c.hw = c.w / 2; c.hd = c.d / 2; c.ca = Math.cos(c.a || 0); c.sa = Math.sin(c.a || 0); }

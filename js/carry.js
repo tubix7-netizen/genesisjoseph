@@ -21,7 +21,7 @@ Ca.jarLabel = () => { const k = jarK(); return k === 'water' ? `물 ${S().water}
 // ------------------------------------------------------------------ drinking from the jar in your hand
 function breath(gain) { const p = P(), H = S().hero, cap = (G.Vitals && G.Vitals.cap) || (H.stamMax || 140); p.stam = Math.min(cap, p.stam + gain); p.exhausted = false; }
 Ca.drink = function () { const s = S(), k = jarK(); if (Game.P.act || G.UI.busy()) return;
-  if (k === 'water') { if (s.water <= 0) { G.UI.toast('항아리가 비었어요 · 우물이나 물가에서 길어요'); return; } s.water--; breath(35); if (G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); pop('꿀꺽!', `물 · 기력 +35`, 'drop'); }
+  if (k === 'water') { if (s.water <= 0) { G.UI.toast('항아리가 비었어요 · 우물이나 물가에서 길어요'); return; } s.water--; breath(35); if (!(G.DrawWater && G.DrawWater.sip()) && G.Acts) G.Acts.play('drink', { quiet: true }); sfx('water', { vol: 0.6 }); pop('꿀꺽!', `물 · 기력 +35`, 'drop'); }
   else { Game.eat(k); if (G.Acts) G.Acts.play('drink', { quiet: true }); pop('꿀꺽!', Game.ITEMS[k].n, 'drop'); }
   G.UI.hud(); };
 Ca.cycle = function () { const L = Ca.liquids(), i = L.indexOf(jarK()), k = L[(i + 1) % L.length]; S().jarK = k; sfx('water', { vol: 0.35, pitch: 1.3 });
@@ -57,18 +57,16 @@ const hud0 = G.UI.hud; G.UI.hud = function () { const r = hud0.apply(this, argum
     }
     else help('tool_' + k, Game.TOOLS[k] || '도구', '쓸 수 있는 곳에서 A키가 바뀌어요'); } return r; }; }
 // ------------------------------------------------------------------ held things: throw (attack slot), put down (action), use (small button)
-function handBack() { const s = S(), k = s.flags.handBack; s.flags.handBack = undefined; if (k && !s.hand) s.hand = k; }
-if (G.Phys) { const th0 = G.Phys.throwIt, dr0 = G.Phys.drop; G.Phys.throwIt = function () { const r = th0.apply(this, arguments); handBack(); return r; }; G.Phys.drop = function () { const r = dr0.apply(this, arguments); handBack(); return r; }; }
 if (G.Combat) { const atk0 = G.Combat.attack; G.Combat.attack = function () { if (G.Phys && G.Phys.held) { G.Phys.throwIt(); G.UI.hud(); return; } const hk = Game.hand(); if (hk === 'jar' || hk === 'bigjar') { Ca.cycle(); return; } return atk0.apply(this, arguments); }; }
 const Ph = G.Phys;
 if (Ph) {
-  Ph.place = function () { const b = Ph.held, p = P(); if (!b) return; Ph.held = null; p.liftArms = false; handBack(); const W = Game.W(), x = p.x + Math.sin(p.face) * 0.75, z = p.z + Math.cos(p.face) * 0.75;
+  Ph.place = function () { const b = Ph.held, p = P(); if (!b) return; Ph.held = null; p.liftArms = false; const W = Game.W(), x = p.x + Math.sin(p.face) * 0.75, z = p.z + Math.cos(p.face) * 0.75;
     const q = { x, z }; W.collide(q, b.K.r, W.heightAt(x, z)); b.x = q.x; b.z = q.z; b.y = W.heightAt(b.x, b.z) + b.K.r; b.vx = b.vy = b.vz = 0; b.yaw = Math.round(p.face / (Math.PI / 4)) * Math.PI / 4; b.pitch = b.roll = 0; b.sleep = 0;
     G.m4trs(b.m, b.x, b.y, b.z, b.yaw, 0, 0); sfx('pickup', { pitch: 0.7, vol: 0.5 }); G.UI.hud(); };
   // the physics context offers 「던지기」 while holding; turn that into 「두기」 (throwing lives on the attack button now)
   const i = Game.CTX.findIndex(f => String(f).includes("key: 'throw'")); if (i >= 0) { const f0 = Game.CTX[i]; Game.CTX[i] = function (s, g) { const r = f0.apply(this, arguments);
     if (r && r[0] && r[0].key === 'throw') { const b = Ph.held, u = useOf(b); r[0] = u ? Object.assign({}, r[0], { label: u.l, use: () => { u.f(b); G.UI.hud(); }, key: 'heldUse' }) : Object.assign({}, r[0], { label: `${b.K.n} 두기`, use: Ph.place, key: 'place' }); } return r; }; }
-  const pick0 = Ph.pick; Ph.pick = function () { const s = S(), was = s.hand || null; const r = pick0.apply(this, arguments); if (Ph.held) { s.flags.handBack = was; s.hand = null; } G.UI.hud(); /* v18.22 both hands go to the thing: the tool is put away for a moment */ help('lift', '물건을 들었어요', useOf(Ph.held) ? 'A키 먹기·살펴보기 · A키를 아래로 끌면 두기 · B키 던지기' : 'A키 두기 · B키 던지기'); return r; };
+  const pick0 = Ph.pick; Ph.pick = function () { const r = pick0.apply(this, arguments); G.UI.hud(); /* v18.22 both hands go to the thing (v59 the tool is put away by js/game.js handsTick, and stays away) */ help('lift', '물건을 들었어요', useOf(Ph.held) ? 'A키 먹기·살펴보기 · A키를 아래로 끌면 두기 · B키 던지기' : 'A키 두기 · B키 던지기'); return r; };
 }
 const USE = { // what the small 「쓰기」 button does with the thing in your arms
   melon: { l: '쪼개 먹기', f: b => { brk(b); breath(30); if (G.Surv && G.Surv.fed) G.Surv.fed('melon', 12); if (G.Acts) { G.Acts.play('eat', { quiet: true }); if (G.Savor) G.Savor.sip('melon', true); } pop('시원한 수박!', '기력 +30', 'berry'); } },
@@ -79,7 +77,7 @@ const USE = { // what the small 「쓰기」 button does with the thing in your 
 };
 function once(b, k, fn, empty) { const s = S(), f = s.flags.peek = s.flags.peek || {}, id = b.id + ':' + k; if (f[id] === s.day) { G.UI.toast(empty || '오늘은 이미 살펴봤어요 · 내일 다시 봐요'); return; } f[id] = s.day; fn(); }
 function gift(keys, where) { const ks = keys.filter(k => Game.ITEMS[k]); if (!ks.length || Math.random() < 0.3) { G.UI.toast(`${where} 아무것도 없네요`); return; } const k = ks[Math.floor(Math.random() * ks.length)]; Game.give(k, 1); sfx('pickup'); const n = Game.ITEMS[k].n, c = n.charCodeAt(n.length - 1), jo = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'; pop(`${n}${jo} 있었어요!`, where.replace(' 안에', ''), Game.ITEMS[k].ic); }
-function brk(b) { Ph.held = null; P().liftArms = false; handBack(); b.gone = true; G.FX && G.FX.burst(b.x, b.y, b.z, 18, { c: [0.85, 0.25, 0.25], sp: 2, up: 2, size: 0.07, g: 9 }); }
+function brk(b) { Ph.held = null; P().liftArms = false; b.gone = true; G.FX && G.FX.burst(b.x, b.y, b.z, 18, { c: [0.85, 0.25, 0.25], sp: 2, up: 2, size: 0.07, g: 9 }); }
 /* v18.24 no extra 「쓰기」 button (too many buttons): A does the thing's use (eat the melon, drink from the jar, look in the basket);
    to put it down instead, press A and slide the finger down (like cancelling a sling shot) — or use A when today's use is spent */
 const ONCE = { jar: 'drink', pot: 'peek', basket: 'peek', sack: 'peek' };
