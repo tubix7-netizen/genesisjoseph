@@ -1756,7 +1756,7 @@ void main(){
     float flower=smoothstep(.364,.652,wbN(base*.287+19.));
     sc*=mix(.72,1.26,flower)*smoothstep(.022,.39,flower);
   }
-  sc*=mix(0.12,1.0,smoothstep(0.7,2.6,eye));
+  sc*=mix(0.12,1.0,smoothstep(0.8,mix(3.0,4.6,spike),eye)); // v66 right before the lens the blades stay low, seed heads more so (big pale seeds there looked cut from paper)
   if(sc<.008){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
   float ang=iA.z*61.0+iA.w*13.0,c=cos(ang),s=sin(ang);
   float wd=(.85+.4*sc)*(1.0+dl*mix(.075,.021,fine));
@@ -1801,7 +1801,7 @@ void main(){
   if(spike>.5){
     // A few pale seeds at the top of a darker stem.
     vec3 straw=gc*vec3(1.185,1.041,.86)+vec3(.217,.118,.047);
-    vC=mix(vC*.88,straw,aRoot.w);
+    vC=mix(vC*.88,straw,aRoot.w*mix(.45,1.,smoothstep(2.5,6.,eye)));
   }
   vY=y01;vW=w;vS=uShadowVP*vec4(w.x,h+0.05,w.z,1.0);
   gl_Position=uVP*vec4(w,1.0);
