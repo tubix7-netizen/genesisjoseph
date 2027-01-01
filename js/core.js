@@ -9,8 +9,9 @@ window.G = window.G || {};
    flat   = plaster, brick and wood lose most of their brush noise                    ground= sand and bare earth: soft patches, no mud at a low sun
    cel    = people and animals: two clear values with a soft edge, clean light cloth  rim   = a thin rim of light on the far edge of a body
    ink/ao = the drawn line and the contact shade of js/post.js (thinner, in the colour of what lies under it)
+   dream  = how much of shade, bounce, ground and cel reaches the dream and vision lands (their moods are painted light: mostly left alone)
    sGain, sViolet, sVeil, bK: the numbers behind shade and bounce (level of the shade light, its violet, the sky veil laid into it, strength of the bounce). */
-const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1 };
+const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1 };
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1325,7 +1326,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   sh*=daylight;
 #endif
   vec3 amb=mix(uGndAmb,uSkyAmb,N.y*0.5+0.5);
-  if(uGfxA.y>0.0){float up=0.5-0.5*N.y;amb+=uSunCol*vec3(0.80,0.60,0.40)*(uGfxA.y*uGfxC.w*0.26*up*(1.0-0.3*up)*max(uSunDir.y,0.0)*(1.0-uGfxB.z));} // v61 bounce: the sunlit ground throws warm light up onto walls and undersides (none onto what faces the sky)
+  if(uGfxA.y>0.0){float up=0.5-0.5*N.y;amb+=uSunCol*vec3(0.80,0.60,0.40)*(uGfxA.y*uGfxC.w*0.30*up*(1.0-0.55*up)*max(uSunDir.y,0.0)*(1.0-uGfxB.z));} // v61 bounce: the sunlit ground throws warm light up onto walls and undersides (none onto what faces the sky)
   if(uGfxB.z>0.0)amb=mix(amb,(uSunCol*0.31+uSkyAmb*0.31+uGndAmb*0.26)*vec3(1.06,1.0,0.89)*(0.81+0.19*N.y),uGfxB.z); // v61 under a roof: the light of door and window thrown about the room, warm and even, never the blue of the open sky
   vec3 V=normalize(uCamPos-vW);
 #ifdef SKIN
@@ -1352,7 +1353,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   vec3 aP=amb*mix(shT,vec3(0.86),lit);
   if(uGfxB.x>0.0){ // v61 cloth and hide in the shade keep their colour in a light, cool light: white linen turns pale blue, not lavender-grey
     float al=dot(amb,vec3(0.30,0.59,0.11));vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),vec3(0.97,0.95,1.11),uGfxC.y*(1.0-uGfxB.z));
-    aP=mix(aP,mix(al*cool*mix(uGfxC.x*1.04,0.86,lit),aP*1.05,faceK),uGfxB.x);}
+    float mx=max(col.r,max(col.g,col.b)),sa=(mx-min(col.r,min(col.g,col.b)))/max(mx,0.05); // (dyed cloth keeps its depth: the coat of many colours must stay vivid)
+    aP=mix(aP,mix(al*cool*mix(mix(uGfxC.x*1.04,0.98,sa*sa),0.86,lit),aP*1.05,faceK),uGfxB.x);}
   vec3 c=col*(aP+sunS*1.12*lit+(amb*0.55+uSunCol*0.18+vec3(0.10,0.095,0.11))*fill);
   c+=col*sunS*vec3(0.42,0.10,0.03)*faceK*smoothstep(0.02,0.25,lit)*(1.0-smoothstep(0.35,0.85,lit))*0.55; // the warm edge where skin turns away from the sun
   vec3 Hv=normalize(uSunDir+V);float nh=max(dot(N,Hv),0.0);
@@ -1361,7 +1363,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   vec3 rimO=(col*0.75+0.10)*uSunCol*smoothstep(0.52,0.70,fr)*side*0.50*mix(sh,1.0,0.2)+uSkyAmb*(col*0.6+0.06)*smoothstep(0.62,0.86,fr)*0.28*(1.0-side);
   if(uGfxB.y>0.0){ // v61 a thin rim of light on the far edge only: warm where the sun stands behind it, sky-coloured elsewhere, weaker in shade, on faces and under a roof
     float r4=fr*fr;r4*=r4;float sunK=smoothstep(-0.30,0.40,ndl)*(1.0-0.7*max(N.y,0.0));
-    vec3 rimN=(uSunCol*(col*0.55+0.45)*1.5*sunK*mix(sh,1.0,0.25)+uSkyAmb*(col*0.5+0.25)*0.55*(1.0-sunK))*(r4*(1.0-0.6*uGfxB.z)*(1.0-0.5*faceK));
+    vec3 rimN=(uSunCol*(col*0.55+0.45)*1.9*sunK*mix(sh,1.0,0.25)+uSkyAmb*(col*0.5+0.25)*0.85*(1.0-sunK))*(r4*(1.0-0.6*uGfxB.z)*(1.0-0.5*faceK));
     rimO=mix(rimO,rimO*0.35+rimN,uGfxB.y);}
   c+=rimO;
 #elif defined(REAL)
@@ -1460,13 +1462,15 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef PAINT
   col=mix(col,pow(col,vec3(1.30)),0.8);
   vec3 aS=amb*shadeT(col,lit)*mix(1.10,0.92,lit);
+  float wv=0.0;
   if(uGfxA.x>0.0){ // v61 shade is the thing's own colour in a lighter, cool light (lilac on cream, rose-violet on sand, blue-green on grass), not grey
     float al=dot(amb,vec3(0.30,0.59,0.11));
-    vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),vec3(0.97,0.95,1.11),uGfxC.y*(1.0-uGfxB.z));
+    wv=smoothstep(0.30,0.75,(col.r-col.b)/max(col.r,0.05))*(1.0-smoothstep(0.25,0.55,dot(col,vec3(0.30,0.59,0.11)))); // (dark warm things, wood, leather, fired clay, stay warm in the shade: no plum)
+    vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),mix(vec3(0.97,0.95,1.11),vec3(1.03,0.96,1.0),wv),uGfxC.y*(1.0-uGfxB.z));
     aS=mix(aS,al*cool*mix(uGfxC.x,0.92,lit),uGfxA.x);}
   vec3 c=col*(aS+uSunCol*1.24*lit);
   c+=col*uSunCol*smoothstep(0.35,0.62,rim)*0.30*(0.25+0.75*lit)+uSkyAmb*vec3(0.020,0.024,0.040)*(1.0-lit);
-  if(uGfxA.x>0.0)c+=uSkyAmb*vec3(0.035,0.05,0.15)*((1.0-lit)*uGfxA.x*uGfxC.z*(1.0-uGfxB.z)*(0.35+0.65*min(dot(col,vec3(0.5)),1.0))); // (and a veil of the sky lies in it, less on dark things)
+  if(uGfxA.x>0.0)c+=uSkyAmb*vec3(0.035,0.05,0.15)*((1.0-lit)*(1.0-0.8*wv)*uGfxA.x*uGfxC.z*(1.0-uGfxB.z)*(0.35+0.65*min(dot(col,vec3(0.5)),1.0))); // (and a veil of the sky lies in it, less on dark things)
 #elif defined(REAL)
   col=mix(vec3(dot(col,vec3(0.30,0.59,0.11))),pow(col,vec3(1.40)),0.86);
   vec3 c=col*(amb*mix(vec3(0.86,0.94,1.10),vec3(0.80),lit)+uSunCol*1.66*lit);
@@ -2323,9 +2327,9 @@ function setCommon(P, S) {
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
-  if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0; // v61 the look table (top of this file)
-    if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade, on * g.bounce, on * g.flat, on * g.ground);
-    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel, on * g.rim, on * g.room * (R.gfxRoom || 0), 0);
+  if (u.uGfxA || u.uGfxB || u.uGfxC) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; // v61 the look table (top of this file); the dream and vision lands (x > 1500) keep most of the light their moods were painted with
+    if (u.uGfxA) gl.uniform4f(u.uGfxA, on * g.shade * dk, on * g.bounce * dk, on * g.flat, on * g.ground * dk);
+    if (u.uGfxB) gl.uniform4f(u.uGfxB, on * g.cel * dk, on * g.rim, on * g.room * (R.gfxRoom || 0), 0);
     if (u.uGfxC) gl.uniform4f(u.uGfxC, g.sGain, g.sViolet, g.sVeil, g.bK); }
   if(u.uSurface)gl.uniform1f(u.uSurface,S.water?.level??-1000);
   if (u.uFogX) gl.uniform3f(u.uFogX, R.fogX[0], R.fogX[1], R.farK); // v18.3 P10 (R.fogX = [0, 0] switches the new fog off)
