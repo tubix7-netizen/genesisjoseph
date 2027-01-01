@@ -27,7 +27,9 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
      lamp = every flame its own colour, a long soft reach, lamps that burn in films and in dim rooms (0 = one colour, as before) · halo = the soft glow one sees round a flame */
   soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1,
   /* v65 part 3b finished and part four: cshadow = cloud shadows one sees, on every tier (0 = the faint old ones) */
-  cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1,
+  /* v66 fireSoft = pale cloth beside a fire takes its colour, not a white glare (0 = as before) */
+  fireSoft: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -734,6 +736,7 @@ uniform float uGfxN;vec3 moonC(vec3 c){if(uGfxN<=0.0)return c;float l=dot(c,vec3
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
 uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp; uGfxE.z = 0: the one colour uPtC, as before)
+vec3 ptS(vec3 c,vec3 a,float k){if(uGfxE.z<1.01)return a;k*=uGfxE.z-1.0;vec3 w=vec3(0.3,0.5,0.2);float la=dot(a,w),x=max(dot(c,w)*0.8+la-0.34,0.0)*k;return a/(1.0+x*3.0)*mix(vec3(1.0),vec3(1.05,1.02,0.72),min(x*1.6,1.0))-c*vec3(0.03,0.10,0.26)*min(la*2.2*k,1.0);} // v66 what is bright already takes less of the flame, and that part deeper in colour: linen by the fire is honey-coloured, not white (k: cloth and skin 1, ground and walls less)
 vec3 ptL(vec3 p,vec3 n,float k){
   if(uGfxE.z>0.5){ // a light out of reach costs one compare; within reach it falls off like a real flame (steep near it, a long soft skirt that ends exactly at its reach)
     vec3 s=vec3(0.0);
@@ -1590,14 +1593,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #endif
 #ifdef SKIN
-  if(uPtN>0)c+=col*ptL(vW,N,0.62)*1.05;
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.62)*1.05,1.0);
 #elif defined(LEAF)
-  if(uPtN>0)c+=col*ptL(vW,N,leaf?0.35:0.72);
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,leaf?0.35:0.72),0.45);
 #else
 #ifdef TERRAIN
   c=moonC(c);
 #endif
-  if(uPtN>0)c+=col*ptL(vW,N,0.72);
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.45);
 #endif
 #if defined(SKIN) && !defined(TEX)
   if(vCoat.w>4.5&&vCoat.w<6.5){
@@ -1757,7 +1760,7 @@ void main(){
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   c=moonC(c);
-  if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
+  if(uPtN>0)c+=ptS(c,vC*ptL(vW,vec3(0.0,1.0,0.0),0.72),0.45);
 #ifdef PAINT
   o=vec4(tone(fog(c,vW)),.778);
 #else
@@ -2536,7 +2539,7 @@ function setCommon(P, S) {
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
   if (u.uGfxN) gl.uniform1f(u.uGfxN, GFX.on && GFX.moonCool ? 0.58 * GFX.moonCool * smooth(0.45, 0.85, S.env.night || 0) * (1 - Math.min(1, R.gfxRoom || 0)) : 0); /* (not under a roof: there the lamp colours the floor) */
-  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
+  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 + (g.fireSoft || 0) : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
   if (u.uShN) { const d = S.env.sunDir; gl.uniform4f(u.uShN, d[0], d[1], d[2], GFX.on && GFX.soft > 0 && R.shadowSize ? 2 * 2 * (R.shadowExtNow || S.shadowExt || 30) / R.shadowSize : 0); }
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); gl.uniform1f(u.uA2C, R.a2c ? 1 : 0); }
   if (u.uCamR) { gl.uniform3f(u.uCamR, V[0], V[4], V[8]); gl.uniform3f(u.uCamU, V[1], V[5], V[9]); }
