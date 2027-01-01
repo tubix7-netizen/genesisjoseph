@@ -54,7 +54,7 @@ Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7,
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, x = POOL[0] + Math.cos(a) * 7.2, z = POOL[1] + Math.sin(a) * 7.2; put(i % 2 ? 'datePalm' : 'palm', x, z, { s: 1 + (i % 3) * 0.1 }); colR(x, z, 0.4); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = POOL[0] + Math.cos(a) * 5.4, z = POOL[1] + Math.sin(a) * 5.4; put('reeds', x, z, { s: 0.7 }); }
     // the tent village (black goat-hair tents), a fire, camels kneeling, loads of incense
-    for (const [x, z, ry, s] of [[-12, 18, 0.2, 1.1], [0, 22, 0, 1.2], [12, 24, -0.2, 1.1], [-20, 10, 0.6, 1], [22, 12, -0.6, 1], [-16, 28, 0.3, 1]]) { put('tent', x, z, { ry, s }); col(x, z, 4.2 * s, 3.2 * s, BY - 1, BY + 2.6); }
+    for (const [x, z, ry, s] of [[-12, 18, 0.2, 1.1], [0, 22, 0, 1.2], [12, 24, -0.2, 1.1], [-20, 10, 0.6, 1], [22, 12, -0.6, 1], [-16, 28, 0.3, 1]]) { put('tent', x, z, { ry, s }); B.tent(x, z, ry, s); }
     put('campfire', -2, 12); for (const [x, z, ry] of [[24, 18, 2.2], [28, 16, 2.6]]) put('camelSit', x, z, { ry });
     for (const [fn, x, z] of [['sacks', 16, 4], ['baskets', 18, 6], ['pots', 12, 2], ['bales', 30, 22]]) put(fn, x, z);
     for (const [x, z] of [[-30, -10], [30, -12], [-36, 22], [40, 18], [0, -24]]) { put('acacia', x, z, { s: 1.05 }); colR(x, z, 0.4); }

@@ -192,9 +192,9 @@ class World {
   addCover(x, z, w, d, a, y) { const c = { x, z, w, d, hw: w / 2, hd: d / 2, a: a || 0, ca: Math.cos(a || 0), sa: Math.sin(a || 0), y }; (this.covers || (this.covers = [])).push(c); return c; }
   coverAt(x, z, y) { for (const c of this.covers || []) { if (c.y < y + 1.3 || c.y > y + 5) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) return c; } return null; }
   /* a goat-hair tent (models.js env.tent) is open in front: its back, its sides, the gathered door cloths, the poles and the few things in it are solid, and
-     under its roof you are inside. (x, z, a, s) is where the model stands, how it is turned and its scale */
-  addTent(x, z, a, s = 1, y = this.heightAt(x, z)) { const ca = Math.cos(a), sa = Math.sin(a); for (const c of World.TENT) { const q = { x: x + (c.dx * ca + c.dz * sa) * s, z: z + (-c.dx * sa + c.dz * ca) * s, y0: y - 0.4, y1: y + c.h * s, cam: !!c.cam }; if (c.r) q.r = c.r * s; else { q.w = c.w * s; q.d = c.d * s; q.a = a; } this.addCol(q); }
-    this.addRoof({ x, z, w: 5.6 * s, d: 3.6 * s, a, y: y + 2.35 * s, k: 'tent' }); }
+     under its roof you are inside. (x, z, a, s) is where the model stands, how it is turned and its scale; add: who puts the colliders in (a stage that comes and goes) */
+  addTent(x, z, a, s = 1, y = this.heightAt(x, z), add = null) { const ca = Math.cos(a), sa = Math.sin(a); for (const c of World.TENT) { const q = { x: x + (c.dx * ca + c.dz * sa) * s, z: z + (-c.dx * sa + c.dz * ca) * s, y0: y - 0.4, y1: y + c.h * s, cam: !!c.cam }; if (c.r) q.r = c.r * s; else { q.w = c.w * s; q.d = c.d * s; q.a = a; } add ? add(q) : this.addCol(q); }
+    if (!add) this.addRoof({ x, z, w: 5.6 * s, d: 3.6 * s, a, y: y + 2.35 * s, k: 'tent' }); }
   /* stairs and ramps: a drawn flight is a surface you really walk up and down. (x, z, a) is where the model stands and how it is turned
      (the same turn as a collider's a); u0..u1 x va..vb is the footprint in the model's own metres; the flight rises from (v0, y0) to (v1, y1)
      and is level beyond both ends (a landing). n: the number of steps, the first riser at v0, the last tread ending at v1 (without n: a plain ramp). y: the height the model stands on. The hero's ground comes from stairAt() (through the

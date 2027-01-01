@@ -549,7 +549,7 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
     const free = (x, z, r) => !KEEP.some(q => Math.hypot(q[0] - x, q[1] - z) < (r || 4.5));
     const yAt = (x, z) => BY + hillH(x, z);
     const tree = (fn, x, z, s, r) => { put(fn, x, z, { s: s || 1, y: yAt(x, z) - 0.05 }); colR(x, z, (r || 0.5) * (s || 1), yAt(x, z) + 4); };
-    const tent = (x, z, ry, s, c) => { put('tent', x, z, { ry, s, args: [c] }); const w = 5.6 * s, d = 3.6 * s, rot = Math.abs(Math.sin(ry)) > 0.5; col(x, z, rot ? d : w, rot ? w : d, BY - 1, BY + 2.5 * s, true); };
+    const tent = (x, z, ry, s, c) => { put('tent', x, z, { ry, s, args: [c] }); B.tent(x, z, ry, s); };
     const wall = (x, z, len, rot, h) => { put('wallSeg', x, z, { ry: rot ? Math.PI / 2 : 0, args: [len, h || 0.9] }); col(x, z, rot ? 0.7 : len, rot ? len : 0.7, BY - 1, BY + (h || 0.9)); };
     const fence = (x, z, len, rot) => { put('fence', x, z, { ry: rot ? Math.PI / 2 : 0, args: [len] }); col(x, z, rot ? 0.3 : len, rot ? len : 0.3, BY - 1, BY + 1.1); };
     const road = () => { }; /* v18.64 roads are painted on the ground (ground, above) */
