@@ -2573,7 +2573,7 @@ R.render = function (S, W, H) {
   /* v17.3 P13 shadow update rate: R.shadowRate = 2 redraws the shadow map every second frame and reuses the last map (and its matrix) in between.
      Game sets it only while frames are slow; at 1 (the default) nothing changes. A fresh map is forced when the hero has moved >2.5 m since the last one. */
   const useShadow = R.shadowSize && S.shadowOn; let redo = useShadow;
-  const split = !!(useShadow && R.shadowFB0 && (R.shadowRate || 1) > 1), rate = (R.shadowRate || 1) + (split ? 1 : 0); // v26 (split: the still casters every 3rd frame, the moving ones every frame)
+  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 6 : (R.shadowRate || 1) + (split ? 1 : 0); // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
   if (split !== R.shadowSplit) { R.shadowSplit = split; R.shadowValid = false; }
   if (!useShadow) R.shadowValid = false;
   else if (rate > 1 && R.shadowValid && R.shadowAge + 1 < rate && Math.hypot(S.focus[0] - R.shadowFx, S.focus[2] - R.shadowFz) < 2.5) { redo = false; R.shadowAge++; }
