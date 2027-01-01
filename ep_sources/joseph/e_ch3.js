@@ -30,9 +30,7 @@ function escTick(dt) { const e = ESC3; if (!e || GG.UI.busy() || GG.Cine.on) ret
 GG.Game.CTX.push(function (S) { const G = Gm(), p = G.P; if (!S || G.cineOn || GG.UI.busy() || !/^c3_/.test(S.step)) return null; const st = S.step, c = C3(S), out = [];
   const at = (x, z, r, o) => { const d = Math.hypot(x - p.x, z - p.z); if (d < (r || 2.4)) out.push(Object.assign({ d: d - 0.8, x, z, y: 1, noMagnet: true, story: true }, o)); };
   const bed = (label, text, nap, after) => at(BED3[0], BED3[1], 1.6, { label, key: 'c3Bed', use: () => prisonSleep(text, nap, after) });
-  if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기', key: 'c3Fight', use: () => fight(S, G) });
-    if (S.q.fight && !c.straw) at(STRAW3[0], STRAW3[1], 2.6, { label: '짚 갈기', key: 'c3Straw', use: () => GG.UI.minigame('count', { title: '짚 갈기', hint: '썩은 짚을 걷어 내고 마른 짚을 깔아요. 두 죄수도 거들어요.', need: 6, btn: '걷어 내기', onPress: () => G.sfx('rustle') }, ok => { if (!ok) return;
-      say([N('prisA', '어이, 그쪽 짚 좀 넘겨.'), N('prisB', '여기 있다. …어제 일은 잊자.'), N('oldP', '짚이 마르면 병도 덜 나지.', '', 'tender')], () => { c.straw = 1; GG.UI.quest(); G.checkStep(); }); }) }); }
+  if (st === 'c3_charge') { if (fed3(S) && !qd(S, 'fight')) at(FIGHT3.mid[0], FIGHT3.mid[1], 2.6, { label: '다툼 말리기', key: 'c3Fight', use: () => fight(S, G) }); }
   if (st === 'c3_days') { const D = DAYS3[c.d3 || 0], [bx, bz] = bars3(3);
     if (D && !c.d3done) at(bx, bz, 2.4, { label: D.t, key: 'c3Day', use: () => { act('pick', 0.7); say(D.lines, () => { c.d3done = 1; GG.UI.quest(); if ((c.d3 || 0) === 2) toTime(S, 23.5, () => say([T('한밤중이 되었어요. 등잔을 들고 감방을 둘러봐요.')])); }); } });
     if (c.d3done && (c.d3 || 0) === 2 && !c.patrol) at(bx, bz, 2.4, { label: '등잔 들고 밤 순찰 · 관원장들의 감방 살피기', key: 'c3Pat', use: () => say([T('한밤중, 요셉은 등잔을 들고 감방을 돌았습니다.'), T('두 관원장이 끙끙 앓는 소리를 내며 뒤척이고 있었습니다.'), T('옥에 갇힌 애굽 왕의 술 맡은 자와 떡 굽는 자 두 사람이 하룻밤에 꿈을 꾸니, 각기 몽조가 다르더라.', '창세기 40:5')], () => { c.patrol = 1; GG.UI.quest(); }) });
@@ -193,20 +191,17 @@ function daysTick3(S, c) { if (!c.d3done || S.day <= (c.d3At || 0) || GG.UI.busy
 
 // ------------------------------------------------------------------ hooks: chains, the neighbour's voice, escorts
 { const j0 = GG.Game.jump; GG.Game.jump = function () { const S = GG.Game.S && GG.Game.S(); if (S && S.q && S.q.chain) return; return j0.apply(this, arguments); }; }
-/* v18.75 the quarrel after the bread: Keti and Meru get up, come to the bars of their cells and face each other, shouting (bubbles);
-   Joseph comes between them in the corridor (「다툼 말리기」). Afterwards they go back into their cells. */
-const FIGHT3 = { a: [-39.1, -5.95, 0.78], b: [-37.4, -5.95, -0.78], mid: [-38.25, -4.3] }; let FQ3 = 0, FQ3t = 0, FQ3i = 0;
-const FQ3L = [['prisA', '네 떡이 내 것보다 크잖아!'], ['prisB', '무슨 소리! 네 물그릇이 더 가득했어!'], ['prisA', '총무가 너만 챙겨 줬지?'], ['prisB', '눈이 어떻게 된 거 아냐?'], ['prisA', '내 떡 좀 봐라, 이게 떡이냐?'], ['prisB', '내 것도 똑같거든!']];
+/* v59 the quarrel after the bread: the tall one and the bearded one stand at the bars on both sides of the pier and pull at the same dry bundle (tug3 in e_prison.js),
+   until Joseph comes to them in the corridor (「다툼 말리기」) */
+const FIGHT3 = { a: [-39.25, -5.73, 0.12], b: [-37.25, -5.73, -0.12], mid: [-38.25, -4.3] }; let FQ3 = 0, FQ3t = 0, FQ3i = 0;
+const FQ3L = [['prisA', '이 마른 짚은 내가 먼저 봤어!'], ['prisB', '내 자리엔 물이 고였다니까!'], ['prisA', '놔! 끈 끊어져!'], ['prisB', '자네나 놓게!'], ['prisA', '어젯밤에도 내가 떨었어!'], ['prisB', '떤 건 나도 마찬가지야!']];
 const fed3 = S => Object.keys(S.q.fed || {}).length >= 4;
-function fightPose3(on) { const G = Gm(), s = G.S(); for (const [id, p] of [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]]) { const n = G.npc(id); if (!n) continue;
-    if (on) { if (Math.hypot(n.x - p[0], n.z - p[1]) > 0.7) G.npcTo(id, p[0], p[1], p[2], false); n.walk = null; n.face = n.homeFace = p[2]; n.act = 'point'; n.sit = false; }
-    else { n.act = null; const home = CELL[id === 'prisA' ? 0 : 1]; G.npcWalk(id, home[0], home[1], () => { n.face = n.homeFace = 0; }, 1.2); } if (s && s.npcPos) delete s.npcPos[id]; }
-  if (!on) FQ3 = 0; }
-function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) return;
-  if (!FQ3) { FQ3 = 1; FQ3t = 2; for (const [id, p] of [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]]) { const n = G.npc(id); if (!n) continue; n.sit = false; n.act = null;
-      G.npcWalk(id, p[0], p[1], () => { n.face = n.homeFace = p[2]; n.act = 'point'; }, 1.6); if (S.npcPos) delete S.npcPos[id]; }
-    GG.UI.toast('두 죄수가 창살 앞에서 다투고 있어요'); GG.UI.quest(); return; }
-  if (GG.UI.busy() || GG.Cine.on || (FQ3t -= dt) > 0) return; FQ3t = 3.4; if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
+function fightTick3(dt, S) { const G = Gm(); if (qd(S, 'fight') || !fed3(S)) return; const men = [['prisA', FIGHT3.a], ['prisB', FIGHT3.b]];
+  if (!FQ3) { FQ3 = 1; FQ3t = 2; for (const [id, p] of men) { const n = G.npc(id); if (!n) continue; n.sit = false; n.act = null; n.emote = null;
+      G.npcWalk(id, p[0], p[1], () => { n.face = n.homeFace = p[2]; n.act = 'hand3'; }, 1.6); if (S.npcPos) delete S.npcPos[id]; }
+    GG.UI.toast('두 죄수가 마른 짚 한 단을 붙들고 다투고 있어요'); GG.UI.quest(); return; }
+  if (GG.UI.busy() || GG.Cine.on) return; if (men.every(([id]) => { const n = G.npc(id); return n && !n.walk && n.act === 'hand3'; })) tug3(RT.t);
+  if ((FQ3t -= dt) > 0) return; FQ3t = 3.4; if (G.dist(FIGHT3.mid[0], FIGHT3.mid[1]) > 26) return;
   const [id, t] = FQ3L[FQ3i++ % FQ3L.length]; GG.Life.bubble(id, t, 2.8); }
 function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
     if (S.q.chain && !GG.Cine.on && S.outfit !== 'josephFettered') G.setOutfit('josephFettered');
@@ -217,7 +212,7 @@ function ch3Tick(dt, S) { if (!S) return; try { const G = Gm();
 function ch3Build(W, P) { try { /* v18.76 the 「손바닥만 한 창」 of Joseph's cell: a small barred window high in the back wall, where the sleep and prayer scenes look (there was only plain wall) */
     { const wy = W.heightAt(-18.2, -9.5) + 1.85; P((g, M) => { g.box(0.78, 0.66, 0.1, { m: M, at: [0, 0.33, 0], c: 0x8a6a48, j: 0 }); g.box(0.56, 0.44, 0.04, { m: M, at: [0, 0.33, 0.04], c: 0xa9c8e8, j: 0 });
       for (const bx of [-0.17, 0, 0.17]) g.box(0.045, 0.46, 0.05, { m: M, at: [bx, 0.33, 0.07], c: 0x3a2a1a, j: 0 }); g.box(0.6, 0.06, 0.08, { m: M, at: [0, 0.05, 0.06], c: 0x6a5038, j: 0 }); }, -18.2, -9.6, { y: wy, col: null }); }
-    P('bales', STRAW3[0], STRAW3[1], { ry: 0.3, col: { r: 0.9, h: 1 } }); P('crops', PATCH3[0], PATCH3[1], { args: [3, 2, false] }); P('tableEg', LAMP3[0] - 0.6, LAMP3[1] - 0.8, { ry: 0.2, col: { w: 1.8, d: 0.8, h: 0.9, a: 0.2 } }); P('jugBowl', LAMP3[0] - 1, LAMP3[1] - 0.8, { dy: 0.86 }); P('oilLamp', LAMP3[0] - 0.1, LAMP3[1] - 0.7, { dy: 0.86 }); /* the jailer's table: porridge and lamps */ } catch (e) { console.error('ch3Build', e); } }
+    P('bales', STRAW3[0], STRAW3[1], { ry: 0.3, col: { r: 0.9, h: 1 } }); P('tableEg', LAMP3[0] - 0.6, LAMP3[1] - 0.8, { ry: 0.2, col: { w: 1.8, d: 0.8, h: 0.9, a: 0.2 } }); P('jugBowl', LAMP3[0] - 1, LAMP3[1] - 0.8, { dy: 0.86 }); P('oilLamp', LAMP3[0] - 0.1, LAMP3[1] - 0.7, { dy: 0.86 }); /* the jailer's table: porridge and lamps */ } catch (e) { console.error('ch3Build', e); } }
 /* put the new steps in order */
 { const keys = Object.keys(steps), cut = keys.indexOf('c3_officers'), tail = keys.slice(cut + 1).map(k => [k, steps[k]]); for (const [k] of tail) delete steps[k];
   steps.c3_days = CH3.c3_days; for (const [k, v] of tail) { steps[k] = v; if (k === 'c3_dreams') steps.c3_three = CH3.c3_three; } /* (c3_three is kept only for old saves) */

@@ -2,7 +2,7 @@
 // ------------------------------------------------------------------ 3장 · the king's prison
 NM.prisD = '죄수 네헤시';
 npcs.push({ id: 'prisD', name: NM.prisD, look: Object.assign({}, LOOK.prisoner, { skin: 0x7a4a2a, hairStyle: 'bald', beard: null }), x: CELL[3][0], z: CELL[3][1], face: 0, talkR: 4.2,
-  show: S => between(S, 'c3_cell', 'c3_charge'), chat: ['나는 곧 풀려난다. 남쪽 마을에 가족이 있지.', '히브리 사람, 너는 왜 그리 평안하냐?'] });
+  show: S => between(S, 'c3_cell', 'c3_fire'), chat: ['나는 곧 풀려난다. 남쪽 마을에 가족이 있지.', '히브리 사람, 너는 왜 그리 평안하냐?'] });
 { const pot = npcs.find(n => n.id === 'potiphar'); const s0 = pot.show; pot.show = S => s0(S) || !!S.q.potPrison; delete pot.sched; delete pot.sit;
   const wf = npcs.find(n => n.id === 'wife'); delete wf.sched; const sc = npcs.find(n => n.id === 'scribe'); delete sc.sched; delete sc.sit;
   BRO.forEach(id => { const b = npcs.find(n => n.id === id); delete b.sit; }); }
@@ -29,24 +29,6 @@ function windowPray(S, G) {
     ], () => { cpose(null); RT.grace = 0; S.q.wReady = 0; waitNext(S, G); });
   }
 }
-const GIVE_T = { prisA: ['…고맙다. 너 같은 녀석은 처음 본다.', '떡이다! 오늘은 좀 크구나.'], prisB: ['물이다! 살겠다…', '고맙다, 히브리 사람.'], oldP: ['…물… 고맙구나…', '…떡…'], prisD: ['고맙소. 나는 곧 나간다오.', '마지막 떡이로군. 고맙소.'] };
-function cellGive(S, G, i) {
-  const id = CELL_IDS[i], keeper = S.step === 'c3_keeper';
-  if (keeper) { if (S.water < 1) { G.UI.toast('물이 없어요 · 마당의 대야에서 물을 길어 오세요'); return; } S.water--; (S.q.gave = S.q.gave || {})[i] = 1; act('water', 0.7, 'jar'); G.UI.hud(); }
-  else { (S.q.fed = S.q.fed || {})[i] = 1; act('pick', 0.7); if (Object.keys(S.q.fed).length >= 4) { G.P.carry = null; } }
-  bubble(id, GIVE_T[id][keeper ? 0 : 1], 3); G.UI.quest(); G.checkStep();
-}
-function fight(S, G) { /* v18.73 no made-up words of Joseph's: he settles it as the one in charge (39:22), the narration tells it
-     · v18.75 a quarrel that can happen between two locked cells: right after the bread is handed out, each thinks the other got more.
-       They stand at the bars facing each other (e_ch3.js fightPose3); Joseph sets the two portions side by side */
-  if (typeof fightPose3 === 'function') fightPose3(true);
-  say([N('prisA', '어이! 네 떡이 내 것보다 크잖아! 총무가 너만 챙겨 줬지?', '', 'angry'), N('prisB', '무슨 소리야! 네 물그릇이 더 가득했다고!', '', 'angry'),
-    { n: '', t: '요셉이 두 감방의 떡과 물그릇을 창살 앞에 나란히 놓고 견주어 보았습니다. 떡도 물도 똑같았습니다.', fn: () => { G.P.emote = { k: 'pick', t: 0, dur: 1.4 }; } },
-    T('전옥이 옥중 죄수를 다 요셉의 손에 맡기므로 그 제반 사무를 요셉이 처리하고', '창세기 39:22'),
-    N('prisA', '……똑같네. 배가 고프니 남의 떡이 커 보였나 보다. 미안하다.', '', 'sad'), N('prisB', '…나도 소리친 거 미안하다.', '', 'sad')], () => { tick(S, 'fight'); if (typeof fightPose3 === 'function') fightPose3(false); });
-}
-
-
 function cinOfficers(S, G) {
   const gx = -30, gz = 14, gh = hAt(gx, gz);
   cine([
@@ -138,11 +120,6 @@ steps.c3_wait.talk = {
         { t: '"원망 같은 건 해 본 적 없어요."', ok: false, fb: '그건 정직한 대답이 아니었어요. 요셉도 사람이었고, 울며 기도한 밤들이 있었습니다.' }] },
       N('keeper', '…네 하나님이 부럽구나. 애굽의 신들은 옥에 갇힌 자를 찾아오지 않는다.', '', 'tender'), T('그 밤, 나일 강 건너 바로의 궁에서는 한 왕이 잠 못 이루고 있었습니다.', '창세기 41:1')], () => waitNext(S, G)); },
 };
-function scratchWall(S, G) {
-  G.P.face = -1.57;
-  GG.UI.minigame('count', { title: '벽에 날들을 새기기', hint: '돌 조각으로 벽에 금을 그어 지난 달들을 세어요.', need: 8, btn: '새기기', onPress: () => { cpose('scratchWall', 0.6); G.sfx('scratch'); } }, () => {
-    say([T('여덟 줄, 또 여덟 줄, 그리고 또 여덟 줄. 벽은 금으로 가득했습니다. 스물넷 · 두 해가 지났습니다.')], () => { S.q.wReady = 1; G.UI.quest(); }); });
-}
 // Pharaoh's dreams and the cupbearer remembers (창 41:1–14)
 function cinPharaohDream(S, G) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1;
