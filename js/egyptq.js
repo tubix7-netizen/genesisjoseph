@@ -521,7 +521,7 @@ if (QS.dq_boy) { const q0 = QS.dq_boy; QS.dq_boy = Object.assign({}, q0, {
 function boyScoop() { P().emote = { k: G.Fit ? 'takeOne' : 'gather', y: 0.66, t: 0, dur: 1.5 }; sfx('pour'); setTimeout(() => { E('boy').cup = 1; G.UI.quest(); }, 800); }
 function boyWater() { const b = Game.npc('dqBoy'); P().holdProp = null; if (b && G.Deed && G.Deed.hand) G.Deed.hand(b, 'bowl'); setTimeout(() => { E('boy').cup = 0; E('boy').water = 1; G.UI.quest(); say([{ n: '묶인 히브리 소년', t: '(물그릇을 두 손으로 받아 단숨에 마신다) …고맙습니다, 나리.', e: 'cry' }, J('천천히 마시렴. 이제 저 상인하고 이야기해 볼게.', 'tender')]); }, 2100); }
 function boyRest() { const f = E('boy'); waitAt(REST, 6, 7, 2, () => { f.rest = 1; G.UI.quest();
-    say([{ n: '엘리압', t: '우리 마을엔 아브라함 할아버지가 팠다는 우물이 있었어요. 흉년에 그 우물도 바닥이 보였어요.', e: 'sad' }, { n: '엘리압', t: '어머니가 그랬어요. 우물이 마르면 하나님이 다른 우물을 보여 주신다고요. …그게 애굽이었나 봐요.', e: 'tender' },
+    say([{ n: '엘리압', t: '우리 마을엔 아브라함 할아버지가 팠다는 우물이 있었어요. 비가 두 해나 안 와서 그 우물도 바닥이 보였어요. 두레박줄을 아무리 이어도 물에 안 닿았어요.', e: 'sad' }, { n: '엘리압', t: '어머니가 그랬어요. 우물이 마르면 하나님이 다른 우물을 보여 주신다고요. …그게 애굽이었나 봐요.', e: 'tender' },
       J('…이제 일어나자. 남쪽 마을까지 금방이야.', 'tender')]); }); WT.key = 'boy'; toast('나루 곁 그늘에 앉아 쉬어요 · 엘리압이 이야기를 꺼내요'); }
 if (QS.dq_on) { const q0 = QS.dq_on; QS.dq_on = Object.assign({}, q0, {
     offer: q0.offer.concat([{ n: '아스낫', t: '아버지는 저녁 제사를 마치시고야 손님을 만나세요. 이 등잔을 가져가세요. 돌아오는 길이 어두울 거예요.', e: 'tender' }]),
@@ -713,5 +713,5 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
       { const k = LOAD === 'pots' ? 0.7 : LOAD === 'nest' ? 0.95 : 0.8; G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, k, k, k); } list.push({ mesh: LOAD === 'pots' ? MS.pots : LOAD === 'nest' ? MS.nest : LOAD === 'slabL' ? MS.slabL : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
-G.EgyptQ = { QS, E, haul, onLamp, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm, doe: doeFilm, pair: huntPair, fish: fishFilm, bowl: bowlFilm, line: lineFilm, quern: quernFilm }, line: () => grainLine() };
+G.EgyptQ = { sideFilm, QS, E, haul, onLamp, WT: () => WT, films: { board: boardFilm, hollow: hollowFilm, split: splitFilm, doe: doeFilm, pair: huntPair, fish: fishFilm, bowl: bowlFilm, line: lineFilm, quern: quernFilm }, line: () => grainLine() };
 })(window.G);

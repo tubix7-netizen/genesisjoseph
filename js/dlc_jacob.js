@@ -110,7 +110,7 @@ function waitStart() { const T0 = TY(), w = WT[T0.y]; if (!w) return; T0.wt = w[
   else toast(T0.y === 2 ? '어미양 곁에 앉아 기다려요' : T0.y === 3 ? '그늘에 앉아 기다려요' : '불 곁에 앉아 밤을 지켜요'); }
 function waitDone() { const T0 = TY(), y = T0.y; sit(false);
   if (y === 1) { S().time = 11.5; for (const id in SPOT1) { const n = npc(id); if (n && n.walk) put1(id, SPOT1[id], SPOT1[id][2]); }
-    say([Ln(OLD, '자, 떼가 다 모였소. 다 같이 돌을 굴립시다.', 'happy'), T('모든 떼가 모이면 그들이 우물 아구에서 돌을 옮기고 양에게 물을 먹이고는 여전히 우물 아구 그 자리에 돌을 덮더라.', '창세기 29:3')],
+    say([Ln(OLD, '자, 떼가 다 모였네. 다 같이 돌을 굴리세.', 'happy'), T('모든 떼가 모이면 그들이 우물 아구에서 돌을 옮기고 양에게 물을 먹이고는 여전히 우물 아구 그 자리에 돌을 덮더라.', '창세기 29:3')],
       () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 1; next('목자들이 함께 돌을 옮겼어요', '먼저 온 떼부터 차례로 물을 부어요'); }); return; }
   if (y === 2) { S().time = 23; sfx('bleat', { vol: 0.5, pitch: 0.8 }); next('어미양이 힘을 주기 시작해요', '어미를 달래며 새끼를 받아요'); return; }
   if (y === 3) { S().time = 16.8; say([T('해가 기울자 강바람이 선선해졌습니다. 양 떼가 하나둘 일어나 다시 풀을 뜯습니다.')], () => yearDone()); return; }
@@ -118,7 +118,7 @@ function waitDone() { const T0 = TY(), y = T0.y; sit(false);
 /* first year · each flock to its trough in turn, then the stone goes back (29:3) */
 function pour1() { const T0 = TY(); T0.pour = 1; sfx('pour'); pop(NAME1[0] + '가 먼저 마셔요', '먼저 온 떼부터 차례로', 'star');
   const step = () => { if (!on() || ch() !== 3 || TY() !== T0 || T0.y !== 1) return; if (T0.pour < 4) { T0.pour++; sfx('pour'); toast(NAME1[T0.pour - 1] + (T0.pour === 4 ? ' · 이제 내가 치는 떼 차례예요' : ' 차례예요')); setTimeout(step, 2600); return; }
-    T0.pour = 0; say([Ln(OLD, '돌은 도로 덮어 둡시다. 저녁에 또 모입시다.'), T('목자들이 돌을 우물 아귀 그 자리에 다시 덮었습니다.')], () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 0; yearDone(); }); };
+    T0.pour = 0; say([Ln(OLD, '돌은 도로 덮어 두세. 저녁에 또 모이세나.'), T('목자들이 돌을 우물 아귀 그 자리에 다시 덮었습니다.')], () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 0; yearDone(); }); };
   setTimeout(step, 2600); }
 /* the steps' buttons: year*10 + step → [where, how near, label, what it does] */
 function stepAct(T0) { const k = T0.y * 10 + T0.k;
@@ -175,13 +175,13 @@ function rachel() { const f = st().fin || { n: NS[6] }; say([T('야곱이 그대
 
 // ------------------------------------------------------------------ 평소 말 (v18.82 성경에 이름이 없는 사람만 · 성경 인물은 몸짓만)
 const CHAT = {
-  djShep: () => ch() < 3 ? ['떼가 다 모여야 돌을 옮기는 법이오.', '이 들판 우물은 할아버지의 할아버지 때부터 썼다오.'] : ['떼가 다 모여야 돌을 옮기지. 그래야 모든 떼가 고루 마신다오.', '새끼 낳는 철엔 밤에도 어미 곁을 떠나지 마시오.', '한낮엔 양들도 그늘을 찾지. 강가 미루나무 밑이 제일이오.', '바람이 차지면 산에서 짐승이 내려온다오.'],
+  djShep: () => ch() < 3 ? ['떼가 다 모여야 돌을 옮기는 법일세.', '이 들판 우물은 할아버지의 할아버지 때부터 썼다네.'] : ['떼가 다 모여야 돌을 옮기지. 그래야 모든 떼가 고루 마시거든.', '새끼 낳는 철엔 밤에도 어미 곁을 떠나지 말게.', '한낮엔 양들도 그늘을 찾지. 강가 미루나무 밑이 제일일세.', '바람이 차지면 산에서 짐승이 내려온다네.'],
   djShep2: () => ch() < 3 ? ['저 돌은 혼자서는 못 굴려요.', '떼가 다 모일 때까지 우리도 여기서 기다려요.'] : ['형, 짐승 발자국 보면 나한테도 알려 줘요.', '저 장막이 우리 집이에요. 여름엔 시원하고 겨울엔 연기가 매워요.', '형은 해가 갈수록 일이 손에 붙네요.'],
-  djShep3: () => ch() < 3 ? ['우리 떼가 제일 크다오. 그러니 먼저 마시는 게 맞지.', '…흠, 낯선 얼굴이군.'] : ['북쪽 우리가 우리 떼 자리요. 남의 풀밭은 넘보지 마시오.', '라반 어른 떼가 부쩍 늘었더군. 자네 솜씨인가?'],
+  djShep3: () => ch() < 3 ? ['우리 떼가 제일 커요. 그러니 먼저 마시는 게 맞지요.', '…흠, 못 보던 얼굴이네요.'] : ['북쪽 우리가 우리 떼 자리예요. 남의 풀밭은 넘보지 마세요.', '라반 어른 떼가 부쩍 늘었던데요. 그쪽 솜씨예요?'],
   djSon1: () => ['우리 집 셈은 늘 꼼꼼해. 양 한 마리도 그냥 넘어가는 법이 없지.', '네가 온 뒤로 우리 양 떼가 늘었어.', '양털 깎는 날엔 온 동네가 우리 마당에 모여.'],
   djSon2: () => ['낙타 타 봤어? 나는 아직 무서워.', '나도 크면 형처럼 혼자 양 떼를 칠 거야.', '형, 우물 돌 어떻게 혼자 굴렸어? 나도 가르쳐 줘!'],
   djKid: () => ['야곱 아저씨, 정말 혼자 우물 돌을 굴렸어요?', '나도 크면 양 백 마리 칠 거예요!', '강가에서 개구리 잡았어요. 보여 줄까요?'],
-  djElder: () => ch() < 2 ? ['나홀 어른 댁 말이오? 라반이 그 집 손자지. 저 남동쪽 마당 큰 집이오.', '하란 성읍엔 장사꾼이 많소. 동쪽 큰 강 건너에서도 오지.'] : ['양털 깎는 날엔 성읍 사람들도 라반 집에 몰려간다오.', '자네가 그 가나안 청년이구먼. 일 잘한다고 소문났소.', '하란 성읍엔 장사꾼이 많소. 동쪽 큰 강 건너에서도 오지.'] };
+  djElder: () => ch() < 2 ? ['나홀 어른 댁 말인가? 라반이 그 집 손자지. 저 남동쪽 마당 큰 집일세.', '하란 성읍엔 장사꾼이 많다네. 동쪽 큰 강 건너에서도 오지.'] : ['양털 깎는 날엔 성읍 사람들도 라반 집에 몰려간다네.', '자네가 그 가나안 청년이구먼. 일 잘한다고 소문이 자자하네.', '하란 성읍엔 장사꾼이 많다네. 동쪽 큰 강 건너에서도 오지.'] };
 /* people of the Bible (Rachel, Leah, Laban, Zilpah, Bilhah): no everyday words · a gesture instead (like js/quiet.js in Joseph's story) */
 const nod = id => { const n = npc(id), nm = (n && n.name) || '', ga = G.Quiet && G.Quiet.ga ? G.Quiet.ga(nm) : nm + '이(가)';
   const pool = [`${ga} 야곱을 보고 말없이 고개를 끄덕여요.`, `${ga} 하던 일을 잠시 멈추고 야곱을 바라봐요.`, `${ga} 말없이 미소 지어요.`];
@@ -278,10 +278,10 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     person('djSon2', SON2, LK.son2, [8.2, 16], -1.5, { show: () => on() && ch() >= 2, wander: 2, chat: S => CHAT.djSon2() }),
     person('djKid', '하란 아이', LK.kid, [-20, 8.6], 0.4, { scale: 0.62, wander: 3, show: () => on(), chat: S => CHAT.djKid() }),
     person('djElder', '하란 성읍의 노인', LK.elder, [-44, -12.6], 1.0, { wander: 1.5, show: () => on(), chat: S => CHAT.djElder() })],
-  chatter: [['올해는 비가 알맞게 오려나.', '하늘이 하는 일을 누가 알겠소.'], ['라반 어른 양 떼가 부쩍 늘었더군.', '그 가나안 청년 덕이라던데.'], ['우물 돌은 오늘 누가 굴렸대?', '또 그 청년이지 뭐.'], ['양털 깎는 날이 기다려져요.', '그날은 잔칫날이지!'], ['밤에 늑대 소리 들었어?', '우리 문 단단히 걸어 두자.'], ['발릭 강물이 많이 불었네.', '여울로 건널 땐 조심해야겠어.']],
+  chatter: [['올해는 비가 알맞게 오려나.', '하늘이 하는 일을 누가 알겠나.'], ['라반 어른 양 떼가 부쩍 늘었더군.', '그 가나안 청년 덕이라던데.'], ['우물 돌은 오늘 누가 굴렸대?', '또 그 청년이지 뭐.'], ['양털 깎는 날이 기다려져요.', '그날은 잔칫날이지!'], ['밤에 늑대 소리 들었어?', '우리 문 단단히 걸어 두자.'], ['발릭 강물이 많이 불었네.', '여울로 건널 땐 조심해야겠어.']],
   talk: { /* v18.82 people of the Bible: Bible words in the story's steps, otherwise a gesture · the others chat freely (CHAT) */
     djShep(s) { const c = ch(); if (c === 0) { atWell(); return true; }
-      if (c < 3) { say([Ln(OLD, c === 1 ? '저기 라헬이 오는군. 그런데 저 돌을 정말 혼자 옮기겠다고?' : '혼자서 그 돌을 굴리다니… 무슨 힘이 그리 났소?')], () => fin('djShep')); return true; } return false; },
+      if (c < 3) { say([Ln(OLD, c === 1 ? '저기 라헬이 오는군. 그런데 저 돌을 정말 혼자 옮기겠다고?' : '혼자서 그 돌을 굴리다니… 무슨 힘이 그리 났나?')], () => fin('djShep')); return true; } return false; },
     djLaban(s) { const c = ch(); if (c === 2) { wage(); return true; } if (c === 4) { wedding(); return true; } return nod('djLaban'); },
     djRachel(s) { if (ch() === 5) { rachel(); return true; } return nod('djRachel'); },
     djLeah(s) { return nod('djLeah'); }, djZilpah(s) { return nod('djZilpah'); }, djBilhah(s) { return nod('djBilhah'); } },

@@ -364,9 +364,9 @@ const PEOPLE = [
   beast('daCvD', 'donkey', [SPAWN0[0] - 7.5, SPAWN0[1] + 0.5], Math.PI / 2, { show: vis(() => ch() === 0) }),
   beast('daCvC', 'camel', [SPAWN0[0] - 9.5, SPAWN0[1] - 1], Math.PI / 2, { show: vis(() => ch() === 0) }),
   /* 세겜의 가나안 사람들 (창 12:6) */
-  person('daCanF', '가나안 농부', LK.canM, [-74, 12], 0.4, { act: 'gather', show: vis(() => true), chat: ['이 골짜기는 오래전부터 우리 가나안 사람들이 갈아 온 밭이오. 나그네는 어디서 왔소?', '양 떼를 이끌고 오는 걸 보니 큰 집안이구려. 우리 밭은 밟지 마시오.', '저 큰 상수리나무 아래에서는 사람들이 점을 치곤 하오. 「모레」가 「가르치는 이」라는 뜻이라오.'] }),
+  person('daCanF', '가나안 농부', LK.canM, [-74, 12], 0.4, { act: 'gather', show: vis(() => true), chat: ['이 골짜기는 오래전부터 우리 가나안 사람들이 갈아 온 밭이에요. 나그네는 어디서 오셨어요?', '양 떼를 이끌고 오는 걸 보니 큰 집안인가 봐요. 우리 밭은 밟지 말아 주세요.', '저 큰 상수리나무 아래에서는 사람들이 점을 치곤 해요. 「모레」가 「가르치는 이」라는 뜻이래요.'] }),
   person('daCanW', '가나안 여인', LK.canW, [-79, -37], 2.6, { show: vis(() => true), chat: ['물동이를 이고 가는 길이에요. 우물은 저 집들 뒤에 있어요.', '낯선 장막이 늘었네… 아이들이 신기해해요.'] }),
-  person('daCanS', '가나안 목자', LK.canS, [-56, 30], 2.8, { prop: 'staff', show: vis(() => true), chat: ['에발 산 쪽 풀이 좋아요. 그리심 산 쪽은 돌이 많고요.', '우리 염소들이 당신네 양을 겁내요. 허허.'] }),
+  person('daCanS', '가나안 목자', LK.canS, [-56, 30], 2.8, { prop: 'staff', show: vis(() => true), chat: ['에발 산 쪽 풀이 좋아요. 그리심 산 쪽은 돌이 많고요.', '우리 염소들이 그 댁 양을 겁내요. 허허.'] }),
   beast('daCg0', 'goat', [-58, 34], 1, { wander: 3, show: vis(() => true) }), beast('daCg1', 'goat', [-53, 33], 2, { wander: 3, show: vis(() => true) }), beast('daCg2', 'goat', [-55, 37], 0.5, { wander: 3, show: vis(() => true) }),
   /* 마므레의 장막촌 (2장부터) */
   person('daMamre', '아모리 사람 마므레', LK.mamre, [-30, -2], 1.4, { bib: true, show: vis(() => ch() >= 1 && ch() <= 2) }),
@@ -377,7 +377,7 @@ const PEOPLE = [
   person('daIsh', '이스마엘', LK.ish, [STENT[0] + 6, STENT[1] + 5], 2.2, { scale: 0.82, bib: true, show: vis(() => ch() === 3 || ch() === 4) }),
   person('daS1', '양을 치는 종', LK.serv[1], [FOLD[0] + 5, FOLD[1] - 1], 1.2, { prop: 'staff', show: vis(() => ch() >= 1), chat: ['새끼 양이 또 태어났어요! 주인님 양 떼는 셀 수가 없어요.', '롯 어른 목자들과 다투던 때가 생각나네요. 이젠 다 지난 일이지요.'] }),
   person('daS2', '맷돌 가는 여종', LK.serv[2], [HEARTH[0] + 0.4, HEARTH[1] + 2.8], Math.PI, { act: 'gather', show: vis(() => ch() >= 1), chat: ['고운 가루 세 스아면 큰 잔치를 차릴 수 있어요.', '화덕 불은 꺼뜨리지 않아요. 나그네가 언제 올지 모르니까요.'] }),
-  person('daS3', '늙은 종', LK.serv[3], [WELLM[0] + 2.6, WELLM[1] + 1], -1.4, { show: vis(() => ch() >= 1), chat: ['이 우물은 주인님 종들이 판 것이오. 물이 달고 시원하지.', '나는 하란에서부터 주인님을 섬겼소. 칠십오 세에 떠나셨지. 대단한 분이오.'] }),
+  person('daS3', '늙은 종', LK.serv[3], [WELLM[0] + 2.6, WELLM[1] + 1], -1.4, { show: vis(() => ch() >= 1), chat: ['이 우물은 저희 손으로 판 것입니다, 주인님. 물이 달고 시원하지요.', '저는 하란에서부터 주인님을 따라왔지요. 주인님이 일흔다섯에 길을 떠나시던 날이 아직도 눈에 선합니다.'] }),
   person('daS4', '물 긷는 여종', LK.serv[4], [WELLM[0] - 2.4, WELLM[1] + 2], 1.0, { show: vis(() => ch() >= 1), chat: ['물부대를 채워서 장막마다 날라요.', '물동이는 머리에 이면 덜 무거워요.'] }),
   beast('daSh0', 'sheep', [FOLD[0] - 2, FOLD[1] - 1], 0, { wander: 2.5, show: vis(() => ch() >= 1) }), beast('daSh1', 'sheep', [FOLD[0] + 1, FOLD[1] + 1], 1, { wander: 2.5, show: vis(() => ch() >= 1) }), beast('daSh2', 'sheep', [FOLD[0] - 1, FOLD[1] + 2], 2, { wander: 2.5, show: vis(() => ch() >= 1) }),
   beast('daSh3', 'sheep', [FOLD[0] + 2, FOLD[1] - 2], 3, { wander: 2.5, show: vis(() => ch() >= 1) }), beast('daGt0', 'goat', [FOLD[0] - 3, FOLD[1] + 1], 4, { wander: 2.5, show: vis(() => ch() >= 1) }), beast('daGt1', 'goat', [FOLD[0], FOLD[1] - 2.5], 5, { wander: 2.5, show: vis(() => ch() >= 1) }),
