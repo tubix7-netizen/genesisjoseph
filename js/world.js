@@ -217,6 +217,10 @@ class World {
       if (side) { if (v < s.va || v > s.vb) continue; const d1 = u < s.u0 ? s.u0 - u : u > s.u1 ? u - s.u1 : 0, d0 = ou < s.u0 ? s.u0 - ou : ou - s.u1; if (d1 < d0 - 1e-4 && this.stairY(s, v) > y + 0.12) return true; } /* only a step that goes closer is stopped: he can always walk away */
       else { if (u < s.u0 || u > s.u1) continue; const d1 = v < s.va ? s.va - v : v > s.vb ? v - s.vb : 0, d0 = ov < s.va ? s.va - ov : ov - s.vb; if (d1 < d0 - 1e-4 && this.stairY(s, v < s.va ? s.va : v > s.vb ? s.vb : v) > y + 0.4) return true; } }
     return false; }
+  /* someone walking along a flight keeps his shoulder out of its side (like a collider's push, a little at a time so that nothing jumps) */
+  stairPush(p, y) { const H = this.stairHash; if (!H) return; const L = H.get(Math.floor(p.x / 8) * 10007 + Math.floor(p.z / 8)); if (!L) return; const M = 0.25;
+    for (let i = 0; i < L.length; i++) { const s = L[i]; if (s.on === false) continue; const ex = p.x - s.x, ez = p.z - s.z, u = ex * s.ca - ez * s.sa, v = ex * s.sa + ez * s.ca; if (v < s.va || v > s.vb || u >= s.u0 && u <= s.u1 || u < s.u0 - M || u > s.u1 + M || this.stairY(s, v) <= y + 0.12) continue;
+      const d = u < s.u0 ? -Math.min(0.03, u - s.u0 + M) : Math.min(0.03, s.u1 + M - u); p.x += d * s.ca; p.z -= d * s.sa; } }
   addRoof(o) { const r = Object.assign({ a: 0 }, o); r.ca = Math.cos(r.a); r.sa = Math.sin(r.a); r.hw = r.w / 2; r.hd = r.d / 2; this.roofs.push(r); return r; }
   roofAt(x, z, y) { // the lowest roof above a standing person at (x, y, z), or null
     let best = null;
