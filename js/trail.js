@@ -54,18 +54,19 @@ Tr.summary = function () { const s = S(); if (!s) return { done: 0, total: 0 }; 
 function render(body) {
   const s = S(); if (!s) { body.innerHTML = ''; return; }
   const sm = Tr.summary();
-  let h = `<div class="sec">발자취 · ${sm.done}/${sm.total} · 이야기 밖에서 해 볼 만한 일들</div>`;
-  for (const gr of GROUPS) { if (!shown(gr, s)) continue; const L = gr.list.filter(g => shown(g, s)); if (!L.length) continue;
+  /* v61 a game to feel, not to count: only the paths he has already set foot on are listed (a name each; the hint and how far only on a tap), and one calm line while there is none */
+  let h = `<div class="sec">발자취 · 이야기 밖에서 걸어 본 길</div>`, any = 0;
+  for (const gr of GROUPS) { if (!shown(gr, s)) continue; const L = gr.list.filter(g => shown(g, s) && val(g, s) > 0); if (!L.length) continue;
     h += `<div class="trG">${esc(gr.t)}</div>`;
-    for (const g of L) { const v = val(g, s), ok = v >= g.max;
-      h += `<div class="trRow${ok ? ' ok' : ''}"><div class="trT"><b>${ok ? '✓ ' : ''}${esc(g.n)}</b><span>${esc(g.h)}</span></div><div class="trN">${g.max > 1 ? v + '/' + g.max : ok ? '이룸' : '—'}</div><i style="width:${Math.round(v / g.max * 100)}%"></i></div>`; } }
-  if (sm.total && sm.done >= sm.total && GROUPS.every(gr=>shown(gr,s) && gr.list.every(g=>shown(g,s)))) h += `<div class="trRow ok"><div class="trT"><b>✓ 발자취를 모두 채웠어요</b><span>「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」 · 창세기 50:20</span></div></div>`;
-  else h += `<div class="trRow"><div class="trT"><span>한 묶음을 다 이루면 깨달음 1을 얻어요.</span></div></div>`;
+    for (const g of L) { const v = val(g, s), ok = v >= g.max; any++;
+      h += `<div class="trRow${ok ? ' ok' : ''}"><div class="trT"><b>${ok ? '✓ ' : ''}${esc(g.n)}</b><span>${esc(g.h)}</span></div><div class="trN">${g.max > 1 ? v + '/' + g.max : ok ? '이룸' : ''}</div><i style="width:${Math.round(v / g.max * 100)}%"></i></div>`; } }
+  if (!any) h += `<div class="trCalm">아직 걸어 본 길이 없어요.<br>이야기 밖의 일은 걷다 보면 하나씩 만나게 돼요.</div>`;
+  else if (sm.total && sm.done >= sm.total && GROUPS.every(gr=>shown(gr,s) && gr.list.every(g=>shown(g,s)))) h += `<div class="trRow ok open"><div class="trT"><b>✓ 발자취를 모두 채웠어요</b><span>「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」 · 창세기 50:20</span></div></div>`;
   const inMenu = !!(G.UI.menuState && G.UI.menuState()); /* v58n in the journey menu the questions and 「장 다시 하기」 are a block of the journal (일지), two taps away instead of under 37 rows */
   if (G.Chapters && !inMenu) { try { h += G.Chapters.html(); } catch (e) { } }
   body.innerHTML = h; if (G.Chapters && !inMenu) G.Chapters.bind(body);
 }
-{ const css = document.createElement('style'); css.textContent = '.trG{flex:none;margin:14px 2px 6px;font-size:13px;font-weight:700;color:var(--gold-hi,#f7dd98)}.trRow{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px 12px;margin-bottom:6px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line,rgba(229,181,82,.38));overflow:hidden;flex:none}.trRow .trT{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trRow b{font-size:14px;color:var(--sand,#f4e8cc)}.trRow span{font-size:12px;line-height:1.4;color:var(--muted,rgba(244,232,204,.68))}.trRow .trN{font-size:13px;font-weight:700;color:var(--gold,#e5b552);white-space:nowrap}.trRow i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold,#e5b552);opacity:.75}.trRow.ok{border-color:rgba(127,191,106,.6)}.trRow.ok b,.trRow.ok .trN{color:var(--leaf,#7fbf6a)}.trRow.ok i{background:var(--leaf,#7fbf6a)}'; document.head.appendChild(css); }
+{ const css = document.createElement('style'); css.textContent = '.trRow:not(.open) .trN{display:none}.trCalm{flex:none;margin:26px 8px;text-align:center;font-size:14px;line-height:1.7;color:var(--muted,rgba(244,232,204,.68))}.trG{flex:none;margin:14px 2px 6px;font-size:13px;font-weight:700;color:var(--gold-hi,#f7dd98)}.trRow{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px 12px;margin-bottom:6px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line,rgba(229,181,82,.38));overflow:hidden;flex:none}.trRow .trT{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trRow b{font-size:14px;color:var(--sand,#f4e8cc)}.trRow span{font-size:12px;line-height:1.4;color:var(--muted,rgba(244,232,204,.68))}.trRow .trN{font-size:13px;font-weight:700;color:var(--gold,#e5b552);white-space:nowrap}.trRow i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold,#e5b552);opacity:.75}.trRow.ok{border-color:rgba(127,191,106,.6)}.trRow.ok b,.trRow.ok .trN{color:var(--leaf,#7fbf6a)}.trRow.ok i{background:var(--leaf,#7fbf6a)}'; document.head.appendChild(css); }
 (G.UI.extraTabs = G.UI.extraTabs || []).push({ k: 'trail', n: '발자취', render });
 
 /* a goal reached: one notice (never in a scene, a talk or a panel; the first look at an old save marks what is already done without a row of notices) */
