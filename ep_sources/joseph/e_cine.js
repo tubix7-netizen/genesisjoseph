@@ -479,12 +479,13 @@ function quarrel(S, G) {
 }
 steps.c2_manage.talk.gardener = steps.c2_manage.talk.gardener || ((S, G) => { if (S.q.quarrel) return false; quarrel(S, G); });
 function cinBless(S, G, next) {
+  const hx = -28, hz = 41.6, hh = hAt(hx, hz); /* the hall: while the field and the cattle are shown he is brought before his master, so that 39:6 has both of them in the picture and play goes on from there */
   cine([
     { cam: [16, hAt(6, 44) + 6, 52], cam2: [12, hAt(6, 44) + 4, 50], look: [6, hAt(6, 44) + 0.6, 44], dur: 7, music: 'j_house', hour: 9.5, t: '그가 요셉에게 자기 집과 그 모든 소유물을 주관하게 한 때부터, 여호와께서 요셉을 위하여 그 애굽 사람의 집에 복을 내리시므로', ref: '창세기 39:5',
-      fn: () => { const pl = S.plots; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) pl['pflax:' + i + ',' + j] = { s: 2, c: 'flax', st: 3, g: 0, w: 1 }; G.ENT.plotsDirty = true; } },
+      fn: () => { const pl = S.plots; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) pl['pflax:' + i + ',' + j] = { s: 2, c: 'flax', st: 3, g: 0, w: 1 }; G.ENT.plotsDirty = true; place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); } },
     { cam: [16, hAt(9, 76) + 3, 84], look: [9, hAt(9, 76) + 0.8, 76], dur: 6, t: '여호와의 복이 그의 집과 밭에 있는 모든 소유에 미친지라.', ref: '창세기 39:5' },
-    { cam: [-26, hAt(-28, 41) + 2.4, 50.5], look: [-29, hAt(-28, 41) + 1.2, 40], dur: 7, t: '주인이 그 소유를 다 요셉의 손에 위임하고, 자기 식료 외에는 간섭하지 아니하였더라.', ref: '창세기 39:6' },
-    { fn: () => place('wife', -20.6, 61.6, Math.PI), cam: [-23, hAt(-20, 60) + 1.5, 64.5], look: [-20.6, hAt(-20, 60) + 1.5, 61.6], dur: 6, fov: 0.6, t: '요셉은 용모가 준수하고 아담하였더라.', ref: '창세기 39:6' },
+    { inside: true, keepFrame: true, cam: [hx + 1.9, hh + 1.75, hz + 3.5], cam2: [hx + 1.75, hh + 1.68, hz + 3.3], look: [hx - 0.5, hh + 1.05, hz - 0.2], fov: 1.32, dur: 7, t: '주인이 그 소유를 다 요셉의 손에 위임하고, 자기 식료 외에는 간섭하지 아니하였더라.', ref: '창세기 39:6' },
+    { fn: () => place('wife', -20.6, 61.6, Math.PI), inside: true, keepFrame: true, cam: [hx - 1.0, hh + 1.5, hz - 0.1], cam2: [hx - 0.85, hh + 1.48, hz + 0.2], look: [hx, hh + 1.4, hz + 1.8], dur: 6, fov: 0.6, /* his face for the verse about his face (the take showed the back of the woman by the pool) */ t: '요셉은 용모가 준수하고 아담하였더라.', ref: '창세기 39:6' },
     { cam: [-19.6, hAt(-20, 60) + 1.6, 63.4], look: [-28, hAt(-28, 44) + 1.2, 44], dur: 6, fov: 0.55, t: '그리고 그 모습을, 연못가에서 한 여인이 오래도록 바라보고 있었습니다.' },
   ], next);
 }
