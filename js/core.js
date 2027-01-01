@@ -25,7 +25,7 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   /* v64 part 3b, shadows and lights: soft = soft shadows (tight at the caster's foot, wider with the distance to it; they thin out toward the rim of the map; 0 = the old four taps)
      pen = how fast the edge widens and how wide it gets, x · fringe = a thin warm edge where sun meets shade on pale ground · lowSh = the lowest tier gets a small shadow map too (0 = none, as before)
      lamp = every flame its own colour, a long soft reach, lamps that burn in films and in dim rooms (0 = one colour, as before) · halo = the soft glow one sees round a flame */
-  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1 };
+  soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1 }; /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -686,9 +686,9 @@ uniform vec3 uFogX; // (z = v18.6 draw-distance factor: 1 = the old 105–170 m 
 uniform highp sampler2DShadow uShadow;
 uniform highp sampler2D uShadowD; // v64 the same map read as plain depth (a sampler object without the compare): how far above a point its caster stands
 uniform vec4 uShK; // v64 soft shadows (G.GFX.soft): x = 0 the old four taps · 1 one tap (the lowest tier) · 2 a soft disc of one width · 3 a disc that is tight at the caster's foot and widens with the distance to it; y = width at the foot, z = widening per unit of depth, w = the widest (all in the map's own measure)
-uniform vec4 uGfxE; // v64 G.GFX part 3b: x = the warm edge of a shadow, y = cloud shadows one sees, z = the new falloff of lamps and fires, w = free
+uniform vec4 uGfxE; // v64 G.GFX part 3b: x = the warm edge of a shadow, y = cloud shadows one sees, z = the new falloff of lamps and fires, w = how faint a shadow is by moonlight
 const vec2 SHD[12]=vec2[12](vec2(0.2041,0.0),vec2(-0.2607,0.2388),vec2(0.0399,-0.4547),vec2(0.3286,0.4286),vec2(-0.6030,-0.1067),vec2(0.5712,-0.3634),vec2(-0.1911,0.7108),vec2(-0.3642,-0.7017),vec2(0.7905,0.2887),vec2(-0.8225,0.3395),vec2(0.3966,-0.8472),vec2(0.2929,0.9341));
-float shadowF(vec4 S){
+float shadowF0(vec4 S){
   if(uShadowOn<0.5)return 1.0;
   vec3 c=S.xyz/S.w*0.5+0.5;
   if(uShK.x<0.5){
@@ -726,6 +726,7 @@ float shadowF(vec4 S){
   for(int i=0;i<12;i++){vec2 o=SHD[i]*r;s+=texture(uShadow,vec3(c.xy+o,z+clamp(dot(gz,o),-0.003,0.003)));}
   return mix(s*0.083333,1.0,e);
 }
+float shadowF(vec4 S){float s=shadowF0(S);return uGfxE.w>0.0?mix(s,1.0,uGfxE.w):s;} // v64 by moonlight a shadow is faint (uGfxE.w: how much of it the night takes away)
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
 uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp; uGfxE.z = 0: the one colour uPtC, as before)
@@ -2526,7 +2527,7 @@ function setCommon(P, S) {
   if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
-  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 : 0, 0); }
+  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 : 0, on && g.moonSh ? 0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1) : 0); }
   if (u.uShN) { const d = S.env.sunDir; gl.uniform4f(u.uShN, d[0], d[1], d[2], GFX.on && GFX.soft > 0 && R.shadowSize ? 2 * 2 * (R.shadowExtNow || S.shadowExt || 30) / R.shadowSize : 0); }
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); gl.uniform1f(u.uA2C, R.a2c ? 1 : 0); }
   if (u.uCamR) { gl.uniform3f(u.uCamR, V[0], V[4], V[8]); gl.uniform3f(u.uCamU, V[1], V[5], V[9]); }

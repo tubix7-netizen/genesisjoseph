@@ -2001,7 +2001,7 @@ function render(dt) {
   scene.air=R.skyOn&&EP.id==='joseph'&&!inCave()&&!G.DW?.on()&&
     Math.max(Math.abs(CAM.x),Math.abs(CAM.z))<267 ?
     1-smooth(.0045,.0108,env.fogDen) : 0;
-  scene.shadowOn = (SET.quality !== 'low' || !!R.shadowSize) && env.night < 0.9; scene.shadowExt = R.shadowOne ? 22 : COARSE ? 28 : 34; // v18.9 phones: a smaller shadow square (fewer casters, sharper texels)
+  scene.shadowOn = (SET.quality !== 'low' || !!R.shadowSize) && (env.night < 0.9 || !!(G.GFX && G.GFX.on && G.GFX.moonSh && SET.quality !== 'low')); // v64 the moon casts faint soft shadows all night (they used to switch off once it was fully dark) scene.shadowExt = R.shadowOne ? 22 : COARSE ? 28 : 34; // v18.9 phones: a smaller shadow square (fewer casters, sharper texels)
   scene.terrain = W.terrain; scene.statics = W.statics; scene.water = W.water; scene.pools = W.pools; if (G.Rain2) G.Rain2.frame(scene, dt); if (G.Fire) G.Fire.frame(scene, dt);
   scene.insts.length = 0; if (W.flora) for (const batch of W.flora) scene.insts.push(batch);
   for (const k in ENT.nodeSets) scene.insts.push(ENT.nodeSets[k]); for (const k in ENT.cropSets) scene.insts.push(ENT.cropSets[k]);
