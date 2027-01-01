@@ -1310,6 +1310,8 @@ function updatePlayer(dt) {
       G.Flock.pass(P,ENT.animals,ox,oz);
     W.settle(P, 0.38, P.y);
   }
+  /* nobody is pushed into the side of a flight of stairs (by a passer-by's shoulder, a wall's corner): being inside it would put him on its top in one frame */
+  if (W.stairAt && !underground) { const sy = W.stairAt(P.x, P.z); if (sy !== null && sy > P.y + 0.75) { const s0 = W.stairAt(stepStartX, stepStartZ); if (s0 === null || s0 <= P.y + 0.75) { P.x = stepStartX; P.z = stepStartZ; } } }
   for (const n of P.follow) { } // followers don't block
   if (!underground && G.Climb && P.hit) G.Climb.tryGrab(P, dt, mag, dx, dz); else P.grabT = 0;
   const h = W.half - 6; if (!(EP.waterAt && EP.waterAt(P.x, P.z, S)) && !((Math.abs(P.x) > h || Math.abs(P.z) > h) && EP.floor && typeof EP.floor(P.x, P.z, S) === 'number')) { /* v50 nor on a pier or floor of its own: he stopped dead half way along the quay of Byblos */ P.x = clamp(P.x, -h, h); P.z = clamp(P.z, -h, h); } /* v18.34 a sea of its own (Byblos) reaches past the map's edge */
