@@ -1581,9 +1581,9 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   const hollow = G.Homes && G.Homes.doors && G.Homes.doors.shell(g, M, o);
   /* 집 앞에 세우는 것(차양 기둥, 항아리)은 그 자리의 진짜 땅에 선다. 기운 터에서는 문턱 높이와 다르다. */
   const gy = (x, z) => hollow && hollow.ground ? Math.min(0.1, hollow.ground(x, z)) : 0;
-  if (!hollow) g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0,
+  if (!hollow) g.box(w, h, d, { m: M, at: [0, h / 2, 0], j: 0, b: -3,
     c: (x,y) => mixHex(mixHex(c,0x896747,0.24),mixHex(c,0xffe4b4,0.21),clamp(y/h+0.5,0,1)) });
-  g.box(w + 0.24, 2.6, d + 0.24, { m: M, at: [0, -1.22, 0], c: mixHex(c, 0x5a4a3a, 0.35), j: 0.04 }); /* v18.34 a footing of packed stone that goes down into the ground: on a slope the low side shows a plinth instead of a gap under the house */
+  g.box(w + 0.24, 2.6, d + 0.24, { m: M, at: [0, -1.22, 0], c: mixHex(c, 0x5a4a3a, 0.35), j: 0.04, b: -3.2 }); /* v18.34 a footing of packed stone that goes down into the ground: on a slope the low side shows a plinth instead of a gap under the house */
   if(hollow && o.retreat==='woolRuin')G.Shelters.roof(g,M,o);
   else g.box(w + 0.3, 0.25, d + 0.3, { m: M, at: [0, h + 0.1, 0], c: mixHex(c, 0x6a5040, 0.3), j: 0.03 });
   for (let i = -2; i <= 2; i++) g.cyl(0.07, 0.07, 0.42, 5, { m: M, at: [i * w / 5.5, h - 0.15, d / 2 + 0.16], rx: PI / 2, c: 0x7a5a3a });
@@ -1597,7 +1597,7 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
       d/2 + 1.42*v], 8, 2, { m:M, ds:true,
       cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) });
     for (const s of [1, -1]) { const x = (o.doorX || 0) + s, y = gy(x, d / 2 + 1.3) - 0.12; g.cyl(0.04, 0.045, 2.2 - y, 5, { m: M, at: [x, (2.2 + y) / 2, d / 2 + 1.3], c: 0x7a5a3a }); } }
-  if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * (h + 0.22) / n; /* the top tread is level with the roof slab */ g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, i % 2 ? 0.1 : 0.05), j: 0.02 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
+  if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * (h + 0.22) / n; /* the top tread is level with the roof slab */ g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, 0.07), j: 0, b: -3 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
   for (let i = 0; i < (w < 5.4 ? 2 : 3); i++) { const x = w / 2 - 0.4 - i * 0.45; g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [x, gy(x, d / 2 + 0.45) - 0.01, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); }
 };
 /* v59 the measures of a well, shared by the mesh, its collider and the people who draw from it (js/drawwater.js):

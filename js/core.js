@@ -32,6 +32,8 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   fireSoft: 1,
   /* v66 live = pollen, falling leaves, sand streams, dawn mist on the river, fireflies (js/livingair.js) */
   live: 1,
+  /* wall = courses of mud brick where the plaster has come away (walls built with the code b: -3, footings -3.2, well-kept white walls -2.8) */
+  wall: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
@@ -813,7 +815,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo; // uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -1517,6 +1519,18 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float k1=noise(q*1.15+3.0)*0.7+noise(q*4.6+1.0)*0.3,k2=noise(q*vec2(2.6,13.0)+7.0),k3=noise(q*vec2(17.0,19.0));
     col*=mix(1.0,1.075,smoothstep(0.55-e0,0.55+e0,k1))*mix(1.0,0.90,smoothstep(0.41+e0,0.41-e0,k1));
     col*=1.0-0.10*smoothstep(0.64,0.71,k2)*md;col*=1.0+0.10*smoothstep(0.80,0.86,k3)*nr;col*=1.0-0.10*smoothstep(0.17,0.11,k3)*nr;
+    }
+    if(vSoft>-3.5&&vSoft<-2.5&&an.y<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
+      each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
+      vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
+      vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45,wl=vSoft>-2.9?0.76:0.655;
+      float mk=vSoft<-3.1?1.0:smoothstep(wl-e,wl+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      vec4 rb=texelFetch(uNoise,ivec2(mod(id,256.0)),0);vec2 ed=min(f,1.0-f)*sz;float jw=0.011+pw*0.5,jt=1.0-smoothstep(jw*0.55,jw*1.25,min(ed.x,ed.y));
+      vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
+      float lip=mk*(1.0-smoothstep(0.0,0.05+pw,abs(mk-0.5)))*bn;
+      vec2 tilt=vec2(smoothstep(0.045,0.0,(1.0-f.x)*sz.x)-smoothstep(0.045,0.0,f.x*sz.x),smoothstep(0.045,0.0,(1.0-f.y)*sz.y)-smoothstep(0.045,0.0,f.y*sz.y))*0.42+(rb.yz-0.5)*0.22;
+      float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
+      col=mix(col,br,mk*uWall);col*=1.0-(0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0))+0.22*lip)*uWall;
     }
     if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
   }
@@ -2684,7 +2698,7 @@ R.render = function (S, W, H) {
   frustum(VP);
   // terrain (v26: the sky is drawn after the solid things, below, so its clouds and stars are worked out only where the sky shows)
   // statics + dynamic
-  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1);
+  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1); if (P.U.uWall) gl.uniform1f(P.U.uWall, GFX.on ? GFX.wall : 0);
   gl.disable(gl.CULL_FACE); UQ = P.U.uQ;
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.leaf) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist); }
   let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
