@@ -112,9 +112,17 @@ function answerScene(S, G) {
 
 // ------------------------------------------------------------------ ⑥ the ring, the linen, the gold chain (41:42) · the second chariot (41:43)
 const ROBE4 = [['ring', '손을 내밀어 인장 반지 받기', '바로가 자기의 인장 반지를 빼어 요셉의 손에 끼우고'], ['linen', '세마포 옷 받아 입기', '그에게 세마포 옷을 입히고'], ['chain', '고개 숙여 금사슬 받기', '금 사슬을 목에 걸고']];
-function robe4(S, G, k) { const c = C4(S), P = G.P, h = hAt(P.x, P.z), f = P.face, [, , text] = ROBE4.find(r => r[0] === k);
-  cine([{ fn: () => { if (k === 'ring') P.emote = { k: 'present', t: 0, dur: 2 }; if (k === 'linen') G.setOutfit('josephVizier'); if (k === 'chain') { P.emote = { k: 'bow', t: 0, dur: 2 }; G.FX.burst(P.x, h + 1.4, P.z, 24, { c: [1, 0.85, 0.4], sp: 1.6, up: 1.4 }); } GG.Audio && GG.Audio.sfx('insight', { pitch: k === 'ring' ? 0.84 : k === 'linen' ? 1.0 : 1.25, vol: 0.7 }); },
-    cam: [P.x + Math.sin(f) * 1.6 + Math.cos(f) * 0.6, h + 1.5, P.z + Math.cos(f) * 1.6 - Math.sin(f) * 0.6], look: [P.x, h + (k === 'ring' ? 1.0 : 1.3), P.z], dur: 4.5, fov: 0.55, t: text, ref: '창세기 41:42' }], () => { c[k] = 1; GG.UI.quest(); G.checkStep(); }); }
+/* 41:42 says Pharaoh put the ring on Joseph's hand: he used to stay on his throne eleven metres away while Joseph received everything alone in a close-up.
+   Now he comes down from the throne, stands before Joseph and stays there for the linen and the chain (pharSeat() puts him back for the procession). */
+function pharSeat(on) { const n = Gm().npc('pharaoh'); if (!n || !n.d) return; if (n.d._dyT === undefined) { n.d._dyT = n.d._dy0 !== undefined ? n.d._dy0 : n.d.dy || 0; n.d._sit0 = n.d.sit; } n._court = !on; /* js/palace.js leaves his height alone while this is set */ n.d.dy = on ? n.d._dyT : 0; n.d.sit = on ? n.d._sit0 : false; if (!on) { n.sit = false; n.seatY = 0; } }
+function robe4(S, G, k) { const c = C4(S), P = G.P, h = hAt(P.x, P.z), f = P.face, [, , text] = ROBE4.find(r => r[0] === k), n = G.npc('pharaoh'), C = GG.Cine;
+  const at = (fw, rt, y) => [P.x + Math.sin(f) * fw + Math.cos(f) * rt, h + y, P.z + Math.cos(f) * fw - Math.sin(f) * rt], F = at(1.05, 0, 0), near = n && Math.hypot(n.x - F[0], n.z - F[2]) < 0.7;
+  let sd = 1; try { if (!C.clearAt(at(0.5, 3.4, 1.35), at(0.5, 0, 1.2)) || (C.blocked && C.blocked(at(0.5, 3.4, 1.35), at(0.5, 0, 1.2)))) sd = -1; } catch (e) { }
+  const come = n && !near ? [{ cut: true, fn: () => { pharSeat(false); const a = at(5.4, 0, 0); place('pharaoh', a[0], a[2], f + Math.PI, { sit: false, vis: true }); walkTo('pharaoh', F[0], F[2], 1.5, () => face('pharaoh', P.x, P.z)); },
+    cam: at(2.2, 5.6 * sd, 1.6), cam2: at(1.6, 4.9 * sd, 1.5), look: at(3.4, 0, 1.15), look2: at(1.2, 0, 1.15), fov: 0.78, dur: 3.3 }] : [];
+  cine(come.concat([{ fn: () => { if (n) { pharSeat(false); if (Math.hypot(n.x - F[0], n.z - F[2]) > 0.25) place('pharaoh', F[0], F[2], f + Math.PI, { sit: false, vis: true }); else face('pharaoh', P.x, P.z); emote('pharaoh', 'present', 3); }
+      if (k === 'ring') P.emote = { k: 'present', t: 0, dur: 2 }; if (k === 'linen') G.setOutfit('josephVizier'); if (k === 'chain') { P.emote = { k: 'bow', t: 0, dur: 2 }; G.FX.burst(P.x, h + 1.4, P.z, 24, { c: [1, 0.85, 0.4], sp: 1.6, up: 1.4 }); } GG.Audio && GG.Audio.sfx('insight', { pitch: k === 'ring' ? 0.84 : k === 'linen' ? 1.0 : 1.25, vol: 0.7 }); },
+    cam: at(0.52, 3.5 * sd, 1.4), cam2: at(0.52, 3.1 * sd, 1.35), look: at(0.52, 0, k === 'ring' ? 1.08 : 1.22), dur: 4.8, fov: 0.7, t: text, ref: '창세기 41:42' }]), () => { c[k] = 1; GG.UI.quest(); G.checkStep(); }); }
 function cinParade4(S, G, next) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1, cx = SPOTS.court[0], cz = SPOTS.court[1], chh = hAt(cx, cz);
   // Leave room for the outer wheel and the pair to clear the city well.
@@ -148,7 +156,7 @@ function cinParade4(S, G, next) {
     { keepFrame:true,cam:cAt(7.5,-5.423,-.91,3.298),look:cAt(7.5,3.379,.26,1.012), dur: 6, fov: 0.86, sfx: 'cheerC', each: t => drive(7.5, t), t: '「엎드리라! 엎드리라!」', ref: '창세기 41:43' },
     { keepFrame:true,cam:cAt(13.5,1.186,2.421,1.651),cam2:cAt(13.5,1.341,2.254,1.695),look:cAt(13.5,.264,0,1.593),dur:5,fov:.707, each: t => drive(13.5, t) },
     { keepFrame:true, cam:cAt(18.5,9.15,-1.94,5.92),cam2:cAt(18.5,5.08,-2.375,18.95),look:cAt(18.5,1.062,0,.728),fov:.86,dur: 7, each: t => drive(18.5, t), t: '바로가 그로 애굽 전국을 총리하게 하였더라.', ref: '창세기 41:43', fadeOut: 1.4 },
-    { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
+    { fn: () => { S.q.parade = 0; S.q.riding = 0; if (CT) { CT.film = null; CT.cineHide = true; } crowdLine(G, road, false); G.teleport(cx, cz, Math.PI); pharSeat(true); place('pharaoh', px, pz, 0, { sit: true }); }, fadeIn: 1.2, music: 'j_court',
       cam: [px + 2, ph + 0.8, pz + 4.2], look: [px, ph + 1.3, pz], dur: 7, n: '바로', t: '나는 바로라. 애굽 온 땅에서 네 허락 없이는 수족을 놀릴 자가 없으리라.', ref: '창세기 41:44', e: 'solemn' },
     { cam: [cx - 3, chh + 2.2, cz + 3], look: [cx, chh + 1.3, cz - 2], dur: 6, t: '그가 요셉의 이름을 사브낫바네아라 하고,', ref: '창세기 41:45', fadeOut: 1.2 },
   ], () => { GG.Game.musicOverride = null; next(); });
@@ -202,7 +210,7 @@ const CH4 = {
       // must be drawn with both horses on the first frame of the parade.
       G.animalMesh('horse','plain',{royal:1});
       if (!re) say([N('pharaoh', '내가 너로 애굽 온 땅을 총리하게 하노라.', '창세기 41:41', 'solemn')]); },
-    check: S => { const c = C4(S); return !!(c.ring && c.linen && c.chain); }, done(S, G, next) { cinParade4(S, G, next); }, next: 'c4_wedding' },
+    check: S => { const c = C4(S); return !!(c.ring && c.linen && c.chain); }, done(S, G, next) { cinParade4(S, G, (...a) => { try { pharSeat(true); const n = G.npc('pharaoh'); if (n && Math.hypot(n.x + 30, n.z + 177.2) > 0.5) place('pharaoh', -30, -177.2, 0, { sit: true }); } catch (e) { } next && next(...a); }); }, next: 'c4_wedding' },
   c4_wedding: { ch: 5, obj: '아스낫과의 혼인', target: () => ({ x: WED.x, z: WED.z }), need: ['asenath'],
     enter(S, G) { wedStart(S, G); },
     check: S => !!C4(S).wedIn, done(S, G, next) { wedEnd(S, G, next); }, next: 'c5_patrol' }
