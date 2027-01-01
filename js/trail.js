@@ -61,8 +61,9 @@ function render(body) {
       h += `<div class="trRow${ok ? ' ok' : ''}"><div class="trT"><b>${ok ? '✓ ' : ''}${esc(g.n)}</b><span>${esc(g.h)}</span></div><div class="trN">${g.max > 1 ? v + '/' + g.max : ok ? '이룸' : '—'}</div><i style="width:${Math.round(v / g.max * 100)}%"></i></div>`; } }
   if (sm.total && sm.done >= sm.total && GROUPS.every(gr=>shown(gr,s) && gr.list.every(g=>shown(g,s)))) h += `<div class="trRow ok"><div class="trT"><b>✓ 발자취를 모두 채웠어요</b><span>「당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사 오늘과 같이 만민의 생명을 구원하게 하시려 하셨나니」 · 창세기 50:20</span></div></div>`;
   else h += `<div class="trRow"><div class="trT"><span>한 묶음을 다 이루면 깨달음 1을 얻어요.</span></div></div>`;
-  if (G.Chapters) { try { h += G.Chapters.html(); } catch (e) { } }
-  body.innerHTML = h; if (G.Chapters) G.Chapters.bind(body);
+  const inMenu = !!(G.UI.menuState && G.UI.menuState()); /* v58n in the journey menu the questions and 「장 다시 하기」 are a block of the journal (일지), two taps away instead of under 37 rows */
+  if (G.Chapters && !inMenu) { try { h += G.Chapters.html(); } catch (e) { } }
+  body.innerHTML = h; if (G.Chapters && !inMenu) G.Chapters.bind(body);
 }
 { const css = document.createElement('style'); css.textContent = '.trG{flex:none;margin:14px 2px 6px;font-size:13px;font-weight:700;color:var(--gold-hi,#f7dd98)}.trRow{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px 12px;margin-bottom:6px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line,rgba(229,181,82,.38));overflow:hidden;flex:none}.trRow .trT{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trRow b{font-size:14px;color:var(--sand,#f4e8cc)}.trRow span{font-size:12px;line-height:1.4;color:var(--muted,rgba(244,232,204,.68))}.trRow .trN{font-size:13px;font-weight:700;color:var(--gold,#e5b552);white-space:nowrap}.trRow i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold,#e5b552);opacity:.75}.trRow.ok{border-color:rgba(127,191,106,.6)}.trRow.ok b,.trRow.ok .trN{color:var(--leaf,#7fbf6a)}.trRow.ok i{background:var(--leaf,#7fbf6a)}'; document.head.appendChild(css); }
 (G.UI.extraTabs = G.UI.extraTabs || []).push({ k: 'trail', n: '발자취', render });
