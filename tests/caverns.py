@@ -18,7 +18,7 @@ BOOT = r"""()=>{
     g.INPUT.my=0;
     assert(p.rig.bones.every(Number.isFinite)&&[p.x,p.z,p.y,cam.x,cam.y,cam.z].every(Number.isFinite),'non-finite pose or lens');
   }
-  s.step='j_end';s.time=11;s.done=true;
+  s.step='j_end';s.time=11;s.done=true;s.flags.freeIntro=1;
   Object.assign(s.flags,{free:1,dlcCanaan:1,tips:{caveJump:1},dreamsTold:Object.fromEntries(G.Dreams.list.map(d=>[d.id,1]))});
   s.q.goshen=1;s.q.c8={five:1,walk:1};
   tick(3);
