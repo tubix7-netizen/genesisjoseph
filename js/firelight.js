@@ -5,7 +5,7 @@
 (function (G) {
 const Game = G.Game, R = G.R; if (!Game || !R || /[?&]light=0\b/.test(location.search)) return;
 const L = G.Light = { src: [] }, buf = new Float32Array(32), col = new Float32Array(3); L.add = f => { L.src.push(f); };
-let list = [], T = 0, frameN = 0; const push = (x, y, z, r, kind) => { list.push([x, y, z, r, kind | 0]); }; /* v64 kind: 0 a wood fire or torch · 1 an oil lamp (steadier, yellower) · 2 an oven or forge (deep orange) · 3 a cool light */
+let list = [], T = 0, frameN = 0; const push = (x, y, z, r, kind, spots) => { list.push([x, y, z, r, kind | 0, undefined, spots]); }; /* v65 spots: small lit panes that belong to this light (the windows of a house) */ /* v64 kind: 0 a wood fire or torch · 1 an oil lamp (steadier, yellower) · 2 an oven or forge (deep orange) · 3 a cool light */
 const colK = new Float32Array(24), live = new Map(), KIND = [[1.55, 0.8, 0.32], [0.98, 0.62, 0.29], [1.6, 0.6, 0.2], [0.5, 0.62, 0.9]], CAVE = [1.02, 0.68, 0.38];
 function collect(sc) {
   const special=Game.EP()?.lamps;
@@ -35,8 +35,9 @@ function collect(sc) {
     buf[m * 4] = q[0]; buf[m * 4 + 1] = q[1]; buf[m * 4 + 2] = q[2]; buf[m * 4 + 3] = q[3] * (q[4] === 1 ? 1.15 : 1.25); colK[m * 3] = c[0] * s; colK[m * 3 + 1] = c[1] * s; colK[m * 3 + 2] = c[2] * s;
     /* the glow one sees round the flame: one wide soft sprite among the fire's own */
     if (GF.halo > 0 && sc.fire && R.fireBuf && sc.fire.n < 318) { const d = R.fireBuf.data, o = sc.fire.n++ * 8, cd = sc.cam ? Math.hypot(q[0] - sc.cam[0], q[1] - sc.cam[1], q[2] - sc.cam[2]) : 8, nr = Math.max(0, Math.min(1, (cd - 2.2) / 3.5)), a = 0.105 * GF.halo * kk * e.w * f * nr * nr * (3 - 2 * nr); /* (none right before the lens: it would veil the whole picture) */ if (a > 0.004) { d[o] = q[0]; d[o + 1] = q[1] + (q[5] ? 0 : 0.1); d[o + 2] = q[2]; d[o + 3] = 1; d[o + 4] = c[1] / c[0] * 0.92; d[o + 5] = c[2] / c[0] * 0.8; d[o + 6] = a; d[o + 7] = Math.min(3.4, q[3] * 0.3); } else sc.fire.n--; }
+    if (q[6] && sc.fire && R.fireBuf) for (const w of q[6]) { if (sc.fire.n >= 318) break; const d = R.fireBuf.data, o = sc.fire.n++ * 8, a = Math.min(0.85, 1.5 * kk) * e.w * (0.94 + 0.06 * f); d[o] = w[0]; d[o + 1] = w[1]; d[o + 2] = w[2]; d[o + 3] = 1; d[o + 4] = 0.74; d[o + 5] = 0.36; d[o + 6] = a * 0.9; d[o + 7] = 0.6; } /* v65 the lit window itself */
     m++; }
   sc.ptN = m; sc.pt = buf; sc.ptC = col; sc.ptK = colK; }
-const r0 = R.render; R.render = function (sc) { try { collect(sc); } catch (e) { sc.ptN = 0; } return r0.apply(this, arguments); };
+const r0 = R.render; R.render = function (sc) { try { collect(sc); } catch (e) { sc.ptN = 0; if (!collect.err) { collect.err = 1; console.error("firelight", e); } } return r0.apply(this, arguments); };
 if (G.Base) L.add(p => { const b = G.Base.cur(), W = Game.W(), S = Game.S(); if (!b || !b.when(S) || !G.Base.rec(b).up.lamp) return; for (const q of b.lamp) p(q[0], W.heightAt(q[0], q[1]) + 2.0, q[1], 6.5, 1); });
 })(window.G);
