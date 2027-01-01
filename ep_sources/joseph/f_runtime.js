@@ -77,6 +77,9 @@ function grade(env, S, G) {
 // ------------------------------------------------------------------ RUNTIME UPDATE
 const FIELD_N = { pflax: 32, royal: 40 };
 function ripe(S, f, crop) { const F = fields.find(x => x.id === f); for (let i = 0; i < F.cols; i++) for (let j = 0; j < F.rows; j++) S.plots[f + ':' + i + ',' + j] = { s: 2, c: crop, st: 3, g: 0, w: 1 }; GG.Game.ENT.plotsDirty = true; }
+/* v59 a field that was worked stays a field. The story used to wipe its tiles after the harvest, and the ground turned back into untouched land.
+   3 = reaped or pulled, lying fallow (js/game.js rebuildFarm draws the dry furrows and what the harvest left). Saves from before get it here. */
+function fallow(S, f, crop) { const F = fields.find(x => x.id === f); if (!F) return; for (let i = 0; i < F.cols; i++) for (let j = 0; j < F.rows; j++) { const k = f + ':' + i + ',' + j; if (!S.plots[k]) S.plots[k] = crop ? { s: 3, c: crop } : { s: 3 }; } GG.Game.ENT.plotsDirty = true; }
 function ripeLeft(S, f) { let n = 0; for (const k in S.plots) if (k.startsWith(f + ':') && S.plots[k].s === 2) n++; return n; }
 { const en = steps.c2_field.enter; steps.c2_field.enter = function (S, G, re) { if (!G.tool('sickle')) G.giveTool('sickle'); if (!re || !S.q.flaxPlanted) { ripe(S, 'pflax', 'flax'); S.q.flaxPlanted = 1; } en.call(this, S, G, re); }; }
 { const en = steps.c2_tempt2.enter; steps.c2_tempt2.enter = function (S, G, re) { if (!S.q.flax2Planted) { ripe(S, 'pflax', 'flax'); S.q.flax2Planted = 1; } en.call(this, S, G, re); }; }
@@ -401,6 +404,8 @@ function onLoad(S, G) {
   if (between(S, 'c6_open') && S.step !== 'c6_open') { /* the land stays dry */ }
   if (S.step === 'c1_pit') S.q.inPit = 1; if (!S.q.inPit) G.P.cpose = null;
   if (S.step === 'c2_field' && !S.q.flaxPlanted) { ripe(S, 'pflax', 'flax'); S.q.flaxPlanted = 1; }
+  RT.ch5t = 0; RT.ch5say = 0; RT.ch5a = null;
+  try { if (between(S, 'c2_field') && (S.step !== 'c2_field' || S.q.c2 && S.q.c2.fBind)) fallow(S, 'pflax', 'flax'); if (between(S, 'c5_farm') && S.unlocked && S.unlocked.royal && !(S.step === 'c5_farm' && PB(S).i === 0)) fallow(S, FIELD5, between(S, 'c6_dry') ? null : 'wheat'); } catch (e) { }
   if (between(S, 'c5_year2')) G.unlock('royal');
   G.P.sleeping = false; G.P.sit = false; G.P.kneel = false;
   vizTitle(S, G);
