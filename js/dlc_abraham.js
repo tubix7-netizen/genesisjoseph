@@ -146,8 +146,11 @@ const left3 = () => { const s3 = st().st3 || {}; if (s3.big && s3.flat === 2 && 
   toast('남은 것: ' + [!s3.big && '큰 밑돌', s3.flat !== 2 && '평평한 돌', !s3.earth && '흙과 잔돌'].filter(Boolean).join(' · ')); };
 function bigStone() { G.UI.minigame('push', { title: '큰 밑돌 굴리기', hint: '제단 밑에 놓을 둥근 큰 돌이에요. 꾹 눌러 굴리다가, 힘이 빠지면 잠깐 쉬었다가 다시 밀어요.', btn: '꾹 눌러 굴리기', rate: 11 }, ok => {
     if (!ok) { toast('돌이 꿈쩍도 안 해요 · 다시 밀어요'); return; } sfx('thud', { pitch: 0.6 }); st().st3.big = 1; G.UI.quest(); left3(); }); }
-function flatUp() { st().st3.flat = 1; P().emote = { k: 'pick', t: 0, dur: 0.9 }; sfx('pickup'); setLoad('slab'); G.UI.quest(); toast('평평한 돌을 머리에 였어요 · 상수리나무 곁 빈터로 가져가요'); }
-function flatDown() { st().st3.flat = 2; setLoad(null); sfx('thud', { vol: 0.5 }); G.UI.quest(); left3(); }
+/* 평평한 돌은 두 손으로 들어 머리에 이고, 제단 곁에 몸을 숙여 내려놓아요 (js/fit.js) */
+const SLABTO = [ALT1[0] + 1.1, ALT1[1] + 0.4], hauling = () => !!(G.Fit && G.Fit.hl);
+const haulSlab = (up, q, ry, done) => { const F = G.Fit; if (!F || !F.haul || F.off || !XM.slab) { if (up) P().emote = { k: 'pick', t: 0, dur: 0.9 }; sfx(up ? 'pickup' : 'thud', { vol: 0.5 }); done(); return; } F.haul({ mesh: () => XM.slab, scale: 0.8, hh: 0.46, w: 0.36, up, x: wx(q), z: wz(q), ry, done }); };
+function flatUp() { haulSlab(true, FLATST, 0.3, () => { st().st3.flat = 1; setLoad('slab'); G.UI.quest(); toast('평평한 돌을 머리에 였어요 · 상수리나무 곁 빈터로 가져가요'); }); }
+function flatDown() { haulSlab(false, SLABTO, 0.8, () => { st().st3.flat = 2; setLoad(null); G.UI.quest(); left3(); }); }
 function earth0() { G.UI.minigame('count', { title: '흙과 잔돌 모으기', hint: '돌 틈을 메울 흙과 잔돌이에요. 두 손으로 한 줌씩 떠서 겉옷 자락에 담아요.', need: 5, btn: '한 줌 담기', onPress: () => sfx('rustle', { vol: 0.5 }) }, () => { st().st3.earth = 1; G.UI.quest(); left3(); }); }
 function altar1() { P().emote = { k: 'gather', t: 0, dur: 1.6 }; sfx('step', { surf: 'stone', vol: 0.7 });
   setTimeout(() => { st().altar1 = 1; P().emote = { k: 'prostrate', t: 0, dur: 4 }; sfx('insight');
@@ -468,7 +471,7 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
     /* the beasts stand on the stage, not on the map far below */
     for (const id of BEASTS) { const n = npc(id); if (!n || !n.vis || !Wd) continue; n.seatY = o.y + hillH(n.x - o.x, n.z - o.z) - Wd.heightAt(n.x, n.z); }
     fires(dt);
-    { const want = c === 0 && p0 === 3 && s0.st3 && s0.st3.flat === 1 ? 'slab' : null; if (want && p.carry !== 'head') setLoad(want); else if (!want && LOADK) setLoad(null); } /* (the flat stone only on its way to the altar) */
+    if (!hauling()) { const want = c === 0 && p0 === 3 && s0.st3 && s0.st3.flat === 1 ? 'slab' : null; if (want && p.carry !== 'head') setLoad(want); else if (!want && LOADK) setLoad(null); } /* (the flat stone only on its way to the altar) */
     { const q = c === 2 && s0.wt > 0 ? Math.ceil(s0.wt) : -1; if (q !== QSEC) { QSEC = q; G.UI.quest(); } }
     if (G.UI.busy() || Game.cineOn) return;
     if (c === 0 && p0 === 2) FOLLOW0.forEach((id, i) => follow(id, dt, 2.4 + i * 1.1));
@@ -490,12 +493,12 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
       if (!son || !son.vis || Math.hypot(son.x-p.x,son.z-p.z)<3.1) isaacAsk();
     } },
   ctx(s, lx, lz) { const out = [], c = ch(), p0 = ph(), s0 = st(), near = (q, r) => !!q && Math.hypot(q[0] - lx, q[1] - lz) < (r || 3), at = (q, o) => Object.assign({ x: wx(q), z: wz(q), y: 1.1, noMagnet: true, story: true }, o); /* v18.83 (story: before chatting with whoever stands there) */
-    const add = (q, r, label, key, use, d) => { if (near(q, r)) out.push(at(q, { d: d === undefined ? -0.5 : d, label, key, use })); };
+    const add = (q, r, label, key, use, d, o) => { if (near(q, r)) out.push(at(q, Object.assign({ d: d === undefined ? -0.5 : d, label, key, use }, o))); }, walk = G.Fit && !G.Fit.off ? { approach: 0.6, soft: 1 } : null; /* (walk: he steps up to the thing first) */
     if (c === 0) { if (p0 === 0) { if (!s0.fire0) add(CAMP0, 3, '마른 가지 모아 불 피우기', 'daF0', fire0); else add(CAMP0, 3.4, '불가에서 자기', 'daSl0', sleep0); }
       if (p0 === 1) add(DONK0, 3, '장막을 걷어 나귀에 짐 싣기', 'daLd0', load0);
       if (p0 === 2) add(OAK, 5, '모레 상수리나무 아래 서기', 'daOak', oak, 0);
-      if (p0 === 3) { const s3 = s0.st3 || (s0.st3 = {}); if (s3.flat === 1) add(ALT1, 3, '평평한 돌 내려놓기', 'daFlD', flatDown);
-        else { if (!s3.big) add(BIGST, 2.8, '큰 밑돌 굴려 오기', 'daBig', bigStone); if (!s3.flat) add(FLATST, 2.4, '평평한 돌 머리에 이기', 'daFlU', flatUp); if (!s3.earth) add(EARTH0, 2.6, '흙과 잔돌 모으기', 'daEa', earth0);
+      if (p0 === 3) { const s3 = s0.st3 || (s0.st3 = {}); if (s3.flat === 1) add(SLABTO, 3, '평평한 돌 내려놓기', 'daFlD', flatDown, undefined, walk);
+        else { if (!s3.big) add(BIGST, 2.8, '큰 밑돌 굴려 오기', 'daBig', bigStone); if (!s3.flat) add(FLATST, 2.4, '평평한 돌 머리에 이기', 'daFlU', flatUp, undefined, walk); if (!s3.earth) add(EARTH0, 2.6, '흙과 잔돌 모으기', 'daEa', earth0);
           if (s3.big && s3.flat === 2 && s3.earth) add(ALT1, 3, '제단 쌓기', 'daAlt1', altar1); } }
       if (p0 === 4) { if (!s0.lotGo) add(LOOK, 3.6, '롯과 함께 요단 들을 바라보기', 'daJor', () => { const l = npc('daLot'); if (l && Math.hypot(l.x - wx(LOOK), l.z - wz(LOOK)) > 4) place('daLot', [LOOK[0] + 1.4, LOOK[1] - 0.9], 1.2); jordan(); }, 0); else add(LOOK, 3.6, '동서남북을 바라보기', 'daWinds', fourWinds, 0); } }
     if (c === 1 && p0 === 1 && !s0.march) { const r = s0.rally || {}; if (r.capt && !r.arm) add(RACK, 3, '창과 활 나눠 주기', 'daArm', arm); }
@@ -532,8 +535,9 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
     XM.k = 0; if (!XM.ready) xmBuild();
     if (s0.altar1) { M1 = M1 || altarMesh(41); G.m4trs(MA, wx(ALT1), o.y, wz(ALT1), 0.4, 0, 0, 1, 1, 1); list.push({ mesh: M1, m: MA, outline: true }); }
     else if (c === 0) { const s3 = s0.st3 || {}; /* v18.83 the three things for the altar, where they lie and where they are brought */
-      put1(XM.boulder, s3.big ? ALT1 : BIGST, 0.5); if (!s3.flat) put1(XM.slab, FLATST, 0.3); else if (s3.flat === 2) put1(XM.slab, [ALT1[0] + 1.1, ALT1[1] + 0.4], 0.8);
+      put1(XM.boulder, s3.big ? ALT1 : BIGST, 0.5); if (!s3.flat && !hauling()) put1(XM.slab, FLATST, 0.3, 0, 0.8); else if (s3.flat === 2) put1(XM.slab, SLABTO, 0.8, 0, 0.8);
       put1(XM.earth, s3.earth ? [ALT1[0] - 1, ALT1[1] + 0.5] : EARTH0, 0); if (p0 <= 1) put1(XM.packs, [DONK0[0] + 1.3, DONK0[1] + 1], 0.4); }
+    if (G.Fit && G.Fit.draw) G.Fit.draw(list);
     if (LOADK && P().carry === 'head') { const PP = P(), w = PP.rig && PP.rig.world && G.HBI && PP.rig.world[G.HBI.head], hp = w && isFinite(w[13]) && Math.hypot(w[12] - PP.x, w[14] - PP.z) < 1.5 ? [w[12], w[13] + 0.46, w[14]] : [PP.x, PP.y + 2.2, PP.z]; /* (above his raised hands) */
       G.m4trs(XM.mh, hp[0], hp[1], hp[2], PP.face || 0, 0, 0, 0.8, 0.8, 0.8); list.push({ mesh: XM.slab, m: XM.mh, outline: true }); }
     for (const q of dynFires()) put1(XM.fire, q, 0);

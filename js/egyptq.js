@@ -441,7 +441,11 @@ function axePick() { const go = () => ask('어느 나무를 벨까?', ['죽어�
          { t: '둥지를 빵마당 담 구멍으로 옮기고 나무를 베요', v: 'move', r: [T('요셉은 새끼들을 마른풀째 바구니에 옮겨 나무 그늘에 내려놓았어요. 부리를 딱딱거렸지만 깨물지는 않았어요.'), T('빵마당 뒷담에는 벽돌 하나가 빠진 따뜻한 구멍이 있어요. 나무를 벤 다음 거기로 데려가요.')] }], next)); }, () => go()); go(); }
 function axeTwigs() { mg('count', { title: '떨어진 가지 모으기', hint: '마른 나무 밑을 돌며 바람에 꺾인 굵은 가지를 주워요. 올빼미 둘이 고개를 돌려 가며 구경해요.', need: 7, btn: '줍기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { Game.give('wood', 1, true); E('axe').s = 2; G.UI.quest(); pop('굵은 가지를 한 아름 모았어요', '이네트 화덕 곁으로 가져가 쪼개요', 'star'); }); }
 function axeNest() { mg('balance', { title: '둥지 옮기기', hint: '바구니를 기울이지 않게 가운데를 지키며, 담 구멍에 마른풀째 밀어 넣어요.', dur: 7 }, () => { E('axe').put = 1; setLoad(null); sfx('rustle', { vol: 0.5 }); G.UI.quest(); say([T('새끼들은 구멍 속에서 한 바퀴 돌더니 서로 어깨를 기댔어요. 화덕에서 데워진 벽돌이 따뜻했어요.'), T('저녁이 되면 어미가 울음소리를 듣고 찾아올 거예요.')]); }); }
-function axeSplit() { mg('rhythm', { title: '장작 쪼개기', hint: '도끼날이 줄에 닿을 때 내리쳐 통나무를 장작으로 쪼개요.', need: 6, beats: 10, btn: '내리치기' }, () => { const f = E('axe'); f.s = 3; Game.take && Game.take('wood', 1); sfx('thud'); G.UI.quest(); bub('ct_bak', '이제 볕에 널어요!'); }); }
+/* 장작 패는 자리와 네 그림(넓게 · 모탕 · 얼굴 · 반대쪽): 몸과 모탕이 함께 들어와요 */
+function SPLITAT() { const x = INETO[0], z = INETO[1] - 1.1, f = Math.PI, y = hAt(x, z), pt = (a, d, h, s) => [x + Math.sin(f + a) * d, y + h, z - (s || 0) + Math.cos(f + a) * d];
+  const shot = (a, d, h, lh, s, fov) => [pt(a, d, h, s), pt(0, 0, lh, s), pt(a * 0.9, d * 0.93, h, s), pt(0, 0, lh, s), fov];
+  return { x, z, f, stay: 1, cams: [shot(0.8, 3.7, 1.35, 0.82, 0.62, 0.76), shot(0.7, 2.3, 1.25, 0.66, 0.9, 0.66), shot(0.4, 2.1, 1.35, 1.3, 0.1, 0.55), shot(-0.75, 3.4, 1.15, 0.8, 0.65, 0.76)] }; }
+function axeSplit() { mg('rhythm', { title: '장작 쪼개기', hint: '도끼날이 줄에 닿을 때 내리쳐 통나무를 장작으로 쪼개요.', need: 6, beats: 10, btn: '내리치기', at: G.BakeYard ? SPLITAT() : undefined /* (화덕을 등지고 서요: 마주 서면 화덕 벽이 모탕과 렌즈 사이에 들었어요) */ }, () => { const f = E('axe'); f.s = 3; Game.take && Game.take('wood', 1); sfx('thud'); G.UI.quest(); bub('ct_bak', '이제 볕에 널어요!'); }); }
 function axeDry() { P().emote = { k: 'gather', t: 0, dur: 1.9 }; sfx('rustle'); setTimeout(axeDry1, 950); }
 function axeDry1() { const f = E('axe'); f.s = 4; f.t0 = absT(); G.UI.quest(); toast('장작을 볕에 널었어요 · 반나절 지나면 말라요 · 그동안 다른 일을 해도 돼요'); }
 if (Dp) {
