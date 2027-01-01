@@ -248,12 +248,16 @@ Ct.paxOk = paxOk; Ct.paxWhy = paxWhy;
    (그전에는 수레 한가운데서 6 m 안, 거의 멈췄을 때만, 카메라와 상관없이 가장 가까운 사람이어서 원하는 사람을 부를 수 없었어요.) */
 const PAXR = 9, PICKR = 14, PAXV = 4.4; let autoC = null, candV = null, pendPax = null, boardAt = null;
 const paxFull = () => { const s = S(); return (s.q.cartPax ? 1 : 0) + (s.q.cartPax2 || []).length + BOARD.length >= VH().pax; }; /* v18.45 the cart takes four, the coach three */
-const onScr = n => { const q = G.R.project(n.x, (n.y || 0) + 1.1 * (n.scale || 1), n.z, G.UI.W, G.UI.H); return !!q && q[0] > 10 && q[0] < G.UI.W - 10 && q[1] > 44 && q[1] < G.UI.H - 44; };
-/* (people on the screen first; someone out of the picture only when he stands right by the wheel) */
-const paxList = far => { const p = P(), CAM = Game.CAM, fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), out = [];
-  for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || n.d.animal) continue; const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz); if (d > far || d < 0.3 || !paxOk(n)) continue; const v = onScr(n); if (!v && d > 4.5) continue; out.push({ n, d, v, s: d * (1.7 - (dx * fx + dz * fz) / d) + (v ? 0 : 40) }); }
-  return out.sort((a, b) => a.s - b.s); };
-function candTick(dd) { candV = null; if (pendPax) { const n = pendPax.n; pendPax.t += dd; if (!driving() || !paxOk(n) || paxFull() || pendPax.t > 5) { pendPax = null; if (D.brake === 'stop') D.brake = null; } else if (Math.abs(D.v) < 0.45) { pendPax = null; if (D.brake === 'stop') D.brake = null; takePax(n); } else { D.gear = 0; D.thr = 0; D.pend = null; if (D.brake !== 'stop') { D.brake = 'stop'; D.holdT = 0.3; } } }
+const scrAt = n => G.R.project(n.x, (n.y || 0) + 1.1 * (n.scale || 1), n.z, G.UI.W, G.UI.H), onScr = q => !!q && q[0] > 10 && q[0] < G.UI.W - 10 && q[1] > 44 && q[1] < G.UI.H - 44;
+/* a wall or a house between the lens and the person (asked again at most every 0.3 s for one person) */
+let paxT = 0; const hidden = n => { const o = n._paxH; if (o && paxT >= o.t && paxT - o.t < 0.3) return o.h; let h = false; try { const W = Game.W(), C = Game.CAM; h = !!(W && W.ray) && W.ray(C.x, C.y, C.z, n.x, (n.y || 0) + 1.3 * (n.scale || 1), n.z) < 0.98; } catch (er) { } n._paxH = { t: paxT, h }; return h; };
+/* (people on the screen first; someone out of the picture only when he stands right by the wheel.
+   The middle of the picture counts for more than its edge, and a person behind a wall waits behind those in plain sight:
+   the mark used to go to a face peeping round a market stall at the screen's edge while two women stood in the open before the horses) */
+const paxList = far => { const p = P(), CAM = Game.CAM, fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), out = [], hw = G.UI.W / 2;
+  for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.vis || n.d.animal) continue; const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz); if (d > far || d < 0.3 || !paxOk(n)) continue; const q = scrAt(n), v = onScr(q); if (!v && d > 4.5) continue; const off = v ? Math.min(1, Math.abs(q[0] - hw) / hw) : 0; out.push({ n, d, v, s: d * (1.7 - (dx * fx + dz * fz) / d) * (1 + 0.9 * off * off) + (v ? 0 : 40) }); }
+  out.sort((a, b) => a.s - b.s); let k = 0; for (const o of out) { if (!o.v || k >= 6) break; k++; if (hidden(o.n)) o.s += 7; else break; } return k ? out.sort((a, b) => a.s - b.s) : out; };
+function candTick(dd) { candV = null; paxT += dd; if (pendPax) { const n = pendPax.n; pendPax.t += dd; if (!driving() || !paxOk(n) || paxFull() || pendPax.t > 5) { pendPax = null; if (D.brake === 'stop') D.brake = null; } else if (Math.abs(D.v) < 0.45) { pendPax = null; if (D.brake === 'stop') D.brake = null; takePax(n); } else { D.gear = 0; D.thr = 0; D.pend = null; if (D.brake !== 'stop') { D.brake = 'stop'; D.holdT = 0.3; } } }
   if (!driving() || paxFull() || Math.abs(D.v) > PAXV) { autoC = null; return; } const p = P(), lk = G.Lock && G.Lock.pick;
   if (lk && paxOk(lk) && Math.hypot(lk.x - p.x, lk.z - p.z) < PICKR) { candV = autoC = lk; return; }
   if ((G.Lock && G.Lock.none) || (paxCount() && !(boardAt && Math.hypot(p.x - boardAt.x, p.z - boardAt.z) < 12))) { autoC = null; return; } /* 「아무도 아님」을 골랐거나, 태운 사람을 싣고 다른 곳에 닿았을 때: 먼저 「내려 주기」. 더 태우려면 조준해요 */
