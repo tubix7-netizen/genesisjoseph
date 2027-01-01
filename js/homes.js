@@ -126,7 +126,7 @@ Ho.setDoor = (k, d) => { DOORS[k] = d; }; /* v18.24 city.js knows the exact pain
 function doorAction(v,i,d,bd) {
   const {kind,t,title}=Ho.describe(v,i), priv=kind==='private', r=Ho.doors?.threshold(d);
   if(!r || Math.abs(P().y-r.floor)>1.58)return null;
-  const u=priv ? -.067 : .245, out=.566;
+  const u=priv ? -.067 : .08, out=.566;
   const si=Math.sin(r.a), co=Math.cos(r.a);
   // The landing must be reached from the street, never a roof or the side wall.
   if((P().x-r.x)*si+(P().z-r.z)*co<.17)return null;

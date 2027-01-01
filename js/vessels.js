@@ -19,5 +19,5 @@ for(const [key,shape] of Object.entries(paths)){
 }
 const k=1.65/catalogue.modelFigure.h;
 const {l,w,h}=catalogue.modelRoom;
-G.BakeYard={x:-19.55,z:-58.56,width:l*k,depth:w*k,height:h*k,work:[-18.68,-58.76,-.082]};
+G.BakeYard={x:-20.05,z:-58.56,width:l*k,depth:w*k,height:h*k,work:[-19.18,-58.76,-.082]};
 })(window.G);

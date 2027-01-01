@@ -5,12 +5,39 @@
 (function (G) {
 const E = G.EP.joseph, H = G.Homes, game = G.Game;
 if (!H || !E) return;
-const D = H.doors = {}, pi = Math.PI, rooms = [], swing = 1.68, gap = 0.79;
+const D = H.doors = {}, pi = Math.PI, rooms = [], swing = 1.68;
+/* 문은 한 사람이 드나드는 크기: 폭 1 m, 높이 2 m 남짓. grip은 돌쩌귀에서 손잡이까지,
+   side는 어깨가 문설주에 걸리지 않도록 몸이 지나는 폭의 절반 (그려진 문틀과 어깨는 겹치지 않는다). */
+const gap = 0.5, tall = 2.07, grip = 0.83, side = gap + 0.12;
 let active = null, building = null;
 const player = () => game.P, state = () => game.S();
 function world(r, x, z) { return [r.x + r.c*x + r.s*z, r.z - r.s*x + r.c*z]; }
 function local(r, x, z) { return [r.c*(x-r.x) - r.s*(z-r.z), r.s*(x-r.x) + r.c*(z-r.z)]; }
 function sound(pitch) { G.Audio && G.Audio.sfx('door', { pitch, vol: 0.52 }); }
+
+// Room windows sit high in the back wall, one towards each corner.
+const paneAt=r=>{const u=Math.max(1.02,Math.min(1.75,r.hw-1.12));return [-u,u];};
+// A mud-brick stair climbs the right wall to an opening in the roof parapet.
+// Its foot may stand a little in front of the house, so that a tall wall
+// doesn't turn it into a ladder.
+function stairway(g,m,r,ca,cb) {
+  const {hw,hd}=r, wide=.94, land=.84, back=-hd, top=r.top-r.y, x0=hw, x1=hw+wide, mid=hw+wide/2;
+  let front=hd-.12, low=r.ground(mid,front);
+  front+=Math.max(0,Math.min(1.15,(top-low)*.98-(front-back-land)));
+  low=Math.min(r.ground(mid,front),top-1.5);
+  let base=low; for(let k=0;k<=6;k++)base=Math.min(base,r.ground(x1,back+(front-back)*k/6));
+  base-=.5;
+  const n=Math.max(5,Math.round((top-low)/.245)), rise=(top-low)/n, tread=(front-back-land)/n;
+  const quad=(a,b,c,d,col)=>g.quadN(a,b,c,d,{m,c:col,j:.02});
+  for(let i=0;i<n;i++) {
+    const z=front-i*tread, z2=i===n-1?back:z-tread, y=low+(i+1)*rise, c=i%2?cb:ca;
+    quad([x0,i?y-rise:base,z],[x1,i?y-rise:base,z],[x1,y,z],[x0,y,z],G.mixHex(c,0x3a2a1c,.1));
+    quad([x0,y,z],[x1,y,z],[x1,y,z2],[x0,y,z2],G.mixHex(c,0xfff0d4,.14));
+    quad([x1,base,z],[x1,base,z2],[x1,y,z2],[x1,y,z],c);
+  }
+  quad([x1,base,back],[x0,base,back],[x0,top,back],[x1,top,back],ca);
+  r.steps={x0,x1,front,back,land,low,top,rise,tread,n};
+}
 
 // Egyptian village doors and the two marked, abandoned houses on the old road.
 D.shell = function (g, m, o) {
@@ -29,35 +56,51 @@ D.shell = function (g, m, o) {
   // thick. The old wall collision included the parapet in the entire roof.
   r.top=r.y+h+.225;
   m[13]=r.y;
+  const lot=building;
+  r.ground=(u,v)=>lot.heightAt(...world(r,u,v))-r.y;
+  r.awning=!!o.awning;
   const step=r.floor-building.heightAt(...world(r,0,hd+0.6));
   r.run=Math.min(1.55,Math.max(0.44,step*1.8));
   const seed = Math.abs(Math.round(x*133 + z*71)), band = [0x8e4635,0x38665d,0x476383,0xb07537][seed%4];
   const box=(X,Y,Z,W,A,B,C,rz=0)=>g.box(W,A,B,{m,at:[X,Y,Z],rz,c:C,j:0.02});
   const clay = (px,py) => G.mixHex(G.mixHex(c,0x896747,0.24),G.mixHex(c,0xffe4b4,0.21),Math.max(0,Math.min(1,py/h+0.5)));
-  box(0,h/2,-hd+0.1,w,h,0.2,clay);
+  // One plastered surface: the pieces round the opening share their colour, so no seam shows beside the door.
+  const wall=(X,Y,Z,W,A,B)=>g.box(W,A,B,{m,at:[X,Y,Z],c:(px,py)=>clay(px,py+Y-h/2),j:0});
+  wall(0,h/2,-hd+0.1,w,h,0.2);
   // A recessed reveal, painted lintel and narrow clerestory vents on the blind walls.
   for (const t of [-1,1]) {
-    box(t*(hw-0.1),h/2,0,0.2,h,d-0.4,clay);
-    box(t*(hw+gap)/2,h/2,hd-0.1,hw-gap,h,0.2,clay);
-    box(t*(gap+0.095),1.15,hd+0.032,0.19,2.3,0.24,0xd1bb94);
-    box(t*(gap+0.095),0.23,hd+0.05,0.225,0.36,0.26,0xa0845d);
-    box(t*(gap+0.095),2.12,hd+0.045,0.22,0.085,0.26,band);
+    wall(t*(hw-0.1),h/2,0,0.2,h,d-0.4);
+    wall(t*(hw+gap)/2,h/2,hd-0.1,hw-gap,h,0.2);
+    box(t*(gap+0.085),tall/2,hd+0.032,0.17,tall,0.24,0xd1bb94);
+    box(t*(gap+0.085),0.21,hd+0.05,0.2,0.32,0.26,0xa0845d);
+    box(t*(gap+0.085),tall-0.13,hd+0.045,0.2,0.08,0.26,band);
     for (let j=-1;j<=1;j++) box(t*hw,h-0.74,0.32*j,0.024,0.32,0.2,0x584330);
     box(t*hw,h-0.94,0,0.15,0.075,1.15,0xb29670);
   }
-  box(0,(h+2.25)/2,hd-0.1,2*gap,h-2.25,0.2,clay);
-  box(0,2.35,hd+0.05,2.08,0.2,0.29,0xd9be90);
-  box(0,2.35,hd+0.206,1.9,0.09,0.024,band);
-  box(0,0.09,hd+0.08,1.87,0.07,0.48,0xb5946a);
+  wall(0,(h+tall)/2,hd-0.1,2*gap,h-tall,0.2);
+  box(0,tall+0.1,hd+0.05,2*gap+0.54,0.2,0.29,0xd9be90);
+  box(0,tall+0.1,hd+0.206,2*gap+0.38,0.09,0.024,band);
+  box(0,0.09,hd+0.08,2*gap+0.36,0.07,0.48,0xb5946a);
   if (step>0.23) {
     const count=Math.ceil(step/0.17);
     for(let i=0;i<count;i++) {
       const tread=r.run/count;
-      box(0,0.112-0.55-i*step/count,hd+(i+0.5)*tread,1.9,1.1,tread+0.01,0xba9a70);
+      box(0,0.112-0.55-i*step/count,hd+(i+0.5)*tread,2*gap+0.5,1.1,tread+0.01,0xba9a70);
     }
   }
   if (!o.awning && !r.retreat) {
-    for (let i=-2;i<=2;i++) box(i*0.32,2.35,hd+0.228,0.092,0.092,0.028,0xf6dfae,pi/4);
+    for (let i=-2;i<=2;i++) box(i*0.25,tall+0.1,hd+0.228,0.078,0.078,0.028,0xf6dfae,pi/4);
+  }
+  if(!r.retreat) {
+    // The two high windows of the room are real openings in the back wall.
+    r.panes=paneAt(r);
+    for(const u of r.panes) {
+      box(u,2.11,-hd-0.004,0.72,0.56,0.03,0x2c2018);
+      box(u,2.45,-hd-0.05,1.08,0.11,0.2,0x7a5232);
+      box(u,1.78,-hd-0.05,1.02,0.08,0.22,0xc9b28c);
+      box(u,2.11,-hd-0.03,0.05,0.56,0.04,0x6d4a2d);
+    }
+    if(o.stair)stairway(g,m,r,G.mixHex(c,0x000000,0.05),G.mixHex(c,0x000000,0.11));
   }
   // The ladder list is known once the villages have been built. Leave a
   // real opening in the parapet and a clear landing beside the drying rack.
@@ -66,17 +109,25 @@ D.shell = function (g, m, o) {
       G.Shelters.facade(g,m,r);
       return;
     }
-    if(h>3.6){
-      const cap=G.mixHex(c,0xffffff,.1);
-      if(r.ladder){
-        box(-hw+.052,h+.4,hd+.1,.424,.4,.12,cap);
-        box(.697,h+.4,hd+.1,w-1.074,.4,.12,cap);
-      }else box(0,h+.4,hd+.1,w+.32,.4,.12,cap);
-    }
+    // A flat roof is a room of its own: a knee-high wall runs all round it,
+    // open only where the ladder and the outside stair arrive.
+    r.rim=[];
+    const rim=(x0,x1,z0,z1)=>{
+      if(x1-x0<.05||z1-z0<.05)return;
+      const X=(x0+x1)/2,Z=(z0+z1)/2;
+      box(X,h+.425,Z,x1-x0,.44,z1-z0,(px,py)=>G.mixHex(clay(px,h/2),0xfff4dc,py>0?.2:0));
+      r.rim.push([X,Z,x1-x0,z1-z0]);
+    };
+    const ox=hw+.13, oz=hd+.13, t=.19, door=r.steps ? r.steps.back+r.steps.land+.04 : -oz+t;
+    if(r.ladder){ rim(-ox,-hw+.3,oz-t,oz); rim(-hw+1.12,ox,oz-t,oz); }
+    else rim(-ox,ox,oz-t,oz);
+    rim(-ox,ox,-oz,-oz+t);
+    rim(-ox,-ox+t,-oz+t,oz-t);
+    rim(ox-t,ox,door,oz-t);
     // Cast a different silhouette over each doorway, with cloth draped over
     // the parapet, a reed windbreak or drying poles. Stairs on the right stay clear.
     if (seed%3===0) {
-      const span=Math.min(2.1,w*0.32), start=-hw+(r.ladder?1.48:.38), top=h+(h>3.6?0.63:0.25);
+      const span=Math.min(2.1,w*0.32), start=-hw+(r.ladder?1.48:.38), top=h+0.665;
       g.surf((u,v)=>[start+span*u,top-(0.99+0.075*Math.sin(pi*u))*v,hd+0.2+0.05*v*Math.cos(u*16)],
         16,6,{m,ds:true,cuv:(u,v)=>v>0.82 || u<0.08 || u>0.92 ? 0xe5c48d : v>0.65 || v<0.18 ? 0x784a32 : band});
       for (let i=0;i<9;i++) box(start+(i+0.5)*span/9,top-1.05-0.07*Math.sin(pi*(i+0.5)/9),hd+0.21,0.02,0.13,0.025,0xd6ac74);
@@ -90,7 +141,7 @@ D.shell = function (g, m, o) {
     }
   };
   rooms.push(r);
-  return true;
+  return r;
 };
 D.ladderAnchor=c=>{
   const r=rooms.find(q=>Math.hypot(c.x-q.x,c.z-q.z)<.05 && Math.abs(q.hw-c.hw)<.05);
@@ -102,16 +153,44 @@ D.ladderAnchor=c=>{
 function leaf(g) {
   const wood = [0x7d5131,0x805739,0x73472c,0x835738];
   const b=(x,y,z,w,h,d,c)=>g.box(w,h,d,{at:[x,y,z],c,j:0.02});
-  for(let i=0;i<8;i++) b((i+0.5)*gap/4,1.156,0,gap/4-0.003,2.19,0.092,wood[i%4]);
-  for (const y of [0.43,1.84]) for (const t of [-1,1]) {
-    b(gap,y,t*0.06,gap*2,0.115,0.052,0x5a371e);
-    for (const x of [0.11,1.45]) g.cyl(0.025,0.028,0.04,6,{at:[x,y,t*0.09],rx:pi/2,c:0xb28544});
+  const wide=2*gap-.012, n=5;
+  for(let i=0;i<n;i++) b((i+0.5)*wide/n,tall/2+.028,0,wide/n-0.004,tall-.068,0.072,wood[i%4]);
+  for (const y of [0.4,1.7]) for (const t of [-1,1]) {
+    b(wide/2,y,t*0.05,wide-.03,0.115,0.05,0x5a371e);
+    for (const x of [0.1,wide-.1]) g.cyl(0.025,0.028,0.04,6,{at:[x,y,t*0.08],rx:pi/2,c:0xb28544});
   }
-  b(1.29,1.16,-0.067,0.15,0.18,0.045,0x815328);
-  b(1.29,1.16,0.067,0.14,0.18,0.044,0x463421);
-  g.surf((u,v)=>[(0.075+0.016*Math.cos(v*2*pi))*Math.cos(u*2*pi)+1.29,
-    (0.075+0.016*Math.cos(v*2*pi))*Math.sin(u*2*pi)+1.11,0.107+0.016*Math.sin(v*2*pi)],12,5,{ds:true,c:0xbb8740});
+  b(grip,1.16,-0.055,0.13,0.18,0.045,0x815328);
+  b(grip,1.16,0.055,0.12,0.18,0.044,0x463421);
+  g.surf((u,v)=>[(0.075+0.016*Math.cos(v*2*pi))*Math.cos(u*2*pi)+grip,
+    (0.075+0.016*Math.cos(v*2*pi))*Math.sin(u*2*pi)+1.11,0.095+0.016*Math.sin(v*2*pi)],12,5,{ds:true,c:0xbb8740});
 }
+// What stands around the house: people walk round the stair and the jars, the
+// roof wall holds on to someone who climbed up, and the stair carries a walker.
+function outworks(W,r) {
+  const add=(u,v,w,d,q)=>{
+    const [x,z]=world(r,u,v);
+    return W.addCol(Object.assign({x,z,w,d,a:r.a,cam:false,noTop:true,noClimb:true},q));
+  };
+  for(const [u,v,w,d] of r.rim||[])add(u,v,w,d,{y0:r.top-.1,y1:r.top+.44});
+  // env.house sets two or three jars by the right corner and two awning posts.
+  const n=r.hw<2.7?2:3, u0=r.hw-.4-.225*(n-1), low=r.y+r.ground(u0,r.hd+.45);
+  add(u0,r.hd+.45,.45*n-.09,.38,{y0:low-.3,y1:low+.55});
+  if(r.awning)for(const t of [-1,1]){
+    const [x,z]=world(r,t,r.hd+1.3);
+    W.addCol({x,z,r:.07,y0:r.y-1,y1:r.y+2.2,cam:false,noTop:true,noClimb:true});
+  }
+  const f=r.steps;
+  // The flight itself is one of the world's stairs (world.js addStair): the same surface for every drawn stair.
+  if(f)W.addStair({x:r.x,z:r.z,a:r.a,u0:f.x0-.04,u1:f.x1+.06,va:f.back-.06,vb:f.front+.7*f.tread,
+    v0:f.front,y0:r.y+f.low,v1:f.front-f.n*f.tread,y1:r.y+f.top,n:f.n});
+}
+// Ground that has to stay open: the step before a door and the foot of a stair.
+D.inWay=(x,z,m=0)=>rooms.some(r=>{
+  if(Math.abs(x-r.x)+Math.abs(z-r.z)>17)return false;
+  const [u,v]=local(r,x,z), f=r.steps;
+  return Math.abs(u)<.8+m && v>r.hd-.2 && v<r.hd+2.2+m ||
+    !!f && u>f.x0-m && u<f.x1+m && v>f.back-m && v<f.front+.9+m;
+});
 const build=E.build;
 E.build=function(W) {
   rooms.length=0; H.retreats=[]; active=pending=arrival=null; building=W;
@@ -123,8 +202,10 @@ E.build=function(W) {
     if(r.solid)r.solid.y1=r.top;
     if(r.retreat&&r.solid)G.Shelters.register(r);
     r.finish();r.finish=null;
+    outworks(W,r);
     G.m4trs(r.inside,r.x,r.floor,r.z,r.a+pi,0,0,r.sx,1,r.sz);
   }
+  if(W.nodes)W.nodes=W.nodes.filter(n=>!D.inWay(n.x,n.z,.15));
 };
 function bind(r,h) {
   const W=game.W();
@@ -135,13 +216,13 @@ function bind(r,h) {
     };
     r.walls=[box(0,-r.hd+0.11,2*r.hw,0.22)];
     for (const t of [-1,1]) {
-      r.walls.push(box(t*(r.hw-0.11),0,0.22,2*r.hd),box(t*(r.hw+gap)/2,r.hd-0.11,r.hw-gap,0.22));
+      r.walls.push(box(t*(r.hw-0.11),0,0.22,2*r.hd),box(t*(r.hw+side)/2,r.hd-0.11,r.hw-side,0.22));
     }
     r.roof=W.addRoof({x:r.x,z:r.z,w:2*r.hw,d:2*r.hd,a:r.a,y:r.y+r.h,top:r.top,k:'home'});
     // Keep pedestrians on their ordinary route past this door.
-    const guard=box(0,r.hd,2*gap,0.14);
+    const guard=box(0,r.hd,2*side,0.14);
     guard.cam=false; guard.npcOnly=true;
-    r.gate=box(0,r.hd,2*gap,.09);
+    r.gate=box(0,r.hd,2*side,.09);
     r.walls.push(guard,r.gate);
     const item=(x,z,w,d,h)=>r.walls.push(box(-x*r.sx,-z*r.sz,w*r.sx,d*r.sz,h));
     if(r.retreat)G.Shelters.furniture(r.retreat,item);
@@ -177,6 +258,7 @@ function shut() {
   active=null;
 }
 function find(d) { return d && rooms.find(q=>q.solid && Math.hypot(q.dx-d.x,q.dz-d.z)<0.24); }
+D.roomOf=find;
 D.threshold=function(d) {
   const r=find(d);
   return r && {x:r.dx,z:r.dz,floor:r.floor,a:r.a,run:r.run,w:r.hw,height:r.h,depth:r.hd,angle:r.angle,solid:r.solid.on};
@@ -266,7 +348,7 @@ function openDoor(a) {
   active=Object.assign(a,{time:0,entered:false});
   makeRoom(r,a);
   if(h.kind==='private'){
-    active.host=H.placeHost(v,h,world(r,.535,r.hd-.476));
+    active.host=H.placeHost(v,h,world(r,.36,r.hd-.42));
     if(!active.host){ shut(); return; }
     const n=active.host;
     n.atWork=true; n.act='inviteIn'; n.face=n.homeFace=r.a;
@@ -284,7 +366,7 @@ D.request=function(v,d,h,greet) {
       s.flags.inHouse || v.when && !v.when(s) || Math.abs(p.y-r.floor)>1.58) return;
   const [u,z]=local(r,p.x,p.z);
   const knock=h.kind==='private';
-  if(z<r.hd+.17 || Math.abs(u)>(knock ? .6 : .545))return;
+  if(z<r.hd+.17 || Math.abs(u)>(knock ? .6 : .56))return;
   if(!knock && z>r.hd+.51){
     // A waiting customer can block the step before the hand reaches the door.
     // Give them time to move without granting entry or opening from a distance.
@@ -339,12 +421,12 @@ function hostStep(a){
   if(!n)return;
   const t=a.time/1.34,w=ease(.09,.9,t);
   // Door-local offsets, in metres. The handle travels on a circle about the hinge.
-  const u=.535+.326*w, d=.476+.684*w;
+  const u=.36+.46*w, d=.42+.62*w;
   [n.x,n.z]=world(r,u,r.hd-d); n.col.x=n.x; n.col.z=n.z;
   const q=r.angle*r.angle*(3-2*r.angle)*swing;
   const k=ease(0,.18,t)*(1-ease(.352,.54,t));
-  a.palm={k,w,t,x:-gap+1.29*Math.cos(q)-.067*Math.sin(q)-u,
-    y:1.02,z:d-1.29*Math.sin(q)-.067*Math.cos(q),};
+  a.palm={k,w,t,x:-gap+grip*Math.cos(q)-.067*Math.sin(q)-u,
+    y:1.02,z:d-grip*Math.sin(q)-.067*Math.cos(q),};
   if(t>=1){
     n.act=null; n.atWork=false; n.noTalkNow=false; n.d.noTag=false;
     n.homeFace=r.a-.41;
@@ -405,7 +487,7 @@ D.restore=function(s) {
     makeRoom(r,active);
     if(!v.mine&&!v.open&&!h.lockReq){
       if(h.kind==='private'){
-        active.host=H.placeHost(v,h,world(r,.861,r.hd-1.16));
+        active.host=H.placeHost(v,h,world(r,.82,r.hd-1.04));
         hostStep(active);
       }else H.restoreHost(v,h.i);
     }
@@ -430,7 +512,8 @@ E.floor=function(x,z) {
       }
     }
   }
-  return floor && floor.apply(this,arguments);
+  const own=floor && floor.apply(this,arguments);
+  return typeof own==='number' ? own : game.W()?.stairAt?.(x,z) ?? own;
 };
 const update=E.update;
 E.update=function(dt,s) {
@@ -448,11 +531,11 @@ E.update=function(dt,s) {
   // Let the leaf clear Joseph's back. Close while he stays inside, then
   // swing it free again as he approaches the threshold from the room.
   if(a.entered){
-    const clear=depth>1.82 || (depth>.67 && (u>1.17 || u< -1.23));
+    const clear=depth>1.44 || (depth>.5 && (u>.92 || u< -1.02));
     if(clear)a.clearTime=(a.clearTime||0)+dt;
     else a.clearTime=0;
     if(a.clearTime>.31 && !a.closing){a.closing=true;sound(.76);}
-    if(a.closing && depth<1.39 && Math.abs(u)<1.03){a.closing=false;sound(.91);}
+    if(a.closing && depth<1.2 && Math.abs(u)<.82){a.closing=false;sound(.91);}
   }
   if(a.closing)r.angle=Math.max(0,r.angle-dt/.68);
   else r.angle=Math.min(1,r.angle+Math.max(0,Math.min(dt,a.time-delay))/(a.entered ? .35 : priv ? .72 : .46));
@@ -461,7 +544,7 @@ E.update=function(dt,s) {
   if (r.angle>=0.68 && r.solid.on) bind(r,h);
   if(!a.entered) {
     if(Math.hypot(u,depth)>(priv?4:1.48) || (a.time>(priv?7:1.65) && depth<-.22) || a.s!==s || a.step!==s.step || (h.kind==='private' && H.night()) || p.ride || p.climb || Math.abs(p.y-r.floor)>1.6 || game.cineOn) D.close();
-    else if(depth>0.02 && Math.abs(u)<gap && !r.solid.on){
+    else if(depth>0.02 && Math.abs(u)<side && !r.solid.on){
       a.entered=true; s.flags.inHouse=h; a.greet();
     }
   } else if (s.flags.inHouse!==h || depth < -Math.max(0.42,r.run-0.02) || Math.abs(u)>r.hw+0.5 || v < -r.hd-0.45 || p.y>=r.y+r.h-0.15) {

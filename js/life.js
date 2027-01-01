@@ -445,7 +445,7 @@ function frameSpeaker(cc, sh,dt) { if (!sh || !sh.n || !sh.t || sh.keepFrame || 
 /* v16.8 acting: the emotion of the line being spoken (shot.e) goes to the speaker's body and face (motion.js ACTING). The
    others in the shot listen with a lighter share of a few feelings (grief and fear spread, tenderness and awe too). */
 const SHARED = { cry: 0.45, sad: 0.5, fear: 0.55, awe: 0.6, solemn: 0.6, pray: 0.5, tender: 0.35, happy: 0.4, weary: 0.4 };
-Cine.emoOf = function (name) { if (!Cine.on) return null; const sh = Cine.shots[Cine.i]; if (!sh || !sh.e || !sh.t) return null;
+Cine.emoOf = function (name) { if (!Cine.on) return null; const sh = Cine.shots[Cine.i]; if (sh && sh.mood && sh.mood[name]) return sh.mood[name]; /* a silent face has its feeling too: mood: { '이름': ['fear', 0.8] } */ if (!sh || !sh.e || !sh.t) return null;
   if (sh.n === name) return [sh.e, 1]; const k = SHARED[sh.e]; return k && sh.n ? [sh.e === 'cry' ? 'sad' : sh.e, k] : null; };
 /* v31 can the camera at c see what is at l? · Cine.side(n, 거리, 높이, 볼 높이) → the clearest angle round a person, their face first */
 /* low leaves on the lens: a bush the camera stands in, or one within the first few steps of its look */
