@@ -1301,7 +1301,7 @@ function updatePlayer(dt) {
     // v16.9 a floor more than a step above your feet is a wall (you can't walk up out of the pit onto its collar)
     const steep = (x, z) => { const f = fl(x, z); if (f !== null && f !== undefined ? f > P.y + 0.6 : W.heightAt(x, z) > oh + 0.01 && W.slopeAt(x, z) > 0.6) return true;
       /* a stair's flank and back are walls: the flight is entered at its foot or from its landing, and the body stops a hand's breadth before its side (js/world.js stairWall) */
-      if (W.stairWall) { const mx = x - ox, mz = z - oz, ml = Math.hypot(mx, mz); if (ml > 1e-5 && W.stairWall(ox, oz, x + mx / ml * 0.25, z + mz / ml * 0.25, P.y)) return true; }
+      if (W.stairWall && W.stairWall(ox, oz, x, z, P.y)) return true;
       return false; };
     if (steep(P.x, P.z)) { // too steep: keep whichever axis still goes somewhere, so the hero slides along the hillside instead of sticking
       const ax = !steep(P.x, oz), az = !steep(ox, P.z);
