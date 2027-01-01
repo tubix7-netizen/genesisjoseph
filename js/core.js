@@ -27,7 +27,15 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
      lamp = every flame its own colour, a long soft reach, lamps that burn in films and in dim rooms (0 = one colour, as before) · halo = the soft glow one sees round a flame */
   soft: 1, pen: 1, fringe: 1, lowSh: 1, lamp: 1, halo: 1, moonSh: 1,
   /* v65 part 3b finished and part four: cshadow = cloud shadows one sees, on every tier (0 = the faint old ones) */
-  cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  cshadow: 1, beam: 1, window: 1, moonCool: 1, flames: 1,
+  /* v66 fireSoft = pale cloth beside a fire takes its colour, not a white glare (0 = as before) */
+  fireSoft: 1,
+  /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
+  roomShaft: 1,
+  /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
+  flame: 1,
+  /* gloss = gold and brass shine */
+  gloss: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -730,10 +738,11 @@ float shadowF0(vec4 S){
   return mix(s*0.083333,1.0,e);
 }
 float shadowF(vec4 S){float s=shadowF0(S);return uGfxE.w>0.0?mix(s,1.0,uGfxE.w):s;} // v64 by moonlight a shadow is faint (uGfxE.w: how much of it the night takes away)
-uniform float uGfxN;vec3 moonC(vec3 c){if(uGfxN<=0.0)return c;float l=dot(c,vec3(0.3,0.55,0.15));return mix(c,l*vec3(0.74,0.95,1.36),uGfxN);} // v65 by moonlight open ground and grass are silver-blue, not the yellow-green of sand under a blue light (G.GFX.moonCool); the warm pool of a lamp is laid on after it
+uniform float uGfxN,uGlo;vec3 moonC(vec3 c){if(uGfxN<=0.0)return c;float l=dot(c,vec3(0.3,0.55,0.15));return mix(c,l*vec3(0.74,0.95,1.36),uGfxN);} // v65 by moonlight open ground and grass are silver-blue, not the yellow-green of sand under a blue light (G.GFX.moonCool); the warm pool of a lamp is laid on after it
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
 uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp; uGfxE.z = 0: the one colour uPtC, as before)
+vec3 ptS(vec3 c,vec3 a,float k){if(uGfxE.z<1.01)return a;k*=uGfxE.z-1.0;vec3 w=vec3(0.3,0.5,0.2);float la=dot(a,w),x=max(dot(c,w)*0.8+la-0.34,0.0)*k;return a/(1.0+x*3.0)*mix(vec3(1.0),vec3(1.05,1.02,0.72),min(x*1.6,1.0))-c*vec3(0.03,0.10,0.26)*min(la*2.2*k,1.0);} // v66 what is bright already takes less of the flame, and that part deeper in colour: linen by the fire is honey-coloured, not white (k: cloth and skin 1, ground and walls less)
 vec3 ptL(vec3 p,vec3 n,float k){
   if(uGfxE.z>0.5){ // a light out of reach costs one compare; within reach it falls off like a real flame (steep near it, a long soft skirt that ends exactly at its reach)
     vec3 s=vec3(0.0);
@@ -1590,14 +1599,20 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #endif
 #ifdef SKIN
-  if(uPtN>0)c+=col*ptL(vW,N,0.62)*1.05;
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.62)*1.05,1.0);
 #elif defined(LEAF)
-  if(uPtN>0)c+=col*ptL(vW,N,leaf?0.35:0.72);
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,leaf?0.35:0.72),0.25);
 #else
 #ifdef TERRAIN
   c=moonC(c);
 #endif
-  if(uPtN>0)c+=col*ptL(vW,N,0.72);
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.25);
+#ifndef TERRAIN
+  if(uGlo>0.0&&vC.r>0.70&&vC.b<vC.r*0.335){ // v66 gold and polished brass (known by their colour) shine: one clean highlight of the sun, a band of the sky, the lamps in it
+    float au=uGlo*smoothstep(0.335,0.30,vC.b/vC.r)*smoothstep(0.075,0.05,abs(vC.g/vC.r-0.775));vec3 R2=reflect(-V,N);
+    float sl=dot(uSkyAmb,vec3(0.3,0.5,0.2));c+=au*(uSunCol*vec3(1.0,0.90,0.62)*(smoothstep(0.90,0.945,max(dot(N,normalize(uSunDir+V)),0.0))*0.85*sh)+vec3(0.95,0.62,0.16)*(sl*(0.20*(1.0-lit)+0.42*smoothstep(0.10,0.22,R2.y)*smoothstep(0.50,0.38,R2.y))));
+    if(uPtN>0){vec3 pl=ptL(vW,R2,1.0);c+=au*pl*pl*vec3(1.5,1.3,1.0);}}
+#endif
 #endif
 #if defined(SKIN) && !defined(TEX)
   if(vCoat.w>4.5&&vCoat.w<6.5){
@@ -1757,7 +1772,7 @@ void main(){
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   c=moonC(c);
-  if(uPtN>0)c+=vC*ptL(vW,vec3(0.0,1.0,0.0),0.72);
+  if(uPtN>0)c+=ptS(c,vC*ptL(vW,vec3(0.0,1.0,0.0),0.72),0.25);
 #ifdef PAINT
   o=vec4(tone(fog(c,vW)),.778);
 #else
@@ -2082,6 +2097,21 @@ const FS_PTS = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
 const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
 
+/* v66 the flame itself: one upright card a fire, its shape cut out of rising noise: a deep orange coat, a gold body and a pale heart, with tongues that part and lick upward, as in a painted film */
+const VS_FLAME = `uniform mat4 uVP;uniform vec4 uF[12];uniform vec4 uFs;uniform vec3 uCam;out vec2 v;flat out vec2 vS;
+void main(){vec4 f=uF[gl_InstanceID];vec2 c=vec2(gl_VertexID==1||gl_VertexID==4||gl_VertexID==5?1.0:-1.0,gl_VertexID==2||gl_VertexID==3||gl_VertexID==5?1.0:0.0);
+vec2 d=uCam.xz-f.xz;d/=max(length(d),0.01);float s=f.w;vec3 p=f.xyz+vec3(d.y,0.0,-d.x)*(c.x*s*0.78)+vec3(d.x,0.0,d.y)*0.05*s;p.y+=(c.y*1.9-0.14)*s;p.xz+=uFs.yz*c.y*c.y*s;v=c;vS=vec2(fract(dot(f.xz,vec2(0.37,0.73)))*40.0,s);gl_Position=uVP*vec4(p,1.0);}`;
+const FS_FLAME = `in vec2 v;flat in vec2 vS;out vec4 o;uniform vec4 uFs;uniform sampler2D uNoise;
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+void main(){float t=uFs.x/sqrt(max(vS.y,0.12)),y=v.y;vec2 q=vec2(v.x*1.7+vS.x,y*2.1-t*1.9);float a=noise(q*1.25),b=noise(q*2.9+vec2(7.3,-t*1.1));
+float x=v.x+(a-0.5)*0.95*y+(b-0.5)*0.34*y; /* the whole body sways, more toward the tip */
+float w=0.62*pow(max(1.0-y,0.0),0.62)*smoothstep(-0.16,0.20,y); /* broad on the wood, drawn in to a point */
+float g=noise(vec2(x*3.4+vS.x*3.0,y*1.5-t*2.3)); /* the gaps between the tongues */
+float F=w-abs(x)-max(g-0.42,0.0)*0.82*smoothstep(0.12,0.8,y)-0.10*(b-0.3)*y;
+float e=fwidth(F)+0.012,k1=smoothstep(0.0,e+0.02,F),k2=smoothstep(0.10,0.10+e+0.03,F-0.05*y),k3=smoothstep(0.23,0.25+e+0.03,F-0.12*y);if(k1<0.01)discard;
+vec3 c=mix(vec3(1.0,0.34,0.07),vec3(1.0,0.66,0.17),k2);c=mix(c,vec3(1.0,0.93,0.58),k3);c=mix(c,vec3(0.95,0.30,0.08),smoothstep(0.55,1.0,y)*0.5);
+float al=k1*mix(0.80,1.0,k2)*(1.0-0.75*smoothstep(0.55,0.95,y))*smoothstep(0.0,0.10,y+0.03)*uFs.w;o=vec4(c*al,al*0.86);}`;
+
 // ------------------------------------------------------------------ renderer
 const R = {};
 let gl;
@@ -2114,7 +2144,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   P.outSkin = handOver(VS_LIT, FS_OUT, ['SKIN', 'OUTLINE']); P.out = handOver(VS_LIT, FS_OUT, ['OUTLINE']);
   P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
   P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
-  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.rain = handOver(VS_RAIN, FS_RAIN);
+  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.flame = handOver(VS_FLAME, FS_FLAME); P.rain = handOver(VS_RAIN, FS_RAIN);
   if(G.Vista&&R.skyOn)P.hills=G.Vista.make(gl,handOver,FS_COMMON);
   R.fibreTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);
   { const {data,n}=G.Fleece?G.Fleece.tile():{n:1,data:new Uint8Array([128,128,128,255])};
@@ -2535,8 +2565,9 @@ function setCommon(P, S) {
   if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
+  if (u.uGlo) gl.uniform1f(u.uGlo, GFX.on ? GFX.gloss || 0 : 0);
   if (u.uGfxN) gl.uniform1f(u.uGfxN, GFX.on && GFX.moonCool ? 0.58 * GFX.moonCool * smooth(0.45, 0.85, S.env.night || 0) * (1 - Math.min(1, R.gfxRoom || 0)) : 0); /* (not under a roof: there the lamp colours the floor) */
-  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
+  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 + (g.fireSoft || 0) : 0, on && g.moonSh ? Math.max(0.5 * clamp(((S.env.night || 0) - 0.5) / 0.4, 0, 1), 1 - clamp(Math.abs((S.env.night || 0) - 0.5) / 0.14, 0, 1)) : 0); /* (and where the sun hands over to the moon, night = 0.5, the shadows are gone for a moment: their turn to the other side is not seen) */ }
   if (u.uShN) { const d = S.env.sunDir; gl.uniform4f(u.uShN, d[0], d[1], d[2], GFX.on && GFX.soft > 0 && R.shadowSize ? 2 * 2 * (R.shadowExtNow || S.shadowExt || 30) / R.shadowSize : 0); }
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); gl.uniform1f(u.uA2C, R.a2c ? 1 : 0); }
   if (u.uCamR) { gl.uniform3f(u.uCamR, V[0], V[4], V[8]); gl.uniform3f(u.uCamU, V[1], V[5], V[9]); }
@@ -2557,7 +2588,9 @@ R.dummyShadow = function () {
 /* v18.6: only things that could throw a shadow into the map's ±ext square are drawn: a caster of height h at horizontal distance D from the focus reaches it only if h ≥ D·tan(sun height),
    so with ~16 m the tallest caster that matters, D ≤ ext·1.42 + 16/tan(sun) (cells wholly beyond that are skipped; R.noShadowFar = true draws them all, for comparing) */
 function shFarOf(sd, ext) { const sunH = Math.hypot(sd[0], sd[2]); return R.noShadowFar ? 0 : Math.min(150, ext * 1.42 + 16 * sunH / Math.max(sd[1], 0.08)); }
-function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
+/* v66 the lowest tier: of what moves only the near and the not-too-small things in front of the lens cast (a street used to draw 150 pieces into the map in every frame, twice the picture itself) */
+function lowSkip(S, x, z, r) { if (!R.shadowOne) return false; const fx = x - S.focus[0], fz = z - S.focus[2], q = fx * fx + fz * fz; if (q > 121) return true; if (r !== undefined && r < (q > 16 ? 0.45 : 0.16)) return true; const tx = S.target[0] - S.cam[0], tz = S.target[2] - S.cam[2]; return (x - S.cam[0]) * tx + (z - S.cam[2]) * tz < -3 * Math.hypot(tx, tz); }
+function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && !lowSkip(S, d.m[12], d.m[14], d.mesh.bs ? d.mesh.bs[3] * Math.hypot(d.m[0], d.m[1], d.m[2]) : 1) && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
 const NO_FACE_WARP = [0, 0, 0, 0], ROCK0 = [0.6, 0.5, 0.42];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
@@ -2574,7 +2607,7 @@ function skinBones(P, k) {
   P.faceWarp = warp;
 }
 function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setCommonDepth(P, SV);
-  for (const k of S.skinned) { if (k.shadow === false || (k.bs && !visible(k.bs))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
+  for (const k of S.skinned) { if (k.shadow === false || (k.bs && (lowSkip(S, k.bs[0], k.bs[2]) || !visible(k.bs)))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
 /* scene: {cam:[x,y,z], target:[x,y,z], fov, near, far, env:{...}, time, focus:[x,y,z], shadowOn,
    terrain:[mesh], statics:[mesh], insts:[inst], dyn:[{mesh, m, tint, emis, outline}], skinned:[{mesh, bones, outline, tint}],
    grass:{on, center, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
@@ -2590,7 +2623,7 @@ R.render = function (S, W, H) {
   /* v17.3 P13 shadow update rate: R.shadowRate = 2 redraws the shadow map every second frame and reuses the last map (and its matrix) in between.
      Game sets it only while frames are slow; at 1 (the default) nothing changes. A fresh map is forced when the hero has moved >2.5 m since the last one. */
   const useShadow = R.shadowSize && S.shadowOn; let redo = useShadow;
-  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 6 : (R.shadowRate || 1) + (split ? 1 : 0); // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
+  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 12 : (R.shadowRate || 1) + (split ? 1 : 0); // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
   if (split !== R.shadowSplit) { R.shadowSplit = split; R.shadowValid = false; }
   if (!useShadow) R.shadowValid = false;
   else if (rate > 1 && R.shadowValid && R.shadowAge + 1 < rate && Math.hypot(S.focus[0] - R.shadowFx, S.focus[2] - R.shadowFz) < 2.5) { redo = false; R.shadowAge++; }
@@ -2820,6 +2853,9 @@ R.render = function (S, W, H) {
     }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
+  if (S.flames && S.flames.n && R.noiseTex) { // v66 (js/firesim.js gathers them; the puffs, embers and the glow are laid over it below)
+    if (!R.noVao) R.noVao = gl.createVertexArray(); P = R.ready(R.P.flame); gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform4fv(P.U.uF, S.flames.f); gl.uniform4f(P.U.uFs, S.flames.t, S.flames.wx, S.flames.wz, 1); gl.uniform3f(P.U.uCam, S.cam[0], S.cam[1], S.cam[2]); if (P.U.uNoise) gl.uniform1i(P.U.uNoise, 7);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.noVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, S.flames.n); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
   // v18.35 fire
   if (S.fire && S.fire.n && R.fireBuf) { const pb = R.fireBuf; P = R.P.fire; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uScale, H * 0.9); gl.bindBuffer(gl.ARRAY_BUFFER, pb.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pb.data, 0, S.fire.n * 8); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(pb.vao); gl.drawArrays(gl.POINTS, 0, S.fire.n); gl.depthMask(true); gl.disable(gl.BLEND); }
   // particles

@@ -9,8 +9,8 @@ const R = G.R; if (!R) return;
 const OFF = /[?&]post=0\b/.test(location.search);
 const VS = `layout(location=0) in vec3 aPos;out vec2 v;void main(){v=aPos.xy*0.5+0.5;gl_Position=vec4(aPos.xy,0.0,1.0);}`;
 const FS_DOWN = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;void main(){o=(texture(uA,v+uPx*vec2(-1.0,-1.0))+texture(uA,v+uPx*vec2(1.0,-1.0))+texture(uA,v+uPx*vec2(-1.0,1.0))+texture(uA,v+uPx))*0.25;}`;
-const FS_BRIGHT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;uniform float uTh;
-vec3 b(vec2 p){vec4 c=texture(uA,p);float l=max(max(c.r,c.g),c.b);return c.rgb*smoothstep(uTh,uTh+0.22,l)*mix(0.45,1.0,c.a);} /* the open sky glows less than sunlit things and flames */
+const FS_BRIGHT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;uniform float uWh,uTh;
+vec3 b(vec2 p){vec4 c=texture(uA,p);float l=max(max(c.r,c.g),c.b),n=min(min(c.r,c.g),c.b);return c.rgb*(smoothstep(uTh,uTh+0.22,l)*mix(0.45,1.0,c.a)*(1.0-uWh*c.a*(1.0-smoothstep(0.30,0.62,(l-n)/max(l,0.05)))));} /* v66 uWh: at night white cloth and pale sand do not glow of themselves, a flame (deep in colour) does */ /* the open sky glows less than sunlit things and flames */
 void main(){vec3 s=b(v)*0.3+(b(v+vec2(uPx.x*1.4,0.0))+b(v-vec2(uPx.x*1.4,0.0)))*0.24+(b(v+vec2(uPx.x*3.2,0.0))+b(v-vec2(uPx.x*3.2,0.0)))*0.11;o=vec4(s,1.0);}`;
 const FS_BLUR = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;void main(){o=texture(uA,v)*0.227+(texture(uA,v+uPx*1.385)+texture(uA,v-uPx*1.385))*0.316+(texture(uA,v+uPx*3.231)+texture(uA,v-uPx*3.231))*0.0702;}`;
 const FS_SHAFT = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uSun;uniform float uAsp,uRay,uBand,uTm;void main(){vec2 d=(uSun-v)/14.0;vec2 p=v;float s=0.0,w=1.0,t=0.0;
@@ -186,7 +186,7 @@ Post.end = function (W, H, S) {
   const Im = G.Impact; if (Im && Im.on) { const kx = Im.vx * Im.dir * 0.17, ky = Im.vy * Im.dir * 0.17, up = u => { gl.uniform4f(u.uC, Im.cx, Im.cy, Im.rad * 0.42, W / H); gl.uniform4f(u.uV, kx, ky, Im.red, Math.min(1, Im.dir * 1.6)); };
     pass(Pg.smear, T.fh, W >> 1, H >> 1, T.col, 0, 0, up); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); pass(Pg.lay, T.main, W, H, T.h, 0, 0, up); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
   pass(Pg.down, T.fq, T.w4, T.h4, T.col, 1 / W, 1 / H);
-  pass(Pg.bright, T.f1, T.w8, T.h8, T.q, 1 / T.w8, 1 / T.h8, u => gl.uniform1f(u.uTh, 0.80 - 0.26 * env.night)); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 1 / T.h8); pass(Pg.blur, T.f1, T.w8, T.h8, T.b2, 2.2 / T.w8, 0); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 2.2 / T.h8);
+  pass(Pg.bright, T.f1, T.w8, T.h8, T.q, 1 / T.w8, 1 / T.h8, u => { gl.uniform1f(u.uTh, 0.80 - 0.26 * env.night); if (u.uWh) gl.uniform1f(u.uWh, G.GFX && G.GFX.on && G.GFX.fireSoft ? 0.85 * env.night : 0); }); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 1 / T.h8); pass(Pg.blur, T.f1, T.w8, T.h8, T.b2, 2.2 / T.w8, 0); pass(Pg.blur, T.f2, T.w8, T.h8, T.b1, 0, 2.2 / T.h8);
   // the sun on the screen (for the shafts)
   let shaft = 0; const m = R.VP, d = env.sunDir, x = S.cam[0] + d[0] * 500, y = S.cam[1] + d[1] * 500, z = S.cam[2] + d[2] * 500, cw = m[3] * x + m[7] * y + m[11] * z + m[15];
   const gx = G.GFX && G.GFX.on && G.GFX.shaft && env.atm ? G.GFX.shaft : 0; // v63 rays of light on every tier that has this pass (the eighth-size picture they are made in is there anyway), stronger in hazy air and under a low sun
