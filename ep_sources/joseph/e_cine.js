@@ -367,7 +367,7 @@ function cinMarket(S, G) {
         place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx+[-4.36,-2.97,-1.91,-.68,2.31,3.48,4.54][i], z: bz+[4.25,4.9,4.16,5.04,5.56,4.07,5.21][i], face: Math.PI + (i - 3) * 0.19, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
       cam: [bx + 2, bh + 2, bz + 11], cam2: [bx + 1, bh + 1.4, bz + 8], look: [bx, bh + 1.2, bz], dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
-    { cam: [bx - 3, bh + 0.8, bz + 3], look: [bx - 1.3, bh + 1.6, bz + 0.2], dur: 6, fn: () => emote('auctioneer', 'wave', 4), ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
+    { cam: [bx + 0.9, bh + 0.5, bz + 3.4], cam2: [bx + 0.7, bh + 0.55, bz + 3.1], look: [bx - 1.3, bh + 1.5, bz + 0.2], fov: 0.8, dur: 6, fn: () => emote('auctioneer', 'wave', 4), /* from among the buyers: he turns to the boy while he cries his price, and from the other side only the back of his head was seen */ ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
     { cam: [bx + 2.6, bh + 0.6, bz + 2.2], look: [bx + 0.6, bh + 1.3, bz + 0.5], dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
     { fn: () => {
         place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
@@ -415,8 +415,9 @@ function ledgerPuzzle(S, G) {
 function cinPotiphar(S, G, next) {
   const hx = -28, hz = 41.6, hh = hAt(hx, hz);
   fade(() => { S.time = GG.Game.clockTo(S, 17.6, 0); place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); }, () => cine([
-    { cam: [hx + 4, hh + 2, hz + 6], cam2: [hx + 2.6, hh + 1.6, hz + 4.4], look: [hx, hh + 1.1, hz - 1], dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
-    { cam: [hx - 1.8, hh + 1.2, hz + 1.4], look: [hx, hh + 1.0, hz - 2.2], dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
+    /* both takes are set inside the hall by hand: the automatic framing pulled them in past Joseph (he stands at hz + 1.8), so the film about him showed only his master */
+    { inside: true, keepFrame: true, cam: [hx - 1.15, hh + 1.5, hz - 0.7], cam2: [hx - 0.95, hh + 1.48, hz - 0.3], look: [hx, hh + 1.38, hz + 1.8], fov: 0.72, dur: 6, music: 'j_house', t: '여호와께서 요셉과 함께하시므로 그가 형통한 자가 되어 그 주인 애굽 사람의 집에 있으니', ref: '창세기 39:2' },
+    { inside: true, keepFrame: true, cam: [hx + 0.55, hh + 1.62, hz + 3.1], cam2: [hx + 0.5, hh + 1.55, hz + 2.85], look: [hx - 0.15, hh + 1.05, hz - 2.2], fov: 0.8, dur: 6, t: '그 주인이 여호와께서 그와 함께하심을 보며, 또 여호와께서 그의 범사에 형통케 하심을 보았더라.', ref: '창세기 39:3' },
   ], next));
 }
 const WANT = { guest1: { eg: '이르프!', ko: '포도주!', item: '포도주 항아리', prop: 'jar', arms: true }, guest2: { eg: '무… 무 네페르.', ko: '물… 좋은 물.', item: '물동이', prop: 'jarHead' },
@@ -478,12 +479,13 @@ function quarrel(S, G) {
 }
 steps.c2_manage.talk.gardener = steps.c2_manage.talk.gardener || ((S, G) => { if (S.q.quarrel) return false; quarrel(S, G); });
 function cinBless(S, G, next) {
+  const hx = -28, hz = 41.6, hh = hAt(hx, hz); /* the hall: while the field and the cattle are shown he is brought before his master, so that 39:6 has both of them in the picture and play goes on from there */
   cine([
     { cam: [16, hAt(6, 44) + 6, 52], cam2: [12, hAt(6, 44) + 4, 50], look: [6, hAt(6, 44) + 0.6, 44], dur: 7, music: 'j_house', hour: 9.5, t: '그가 요셉에게 자기 집과 그 모든 소유물을 주관하게 한 때부터, 여호와께서 요셉을 위하여 그 애굽 사람의 집에 복을 내리시므로', ref: '창세기 39:5',
-      fn: () => { const pl = S.plots; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) pl['pflax:' + i + ',' + j] = { s: 2, c: 'flax', st: 3, g: 0, w: 1 }; G.ENT.plotsDirty = true; } },
+      fn: () => { const pl = S.plots; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) pl['pflax:' + i + ',' + j] = { s: 2, c: 'flax', st: 3, g: 0, w: 1 }; G.ENT.plotsDirty = true; place('potiphar', -28, 39.4, 0, { sit: true }); G.teleport(-28, 43.4, Math.PI); } },
     { cam: [16, hAt(9, 76) + 3, 84], look: [9, hAt(9, 76) + 0.8, 76], dur: 6, t: '여호와의 복이 그의 집과 밭에 있는 모든 소유에 미친지라.', ref: '창세기 39:5' },
-    { cam: [-26, hAt(-28, 41) + 2.4, 50.5], look: [-29, hAt(-28, 41) + 1.2, 40], dur: 7, t: '주인이 그 소유를 다 요셉의 손에 위임하고, 자기 식료 외에는 간섭하지 아니하였더라.', ref: '창세기 39:6' },
-    { fn: () => place('wife', -20.6, 61.6, Math.PI), cam: [-23, hAt(-20, 60) + 1.5, 64.5], look: [-20.6, hAt(-20, 60) + 1.5, 61.6], dur: 6, fov: 0.6, t: '요셉은 용모가 준수하고 아담하였더라.', ref: '창세기 39:6' },
+    { inside: true, keepFrame: true, cam: [hx + 1.9, hh + 1.75, hz + 3.5], cam2: [hx + 1.75, hh + 1.68, hz + 3.3], look: [hx - 0.5, hh + 1.05, hz - 0.2], fov: 1.32, dur: 7, t: '주인이 그 소유를 다 요셉의 손에 위임하고, 자기 식료 외에는 간섭하지 아니하였더라.', ref: '창세기 39:6' },
+    { fn: () => place('wife', -20.6, 61.6, Math.PI), inside: true, keepFrame: true, cam: [hx - 1.0, hh + 1.5, hz - 0.1], cam2: [hx - 0.85, hh + 1.48, hz + 0.2], look: [hx, hh + 1.4, hz + 1.8], dur: 6, fov: 0.6, /* his face for the verse about his face (the take showed the back of the woman by the pool) */ t: '요셉은 용모가 준수하고 아담하였더라.', ref: '창세기 39:6' },
     { cam: [-19.6, hAt(-20, 60) + 1.6, 63.4], look: [-28, hAt(-28, 44) + 1.2, 44], dur: 6, fov: 0.55, t: '그리고 그 모습을, 연못가에서 한 여인이 오래도록 바라보고 있었습니다.' },
   ], next);
 }
