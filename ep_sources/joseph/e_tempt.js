@@ -66,6 +66,49 @@ addPose('cloakShow',true,(r,p,t)=>{ // she speaks with the other hand; once it p
 });
 
 const PUT=(G,x,z,f)=>{G.teleport(x,z,f);const P=G.P;P.airTop=P.y;P.emote=null;P.spd=P.travelSpeed=0;};
+
+// ------------------------------------------------------------------ 창 39:10–11: day after day; then the day the house was empty
+const V3910=['여인이 날마다 요셉에게 청하였으나,','요셉이 듣지 아니하여 함께 있지도 아니하니라.'], V3911='그러할 때에 요셉이 시무하러 그 집에 들어갔더니, 그 집 사람은 하나도 거기 없었더라.';
+/* the afternoon of that day: the clock of the whole sequence starts here and only goes forward (15 → 17.5 → 19.2 → 21.4) */
+const thatDay=S=>{S.day=(S.day||1)+1;S.time=15;};
+function cinDays(S,G,done){
+  const P=G.P,hh=hAt(-28,43),yh=hAt(-28,54),FOLK=['ameni','gardener','neb','cook','weaver','maid'];
+  let go=null,am=null,hers=null,back=null;
+  const eyes=(n,at,s)=>{if(n)GG.Gaze?.at(n,at,s||9);};
+  const who=(id,x,z,f)=>{const n=place(id,x,z,f,{vis:true});if(n){n.homeFace=f;n.cineSpeed=0;n.talking=false;n.noSit=true;}return n;};
+  const off=id=>{const n=G.npc(id);if(n){n.forceVis=false;n.walk=null;n.cineSpeed=0;}};
+  const cast=()=>{for(const id of [...FOLK,'wife','potiphar']){const n=G.npc(id);if(n){n.forceVis=undefined;n.cineSpeed=0;n.noSit=false;n.talking=false;}}};
+  cine([
+    // 1 · a morning in the yard: he stands with the old servant. She comes out between the pillars toward him; he goes on with the people
+    { cut:true, fadeIn:.7, hour:9.3, fn:()=>{S.day=(S.day||1)+1;S.q.empty=0;cpose(null);PUT(G,-28.10,55.40,1.34);FOLK.forEach(off);
+        const a=who('ameni',-26.92,55.68,-1.80),w=who('wife',-29.10,46.12,.15);
+        hers=actorPath(w,[[0,-29.10,46.12,.15,1.0],[3.1,-28.5,50.1,.1,1.1],[3.9,-28.39,50.77,0,0]]);eyes(w,'hero');eyes(P,a,4);eyes(a,'hero',4);
+        go=actorPath(P,[[0,-28.10,55.40,0,0],[.9,-27.75,55.95,.8,.6],[4.4,-23.3,57.5,1.3,.35]]);
+        am=actorPath(a,[[0,-26.92,55.68,0,0],[.9,-26.4,56.1,.9,.45],[4.4,-22.0,57.6,1.3,.35]]);},
+      each:t=>{hers(t);if(t>1.3&&t<1.4)eyes(P,her(),5);if(t>2.5){if(t<2.6){eyes(P,[-20,yh+1.3,58],6);eyes(G.npc('ameni'),[-20,yh+1.3,58.4],6);}go(t-2.5);am(Math.max(0,t-2.75));}},
+      keepFrame:true, cam:[-26.6,yh+1.55,60.2], cam2:[-26.75,yh+1.5,59.7], look:[-28.6,yh+1.05,50], fov:.86, dur:7.2, min:3, fadeOut:.5, music:'j_dread',
+      t:V3910[0], ref:'창세기 39:10' },
+    // 2 · another day, toward evening: she waits in the hall. He comes up to the pillars, sees her, and turns back to where the people are
+    { cut:true, fadeIn:.6, hour:16.7, fn:()=>{S.day=(S.day||1)+1;FOLK.forEach(off);off('potiphar');cpose(null);PUT(G,-28,54.2,Math.PI);
+        const w=who('wife',-28.86,43.7,.04);eyes(w,'hero');who('ameni',-26.95,57.2,-2.6);who('cook',-26.25,56.4,2.3);eyes(G.npc('ameni'),G.npc('cook'),4);eyes(G.npc('cook'),G.npc('ameni'),4);
+        go=actorPath(P,[[0,-28,54.2,0,-1.25],[3.0,-28,50.4,0,-1.0],[3.7,-28,49.95,0,0]],()=>Math.PI);eyes(P,w,3);
+        back=actorPath(P,[[0,-28,49.95,0,0],[1.0,-27.9,50.3,.1,.6],[4.6,-27.35,54.9,.1,1.3],[5.4,-27.3,55.6,0,0]],q=>lerp(Math.PI,.12,sst(0,1.0,q)));},
+      each:t=>{if(t<4.5)go(t);else{if(t<4.6){eyes(P,G.npc('ameni'),5);eyes(G.npc('ameni'),'hero',4);}back(t-4.5);}},
+      keepFrame:true, cam:[-28.62,hh+1.62,38.4], look:[-28.3,hh+1.15,60], fov:.68, dur:9.6, min:4, fadeOut:.6, t:V3910[1], ref:'창세기 39:10' },
+    // 3 · that day: nobody in the yard, nobody between the pillars. He goes in to his work; the picture settles behind him and play goes on
+    { cut:true, fadeIn:.8, fn:()=>{thatDay(S);S.q.empty=1;cast();place('wife',-33.6,30.4,1.5);cpose(null);PUT(G,-28,58.6,Math.PI);
+        go=actorPath(P,[[0,-28,58.6,0,-1.3],[6.9,-28,49.7,0,-1.3],[8.0,-28,48.7,0,0]],()=>Math.PI);eyes(P,[-28,hh+1.3,40],3);},
+      each:t=>go(t), cam:[-26.7,yh+1.75,62.6], look:[-28.15,hh+1.3,45], home:[-28,48.7,Math.PI], fov:.8, dur:8.2, min:4, title:'그날', sub:'창세기 39:11', part:true, t:V3911, ref:'창세기 39:11' },
+  ],()=>{ cast();cpose(null);if(!S.q.empty){thatDay(S);S.q.empty=1;place('wife',-33.6,30.4,1.5);} /* (skipped: the day is still that day) */ RT.thatDay=1;done(); });
+}
+Object.assign(steps.c2_tempt2,{ done(S,G,next){ cinDays(S,G,next); } });
+steps.c2_tempt3.holdClock=steps.c2_flee.holdClock=true; /* that afternoon stands still until the film moves it on */
+steps.c2_tempt3.enter=function(S,G,re){
+  S.q.empty=1;
+  if(RT.thatDay){RT.thatDay=0;return;}
+  if(re){if(S.time>=17||S.time<13)thatDay(S);return;} /* (a save from before: it was evening there, and the charge is laid in the afternoon) */
+  thatDay(S);narr([{ kick:'창세기 39:11', title:'그날', t:V3911, ref:'창세기 39:11', e:'solemn' }],()=>{});
+};
 const LED={x:-22,z:41.041}; // where he stands at the ledgers
 /* how hard he pulls: long, uneven pulls against her hand */
 const pull=t=>clamp(.52-.48*Math.cos(t*3.05)+.1*Math.sin(t*1.7),0,1);
@@ -79,6 +122,7 @@ function taut(u){
 function cinGrab(S,G){
   const P=G.P,h=hAt(LED.x,LED.z),hh=hAt(-28,43),yh=hAt(-28,54),gx=SPOTS.pGate[0],J=[-24.12,42.33],W=[-23.26,42.30];
   let go=null,start=0;S.q.robe=0;S.q.grab=1;GRAB.k=GRAB.u=GRAB.rest=GRAB.show=0;
+  if(S.time>=16.4||S.time<13)thatDay(S); /* (he lingered until dark: the charge, the master's return and the prison follow in one afternoon and evening) */
   // the run: out of the door, between the columns, down the tiled way and through the gate
   const run=actorPath(P,[[0,J[0]-.05,J[1],-1.1,0],[.42,-24.95,42.33,-3.1,.02],[.95,-26.62,42.72,-3.0,1.3],[1.55,-27.86,44.35,-1.1,3.6],[2.35,-28.1,47.5,-.05,4.25],[5.3,-28,60.1,0,4.3],[7.95,gx,71.5,0,4.3],[10,gx,79.8,0,3.6],[11,gx,81.6,0,0]]);
   const wife=(x,z,f,act)=>{const n=place('wife',x,z,f,{act,vis:true});if(n){n.cineSpeed=0;n.talking=false;n.homeFace=f;}return n;};
@@ -160,6 +204,7 @@ const SHOWN=[11,1]; // held up by the neck: the whole garment falls from her han
 function cinAccuse(S,G,next){
   const P=G.P,hh=hAt(-28,43),yh=hAt(-28,54),gx=SPOTS.pGate[0],gz=SPOTS.pGate[1],AT=[-30.5,45.7],jh=hAt(-30,20),ch=hAt(-18.4,-7),SIDE=[-28.85,41.0],HIM=[-28.5,43.1];
   let go=null;GRAB.rest=1;GRAB.show=GRAB.point=GRAB.k=GRAB.u=0;
+  if(S.time>=16.6||S.time<13)thatDay(S); /* (a save from before stood here in the evening) */
   const set=(id,x,z,f,o)=>{const n=place(id,x,z,f,o);if(n){n.homeFace=f;n.cineSpeed=0;n.atWork=false;n.noSit=true;n.walk=null;}return n;};
   const eyes=(id,at,s)=>{const n=id==='hero'?P:G.npc(id);if(n)GG.Gaze?.at(n,at,s||30);};
   const toHer=(x,z)=>Math.atan2(AT[0]-x,AT[1]-z);
@@ -187,7 +232,7 @@ function cinAccuse(S,G,next){
     // 3 · evening light: the garment beside her, she waits; far off the master comes in at the gate
     { cut:true, hour:17.5, fn:()=>{HOUSE.forEach(([id])=>{const n=G.npc(id);if(n){n.forceVis=false;n.walk=null;}});evening();
         const p=set('potiphar',-28,63.5,Math.PI,{vis:true});go=actorPath(p,[[0,-28,63.5,0,-1.3],[8,-28,53.1,0,-1.3],[14,-28.1,46,0,-1.2],[17,HIM[0],HIM[1],0,0]],()=>Math.PI);eyes('wife',p);eyes('potiphar',her());},
-      each:t=>go(t), keepFrame:true, cam:[-28.12,hh+1.2,37.42], look:[-28.12,hh+.78,44], fov:.98, dur:7, music:'j_dread', t:'옷을 곁에 두고 자기 주인이 집으로 돌아 오기를 기다려', ref:'창세기 39:16' },
+      each:t=>go(t), keepFrame:true, cam:[-27.85,hh+1.2,37.42], look:[-28.75,hh+.78,44], fov:.98, dur:7, music:'j_dread', t:'옷을 곁에 두고 자기 주인이 집으로 돌아 오기를 기다려', ref:'창세기 39:16' },
     { cut:true, fn:()=>{evening();set('potiphar',...HIM,-2.976,{vis:true});eyes('potiphar',her());eyes('wife',G.npc('potiphar'));}, keepFrame:true, cam:[-29.13,hh+1.5,43.6], look:[-28.63,hh+1.04,41.05], fov:.86, dur:6, n:WIFE, address:'potiphar', e:'cry',
       t:'당신이 우리에게 데려온 히브리 종이 나를 희롱코자 내게로 들어 왔기로,', ref:'창세기 39:17' },
     { cut:true, fn:()=>{evening();set('potiphar',...HIM,-2.976,{vis:true});eyes('potiphar',her(),2.2);}, each:t=>{if(t>2.2&&t<2.3)eyes('potiphar',[-27.8,hh+.85,39.45],9);}, keepFrame:true, cam:[-30.1,hh+1.52,41.2], look:[-28.58,hh+1.34,43.05], fov:.78, dur:6, n:WIFE, address:'potiphar', e:'cry', mood:{'보디발':['angry',.45]},
