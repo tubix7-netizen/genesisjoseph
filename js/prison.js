@@ -34,7 +34,7 @@ for (const c of CUL) EP.npcs.push({ id: c.id, name: c.n, look: c.look, x: c.at[0
 EP.npcs.push(
   { id: 'grdSeti', name: '간수 앙쿠', look: tint(GUARD, { skin: 0xb07a4a }), x: -27.6, z: 9.2, face: 2.6, prop: 'spear', show: () => viz(), chat: ['옥 문은 해가 지면 닫습니다, 총리님.', '간수장님은 총리님 이야기만 나오면 눈시울이 붉어지세요.'] },
   { id: 'grdPaneb', name: '간수 데디', look: tint(GUARD, { skin: 0x8a5a36, build: 1.1 }), x: -38.6, z: 2.4, face: 1.2, prop: 'spear', show: () => viz(), chat: ['감방 순찰 중입니다!', '앙쿠 녀석은 꼼꼼한 척만 해요.'] },
-  { id: 'nebka', name: '죄수 네브카', look: tint(PRIS, { skin: 0xa86a3a, hairStyle: 'short', beard: 'short' }), x: CELL[1][0], z: CELL[1][1], face: 0, talkR: 3.8, noBond: true, show: () => viz() && !F().gone, chat: () => F().freed ? ['총리님, 이 은혜를 잊지 않겠습니다!'] : ['…'] },
+  { id: 'nebka', name: '죄수 네브카', look: tint(PRIS, { skin: 0xa86a3a, hairStyle: 'short', beard: 'short' }), x: CELL[1][0], z: CELL[1][1], face: 0, talkR: 3.8, noBond: true, show: () => viz() && !F().gone, chat: () => F().freed ? ['차양 줄은 단단히 매 두었습니다. 오늘은 바람이 불어도 괜찮습니다.', '풀이 밤새 반 뼘은 자랐습니다. 하피 어른은 아니라고 하시지만요.', '여기 서 있으면 누가 제 이름을 불러 줍니다. 그게 참 좋습니다.'] : ['…'] },
   { id: 'hapi', name: '은잔 주인 하피', look: tint(KEEP, { top: 0xe8dcc0, skin: 0xc89060 }), x: -14.6, z: -70.6, face: -1.6, show: () => viz(), chat: ['좋은 날이네요, 총리님.', '은잔은 우리 집안 대대로 내려온 것이랍니다.'] });
 // the old keeper is back at the prison once Joseph is vizier
 { const k = EP.npcs.find(n => n.id === 'keeper'); if (k) { const sh = k.show, ch = k.chat; k.show = s => sh(s) || viz(); k.chat = s => viz() ? ['총리님! 이 옥에서 나가신 분이 총리가 되시다니… 아직도 꿈만 같습니다.', '죄수들에게 물 나눠 주던 그 손이 이제 온 애굽을 먹이시는군요.'] : typeof ch === 'function' ? ch(s) : ch; } }
@@ -60,7 +60,7 @@ QS.x_keys = { giver: 'grdSeti', title: '잃어버린 열쇠꾸러미', when: () 
 QS.x_wrong = { giver: 'nebka', title: '억울한 죄수', when: () => viz() && !F().freed,
   offer: ['…총리님, 제 말 좀 들어 주십시오. 장터에서 하피 어른의 은잔이 없어진 날, 제가 그 노점 곁에 있었다는 이유로 여기 갇혔습니다.', '저는 맹세코 손대지 않았습니다. 아무도 제 말을 믿어 주지 않아요…'],
   obj: [{ t: '은잔 주인 하피의 이야기 듣기 (장터)', ok: () => F().wrong >= 1 }, { t: '장터 노점 뒤에서 은잔 찾기', ok: () => F().wrong >= 2 }, { t: '간수장에게 은잔 보여 주기', ok: () => F().wrong >= 3 }],
-  loc: () => F().wrong < 1 ? 'npc:hapi' : F().wrong < 2 ? { x: -15.8, z: -77.6 } : F().wrong < 3 ? 'npc:keeper' : 'npc:nebka',
+  loc: () => F().wrong < 1 ? 'npc:hapi' : F().wrong < 2 ? { x: -16.62, z: -71.95 } : F().wrong < 3 ? 'npc:keeper' : 'npc:nebka',
   prog: '…하피 어른은 장터에 계실 겁니다. 그날 일을 저보다 더 잘 아실 거예요.',
   done: [L('간수장', '네브카, 나오너라. 총리님께서 네 누명을 벗겨 주셨다.'), L('죄수 네브카', '…정말입니까? 아아, 감사합니다, 총리님! 저 같은 자를 잊지 않으셨군요!'), L('요셉', '이제 집으로 돌아가세요.')],
   reward: { silver: 25, xp: 45, insight: 1 }, finish: () => { F().freed = 1; const n = Game.npc('nebka'); if (n) { Game.npcTo('nebka', -30, -4, Math.PI); Game.npcWalk('nebka', -30, 16.5, () => { F().gone = 1; }, 1.6); } /* he walks out through the prison gate, then is gone */ } };
@@ -68,7 +68,7 @@ QS.x_wrong = { giver: 'nebka', title: '억울한 죄수', when: () => viz() && !
 // ------------------------------------------------------------------ talks that move the requests on
 const lt0 = G.Life.talk; G.Life.talk = function (id) { const f = F(), done = () => { const n = Game.npc(id); if (n) n.talking = false; };
   if (id === 'grdPaneb' && act('x_keys') && f.keys < 1) { say([L('간수 데디', '열쇠요? 저는 못 받았다니까요! 앙쿠가 넘기는 척만 한 거겠지요.'), L('간수 데디', '…어젯밤엔 마당 물항아리를 채우느라 정신이 없긴 했습니다만.'), L('', '마당 서쪽, 물항아리 곁을 살펴봐요.')], () => { f.keys = 1; G.UI.quest(); done(); }); return true; }
-  if (id === 'hapi' && act('x_wrong') && f.wrong < 1) { say([L('은잔 주인 하피', '네브카 말이에요? …솔직히 그 젊은이가 가져갔는지는 모르겠어요. 잔은 노점 동쪽 끝 상에 두었는데.'), L('은잔 주인 하피', '그날 바람이 몹시 불어서 차양이 펄럭이고 바구니들이 굴러다녔지요…'), L('', '바람에 떨어졌을지도 몰라요. 노점 뒤 바구니들을 살펴봐요.')], () => { f.wrong = 1; G.UI.quest(); done(); }); return true; }
+  if (id === 'hapi' && act('x_wrong') && f.wrong < 1) { say([L('은잔 주인 하피', '네브카 말씀이세요? …솔직히 그 젊은이가 가져갔는지는 모르겠습니다. 잔은 여기 이 작은 상에 올려 두었지요.'), L('은잔 주인 하피', '돌아보니 잔이 없고, 그 젊은이가 서 있었습니다. 바람이 몹시 부는 날이라 눈을 제대로 못 뜨긴 했습니다만.'), L('', '바람이 부는 한낮에 노점 곁에서 지켜봐요.')], () => { f.wrong = 1; G.UI.quest(); done(); }); return true; }
   if (id === 'keeper' && act('x_wrong') && f.wrong === 2) { say([L('요셉', '간수장, 이 은잔을 보세요. 장터 노점 뒤 바구니 속에 떨어져 있었어요. 바람에 굴러떨어진 거예요.'), L('간수장', '…그렇다면 네브카는 아무 죄가 없군요. 제가 사람을 너무 쉽게 의심했습니다.'), L('간수장', '하피 어른께 잔을 돌려 드리고, 네브카에게 가서 직접 말씀해 주십시오.')], () => { f.wrong = 3; G.UI.quest(); done(); }); return true; }
   return lt0.apply(this, arguments); };
 
@@ -90,12 +90,12 @@ Game.CTX.push(function (s) { const p = P(); if (!viz() || p.ride || p.act || p.c
   // searching for the key ring and the silver cup
   const spot = (x, z, label, ok, fn) => { if (!ok) return; const d = Math.hypot(x - p.x, z - p.z); if (d < 1.8) out.push({ d: d - 0.6, label, x, z, y: 0.8, anim: 'gather', dur: 0.8, hits: 2, key: 'px:' + label, fn }); };
   spot(-42.4, 10.6, '짚더미 뒤지기', act('x_keys') && f.keys === 1, () => { f.keys = 2; sfx('chain', { vol: 0.5, pitch: 1.2 }); G.UI.toast('짚더미 속에서 열쇠꾸러미를 찾았어요! · 앙쿠에게 가져가요'); G.UI.quest(); });
-  spot(-15.8, -77.6, '노점 뒤 바구니 살피기', act('x_wrong') && f.wrong === 1, () => { f.wrong = 2; sfx('coin'); G.UI.toast('바구니 밑바닥에서 은잔이 나왔어요! · 바람에 굴러떨어졌던 거예요 · 간수장에게 보여요'); G.UI.quest(); });
+  spot(-16.62, -71.95, '상 뒤 바구니 살피기', act('x_wrong') && f.wrong === 1, () => { f.wrong = 2; sfx('coin'); G.UI.toast('바구니 밑바닥에서 은잔이 나왔어요! · 간수장에게 보여요'); G.UI.quest(); });
   return out.length ? out : null; });
 // a key ring glinting in the straw, a silver cup in a basket (only while they are being looked for)
 const MX = G.m4(), MX2 = G.m4(); let kr = null, cup = null;
 const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); if (Game.mode !== 'play' || !viz()) return; const f = F(), W = Game.W();
   if (act('x_keys') && f.keys === 1) { if (!kr) { const g = new G.GB(19); g.box(1.2, 0.25, 0.9, { at: [0, 0.12, 0], c: 0xd8c070 }); for (let i = 0; i < 3; i++) g.box(0.03, 0.12, 0.02, { at: [0.2 + i * 0.05, 0.28, 0.1], rz: 0.3 * i, c: 0x9a8a6a }); g.cyl(0.07, 0.07, 0.02, 8, { at: [0.25, 0.27, 0.1], c: 0x6a6a6a }); kr = G.R.mesh(g); } G.m4trs(MX, -42.4, W.heightAt(-42.4, 10.6), 10.6, 0.4, 0, 0, 1, 1, 1); list.push({ mesh: kr, m: MX, outline: true }); }
-  if (act('x_wrong') && f.wrong === 1) { if (!cup) { const g = new G.GB(23); g.lathe([[0.18, 0], [0.26, 0.12], [0.27, 0.32]], 12, { c: 0xc8a868 }); g.lathe([[0.03, 0.2], [0.05, 0.26], [0.04, 0.32], [0.08, 0.36], [0.07, 0.44]], 8, { c: 0xd8dce4 }); cup = G.R.mesh(g); } G.m4trs(MX2, -15.8, W.heightAt(-15.8, -77.6), -77.6, 0, 0, 0, 1, 1, 1); list.push({ mesh: cup, m: MX2, outline: true }); } };
+  if (act('x_wrong') && f.wrong === 1) { if (!cup) { const g = new G.GB(23); g.lathe([[0.18, 0], [0.26, 0.12], [0.27, 0.32]], 12, { c: 0xc8a868 }); g.lathe([[0.03, 0.2], [0.05, 0.26], [0.04, 0.32], [0.08, 0.36], [0.07, 0.44]], 8, { c: 0xd8dce4 }); cup = G.R.mesh(g); } G.m4trs(MX2, -16.62, W.heightAt(-16.62, -71.95), -71.95, 0, 0, 0, 1, 1, 1); list.push({ mesh: cup, m: MX2, outline: true }); } };
 const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode === 'play') try { cTick(typeof dt === 'number' && dt < 1 ? dt : 1 / 60); } catch (e) { console.error('prison', e); } return r; };
 })(window.G);
