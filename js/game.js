@@ -1977,7 +1977,7 @@ function clearSight(lines,dt) {
   const dx=vx/(L||1),dz=vz/(L||1);
   for(const k of lines) {
     const b=k.bs;
-    if(!on || !b || b[3]<1.01 || k.bones===P.rig.bones || k.gone){k.sight=0;continue;}
+    if(!on || !b || b[3]<1.01 || k.bones===P.rig.bones || k.gone || k.wild /* a hunted or charging beast must never vanish: js/combat.js */){k.sight=0;continue;}
     const x=b[0]-CAM.x,z=b[2]-CAM.z,along=x*dx+z*dz;
     const side=Math.abs(x*dz-z*dx), ahead=L-along;
     const y=CAM.y+(P.y+1.09-CAM.y)*(along/L);

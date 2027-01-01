@@ -460,7 +460,7 @@ C.hurtPlayer = function (dmg, src) {
     return;
   }
   h.hp -= dmg; C.lastHurt = C.tAll || 0; P.tint = [1.2, 0.95, 0.92]; P.tintT = 0.1; /* v52 a flicker, not a red man */ sfx('hurt'); Game.haptic && Game.haptic('hurt'); Game.CAM.shake = 0.8;
-  G.UI.dmg && G.UI.dmg(P.x, P.y + 2.1, P.z, dmg, 'me');
+  if (!(G.HitFeel && G.HitFeel.on)) G.UI.dmg && G.UI.dmg(P.x, P.y + 2.1, P.z, dmg, 'me'); /* no number over him either: his body and the bar tell it */
   if (src) { const dx = P.x - src.x, dz = P.z - src.z, d = Math.hypot(dx, dz) || 1; const sh = G.Maul && G.Maul.soft ? 0 : 5; P.vx += dx / d * sh; P.vz += dz / d * sh; G.Motion && G.Motion.react(P.rig, dx, dz, P.face, Math.min(1.4, 0.4 + dmg / (h.hpMax || 100) * 3)); if (G.Impact) { const k = 0.55 + Math.min(0.6, dmg / (h.hpMax || 100) * 3); G.Impact.hit({ x: P.x, y: P.y + 1.1, z: P.z, dx, dz, k: sh ? k : Math.max(1.1, k), me: 1 }); if (sh && h.hp > 0) G.Impact.stagger(dx, dz, k); } } // v18.1 P8: a spring reaction away from the blow
   if (h.hp <= 0) { h.hp = 0; C.faint(); } G.UI.hud();
 };
@@ -652,7 +652,7 @@ const SPECIAL_E = [0.12, 0.05, 0.0];
 C.render = function (scene) {
   const CAM = Game.CAM;
   for (const a of C.wild()) { if (!a.near) continue; const d = Math.hypot(a.x - CAM.x, a.z - CAM.z); if (d > 75 || d < 0.8) continue;
-    const sk = a.sk || (a.sk = { mesh: a.mesh, bones: a.rig.bones, bs: [0, 0, 0, a.d.big ? 2.2 : 1.4] }); sk.outline = d < 40; sk.bs[0] = a.x; sk.bs[1] = a.y + 0.7 + a.fy; sk.bs[2] = a.z;
+    const sk = a.sk || (a.sk = { mesh: a.mesh, bones: a.rig.bones, wild: true, bs: [0, 0, 0, a.d.big ? 2.2 : 1.4] }); sk.outline = d < 40; sk.bs[0] = a.x; sk.bs[1] = a.y + 0.7 + a.fy; sk.bs[2] = a.z;
     if (G.HitFeel && G.HitFeel.on) { if (!G.HitFeel.tint(a, sk)) { sk.tint = null; sk.emis = a.special ? SPECIAL_E : null; } } /* the struck body flashes pale for two or three pictures: js/hitfeel.js */
     else { sk.tint = a.flash > 0 ? (a.flashT || (a.flashT = [1, 1, 1])) : null; if (sk.tint) { const k = 1 + a.flash * 1.5; sk.tint[0] = k; sk.tint[1] = 1 + a.flash * 0.4; sk.tint[2] = 1 + a.flash * 0.3; }
       sk.emis = a.special ? SPECIAL_E : null; } scene.skinned.push(sk); }

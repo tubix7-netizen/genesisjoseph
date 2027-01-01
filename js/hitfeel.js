@@ -89,7 +89,7 @@ HF.body = a => { const S = HF.S; S[0] = S[1] = S[2] = 1; S[3] = S[4] = 0; if (a.
   S[0] = p + e * a.sqX * a.sqX; S[1] = p + e * a.sqY * a.sqY; S[2] = p + e * a.sqZ * a.sqZ;
   if (a.hopH && u > 0 && u < a.hopD) { const h = Math.sin(PI * u / a.hopD); S[3] = a.hopH * h; S[4] = a.hopR * h; } return S; };
 /* 2 the pale flash: two or three pictures at full, gone in about 0.12 s; dimmer at night */
-HF.tint = (a, sk) => { if (a.hfT === undefined) return false; const u = HF.T - a.hfT; if (u > 0.2 || u < 0) return false; const k = (u < 0.07 ? 1 : 1 - (u - 0.07) / 0.12) * (a.hfK || 1); if (k <= 0) return false;
+HF.tint = (a, sk) => { if (a.hfT === undefined) return false; const u = HF.T - a.hfT; if (u > 0.17 || u < 0) return false; const k = (u < 0.05 ? 1 : 1 - (u - 0.05) / 0.11) * (a.hfK || 1); if (k <= 0) return false;
   const n = night(), m = 0.72 * k, t = a.flashT || (a.flashT = [1, 1, 1]), e = a.flashE || (a.flashE = [0, 0, 0]); t[0] = t[1] = t[2] = 1 - m * 0.85; e[0] = PALE[0] * m * n + (a.special ? 0.12 : 0); e[1] = PALE[1] * m * n + (a.special ? 0.05 : 0); e[2] = PALE[2] * m * n; sk.tint = t; sk.emis = e; return true; };
 /* 4 the push: through the world's colliders, never into water; gives back the pace of the feet that catch up */
 HF.push = (a, dt, W) => { const kb = a.kb, v = hyp(kb[0], kb[1]); if (v < 0.06) { kb[0] = kb[1] = 0; return 0; } const dx = kb[0] * dt, dz = kb[1] * dt, wl = W.water ? W.water.level : -99;
