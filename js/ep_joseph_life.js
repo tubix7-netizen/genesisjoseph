@@ -168,8 +168,8 @@ EP.noClimb = (x, z, S) => !(between(S, 'p_wake', 'p_approach') || between(S, 'c5
         pl('pillar', x - 2.2, z + 1.6, { col: { r: 0.4, h: 3 } }); if (s.props === 'ruin2') { pl('pots', x + 2.4, z - 1.8); pl('rockField', x + 5, z + 4, { s: 0.7 }); } }
       if (s.props === 'cairn') { pl('altar', x + 1.8, z - 1.2, { s: 1.3, col: { r: 1, h: 1.4 } }); pl('rock', x - 3, z + 2, { s: 0.8 }); pl('dryGrass', x + 3, z + 2.4); }
       if (s.props === 'oasis') { if (X.pool) pl(X.pool, x + 4, z + 3, { args: [5, 3.4], col: { w: 5.8, d: 4.2, h: 0.4 } }); for (const [dx, dz] of [[-3, 4], [7, 0], [1, 8], [8, 6]]) pl('datePalm', x + dx, z + dz, { col: { r: 0.4, h: 4 } });
-        pl('reeds', x + 6, z + 5.6); pl('tent', x - 5, z - 4, { ry: 0.6, s: 0.8, col: { w: 4.6, d: 3, h: 2, cam: true, a: 0.6 } }); }
-      if (s.props === 'camp') { pl('tent', x - 3.4, z + 2.6, { ry: 0.3, s: 0.85, col: { w: 4.8, d: 3.2, h: 2, cam: true, a: 0.3 } }); pl('campfire', x + 2.2, z + 1.4); pl('sacks', x + 1.4, z - 2.4); pl('pots', x - 1.4, z - 3); }
+        pl('reeds', x + 6, z + 5.6); pl('tent', x - 5, z - 4, { ry: 0.6, s: 0.8, col: null }); W.addTent(x - 5, z - 4, 0.6, 0.8); }
+      if (s.props === 'camp') { pl('tent', x - 3.4, z + 2.6, { ry: 0.3, s: 0.85, col: null }); W.addTent(x - 3.4, z + 2.6, 0.3, 0.85); pl('campfire', x + 2.2, z + 1.4); pl('sacks', x + 1.4, z - 2.4); pl('pots', x - 1.4, z - 3); }
       if (s.props === 'cave') { for (const [dx, dz, sc] of [[-4.5, 1, 1.1], [4.2, 1.6, 1], [0.4, 5.2, 1.2], [-3, -4, 0.8]]) pl('cliff', x + dx, z + dz, { s: sc * 0.6, col: { r: 2.4 * sc, h: 4 } }); pl('campfire', x + 0.6, z - 1.6); }
       if (s.props === 'altar') { pl('altar', x + 2, z + 1.4, { col: { r: 1, h: 1.2 } }); pl('oak', x - 5, z + 4, { s: 1.2, col: { r: 0.6, h: 4 } }); pl('oak', x + 6, z - 4.5, { s: 1.0, col: { r: 0.6, h: 4 } }); pl('flowers', x + 1, z - 2); }
       if (s.props === 'boat') { if (X.felucca) pl(X.felucca, x - 2.4, z + 1.4, { ry: 0.5, dy: -0.15 }); pl('reeds', x - 4, z - 2); pl('reeds', x + 3, z + 3); pl('reeds', x - 1, z + 4); }

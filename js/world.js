@@ -191,6 +191,10 @@ class World {
   /* v18.85 something overhead that keeps the rain off but is no room (an awning, a booth's leafy top): rain cover only, the camera ignores it */
   addCover(x, z, w, d, a, y) { const c = { x, z, w, d, hw: w / 2, hd: d / 2, a: a || 0, ca: Math.cos(a || 0), sa: Math.sin(a || 0), y }; (this.covers || (this.covers = [])).push(c); return c; }
   coverAt(x, z, y) { for (const c of this.covers || []) { if (c.y < y + 1.3 || c.y > y + 5) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) <= c.hw && Math.abs(lz) <= c.hd) return c; } return null; }
+  /* a goat-hair tent (models.js env.tent) is open in front: its back, its sides, the gathered door cloths, the poles and the few things in it are solid, and
+     under its roof you are inside. (x, z, a, s) is where the model stands, how it is turned and its scale */
+  addTent(x, z, a, s = 1, y = this.heightAt(x, z)) { const ca = Math.cos(a), sa = Math.sin(a); for (const c of World.TENT) { const q = { x: x + (c.dx * ca + c.dz * sa) * s, z: z + (-c.dx * sa + c.dz * ca) * s, y0: y - 0.4, y1: y + c.h * s, cam: !!c.cam }; if (c.r) q.r = c.r * s; else { q.w = c.w * s; q.d = c.d * s; q.a = a; } this.addCol(q); }
+    this.addRoof({ x, z, w: 5.6 * s, d: 3.6 * s, a, y: y + 2.35 * s, k: 'tent' }); }
   /* stairs and ramps: a drawn flight is a surface you really walk up and down. (x, z, a) is where the model stands and how it is turned
      (the same turn as a collider's a); u0..u1 x va..vb is the footprint in the model's own metres; the flight rises from (v0, y0) to (v1, y1)
      and is level beyond both ends (a landing). n: the number of steps, the first riser at v0, the last tread ending at v1 (without n: a plain ramp). y: the height the model stands on. The hero's ground comes from stairAt() (through the
@@ -454,5 +458,7 @@ function poisson(r, x0, z0, x1, z1, rFn, rMin, rMax, k) {
     if (!found) { act[ai] = act[act.length - 1]; act.pop(); } }
   return pts;
 }
+World.TENT = [{ w: 5.7, d: 0.3, dx: 0, dz: -1.68, h: 2.4, cam: true }, { w: 0.3, d: 3.5, dx: 2.72, dz: 0, h: 2.4, cam: true }, { w: 0.3, d: 3.5, dx: -2.72, dz: 0, h: 2.4, cam: true }, { w: 0.8, d: 0.14, dx: 2.28, dz: 1.84, h: 2.3 }, { w: 0.8, d: 0.14, dx: -2.28, dz: 1.84, h: 2.3 },
+  { r: 0.07, dx: 0, dz: 0, h: 2.4 }, { r: 0.07, dx: 1.4, dz: 1.8, h: 2.3 }, { r: 0.07, dx: -1.4, dz: 1.8, h: 2.3 }, { r: 0.26, dx: -1.6, dz: -0.8, h: 0.5 }, { w: 0.6, d: 0.6, dx: 1.5, dz: -0.9, h: 0.3 }];
 Object.assign(G, { World, envAt, FX, poisson });
 })(window.G);
