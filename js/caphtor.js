@@ -177,7 +177,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W
   for (const h of [[-42, -14, 7, 6, 4.8], [-30, -16, 6, 5, 4.0], [-46, 2, 6, 7, 5.2, 1], [-34, 8, 7, 6, 4.4], [-25, -5, 6, 5, 3.8], [30, -16, 7, 6, 4.6], [42, -12, 6, 6, 5.0], [24, -4, 6, 5, 4.0], [44, 2, 7, 6, 4.2, 1], [-14, -12, 6, 5, 3.8], [16, -12, 6, 5, 4.0]]) house(...h);
   // things from the shared kit: well, stalls, jars, boats, olive trees
   const E = Object.assign({}, G.env || {}, EP.envx || {}), put = (fn, x, z, o) => { if (E[fn]) W.place(E[fn], X + x, Z + z, Object.assign({ gb: g, y: BY }, o || {})); };
-  put('well', 6, -2); C({ x: X + 6, z: Z - 2, r: 1.7, y0: BY - 1, y1: BY + 1 });
+  put('well', 6, -2); C({ x: X + 6, z: Z - 2, r: G.WELL.col, y0: BY - 1, y1: BY + 1.9 });
   for (const [x, z, ry, col] of [[-9, -22.4, 0, 0x2a5aa0], [-15, -22.4, 0, RED], [16, -22.4, 0, 0xd8a83a]]) { put('stallM', x, z, { ry }); box(3.2, 0.08, 2.2, x, BY + 2.35, z, col, { rx: 0.12, j: 0 }); C({ x: X + x, z: Z + z, w: 2.6, d: 1.4, y0: BY - 1, y1: BY + 1.1 }); }
   for (const [fn, x, z, ry] of [['ampRack', 4, -25, 0], ['pots', -6, -24, 0.4], ['sacks', 20, -21, 0], ['bales', 13.5, -26, 0.3], ['pots', 30, -6, 0]]) put(fn, x, z, { ry });
   for (const [x, z] of [[-4, -24.6], [-2.6, -24.8], [22, -8]]) pithos(x, z, 0.75);

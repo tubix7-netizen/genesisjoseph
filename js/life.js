@@ -25,8 +25,10 @@ function drawBubbles(dt) {
     const s = R.project(n.x, n.y + (n.bubY || 2.55) * (n.scale || 1), n.z, UI.W, UI.H); /* (v18.34 bubY: a cat's bubble sits over the cat) */ if (!s || Math.hypot(n.x - Game.P.x, n.z - Game.P.z) > 30) { b.el.hidden = true; continue; }
     b.el.hidden = false; if (!b.w) { const r = b.el.getBoundingClientRect(); if (r.width) { b.w = r.width; b.h = r.height; } }
     /* v18.29 kept on screen, off the quest list, and stacked instead of piled on top of each other */
-    let x = s[0], y = s[1]; const w = b.w || 120, h = b.h || 30; { const tg = typeof b.who === 'string' && UI.tagOf && UI.tagOf(b.who); if (tg && !tg.hidden && tg.style.display !== 'none' && tg.style.opacity !== '0') y -= 30; } /* v18.34 above the name tag, not on it */ x = Math.max(w / 2 + 6, Math.min(UI.W - w / 2 - 6, x)); y = Math.max(h + 52, y); /* (and below the notch) */ { const rb = G.Rail && G.Rail.box; if (rb && x + w / 2 > rb.left - 4 && y - h < rb.bottom && y > rb.top - 4) x = Math.max(w / 2 + 6, rb.left - w / 2 - 6); } /* v18.42 not over the right column (distance, auto, chips) */
+    let x = s[0], y = x < -20 || x > UI.W + 20 ? Math.min(s[1], UI.H * 0.42) : s[1]; /* 화면 밖에서 하는 말은 머리 높이쯤에 */ const w = b.w || 120, h = b.h || 30; { const tg = typeof b.who === 'string' && UI.tagOf && UI.tagOf(b.who); if (tg && !tg.hidden && tg.style.display !== 'none' && tg.style.opacity !== '0') y -= 30; } /* v18.34 above the name tag, not on it */ x = Math.max(w / 2 + 6, Math.min(UI.W - w / 2 - 6, x)); y = Math.max(h + 52, y); /* (and below the notch) */ { const rb = G.Rail && G.Rail.box; if (rb && x + w / 2 > rb.left - 4 && y - h < rb.bottom && y > rb.top - 4) x = Math.max(w / 2 + 6, rb.left - w / 2 - 6); } /* v18.42 not over the right column (distance, auto, chips) */
     for (const r of mr) if (x + w / 2 > r.left - 6 && x - w / 2 < r.right + 6 && y > r.top - 4 && y - h < r.bottom + 6) { if (r.left - 6 - w > 6 && y < r.bottom) x = r.left - 6 - w / 2; else y = r.bottom + 6 + h; }
+    if (qb && x + w / 2 > qb.left && x - w / 2 < qb.right && y > qb.top && y - h < qb.bottom && qb.bottom + 14 + h <= Math.max(s[1] + 46, y + 24)) y = qb.bottom + 14 + h; /* 할 일 상자에 가려 흐려지지 않게 그 아래로 */
+    if (UI.offPad) y = UI.offPad(x, y, w / 2, h); /* 단추 위에도 얹지 않아요 */
     for (let k = 0; k < 3; k++) { const hit = placed.find(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < (q[3] + h) / 2 + 2); if (!hit) break; y = hit[1] - hit[3] - 4; }
     { const tx = Math.max(20 - w / 2, Math.min(w / 2 - 20, s[0] - x)) | 0; if (b.tx !== tx) { b.tx = tx; b.el.style.setProperty('--tx', tx + 'px'); } } /* v41 the tail points at the one who speaks */
     placed.push([x, y, w, h]); let op = Math.min(1, b.t * 2); if (qb && x + w / 2 > qb.left && x - w / 2 < qb.right && y > qb.top && y - h < qb.bottom) op *= 0.12;
@@ -202,10 +204,11 @@ const Cine = G.Cine = { on: false };
 function askOff() { const a = document.getElementById('cineAsk'); if (a) a.remove(); }
 function askOn(sh) { askOff(); const el = document.createElement('div'); el.id = 'cineAsk'; el.innerHTML = sh.ask.map((c, i) => `<button class="choice" data-i="${i}">${c.t}</button>`).join(''); const pick = i => { if (!sh.ask) return; /* v18.48 a second event of the same tap */ const c = sh.ask[i]; askOff(); if (c && c.fn) { try { c.fn(Game.S(), Game); } catch (e) { console.error('cine ask', e); } } sfx('blip', { vol: 0.5 }); sh.ask = null; sh.hold = false; Cine.t = 1e4; }; el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const b = e.target.closest('button'); if (b) pick(+b.dataset.i); }); el.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) pick(+b.dataset.i); }); document.body.appendChild(el); sh.hold = true; Cine.pick = pick; }
 { const css = document.createElement('style'); css.textContent = '#cineAsk{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 34%);z-index:9500;display:flex;flex-direction:column;gap:10px;align-items:center}#cineAsk button{width:min(340px,100%);padding:14px 16px;border-radius:12px;border:1px solid rgba(255,217,138,.7);background:rgba(12,16,32,.82);color:#ffe9b8;font-size:16px;font-family:inherit}'; document.head.appendChild(css); }
+{ const css = document.createElement('style'); css.textContent = '#cineTitle.part{top:20%}#cineTitle.part b{font-size:clamp(19px,5.2vw,32px);letter-spacing:.06em}#cineTitle.part::before,#cineTitle.part::after{display:none}#cineTitle.part.show b{animation:cfSheen 4.6s ease-out forwards}#cineTitle.part span{white-space:pre-line;letter-spacing:.08em;line-height:1.7}#cineTitle.part span:empty{display:none}'; document.head.appendChild(css); }
 addEventListener('keydown', e => { if (!document.getElementById('cineAsk') || !Cine.pick) return; if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Digit1') { e.stopPropagation(); Cine.pick(0); } else if (e.code === 'Digit2') { e.stopPropagation(); Cine.pick(1); } }, true);
 Cine.play = function (shots, done, opt) {
   opt = opt || {}; const Vl = G.Veil, inPlay = Game.mode === 'play' && !Cine.hold, chain = !!(G.Seam && G.Seam.recent()) || Game.cineOn, vf = shots.filter(Boolean)[0]; let vs = null; // v47 js/veil.js
-  if (Vl && inPlay && vf && !opt.cut && (!chain || vf.fadeIn || vf.black)) { if (Vl.take()) vs = Vl.stand(); } else if (Vl && Vl.up() && Vl.dark && !Cine.hold) { Vl.dark = false; Vl.show(0.5, true); } else if (Vl && chain) Vl.drop();
+  if (Vl && inPlay && vf && !opt.cut && (!chain || vf.fadeIn || vf.black)) { const gd = Vl.gd; if (Vl.take()) vs = gd || Vl.stand(); /* (a step that has just begun may already have moved them: the picture is from before) */ } else if (Vl && Vl.up() && Vl.dark && !Cine.hold) { Vl.dark = false; Vl.show(0.5, true); } else if (Vl && chain) Vl.drop();
   // A black end card already owns the outgoing frame. Do not
   // cross-fade a freshly staged play camera on top of the incoming black.
   if (Vl && (vf?.black || vf?.fadeIn) && Vl.solid) { Vl.drop(); vs=null; }
@@ -242,7 +245,9 @@ function finish() {
   const cc = Game.cineCam, fd = $('cineFade'); if (cc && cc.x !== undefined && !(fd && +fd.dataset.o > 0.05)) Game.camBlend = { x: cc.x, y: cc.y, z: cc.z, lx: cc.lx, ly: cc.ly, lz: cc.lz, fov: cc.fov || 0.9, t: 0, dur: 0.85 }; // v16.8 ease back into play
   Cine.on = false; Game.cineOn = false; Game.cineCam = null; Cine.speaker = undefined; document.body.classList.remove('cine'); $('cine').hidden = true; setFade(0); titleCard(null);
   const d = Cine.done; Cine.done = null; if (G.Combat) G.Combat.busy = false; Game.snapCam && Game.snapCam(); d && d();
-  if (vs) { if (Cine.on || Game.cineOn) { if (Vl.ready) Vl.drop(); } else if (dark || Vl.held() || Vl.moved(vs) || G.UI.inDialog()) { Vl.show(dark ? 0.6 : 0.4); Vl.dark = dark; } else Vl.drop(); }
+  const last = Cine.shots[Cine.shots.length - 1], home = Cine.home && last && last.home && !dark && !Cine.on ? Cine.home : null; Cine.home = null;
+  if (vs) { const moved = Vl.moved(vs); if (Cine.on || Game.cineOn) { if (Vl.ready) Vl.drop(); } else if (home && !Vl.jumped(vs)) Vl.drop(); else if (dark || Vl.held() || moved || G.UI.inDialog()) { Vl.show(dark ? 0.6 : moved ? 0.55 : 0.4); Vl.dark = dark; Vl.jump = moved && !dark; /* js/seam.js does not hold the old camera then: nobody is seen jumping through it */ } else Vl.drop(); }
+  Cine.landed = home && !(Vl && Vl.up()) ? 1 : 0;
 }
 /* v17.7 P3: colour grade per shot. shot.grade = a preset name or { c: 'rgba(...)', blend: 'soft-light', vig: 0..1, a: 0..1 }; a spoken shot without one gets a light
    grade from its feeling (shot.e) unless Settings → 연출 색감 is off. Shots with grade:'none' clear it. */
@@ -259,13 +264,15 @@ function applyGrade(sh) {
 function next() {
   askOff(); { const b = $('cineBox'); if (b) b.classList.remove('wait'); } Cine.i++; const sh = Cine.shots[Cine.i];
   if (!sh) { finish(); return; }
-  Cine.pending=true; Cine.rail=null; Cine.fw=0;
+  Cine.pending=true; Cine.rail=null; Cine.fw=0; if (Cine.enter && Cine.enter.checked) Cine.enter = null; /* v59 a glide into the last take ends with that take: carried into the next one (a take skipped while it still ran) it dragged the lens back through the people of the new picture */
   if(sh.black||sh.fadeIn)setFade(1);
   Cine.t = 0; const prev = Cine.shots[Cine.i - 1], snap = walkSnap(prev);
   if (sh.fn) { try { sh.fn(Game.S(), Game); } catch (e) { console.error('cine fn', e); } } if (sh.at) Object.assign(sh, sh.at(Game.S(), Game)); if (sh.hour !== undefined) Game.S().time = Game.clockTo(Game.S(), sh.hour, sh.hour < 12);
   { const cn = $('cine'); cn.classList.toggle('nobars', sh.bars === false); applyGrade(sh); }
   if (G.Shot) { G.Shot.auto(sh); G.Shot.prepare(sh, Cine.i); } // v17.6 P1: a `shot:` (who, how) becomes live cam/look functions; it counts as a new camera for walkInstead
   if (snap) walkInstead(snap, sh);
+  /* shot.home = true | [x, z, face]: the take settles into the very picture play goes on with (he stands there, the camera behind him) */
+  Cine.home = null; if (sh.home && Game.playView) { const P = Game.P, h = Array.isArray(sh.home) ? sh.home : [P.x, P.z, P.face], v = Game.playView(h[0], h[1], h[2]); if (v) { sh.cam2 = v.cam; sh.look2 = v.look; sh.fov2 = v.fov; sh.keepFrame = true; Cine.home = h; if (!sh.each && Array.isArray(sh.home)) Game.teleport(h[0], h[1], h[2]); if (sh.cam === undefined || sh.look === undefined) { const s = Math.sin(h[2]), c = Math.cos(h[2]); sh.cam = [v.cam[0] - s * 2.2 + c * 0.9, v.cam[1] + 1.1, v.cam[2] - c * 2.2 - s * 0.9]; sh.look = v.look.slice(); if (sh.fov === undefined) sh.fov = v.fov * 0.94; } } }
   if (sh.music !== undefined) Game.musicOverride = sh.music || null;
   if (sh.sfx) { const [nm, o] = Array.isArray(sh.sfx) ? sh.sfx : [sh.sfx, {}]; sfx(nm, o); }
   if (sh.shake && (typeof sh.shake !== 'number' || sh.shake >= 0.4)) G.haptic && G.haptic('thud');
@@ -293,7 +300,7 @@ function walkInstead(snap, sh) {
     const em = n.emote && !n.emote.idle ? n.emote : null, si = n.sit, ac = n.act; Game.npcWalk(id, tx, tz, () => { n.face = n.homeFace = tf; if (Cine.on) { if (em && !n.emote) { em.t = 0; n.emote = em; } if (si) n.sit = si; if (ac && !n.act) n.act = ac; } }, d > 5 ? 2.6 : 1.9); /* v48 what the shot asked of him he does when he arrives (it was lost: the wife walked up and never took hold) */ if (S.npcPos[id]) S.npcPos[id][2] = tf; }
 }
 function setFade(o) { const f = $('cineFade'); if (!f) return; const v = Math.max(0, Math.min(1, o)); if (Math.abs((+f.dataset.o || 0) - v) > 0.004) { f.dataset.o = v; f.style.opacity = v; } }
-function titleCard(sh) { const el = $('cineTitle'); if (!el) return; if (!sh) { el.classList.remove('show'); return; } $('ctT').textContent = sh.title; $('ctS').textContent = sh.sub || ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+function titleCard(sh) { const el = $('cineTitle'); if (!el) return; if (!sh) { el.classList.remove('show'); return; } $('ctT').textContent = sh.title; $('ctS').textContent = sh.sub || ''; el.classList.toggle('part', !!sh.part); /* a small caption high in the sky (「풍년 셋째 해」) */ el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 Cine.release = function () { const wasHold = Cine.hold || Game.cineOn; Cine.hold = false; if (!Cine.on) { if (wasHold && G.Veil && G.Veil.take(true)) G.Veil.show(0.6); Game.cineOn = false; Game.cineCam = null; document.body.classList.remove('cine'); $('cine').hidden = true; setFade(0); Game.snapCam && Game.snapCam(); } };
 Cine.skip = function () { if (!Cine.on) return; const sh = Cine.shots[Cine.i]; if (sh && sh.ask) return; if (Cine.t < (sh && sh.min !== undefined ? sh.min : 0.7)) return; next(); };
 Cine.skipAll = function () { if (!Cine.on) return; const Vl = G.Veil; if (Vl && !Vl.up() && Vl.take(+($('cineFade').dataset.o || 0) > 0.5)) Vl.show(0.5); /* v47 */ for (let i = Cine.i + 1; i < Cine.shots.length; i++) { const sh = Cine.shots[i]; Cine.i = i; if (sh.fn) sh.fn(Game.S(), Game); if (sh.hour !== undefined) Game.S().time = Game.clockTo(Game.S(), sh.hour, sh.hour < 12); if (sh.music !== undefined) Game.musicOverride = sh.music; } finish(); };
@@ -406,6 +413,22 @@ function overLand(cc, sh, dt) { const W = Game.W(), EP = Game.EP && Game.EP(), S
   if (cc.ly < h(cc.lx, cc.lz) - 0.02 || cc.y < h(cc.x, cc.z) - 0.4) { Cine.ovK = 0; return; } const dx = cc.lx - cc.x, dz = cc.lz - cc.z, L = Math.hypot(dx, dz); let need = 0; const n = L < 6 ? 8 : 14, end = Math.max(0, 1 - 0.5 / Math.max(0.6, L));
   for (let i = 0; i < n; i++) { const t = i / n * end * 0.96, y = cc.y + (cc.ly - cc.y) * t, g = h(cc.x + dx * t, cc.z + dz * t) + 0.3 * (1 - t) + 0.04; if (y < g) need = Math.max(need, (g - y) / Math.max(0.12, 1 - t)); }
   if (need > 2.2) need = 0; /* that far under is a composition of its own */ if (sh !== Cine.ovS) { Cine.ovS = sh; Cine.ovK = need; } else Cine.ovK += (need - Cine.ovK) * (1 - Math.exp(-(dt || 0) * 4)); if (Cine.ovK > 0.004) { cc.y += Cine.ovK; Cine.ovMax = Math.max(Cine.ovMax || 0, Cine.ovK); } }
+/* v54 the lens never stands in somebody, nor with a back pressed against it (it stayed there for as long as the words took): it steps aside, just enough, and goes on
+   looking at the same thing. The one the picture is about may come close. A point of view, the pit and rooms marked `inside` stay as directed. */
+function offBodies(cc, sh, dt) {
+  const r = Cine.rail; if (!r) return; let need = 0, sx = 0, sz = 0;
+  if (!sh.black && !sh.inside && !sh.pit && !sh.shot /* (js/shots.js knows where people stand) */) {
+    const dx = cc.lx - cc.x, dz = cc.lz - cc.z, L = Math.hypot(dx, dz); if (L > 0.3) {
+      const fx = dx / L, fz = dz / L; sx = fz; sz = -fx;
+      const one = (x, y, z, top, animal) => { const ex = x - cc.x, ez = z - cc.z, a = ex * fx + ez * fz, b = ex * sx + ez * sz, own = Math.hypot(x - cc.lx, z - cc.lz) < 0.75;
+        if (a < -0.35 || a > (own ? 0.4 : animal ? 1.2 : 1) || Math.abs(b) > (animal ? 0.8 : 0.5) || cc.y > top + 0.12 || cc.y < y - 0.1) return; const w = (animal ? 0.85 : 0.56) - Math.abs(b), v = b > 0 ? -w : w; if (Math.abs(v) > Math.abs(need)) need = v; };
+      const P = Game.P; if (!P.sleeping && !P.ride) one(P.x, P.y, P.z, P.y + (P.sit || P.kneel ? 1.3 : 1.75), false);
+      for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (!n.near || n.vis === false || n.sleep || n.walk || Math.abs(n.x - cc.x) > 2 || Math.abs(n.z - cc.z) > 2) continue; const k = n.scale || 1, an = !!(n.d && n.d.animal); one(n.x, n.y + (n.d && n.d.dy || 0), n.z, n.y + (n.d && n.d.dy || 0) + (an ? 1.5 : n.sit || n.d.sit ? 1.3 : 1.75) * k, an); }
+    }
+  }
+  if (r.body === undefined) r.body = need; else if (need * r.body >= 0 && Math.abs(need) > Math.abs(r.body)) r.body += (need - r.body) * (1 - Math.exp(-(dt || 0) * 3)); /* (once aside it stays aside: no swaying back and forth) */
+  if (r.body) { const dx = cc.lx - cc.x, dz = cc.lz - cc.z, L = Math.hypot(dx, dz) || 1; cc.x += dz / L * r.body; cc.z -= dx / L * r.body; }
+}
 // v15: when a line is spoken by someone standing just outside the picture, turn the camera the least amount that brings them in
 // (POV shots from the speaker's own eyes, people behind the camera and far-away voices are left as directed).
 function speakerPos(nm) { if (!nm) return null; for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.name === nm && n.vis) return [n.x, n.y + (n.d && n.d.dy || 0) + (n.sit ? 1.05 : 1.45) * (n.scale || 1), n.z]; }
@@ -438,13 +461,20 @@ Cine.canopyAt = (x, y, z) => { const W = Game.W(); return W && W.canopies ? inCa
 const GRAM = { cry: { push: 0.09, hh: 0.35 }, sad: { push: 0.08 }, weary: { push: 0.05 }, tender: { push: 0.07 }, solemn: { push: 0.05 }, pray: { push: 0.06 }, whisper: { push: 0.08 },
   fear: { hh: 1, push: 0.04 }, urgent: { hh: 0.7 }, shout: { hh: 0.8, low: 0.22 }, angry: { hh: 0.6, low: 0.28, push: 0.05 }, awe: { up: 0.35 }, happy: { hh: 0.2 }, calm: {}, cold: { hh: 0.3 } };
 const nz = (t, a) => Math.sin(t * 1.13 + a) * 0.5 + Math.sin(t * 2.31 + a * 1.7) * 0.3 + Math.sin(t * 4.07 + a * 2.3) * 0.2; // smooth noise in −1..1
-function grammar(cc, sh, k, dur) { if (sh.black || sh.title || sh.still) return; const g = (sh.e && GRAM[sh.e]) || null, T = Cine.T, moving = !!(sh.cam2 || (typeof sh.cam === 'function' && !sh.shotStatic));
+function grammar(cc, sh, k, dur) { if (sh.black || sh.title || sh.still || sh.home) return; const g = (sh.e && GRAM[sh.e]) || null, T = Cine.T, moving = !!(sh.cam2 || (typeof sh.cam === 'function' && !sh.shotStatic));
   const dx = cc.lx - cc.x, dy = cc.ly - cc.y, dz = cc.lz - cc.z, L = Math.hypot(dx, dy, dz) || 1;
   if (g && g.push && !moving && L > 1.8) { const p = g.push * Math.min(1, Cine.t / Math.max(3, dur)); cc.x += dx * p; cc.y += dy * p; cc.z += dz * p; }
   if (g && g.up && !moving) { const p = g.up * (Cine.t / Math.max(3, dur)); cc.y += p; }
+  /* a picture that has nothing left to do never stands dead still: it goes on closing in, a hand's breadth at a time, while the words are read */
+  if (sh.t && L > 1.8 && !(typeof sh.cam === 'function' && !sh.shotStatic)) { const p = (moving || (g && g.push) ? 0 : 0.028 * Math.min(1, Cine.t / Math.max(4, dur))) + (Cine.t > dur ? 0.045 * (1 - Math.exp(-(Cine.t - dur) / 5)) : 0); cc.x += dx * p; cc.y += dy * p; cc.z += dz * p; }
   if (g && g.low && !moving) { const W = Game.W(), gy = W ? W.heightAt(cc.x, cc.z) + 0.5 : -1e9; cc.y = Math.max(gy, cc.y - g.low); }
   const hh = (g && g.hh) || 0, br = sh.t ? 1 : 0.4, a = 0.012 * br + 0.05 * hh, r = 0.008 * br + 0.035 * hh;
   cc.x += nz(T, 0.3) * a; cc.y += nz(T * 1.1, 2.1) * a * 0.7; cc.z += nz(T * 0.9, 4.2) * a; cc.lx += nz(T * 1.3, 5.7) * r * L * 0.12; cc.ly += nz(T * 1.2, 7.3) * r * L * 0.1; }
+/* v54 a new take that starts almost where the last one ended used to be a jump cut (the same picture, hopping). The camera moves over instead */
+function reframe(cc, sh) { const p = Cine.end; if (!p || Cine.enter || sh.black || sh.fadeIn || sh.cut || sh.home) return; const q = Cine.shots[Cine.i - 1]; if (!q || q.black || q.fadeOut) return;
+  const d = Math.hypot(p.x - cc.x, p.y - cc.y, p.z - cc.z), a = G.Veil && G.Veil.turn ? G.Veil.turn(p, cc) : 1; if (d < 0.03 && a < 0.02 || d > 1.6 || a > 0.36) return;
+  Cine.enter = { x: p.x, y: p.y, z: p.z, lx: p.lx, ly: p.ly, lz: p.lz, fov: p.fov, dur: 0.6 + d * 0.7 + a, t0: Cine.T - Cine.t, checked: true }; }
+const restOf = (sh, D) => Math.max(1, Math.min(4.5, 3 + String(sh.t || '').length * 0.15 - D));
 const EASE = { lin: k => k, in: k => k * k, out: k => 1 - (1 - k) * (1 - k), smooth: k => k * k * (3 - 2 * k) };
 const stepFilm=Cine.update=function stepFilm(dt, again) {
   if (!Cine.on) return; if (G.Opening && G.Opening.on && Cine.cardHold) return; /* v18.78 a chapter card is up: the scene underneath waits */ const sh = Cine.shots[Cine.i]; if (!sh) return; Cine.pending=false; { const N = Game.ENT.npcs; for (const id in N) { const e = N[id].emote; if (e && e.idle) { N[id].emote = null; if (N[id].rig) N[id].rig.cut = 1; } } } /* v48 the village's own little habits (a stretch on waking, a clap, a wave) have no place in a scene: Simeon was stretching while Joseph was sold */ Cine.t += dt; Cine.T += dt; const dur = sh.dur || 4, k = Math.min(1, Cine.t / dur), e = (EASE[sh.ease] || EASE.smooth)(k);
@@ -456,8 +486,10 @@ const stepFilm=Cine.update=function stepFilm(dt, again) {
   onRail(cc,sh,c0,c1,l0,l1);
   frameSpeaker(cc, sh,dt);
   if (G.Dop) G.Dop.frame(cc, sh, dt);
+  offBodies(cc, sh, dt);
   overLand(cc, sh, dt);
   steadyTake(cc,dt);
+  if (Cine.re !== sh) { Cine.re = sh; if (Cine.i > 0) reframe(cc, sh); }
   if (Cine.enter) { const en = Cine.enter; if(!en.checked) {
     en.checked=true;
     const move=Math.hypot(en.x-cc.x,en.y-cc.y,en.z-cc.z);
@@ -465,20 +497,22 @@ const stepFilm=Cine.update=function stepFilm(dt, again) {
     if(move>2.15||arc>.48||!Number.isFinite(move))en.dur=0;
     else en.dur=Math.max(en.dur,move*.46,arc*1.52);
   }
-  if (Cine.T >= en.dur) Cine.enter = null; else { const u = Cine.T / en.dur, w = 1 - u * u * (3 - 2 * u); // (smoothstep weight of the play camera, fading out)
+  if (Cine.T - (en.t0 || 0) >= en.dur) Cine.enter = null; else { const u = (Cine.T - (en.t0 || 0)) / en.dur, w = 1 - u * u * (3 - 2 * u); // (smoothstep weight of the play camera, fading out)
     cc.x += (en.x - cc.x) * w; cc.y += (en.y - cc.y) * w; cc.z += (en.z - cc.z) * w; cc.lx += (en.lx - cc.lx) * w; cc.ly += (en.ly - cc.ly) * w; cc.lz += (en.lz - cc.lz) * w; cc.fov += (en.fov - cc.fov) * w; } }
   if (sh.shake) { const a = (typeof sh.shake === 'number' ? sh.shake : 0.3) * (sh.shakeDecay ? Math.max(0, 1 - Cine.t / sh.shakeDecay) : 1); // An impact has one direction and a decaying rebound, independent of frame rate.
     const j=Cine.t*21.1,rise=Math.min(1,Cine.t*19);
     const h=nz(j*.51,.33)*a*.127*rise,v=nz(j*.64,1.36)*a*.116*rise;
     cc.x+=h;cc.y+=v;cc.lx+=.56*h;cc.ly+=.54*v; }
+  { const E = Cine.end || (Cine.end = {}); E.x = cc.x; E.y = cc.y; E.z = cc.z; E.lx = cc.lx; E.ly = cc.ly; E.lz = cc.lz; E.fov = cc.fov; }
   if (sh.each) { try { sh.each(Cine.t, Game.S(), Game); } catch (e) { console.error('cine each', e); sh.each = null; } }
+  /* (the last line: as long as a slow reader needs, no longer. It used to stand seven seconds more on a face or an empty wall, whatever its length) */
   /* v18.52 a spoken line always gets time to be read (about 9 letters a second, at least 2.4 s); the last line of a scene waits for a tap (▼),
      or 7 s more, so a scene never closes on a line nobody could finish reading */
   const D0 = sh.t ? Math.max(dur, 1.2 + String(sh.t).length * 0.11, 2.4, G.Actor && G.Actor.len ? G.Actor.len(sh.n, sh.t, sh.ref, sh.e) : 0) : dur, D = sh.t && G.Dub && G.Dub.speaking && Cine.t < D0 + 10 ? Math.max(D0, Cine.t + 0.4) : D0, lastLine = sh.t && !sh.black && !sh.flow /* v59 a small hand-over in the middle of the work goes on by itself */ && !Cine.shots.slice(Cine.i + 1).some(q => q && q.t);
   let fo = 0; if (sh.black) fo = 1; if (sh.fadeIn) fo = Math.max(fo, 1 - Cine.t / sh.fadeIn); if (sh.fadeOut) fo = Math.max(fo, (Cine.t - (D - sh.fadeOut)) / sh.fadeOut); setFade(fo);
   if (Cine.T > 1.6 && $('cineSkip').hidden && !Cine.opt.noSkip) $('cineSkip').hidden = false;
   const box = $('cineBox'), wait = lastLine && !sh.fadeOut && Cine.t >= D; if (box && box.classList.contains('wait') !== wait) box.classList.toggle('wait', wait);
-  if (Cine.t >= D + (lastLine && !sh.fadeOut ? 7 : 0) && !sh.hold) { next(); if (Cine.on && again !== 1) stepFilm(0, 1); } /* v47 the next shot's camera belongs to this very frame */
+  if (Cine.t >= D + (lastLine && !sh.fadeOut ? restOf(sh, D) : 0) && !sh.hold) { next(); if (Cine.on && again !== 1) stepFilm(0, 1); } /* v47 the next shot's camera belongs to this very frame */
 };
 Cine.prime=()=>{
   if(!Cine.on||!Cine.pending)return false;

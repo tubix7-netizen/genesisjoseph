@@ -175,13 +175,13 @@ function cinPit(S, G, next) {
     { each:walk.closeIn, fn: () => { walk.seize(); G.sfx('rip'); G.setOutfit('josephPlain'); cpose('seized',1.297,true); }, cam: at(-2.22, 2.22, 2.045), look: at(0, 0, .945), keepFrame: true, fov: 0.8, dur: 5, shake: 0.6, shakeDecay: 1.4,
       t: '요셉이 형들에게 이르매, 그 형들이 요셉의 옷 곧 그 입은 채색옷을 벗기고', ref: '창세기 37:23' },
     Object.assign(garmentBeat(0, at(-2.6, 1.95, 0.05), at(-2.85, 4.3, 1.75), /* v51 behind him, where nobody stands: a brother's robe hid the coat */ '첫 번째 옷 · 아버지가 지어 주신 채색옷이 흙바닥에 떨어졌습니다.'), { fn: () => { walk.freeArms(); ['judah', 'dan', 'gad'].forEach((id, i) => { const a = [1.3, -1.3, 1.9][i], w = at(a, 1.9, 0); place(id, w[0], w[2], fr + a + Math.PI); }); { const q = at(-2.6, 1.95, 0); RT.coatG = { x: q[0], z: q[2], y: hAt(q[0], q[2]) }; } GG.Audio && GG.Audio.sfx('insight', { pitch: 0.72, vol: 0.7 }); } }),
-    { fn:walk.rise, cam: at(.056, 1.965, 1.28), look:at(0,0,1.171), keepFrame:true, fov:.936, dur:3.765, min:2.76, each:t=>{if(t>.872)walk.face();} },
+    { fn:walk.rise, cam: at(.056, 1.965, 1.28), look:at(0,0,1.171), keepFrame:true, fov:.936, dur:3.765, min:2.76, each:t=>walk.face(t) },
     { fn:walk.start, cam:walk.cam, look:()=>[P.x,P.y+1.071,P.z], fov:.657, keepFrame:true, dur:walk.duration+.424,
       t: '형들은 요셉의 두 팔을 잡아 끌고 들판의 빈 구덩이로 갔습니다.', ref:'창세기 37:24', each:walk.lead, fadeOut:.247 },
-    { black: true, cam: [px, ph + 2, pz + 3], look: [px, ph, pz], dur: 2.4, t: '그를 잡아 구덩이에 던지니', ref: '창세기 37:24', sfx: 'thud',
+    { black: true, cam: [px, ph + 2, pz + 3], look: [px, ph, pz], dur: 1.1, sfx: 'thud', /* (the dark is the fall itself; the words come with the pit) */
       fn: () => { walk.clear(); S.q.inPit = 1; G.teleport(PIT.x + 0.4, PIT.z + 0.3, 0.6); P.y = PIT.floor; cpose('fallen', 0, true);
         [['simeon', 0.6], ['levi', 1.4], ['judah', 2.4], ['reuben', 3.6], ['dan', 4.6]].forEach(([id, a]) => { const [x, z] = rim(a); place(id, x, z, Math.atan2(PIT.x - x, PIT.z - z)); }); } },
-    { cam: [PIT.x - 0.5, PIT.rim + 3.6, PIT.z - 0.8], cam2: [PIT.x - 0.3, PIT.rim + 0.9, PIT.z - 0.5], look: [PIT.x + 0.4, PIT.floor + 0.2, PIT.z + 0.3], fov: 1.0, dur: 5, shake: 0.4, shakeDecay: 1, t: '그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24', music: 'j_pit' }, /* v51 the whole pit, from the rim */
+    { cam: [PIT.x - 0.5, PIT.rim + 3.6, PIT.z - 0.8], cam2: [PIT.x - 0.3, PIT.rim + 0.9, PIT.z - 0.5], look: [PIT.x + 0.4, PIT.floor + 0.2, PIT.z + 0.3], fov: 1.0, dur: 6.4, fadeIn: 0.35, shake: 0.4, shakeDecay: 1, t: '그를 잡아 구덩이에 던지니 그 구덩이는 빈 것이라. 그 속에 물이 없었더라.', ref: '창세기 37:24', music: 'j_pit' }, /* v51 the whole pit, from the rim */
     { cam: [PIT.x - 0.9, PIT.floor + 0.45, PIT.z - 1.2], cam2: [PIT.x - 0.75, PIT.floor + 0.6, PIT.z - 1.0], look: [PIT.x + 0.6, PIT.rim - 0.1, PIT.z + 1.5], dur: 5, fov: 1.15 },
     { shot: { type: 'LOW', a: 'simeon', b: 'hero', lens: 'wide' }, dur: 5, e: 'cold', fn: () => emote('levi', 'laugh', 4) },
     { cam: [rim(3.6, 6)[0], PIT.rim + 1.7, rim(3.6, 6)[1]], look: [rim(3.6)[0], PIT.rim + 1.4, rim(3.6)[1]], dur: 4 },
@@ -209,12 +209,14 @@ function cinSold(S, G, next) {
   const top = [PIT.x + 4.6, PIT.z + 1.2];
   const CAR = ['ishmael', 'camel1', 'camel2', 'camel3', 'midian', 'ishBoy'];
   const path=soldSteps(S,G,top,CAR);
+  const road = carFilm(LEG1, 26, 1.3);
   cine([
-    { fn: () => { S.q.caravanOn = 1; CAR.forEach((id, i) => { place(id, 214 + i * 3.4, -155.5 + (i % 2) * 0.6, -1.55); walkTo(id, 184 + i * 3.4, -152 + (i % 2) * 0.6, id.startsWith('camel') ? 2.2 : 2.3); }); },
+    { fn: () => { place('reuben', PIT.x + 26, PIT.z + 14, 2.2, { vis: false }); /* 37:29 he is not with them at the meal: he comes back when it is done */ S.q.caravanOn = 1; CAR.forEach((id, i) => { place(id, 214 + i * 3.4, -155.5 + (i % 2) * 0.6, -1.55); walkTo(id, 184 + i * 3.4, -152 + (i % 2) * 0.6, id.startsWith('camel') ? 2.2 : 2.3); }); },
       cam: [fx - 2, fh + 1.8, fz - 2.6], cam2: [fx - 1, fh + 2.2, fz - 2], look: [fx, fh + 1, fz], look2: [200, hAt(200, -154) + 2, -154], dur: 8, music: 'j_dread',
       t: '그들이 앉아 음식을 먹다가 눈을 들어 본즉, 한 떼 이스마엘 족속이 길르앗에서 오는데, 그 약대들에 향품과 유향과 몰약을 싣고 애굽으로 내려가는지라.', ref: '창세기 37:25' },
-    { fn: () => { const n = G.npc('judah'); if (n) { n.sit = false; n.act = null; } }, cam: [fx + 1.6, fh + 1.5, fz + 3.6], look: [fx + 0.4, fh + 1.3, fz + 1.4], dur: 6, n: '유다', t: '우리가 우리 동생을 죽이고 그의 피를 은익한들 무엇이 유익할까.', ref: '창세기 37:26', e: 'solemn' },
-    { cam: [fx - 1.4, fh + 1.6, fz + 4.4], look: [fx + 0.6, fh + 1.3, fz + 1.6], dur: 7, n: '유다', t: '자, 그를 이스마엘 사람에게 팔고 우리 손을 그에게 대지 말자. 그는 우리의 동생이요 우리의 골육이니라.', ref: '창세기 37:27' },
+    /* he gets up among them: first his face, then the ring of brothers who listen (both used to be the same picture) */
+    { fn: () => { const n = G.npc('judah'); if (n) { n.sit = false; n.act = null; } }, cam: [fx + 0.14, fh + 1.52, fz + 1.43], cam2: [fx - 0.12, fh + 1.52, fz + 1.6], look: [fx - 1.96, fh + 1.36, fz + 2.78], keepFrame: true, fov: 0.62, dur: 6, n: '유다', t: '우리가 우리 동생을 죽이고 그의 피를 은익한들 무엇이 유익할까.', ref: '창세기 37:26', e: 'solemn' },
+    { cam: [fx + 3.5, fh + 1.95, fz + 2.2], cam2: [fx + 3.1, fh + 1.85, fz + 2.3], look: [fx - 1.2, fh + 0.95, fz + 2.85], keepFrame: true, fov: 0.8, dur: 7, n: '유다', t: '자, 그를 이스마엘 사람에게 팔고 우리 손을 그에게 대지 말자. 그는 우리의 동생이요 우리의 골육이니라.', ref: '창세기 37:27' },
     { each:path.under, min:2.552, fn: () => { path.prepare(); ['judah', 'simeon', 'levi'].forEach((id, i) => walkTo(id, top[0] - 1 + i * 1.3, top[1] + 1.8 - i * 0.6, 2.4)); CAR.forEach((id, i) => walkTo(id, PIT.x + 9 + i * 3, PIT.z - 4.5 - (i % 2), 2.2)); },
       cam: [fx - 2.6, fh + 2.0, fz - 4.2], cam2: [fx - 2.0, fh + 1.9, fz - 3.6], look: [fx + 1.4, fh + 0.9, fz + 0.6], keepFrame: true, dur: 5, t: '형제들이 청종하였더라.', ref: '창세기 37:27', sfx: 'rope' },
     { fn:path.draw, each:path.raise, min:7.162, keepFrame:true, fov:.894, cam:path.cam, look:path.look,dur:7.54,
@@ -229,23 +231,28 @@ function cinSold(S, G, next) {
     { each:path.march, keepFrame:true, cam:[PIT.x+12,PIT.rim+6,PIT.z+7],cam2:[PIT.x+1,PIT.rim+8,PIT.z+10],
       look:[PIT.x-2.2,PIT.rim+1,PIT.z-5.488],look2:[PIT.x-14,PIT.rim+.71,PIT.z-4.2],fov:.823,
       dur:8.641,fadeOut:.76,t:'요셉을 데리고 애굽으로 갔더라.',ref:'창세기 37:28',music:'j_mourn' },
-    { hour: 18.4, fadeIn:.62, fn: () => { path.done(); S.q.caravanOn = 0; const [x, z] = [PIT.x + 6.4, PIT.z - 1.4]; place('reuben', x, z, Math.atan2(PIT.x - x, PIT.z - z), { act: 'tearClothes' }); },
+    { hour: 18.4, fadeIn:.62, fn: () => { path.done(); S.q.caravanOn = 0; const [x, z] = [PIT.x + 6.4, PIT.z - 1.4]; place('reuben', x, z, Math.atan2(PIT.x - x, PIT.z - z), { act: 'tearClothes', vis: true }); },
       /* v18.40 across the empty pit from its far side (the camera used to sit inside the pit wall) */ cam: [PIT.x - 4.6, Math.max(PIT.rim, hAt(PIT.x - 4.6, PIT.z + 0.8)) + 2.3, PIT.z + 0.8], look: [PIT.x + 6.4, PIT.rim + 1.0, PIT.z - 1.4], dur: 6, t: '르우벤이 돌아와서 구덩이에 이르러 본즉 거기 요셉이 없는지라. 옷을 찢고', ref: '창세기 37:29' },
     { cam: [PIT.x + 9.4, PIT.rim + 1.7, PIT.z - 3.2], look: [PIT.x + 6.4, PIT.rim + 1.3, PIT.z - 1.4], dur: 6, n: '르우벤', t: '아이가 없도다! 나는 나는 어디로 갈까!', ref: '창세기 37:30', e: 'cry' },
     { hour: 21, fn: () => { const n = G.npc('reuben'); if (n) n.act = null; stage(S, G); }, cam: [fx + 6, fh + 3, fz + 6], cam2: [fx + 4, fh + 2.2, fz + 4], look: [fx, fh + 0.8, fz], dur: 6, t: '그들이 요셉의 옷을 취하고 수염소를 죽여 그 옷을 피에 적시고, 그 채색옷을 보내어 그 아비에게로 가져다가', ref: '창세기 37:31–32' },
     { hour: 10, fn: () => { S.q.heb = 1; S.q.broShow = 1; ['judah', 'reuben', 'simeon', 'levi', 'dan', 'naphtali', 'gad', 'asher', 'issachar', 'zebulun'].forEach((id, i) => place(id, heb[0] - 3 + (i % 5) * 1.5, heb[1] + 5 + Math.floor(i / 5) * 1.6, Math.PI));
         place('jacob', heb[0], heb[1] + 2.6, 0); place('benjamin', heb[0] - 2.6, heb[1] + 3.0, 1.75); }, /* v18.76 Benjamin stands left of his father (he stood on the basin's stool and blocked the shot) */
       cam: [heb[0] + 4, hh + 1.7, heb[1] + 9], cam2: [heb[0] + 2.4, hh + 1.6, heb[1] + 7.2], look: [heb[0], hh + 1.2, heb[1] + 3], dur: 7, n: '형들', t: '우리가 이것을 얻었으니, 아버지의 아들의 옷인가 아닌가 보소서…', ref: '창세기 37:32', e: 'solemn' },
-    { cam: [heb[0] - 1.2, hh + 1.6, heb[1] + 4.8], look: [heb[0], hh + 1.5, heb[1] + 2.6], dur: 7, fov: 0.62, n: '야곱', t: '내 아들의 옷이라. 악한 짐승이 그를 먹었도다. 요셉이 정녕 찢겼도다!', ref: '창세기 37:33', e: 'cry', fn: () => { const n = G.npc('jacob'); if (n) n.act = 'tearClothes'; } },
-    { fn: () => { const n = npcSet('jacob', { look: LOOK.jacobMourn }); if (n) n.act = 'mourn'; }, cam: [heb[0] - 1.0, hh + 1.2, heb[1] + 5.0], look: [heb[0], hh + 0.9, heb[1] + 2.6], dur: 7, /* v18.76 from the left: the basin's stool no longer stands in front of him (he seemed to kneel on it) */
+    { cam: [heb[0] - 1.2, hh + 1.6, heb[1] + 4.8], look: [heb[0], hh + 1.5, heb[1] + 2.6], dur: 7, fov: 0.62, n: '야곱', t: '내 아들의 옷이라. 악한 짐승이 그를 먹었도다. 요셉이 정녕 찢겼도다!', ref: '창세기 37:33', e: 'cry', fadeOut: 0.6, fn: () => { const n = G.npc('jacob'); if (n) n.act = 'tearClothes'; } },
+    /* …and the day goes down: he sits on the ground in sackcloth, his sons stand about him (37:34–35, in the order of the verses; his words used to be told twice) */
+    { hour: 18.1, fadeIn: 0.9, fn: () => { const n = npcSet('jacob', { look: LOOK.jacobMourn }); if (n) n.act = 'mourn';
+        [['reuben', -2.9, 1.7], ['judah', 2.7, 1.9], ['simeon', -4.1, 2.9], ['levi', 3.9, 3.2], ['dan', -4.9, 4.2], ['naphtali', 4.6, 4.5]].forEach(([id, x, z]) => place(id, heb[0] + x, heb[1] + z, Math.atan2(-x, 2.6 - z)));
+        ['gad', 'asher', 'issachar', 'zebulun'].forEach((id, i) => place(id, heb[0] + 9 + i, heb[1] + 13, Math.PI)); },
+      cam: [heb[0] + 3.4, hh + 1.5, heb[1] + 7.6], cam2: [heb[0] + 2.7, hh + 1.35, heb[1] + 6.7], look: [heb[0] - 0.3, hh + 0.85, heb[1] + 2.6], keepFrame: true, dur: 7,
       t: '자기 옷을 찢고 굵은 베로 허리를 묶고 오래도록 그 아들을 위하여 애통하니', ref: '창세기 37:34' },
-    { cam: [heb[0] - 4.2, hh + 0.9, heb[1] + 4.8], look: [heb[0] - 2.6, hh + 0.8, heb[1] + 3.0], dur: 4, fn: () => { const n = G.npc('benjamin'); if (n) n.act = 'weep'; } },
-    { cam: [heb[0] - 2.4, hh + 1.3, heb[1] + 4.6], look: [heb[0], hh + 0.9, heb[1] + 2.6], dur: 8, n: '야곱', t: '내가 슬퍼하며 음부에 내려 아들에게로 가리라.', ref: '창세기 37:35', e: 'cry' },
-    { cam: [heb[0] + 10, hh + 7, heb[1] + 14], cam2: [heb[0] + 14, hh + 12, heb[1] + 20], look: [heb[0], hh + 1, heb[1] + 2], dur: 8, t: '모든 자녀가 위로하되 그가 그 위로를 받지 아니하여 가로되 내가 슬퍼하며 음부에 내려 아들에게로 가리라 하고 그 아비가 그를 위하여 울었더라.', ref: '창세기 37:35', fadeOut: 1.5 },
-    { hour: 17.6, fn: () => { GG.Cine.hold = true; /* v18.24 from the prayer in the pit to Egypt: one unbroken chain of scenes, no control in between */ S.q.heb = 0; S.q.broShow = 0; const n = npcSet('jacob', { look: LOOK.jacob }); if (n) n.act = null; const b = G.npc('benjamin'); if (b) b.act = null; caravanStart(S, G, false); },
-      fadeIn: 1.4, cam: () => { const P = G.P; return [P.x + 5, P.y + 2.2, P.z + 4]; }, look: () => { const P = G.P; return [P.x, P.y + 1.2, P.z]; }, dur: 7, music: 'j_caravan',
-      t: '그 시각, 요셉은 아버지가 자기를 위해 울고 있는 줄도 모른 채, 낯선 이들의 낙타 뒤를 따라 걷고 있었습니다.' },
-  ], () => { next(); });
+    { cam: [heb[0] - 4.2, hh + 0.9, heb[1] + 4.8], look: [heb[0] - 2.6, hh + 0.8, heb[1] + 3.0], dur: 3.4, fn: () => { const n = G.npc('benjamin'); if (n) n.act = 'weep'; } },
+    { fn: () => { walkTo('reuben', heb[0] - 1.15, heb[1] + 1.95, 0.9, n => { n.face = n.homeFace = Math.atan2(1.15, 0.65); n.act = 'kneelRest'; }); walkTo('judah', heb[0] + 1.2, heb[1] + 2.0, 0.9, n => { n.face = n.homeFace = Math.atan2(-1.2, 0.6); n.act = 'kneelRest'; }); },
+      cam: [heb[0] - 3.1, hh + 1.75, heb[1] + 6.2], cam2: [heb[0] - 2.5, hh + 1.6, heb[1] + 5.6], look: [heb[0] + 0.1, hh + 0.85, heb[1] + 2.4], keepFrame: true, dur: 5.6, t: '모든 자녀가 위로하되 그가 그 위로를 받지 아니하여 가로되', ref: '창세기 37:35' },
+    { cam: [heb[0] + 0.9, hh + 1.15, heb[1] + 4.7], look: [heb[0], hh + 0.95, heb[1] + 2.6], dur: 8, n: '야곱', t: '내가 슬퍼하며 음부에 내려 아들에게로 가리라.', ref: '창세기 37:35', e: 'cry' },
+    { cam: [heb[0] + 6, hh + 4, heb[1] + 11], cam2: [heb[0] + 11, hh + 9.5, heb[1] + 18], look: [heb[0], hh + 1, heb[1] + 2], dur: 6.5, t: '그 아비가 그를 위하여 울었더라.', ref: '창세기 37:35', fadeOut: 1.5 },
+    { hour: 17.6, fn: () => { GG.Cine.hold = true; /* v18.24 from the prayer in the pit to Egypt: one unbroken chain of scenes, no control in between */ S.q.heb = 0; S.q.broShow = 0; const n = npcSet('jacob', { look: LOOK.jacob }); if (n) n.act = null; const b = G.npc('benjamin'); if (b) b.act = null; G.npcShow('reuben', undefined); road.start(); },
+      each: road.each, fadeIn: 1.2, cam: road.cam(2.7, 3.3, 1.95), look: road.look(4, 1.15), keepFrame: true, fov: 0.78, dur: 6, music: 'j_caravan', t: '그 시각, 요셉은 줄에 묶인 채 약대 뒤를 따라 걷고 있었습니다.', ref: '창세기 37:28' },
+  ], () => { road.stop(); next(); });
 }
 
 // ------------------------------------------------------------------ c1_caravan · bound behind the camels
@@ -297,19 +304,41 @@ function caravanUpdate(dt, S, G) {
 // the desert → Egypt revealed → the slave market.
 function stageCar(x, z, a, bound) { CAR_IDS.forEach(id => { const g = CAR_GAP[id] * 0.6; place(id, x - Math.sin(a) * g, z - Math.cos(a) * g, a); });
   const g = CAR_ME * 0.6; Gm().teleport(x - Math.sin(a) * g, z - Math.cos(a) * g, a); if (bound) cpose('bound', 0, true); }
+/* the caravan on the move, for the camera: everybody follows one track, one behind the other, Joseph on the rope behind the last camel
+   (in these films they used to stand still in a row). s0 = how far the leader has come along the leg, v = metres a second. */
+function carTrack(leg) {
+  const p = [], s = [0]; for (let i = 0; i < leg.length - 1; i++) { const a = leg[Math.max(0, i - 1)], b = leg[i], c = leg[i + 1], d = leg[Math.min(leg.length - 1, i + 2)];
+    for (let k = 0; k < 14; k++) { const t = k / 14, u = t * t, w = u * t; p.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * w))); } }
+  p.push(leg[leg.length - 1]); for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const pt = m => { let i = 1; while (i < p.length - 1 && s[i] < m) i++; const k = (m - s[i - 1]) / Math.max(0.01, s[i] - s[i - 1]); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; };
+  return m => { const q = pt(m), a = pt(m - 0.9), b = pt(m + 0.9); return [q[0], q[1], Math.atan2(b[0] - a[0], b[1] - a[1])]; };
+}
+function carFilm(leg, s0, v) {
+  const at = carTrack(leg), me = CAR_ME * 0.6; let clock = 0;
+  const now = () => s0 + v * Math.max(0, GG.Cine.T - clock), my = d => { const q = at(now() - me + (d || 0)); return [q[0], hAt(q[0], q[1]), q[1], q[2]]; };
+  const each = () => { const G = Gm(), P = G.P, d = now(); CAR_IDS.forEach(id => { const n = G.npc(id); if (!n) return; const q = at(d - CAR_GAP[id] * 0.6); n.x = q[0]; n.z = q[1]; n.y = hAt(n.x, n.z); n.face = n.homeFace = q[2]; n.cineSpeed = v; if (n.col) { n.col.x = n.x; n.col.z = n.z; } });
+    const q = my(); P.x = q[0]; P.z = q[2]; P.y = P.airTop = q[1]; P.face = q[3]; P.spd = P.travelSpeed = v; };
+  return { at, my, each,
+    start() { const G = Gm(), S = G.S(); clock = GG.Cine.T; RT.car = null; RT.onRope = 1; S.q.caravanOn = 1; S.q.bound = 1; CAR_IDS.forEach(id => { const q = at(s0 - CAR_GAP[id] * 0.6), n = place(id, q[0], q[1], q[2], { vis: true }); if (n) n.atWork = true; }); const q = at(s0 - me); G.teleport(q[0], q[1], q[2]); cpose('bound', 0, true); each(); },
+    stop() { const G = Gm(); CAR_IDS.forEach(id => { const n = G.npc(id); if (n) { n.cineSpeed = 0; n.atWork = false; n.forceVis = undefined; } }); G.P.spd = G.P.travelSpeed = 0; RT.onRope = 0; },
+    /* a camera that walks along with him: a = the angle off his nose, r = how far, y = how high, l = where he looks at (m ahead of him) */
+    cam: (a, r, y) => () => { const q = my(), f = q[3] + a, x = q[0] + Math.sin(f) * r, z = q[2] + Math.cos(f) * r; return [x, Math.max(q[1], hAt(x, z)) + y, z]; }, look: (l, y) => () => { const q = my(l), p = my(); return [q[0], (q[1] + p[1]) / 2 + y, q[2]]; } };
+}
 function cinJourney(S, G) {
   if (GG.Cine.on) return; if (S.q.reveal) { if (S.step === 'c1_caravan') Gm().go('c1_market'); return; } /* v18.24 (a save from after the border goes on to the market) */ RT.car = null; S.q.caravanOn = 1; S.q.bound = 1; GG.UI.hint(null); GG.Cine.hold = true; // one long cutscene to the market
   if (S.q.night) { afterNight(S, G); return; }
-  const [x, z] = LEG1[0], h = hAt(x, z);
-  const angle = Math.atan2(LEG1[1][0] - x, LEG1[1][1] - z);
-  cine([{ fn: () => stageCar(x, z, angle, true), cam: [x + 9, h + 5, z - 8], look: [x - 4, h + 1, z + 4],
-    dur: 6, music: 'j_caravan', t: '요셉은 줄에 묶인 채 이스마엘 대상을 따라 광야를 건넜습니다.', ref: '창세기 37:28' }],
-  () => cinCaravanNight(S, G, () => afterNight(S, G)));
+  const w = carFilm(LEG1, 44, 1.3), m = w.at(41), h = hAt(m[0], m[1]), sx = Math.cos(m[2]), sz = -Math.sin(m[2]);
+  cine([
+    { fn: w.start, each: w.each, cam: w.cam(-0.62, 2.5, 1.5), look: w.look(0, 1.25), keepFrame: true, fov: 0.62, dur: 4.2, music: 'j_caravan' },
+    { each: w.each, cam: [m[0] + sx * 15, h + 5.4, m[1] + sz * 15], cam2: [m[0] + sx * 17, h + 7.4, m[1] + sz * 17], look: [m[0] - 1, h + 1.2, m[1]], keepFrame: true, fov: 0.95, dur: 6.6,
+      t: '이스마엘 대상은 광야를 지나 애굽으로 내려갔습니다.', ref: '창세기 37:25, 28' }],
+  () => { w.stop(); cinCaravanNight(S, G, () => afterNight(S, G)); });
 }
 function afterNight(S, G) {
-  const a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]), h = hAt(a[0], a[1]);
-  cine([{ fn: () => stageCar(a[0], a[1], ang, true), cam: [a[0] + 14, h + 6, a[1] - 6], cam2: [a[0] + 8, h + 4, a[1] - 2], look: [a[0] - 2, h + 1, a[1] + 3], dur: 5.5, music: 'j_caravan', t: '여러 날을 걸어 광야를 건넜습니다. 모래 너머로 초록빛이 비치기 시작했습니다.' }],
-    () => { const g = SPOTS.egyptGate; stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
+  const w = carFilm(LEG2, 34, 1.3), m = w.at(32), h = hAt(m[0], m[1]), sx = Math.cos(m[2]), sz = -Math.sin(m[2]);
+  cine([
+    { fn: w.start, each: w.each, cam: w.cam(2.62, 3.6, 2.15), look: w.look(5, 1.1), keepFrame: true, fov: 0.8, dur: 6.2, fadeIn: 0.8, music: 'j_caravan', t: '여러 날을 걸어 광야를 건넜습니다. 모래 너머로 초록빛이 비치기 시작했습니다.' }],
+    () => { w.stop(); const g = SPOTS.egyptGate, a = LEG2[0], b = LEG2[1], ang = Math.atan2(b[0] - a[0], b[1] - a[1]); stageCar(g[0] + 1, g[1] - 4, ang, true); cinReveal(S, G, () => { stageCar(SPOTS.market[0] + 6, SPOTS.market[1] - 9, -0.4, true); S.q.reveal = 1; S.q.atMkt = 1; GG.Cine.hold = true; if (S.step === 'c1_caravan') Gm().go('c1_market'); }); });
 }
 function cinReveal(S, G, then) {
   S.q.reveal = 1; const P = G.P, h = P.y;

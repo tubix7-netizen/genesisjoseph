@@ -27,6 +27,7 @@ function spot(W, v) { const rd = EP.roadD; if (!rd) return null; let best = null
   for (let r = 5; r <= (v.r || 20); r += 1.5) for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2 + r, x = v.x + Math.sin(a) * r, z = v.z + Math.cos(a) * r;
     if (Game.solidAt(x, z, 2.2) || (W.water && W.heightAt(x, z) < W.water.level + 0.6) || (W.slopeAt && W.slopeAt(x, z) > 0.3)) continue; return { x, z, ry: Math.atan2(v.x - x, v.z - z) }; }
   return best; }
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 function boardModel(g, M) { const W2 = 1.0;
   for (const s of [-1, 1]) g.cyl(0.07, 0.08, 2.3, 6, { m: M, at: [s * W2, 1.15, 0], c: 0x7a5232 });
   g.box(2.1, 1.25, 0.09, { m: M, at: [0, 1.45, 0], c: 0xe6dcc2, j: 0 }); g.box(2.24, 0.08, 0.14, { m: M, at: [0, 2.1, 0], c: 0x8a6440 }); g.box(2.24, 0.08, 0.14, { m: M, at: [0, 0.8, 0], c: 0x8a6440 });
@@ -47,7 +48,7 @@ function readBoard(b) { const s = S(); (s.flags.nbSeen = s.flags.nbSeen || {})[b
   const rq = reqFor(b); if (rq) ch.push({ t: `부탁 · ${rq.d.title}`, then: () => setTimeout(() => say([T(`「${rq.line}」`), T(`— ${rq.d.name}`), { n: '요셉', t: '(어떻게 할까?)', choices: [{ t: '맡겠습니다', then: () => { G.NpcAI.acceptRequest(rq); fl().req[b.id] = s.day; if (G.MapFog) G.MapFog.markName(b.v.n || b.v.name, 'seen', true); UI.toast(`「${rq.d.title}」을 맡았어요 · ${rq.d.name}에게 가져다줘요`); } }, { t: '다음에요' }] }]), 30) });
   const bn = s.flags.bnt; if (bn && bn.st !== 'done') ch.push({ t: `현상금 · ${bn.name} (맡은 일)`, then: () => setTimeout(() => say([T(`「${bn.name} — ${bn.crime}. 붙잡아 왕의 옥 문 앞으로 데려오면 은 ${G.Econ ? G.Econ.boost(bn.reward) : bn.reward}.」`), T(bn.st === 'follow' ? '그 사람이 요셉을 따라오고 있어요. 「왕의 옥」 문 앞으로 가요.' : '나침반이 그 사람을 마지막으로 본 곳을 가리켜요.')]), 30) });
   else if (!bn || (bn.st === 'done' && s.day >= (bn.next || 0))) ch.push({ t: '현상금 · 새 수배', then: () => setTimeout(() => offerBounty(b), 30) });
-  const cul = jailOpen(); if (cul) ch.push({ t: `수배 · ${cul} (간수장)`, then: () => setTimeout(() => { if (G.MapFog) G.MapFog.markName('왕의 옥', 'heard'); say([T(`「${cul}을(를) 찾는다. 본 사람은 왕의 옥 간수장에게 알릴 것.」`), J('간수장에게 가 보면 자세히 알 수 있겠구나.')]); }, 30) });
+  const cul = jailOpen(); if (cul) ch.push({ t: `수배 · ${cul} (간수장)`, then: () => setTimeout(() => { if (G.MapFog) G.MapFog.markName('왕의 옥', 'heard'); say([T(`「${cul}${josa(cul, '을', '를')} 찾는다. 본 사람은 왕의 옥 간수장에게 알릴 것.」`), J('(간수장에게 가 보면 자세히 알 수 있겠다.)')]); }, 30) });
   ch.push({ t: '소식', then: () => setTimeout(() => news(b), 30) }, { t: '그만 보기' });
   say([{ n: '', t: `${b.v.n || b.v.name} 알림판 · 석회를 바른 판에 파피루스가 여러 장 붙어 있어요.`, choices: ch }]); }
 /* a request from someone of this village (one a day per board) */
@@ -58,37 +59,37 @@ const jailOpen = () => { const s = S(), L = G.Life; if (!L || !L.avail) return n
 /* news: two places not yet known, or a rumour */
 const HINT = [[/굴/, ' — 깊은 굴이 있음. 들어갈 때는 횃불을 챙길 것.'], [/가는 배/, ' — 먼 나라로 가는 배가 뜸.'], [/나루/, ' — 배가 드나드는 나루.'], [/가는 대상|대상/, ' — 먼 땅으로 가는 대상이 쉬어 가는 곳.'], [/마을|어촌|장터/, ' — 장날 안내.'], [/궁|신전|도성|곳간|옥/, ' — 왕의 알림.'], [/피라미드/, ' — 가는 길 안내.'], [/./, ' — 다녀온 사람의 이야기.']];
 function news(b) { const s = S(), MF = G.MapFog, k = (s.flags.mapKnown || {}); const pl = (EP.places || []).filter(p => { try { return (!p.when || p.when(s)) && !k[p.n]; } catch (e) { return false; } }).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z)).slice(0, 2);
-  if (pl.length && MF) { const ls = pl.map(p => T(`「${p.n}${(HINT.find(h => h[0].test(p.n)) || HINT[HINT.length - 1])[1]}」`)); say(ls.concat([J('지도에 적어 두자.')]), () => { for (const p of pl) MF.mark(p, 'heard'); }); return; }
+  if (pl.length && MF) { const ls = pl.map(p => T(`「${p.n}${(HINT.find(h => h[0].test(p.n)) || HINT[HINT.length - 1])[1]}」`)); say(ls.concat([J('(지도에 적어 두자.)')]), () => { for (const p of pl) MF.mark(p, 'heard'); }); return; }
   const AI = G.NpcAI, r = AI && AI.rumor ? AI.rumor(s, { name: '', d: {} }) : '오늘은 새 소식이 없어요.'; say([T(`「${r}」`)]); }
 
 // ------------------------------------------------------------------ bounties
-const NAMES = ['파네브', '메네스', '후이', '카엠', '아피', '바크', '네시', '이피'], CRIMES = [['곳간에서 보리 한 자루를 가져간 자', 'grain'], ['장터에서 빵 바구니를 집어 달아난 자', 'bread'], ['빚을 갚지 못해 갇혔다가 옥에서 달아난 자', 'debt'], ['남의 양 두 마리를 몰고 간 자', 'sheep']];
+const NAMES = ['파네브', '하르위', '후이', '카엠', '소베크', '파세르', '네시', '이메루'] /* (nobody in the villages bears these) */, CRIMES = [['곳간에서 보리 한 자루를 가져간 자', 'grain'], ['장터에서 빵 바구니를 집어 달아난 자', 'bread'], ['빚을 갚지 못해 갇혔다가 옥에서 달아난 자', 'debt'], ['남의 양 두 마리를 몰고 간 자', 'sheep']];
 const GATE = () => { const p = (EP.places || []).find(q => q.n === '왕의 옥'); return p ? [p.x, p.z] : [-30, 2]; };
 function hideSpot(b) { const W = Game.W(), rd = EP.roadD; for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, r = 45 + Math.random() * 50, x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r;
     if (Math.abs(x) > 200 || Math.abs(z) > 200 || x > 120) continue; if (W.water && W.heightAt(x, z) < W.water.level + 0.8) continue; if (Game.solidAt(x, z, 2) || (rd && rd(x, z) < 8) || (W.slopeAt && W.slopeAt(x, z) > 0.35)) continue;
     if ((EP.villages || []).some(v => Math.hypot(v.x - x, v.z - z) < (v.r || 20) + 8) || (EP.places || []).some(p => Math.hypot(p.x - x, p.z - z) < 18)) continue; return [x, z]; } return null; }
 function offerBounty(b) { const s = S(), at = hideSpot(b); if (!at) { say([T('오늘은 새 수배가 없어요.')]); return; } const [cr, kind] = rnd(CRIMES), nm = rnd(NAMES);
   const bn = { name: '수배자 ' + nm, crime: cr, kind, x: at[0], z: at[1], reward: 28 + Math.floor(Math.random() * 18), debt: 14 + Math.floor(Math.random() * 14), st: 'post', from: b.id };
-  say([T(`「${bn.name} — ${cr}. 붙잡아 왕의 옥 문 앞으로 데려오면 은 ${G.Econ ? G.Econ.boost(bn.reward) : bn.reward}을 준다. — 시위대장의 관아」`), T(`아래에 누군가 작게 적어 두었어요. 「${dirOf(b, at)} 들판에서 봤음」`), { n: '요셉', t: '(어떻게 할까?)', choices: [{ t: '현상금을 맡겠습니다', then: () => { s.flags.bnt = bn; s.wp = { x: at[0] + (Math.random() - 0.5) * 16, z: at[1] + (Math.random() - 0.5) * 16, n: '수배자를 본 곳' }; spawnFug(); UI.toast('나침반이 수배자를 본 곳을 가리켜요'); sfx('quest', { pitch: 0.9, vol: 0.7 }); } }, { t: '다음에요' }] }]); }
+  say([T(`「${bn.name} — ${cr}. 붙잡아 왕의 옥 문 앞으로 데려오면 은 ${G.Econ ? G.Econ.boost(bn.reward) : bn.reward}을 준다. — 시위대장의 관청」`), T(`아래에 누군가 작게 적어 두었어요. 「${dirOf(b, at)} 들판에서 봤음」`), { n: '요셉', t: '(어떻게 할까?)', choices: [{ t: '현상금을 맡겠습니다', then: () => { s.flags.bnt = bn; s.wp = { x: at[0] + (Math.random() - 0.5) * 16, z: at[1] + (Math.random() - 0.5) * 16, n: '수배자를 본 곳' }; spawnFug(); UI.toast('나침반이 수배자를 본 곳을 가리켜요'); sfx('quest', { pitch: 0.9, vol: 0.7 }); } }, { t: '다음에요' }] }]); }
 const dirOf = (b, at) => { const a = Math.atan2(at[0] - b.x, at[1] - b.z), d = ['남쪽', '남동쪽', '동쪽', '북동쪽', '북쪽', '북서쪽', '서쪽', '남서쪽'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; return (b.v.n || b.v.name) + ' ' + d; };
 const FUG = 'bnFug';
 function spawnFug() { const s = S(), bn = s.flags.bnt; if (!bn || bn.st === 'done' || Game.npc(FUG)) return; const lk0 = ((EP.npcs || []).find(n => n.id === 'culMer') || {}).look || { skin: 0xb07848, top: 0x8a7a5a };
   const p = P(), fol = bn.st === 'follow', x = fol ? p.x - 1.5 : bn.x, z = fol ? p.z - 1.5 : bn.z;
   const n = Game.spawnNPC({ id: FUG, name: bn.name, look: Object.assign({}, lk0, { top: 0x7a6a50 }), x, z, face: Math.random() * 6, talkR: 2.6, noBond: true, wander: fol ? null : 3 }); if (n && fol) Game.npcFollow(FUG, true); }
-const WHY = { grain: ['…흉년에 아이들이 사흘을 굶었소. 곳간 앞에 쌓인 자루를 보니 손이 먼저 나갔소.', '…보리 값은 은 {d}이오. 그만한 돈이 있었으면 훔치지 않았지.'], bread: ['…아침부터 아무것도 못 먹은 어미가 집에 누워 있소.', '…빵 값은 은 {d}. 장사꾼에게 갚으면 고발을 거두겠다 했다는데.'],
-  debt: ['…곡식 꾼 값을 못 갚아 갇혔소. 옥에 있으면 갚을 길이 더 없지 않소.', '…남은 빚이 은 {d}이오.'], sheep: ['…내 양이 먼저 그 집 마당에서 죽었소. 그 값을 받으려고 데려온 것인데, 그렇게 말해도 아무도 듣지 않았소.', '…두 집이 은 {d}으로 셈을 끝내면 될 일이었소.'] };
+const WHY = { grain: ['…흉년에 아이들이 사흘을 굶었어요. 곳간 앞에 쌓인 자루를 보니 손이 먼저 나갔어요.', '…보리 값은 은 {d}이에요. 그만한 돈이 있었으면 훔치지 않았겠지요.'], bread: ['…어머니가 아침부터 아무것도 못 드시고 누워 계세요.', '…빵 값은 은 {d}이에요. 그것만 갚으면 장사꾼도 없던 일로 해 준댔어요.'],
+  debt: ['…꾼 곡식 값을 못 갚아서 갇혔어요. 옥에 있으면 갚을 길이 더 없잖아요.', '…남은 빚이 은 {d}이에요.'], sheep: ['…우리 양이 먼저 그 집 마당에서 죽었어요. 그 값으로 데려온 건데, 아무리 말해도 들어 주지 않았어요.', '…은 {d}만 있으면 두 집이 셈을 끝낼 수 있어요.'] };
 const famine = () => after('c6_open');
 const lt0 = G.Life.talk; G.Life.talk = function (id) { if (id !== FUG) return lt0.apply(this, arguments); const s = S(), bn = s.flags.bnt, n = Game.npc(FUG), fin = () => { if (n) n.talking = false; }; if (!bn) { fin(); return true; }
-  if (bn.st === 'follow') { say([{ n: bn.name, t: '…압니다. 따라가겠소.', e: 'sad' }], fin); return true; }
-  const w = (WHY[bn.kind] || WHY.debt).map(t => t.replace('{d}', bn.debt)); if (bn.kind === 'grain' && !famine()) w[0] = '…밭이 물에 잠겨 한 해 농사를 다 잃었소. 곳간 앞에 쌓인 자루를 보니 손이 먼저 나갔소.'; bn.st = 'found';
+  if (bn.st === 'follow') { say([{ n: bn.name, t: '…알아요. 따라갈게요.', e: 'sad' }], fin); return true; }
+  const w = (WHY[bn.kind] || WHY.debt).map(t => t.replace('{d}', bn.debt)); if (bn.kind === 'grain' && !famine()) w[0] = '…밭이 물에 잠겨서 한 해 농사를 다 잃었어요. 곳간 앞에 쌓인 자루를 보니 손이 먼저 나갔어요.'; bn.st = 'found';
   const ok = (s.silver || 0) >= bn.debt;
-  say([{ n: bn.name, t: '(요셉을 보고 주저앉으며) …총리님이시군요. 도망칠 힘도 없소.', e: 'fear' }, { n: bn.name, t: w[0], e: 'sad' }, { n: bn.name, t: w[1], e: 'sad' },
-    { n: '요셉', t: '(어떻게 할까?)', choices: [{ t: '「함께 옥으로 갑시다.」', then: () => { bn.st = 'follow'; Game.npcFollow(FUG, true); if (n) n.wander = null; const g = GATE(); s.wp = { x: g[0], z: g[1], n: '왕의 옥 문 앞' }; if (G.MapFog) G.MapFog.markName('왕의 옥', 'heard'); setTimeout(() => say([{ n: bn.name, t: '…알겠소.', e: 'sad' }], fin), 30); } }]
-      .concat(ok ? [{ t: `「그 값은 내가 갚겠소.」 (은 ${bn.debt})`, then: () => { Game.silver(-bn.debt); setTimeout(() => say([{ n: bn.name, t: '…예? 총리님께서요?', e: 'awe' }, J('나도 억울하게 옥에 갇혀 본 사람이오. 가서 그 값을 갚았다고 전하시오. 그리고 다시는 이런 일로 숨지 마시오.', 'tender'), { n: bn.name, t: '이 은혜를… 평생 잊지 않겠습니다.', e: 'cry' }], () => { closeBounty(true); fin(); }), 30); } }] : [{ t: `(빚을 대신 갚으려면 은 ${bn.debt}이 있어야 해요)`, then: () => setTimeout(fin, 10) }])
-      .concat([{ t: '「조금 생각해 보겠소.」', then: () => setTimeout(fin, 10) }]) }]); return true; };
+  say([{ n: bn.name, t: '(요셉을 보고 주저앉으며) …총리님이시군요. 이젠 도망칠 힘도 없어요.', e: 'fear' }, { n: bn.name, t: w[0], e: 'sad' }, { n: bn.name, t: w[1], e: 'sad' },
+    { n: '요셉', t: '(어떻게 할까?)', choices: [{ t: '함께 옥으로 가자고 한다', then: () => { bn.st = 'follow'; Game.npcFollow(FUG, true); if (n) n.wander = null; const g = GATE(); s.wp = { x: g[0], z: g[1], n: '왕의 옥 문 앞' }; if (G.MapFog) G.MapFog.markName('왕의 옥', 'heard'); setTimeout(() => say([{ n: bn.name, t: '…네.', e: 'sad' }], fin), 30); } }]
+      .concat(ok ? [{ t: `그 값을 대신 갚아 준다 (은 ${bn.debt})`, then: () => { Game.silver(-bn.debt); setTimeout(() => say([{ n: bn.name, t: '…예? 총리님께서요?', e: 'awe' }, J('저도 억울하게 옥에 갇혀 본 사람이에요. 가서 값을 다 갚았다고 전하세요. 이제 숨지 말고요.', 'tender'), { n: bn.name, t: '이 은혜를… 평생 잊지 않겠습니다.', e: 'cry' }], () => { closeBounty(true); fin(); }), 30); } }] : [{ t: `(빚을 대신 갚으려면 은 ${bn.debt}이 있어야 해요)`, then: () => setTimeout(fin, 10) }])
+      .concat([{ t: '조금 더 생각해 본다', then: () => setTimeout(fin, 10) }]) }]); return true; };
 function closeBounty(mercy) { const s = S(), bn = s.flags.bnt; if (!bn) return; const n = Game.npc(FUG);
   if (mercy) { const H = s.hero; if (H) H.mind = Math.min(H.mindMax || 100, (H.mind || 0) + 25); if (G.Deeds && G.Deeds.rec) try { G.Deeds.rec('share', n); } catch (e) { } if (Game.insight) setTimeout(() => Game.insight(1, '자비'), 600); if (UI.pop) UI.pop('수배가 풀렸어요', `${bn.name}의 빚을 갚아 주었어요 · 정신력 +25`, 'heart'); if (n) { Game.npcFollow(FUG, false); Game.npcWalk(FUG, n.x + 30, n.z + 30, () => Game.removeNPC(FUG), 2.4); } }
-  else { Game.silver(bn.reward); if (UI.pop) UI.pop('현상금을 받았어요', `${bn.name}을(를) 옥에 넘겼어요 · 은 ${bn.reward}`, 'coin'); sfx('coins'); if (n) Game.removeNPC(FUG); }
+  else { Game.silver(bn.reward); if (UI.pop) UI.pop('현상금을 받았어요', `${bn.name}${josa(bn.name, '을', '를')} 옥에 넘겼어요 · 은 ${bn.reward}`, 'coin'); sfx('coins'); if (n) Game.removeNPC(FUG); }
   bn.st = 'done'; bn.next = s.day + 2; if (s.wp && /수배자|왕의 옥 문/.test(s.wp.n || '')) s.wp = null; UI.hud && UI.hud(); }
 Game.CTX.push(function (s) { const bn = s.flags && s.flags.bnt; if (!bn || bn.st !== 'follow' || UI.busy() || Game.cineOn) return null; const g = GATE(), p = P(), n = Game.npc(FUG), d = Math.hypot(g[0] - p.x, g[1] - p.z);
   if (d > 10 || !n || Math.hypot(n.x - p.x, n.z - p.z) > 8) return null; return [{ d: d - 3, label: `옥문지기에게 넘기기 · ${bn.name}`, x: g[0], z: g[1], y: 1.6, key: 'bnGate', use: () => UI.fade(() => { Game.npcFollow(FUG, false); }, () => closeBounty(false)) }]; });

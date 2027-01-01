@@ -4,10 +4,11 @@
 (function (G) {
 const Game = G.Game, PI = Math.PI;
 const Q = G.QCam = { pend: null, run: null };
-const go0 = Game.go; Game.go = function (id, resume) { const old=Game.S()?.step && Game.step()?.ch;
+const chap = () => { const c = Game.step()?.ch; return G.Chapters?.head ? G.Chapters.head(c) : c; }; /* v54 (the chapter as it is shown: inside it the story runs on) */
+const go0 = Game.go; Game.go = function (id, resume) { const old=Game.S()?.step && chap();
   const r=go0.apply(this,arguments);
   Q.run=null;
-  Q.pend=!resume && old===Game.step()?.ch && Game.S().step===id?{step:id,t:0}:null;
+  Q.pend=!resume && old===chap() && Game.S().step===id?{step:id,t:0}:null;
   return r; };
 if (G.Life && G.Life.accept) { const acc0 = G.Life.accept; G.Life.accept = function () { const r = acc0.apply(this, arguments); Q.pend = { step: Game.S().step, t: 0, side: true }; return r; }; }
 Q.update = function (dt) { const S = Game.S(), P = Game.P, CAM = Game.CAM, IN = Game.INPUT; if (!S || Game.mode !== 'play') return;

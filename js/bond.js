@@ -46,14 +46,15 @@ function reward(id, lv) { const N = Game.ENT.npcs[id], r = B.rewardOf(id, lv), S
   G.UI.toast(`${nm}의 선물 · ${r.d}`); G.UI.hud && G.UI.hud(); }
 // personal stories that open up with the level
 const STORY = [
-  ['요즘은 그럭저럭 지내오. 자네는?', '하루하루 먹고사는 게 일이지요.'],
-  ['사실 고향에 두고 온 동생이 있소. 잘 지내는지…', '어릴 적엔 나일 강에서 하루 종일 헤엄쳤다오.'],
-  ['당신을 만나고 나서 하루가 덜 고되오. 정말이오.', '내가 힘들 때 당신의 하나님 이야기가 떠오르더군요.'],
-  ['당신이라면 내 속마음을 털어놓을 수 있겠소. 언젠가 내 이야기를 끝까지 들어 주시오.', '우리 집 문은 늘 열려 있소. 언제든 오시오.'],
-  ['당신은 내게 형제나 다름없소. 이 땅이 굶주릴 때 당신이 우리를 살렸지.', '내 아이들에게 당신 이야기를 들려준다오. 굶주린 해에 우리를 살린 사람이라고.']];
+  { adult: ['그럭저럭 지내요. 요즘 어떠세요?', '하루하루 먹고사는 게 일이지요.'], old: ['그럭저럭 지낸다네. 자네는 어떤가?'], kid: ['잘 지내요! 밥도 다 먹었어요!'] },
+  { adult: ['고향에 두고 온 동생이 있어요. 잘 지내는지 모르겠어요.', '어릴 적엔 강에서 하루 종일 헤엄쳤어요. 어머니가 부르러 오실 때까지요.'], old: ['어릴 적엔 강에서 하루 종일 헤엄쳤다네. 어머니가 부르러 오실 때까지.'], kid: ['저 요즘 휘파람 연습해요. 후— 후— 아직 바람만 나와요.'] },
+  { adult: ['말을 나누고 나면 하루가 덜 고된 것 같아요. 정말이에요.', '요즘은 이 시간이 기다려져요.'], old: ['말을 나누고 나면 하루가 덜 고된 것 같구먼.'], kid: ['{you|이랑/랑} 얘기하면 시간이 빨리 가요!'] },
+  { adult: ['이런 이야기까지 하게 될 줄은 몰랐어요. 들어 줘서 고마워요.', '우리 집 문은 늘 열려 있어요. 언제든 오세요.'], old: ['이런 이야기까지 하게 될 줄은 몰랐네. 들어 줘서 고맙네.'], kid: ['{you}한테만 제 비밀 장소 알려 줄게요!'] },
+  { adult: ['이젠 식구나 다름없어요. 무슨 일 있으면 꼭 말해 주세요.', '아이들한테도 자주 이야기해요. 이런 좋은 분이 있다고요.'], old: ['이젠 식구나 다름없네. 무슨 일 있으면 꼭 말하게.'], kid: ['{you|은/는} 제가 제일 좋아하는 사람이에요!'] }];
+const byOne = (n, T) => G.NpcAI && G.NpcAI.by ? G.NpcAI.by(n, T) : rnd(T.adult);
 B.talk = function (n, lines, done) { const id = n.id || Object.keys(Game.ENT.npcs).find(k => Game.ENT.npcs[k] === n); n.id = id; const S = Game.S(), b = B.get(id), F = fam(id), first = b.day !== S.day;
   if (first) { b.day = S.day; setTimeout(() => B.add(id, F ? 3 : 2, '오늘 이야기'), 50); }
-  const ls = (lines && lines.length ? lines : G.Greet ? G.Greet.lines(n) : [{ n: n.name, t: '평안하시오.' }]).map(l => typeof l === 'string' ? { n: n.name, t: l } : l);
+  const ls = (lines && lines.length ? lines : G.Greet ? G.Greet.lines(n) : [{ n: n.name, t: '안녕하세요.' }]).map(l => typeof l === 'string' ? { n: n.name, t: l } : l);
   if (ls[0] && ls[0].keep) { B.chat(n, done, true); return; } /* (an older 「또 무슨 이야기를…」 call: straight back into the talk) */
   /* v18.60 at most three ways to go: a family member who walks with you can be asked to wait; 「이야기 나누기」; 작별 */
   const ch = []; if (F && F.walk && n.follow) ch.push({ t: '여기서 기다려 줘요', then: () => { n.follow = false; G.UI.toast(`${n.name}이(가) 여기서 기다려요`); done && done(); } });
@@ -64,7 +65,7 @@ B.talk = function (n, lines, done) { const id = n.id || Object.keys(Game.ENT.npc
 const GIFTCAT = ['food', 'good', 'crop', 'fish', 'mat'];
 const hasGift = () => { const S = Game.S(), I = Game.ITEMS; return Object.keys(S.inv).some(k => S.inv[k] > 0 && I[k] && GIFTCAT.includes(I[k].cat) && !I[k].tool); };
 B.chat = function (n, done, again) { const id = n.id, S = Game.S(), b = B.get(id), F = fam(id), kidN = !!(n.d && ((n.d.look && n.d.look.kid) || (n.d.folk && n.d.folk.age === 'kid'))) || /므낫세|에브라임|아이/.test(n.name);
-  const story = () => F ? famAsk(id, F.talk(S, B.level(id).i)) : (G.Persona && G.Persona.story(n, B.level(id).i)) || rnd(STORY[B.level(id).i]);
+  const story = () => F ? famAsk(id, F.talk(S, B.level(id).i)) : (G.Persona && G.Persona.story(n, B.level(id).i)) || byOne(n, STORY[B.level(id).i]);
   const said = { k: 0 };
   const topics = [
     { k: 'more', t: kidN ? '또 이야기해 줘' : '조금 더 이야기해 주세요', when: () => said.k === 1 && B.level(id).i >= 1, run: next => { said.k++; G.UI.say([{ n: n.name, t: story() }], next); } },
@@ -83,10 +84,11 @@ B.giftPick = function (n, done) { const S = Game.S(), id = n.id, b = B.get(id), 
   G.UI.say([{ n: '요셉', t: '무엇을 줄까?', choices: ks.map(k => ({ t: `${I[k].n} (${S.inv[k]})`, then: () => { Game.take(k, 1); b.gift = S.day; G.Deeds && G.Deeds.rec('share', n); const like = likes(n).includes(k), sto = ['stone', 'branch', 'clay', 'straw', 'reed'].includes(k);
       setTimeout(() => G.UI.say([{ n: n.name, t: (() => { const R = giftVoice(n); return rnd(like ? R[0] : sto ? R[2] : R[1]); })() }], () => { B.add(id, like ? 6 : sto ? 0 : 2, '선물'); done && done(); }), G.Deed && G.Deed.hand(n) ? 1700 : 30); /* v35 it goes from hand to hand first */ } })).concat([{ t: '좀 더 생각해 보기', then: () => done && done() }]) }], null); };
 /* v18.56 a thank-you in the giver's own voice: a child, a woman, a man, an old man or woman (no 「어떻게 알았소?」 from a little boy) */
-const GV = { kid: [['와아! 이거 제일 좋아하는 거예요!', '헤헤, 진짜요? 고마워요!'], ['고마워요!'], ['…이걸로 뭐 해요? 헤헤.']], kidF: [['와아, 이거 제일 좋아해요!', '정말요? 고마워요!'], ['고마워요!'], ['…이건 뭐예요?']],
-  man: [['어떻게 알았소? 내가 이걸 제일 좋아하는데!', '이거 귀한 걸 주는구려. 고맙소!'], ['고맙소. 잘 쓰리다.', '정성이 고맙구려.'], ['…이걸 왜 주시오? 허허.']], woman: [['어머, 이거 정말 좋아하는 거예요! 고마워요!'], ['고마워요. 잘 쓸게요.'], ['음… 고마워요. (어리둥절)']],
-  oldM: [['허허, 늙은이 입맛을 어찌 알았는가!'], ['고맙구먼.'], ['허허, 이걸 다…']], oldF: [['아이고, 이걸 어찌 알고! 고맙다오.'], ['고맙다오.'], ['아이고, 이건 어디 쓰는 거라우?']] };
-function giftVoice(n) { const p = G.Persona && G.Persona.of && G.Persona.of(n.id); return GV[(p && p.reg) || 'man'] || GV.man; }
+const GV = { kid: [['와아! 이거 제일 좋아하는 거예요!', '헤헤, 진짜 저 주는 거예요? 고마워요!'], ['고마워요!', '우와, 고마워요!'], ['…이걸로 뭐 해요? 헤헤.']], kidF: [['와아, 이거 제일 좋아해요!', '진짜 저 주는 거예요? 고마워요!'], ['고마워요!', '우와, 고마워요!'], ['…이건 뭐예요?']],
+  man: [['제가 이거 좋아하는 걸 어떻게 아셨어요?', '이런 귀한 걸 주시네요. 고맙습니다!'], ['고맙습니다. 잘 쓸게요.', '마음 써 주셔서 고마워요.'], ['이걸… 저한테요? 하하, 고맙습니다.']], woman: [['어머, 이거 정말 좋아하는 거예요! 고마워요!', '이런 귀한 걸 주시네요. 고마워요!'], ['고마워요. 잘 쓸게요.', '마음 써 주셔서 고마워요.'], ['어머, 이건… 어디에 쓰는 거예요?']],
+  oldM: [['허허, 늙은이 입맛을 어찌 알았는가!'], ['고맙구먼. 잘 쓰겠네.'], ['허허, 이건 어디에 쓰는 건가?']], oldM2: [['허허, 늙은이 입맛을 어떻게 아셨어요!'], ['고맙습니다. 잘 쓸게요.'], ['허허, 이건 어디에 쓰는 건가요?']], oldF: [['아이고, 이걸 어떻게 아셨어요! 고마워요.'], ['고마워요. 잘 쓸게요.'], ['아이고, 이건 어디 쓰는 거예요?']] };
+function giftVoice(n) { const p = G.Persona && G.Persona.of && G.Persona.of(n.id), k = (p && p.reg) || 'man'; return GV[k === 'oldM' && G.NpcAI && G.NpcAI.vz && G.NpcAI.vz() ? 'oldM2' : k] || GV.man; }
+B.thanks = (n, liked) => rnd(giftVoice(n)[liked ? 0 : 1]); /* (villagers thank him in the same voices) */
 // family time
 /* v18.34 no talk of the children before they are born (c5_manasseh / c5_ephraim) */
 const famAsk = (id, a) => { const f = (a || []).filter(kidOK), L = f.length ? f : a; return G.Cast && G.Cast.next ? G.Cast.next(id, 'famAsk', L) : pk(L); }; /* v18.56 go through the lines in turn (no same line three times) */
