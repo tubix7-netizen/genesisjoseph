@@ -179,7 +179,7 @@ function tqSpin() { mg('rhythm', { title: '실 잣기', hint: '세라가 가락�
 
 // ------------------------------------------------------------------ the actions (A)
 Game.CTX.push(function (s) { const p = P(); if (!s || !after(s) || p.ride || p.act || Game.cineOn || G.UI.busy()) return null; const act0 = (s.side && s.side.act) || {}, out = [];
-  const at = (pt, r, label, key, use) => { const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use }); }; /* (in range, the errand's own step comes before chatting with whoever stands closer) */
+  const at = (pt, r, label, key, use) => { const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use, ...(G.Fit && G.Fit.near && G.Fit.near(d)) }); }; /* (in range, the errand's own step comes before chatting with whoever stands closer) */
   if (act0.g_lamb) { const f = F('lamb'), sg = f.s | 0; if (sg === 0) at(PEN(), 9, '양 우리 살피기', 'gqPen', lambPen);
     if (sg === 2) at(ROCK, 3, '다친 어린양에게 부목 대기', 'gqSplint', lambSplint); if (sg === 3) at(ROCK, 3.4, '바위 그늘에 불 피우고 하룻밤', 'gqNight', lambNight); if (sg === 4) { const l = Game.npc('gqLamb'); if (near(PEN(), 9) && l && Math.hypot(l.x - p.x, l.z - p.z) < 9) at(PEN(), 9, '울타리 구멍 막기', 'gqFence', lambFence); } }
   if (act0.g_tent) { const f = F('tent'), sg = f.s | 0, t = TENT.levi(); if (sg === 0) at(acacia(), 4, '말뚝 나무 고르기', 'gqWood', tentPick); if (sg === 1) at(acacia(), 4.5, '손도끼로 말뚝 깎기', 'gqCarve', tentCarve);

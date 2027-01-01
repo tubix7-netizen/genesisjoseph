@@ -1114,6 +1114,7 @@ function magnetFor(a) {
     const {x,z,face}=a.post;
     if(Math.hypot(x-P.x,z-P.z)<.067 && Math.abs(angDiff(P.face,face))<.13)return false;
     P.magnet={a,x,z,t:0,held:moveIntent()>.5};
+    if(a.post.via && Math.hypot(a.post.via[0]-x,a.post.via[1]-z)<Math.hypot(P.x-x,P.z-z)+.3){P.magnet.x=a.post.via[0];P.magnet.z=a.post.via[1];P.magnet.via=1;} /* (계단처럼 먼저 지나야 할 곳) */
     return true;
   }
   if (!a.approach && P.y > W.heightAt(P.x, P.z) + 0.9) return false; /* v18.12j standing up high (a roof): never glide toward the target, that walked Joseph off the edge */
@@ -1133,7 +1134,8 @@ function magnetUpdate(dt) {
   const m = P.magnet; if (!m) return false; if(!(dt>0))return true; m.t += dt;
   if (m.a.post) {
     const dx=m.x-P.x, dz=m.z-P.z, d=Math.hypot(dx,dz);
-    const target=m.a.post.face, travel=Math.atan2(dx,dz);
+    if(m.via && (d<.3 || m.stall>.3 || m.t>2.6)){m.via=0;m.x=m.a.post.x;m.z=m.a.post.z;m.t=m.stall=0;return true;}
+    const travel=Math.atan2(dx,dz), target=m.via?travel:m.a.post.face;
     // A step to the side is preferable to turning a full circle at a door.
     const wt=clamp((d-.19)/.87,0,1);
     const aim=target+clamp(angDiff(target,travel),-1.2,1.2)*wt;
@@ -1145,7 +1147,7 @@ function magnetUpdate(dt) {
     P.vx=(P.x-ox)/Math.max(.001,dt); P.vz=(P.z-oz)/Math.max(.001,dt);
     P.spd=Math.hypot(P.vx,P.vz);
     if(m.a.soft) m.stall=P.spd<.2&&d>.1?(m.stall||0)+dt:0; /* (soft: 막혀서 못 가면 거기서 그대로 해요, 이야기가 멈추지 않게) */
-    if ((d<.068 && Math.abs(angle)<.105) || m.t>1.91 || m.stall>.3 || P.climb || P.ride || Game.cineOn) {
+    if ((!m.via && d<.068 && Math.abs(angle)<.105) || !m.via && (m.t>(m.a.post.via?3.2:1.91) || m.stall>.3) || P.climb || P.ride || Game.cineOn) {
       P.magnet=null; P.vx=P.vz=P.spd=0;
       if(P.climb || P.ride || Game.cineOn)return true;
       if(d>(m.a.penFriend?.116:.24) && !m.a.soft)G.UI.toast(m.a.penFriend?'곁에 설 자리가 좁아요':m.a.far||'입구 앞으로 조금 더 다가가세요');

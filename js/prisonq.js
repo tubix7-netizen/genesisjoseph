@@ -148,7 +148,7 @@ const calm = id => { if (!S() || !S().flags) return false; const f = F(); if (f.
 
 // ------------------------------------------------------------------ 행동 단추
 Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.cineOn || G.UI.busy() || (s.q && s.q.riding)) return null; const out = [];
-  const at = (pt, r, label, key, use) => { if (!pt) return; const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use }); };
+  const at = (pt, r, label, key, use) => { if (!pt) return; const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use, ...(G.Fit && G.Fit.near && G.Fit.near(d)) }); };
   const f = F();
   if (on('x_jail1')) { const k = E('mer').s | 0, n = Game.npc('culMer'); if (k === 0) at(OVENW, 4, '화덕 주인에게 묻기', 'pqM0', merOven); if (k === 1) at(CRUMB, 3.6, '빵 부스러기 따라가기', 'pqM1', merCrumbs); if (k === 2 && n && n.vis) at([n.x, n.z], 2.6, '곁에 앉아 빵 건네기', 'pqM2', merBread); if (k === 3 && f.jailed.culMer) at(OVENW, 4, '화덕 주인에게 메르의 말 전하기', 'pqM3', merBack); }
   if (on('x_jail2')) { const k = E('seb').s | 0; if (k === 0) at(TRK, 4, '곳간 앞 수레 자국 읽기', 'pqS0', sebTracks); if (k === 1 && f.caught.culSebek && npcNear('culSebek', 8)) at(STASH, 4.5, '갈대 속 자루 되싣기', 'pqS1', sebSacks); }

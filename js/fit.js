@@ -45,6 +45,8 @@ reg('stamp', (rig, p) => { const up = bell(0, 0.22, 0.86, 1, p), dn = bell(0.42,
   if (!OFF) { POSE.stampLow.up = false; if (M.HOLD_IK_OFF) M.HOLD_IK_OFF.add('stampLow'); } }
 /* 붓기: 두 손으로 안은 항아리를 앞으로 내밀어 기울여요 (항아리는 두 손 사이에 그대로 있어요: game.js 가 P.carryTilt 만큼 기울여 그려요) */
 reg('pourOut', (rig, p) => { const up = bell(0, 0.22, 0.86, 1, p), tip = bell(0.2, 0.42, 0.74, 0.9, p), y = N.pourY - 0.05 * tip, z = N.pourZ + 0.06 * tip; if (rig === (Game.P && Game.P.rig)) Game.P.carryTilt = N.pourTilt * tip; lean(rig, 0.1 + 0.12 * tip, 0.18, up); H.reach(rig, 'L', 'c', [0.17, y + 0.05 * tip, z - 0.05 * tip], up); H.reach(rig, 'R', 'c', [-0.17, y + 0.05 * tip, z - 0.05 * tip], up); });
+/* 곁이야기의 자리: 몇 걸음 밖에서 눌러도 그 앞까지 걸어가 마주 보고 해요 (막히면 선 자리에서 그대로) */
+Fit.near = d => OFF ? null : { approach: Math.max(0.6, Math.min(1.02, d)), soft: 1 };
 /* 건넬 사람이 곁에 있으면 손에서 손으로 (js/deed.js), 없으면 내밀기만 해요 */
 Fit.give = function (dur) { const p = Game.P; let best = null, bd = 2.2; const ns = (Game.ENT && Game.ENT.npcs) || {}; for (const id in ns) { const n = ns[id]; if (!n || !n.vis || !n.rig || n.d.animal) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; best = n; } }
   try { if (!OFF && best && G.Deed && G.Deed.hand && G.Deed.hand(best)) return true; } catch (e) { } p.emote = { k: OFF ? 'pick' : 'offer', t: 0, dur: dur || 1.2 }; return false; };

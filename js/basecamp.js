@@ -175,8 +175,8 @@ Game.CTX.push(function (s) { if (!mine()) return null; const b = Ba.cur(), p = P
   if (p.act) return null; if (p.carry === 'sack' && sackB) { const L = Co.places().find(l => l.v === b), q = L && L.it.find(i => i.k === 'grain'); if (q) O([q.x, q.z], 2.1, '자루 내려놓기', 'drop', () => sackDrop(b), 1, -1); return out; } if (p.carry) return null;
   if (r.chop !== s.day && !chop.b) O(b.chop, 1.9, '장작 패기', 'chop', () => chopStart(b)); if (r.sack !== s.day) O(b.pile, 1.8, `곡식 자루 메기 (${r.sd === s.day ? r.sn || 0 : 0}/4)`, 'sack', () => sackTake(b));
   const m = meal(h); if (m && r.eat !== s.day + m && s.step !== 'p_wake') O(b.fire, 2.3, `솥에서 ${m} 한 그릇`, 'stew', () => eat(b), 1.1, 0.15);
-  if (r.up.herb && r.hd !== s.day) O(b.herb, 1.7, '말린 약초 걷기', 'herb', () => { r.hd = s.day; p.emote = { k: 'inspect', t: 0, dur: 1.2, y: 1.4 }; Game.give('herb', 2); sfx('gather'); UI.hud(); }, 1.4);
-  if (r.up.geese && b.geese && r.gd !== s.day) O(b.geese, 2.7, '거위 알 줍기', 'egg', () => { r.gd = s.day; p.emote = { k: 'pick', t: 0, dur: 1 }; Game.give('egg', 2); sfx('goose', { vol: 0.6 }); UI.hud(); }, 0.6);
+  if (r.up.herb && r.hd !== s.day) O(b.herb, 1.7, '말린 약초 걷기', 'herb', () => { r.hd = s.day; p.emote = { k: G.Fit && !G.Fit.off ? 'touch' : 'inspect', t: 0, dur: 1.5, y: 1.2, z: 0.54 }; Game.give('herb', 2); sfx('gather'); UI.hud(); }, 1.4);
+  if (r.up.geese && b.geese && r.gd !== s.day) O(b.geese, 2.7, '거위 알 줍기', 'egg', () => { r.gd = s.day; p.emote = { k: G.Fit && !G.Fit.off ? 'touch' : 'pick', t: 0, dur: 1.6, y: 0.14, z: 0.5 }; Game.give('egg', 2); sfx('goose', { vol: 0.6 }); UI.hud(); }, 0.6);
   if (r.up.shade && h > 9 && h < 18 && r.rd !== s.day) O(b.shade, 1.9, '그늘에서 쉬기', 'rest', () => { r.rd = s.day; p.emote = { k: 'sitg', t: 0, dur: 6 }; const H = s.hero; later(2.5, () => { p.stam = (H && H.stamMax) || 100; if (G.Climate) G.Climate.heat = 0; if (G.Vitals && G.Vitals.mindGain) G.Vitals.mindGain(20); UI.hud(); }); }, 1);
   return out; });
 
