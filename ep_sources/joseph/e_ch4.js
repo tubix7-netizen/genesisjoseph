@@ -119,10 +119,41 @@ function robe4(S, G, k) { const c = C4(S), P = G.P, h = hAt(P.x, P.z), f = P.fac
   const at = (fw, rt, y) => [P.x + Math.sin(f) * fw + Math.cos(f) * rt, h + y, P.z + Math.cos(f) * fw - Math.sin(f) * rt], F = at(1.05, 0, 0), near = n && Math.hypot(n.x - F[0], n.z - F[2]) < 0.7;
   let sd = 1; try { if (!C.clearAt(at(0.5, 3.4, 1.35), at(0.5, 0, 1.2)) || (C.blocked && C.blocked(at(0.5, 3.4, 1.35), at(0.5, 0, 1.2)))) sd = -1; } catch (e) { }
   const come = n && !near ? [{ cut: true, fn: () => { pharSeat(false); const a = at(5.4, 0, 0); place('pharaoh', a[0], a[2], f + Math.PI, { sit: false, vis: true }); walkTo('pharaoh', F[0], F[2], 1.5, () => face('pharaoh', P.x, P.z)); },
-    cam: at(2.2, 5.6 * sd, 1.6), cam2: at(1.6, 4.9 * sd, 1.5), look: at(3.4, 0, 1.15), look2: at(1.2, 0, 1.15), fov: 0.78, dur: 3.3 }] : [];
-  cine(come.concat([{ fn: () => { if (n) { pharSeat(false); if (Math.hypot(n.x - F[0], n.z - F[2]) > 0.25) place('pharaoh', F[0], F[2], f + Math.PI, { sit: false, vis: true }); else face('pharaoh', P.x, P.z); emote('pharaoh', 'present', 3); }
-      if (k === 'ring') P.emote = { k: 'present', t: 0, dur: 2 }; if (k === 'linen') G.setOutfit('josephVizier'); if (k === 'chain') { P.emote = { k: 'bow', t: 0, dur: 2 }; G.FX.burst(P.x, h + 1.4, P.z, 24, { c: [1, 0.85, 0.4], sp: 1.6, up: 1.4 }); } GG.Audio && GG.Audio.sfx('insight', { pitch: k === 'ring' ? 0.84 : k === 'linen' ? 1.0 : 1.25, vol: 0.7 }); },
-    cam: at(0.52, 3.5 * sd, 1.4), cam2: at(0.52, 3.1 * sd, 1.35), look: at(0.52, 0, k === 'ring' ? 1.08 : 1.22), dur: 4.8, fov: 0.7, t: text, ref: '창세기 41:42' }]), () => { c[k] = 1; GG.UI.quest(); G.checkStep(); }); }
+    cam: at(-2.3, .5 * sd, 1.8), cam2: at(-2, 1.15 * sd, 1.72), look: at(3.4, -.1 * sd, 1.1), look2: at(1.1, .1 * sd, 1.15), fov: 0.84, dur: 3.3 }] : []; /* over Joseph's shoulder: he comes down the blue carpet to him */
+  const stand = (d, give, take, dur) => { if (n) { pharSeat(false); const q = at(d, 0, 0); if (Math.hypot(n.x - q[0], n.z - q[2]) > .04) place('pharaoh', q[0], q[2], f + Math.PI, { sit: false, vis: true }); else face('pharaoh', P.x, P.z); n.emote = null; n.act = give; n.atWork = !!give; } P.emote = null; cpose(take, dur, true); RT.gift4 = [k, dur, 0, sd]; },
+    chime = p => GG.Audio && GG.Audio.sfx('insight', { pitch: p, vol: 0.6 }), free = () => { RT.gift4 = null; cpose(null); if (n) { n.act = null; n.atWork = false; } }, V = { t: text, ref: '창세기 41:42' };
+  const two = (y, D) => ({ cam: at(D, 3.3 * sd, 1.42), cam2: at(D, 2.95 * sd, 1.38), look: at(D, 0, y), fov: .72 });
+  const SH = { /* his own hands do it: the ring off his finger onto Joseph's, the linen from his arms into Joseph's, the chain over the bowed head */
+    ring: [{ cut: true, fn: () => stand(1.05, 'ringGive', 'ringTake', 9), ...two(1.12, .52), dur: 3.5 },
+      { keepFrame: true, cam: at(.5, 1.12 * sd, 1.42), cam2: at(.5, 1.05 * sd, 1.4), look: at(.5, 0, 1.06), look2: at(.3, 0, 1.12), fov: .7, dur: 5.6, each: t => { if (t > 2.4 && RT.gift4 && !RT.gift4[2]) { RT.gift4[2] = 1; chime(.84); } }, ...V }],
+    linen: [{ cut: true, fn: () => { stand(1.05, 'giveCoat', 'takeCoat', 6.6); G.sfx('cloth', { vol: .4 }); }, ...two(1.12, .52), dur: 5.2, ...V },
+      { cut: true, fn: () => { RT.gift4 = null; if (n) { n.act = null; n.atWork = false; } G.setOutfit('josephVizier'); cpose('wearCoat', 3.7, false); G.sfx('cloth', { vol: .4 }); chime(1); }, keepFrame: true, cam: at(1.9, 1.3 * sd, 1.5), cam2: at(1.75, 1.1 * sd, 1.48), look: at(.05, 0, 1.12), fov: .74, dur: 3.9 }],
+    chain: [{ cut: true, fn: () => stand(.84, 'chainGive', 'chainTake', 6.4), ...two(1.3, .42), dur: 4.6, ...V },
+      { keepFrame: true, cam: at(1.55, .95 * sd, 1.5), cam2: at(1.4, .8 * sd, 1.5), look: at(.05, 0, 1.33), fov: .62, dur: 3.2, fn: () => { chime(1.25); if (n) place('pharaoh', at(1.35, 0, 0)[0], at(1.35, 0, 0)[2], f + Math.PI, { sit: false, vis: true }); if (n) { n.act = null; n.atWork = false; } } }] }[k];
+  cine(come.concat(SH), () => { free(); if (k !== 'ring') G.setOutfit('josephVizier'); c[k] = 1; GG.UI.quest(); G.checkStep(); }); }
+/* the clock of the three hand-overs is Joseph's (P.cpose), so a cut in the middle does not break the movement */
+const u4 = () => clamp((P_().cpose ? P_().cpose.t : 0) / ((RT.gift4 && RT.gift4[1]) || 6.4), 0, 1);
+addPose('ringGive', true, (r, p, t) => { const u = u4(), off = sst(.06, .2, u), draw = sst(.2, .34, u), out = sst(.34, .52, u), back = sst(.74, .92, u), br = .005 * Math.sin(t * 1.7);
+  bset(r, B.chest, .04 + .12 * out * (1 - back) + br); bset(r, B.head, .2 * off * (1 - back) + .04);
+  const L = .07 + .1 * out, R = lerp(-.01, -.075, draw); handIK(r, 'L', lerp(L, .2, back), 1.1 - .12 * out - .1 * back, .31 - .05 * out, off * (1 - back));
+  handIK(r, 'R', lerp(R, .0, out), lerp(1.13 + .03 * draw, 1.1, out) + br, lerp(.3, .47, out), off * (1 - back)); });
+addPose('ringTake', true, (r, p, t) => { const u = u4(), out = sst(.24, .46, u), home = sst(.76, .96, u), br = .005 * Math.sin(t * 1.77);
+  bset(r, B.chest, .05 + .07 * out + br); bset(r, B.head, .1 + .16 * out); /* then he looks at it, held before his breast */
+  handIK(r, 'R', lerp(-.03, -.1, home), lerp(1.05, 1.12, home) + br, lerp(.4, .27, home), out); handIK(r, 'L', .12, 1.02, .24, home); });
+addPose('chainGive', true, (r, p, t) => { const u = u4(), up = sst(.1, .36, u), over = sst(.38, .54, u), down = sst(.54, .7, u), back = sst(.74, .95, u), br = .005 * Math.sin(t * 1.7), k = sst(0, .08, u) * (1 - back);
+  bset(r, B.chest, .04 + .2 * over * (1 - back) + br); bset(r, B.head, .1 + .1 * down * (1 - back));
+  for (const s of ['L', 'R']) handIK(r, s, (s === 'L' ? 1 : -1) * lerp(.15, .2, up), lerp(lerp(1.12, 1.6, up), 1.38, down) + br, lerp(lerp(.34, .4, up), .56, over), k); });
+addPose('chainTake', true, (r, p, t) => { const u = u4(), bow = sst(.16, .38, u) * (1 - sst(.72, .9, u)), br = .005 * Math.sin(t * 1.77); bset(r, B.chest, .04 + .3 * bow + br); bset(r, B.head, .04 + .42 * bow); });
+const ringW = (w, i) => w[12 + i] - w[4 + i] * .1; /* between the fingers */
+function ch4Dyn(list, S) { const g = RT.gift4, P = P_(), A = P.rig && P.rig.world; if (!A) return; const st = S.step, c = C4(S), film = g && GG.Cine.on, n = film && Gm().npc('pharaoh'), D = n && n.rig && n.rig.world;
+  const worn = (film && g[0] === 'chain' ? u4() > .72 : S.outfit === 'josephVizier' && (st !== 'c4_robe' || c.chain) && idx(S) >= ORDER.indexOf('c4_robe')), chain = () => mk('chain4', g => { const N = 34; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, f = Math.max(0, Math.cos(a)); g.sph(.0135, 6, 5, { at: [Math.sin(a) * .168, -.075 * f * f, Math.cos(a) * .15], s: [1.25, .9, 1.25], c: i % 2 ? 0xe2b23c : 0xc8922a, j: 0 }); } g.cyl(.036, .036, .012, 14, { at: [0, -.112, .163], rx: Math.PI / 2, c: 0xe2b23c, j: 0 }); g.sph(.02, 8, 6, { at: [0, -.112, .17], s: [1, 1, .5], c: 0x2f5fa0, j: 0 }); });
+  const neck = RT.ch4N || (RT.ch4N = GG.m4()); GG.m4mul(neck, A[B.chest], m4trs(RT.ch4L || (RT.ch4L = GG.m4()), 0, NECK4[0], NECK4[1], 0, NECK4[2], 0, 1, 1, 1));
+  if (worn) list.push({ mesh: chain(), m: neck, outline: true });
+  if (!film || !D) return; const u = u4(), mid = (w, i) => (w[B.handL][i] + w[B.handR][i]) / 2;
+  if (g[0] === 'chain' && !worn) { const e = sst(.58, .71, u), tilt = lerp(1.25, .1, sst(.14, .4, u)), x = mid(D, 12), y = mid(D, 13) + .02 - .12 * Math.sin(tilt), z = mid(D, 14); list.push({ mesh: chain(), m: mat('chain4', lerp(x, neck[12], e), lerp(y, neck[13], e), lerp(z, neck[14], e), P.face, tilt), outline: true }); }
+  if (g[0] === 'ring') { const R = D[B.handR], L = D[B.handL], J = A[B.handR], a = sst(.16, .24, u), e = sst(.58, .7, u), q = [0, 1, 2].map(i => lerp(lerp(ringW(L, i), R[12 + i] + [-.15 * Math.sin(P.face) + .04 * g[3] * Math.cos(P.face), -.085, -.15 * Math.cos(P.face) - .04 * g[3] * Math.sin(P.face)][i], a), ringW(J, i), e)); list.push({ mesh: mk('ring4', g => { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.sph(.0065, 5, 4, { at: [Math.cos(a) * .0165, Math.sin(a) * .0165, 0], c: 0xe8b840, j: 0 }); } g.box(.02, .012, .016, { at: [0, .022, 0], c: 0x2f5fa0, j: 0 }); }), m: mat('ring4', q[0], q[1], q[2], P.face), outline: false }); }
+  if (g[0] === 'linen') { const v = clamp(P.cpose ? P.cpose.t / 6.6 : 0, 0, 1), e = sst(.47, .6, v), q = [12, 13, 14].map(i => lerp(mid(D, i), mid(A, i), e)); list.push({ mesh: mk('linen4', g => { for (let i = 0; i < 3; i++) { g.box(.37 - i * .008, .036, .26 - i * .006, { at: [0, .03 + i * .04, 0], c: [0xe9e0c8, 0xf6f1e2, 0xefe6d0][i], j: .02 }); } g.box(.045, .125, .266, { at: [.1, .068, 0], c: 0xd0a040 }); }), m: mat('linen4', q[0], q[1] + .03, q[2], P.face), outline: true }); } }
+const NECK4 = [.27, .01, .22];
 function cinParade4(S, G, next) {
   const px = -30, pz = -177.2, ph = hAt(px, -176) + 1.1, cx = SPOTS.court[0], cz = SPOTS.court[1], chh = hAt(cx, cz);
   // Leave room for the outer wheel and the pair to clear the city well.
