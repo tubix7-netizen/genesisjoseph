@@ -44,7 +44,8 @@ def check(page, url):
     r("g.start('joseph',false);settle();g.teleport(-46.8,50,0);sim(15)")
     assert r("waitDay()") == ['c2_supper',32,19.2,True,'c2Sleep1'], r('read()')
     print('PASS morning save, eating once and resuming at the mat', flush=True)
-    r("g.pressAction();sim(49)")
+    # He is seen lying down for about three seconds before the hours begin to run.
+    r("g.pressAction();sim(140)")
     assert r("C.on && g.S().time>19.2"), r("read()")
     r("C.skipAll();sim(4)")
     page.wait_for_timeout(1470)

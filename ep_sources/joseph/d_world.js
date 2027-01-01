@@ -116,16 +116,17 @@ const strangers = { max: 0, when: () => false, looks: { default: LOOK.farmer } }
 const GRAN = (g, M, r) => G.env.granary(g, M, r, true), GRANO = (g, M, r, opt, p) => G.env.granary(g, M, r, true, p, opt); /* v50 it rises stage by stage */
 /* the finished granary's stairs are real (js/world.js addStair; metres of the model, heights above its base): the side flight from the ground to the walk
    behind the domes, the walk itself between its hand rail and the domes, and the three steps before the platform */
-const GRAN_PARTS = [{ stair: 1, u0: -5.75, u1: -4.95, va: -2.8, vb: 3.34, v0: 3.1, y0: 0, v1: -2.0, y1: 4.58, n: 15 },
+/* v59 단 위가 진짜 바닥이에요: 세 단을 올라 문 앞에 설 수 있어요 (전에는 단 앞 허공을 밀었어요). 몸통 충돌은 둥근 곳간까지만 */
+const GRAN_PARTS = [{ u: 0, v: -2.3, w: 10, d: 1.8, y0: 0, y1: 4.5, noTop: true }, { u: 0, v: 2.24, w: 10.1, d: 1.72, y0: -0.6, y1: 0.77, cam: false, noTop: true }, { stair: 1, npc: true, u0: -5.05, u1: 5.05, va: 1.3, vb: 3.1, v0: 0, v1: 0, y0: 0.83, y1: 0.83 }, { stair: 1, u0: -5.75, u1: -4.95, va: -2.8, vb: 3.34, v0: 3.1, y0: 0, v1: -2.0, y1: 4.58, n: 15 },
   { stair: 1, npc: true, u0: -4.95, u1: 4.75, va: -2.5, vb: -1.55, v0: 0, v1: 0, y0: 4.58, y1: 4.58 },
   { u: 0, v: -1.5, w: 9.6, d: 0.2, y0: 4.3, y1: 5.8, cam: false, noTop: true, noClimb: true }, { u: -0.1, v: -2.55, w: 9.7, d: 0.2, y0: 4.3, y1: 5.8, cam: false, noTop: true, noClimb: true },
   { stair: 1, npc: true, u0: -0.95, u1: 0.95, va: 3.0, vb: 4.43, v0: 4.17, y0: 0, v1: 3.03, y1: 0.83, n: 3 },
-  /* the three steps lead onto the platform (the site's own box is the platform now, 0.83 m): the landing before the middle door is open, the row of domes and the sack stacks under the two awnings are the walls */
-  { u: 0, v: -0.55, w: 10, d: 3.9, y0: -1, y1: 4.5, cam: true, noTop: true, noClimb: true }, { u: -3.25, v: 2.4, w: 3.6, d: 2.0, y0: -1, y1: 2.6, cam: false, noTop: true, noClimb: true }, { u: 3.25, v: 2.4, w: 3.6, d: 2.0, y0: -1, y1: 2.6, cam: false, noTop: true, noClimb: true }];
+  /* 두 차양 아래 자루 더미는 벽이에요 */
+  { u: -3.25, v: 2.4, w: 3.6, d: 2.0, y0: -1, y1: 2.6, cam: false, noTop: true, noClimb: true }, { u: 3.25, v: 2.4, w: 3.6, d: 2.0, y0: -1, y1: 2.6, cam: false, noTop: true, noClimb: true }];
 const sites = [
-  { id: 'granA', n: '성읍 곳간', x: 16, z: -64, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '각 성 주위 밭의 곡물을 그 성 중에 쌓아 두었더라 (창 41:48)', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 0.83, noClimb: true }, parts: GRAN_PARTS },
-  { id: 'granB', n: '서쪽 마을 곳간', x: -152, z: -20, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '서쪽 마을의 오분의 일을 쌓을 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 0.83, noClimb: true }, parts: GRAN_PARTS },
-  { id: 'granC', n: '남쪽 마을 곳간', x: -160, z: 150, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '물이 닿지 않는 언덕 위 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 6.4, h: 0.83, noClimb: true }, parts: GRAN_PARTS },
+  { id: 'granA', n: '성읍 곳간', x: 16, z: -64, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '각 성 주위 밭의 곡물을 그 성 중에 쌓아 두었더라 (창 41:48)', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 2.76, h: 4.5, cam: true, noTop: true }, parts: GRAN_PARTS },
+  { id: 'granB', n: '서쪽 마을 곳간', x: -152, z: -20, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '서쪽 마을의 오분의 일을 쌓을 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 2.76, h: 4.5, cam: true, noTop: true }, parts: GRAN_PARTS },
+  { id: 'granC', n: '남쪽 마을 곳간', x: -160, z: 150, cost: { brick: 20, wood: 6 }, model: GRAN, modelOpt: GRANO, work: 9, puzzle: true, d: '물이 닿지 않는 언덕 위 곳간', w: 10, d2: 6, avail: show('c5_year1'), col: { w: 10, d: 2.76, h: 4.5, cam: true, noTop: true }, parts: GRAN_PARTS },
 ];
 
 // ------------------------------------------------------------------ SPECIALS (things to use)

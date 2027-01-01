@@ -50,9 +50,14 @@ EP.spec.height = (x,z) => {
 /* The house on the west village's hillside had its door 1.85 m above the lane. It stands in a cut
    half way up the slope now; laid over the floors above, so the two gradings meet without a step. */
 { const graded = EP.spec.height, x0 = -148.1, z0 = -32.5, Y = 2.45, R = 3.2, M = 3.2;
+  const school = B.list.find(q => q.id === 'school'), sc = Math.cos(school.ry), ss = Math.sin(school.ry);
   EP.spec.height = (x,z) => {
     const y = graded(x,z), d = Math.hypot(Math.max(0,Math.abs(x-x0)-R), Math.max(0,Math.abs(z-z0)-R));
-    return d < M ? G.lerp(Y,y,G.smooth(0,M,d)) : y;
+    if (d >= M) return y;
+    // The scribe's house next door keeps its own level floor: the cut fades out before its walls.
+    const dx = x-school.x, dz = z-school.z, u = dx*sc-dz*ss, v = dx*ss+dz*sc;
+    const off = Math.hypot(Math.max(0,Math.abs(u)-school.w/2-.3), Math.max(0,Math.abs(v)-school.d/2-.3));
+    return G.lerp(y, G.lerp(Y,y,G.smooth(0,M,d)), G.smooth(0,1.2,off));
   }; }
 /* local (side, back-front) → world */
 const W2 = (b, lx, lz) => [b.x + lx * Math.cos(b.ry) + lz * Math.sin(b.ry), b.z - lx * Math.sin(b.ry) + lz * Math.cos(b.ry)];
