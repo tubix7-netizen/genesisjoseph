@@ -344,7 +344,7 @@ function drawShechemTracks(list, G, t) {
 }
 
 function flats(list, S, G, t) {
-  const hr = S.time % 24;
+  const hr = S.time % 24; if (typeof prFlats === 'function') prFlats(list);
   if (S.step === 'p_shechem' && G.dist(...SPOTS.shechem) < 85) drawShechemTracks(list, G, t);
   const light=GG.Haze;
   if(RT.godRay>0){
