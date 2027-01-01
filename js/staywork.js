@@ -8,8 +8,9 @@
 const Game = G.Game, LB = G.Labor, H = G.Hearth; if (!Game || !LB || !LB.still || !H || /[?&]stay=0\b/.test(location.search)) return;
 /* 땅에 무언가를 남기는 일 가운데, 남은 모습을 그림으로 확인한 것만 ('일/물건'). 줄 당기기·이고 걷기·받기처럼 남는 것이 없는 일,
    세상에 제 물건이 따로 있는 일(우물, 화덕, 부엌 맷돌), 이야기가 제 자리를 정해 두고 결과를 스스로 그리는 일(opt.at: 옥 뜰의 텃밭)은 빼요.
-   빠진 것: tamp(달구가 혼자 서 있음), mallet/peg(줄이 허공에 남음), tie/sheaf(단은 손에 들려 나감) */
-const KEEP = { 'axe/': 1, 'hoe/': 1, 'press/brick': 1, 'stack/brick': 1, 'stack/stone': 1, 'flint/': 1, 'sow/': 1, 'scoop/grain': 1, 'mould/jar': 1, 'mould/camel': 1, 'mallet/flax': 1 };
+   빠진 것: tamp(달구가 혼자 서 있음), mallet/peg(줄이 허공에 남음), mark(새김 벽이 통째로 남음), tie·whittle·squeeze(손에 들려 나가 남는 것이 없음),
+   stack/straw·wool·plank(이야기가 제 것을 따로 둠) */
+const KEEP = { 'axe/': 1, 'hoe/': 1, 'press/brick': 1, 'stack/brick': 1, 'stack/stone': 1, 'flint/': 1, 'sow/': 1, 'scoop/grain': 1, 'mould/jar': 1, 'mould/camel': 1, 'mallet/flax': 1, 'press/plant': 1, 'press/figcake': 1, 'pound/': 1, 'stack/clod': 1 };
 const MAX = 14, NEAR = 2.5, FAR = 42, ST = G.StayWork = { KEEP, made: new WeakMap() };
 const box = () => { const S = Game.S(); return S && S.flags ? (Array.isArray(S.flags.left) ? S.flags.left : (S.flags.left = [])) : null; };
 const r3 = v => Math.round(v * 1000) / 1000, flat = v => typeof v === 'number' ? isFinite(v) : typeof v === 'string' ? v.length < 40 : typeof v === 'boolean';
