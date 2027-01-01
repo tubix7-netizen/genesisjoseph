@@ -239,6 +239,7 @@ function yieldTick(dt) { if ((yT -= dt) > 0) return; yT = 0.25; const p = P(), v
     if (n.walk && n.walk.aside) continue; const side = lat >= 0 ? 1 : -1, ax = n.x + fz * side * 3, az = n.z - fx * side * 3; if (Game.solidAt(ax, az, 0.5)) continue; const wk = n.walk, sl = n.schedSlot, wa = n.wander; n.wander = null; Game.npcWalk(id, ax, az, () => { n.wander = wa; if (n.d.sched) n.schedSlot = -1; else if (wk) n.walk = wk; }, Math.max(1.5, Math.min(3, v * 0.5))); if (n.walk) n.walk.aside = true; if (Math.random() < 0.4 && G.Life && G.Life.bubble) G.Life.bubble(id, ['수레 지나가요!', '비켜요, 비켜!', '총리님 수레다!'][Math.floor(Math.random() * 3)], 1.8); } }
 /* v60 누가 탈 수 있는지, 못 타면 왜인지 (null: 탈 수 있어요 · '': 부를 사람이 아니에요 · 글: 조준했을 때 한 줄로 알려 줘요) */
 const paxWhy = n => { if (!n || !n.vis || n.id === 'cartMan' || n.d.animal || n._inCart || n._board) return '';
+  if (n._paxBlk > paxT) return '수레까지 오는 길이 막혀 있어요';
   if (n.sleep) return '곤히 자고 있어요'; if (n.follow) return '이미 함께 가고 있어요'; if (n.d.sit || n.seatY) return '자리에 앉아 있어요'; if (n.d.fixed) return '맡은 자리를 지키고 있어요'; if (n.talking) return '이야기를 나누고 있어요'; if (n.d.noTalk === true) return '지금은 부를 수 없어요';
   const tg = Game.curTarget; return tg && tg.npc === n.id && n.id !== 'kaiClerk' ? '볼일이 있는 사람이에요 · 내려서 만나요' : null; };
 const paxOk = n => paxWhy(n) === null;
@@ -274,6 +275,9 @@ const sideOf = (c, n) => ((n.x - c.x) * Math.cos(c.f) - (n.z - c.z) * Math.sin(c
 function takePax(n) { const s = S(), c = cartPos(); if (!c || n._board) return; const b = { n, t: 0, ph: 0, first: !s.q.cartPax && !BOARD.some(q => q.first) }, [gx, gz] = sideSpot(c, sideOf(c, n));
   n._board = 1; n.wander = null; n.act = null; n.sit = false; BOARD.push(b); say1(n, b.first ? '우와, 총리님 수레에 타 보다니요!' : '고맙습니다, 총리님! 뒤에 앉을게요.'); sfx('blip', { pitch: 1.2 });
   if (G.Lock && G.Lock.pick === n) G.Lock.pick = null; Game.npcWalk(n.id, gx, gz, () => { if (b.ph === 0) b.ph = 1; }, 2.4); G.UI.hud(); }
+/* v60 she was asked aboard but a stall or a wall stood between her and the cart: the button said 「타는 중」 for nine seconds and then nothing happened, and the mark went straight back to her.
+   Now the player is told, and for a while the mark goes to someone who can come. */
+function paxMiss(n) { n._paxBlk = paxT + 25; try { G.UI.toast(n.name + ' · 수레까지 오는 길이 막혔어요. 수레를 더 가까이 대 보세요'); } catch (er) { } }
 function boardCancel(b) { const n = b.n; n._board = 0; n._hop = 0; if (b.ph >= 2) { n.pass = false; n._inCart = false; n.y = hAt(n.x, n.z); } n.walk = null; goHome(n); }
 function hopOff(n, sg) { const c = cartPos(); n.act = null; if (!c) { unseat(n, sg * 1.4); goHome(n); return; } const [bx, bz] = sideSpot(c, sg); n.pass = true; n._inCart = true; n._hop = 1; n.emote = { k: 'cheer', t: 0, dur: 0.5 };
   HOPS.push({ n, t: 0, a: [n.x, n.y, n.z], b: [bx, hAt(bx, bz), bz], f: c.f + sg * Math.PI / 2 }); sfx('thud', { vol: 0.3, pitch: 1.5 }); }
@@ -291,8 +295,9 @@ Ct.dropPax = function () { const s = S(); for (let i = 0; i < 6 && (s.q.cartPax 
 const paxCount = () => { const s = S(); return (s.q.cartPax ? 1 : 0) + (s.q.cartPax2 || []).length; };
 function boardTick(dd) { const s = S(), c = cartPos();
   for (let i = BOARD.length - 1; i >= 0; i--) { const b = BOARD[i], n = b.n; b.t += dd;
+    if (b.ph === 0 && b.t > 9 && s.q.riding && c && n.vis && Math.abs(D.v) <= 0.6) paxMiss(n);
     if (!s.q.riding || !c || !n.vis || (b.ph === 0 && (Math.abs(D.v) > 0.6 || b.t > 9))) { boardCancel(b); BOARD.splice(i, 1); continue; }
-    if (b.ph === 0 && !n.walk && b.t > 0.4) { if (Math.hypot(n.x - c.x, n.z - c.z) < 3.2) b.ph = 1; else { boardCancel(b); BOARD.splice(i, 1); continue; } }
+    if (b.ph === 0 && !n.walk && b.t > 0.4) { if (Math.hypot(n.x - c.x, n.z - c.z) < 3.2) b.ph = 1; else { paxMiss(n); boardCancel(b); BOARD.splice(i, 1); continue; } }
     if (b.ph === 1) { b.ph = 2; b.t = 0; b.a = [n.x, n.y, n.z]; n.walk = null; n.pass = true; n._inCart = true; n._hop = 1; n.emote = { k: 'cheer', t: 0, dur: 0.5 }; sfx('thud', { vol: 0.3, pitch: 1.7 }); }
     if (b.ph === 2) { D.v = 0; D.thr = 0; D.gear = 0; const k = Math.min(1, b.t / 0.5), e = k * k * (3 - 2 * k), q = b.first ? VH().seat1 : VH().seatN((s.q.cartPax2 || []).length), f = c.f;
       const tx = c.x + Math.cos(f) * q[0] - Math.sin(f) * q[1], tz = c.z - Math.sin(f) * q[0] - Math.cos(f) * q[1], ty = hAt(c.x, c.z) + (b.first ? BENCH_Y : BED_Y);
