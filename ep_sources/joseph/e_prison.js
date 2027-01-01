@@ -193,7 +193,7 @@ const BEAT3 = {
     { o: '감방에 스며든 강물 퍼내기', at: barsAll[1], l: '물 퍼내기', use: bail3 },
     { o: '묵은 채소밭에 재를 섞어 일구기', at: PATCH3, r: 2.8, l: '흙 일구기', use: dig3 },
     { o: S => S.water > 0 ? '채소밭에 물 주기' : '대야에서 물 긷기', tgt: S => S.water > 0 ? PATCH3 : SPOTS.basin, at: PATCH3, r: 2.8, l: '물 주기', on: S => S.water > 0, use: waterPatch3 },
-    { o: '감방 벽에 지난 날들 새기기', at: [-20.7, -6.9], r: 1.8, l: '벽에 새기기', use: scratchWall },
+    { o: '감방 벽에 지난 날들 새기기', at: [-20.7, -6.9], r: 1.8, l: '벽에 새기기', on: () => P_().z < -5.95 && P_().x > -21.5, use: scratchWall }, // (inside his cell, through the open doorway: never through the bars)
     { o: '창가에서 기도하기', at: PRAY, by: () => false }]
 };
 function gave3(S) { const g = S.q.gave || {}; return [0, 1, 3].filter(i => g[i]).length; }
@@ -407,10 +407,10 @@ function scratchWall(S, G, ok) { const h = hAt(-20.6, -6.8), z = -6.95, x = WALL
       [[-19.55, h + 1.62, -9.0], [-21.35, h + 1.32, -7.0], [-19.75, h + 1.58, -8.85], [-21.4, h + 1.32, -7.0], 0.68], // three quarters from the window side: his face, the hand, the wall
       [[-20.35, h + 1.62, -8.15], [-21.5, h + 1.34, -6.95], [-20.45, h + 1.58, -8.0], [-21.5, h + 1.32, -6.96], 0.6], // the hand and the row of marks
       [[-19.7, h + 1.5, -7.6], [-21.5, h + 1.28, -6.9], [-19.2, h + 1.5, -7.9], [-21.45, h + 1.26, -6.95], 0.62], // all of them, his hand on the last
-      [[-19.5, h + 1.55, -6.1], [-21.4, h + 1.34, -7.05], [-19.7, h + 1.5, -6.2], [-21.4, h + 1.32, -7.05], 0.66]] } } : {};
+      [[-21.2, h + 1.52, -9.3], [-21.27, h + 1.36, -7.0], [-21.17, h + 1.5, -9.1], [-21.27, h + 1.35, -7.0], 0.6]] } } : {}; // along the wall: his face in profile, the hand on the wall before it
   C3(S).mk = 20; C3(S).flow = 0; S.time = Math.max(S.time, 9.5);
   mg('count', Object.assign({ title: '벽에 날들을 새기기', hint: '돌 조각으로 벽에 금을 그어 지난 달들을 세어요.', need: 4, btn: '새기기', onPress: () => G.sfx('scratch') }, own), () => { RT.mk3 = 0; C3(S).mk = MARKN; S.q.wReady = 1;
-    cine([{ fn: () => { G.teleport(x + 0.35, z + 0.1, -Math.PI / 2); cpose('hand3', 0, true); hands3('hero', [WALL3.x + 0.1, h + 1.12, mark3(23)[0] - 0.02], null, 1, 0); }, cut: true, keepFrame: true, cam: [-19.35, h + 1.55, -7.75], cam2: [-19.7, h + 1.5, -7.5], look: [-21.45, h + 1.28, -6.92], fov: 0.64, dur: 5.4, t: '스물네 달. 벽의 금이 어느새 석 줄이 되었습니다.', each: t => hands3('hero', [WALL3.x + 0.1, h + 1.12, mark3(23)[0] - 0.02], null, 1 - sst(3.6, 4.6, t), 0), fadeOut: 0.5 }],
+    cine([{ fn: () => { G.teleport(x + 0.35, z + 0.1, -Math.PI / 2); cpose('hand3', 0, true); hands3('hero', [WALL3.x + 0.1, h + 1.12, mark3(23)[0] - 0.02], null, 1, 0); }, cut: true, keepFrame: true, cam: [-18.35, h + 1.62, -8.95], cam2: [-18.7, h + 1.56, -8.72], look: [-21.35, h + 1.24, -6.72], fov: 0.78, dur: 5.4, t: '스물네 달. 벽의 금이 어느새 석 줄이 되었습니다.', each: t => hands3('hero', [WALL3.x + 0.1, h + 1.12, mark3(23)[0] - 0.02], null, 1 - sst(3.6, 4.6, t), 0), fadeOut: 0.5 }],
       () => { free3('hero'); clk3(S, 19.8); G.teleport(-20.1, -7.2, 2.2); GG.UI.quest(); ok && ok(); }, { cut: true }); }); }
 /* the seasons: the same wall, light and dark going over it, one line after another (no picture of the town any more) */
 const SEAS3 = ['나일 강이 불어나, 옥의 바닥까지 물이 스며들었습니다.', '물이 빠지고 씨 뿌리는 철이 왔습니다. 담 너머에서 농부들의 노랫소리가 들려왔습니다.', '거두는 철이 가고, 또 한 해가 갔습니다. 요셉을 부르는 사람은 없었습니다.'];
