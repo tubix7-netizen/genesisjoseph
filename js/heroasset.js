@@ -198,14 +198,17 @@ function prepareJoseph(asset, data, uv, indices, img) {
 // The source model has a single baked atlas. Mark garment texels using the
 // original surface, so the face, hair, neck and exposed hands keep their texture.
 const CLOTH = { skin: 1, robe: 2, lining: 3, leather: 4, collar: 5, collarEdge: 6, hem: 7, cuff: 8, sandals: 9 };
+// How far out a point of the shoulders lies in the broad collar (0 at the neck, 1 at its rim): deep on the breast, shallower behind.
+const yoke = (x, y, z) => { const k = G.clamp((z + 0.05) / 0.086, 0, 1); return Math.hypot(x / 0.151, (y - 1.49) / (0.118 + 0.081 * k * k * (3 - 2 * k))); };
 function clothZone(x, y, z, r, g, b, bare) {
   x = Math.abs(x);
-  if (y < 1.6 && y > 0.28 && ((b > r + 12 && b > g - 6) || (g > r + 14 && b > r + 4))) return y > 1.36 ? CLOTH.collar : CLOTH.robe; /* v46 blue and teal thread of the old coat is never skin */
+  if (y < 1.6 && y > 0.28 && ((b > r + 12 && b > g - 6) || (g > r + 14 && b > r + 4))) return y > 1.25 && yoke(x, y, z) < 1.02 ? CLOTH.collar : CLOTH.robe; /* v46 blue and teal thread of the old coat is never skin; only inside the ring of the collar is it gold (it left yellow rags on his shoulder blades) */
   const peach = bare >= 0 ? bare > 110 : r > 156 && r - g > 32 && r - g < 105 && g >= b + 5 && g - b < 53 && r - b < 121;
   if (y > 1.484 || (y > 1.392 && x < 0.097 && peach) || (y < 1.01 && y > 0.69 && x > 0.17 && peach) || (y < 0.28 && peach)) return CLOTH.skin;
   if (y < 0.25) return CLOTH.sandals;
   const front = z > 0.036;
   const neck = Math.hypot(x / 0.151, (y - 1.49) / 0.199);
+  if (z <= 0.036 && y > 1.3 && yoke(x, y, z) < 1.02) return yoke(x, y, z) < 0.5 || yoke(x, y, z) > 0.84 ? CLOTH.collar : CLOTH.collarEdge; // the same ring over the shoulders and round the back of the neck
   if (front && y > 1.25 && neck > 0.58 && neck < 1.02) return neck < 0.66 || neck > 0.93 ? CLOTH.collar : CLOTH.collarEdge;
   if (y > 0.92 && y < 1.06 && (front || Math.abs(z) > 0.06) && x < 0.206 && r > g + 7 && g > b + 10 && r - b < 83) return CLOTH.leather;
   if ((y > 0.84 && y < 0.97 && x > 0.22) || (y > 0.421 && y < 0.477 && x < 0.17)) return y > 0.6 ? CLOTH.cuff : CLOTH.hem;
@@ -270,7 +273,7 @@ H.josephClothes = function (asset, look) {
   const trim = look.trim || look.collar || top, belt = look.belt || 0x574132; /* v46 the pouch and straps are leather whatever he wears: a gold sash left yellow stains on white linen */
   const ornate = !!(look.collar || look.sash || look.mantle), outer = look.mantle || top;
   const sandals = look.sandal ? G.mixHex(look.sandal, 0x644830, 0.32) : look.barefoot ? 0x856a50 : 0x664a33;
-  const colors = [0, 0, outer, linen, belt, look.long ? look.collar || trim : outer, look.long ? look.collar2 || trim : outer, outer, look.gloves || outer, sandals] /* v46 no dyed hem or cuff: the wavy edge caught it in ragged spots */;
+  const colors = [0, 0, outer, linen, belt, look.long ? look.collar || trim : outer, look.long ? look.collar || trim : outer, outer, look.gloves || outer, sandals] /* one plain gold collar: a second colour came out as loose blue patches */ /* v46 no dyed hem or cuff: the wavy edge caught it in ragged spots */;
   const polished = !!look.sash, key = colors.join('/') + '/' + polished;
   if (asset.clothKey === key) return asset.clothTex;
   const atlas = asset.clothAtlas || (asset.clothAtlas = asset.makeCloth());

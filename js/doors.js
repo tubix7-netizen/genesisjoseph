@@ -332,7 +332,7 @@ function makeRoom(r,a) {
 }
 // The only operation that can release the outside collider lives here.
 // Opening is a local, cancellable visit, never a persistent permission.
-let pending=null,arrival=null;
+let pending=null,arrival=null,aside=0;
 D.prepare=function(d) {
   const r=find(d);
   if(!r || active || pending || arrival?.r===r)return;
@@ -375,6 +375,12 @@ D.request=function(v,d,h,greet) {
       s.flags.inHouse || v.when && !v.when(s) || Math.abs(p.y-r.floor)>1.58) return;
   const [u,z]=local(r,p.x,p.z);
   const knock=h.kind==='private';
+  // He walks at the jamb, or a passer-by nudged him off the middle: whoever
+  // stands there steps aside and his own walk slides over to the opening.
+  if(!knock && Math.abs(u)>.34 && Math.abs(u)<1.05 && z>r.hd+.17 && z<r.hd+1.3){
+    if(!active && !pending){ D.prepare(d); if(arrival?.r===r)arrival.approach=.34; }
+    aside=-Math.sign(u); aside={x:r.c*aside,z:-r.s*aside};
+  }
   if(z<r.hd+.17 || Math.abs(u)>(knock ? .6 : .56))return;
   if(!knock && z>r.hd+.51){
     // A waiting customer can block the step before the hand reaches the door.
@@ -532,6 +538,7 @@ E.update=function(dt,s) {
     arrival.approach=(arrival.approach||0)-dt;
     if(arrival.approach<=0){returnToStreet(arrival);arrival=null;}
   }
+  if(aside){ const p=player(),k=Math.min(.05,dt*1.15); if(!p.magnet && !p.act && !p.climb)game.W().move(p,aside.x*k,aside.z*k,.38,p.y); aside=0; }
   if(pending)answerDoor(dt,s);
   if(!active || game.mode!=='play')return res;
   const a=active, {r,h}=a, p=player(), [u,v]=local(r,p.x,p.z), depth=r.hd-v;
