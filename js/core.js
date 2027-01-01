@@ -728,7 +728,14 @@ float shadowF(vec4 S){
 }
 // v31 firelight: camp fires, lamps and torches light the ground, walls and people round them (js/firelight.js gathers them; w = reach in metres)
 uniform vec4 uPt[8];uniform vec3 uPtC;uniform int uPtN;
-vec3 ptL(vec3 p,vec3 n,float k){float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}s=s<0.55?s:0.55+0.45*(1.0-exp((0.55-s)/0.45));return uPtC*s;}
+uniform vec3 uPtK[8]; // v64 each flame its own colour and strength (G.GFX.lamp; uGfxE.z = 0: the one colour uPtC, as before)
+vec3 ptL(vec3 p,vec3 n,float k){
+  if(uGfxE.z>0.5){ // a light out of reach costs one compare; within reach it falls off like a real flame (steep near it, a long soft skirt that ends exactly at its reach)
+    vec3 s=vec3(0.0);
+    for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r2=dot(d,d),q2=uPt[i].w*uPt[i].w;if(r2>=q2)continue;float x=r2/q2,a=(1.0-x)*(1.0-x)/(1.0+5.0*x);s+=uPtK[i]*(a*mix(1.0,max(dot(n,d*inversesqrt(max(r2,0.0025))),0.0),k));}
+    float l=dot(s,vec3(0.3,0.5,0.2));if(l<=0.51)return s;
+    return s*((0.51+0.42*(1.0-exp((0.51-l)/0.42)))/l);}
+  float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}s=s<0.55?s:0.55+0.45*(1.0-exp((0.55-s)/0.45));return uPtC*s;}
 #ifdef PAINT
 vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}
 float stp(float a,float b,float x){return smoothstep(a,b,x);}
@@ -2061,7 +2068,7 @@ const VS_FLAT = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol
 void main(){vec4 w=uModel*vec4(aPos,1.0);vW=w.xyz;vC=aCol;gl_Position=uVP*w;}`;
 const FS_FLAT = `in vec4 vC;in vec3 vW;uniform vec4 uColor;out vec4 o;void main(){o=vec4(vC.rgb*uColor.rgb,vC.a*uColor.a);}`;
 const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;layout(location=3) in float aSize;uniform mat4 uVP;uniform float uScale;out vec4 vC;
-void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;gl_PointSize=clamp(aSize*uScale/max(p.w,0.1),1.0,128.0);vC=aCol;}`;
+void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;gl_PointSize=clamp(aSize*uScale/max(p.w,0.1),1.0,256.0);vC=aCol;}`; // (v64 256: the soft glow round a flame is a wide sprite)
 const FS_PTS = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
 const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
@@ -2490,7 +2497,7 @@ function setCommon(P, S) {
   if (u.uSunCol) gl.uniform3fv(u.uSunCol, S.env.sunCol);
   if (u.uSkyAmb) gl.uniform3fv(u.uSkyAmb, S.env.skyAmb);
   if (u.uGndAmb) gl.uniform3fv(u.uGndAmb, S.env.gndAmb);
-  if (u.uPtN) { gl.uniform1i(u.uPtN, S.ptN || 0); if (S.ptN) { gl.uniform4fv(u.uPt, S.pt); gl.uniform3fv(u.uPtC, S.ptC); } }
+  if (u.uPtN) { gl.uniform1i(u.uPtN, S.ptN || 0); if (S.ptN) { gl.uniform4fv(u.uPt, S.pt); gl.uniform3fv(u.uPtC, S.ptC); if (u.uPtK && S.ptK) gl.uniform3fv(u.uPtK, S.ptK); } }
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
@@ -2519,7 +2526,7 @@ function setCommon(P, S) {
   if (u.uShK) { const g = GFX, sz = R.shadowSize || 1024, e2 = 2 * (R.shadowExtNow || S.shadowExt || 30), pen = g.pen || 0; // v64 the soft shadow's numbers, in the map's own measure (1 = the whole width of the map)
     if (!(g.on && g.soft > 0)) gl.uniform4f(u.uShK, 0, 0, 0, 0);
     else gl.uniform4f(u.uShK, R.shadowOne ? 1 : R.shadowSamp() && pen > 0 ? 3 : 2, 1.25 / sz, 259 * 0.05 * pen / e2, Math.max(1.25 / sz, Math.min(0.34 * Math.max(pen, 0.4) / e2, (sz >= 2048 ? 5 : 3.2) * Math.max(pen, 0.4) / sz))); } // (the widest stays a few texels: a wider disc cannot be kept free of grain with a dozen taps)
-  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on * g.lamp, 0); }
+  if (u.uGfxE) { const g = GFX, on = g.on ? 1 : 0; gl.uniform4f(u.uGfxE, on * g.fringe, on, on && g.lamp && S.ptK ? 1 : 0, 0); }
   if (u.uShN) { const d = S.env.sunDir; gl.uniform4f(u.uShN, d[0], d[1], d[2], GFX.on && GFX.soft > 0 && R.shadowSize ? 2 * 2 * (R.shadowExtNow || S.shadowExt || 30) / R.shadowSize : 0); }
   if (u.uLeaf) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, R.leafTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLeaf, 6); gl.uniform1f(u.uA2C, R.a2c ? 1 : 0); }
   if (u.uCamR) { gl.uniform3f(u.uCamR, V[0], V[4], V[8]); gl.uniform3f(u.uCamU, V[1], V[5], V[9]); }

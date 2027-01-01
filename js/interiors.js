@@ -136,5 +136,5 @@ const spears = g => { const bx = 2.3, bz = 2.74; for (const y of [1.7, 0.45]) { 
 const shield = g => { g.sph(0.3, 20, 12, { at: [0.3, 1.12, 2.86], s: [0.85, 1.35, 0.14], j: 0, c: (x, y) => mix(ns(x * 9 + 4, y * 9) > 0.55 ? 0x8a5a3c : 0xe8d8bc, 0xffffff, 0.05) }); g.sph(0.06, 12, 8, { at: [0.3, 1.12, 2.8], s: [1, 1, 0.5], c: GOLD, j: 0 }); };
 M('keep', g => { wardenDesk(g); spears(g); shield(g); chest(g, -0.7, 2.6, 0.8, 0.5, 0.48); });
 /* 밤이면 벽감의 등잔과 탁자의 등잔이 방을 밝혀요 */
-addEventListener('load', () => G.Light && G.Light.add(p => { const h = Game.S().flags.inHouse || Ho.doors?.visit(); if (!h) return; const q = Ho.room(), light = (x,y,z,r) => { const [a,b] = Ho.point(h,x,z); p(a,(Ho.doors?.floor(h) ?? q.y)+y,b,r); }; light(q.w/2-0.35,1.5,1.1,6.5); light(0.3,1.7,0.9,5); if(h.t==='bake') light(2.4,0.6,1.2,5); })); // (firelight.js는 이 파일보다 뒤에 읽혀요)
+addEventListener('load', () => G.Light && G.Light.add(p => { const h = Game.S().flags.inHouse || Ho.doors?.visit(); if (!h) return; const q = Ho.room(), light = (x,y,z,r,k) => { const [a,b] = Ho.point(h,x,z); p(a,(Ho.doors?.floor(h) ?? q.y)+y,b,r,k); }; light(q.w/2-0.35,1.5,1.1,6.5,1); light(0.3,1.7,0.9,5,1); if(h.t==='bake') light(2.4,0.6,1.2,5,2); })); // (firelight.js는 이 파일보다 뒤에 읽혀요)
 })(window.G);
