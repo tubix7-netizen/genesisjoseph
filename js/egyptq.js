@@ -22,7 +22,7 @@ const E = k => { const s = S(), f = s.flags.eq || (s.flags.eq = {}); return f[k]
 const on = id => { const s = S(); return !!(s && s.side && s.side.act && s.side.act[id]); };
 const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), pop = (a, b, c) => (G.UI.pop || G.UI.toast)(a, b, c), toast = m => G.UI.toast(m);
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-const nm = id => { const n = Game.npc(id); return n ? n.name : id; };
+const nm = id => { const n = Game.npc(id) || (EP.npcs || []).find(d => d.id === id); return n ? n.name : id; }; /* (also before anybody stands in the world) */
 const L = (id, t, e) => ({ get n() { return nm(id); }, t, e }) /* the name is looked up when the line is shown: lists written at load time are older than the people in them */, J = (t, e) => ({ n: '요셉', t, e }), T = t => ({ n: '', t });
 const hAt = (x, z) => Game.W().heightAt(x, z), hour = () => S().time % 24, absT = () => (S().day | 0) * 24 + S().time; /* (time runs 6 → 30 within a day: count across days) */
 const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });

@@ -14,7 +14,7 @@ const F = () => { const s = S(); return s.flags.dq || (s.flags.dq = {}); };
 const ord = () => Game.stepOrder(), idx = k => ord().indexOf(k), after = k => { const s = S(); return !!s && idx(s.step) >= idx(k); };
 const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), pop = (a, b, c) => (G.UI.pop || G.UI.toast)(a, b, c);
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-const nm = id => { const n = Game.npc(id); return n ? n.name : id; };
+const nm = id => { const n = Game.npc(id) || (EP.npcs || []).find(d => d.id === id); return n ? n.name : id; }; /* (also before anybody stands in the world) */
 const L = (id, t, e, ref) => ({ n: nm(id), t, e, ref }), J = (t, e, ref) => ({ n: '요셉', t, e, ref }), T = (t, ref) => ({ n: '', t, ref });
 const look = (k, o) => Object.assign({}, (Ls && Ls.lookOf(k)) || {}, o || {});
 const near = (x, z, r) => Math.hypot(P().x - x, P().z - z) < r;
