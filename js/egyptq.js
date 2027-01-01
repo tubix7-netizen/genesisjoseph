@@ -115,7 +115,7 @@ function grainLine() { const go = () => ask('곡식을 누구에게 먼저 나�
     () => say([T('요셉은 기침하는 노인을 맨 앞에 세웠어요. 그 뒤로 아이를 안은 여인들, 그리고 장정들이 섰어요.'), { n: '남쪽 마을 노인', t: '나리… 이 늙은이를 먼저 챙겨 주시다니요.', e: 'cry' }], () => { E('grain').s = 6; G.UI.quest(); pop('세 마을을 다 돌았어요', '도성 곳간 서기 크눔호텝에게 돌아가요', 'star'); }), () => go()); go(); }
 
 // ------------------------------------------------------------------ ⑤ 헤티의 낚시 · ⑥ 이네트의 땔감 · ⑦ 사부의 돌 깨기
-const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-2.2, -73.6], SABUK = [-9.7, -72.6];
+const BANK = [-88.6, -40.6], MUD = [-84.5, -43], DEADT = [7, -27], INETO = G.BakeYard ? [G.BakeYard.x - 1.32, G.BakeYard.z - 2.624] : [-10.5, -54.6], BOULDER = [-1.7, -70.4], SABUK = [-9.7, -72.6];
 if (QS.l_fish) { const q0 = QS.l_fish; QS.l_fish = Object.assign({}, q0, {
     offer: ['총리님, 나일 고기 맛을 아시오? 직접 낚은 고기는 더 달다오.', '낚시는 낚싯대보다 기다림이오. 미끼를 캐고, 새벽 강에 서서, 물때를 기다리지. 내가 다 보여 드리리다.'],
     start(s) { if (q0.start) q0.start(s); E('fish').s = 0; walkWith('ct_fish', true); },
@@ -284,6 +284,8 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     if (LOAD && p.carry === 'head') { const w = p.rig && p.rig.world && G.HBI && p.rig.world[G.HBI.head], hp = w && isFinite(w[13]) && Math.hypot(w[12] - p.x, w[14] - p.z) < 1.5 ? [w[12], w[13] + 0.44, w[14]] : [p.x, p.y + 2.2, p.z], m = MP[mk] || (MP[mk] = G.m4()); mk++;
       G.m4trs(m, hp[0], hp[1], hp[2], p.face || 0, 0, 0, LOAD === 'pots' ? 0.7 : 0.8, LOAD === 'pots' ? 0.7 : 0.8, LOAD === 'pots' ? 0.7 : 0.8); list.push({ mesh: LOAD === 'pots' ? MS.pots : MS.slab, m, outline: true }); }
   } catch (e) { console.error('egyptq dyn', e); } };
+/* 큰 바위와 가마는 정말로 단단하다 (전에는 몸이 지나갔고, 바위는 토기장이네 문 앞을 막고 있었다) */
+{ const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); W.addCol({ x: BOULDER[0], z: BOULDER[1], r: 1.05, h: 1.3 }); W.addCol({ x: KILN[0], z: KILN[1], r: 1.15, h: 1.5 }); }; }
 /* the dead acacia can be cut for real: a tree node there while the lesson needs it */
 G.EgyptQ = { E, WT: () => WT };
 })(window.G);

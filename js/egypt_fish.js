@@ -31,7 +31,7 @@ for (const f of FOLK) if (f.look) AI.addFolk(EP, V, f);
 (EP.places = EP.places || []).push({ n: '갈대 어촌', x: CX, z: CZ, k: 'town', when });
 if (G.VillageTalk && G.VillageTalk.any) G.VillageTalk.any.push(['오늘 아침 그물에 메기가 셋!', '저녁엔 구워 먹자!'], ['강 건너 갈대숲에 하마가 나왔대.', '배 띄울 때 조심해야겠네.']);
 // ------------------------------------------------------------------ things to do
-const RACK = [BANK + 4, CZ - 6], NET = [BANK + 3, CZ + 5], YARD = [BANK + 1, CZ - 14];
+const RACK = [BANK + 4, CZ - 6], NET = [BANK - 0.4, CZ + 2.2], YARD = [BANK + 1, CZ - 14];
 const giveFish = n => { const k = Game.ITEMS.tilapia ? 'tilapia' : Game.ITEMS.mullet ? 'mullet' : null; if (k) Game.give(k, n); return k; };
 Game.CTX.push(function (s) { const p = Game.P; if (!when() || p.ride || p.swim || Game.cineOn || G.UI.busy() || (s.q && s.q.riding) || (G.Byblos && G.Byblos.inBy())) return null; const out = [];
   { const d = Math.hypot(p.x - NET[0], p.z - NET[1]); if (d < 2.6) out.push(s.flags.fvNetDay === s.day ? { d: d - 1.4, label: '그물 · 오늘은 다 기웠어요', disabled: true, x: NET[0], z: NET[1], y: 1, key: 'fvNet' } : { d: d - 1.4, label: '그물 깁기 돕기', x: NET[0], z: NET[1], y: 1, key: 'fvNet', use: () => mend(s) }); }
