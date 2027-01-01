@@ -481,16 +481,16 @@ const LAZY = {
   mission: el => { const x = xtab('mission'); if (x) x.render(el, () => { }); },
   watch: el => { const x = xtab('watch'); if (x) x.render(el, () => LAZY.watch(el)); },
   chapters: el => { if (!G.Chapters) return; el.innerHTML = G.Chapters.html(); G.Chapters.bind(el); } };
-const FOLD = { card: 8, row: 6, trRow: 6, rgc: 6, miRow: 8, pastTale: 4 }, FOLD_SEL = '.card,.row,.trRow,.rgc,.miRow,.pastTale';
+const FOLD = { card: 8, row: 6, trRow: 6, rgc: 6, miRow: 8, pastTale: 4 }, FOLD_SEL = '.card,.row,.trRow,.rgc,.miRow,.pastTale', FOLD_BOX = { bcU: 3, bcP: 6 } /* lists of a module where every child is an entry (거점) */, BOX_SEL = '.bcU,.bcP';
 let calming = false;
 function calm() { /* after every drawing of a page: long lists start folded, folded blocks are filled, the opened card stays open */
   const body = $('pBody'); if (!MENU || !body || calming) return; calming = true;
   try {
     body.querySelectorAll('.jmD.open[data-lazy]').forEach(d => { const el = d.querySelector(':scope > .jmDin'); if (el && !el.dataset.done) { el.dataset.done = 1; try { LAZY[d.dataset.lazy](el); } catch (e) { } } });
-    const boxes = []; body.querySelectorAll(FOLD_SEL).forEach(e => { if (!boxes.includes(e.parentNode)) boxes.push(e.parentNode); });
-    const seen = {}; boxes.forEach(box => { const dk = box.closest('.jmD'), nm = MENU.page + ':' + (dk ? dk.dataset.k : '') + ':' + (box.dataset.fk || box.className.split(' ')[0] || box.id), id = nm + ':' + (seen[nm] = (seen[nm] || 0) + 1); if (box.querySelector(':scope > .jmMoreB') || box.dataset.nofold) return; const all = [...box.children].filter(e => e.matches(FOLD_SEL)); if (!all.length) return;
-      const lim = +box.dataset.fold || FOLD[Object.keys(FOLD).find(c => all[0].classList.contains(c))] || 8; if (all.length <= lim + 2 || menuMem.more[id]) return;
-      let hide = false, n = 0; for (const e of [...box.children]) { if (hide) { e.classList.add('jmHid'); if (e.matches(FOLD_SEL)) n++; } else if (e === all[lim - 1]) hide = true; }
+    const boxes = [...body.querySelectorAll(BOX_SEL)]; body.querySelectorAll(FOLD_SEL).forEach(e => { if (!boxes.includes(e.parentNode)) boxes.push(e.parentNode); });
+    const seen = {}; boxes.forEach(box => { const dk = box.closest('.jmD'), nm = MENU.page + ':' + (dk ? dk.dataset.k : '') + ':' + (box.dataset.fk || box.className.split(' ')[0] || box.id), id = nm + ':' + (seen[nm] = (seen[nm] || 0) + 1); if (box.querySelector(':scope > .jmMoreB') || box.dataset.nofold) return; const whole = box.matches(BOX_SEL), isE = e => whole || e.matches(FOLD_SEL), all = [...box.children].filter(isE); if (!all.length) return;
+      const lim = +box.dataset.fold || (whole ? FOLD_BOX[Object.keys(FOLD_BOX).find(c => box.classList.contains(c))] : FOLD[Object.keys(FOLD).find(c => all[0].classList.contains(c))]) || 8; if (all.length <= lim + 2 || menuMem.more[id]) return;
+      let hide = false, n = 0; for (const e of [...box.children]) { if (hide) { e.classList.add('jmHid'); if (isE(e)) n++; } else if (e === all[lim - 1]) hide = true; }
       const b = document.createElement('button'); b.className = 'jmMoreB'; b.textContent = `더 보기 · ${n}`; b.onclick = ev => { ev.stopPropagation(); menuMem.more[id] = 1; box.querySelectorAll(':scope > .jmHid').forEach(e => e.classList.remove('jmHid')); b.remove(); }; box.appendChild(b); });
     if (menuMem.lore) { const el = [...body.querySelectorAll('[data-lore]')].find(e => e.dataset.lore === menuMem.lore); if (el) el.classList.add('loreOn'); }
   } catch (e) { }
@@ -516,7 +516,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .doors button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:68px;padding:8px 2px;border-radius:16px;border:1.5px solid rgba(255,238,208,.12);background:rgba(255,238,208,.05);color:var(--muted);font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap}
 #panel.jm .doors button svg{width:26px;height:26px;flex:none}
 #panel.jm .doors button.on{border-color:var(--gold);background:rgba(233,182,90,.16);color:var(--gold-hi)}
-#panel.jm .jmChips{display:flex;margin:6px 16px 0;border-bottom:1px solid rgba(255,238,208,.12)}#panel.jm .jmChips[hidden]{display:none}
+#panel.jm .jmChips{display:flex;flex-wrap:wrap;margin:6px 16px 0;border-bottom:1px solid rgba(255,238,208,.12)}#panel.jm .jmChips[hidden]{display:none}
 #panel.jm .jmChips button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:14px;font-weight:700;white-space:nowrap}
 #panel.jm .jmChips.tight button{padding:0 1px;font-size:13.5px}
 #panel.jm .jmChips button.on{color:var(--gold-hi);border-bottom-color:var(--gold)}
@@ -535,7 +535,7 @@ function menuShow(k, inner) { /* draw the doors, the row of pages and the page `
 #panel.jm .jmHid{display:none!important}
 #panel.jm .sbtn,#panel.jm .seg button,#panel.jm .p-body .chip{min-height:44px}#panel.jm .card .bb .sbtn{font-size:13px}
 #panel.jm .card[data-lore] .bb{display:none}#panel.jm .card[data-lore].loreOn .bb{display:flex}
-#panel.jm .bagG .card{align-items:center}#panel.jm .card.inHand{border-color:var(--gold)}#panel.jm .card .bmk{color:var(--gold);font-size:12px}#panel.jm .card.cant{opacity:.72}
+#panel.jm .bagG .card{align-items:center}#panel.jm .bagG .card .t b{white-space:normal;word-break:keep-all}#panel.jm .card.inHand{border-color:var(--gold)}#panel.jm .card .bmk{color:var(--gold);font-size:12px}#panel.jm .card.cant{opacity:.72}
 #panel.jm .jmRow{cursor:pointer;align-items:flex-start}#panel.jm .jmRow .jmMore{display:none;flex-direction:column;gap:3px;margin-top:6px}#panel.jm .jmRow.open .jmMore{display:flex}#panel.jm .jmRow:not(.open)>.sbtn,#panel.jm .jmRow.open .jmNext{display:none}
 #panel.jm .qgoal.on{box-shadow:none;border-color:var(--gold)}#panel.jm .qgoal.side.on{border-color:#7cc8ff}
 #panel.jm .qgoal.main .t>span{color:var(--gold);font-size:12.5px;font-weight:700}#panel.jm .qgoal.main .t>b{font-size:16px;line-height:1.45;white-space:normal}
@@ -580,7 +580,7 @@ function renderMenu(tab, body) {
   else if (tab === 'bag') {
     const items = Object.keys(S.inv).filter(k => S.inv[k] > 0 && Game.ITEMS[k]);
     const tools = Object.keys(S.tools).filter(k => S.tools[k]);
-    body.innerHTML = `<div class="sec">도구</div><div class="grid">${tools.length ? tools.map(k => `<div class="card">${icon(toolIc(k), Game.hand() === k ? '#f0d8b0' : '#d8b98c')}<div class="t"><b>${esc(Game.TOOLS[k])}</b><span>${k === 'jar' || k === 'bigjar' ? `물 ${S.water}/${S.jarMax}` : Game.hand() === k ? '손에 들고 있어요' : '가방 속'}</span></div>${Game.TOOL_PROP[k] ? `<button class="sbtn" data-hold="${Game.hand() === k ? '' : k}">${Game.hand() === k ? '내려놓기' : '손에 들기'}</button>` : ''}</div>`).join('') : '<div class="card"><div class="t"><span>아직 도구가 없어요. 제작 탭에서 만들 수 있어요.</span></div></div>'}</div>
+    body.innerHTML = `<div class="sec">도구</div><div class="grid">${tools.length ? tools.map(k => `<div class="card">${icon(toolIc(k), Game.hand() === k ? '#f0d8b0' : '#d8b98c')}<div class="t"><b>${esc(Game.TOOLS[k])}</b><span>${k === 'jar' || k === 'bigjar' ? `물 ${S.water}/${S.jarMax}` : Game.hand() === k ? '손에 들고 있어요' : '가방 속'}</span></div>${Game.TOOL_PROP[k] ? `<button class="sbtn" data-hold="${Game.hand() === k ? '' : k}">${Game.hand() === k ? '내려놓기' : '손에 들기'}</button>` : ''}</div>`).join('') : '<div class="card"><div class="t"><span>아직 도구가 없어요. 만들기에서 만들 수 있어요.</span></div></div>'}</div>
       <div class="sec">소지품 · 은 ${S.silver}</div><div class="grid">${items.length ? items.map(k => { const it = Game.ITEMS[k]; return `<div class="card">${itemIcon(k)}<div class="t"><b>${esc(it.n)}</b><span>×${S.inv[k]}</span></div>${it.stam || it.hp || (G.Surv && G.Surv.food(k) > 0) ? `<button class="sbtn" data-eat="${k}">먹기</button>` : ''}</div>`; }).join('') : '<div class="card"><div class="t"><span>비어 있어요</span></div></div>'}</div>`;
     body.onclick = e => { const b = e.target.closest('[data-eat]'); if (b) { Game.eat(b.dataset.eat); renderMenu('bag', body); } const h = e.target.closest('[data-hold]'); if (h) { Game.hold(h.dataset.hold || null); renderMenu('bag', body); } };
   } else if (tab === 'gear') { /* v18.21 the gear tab looks like the bag: what you own, as cards — making new gear lives in the craft tab · v58n one line each, what it does and its buttons on a tap */

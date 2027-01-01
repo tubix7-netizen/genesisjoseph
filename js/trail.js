@@ -77,7 +77,7 @@ Tr.check = function () {
       G.UI.busy?.() || G.UI.handsBusy?.() || G.UI.cardUp?.()) return;
   const first = !s.flags.trail, T = s.flags.trail || (s.flags.trail = {});
   for (const g of all(s)) { if (T[g.id] || val(g, s) < g.max) continue; T[g.id] = 1; if (first || g.quiet) continue;
-    if (G.UI.pop) G.UI.pop('발자취 · ' + g.n, '', 'star', {key:'findTrail',text:'메뉴 → 발자취'}); if (G.Audio) G.Audio.sfx('insight', { vol: 0.4 }); if (G.UI.quest) G.UI.quest(); return; }
+    if (G.UI.pop) G.UI.pop('발자취 · ' + g.n, '', 'star', {key:'findTrail',text:'메뉴 → 기록 → 발자취'}); if (G.Audio) G.Audio.sfx('insight', { vol: 0.4 }); if (G.UI.quest) G.UI.quest(); return; }
   /* a whole group done → 깨달음 1 (once); all of them → a closing card (once). An old save that already had a group done gets its reward too. */
   for (let i = 0; i < GROUPS.length; i++) { const gr = GROUPS[i], k = '_g' + i; if (T[k] || !shown(gr, s)) continue; const L = gr.list.filter(g => shown(g, s)); if (L.length < gr.list.length || !L.every(g => val(g, s) >= g.max)) continue;
     T[k] = 1; if (Game.insight) Game.insight(1, '발자취 · ' + gr.t, true); if (G.UI.pop) G.UI.pop('발자취 「' + gr.t + '」을 다 이뤘어요', '깨달음 +1', 'star'); return; }

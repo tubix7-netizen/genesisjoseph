@@ -11,7 +11,7 @@ const Game = G.Game, EP = G.EP && G.EP.joseph; if (!EP || !G.UI) return;
 const S = () => Game.S(), P = () => Game.P, rnd = a => a[Math.floor(Math.random() * a.length)], sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 const notify = (title,L,got) => {
   const sub=L.from+(got?' · '+got:'');
-  if(G.UI.pop)G.UI.pop(title,sub,'scroll',{key:'findLetters',text:'메뉴 → 편지'});
+  if(G.UI.pop)G.UI.pop(title,sub,'scroll',{key:'findLetters',text:'메뉴 → 기록 → 편지'});
   else G.UI.toast(title+' · '+sub);
 };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
