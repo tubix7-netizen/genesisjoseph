@@ -86,6 +86,7 @@ void main(){
     float l=lum(c);c=mix(c,c*c*(3.0-2.0*c),0.24);
     c*=mix(vec3(0.95,0.975,1.07),vec3(1.035,1.0,0.955),smoothstep(0.10,0.66,l));
     float st=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);c=mix(vec3(lum(c)),c,1.0+0.14*(1.0-st));
+    if(uGfx.z>0.0)c=c*(1.0-0.034*uGfx.z)+vec3(0.026,0.029,0.038)*uGfx.z; // v62 by day the darks are lifted a little, toward the sky's blue: nothing in daylight goes near black
     vec2 q=v-0.5;c*=1.0-(uK.z+0.05)*smoothstep(0.25,1.0,dot(q,q)*2.0);
     c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;
     o=vec4(clamp(c,0.0,1.0),1.0);return;
@@ -189,8 +190,8 @@ Post.end = function (W, H, S) {
   if (ink && full) { pass(Pg.ao, T.fa, T.w4, T.h4, T.dep, 1 / T.w4, 1 / T.h4, u => gl.uniform4fv(u.uPj, pj)); pass(Pg.blur, T.fa2, T.w4, T.h4, T.ao, 0.9 / T.w4, 0); pass(Pg.blur, T.fa, T.w4, T.h4, T.ao2, 0, 0.9 / T.h4); }
   const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
-  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (U.uGfx) { const g = G.GFX || {}, on = g.on ? 1 : 0; gl.uniform4f(U.uGfx, on * (g.ink || 0), on * (g.ao || 0), 0, 0); } if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, (Post.ink === undefined ? 1 : Post.ink) * (Im && Im.on ? 1 - 0.85 * Math.min(1, (Im.rad + Im.dir) * 2.2) : 1)); } gl.activeTexture(gl.TEXTURE0);
-  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
+  bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (U.uGfx) { const g = G.GFX || {}, on = g.on ? 1 : 0; gl.uniform4f(U.uGfx, on * (g.ink || 0), on * (g.ao || 0), on * (g.glow || 0) * (1 - (env.night || 0)) * (S.indoor ? 0.4 : 1), 0); } if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, (Post.ink === undefined ? 1 : Post.ink) * (Im && Im.on ? 1 - 0.85 * Math.min(1, (Im.rad + Im.dir) * 2.2) : 1)); } gl.activeTexture(gl.TEXTURE0);
+  if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1) * (G.GFX && G.GFX.on && G.GFX.glow ? 1 + 0.18 * G.GFX.glow : 1), 0.62 * shaft, 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
   if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);
