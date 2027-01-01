@@ -623,7 +623,7 @@ function plot(id) { return S.plots[id] || { s: 0 }; }
 function setPlot(id, v) { S.plots[id] = v; ENT.plotsDirty = true; }
 function cropStages(c) { return CROPS[c].days.length + 1; }
 function plotAction(t) {
-  const p = plot(t.id);
+  let p = plot(t.id); if (p.s === 3) { if (!tool('hoe')) return null; p = { s: 0 }; } /* v59 3 = reaped or pulled and left fallow: it stays worked earth, and only a hoe turns it again */
   if (p.s === 0) { if (!tool('hoe')) return { label: '괭이가 필요해요', disabled: true }; return { label: '밭 갈기', anim: 'hoe', dur: 0.55, prop: 'hoe', repeat: true, fn: () => { setPlot(t.id, { s: 1 }); stat('tilled'); FX.burst(t.x, W.heightAt(t.x, t.z) + 0.1, t.z, 12, { c: [0.45, 0.33, 0.22], sp: 1.4, up: 1.6 }); } }; }
   if (p.s === 1) { if (S.step === 'c2_field') return null; /* v46 today is for pulling flax: no sowing in the row just cleared */
     const seed = curSeed(); if (!seed) return { label: '씨앗이 없어요', disabled: true, seedless: true };
@@ -678,11 +678,19 @@ function cropModel(c, st, last) {
   else if (c === 'onion') { for (let i = 0; i < 8; i++) { const x = (r() - 0.5) * 1.1, z = (r() - 0.5) * 1.1, h = 0.18 + k * 0.35; g.cyl(0.006, 0.02, h, 4, { at: [x, h / 2, z], rz: (r() - 0.5) * 0.4, c: 0x6aa048, sw: 0.5 }); if (st === last) g.sph(0.07, 6, 5, { at: [x, 0.04, z], c: 0xd8a870 }); } }
   return g;
 }
+/* v59 what a harvest leaves on its tile: cut straw ends for grain, loose earth and a few dropped stalks where flax was pulled up by the root */
+function stubModel(c) {
+  const g = new GB(c.length * 17 + 5), r = rng(c.length * 11 + 3);
+  if (c === 'barley' || c === 'wheat') { for (let i = 0; i < 20; i++) { const h = 0.07 + r() * 0.08, x = (r() - 0.5) * 1.3, z = (r() - 0.5) * 1.3; g.cyl(0.011, 0.014, h, 3, { at: [x, h / 2, z], rz: (r() - 0.5) * 0.35, c: i % 3 ? 0xd8bc68 : 0xc2a450 }); } }
+  else for (let i = 0; i < 7; i++) g.sph(0.06 + r() * 0.04, 5, 3, { at: [(r() - 0.5) * 1.2, 0.012, (r() - 0.5) * 1.2], s: [1, 0.4, 1], c: i % 2 ? 0x5a4130 : 0x6a4c36, flat: true });
+  for (let i = 0; i < 4; i++) g.cyl(0.006, 0.009, 0.42, 3, { at: [(r() - 0.5) * 1.0, 0.05, (r() - 0.5) * 1.0], rx: PI / 2, ry: r() * 6.283, c: c === 'flax' ? 0x9aa058 : 0xe0c878 });
+  return g;
+}
 function rebuildFarm() {
   ENT.plotsDirty = false;
   const soil = []; const groups = {};
-  const quad = (t, wet) => {
-    const f = t.f, ts = t.ts * 0.94, ca = Math.cos(f.ry || 0), sa = Math.sin(f.ry || 0); const c = wet ? [0.30, 0.21, 0.15] : [0.48, 0.35, 0.24];
+  const quad = (t, wet, dry) => {
+    const f = t.f, ts = t.ts * 0.94, ca = Math.cos(f.ry || 0), sa = Math.sin(f.ry || 0); const c = wet ? [0.30, 0.21, 0.15] : dry ? [0.55, 0.43, 0.29] : [0.48, 0.35, 0.24];
     for (let k = 0; k < 3; k++) { // furrows
       const off = (k - 1) * ts / 3; const hw = ts / 2, hd = ts / 7.5;
       const pts = [[-hw, off - hd], [hw, off - hd], [hw, off + hd], [-hw, off + hd]].map(([u, v]) => { const x = t.x + u * ca + v * sa, z = t.z - u * sa + v * ca; return [x, W.heightAt(x, z) + 0.05 + (k === 1 ? 0.0 : 0), z]; });
@@ -696,8 +704,8 @@ function rebuildFarm() {
       const id = f.id + ':' + i + ',' + j; const p = S.plots[id]; if (!p || !p.s) continue;
       const ca = Math.cos(f.ry || 0), sa = Math.sin(f.ry || 0), cx = -f.cols * ts / 2 + (i + 0.5) * ts, cz = -f.rows * ts / 2 + (j + 0.5) * ts;
       const t = { f, ts, x: f.x + cx * ca + cz * sa, z: f.z - cx * sa + cz * ca };
-      quad(t, p.s === 2 && p.w);
-      if (p.s === 2) { const key = p.c + ':' + p.st; (groups[key] = groups[key] || []).push([t.x, W.heightAt(t.x, t.z) + 0.04, t.z, (f.ry || 0) + ((i * 7 + j * 3) % 4) * PI / 2, ts / 1.6, 1, 1, 1]); }
+      quad(t, p.s === 2 && p.w, p.s === 3);
+      if (p.s === 2 || p.s === 3 && CROPS[p.c]) { const key = p.c + ':' + (p.s === 3 ? 'stub' : p.st); (groups[key] = groups[key] || []).push([t.x, W.heightAt(t.x, t.z) + 0.04, t.z, (f.ry || 0) + ((i * 7 + j * 3) % 4) * PI / 2, ts / 1.6, 1, 1, 1]); }
     }
   }
   if (!ENT.soilMesh) ENT.soilMesh = R.mesh(new Float32Array(soil.length ? soil : new Array(11).fill(0)));
@@ -705,7 +713,7 @@ function rebuildFarm() {
   ENT.soilMesh.bs = [0, 0, 0, 1e6];
   for (const k in ENT.cropSets) ENT.cropSets[k].n = 0;
   for (const k in groups) {
-    if (!ENT.cropSets[k]) { const [c, st] = k.split(':'); const mesh = R.mesh(cropModel(c, +st, cropStages(c) - 1)); ENT.cropSets[k] = R.inst(mesh, 256); ENT.cropSets[k].own = mesh; ENT.cropSets[k].shadow = false; }
+    if (!ENT.cropSets[k]) { const [c, st] = k.split(':'); const mesh = R.mesh(st === 'stub' ? stubModel(c) : cropModel(c, +st, cropStages(c) - 1)); ENT.cropSets[k] = R.inst(mesh, 256); ENT.cropSets[k].own = mesh; ENT.cropSets[k].shadow = false; }
     ENT.cropSets[k].set(groups[k]);
   }
 }
