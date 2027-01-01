@@ -382,8 +382,14 @@ S8.g9_land = { need: ['scribe8'], ch: 9, obj: S => !C8(S).deed ? '총리의 집�
 function deed8(S, G) { act('pick', 1.4); setTimeout(() => { G.sfx('thud', { vol: 0.6 }); G.FX.burst(OFFICE8[0], hAt(OFFICE8[0], OFFICE8[1]) + 0.9, OFFICE8[1] - 1.2, 10, { c: [0.6, 0.42, 0.3], sp: 0.5, up: 0.6, size: 0.05 }); }, 600);
   setTimeout(() => say([T('요셉이 손가락의 반지를 진흙에 꾹 눌러 인을 쳤어요.'), T('요셉이 바로의 명대로 그 아비와 형들에게 거할 곳을 주되 애굽의 좋은 땅 라암세스를 그들에게 주어 기업을 삼게 하고', '창세기 47:11')], () => { C8(S).deed = 1; GG.UI.quest(); }), 1300); }
 function feed8(S, G) { say([{ n: '서기', t: '고센의 집마다 어린아이 수가 달라요. 양식을 어떻게 나눌까요?', choices: [{ t: '집마다 똑같이', ok: false, fb: '성경은 「그 식구를 따라」 주었다고 해요. 어린아이가 많은 집에는 더 많이요.' }, { t: '식구를 따라 · 어린아이 수대로', then: () => setTimeout(() => say([{ n: '서기', t: '식구 수대로 적겠습니다, 총리님.' }], () => { C8(S).feed = 1; GG.UI.quest(); G.checkStep(); }), 30) }] }], null); }
-function cine8Ration(S, G, next) { cine([{ fn: () => placeGoshen(S), cam: [GOSHEN[0] + 20, GH() + 10, GOSHEN[1] - 16], cam2: [GOSHEN[0] + 14, GH() + 6, GOSHEN[1] - 10], look: [GOSHEN[0], GH() + 1, GOSHEN[1]], dur: 10, fadeIn: 1, music: 'j_finale',
-  t: '또 그 아비와 형들과 아비의 온 집에 그 식구를 따라 식물을 주어 공궤하였더라.', ref: '창세기 47:12' }], () => next && next()); }
+/* the take used to look down on the backs of the tents while two brothers strolled into each other: nothing of the verse was in it. Now the household sits at its meal round the fire, seen from the side of the camp that is open */
+function cine8Ration(S, G, next) { const C = GG.Cine, f = (S.bld || []).find(b => b.name === '고센 모닥불'), fx = f ? f.x : GOSHEN[0] - 3.1, fz = f ? f.z : GOSHEN[1] + 1.3, fh = hAt(fx, fz);
+  const arc = (a, R, y) => [fx + Math.sin(a) * R, hAt(fx + Math.sin(a) * R, fz + Math.cos(a) * R) + y, fz + Math.cos(a) * R];
+  let a1 = 0.8; try { for (const a of [0.8, 0.5, 1.1, 0, -0.35, 4.8, 3.9, 2.2]) { const c = arc(a, 8.4, 2.7), l = [fx, fh + 0.8, fz]; if (C.clearAt(c, l) && !(C.blocked && C.blocked(c, l))) { a1 = a; break; } } } catch (e) { }
+  const meal = () => { placeGoshen(S); const R = 2.75, aJ = a1 + Math.PI + 0.08; place('jacob', fx + Math.sin(aJ) * 3.1, fz + Math.cos(aJ) * 3.1, aJ + Math.PI, { act: 'stoolWarm', vis: true });
+    BRO11.forEach((id, i) => { const a = aJ + (i + 1) / 12 * Math.PI * 2, n = G.npc(id); if (!n) return; n.wander = null; place(id, fx + Math.sin(a) * R, fz + Math.cos(a) * R, a + Math.PI, { sit: true, act: i % 3 === 1 ? 'sitg' : 'eat', vis: true }); }); };
+  cine([{ fn: meal, cam: arc(a1, 8.4, 2.7), cam2: arc(a1 + 0.14, 6.6, 2.15), look: [fx, fh + 0.85, fz], fov: 0.88, dur: 10, fadeIn: 1, music: 'j_finale',
+  t: '또 그 아비와 형들과 아비의 온 집에 그 식구를 따라 식물을 주어 공궤하였더라.', ref: '창세기 47:12', fadeOut: 0.8 }, { fn: () => placeGoshen(S), black: true, dur: 0.3 }], () => { placeGoshen(S); next && next(); }); }
 
 // ------------------------------------------------------------------ 8장 · 여섯째 마디 · 흉년의 다섯 가지 일 (47:13–26)
 S8.g10_famine = {
