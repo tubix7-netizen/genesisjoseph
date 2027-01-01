@@ -25,7 +25,7 @@ const ghost = r => { const q = LB.ghost(r); Object.assign(q, r.q, { o: r.o.slice
 /* v61 묶은 단: 장면에서는 손에 들려 있으니, 끝나면 그 단(같은 그물, 같은 크기)을 앉았던 자리 바로 앞 땅에 세워 둬요 */
 const SET = { 'tie/sheaf': r => { const q = ghost(r); q.O = [0.02, 0.42, 0.36]; q.pp = 1; q.pl = 0; q.T = 0; const a = LB.still(q, 2, 0)[0]; if (!a || !a.mesh) return []; const s = Math.hypot(a.m[0], a.m[1], a.m[2]) || 0.62, x = r.o[0] + Math.sin(r.f) * 0.42 + Math.cos(r.f) * 0.02, z = r.o[2] + Math.cos(r.f) * 0.42 - Math.sin(r.f) * 0.02, m = G.m4(); G.m4trs(m, x, Game.W().heightAt(x, z) + 0.2 * s / 0.62, z, r.f + 0.4, 0.05, 0.04, s, s, s); return [{ mesh: a.mesh, m, outline: true, shadow: true }]; } };
 const make = r => { let it = ST.made.get(r); if (it) return it; try { if (!LB.KD[r.k]) throw 0; const f = SET[r.k + '/' + (r.m && r.m.o || '')]; it = f ? f(r) : shot(ghost(r)); } catch (e) { it = []; if (!ST.err) { ST.err = 1; console.warn('staywork', r.k, e); } } ST.made.set(r, it); return it; };
-const ok = q => q && !q.opt.K && KEEP[q.kd + '/' + (q.m.o || '')] && !q.m.wet && !q.real && !(q.opt.at && !q.opt.at.keep) && !q.opt.noStay;
+const ok = q => q && !q.opt.K && KEEP[q.kd + '/' + (q.m.o || '')] && !q.real && !(q.opt.at && !q.opt.at.keep) && !q.opt.noStay;
 ST.keep = q => { const L = box(); if (!L || !ok(q)) return null; const S = Game.S(), m = {}; for (const k in q.m) if (flat(q.m[k])) m[k] = q.m[k];
   const r = { k: q.kd, m, o: q.o.map(r3), f: r3(q.f), d: S.day | 0, q: prim(q) }; r.q.Tq = 0; r.q.i = r.q.n = q.n;
   for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].o[0] - r.o[0], L[i].o[2] - r.o[2]) < NEAR) { ST.made.delete(L[i]); L.splice(i, 1); } L.push(r); while (L.length > MAX) ST.made.delete(L.shift()); return r; };
