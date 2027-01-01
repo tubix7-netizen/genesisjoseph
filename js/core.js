@@ -1851,7 +1851,10 @@ void main(){
   c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
-  c+=uSunCol*(pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18)*day*(1.0-uCloud*0.55)*uGfxS.z;
+  float sunT=0.0;
+  if(uGfxS.x>0.0)sunT=smoothstep(0.99925,0.99975,sd)*5.5+pow(sd,420.0)*1.5+pow(sd,64.0)*0.46+pow(sd,9.0)*0.15+low*pow(sd,3.5)*0.24; // v62 a soft round sun inside a wide glow
+  else sunT=pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18;
+  c+=uSunCol*sunT*day*(1.0-uCloud*0.55)*uGfxS.z;
   c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6)*uGfxS.z;
   // stars + milky way
   if(uNight>0.01&&h>0.0){
@@ -1888,6 +1891,7 @@ void main(){
 #endif
       vec3 shC=mix(uCloudCol*vec3(0.66,0.76,0.95),uHor,0.30),liC=uCloudCol*1.06+uSunCol*vec3(0.10,0.07,0.03);
       liC+=uSunCol*vec3(0.20,0.06,0.0)*low;shC+=vec3(0.10,0.02,0.05)*low;
+      if(uGfxS.x>0.0){liC+=uSunCol*vec3(0.16,0.03,0.0)*(low*uGfxS.x);shC+=vec3(0.06,0.01,0.07)*(low*uGfxS.x);} // v62 warmer at dawn and dusk
       for(int ly=0;ly<2;ly++){
         float n=ly==0?11.0:7.0,far=ly==0?1.0:0.0;
         float u=(az+3.14159265)/6.2831853*n+uTime*(ly==0?0.0011:0.0019),ci0=floor(u),best=0.0,bn=0.0,by=0.0;vec2 bd=vec2(0.0);
@@ -1916,6 +1920,9 @@ void main(){
           li+=(fz.x-fz.y)*9.0;band=0.50*smoothstep(-0.30,0.10,li)+0.30*smoothstep(0.10,0.42,li)+0.20*smoothstep(0.45,0.70,li);
 #endif
           vec3 cc=mix(shC,liC,band);cc+=uSunCol*pow(sd,8.0)*0.35*day;
+          if(uGfxS.x>0.0){ // v62 a lit edge on the side toward the sun, a cooler underside
+            float rimc=(1.0-smoothstep(0.0,0.32,best))*smoothstep(-0.1,0.7,dot(bd,ld));cc+=uSunCol*vec3(1.0,0.92,0.80)*(rimc*0.50*day*uGfxS.x);
+            float under=(1.0-smoothstep(-0.02,0.42,by))*(1.0-band);cc=mix(cc,cc*vec3(0.80,0.88,1.05)+uTop*0.05,under*0.55*uGfxS.x);}
           cc=mix(cc,mix(uHor,uGround,0.35),far*0.30+(1.0-smoothstep(0.0,0.16,h))*0.35);
           float al=smoothstep(0.0,0.07,best)*foot*(1.0-0.75*uNight);
 #ifdef PAINT
