@@ -253,7 +253,7 @@ function hideTick(dt) { const h = hide.on; if (!h) return; h.t += dt; h.g -= dt;
   if (d < 9 && h.g <= 0) { h.g = d < 4 ? 1.2 : 2.6; sfx('blip', { pitch: 1.8 + Math.random() * 0.3, vol: 0.5, x: h.x, z: h.z }); }
   hud.hidden = G.UI.busy(); hud.textContent = `숨바꼭질 · ${Math.max(0, Math.ceil(60 - h.t))}초${d < 9 ? ' · 킥킥… 가까워요!' : ''}`;
   if (d < 2.2) hideEnd(true); else if (h.t > 60) hideEnd(false); }
-ctx.push({ id: 'hide', get x() { const n = Game.npc('manasseh'); return n ? n.x : 0; }, get z() { const n = Game.npc('manasseh'); return n ? n.z : 0; }, label: '므낫세와 숨바꼭질', on: () => { const n = Game.npc('manasseh'); return !!n && n.vis && !!S().q.born1 && !/^(g10_|j_end)/.test(S().step || '') && !X.busy(); }, use: hideStart });
+ctx.push({ id: 'hide', get x() { const n = Game.npc('manasseh'); return n ? n.x : 0; }, get z() { const n = Game.npc('manasseh'); return n ? n.z : 0; }, label: '므낫세와 숨바꼭질', on: () => { const n = Game.npc('manasseh'); return !!n && n.vis && !!S().q.born1 && !/^(g1_spy|g3_feast|g4_|g5_|g10_|j_end)/.test(S().step || '') /* v59b not while he looks for a place to weep */ && !X.busy(); }, use: hideStart });
 
 // =================================================================== 10 옛 애굽 말 모으기
 const WORDS = X.WORDS = [['앙크', '생명'], ['우자', '번성'], ['세네브', '건강'], ['이테루', '큰 강'], ['페르', '집'], ['사', '아들'], ['세누', '형제'], ['이브', '마음'], ['렌', '이름'], ['이트', '보리'], ['베데트', '밀'], ['헤메트', '아내']];

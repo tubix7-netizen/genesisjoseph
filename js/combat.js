@@ -74,7 +74,7 @@ C.def = () => { const h = C.hero(); return h.armor ? GEAR[h.armor].def + C.lv(h.
 Game.addXP = function (n) {
   const S = Game.S(); if (!S || !S.hero) return; const h = S.hero; h.xp += n;
   const need = 40 + h.lvl * 25;
-  if (h.xp >= need) { h.xp -= need; h.lvl++; h.hpMax += 8; h.stamMax += 5; h.hp = h.hpMax; Game.P.stam = h.stamMax; sfx('levelup'); G.UI.toast(`몸이 단단해졌다 · 체력 Lv ${h.lvl} (최대 체력 ${h.hpMax})`); G.UI.hud(); }
+  if (h.xp >= need) { h.xp -= need; h.lvl++; h.hpMax += 8; h.stamMax += 5; h.hp = h.hpMax; Game.P.stam = h.stamMax; sfx('levelup'); G.UI.toast(`몸이 단단해졌어요 · 체력 Lv ${h.lvl} (최대 체력 ${h.hpMax})`); G.UI.hud(); }
 };
 Game.insight = function (n, why, quiet=false) {
   const S = Game.S(); if (!S || !S.hero || !n) return; S.hero.ip += n; S.hero.insight += n; sfx('insight');
@@ -627,7 +627,7 @@ function fishUpdate(dt, t) {
   G.UI.fishUI && G.UI.fishUI(f.st !== 'lift' && f.st !== 'snap' && f.st !== 'stop', f);
   if (f.st === 'lift' && f.t > f.liftDur) { const S = Game.S(), k = f.fish, h = C.hero(); Game.give(k, 1); h.fish[k] = (h.fish[k] || 0) + 1; Game.stat('fish'); Game.addXP(k === 'gfish' ? 20 : Math.round(3 + f.kg)); h.fishRec = h.fishRec || {};
     const rec = f.kg > (h.fishRec[k] || 0); if (rec) h.fishRec[k] = f.kg; fishEnd(!!G.Catch);
-    if (Game.EP().onFish) Game.EP().onFish(k, S, Game); if (G.Catch) G.Catch.show(k, f.kg, rec && h.fish[k] > 1, h.fish[k] === 1, h.fishRec[k]); else G.UI.toast(`${Game.ITEMS[k].n}을(를) 낚았다!`); }
+    if (Game.EP().onFish) Game.EP().onFish(k, S, Game); if (G.Catch) G.Catch.show(k, f.kg, rec && h.fish[k] > 1, h.fish[k] === 1, h.fishRec[k]); else G.UI.toast(`${Game.ITEMS[k].n}을(를) 낚았어요!`); }
   else if (f.st === 'snap' && f.t > 0.9) { fishEnd(); G.UI.toast('줄이 툭 끊어졌어요'); }
   else if (f.st === 'stop' && f.t > f.stopDur) fishEnd();
 }

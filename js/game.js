@@ -86,7 +86,7 @@ const have = (k, n) => inv(k) >= (n || 1);
 function give(k, n, quiet) { n = n || 1; S.inv[k] = inv(k) + n; S.stats.got[k] = (S.stats.got[k] || 0) + n; if (!quiet) G.UI.gain(k, n); }
 function take(k, n) { n = n || 1; if (!have(k, n)) return false; S.inv[k] -= n; if (S.inv[k] <= 0) delete S.inv[k]; return true; }
 function tool(k) { return !!S.tools[k]; }
-function giveTool(k) { S.tools[k] = true; G.UI.toast(`도구를 얻었다 · ${TOOLS[k]}` + (TOOL_PROP[k] && G.UI.firstLesson('holdTool') ? ' · 손 버튼으로 들고 내려놓아요' : '')); if (k === 'bigjar') S.jarMax = 20; }
+function giveTool(k) { S.tools[k] = true; G.UI.toast(`도구를 얻었어요 · ${TOOLS[k]}` + (TOOL_PROP[k] && G.UI.firstLesson('holdTool') ? ' · 손 버튼으로 들고 내려놓아요' : '')); if (k === 'bigjar') S.jarMax = 20; }
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o); Game.sfx = sfx;
 // 진동 (Android 등 navigator.vibrate 지원 기기; iOS 사파리는 지원하지 않아 조용히 무시). 설정 → 진동으로 끔.
 const HAPTIC = { tap: 8, hit: 14, land: 18, thud: 32, hurt: [40, 30, 25], quest: [18, 50, 26] };
@@ -801,14 +801,14 @@ Game.penAction = function (id, what) {
     if (S.water<=0) { G.UI.toast('항아리에 물을 먼저 길어 오세요'); return; }
     const u=Math.min(need,S.water);
     h.trough+=u; S.water-=u; G.Flock.invite?.(id,'water');
-    G.UI.toast(`구유에 물을 채웠다 (${h.trough}/12)`); stat('troughFill');
+    G.UI.toast(`구유에 물을 채웠어요 (${h.trough}/12)`); stat('troughFill');
   }
   if(what==='hay'){
     const u=Math.min(inv('hay'),20-h.hay);
     if(u<=0){G.UI.toast(h.hay>=20?'꼴통이 가득 찼어요':'마른 풀을 베어 오세요');return;}
     if(!take('hay',u))return;
     h.hay+=u;stat('rackFill');G.Flock.invite?.(id,'hay');
-    G.UI.toast(`꼴을 채웠다 (${h.hay}/20)`);
+    G.UI.toast(`꼴을 채웠어요 (${h.hay}/20)`);
   }
   if (what === 'shear') {
     if (!tool('shears')) { G.UI.toast('양털 가위가 필요해요'); return; }
@@ -829,7 +829,7 @@ Game.penAction = function (id, what) {
     give('milk',n); h.milk=false; stat('milked',n);
     Game.useAction({anim:'milk',dur:.8},true);
   }
-  if (what === 'rods') { if (!take('rod', 2)) { G.UI.toast('껍질 벗긴 가지 2개가 필요해요'); return; } h.rods = 3; G.UI.toast('물구유 앞에 가지를 세웠다 (3일)'); S.flags.rodsUsed = (S.flags.rodsUsed || 0) + 1; }
+  if (what === 'rods') { if (!take('rod', 2)) { G.UI.toast('껍질 벗긴 가지 2개가 필요해요'); return; } h.rods = 3; G.UI.toast('물구유 앞에 가지를 세웠어요 (3일)'); S.flags.rodsUsed = (S.flags.rodsUsed || 0) + 1; }
   G.UI.hud(); if (EP.onPen) EP.onPen(id, what, S, Game); checkStep();
 };
 // representative animals rendered in pens
@@ -1066,7 +1066,7 @@ function resolveContext() {
   return cands[0] || null;
 }
 function stationAction(st) {
-  if (st.type === 'well') { if (G.DrawWater) return G.DrawWater.action(st); /* v59 js/drawwater.js: at the rim, over the opening, with the rope */ const mx = S.jarMax; if (!(tool('jar') || tool('bigjar'))) return { label: '물항아리가 없어요', disabled: true }; if (S.water >= mx) return { label: '항아리가 가득 찼어요', disabled: true }; return { label: '물 긷기', anim: 'pick', dur: 1.1, hits: 2, prop: 'jar', well: G.WELL.stand, fn: () => { S.water = mx; G.UI.toast(`물을 길었다 (${mx}/${mx})`); G.UI.hud(); checkStep(); } }; }
+  if (st.type === 'well') { if (G.DrawWater) return G.DrawWater.action(st); /* v59 js/drawwater.js: at the rim, over the opening, with the rope */ const mx = S.jarMax; if (!(tool('jar') || tool('bigjar'))) return { label: '물항아리가 없어요', disabled: true }; if (S.water >= mx) return { label: '항아리가 가득 찼어요', disabled: true }; return { label: '물 긷기', anim: 'pick', dur: 1.1, hits: 2, prop: 'jar', well: G.WELL.stand, fn: () => { S.water = mx; G.UI.toast(`물을 길었어요 (${mx}/${mx})`); G.UI.hud(); checkStep(); } }; }
   if (st.type === 'bed') return { label: '잠자기', use: () => G.UI.sleepAsk() };
   if (st.torchOnly) return { label: '횃불기둥 · 횃불을 들면 불을 옮겨요', disabled: true }; /* v18.35 cave torch pillars: fire for a torch, nothing else */
   if (st.type === 'fire' && S.step === 'p_wake') return null; if (st.type === 'fire' && !st.oven && G.Fireside && G.Fireside.sit && G.EP && EP === G.EP.joseph) return { label: '모닥불가에 앉기', use: () => G.Fireside.sit(st) }; /* v18.23 sit first; cooking is in the fireside menu */
@@ -2248,7 +2248,7 @@ Game.recipes = () => RECIPES.filter(r => !EP.recipes || EP.recipes.includes(r.id
 /* v18.34 a thing never sells for more than 70% of the cheapest price any shop asks for it (buying in one shop and selling in another made endless silver) */
 let buyMin = null; const cheapest = k => { if (!buyMin) { buyMin = {}; for (const id in (EP.shops || {})) for (const x of (EP.shops[id].buy || [])) { if (!x.item) continue; const u = (x.price || x.p || 0) / (x.qty || x.n || 1); if (u > 0 && (!(x.item in buyMin) || u < buyMin[x.item])) buyMin[x.item] = u; } } return buyMin[k]; };
 Game.price = (k, mul) => { let p = Math.max(1, Math.round(ITEMS[k].p * (EP.sellMul || 1) * ((mul && mul[ITEMS[k].cat]) || 1))); const c = cheapest(k); if (c) p = Math.max(1, Math.min(p, Math.floor(c * 0.7))); return p; };
-Game.sell = function (k, n, mul) { n = Math.min(n, inv(k)); if (n <= 0) return; if (ITEMS[k] && (ITEMS[k].cat === 'quest' || ITEMS[k].cat === 'key')) { G.UI.toast('퀘스트 물건은 팔 수 없어요'); return; } /* v18.40 */ const price = Game.price(k, mul); take(k, n); silver(price * n); S.stats.sold += n; G.UI.toast(`${ITEMS[k].n} ${n}개를 팔았다 · 은 ${price * n}`); checkStep(); };
+Game.sell = function (k, n, mul) { n = Math.min(n, inv(k)); if (n <= 0) return; if (ITEMS[k] && (ITEMS[k].cat === 'quest' || ITEMS[k].cat === 'key')) { G.UI.toast('퀘스트 물건은 팔 수 없어요'); return; } /* v18.40 */ const price = Game.price(k, mul); take(k, n); silver(price * n); S.stats.sold += n; G.UI.toast(`${ITEMS[k].n} ${n}개를 팔았어요 · 은 ${price * n}`); checkStep(); };
 Game.buy = function (entry) {
   if (S.silver < entry.price) { G.UI.toast('은이 부족해요'); return false; } silver(-entry.price);
   if (entry.mount) { if (!G.Ride || !G.Ride.buy(entry)) { silver(entry.price); return false; } }
