@@ -15,9 +15,10 @@ Object.assign(AI.ROUT, {
   overseer: [[6, 'work:wander:5'], [12, 'eat'], [13, 'work:wander:5'], [17.5, 'market:wander:2'], [19, 'fire:sit'], [21, 'home']],
   scribe: [[6.5, 'work:wander:3'], [12, 'eat'], [13, 'work:wander:3'], [16, 'market:wander:2'], [18.5, 'fire:sit'], [20.8, 'home']],
 });
-const homes = []; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.5, d = 11 + (i % 2) * 3; homes.push([+(CX + Math.cos(a) * d).toFixed(2), +(CZ + Math.sin(a) * d).toFixed(2), 0, -a + Math.PI / 2]); }
+const homes = []; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.5, d = 11 + (i % 2) * 3; homes.push([+(CX + Math.cos(a) * d).toFixed(2), +(CZ + Math.sin(a) * d).toFixed(2), 0, -a - Math.PI / 2]); } // 문은 우물이 있는 마당 쪽으로
 const V = { id: 'pyr', n: '피라미드 일꾼 마을', x: CX, z: CZ, r: 20, when: S2 => after('c2_arrive'),
-  spots: { hub: [CX, CZ, 3], well: [CX, CZ, 3], market: [CX + 6, CZ - 6, 2.5], fire: [CX - 6, CZ - 6, 2], play: [CX + 8, CZ + 6, 3], work: [QX, QZ, 4], shade: [CX - 8, CZ + 8, 2.5], gate: [CX + 12, CZ, 2] },
+  // 모닥불·장·놀이터·그늘은 문 앞과 집 안을 비켜, 우물 둘레의 빈 마당에 둔다.
+  spots: { hub: [CX, CZ, 3], well: [CX, CZ, 3], market: [CX + 0.8, CZ - 7.4, 2.4], fire: [CX - 8.6, CZ - 4.4, 1.6], play: [CX + 5.2, CZ + 8.2, 2.4], work: [QX, QZ, 4], shade: [CX - 2.2, CZ + 8.4, 2], gate: [CX + 12, CZ, 2] },
   homes: homes.map(h => h.slice(0, 3)), about: ['이 마을 사람들은 대대로 피라미드 돌을 다듬어 왔어요.', '큰 피라미드는 아주 옛날 왕 때 지은 거예요. 우리 할아버지의 할아버지도 짓는 걸 못 보셨대요.'], folk: [] };
 (EP.villages = EP.villages || []).push(V);
 const vl = id => { for (const v of EP.villages) { const f = (v.folk || []).find(q => q.id === id); if (f) return f.look; } return null; };
@@ -60,6 +61,9 @@ const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments)
   // quarry: dressed blocks, a sledge with a block, a chiselled rock face
   W.place((g, M) => { for (let i = 0; i < 9; i++) { const x = (i % 3) * 1.35, z = Math.floor(i / 3) * 1.25; g.box(1.2, 0.9, 1.1, { m: M, at: [x-1.35, 0.45, z-1.25], c: 0xd8c49a, j: 0.04 }); if (i < 4) g.box(1.2, 0.9, 1.1, { m: M, at: [-0.75 + (i % 2) * 1.35, 1.35, -0.65 + Math.floor(i / 2) * 1.25], c: 0xd0bc90, j: 0.04 }); } }, QX, QZ + 3, { ry: 0.2, col: { w: 3.94, d: 3.65, h: 2 } });
   W.place((g, M) => { for (const s of [-1, 1]) g.box(0.16, 0.18, 3.2, { m: M, at: [s * 0.6, 0.09, 0], c: 0x7a5a3a }); for (let i = 0; i < 4; i++) g.box(1.4, 0.08, 0.16, { m: M, at: [0, 0.2, -1.2 + i * 0.8], c: 0x6a4a30 }); g.box(1.2, 1.0, 1.6, { m: M, at: [0, 0.74, 0], c: 0xd8c49a }); g.cyl(0.03, 0.03, 4.2, 4, { m: M, at: [0.35, 0.3, 3.4], rx: Math.PI / 2 - 0.08, c: 0xc8a878 }); g.cyl(0.03, 0.03, 4.2, 4, { m: M, at: [-0.35, 0.3, 3.4], rx: Math.PI / 2 - 0.08, c: 0xc8a878 }); }, QX - 3, QZ + 6, { ry: 0.6, col: { w: 1.6, d: 3.4, h: 1.4 } });
-  W.place((g, M) => { g.box(7, 3.4, 2.6, { m: M, at: [0, 1.7, 0], c: 0xc8b48a, j: 0.06 }); for (let i = 0; i < 6; i++) g.box(0.06, 2.8, 0.06, { m: M, at: [-3 + i * 1.2, 1.6, 1.31], c: 0x9a8668, j: 0 }); }, QX - 6, QZ - 2, { ry: 0.25, col: { w: 7, d: 2.6, h: 3.4 } });
+  /* 끌 자국 난 바위턱: 큰 피라미드 모서리 속에 묻혀 있던 것을 돌터 서쪽으로 옮겨 일꾼들을 마주 보게 한다. */
+  W.place((g, M) => { const c = 0xc8b48a, B = (x, y, z, w, h, d, k) => g.box(w, h, d, { m: M, at: [x, y, z], c: G.mixHex(c, 0x8a7450, k), j: 0.06 });
+    B(0, 1.2, 0, 6.4, 3.6, 2.6, 0); B(-3.5, 0.55, 0.2, 1.8, 2.3, 2.9, 0.16); B(3.3, 0.2, 0.35, 2, 1.6, 2.6, 0.1); B(0.7, 3.1, -0.45, 4.1, 0.9, 1.6, 0.08);
+    for (let i = 0; i < 5; i++) g.box(0.06, 2.5, 0.06, { m: M, at: [-2.4 + i * 1.2, 1.55, 1.31], c: 0x9a8668, j: 0 }); }, QX - 8.6, QZ + 4.4, { ry: Math.PI / 2 + 0.12, col: { w: 8.4, d: 2.7, h: 3.2 } });
 } catch (e) { console.error('egypt2', e); } };
 })(window.G);

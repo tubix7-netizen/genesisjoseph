@@ -7,7 +7,7 @@ const key='lantern', task='pyrBell', title='먼지 속의 방울', giver='pyrTra
 const S=()=>g.S(), P=()=>g.P, F=()=>D.st(key), q=s=>s.side?.act?.[task];
 // The drop reaches a lower fork, followed by an ascending corbelled passage.
 const rise=z=>Math.max(0,Math.min(1.12,(z-15.8)*.16))+Math.max(0,Math.min(1.28,(5.8-z)*.224));
-const door={x:-181.4,z:-175}, road=[-173,-146];
+const door={x:-181.4,z:-175}, road=[-181.2,-134.6];
 const returned=s=>!!s.flags.bellHome;
 const open=s=>s.step==='j_end'||!!q(s);
 const clothed={skin:0xb27755,top:0x957053,trim:0xdd9e53,mantle:0x4b7e7e,headwear:'turban',clothCol:0xd3ac76,hair:0x46271b,beard:'short',long:true};
@@ -15,8 +15,8 @@ const sick={skin:0xb98565,top:0xd6c7a4,trim:0x82989a,mantle:0xb8a889,headwear:'t
 const sheep=(id,x,z,show)=>({id,name:'방울 달린 양',animal:'sheep',x,z,face:1.5,scale:.88,noTag:true,noTalk:true,noBond:true,show});
 const home=s=>returned(s)&&!!q(s);
 E.npcs.push({id:giver,name:'길손 네리',look:clothed,x:road[0],z:road[1],face:1.45,noBond:true,show:open,chat:s=>returned(s)?['방울 소리만 들려도 웃음이 납니다.']:['해가 지기 전에 무리로 돌아가야 하는데…']},
-  {id:'pyrSaved',name:'석공 아멘',look:sick,x:-174.5,z:-146.9,face:1.1,noBond:true,noTalk:true,show:home},
-  sheep('pyrHomeLamb',-173.5,-144.45,home));
+  {id:'pyrSaved',name:'석공 아멘',look:sick,x:road[0]-1.5,z:road[1]-.9,face:1.1,noBond:true,noTalk:true,show:home},
+  sheep('pyrHomeLamb',road[0]-.5,road[1]+1.55,home));
 E.quests[task]={
   giver,title,hidden:true,when:s=>open(s)&&!returned(s),desc:'피라미드 일꾼 마을 서쪽 길에서 네리가 양 한 마리를 찾고 있다.',
   offer:['제 양 한 마리가 돌을 나르는 수레에 놀라 달아났습니다. 목에 작은 방울을 달았는데…',
