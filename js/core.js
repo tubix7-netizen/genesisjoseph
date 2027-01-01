@@ -31,7 +31,9 @@ const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, c
   /* v66 fireSoft = pale cloth beside a fire takes its colour, not a white glare (0 = as before) */
   fireSoft: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
-  roomShaft: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  roomShaft: 1,
+  /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
+  flame: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1597,12 +1599,12 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef SKIN
   if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.62)*1.05,1.0);
 #elif defined(LEAF)
-  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,leaf?0.35:0.72),0.45);
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,leaf?0.35:0.72),0.25);
 #else
 #ifdef TERRAIN
   c=moonC(c);
 #endif
-  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.45);
+  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.25);
 #endif
 #if defined(SKIN) && !defined(TEX)
   if(vCoat.w>4.5&&vCoat.w<6.5){
@@ -1762,7 +1764,7 @@ void main(){
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   c=moonC(c);
-  if(uPtN>0)c+=ptS(c,vC*ptL(vW,vec3(0.0,1.0,0.0),0.72),0.45);
+  if(uPtN>0)c+=ptS(c,vC*ptL(vW,vec3(0.0,1.0,0.0),0.72),0.25);
 #ifdef PAINT
   o=vec4(tone(fog(c,vW)),.778);
 #else
@@ -2087,6 +2089,21 @@ const FS_PTS = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
 const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
 
+/* v66 the flame itself: one upright card a fire, its shape cut out of rising noise: a deep orange coat, a gold body and a pale heart, with tongues that part and lick upward, as in a painted film */
+const VS_FLAME = `uniform mat4 uVP;uniform vec4 uF[12];uniform vec4 uFs;uniform vec3 uCam;out vec2 v;flat out vec2 vS;
+void main(){vec4 f=uF[gl_InstanceID];vec2 c=vec2(gl_VertexID==1||gl_VertexID==4||gl_VertexID==5?1.0:-1.0,gl_VertexID==2||gl_VertexID==3||gl_VertexID==5?1.0:0.0);
+vec2 d=uCam.xz-f.xz;d/=max(length(d),0.01);float s=f.w;vec3 p=f.xyz+vec3(d.y,0.0,-d.x)*(c.x*s*0.78)+vec3(d.x,0.0,d.y)*0.05*s;p.y+=(c.y*1.9-0.14)*s;p.xz+=uFs.yz*c.y*c.y*s;v=c;vS=vec2(fract(dot(f.xz,vec2(0.37,0.73)))*40.0,s);gl_Position=uVP*vec4(p,1.0);}`;
+const FS_FLAME = `in vec2 v;flat in vec2 vS;out vec4 o;uniform vec4 uFs;uniform sampler2D uNoise;
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+void main(){float t=uFs.x/sqrt(max(vS.y,0.12)),y=v.y;vec2 q=vec2(v.x*1.7+vS.x,y*2.1-t*1.9);float a=noise(q*1.25),b=noise(q*2.9+vec2(7.3,-t*1.1));
+float x=v.x+(a-0.5)*0.95*y+(b-0.5)*0.34*y; /* the whole body sways, more toward the tip */
+float w=0.62*pow(max(1.0-y,0.0),0.62)*smoothstep(-0.16,0.20,y); /* broad on the wood, drawn in to a point */
+float g=noise(vec2(x*3.4+vS.x*3.0,y*1.5-t*2.3)); /* the gaps between the tongues */
+float F=w-abs(x)-max(g-0.42,0.0)*0.82*smoothstep(0.12,0.8,y)-0.10*(b-0.3)*y;
+float e=fwidth(F)+0.012,k1=smoothstep(0.0,e+0.02,F),k2=smoothstep(0.10,0.10+e+0.03,F-0.05*y),k3=smoothstep(0.23,0.25+e+0.03,F-0.12*y);if(k1<0.01)discard;
+vec3 c=mix(vec3(1.0,0.34,0.07),vec3(1.0,0.66,0.17),k2);c=mix(c,vec3(1.0,0.93,0.58),k3);c=mix(c,vec3(0.95,0.30,0.08),smoothstep(0.55,1.0,y)*0.5);
+float al=k1*mix(0.80,1.0,k2)*(1.0-0.75*smoothstep(0.55,0.95,y))*smoothstep(0.0,0.10,y+0.03)*uFs.w;o=vec4(c*al,al*0.86);}`;
+
 // ------------------------------------------------------------------ renderer
 const R = {};
 let gl;
@@ -2119,7 +2136,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   P.outSkin = handOver(VS_LIT, FS_OUT, ['SKIN', 'OUTLINE']); P.out = handOver(VS_LIT, FS_OUT, ['OUTLINE']);
   P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
   P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
-  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.rain = handOver(VS_RAIN, FS_RAIN);
+  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.flame = handOver(VS_FLAME, FS_FLAME); P.rain = handOver(VS_RAIN, FS_RAIN);
   if(G.Vista&&R.skyOn)P.hills=G.Vista.make(gl,handOver,FS_COMMON);
   R.fibreTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);
   { const {data,n}=G.Fleece?G.Fleece.tile():{n:1,data:new Uint8Array([128,128,128,255])};
@@ -2827,6 +2844,9 @@ R.render = function (S, W, H) {
     }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
+  if (S.flames && S.flames.n && R.noiseTex) { // v66 (js/firesim.js gathers them; the puffs, embers and the glow are laid over it below)
+    if (!R.noVao) R.noVao = gl.createVertexArray(); P = R.ready(R.P.flame); gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform4fv(P.U.uF, S.flames.f); gl.uniform4f(P.U.uFs, S.flames.t, S.flames.wx, S.flames.wz, 1); gl.uniform3f(P.U.uCam, S.cam[0], S.cam[1], S.cam[2]); if (P.U.uNoise) gl.uniform1i(P.U.uNoise, 7);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.noVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, S.flames.n); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
   // v18.35 fire
   if (S.fire && S.fire.n && R.fireBuf) { const pb = R.fireBuf; P = R.P.fire; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uScale, H * 0.9); gl.bindBuffer(gl.ARRAY_BUFFER, pb.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pb.data, 0, S.fire.n * 8); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(pb.vao); gl.drawArrays(gl.POINTS, 0, S.fire.n); gl.depthMask(true); gl.disable(gl.BLEND); }
   // particles
