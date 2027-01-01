@@ -50,8 +50,8 @@ function kfWalk() { const n = Game.npc('sgDauroI'); if (!n) return; n.walk = nul
   q.obj = [o0[0], { t: '세티와 강가의 무너진 다리 반쪽 잇기', ok: () => (E('ku').s | 0) >= 1 }, { t: '해 질 녘까지 북 마당에서 기다리기', ok: () => (E('ku').s | 0) >= 2 }, o0[1]];
   const l0 = q.loc; q.loc = s => { const k = E('ku').s | 0; if (s.flags.kuA2a && k === 0) return 'npc:kuArcher'; if (s.flags.kuA2a && k === 1) return { x: DRUM[0], z: DRUM[1] }; return l0(s); }; }
 function kuBridge() { const a = Game.npc('kuArcher'); if (a) a.talking = true;
-  say([N(ST, '…요새 사람들이 마을로 건너오던 널다리가 있었소. 그날 뒤로 내가 반을 부숴 버렸지.'), N(ST, '해 지기 전에 다시 잇겠소. 손을 빌려주시오.')],
-    () => mg('push', { title: '다리 반쪽 잇기', hint: '세티가 널빤지를 받치는 동안 말뚝을 꾹꾹 박아 넣어요. 힘이 빠지면 잠깐 쉬어요.', btn: '박기' }, () => { if (a) a.talking = false; E('ku').s = 1; sfx('thud', { vol: 0.6, pitch: 0.8 }); G.UI.quest(); say([N(ST, '(이어진 다리를 한참 내려다보며) …십 년 만이오. 해 질 녘 북 마당에서 기다리겠소.')]); })); }
+  say([N(ST, '…요새 사람들이 마을로 건너오던 널다리가 있었어요. 그날 뒤로 내가 반을 부숴 버렸지.'), N(ST, '해 지기 전에 다시 잇겠어요. 손을 빌려주세요.')],
+    () => mg('push', { title: '다리 반쪽 잇기', hint: '세티가 널빤지를 받치는 동안 말뚝을 꾹꾹 박아 넣어요. 힘이 빠지면 잠깐 쉬어요.', btn: '박기' }, () => { if (a) a.talking = false; E('ku').s = 1; sfx('thud', { vol: 0.6, pitch: 0.8 }); G.UI.quest(); say([N(ST, '(이어진 다리를 한참 내려다보며) …십 년 만이에요. 해 질 녘 북 마당에서 기다리겠어요.')]); })); }
 function kuWait() { say([T('북 마당 불가에 앉아 해가 지기를 기다려요 · 자리를 뜨면 기다림이 멈춰요')], () => waitAt('ku', DRUM, 4, 9, 18.4, () => { E('ku').s = 2; G.UI.quest(); toast('해가 졌어요 · 세티와 세네브를 북 마당으로'); })); }
 
 // ------------------------------------------------------------------ ③ 집으로 흐르는 강
@@ -64,7 +64,7 @@ function fvWeave() { const n = Game.npc('fv_pepi'); if (n) n.talking = true;
     () => mg('count', { title: '갈대배 엮기', hint: '갈대 다발을 단단히 묶어 배 몸통에 한 단씩 엮어 붙여요. 페피가 끝을 당겨 줘요.', need: 7, btn: '엮기', onPress: () => sfx('rustle', { vol: 0.4 }) }, () => { if (n) n.talking = false; E('fv').s = 1; G.UI.quest();
       say([N(PE, '다 됐어요! 뱃머리에 켄티 이름도 새겼어요. 켄티한테는 사람을 보냈으니, 해 질 녘엔 강가에 닿을 거예요.'), T('메르티의 그물 곁 강가로 가요')]); })); }
 function fvWait() { const m = Game.npc('fv_merti'); if (m) { m.talking = false; }
-  say([N(ME, '…오늘 온다고? 정말이오? (그물을 내려놓지 못한 채) 같이 앉아 있어 주시오. 혼자 기다리는 건 이제 지겨워서.', 'tender'), T('메르티 곁에 앉아 강물을 바라봐요 · 자리를 뜨면 기다림이 멈춰요')],
+  say([N(ME, '…오늘 온다고? 정말이에요? (그물을 내려놓지 못한 채) 같이 앉아 있어 주세요. 혼자 기다리는 건 이제 지겨워서.', 'tender'), T('메르티 곁에 앉아 강물을 바라봐요 · 자리를 뜨면 기다림이 멈춰요')],
     () => waitAt('fv', [NETP[0] + 1.6, NETP[1]], 4, 10, 18.3, () => { E('fv').s = 2; G.UI.quest(); sfx('splash', { vol: 0.3 }); toast('강 아래쪽에서 누군가 걸어와요 · 메르티에게 말을 걸어요'); })); }
 
 // ------------------------------------------------------------------ the old buttons in the new order (the drum yard waits for the bridge and the evening)

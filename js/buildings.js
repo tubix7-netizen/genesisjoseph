@@ -222,9 +222,9 @@ const bOf = id => B.list.find(q => q.id === id);
 const onV = v => s => !!v && (!v.when || v.when(s));
 { const hall = bOf('hall'), sch = bOf('school'), bak = bOf('bakery');
   if (hall) { const [x, z] = at('hall', -1.6, 1.1); EP.npcs.push({ id: 'bdPepi', name: '회랑의 서기 페피', look: { skin: 0xa86a40, top: 0xece2cc, under: 0xece2cc, trim: 0x2f8a77, belt: 0xc8902e, hair: 0x15100c, hairStyle: 'short', collar: 0x2f8a77 }, x, z, face: hall.ry, act: 'sitg', talkR: 2.6, noBond: true, show: onV(hall.vil),
-    chat: ['오늘은 곳간에 들어온 곡식 자루를 적고 있소. 한 자루라도 틀리면 안 되지.', '한낮이면 다들 이 회랑 그늘로 모여든다오. 바람이 잘 통하거든.', '노인들 이야기를 듣고 있으면 받아 적고 싶은 게 한둘이 아니오.', '비가 오면 장터 사람들도 여기로 뛰어 들어오지요.'] }); }
+    chat: ['오늘은 곳간에 들어온 곡식 자루를 적고 있어요. 한 자루라도 틀리면 안 되지.', '한낮이면 다들 이 회랑 그늘로 모여든답니다. 바람이 잘 통하거든.', '노인들 이야기를 듣고 있으면 받아 적고 싶은 게 한둘이 아니에요.', '비가 오면 장터 사람들도 여기로 뛰어 들어오지요.'] }); }
   if (sch) { const [x, z] = at('school', 0, -1.6); EP.npcs.push({ id: 'bdAmen', name: '글 선생 아멘에트', look: { skin: 0x9a6038, top: 0xe8dcc0, under: 0xe8dcc0, trim: 0x8a3a2a, belt: 0x6a4428, hair: 0xd0c8bc, beard: 'short', beardCol: 0xd8d0c4, age: 'old', collar: 0xc8902e }, x, z, face: sch.ry, talkR: 2.6, noBond: true, show: onV(sch.vil),
-    chat: ['갈대 붓은 이렇게 쥐는 거란다… 아, 손님이시군요.', '아이들이 글을 배우면 곡식 장부를 적을 수 있지요. 총리님의 곳간에도 서기가 많이 필요하다더군요.', '「물」이라는 글자는 물결 세 줄이오. 보시오, 쉽지요?', '아침마다 아이들이 오면 이 집이 시끌벅적하다오.'] }); }
+    chat: ['갈대 붓은 이렇게 쥐는 거란다… 아, 손님이시군요.', '아이들이 글을 배우면 곡식 장부를 적을 수 있지요. 총리님의 곳간에도 서기가 많이 필요하다더군요.', '「물」이라는 글자는 물결 세 줄이에요. 보세요, 쉽지요?', '아침마다 아이들이 오면 이 집이 시끌벅적하답니다.'] }); }
   if (bak) { const [x, z] = at('bakery', 1.2, -0.4); EP.npcs.push({ id: 'bdIpi', name: '빵 굽는 이피', look: { skin: 0xb07a4e, fem: true, long: true, top: 0xe6dcc6, under: 0xe6dcc6, trim: 0xb84a3a, hair: 0x15100c, hairStyle: 'braid', headwear: 'cloth', clothCol: 0xece6d6 }, x, z, face: bak.ry + PI, act: 'gather', talkR: 2.6, noBond: true, show: onV(bak.vil),
     chat: ['새벽부터 화덕에 불을 지폈어요. 빵 냄새 나지요?', '보리 반죽에 무화과를 조금 넣으면 아이들이 좋아해요.', '마을 여인들이 아침마다 빵을 가지러 와요. 그때가 제일 바빠요.', '화덕 곁은 겨울엔 좋은데 여름엔 숨이 턱턱 막혀요.'] }); } }
 
@@ -237,5 +237,5 @@ if (AI && AI.plan) { const plan2 = AI.plan; const C2 = new Map(); AI.plan = func
           else if (b.kind === 'bakery' && (f.role === 'water' || f.role === 'oldwoman') && h >= 6 && h < 10 && r[4] !== 'hide' && k < 0.5) { const q = sp(2.2 + hash(f.id) * 1.4, 1.6); r[1] = +q[0].toFixed(2); r[2] = +q[1].toFixed(2); r[3] = +(b.ry + PI).toFixed(2); r[4] = 'wander:0.8'; r[5] = 'bread'; } }); } } catch (e) { console.error('buildings plan', e); }
     if (C2.size > 800) C2.clear(); C2.set(f.id, { k: key, p }); return p; }; }
 if (G.Live) { Object.assign(G.Live.BUB, { hall: ['회랑 그늘에 앉으니 살 것 같구먼.', '옛날 이야기 하나 해 줄까?', '요즘 젊은것들은…, 허허.'], school: ['물결 세 줄은 「물」!', '선생님, 이거 맞아요?', '갈대 붓이 자꾸 미끄러져요.'], bread: ['갓 구운 빵 냄새!', '보리빵 다섯 덩이 주세요.', '이피, 오늘도 맛있겠다!'] });
-  Object.assign(G.Live.TALK, { hall: '회랑 그늘에 앉아 이웃들과 이야기하는 중이라오.', school: '글 배우러 왔어요! 오늘은 「물」이랑 「빵」 글자를 배워요.', bread: '빵 공방에 빵 가지러 왔어요. 이피네 빵이 제일 맛있어요.' }); }
+  Object.assign(G.Live.TALK, { hall: '회랑 그늘에 앉아 이웃들과 이야기하는 중이랍니다.', school: '글 배우러 왔어요! 오늘은 「물」이랑 「빵」 글자를 배워요.', bread: '빵 공방에 빵 가지러 왔어요. 이피네 빵이 제일 맛있어요.' }); }
 })(window.G);

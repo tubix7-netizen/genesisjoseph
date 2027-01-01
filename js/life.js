@@ -120,7 +120,7 @@ function travelers(dt, S) {
   const EP = Game.EP(), P = Game.P; if (!EP.travelers) return;
   if (trav.cur) { const c = trav.cur, n = Game.ENT.npcs[c.id]; if (!n) { trav.cur = null; return; } c.life -= dt;
     if (c.st === 'come' && !n.walk) { c.st = 'wait'; c.wt = 40; }
-    if (c.st === 'wait') { c.wt -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z); if (!c.met && d < 26 && !G.UI.busy() && !appr.cur && !(G.Combat && G.Combat.inCombat)) { c.met = true; appr.cur = { id: c.id, def: { say: (S2, G2, nn) => c.def.say(S2, G2, nn, c), call: c.def.call || '여보시오, 젊은이!', stay: true }, t: 30, rt: 0, home: [n.x, n.z, n.face] }; L.bubble(c.id, c.def.call || '여보시오, 젊은이!', 2.6); }
+    if (c.st === 'wait') { c.wt -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z); if (!c.met && d < 26 && !G.UI.busy() && !appr.cur && !(G.Combat && G.Combat.inCombat)) { c.met = true; appr.cur = { id: c.id, def: { say: (S2, G2, nn) => c.def.say(S2, G2, nn, c), call: c.def.call || '여보세요, 젊은이!', stay: true }, t: 30, rt: 0, home: [n.x, n.z, n.face] }; L.bubble(c.id, c.def.call || '여보세요, 젊은이!', 2.6); }
       if (c.wt <= 0 || c.done) { c.st = 'leave'; Game.npcWalk(c.id, c.from[0], c.from[1], () => { c.st = 'gone'; }, 2.2); } }
     if (c.st === 'gone' || c.life <= 0) { Game.removeNPC(c.id); trav.cur = null; }
     return; }

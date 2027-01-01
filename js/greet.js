@@ -40,5 +40,5 @@ Gr.lines = function (n) { const S = Game.S(), P = Game.P, h = H(), eg = n.x < 11
   else if (Math.random() < 0.08 && st !== 'prisoner') { const k = eg ? rnd(['dates', 'bread', 'onion', 'fig']) : rnd(['fig', 'bread', 'olive', 'cheese']); if (Game.ITEMS[k]) { out.push({ n: nm, t: W === 'child' ? '이거 줄게요! 우리 집에 많아요.' : '먼 길 가시는 것 같은데, 이거라도 가져가세요.', fn: () => { Game.give(k, 1, true); G.UI.gain && G.UI.gain(k, 1); } }); } }
   return out; };
 // replace the bare fallbacks
-const say0 = G.UI.say; G.UI.say = function (lines, done) { if (lines && lines.length === 1 && lines[0] && lines[0].t === '평안하시오.' && Game.dlgNpc && lines[0].n === Game.dlgNpc.name) { return say0.call(this, Gr.lines(Game.dlgNpc), done); } return say0.apply(this, arguments); }; // a gift line's fn runs when the line is shown
+const say0 = G.UI.say; G.UI.say = function (lines, done) { if (lines && lines.length === 1 && lines[0] && lines[0].t === '평안하세요.' && Game.dlgNpc && lines[0].n === Game.dlgNpc.name) { return say0.call(this, Gr.lines(Game.dlgNpc), done); } return say0.apply(this, arguments); }; // a gift line's fn runs when the line is shown
 })(window.G);

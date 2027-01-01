@@ -26,16 +26,16 @@ const CUL = [
   { id: 'culMer', q: 'x_jail1', n: '빵 도둑 메르', crime: '서쪽 마을 화덕에서 빵 열두 덩이를 훔쳐 달아난 자', at: [-128, -30], cell: 2, look: tint(PRIS, { skin: 0xb07848, top: 0x8a7a5a, hairStyle: 'short' }),
     run: ['헉, 총리님이다!', '빵 몇 덩이 가지고 왜 이러세요!', '잡히면 끝장이야!'], got: '아이고… 배가 고파서 그랬어요. 잘못했어요.' },
   { id: 'culSebek', q: 'x_jail2', n: '자루 도둑 세베크', crime: '남쪽 마을 곳간 앞에서 곡식 자루 다섯을 실어 간 자', at: [-136, 138], cell: 3, look: tint(PRIS, { skin: 0x8a5a32, top: 0x6a5a40, beard: 'short', build: 1.1 }),
-    run: ['곡식은 내가 먼저 봤다고!', '못 잡을걸!', '저리 가시오!'], got: '…흉년 대비라 하길래 나 먼저 챙기려 했소. 내 욕심이었소.' },
+    run: ['곡식은 내가 먼저 봤다고!', '못 잡을걸!', '저리 가세요!'], got: '…흉년 대비라 하길래 나 먼저 챙기려 했어요. 내 욕심이었어요.' },
   { id: 'culKa', q: 'x_jail3', n: '가짜 저울 상인 카', crime: '나루에서 속인 저울로 곡식을 팔아 사람들을 속인 상인', at: [-90, -64], cell: 0, look: tint(PRIS, { skin: 0xc08a58, top: 0x3e6a8a, long: true, hairStyle: 'bald' }),
-    run: ['저울이 좀 기울었을 뿐이오!', '장사꾼끼리 다 그러는 거요!', '나, 난 아무것도 몰라!'], got: '…추를 깎은 게 맞소. 속인 곡식은 다 돌려주겠소.' }];
+    run: ['저울이 좀 기울었을 뿐이에요!', '장사꾼끼리 다 그러는 거예요!', '나, 난 아무것도 몰라!'], got: '…추를 깎은 게 맞아요. 속인 곡식은 다 돌려주겠어요.' }];
 const showCul = c => S => { if (!viz()) return false; const f = F(); return !!(f.jailed[c.id] || (S.side && S.side.act && S.side.act[c.q])); };
-for (const c of CUL) EP.npcs.push({ id: c.id, name: c.n, look: c.look, x: c.at[0], z: c.at[1], face: 0, noBond: true, show: showCul(c), chat: () => F().jailed[c.id] ? ['…반성하고 있어요.', '여기 밥은 생각보다 먹을 만하네요.'] : ['…뭐요?'] });
+for (const c of CUL) EP.npcs.push({ id: c.id, name: c.n, look: c.look, x: c.at[0], z: c.at[1], face: 0, noBond: true, show: showCul(c), chat: () => F().jailed[c.id] ? ['…반성하고 있어요.', '여기 밥은 생각보다 먹을 만하네요.'] : ['…뭐예요?'] });
 EP.npcs.push(
   { id: 'grdSeti', name: '간수 앙쿠', look: tint(GUARD, { skin: 0xb07a4a }), x: -27.6, z: 9.2, face: 2.6, prop: 'spear', show: () => viz(), chat: ['옥 문은 해가 지면 닫습니다, 총리님.', '간수장님은 총리님 이야기만 나오면 눈시울이 붉어지세요.'] },
   { id: 'grdPaneb', name: '간수 데디', look: tint(GUARD, { skin: 0x8a5a36, build: 1.1 }), x: -38.6, z: 2.4, face: 1.2, prop: 'spear', show: () => viz(), chat: ['감방 순찰 중입니다!', '앙쿠 녀석은 꼼꼼한 척만 해요.'] },
   { id: 'nebka', name: '죄수 네브카', look: tint(PRIS, { skin: 0xa86a3a, hairStyle: 'short', beard: 'short' }), x: CELL[1][0], z: CELL[1][1], face: 0, talkR: 3.8, noBond: true, show: () => viz() && !F().gone, chat: () => F().freed ? ['총리님, 이 은혜를 잊지 않겠습니다!'] : ['…'] },
-  { id: 'hapi', name: '은잔 주인 하피', look: tint(KEEP, { top: 0xe8dcc0, skin: 0xc89060 }), x: -14.6, z: -70.6, face: -1.6, show: () => viz(), chat: ['좋은 날이구려, 총리님.', '은잔은 우리 집안 대대로 내려온 것이라오.'] });
+  { id: 'hapi', name: '은잔 주인 하피', look: tint(KEEP, { top: 0xe8dcc0, skin: 0xc89060 }), x: -14.6, z: -70.6, face: -1.6, show: () => viz(), chat: ['좋은 날이네요, 총리님.', '은잔은 우리 집안 대대로 내려온 것이랍니다.'] });
 // the old keeper is back at the prison once Joseph is vizier
 { const k = EP.npcs.find(n => n.id === 'keeper'); if (k) { const sh = k.show, ch = k.chat; k.show = s => sh(s) || viz(); k.chat = s => viz() ? ['총리님! 이 옥에서 나가신 분이 총리가 되시다니… 아직도 꿈만 같습니다.', '죄수들에게 물 나눠 주던 그 손이 이제 온 애굽을 먹이시는군요.'] : typeof ch === 'function' ? ch(s) : ch; } }
 
@@ -55,7 +55,7 @@ QS.x_keys = { giver: 'grdSeti', title: '잃어버린 열쇠꾸러미', when: () 
   obj: [{ t: '간수 데디의 말 듣기', ok: () => F().keys >= 1 }, { t: '옥 마당에서 열쇠꾸러미 찾기', ok: () => F().keys >= 2 }],
   loc: () => F().keys < 1 ? 'npc:grdPaneb' : { x: -42.4, z: 10.6 },
   prog: '데디 녀석이 뭐라고 하던가요? …마당 어딘가에 떨어뜨렸을지도 모르겠습니다.',
-  done: [L('간수 앙쿠', '여기 있었군요! 물항아리 옆 짚더미 속에…'), L('간수 데디', '…항아리에 물 채우다가 내 허리띠에서 빠졌나 보오. 앙쿠, 미안하게 됐소.'), L('간수 앙쿠', '아니오, 나도 다짜고짜 의심부터 했소. 앞으로는 넘길 때 같이 세어 봅시다.'), L('간수 데디', '총리님 덕분에 둘 다 목이 붙어 있게 됐습니다. 하하!')],
+  done: [L('간수 앙쿠', '여기 있었군요! 물항아리 옆 짚더미 속에…'), L('간수 데디', '…항아리에 물 채우다가 내 허리띠에서 빠졌나 봐요. 앙쿠, 미안하게 됐어요.'), L('간수 앙쿠', '아니에요, 나도 다짜고짜 의심부터 했어요. 앞으로는 넘길 때 같이 세어 봅시다.'), L('간수 데디', '총리님 덕분에 둘 다 목이 붙어 있게 됐습니다. 하하!')],
   reward: { silver: 15, xp: 30, items: { bread: 2 } }, finish: () => { G.UI.toast('앙쿠와 데디가 화해했어요'); } };
 QS.x_wrong = { giver: 'nebka', title: '억울한 죄수', when: () => viz() && !F().freed,
   offer: ['…총리님, 제 말 좀 들어 주십시오. 장터에서 하피 어른의 은잔이 없어진 날, 제가 그 노점 곁에 있었다는 이유로 여기 갇혔습니다.', '저는 맹세코 손대지 않았습니다. 아무도 제 말을 믿어 주지 않아요…', L('요셉', '(…나도 이 옥에서, 아무도 믿어 주지 않는 말을 품고 지낸 적이 있었다.)')],
@@ -68,8 +68,8 @@ QS.x_wrong = { giver: 'nebka', title: '억울한 죄수', when: () => viz() && !
 // ------------------------------------------------------------------ talks that move the requests on
 const lt0 = G.Life.talk; G.Life.talk = function (id) { const f = F(), done = () => { const n = Game.npc(id); if (n) n.talking = false; };
   if (id === 'grdPaneb' && act('x_keys') && f.keys < 1) { say([L('간수 데디', '열쇠? 난 못 받았다니까요! 앙쿠가 나한테 넘기는 척만 한 거겠지.'), L('간수 데디', '…어젯밤엔 마당 물항아리를 채우느라 정신이 없긴 했소만.'), L('요셉', '(물항아리… 마당 서쪽의 항아리 곁을 살펴보자.)')], () => { f.keys = 1; G.UI.quest(); done(); }); return true; }
-  if (id === 'hapi' && act('x_wrong') && f.wrong < 1) { say([L('은잔 주인 하피', '네브카 말이오? …솔직히 그 젊은이가 가져갔는지는 모르겠소. 잔은 노점 동쪽 끝 상에 두었는데.'), L('은잔 주인 하피', '그날 바람이 몹시 불어서 차양이 펄럭이고 바구니들이 굴러다녔지…'), L('요셉', '(바람에 떨어졌다면… 노점 뒤 바구니들을 살펴보자.)')], () => { f.wrong = 1; G.UI.quest(); done(); }); return true; }
-  if (id === 'keeper' && act('x_wrong') && f.wrong === 2) { say([L('요셉', '간수장, 이 은잔을 보시오. 장터 노점 뒤 바구니 속에 떨어져 있었소. 바람에 굴러떨어진 것이오.'), L('간수장', '…그렇다면 네브카는 아무 죄가 없군요. 제가 사람을 너무 쉽게 의심했습니다.'), L('간수장', '하피 어른께 잔을 돌려 드리고, 네브카에게 가서 직접 말씀해 주십시오.')], () => { f.wrong = 3; G.UI.quest(); done(); }); return true; }
+  if (id === 'hapi' && act('x_wrong') && f.wrong < 1) { say([L('은잔 주인 하피', '네브카 말이에요? …솔직히 그 젊은이가 가져갔는지는 모르겠어요. 잔은 노점 동쪽 끝 상에 두었는데.'), L('은잔 주인 하피', '그날 바람이 몹시 불어서 차양이 펄럭이고 바구니들이 굴러다녔지…'), L('요셉', '(바람에 떨어졌다면… 노점 뒤 바구니들을 살펴보자.)')], () => { f.wrong = 1; G.UI.quest(); done(); }); return true; }
+  if (id === 'keeper' && act('x_wrong') && f.wrong === 2) { say([L('요셉', '간수장, 이 은잔을 보세요. 장터 노점 뒤 바구니 속에 떨어져 있었어요. 바람에 굴러떨어진 것이에요.'), L('간수장', '…그렇다면 네브카는 아무 죄가 없군요. 제가 사람을 너무 쉽게 의심했습니다.'), L('간수장', '하피 어른께 잔을 돌려 드리고, 네브카에게 가서 직접 말씀해 주십시오.')], () => { f.wrong = 3; G.UI.quest(); done(); }); return true; }
   return lt0.apply(this, arguments); };
 
 // ------------------------------------------------------------------ chasing, catching, jailing; searching
