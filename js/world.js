@@ -127,9 +127,10 @@ class World {
     if (fit) { const k = o.s || 1, a0 = o.ry || 0, ca = Math.cos(a0), sa = Math.sin(a0); for (const b of G._stones) { const A = b.s[0] * k, B = b.s[2] * k, h = (b.at[1] + b.s[1] * 0.92) * k; if (Math.max(A, B) < 0.8 || h < 0.5) continue; const bx = b.at[0] * k, bz = b.at[2] * k;
         for (const [u, v, t] of [[1.76, 1, 0.8], [1.16, 1.7, 1]]) (typeof o.fit === 'function' ? o.fit : c => this.addCol(c))({ x: x + bx * ca + bz * sa, z: z - bx * sa + bz * ca, w: A * u, d: B * v, a: a0 + (b.ry || 0), y0: y - 1, y1: y + h * t, cam: h > 1.3, noTop: true, noClimb: true, stone: true }); }
       G._stones = null; if (o.col === undefined) o = Object.assign({}, o, { col: null }); }
+    if ((kind === 'trough' || fn === G.env.trough) && !(o.args && o.args[0])) { const k = o.s || 1; this.still(x, y + 0.462 * k, z, [1.06 * k, 0.275 * k], { ry: o.ry || 0, deep: 0.5 }); }
     if (kind === 'oak' && o.col && o.col.r) o = Object.assign({}, o, { col: Object.assign({}, o.col, { r: Math.max(o.col.r, 0.8 * (o.s || 1)) }) }); /* v60 the trunk grew (models.js ×1.85–2.2) and its body did not: people stood half inside it */
     if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
-      const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
+      const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 }); this.still(x, y + w.water * (o.s || 1), z, w.r * (o.s || 1), { deep: basin ? 0.95 : 1.7, soon: basin ? 2 : 2.6 });
       if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
     if (kind && !o.gb && /^(oak|olive|fig|acacia|pomegranate|palm|datePalm)$/.test(kind)) (this.canopy || (this.canopy = [])).push({ x, z, s: o.s || 1 }); /* v68 js/fieldplants.js under() */
@@ -502,5 +503,22 @@ const Shore = {
     g.surf((u, v) => { const a = u * T, d = r + (sq(a) - r) * v; return [x + Math.cos(a) * d, y, z + Math.sin(a) * d]; }, 40, 2, { flip: true, j: 0.012, c: cg });
     g.surf((u, v) => { const a = u * T, d = r * v; return [x + Math.cos(a) * d, prof(d), z + Math.sin(a) * d]; }, 40, 12, { flip: true, j: 0.012, c: cb }); } };
 
-Object.assign(G, { World, envAt, FX, poisson, Shore });
+/* v61 고인 물: what stands in a well, a basin, a trough or a bucket. No painted disc any more but the river's own water (js/core.js FS_WATER): its colours, its ripples, the sky
+   in it and whoever bends over it, and the thin white line where it touches the rim.
+   put() lays one for this one picture (things that are carried, fill or empty); W.still() keeps one where the episode has built it. */
+const STN = []; STN.n = 0; STN.pl = []; const RINGS = [];
+const Still = { list: STN,
+  /* r: a radius, or [half the length, half the width] of a trough (o.ry: how it stands) · o.deep: how deep it looks (m) · o.k: how much finer its ripples are than the river's · o.soon: how soon it is deep */
+  put(x, y, z, r, o) { if (STN.n >= 14) return null; o = o || {}; const q = STN[STN.n] || (STN[STN.n] = { m: m4(), rx: 0, rz: 0, rt: 0, ra: 0 }), box = typeof r !== 'number', a = box ? r[0] : r * (o.sx || 1), b = box ? r[1] : r * (o.sz || 1), R = Math.min(a, b); STN.n++;
+    m4trs(q.m, x, y, z, o.ry || 0, 0, 0, a, 1, b); q.box = box; q.k = o.k || 2.3 * Math.pow(Math.max(R, 0.05), -0.35); q.deep = o.deep || clamp(R * 1.1, 0.42, 1.6); q.soon = o.soon || 2; q.ra = 0;
+    for (const g of RINGS) if (Math.abs(g.y - y) < 0.6 && Math.hypot(g.x - x, g.z - z) < Math.max(a, b) + 0.1 && (!q.ra || g.t < q.rt)) { q.rx = g.x; q.rz = g.z; q.rt = g.t; q.ra = g.a; }
+    if (R > 0.24 && o.mir !== false) { const e = Math.max(a, b) * (box ? 1 : 1.0), c = box ? Math.abs(Math.cos(o.ry || 0)) * a + Math.abs(Math.sin(o.ry || 0)) * b : e, d = box ? Math.abs(Math.sin(o.ry || 0)) * a + Math.abs(Math.cos(o.ry || 0)) * b : e; STN.pl.push([x - c, z - d, x + c, z + d, y]); } return q; },
+  /* something touches it here (a bucket, a drop, a mouth): rings run out. a: how hard, 0 … 1 */
+  ring(x, y, z, a) { if (RINGS.length > 7) RINGS.shift(); RINGS.push({ x, y, z, a, t: 0 }); },
+  begin(W, cam, dt) { STN.n = 0; STN.pl.length = 0; for (let i = RINGS.length; i--;) if ((RINGS[i].t += dt) > 4.5) RINGS.splice(i, 1);
+    const L = W && W.stills; if (!L) return STN; const N = []; for (const s of L) { s.d = Math.hypot(s.x - cam[0], s.z - cam[2]); if (s.d < 60 && Math.abs(s.y - cam[1]) < 30) N.push(s); }
+    if (N.length > 7) { N.sort((a, b) => a.d - b.d); N.length = 7; } for (const s of N) Still.put(s.x, s.y, s.z, s.r, s.o); return STN; } };
+World.prototype.still = function (x, y, z, r, o) { const L = this.stills || (this.stills = []); if (L.some(s => Math.hypot(s.x - x, s.z - z) < 0.3 && Math.abs(s.y - y) < 0.5)) return; L.push({ x, y, z, r, o }); };
+
+Object.assign(G, { World, envAt, FX, poisson, Shore, Pool: Still });
 })(window.G);

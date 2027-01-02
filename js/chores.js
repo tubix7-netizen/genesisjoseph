@@ -267,7 +267,7 @@ const trough=()=>mesh('waterpot',b=>{
 });
 const handle=()=>mesh('handle',b=>b.cyl(.018,.019,1,8,{c:0xad7648}));
 const blade=()=>mesh('blade',b=>{b.box(.196,.024,.162,{rx:-.39,c:0x756759});b.box(.072,.071,.056,{at:[0,.044,-.043],c:0x53463d})});
-const liquid=()=>mesh('water',b=>b.cyl(1,1,1,14,{c:0x72aeba}));
+const liquid=()=>mesh('water',b=>b.cyl(1,1,1,14,{c:0x9fe0e2}));
 function show(list,m,x,y,z,ry,rx,s,sy=s,sz=s){
   const q=pool[ix]||(pool[ix]={m:G.m4(),outline:false,shadow:true});ix++;
   G.m4trs(q.m,x,y,z,ry,rx,0,s,sy,sz);q.mesh=m;list.push(q);
@@ -321,7 +321,7 @@ function draw(list,j){
       const p=beside(j.dst,0,.68*k),y=height(p.x,p.z),pour=j.phase==='pour';
       show(list,trough(),p.x,y,p.z,p.a,0,k);
       const t=(j.count+(pour?smooth(j.progress,.29,.785):0))/3;
-      if(t>0)show(list,liquid(),p.x,y+(.06+.16*t)*k,p.z,0,0,(.209+.046*t)*k,.012*k,(.209+.046*t)*k);
+      if(t>0)G.Pool.put(p.x,y+(.066+.16*t)*k,p.z,(.209+.046*t)*k,{deep:.5,mir:false});
       if(pour&&angle>1.55){
         const len=.405*k;
         const top=[pos[0]+len*sin(yaw)*sin(angle),pos[1]+len*cos(angle),pos[2]+len*cos(yaw)*sin(angle)];
@@ -329,6 +329,7 @@ function draw(list,j){
         const mid=[mix(top[0],p.x,.65),mix(top[1],fall,.27),mix(top[2],p.z,.65)];
         span(list,liquid(),top,mid,.019*k);
         span(list,liquid(),mid,[p.x,fall,p.z],.011*k);
+        if((j.ringT=(j.ringT||0)-1)<0){j.ringT=14;G.Pool.ring(p.x,fall,p.z,.5);}
         for(let i=0;i<3;i++){
           const a=i*2.1,u=(j.progress*9+i/3)%1;
           show(list,liquid(),p.x+.093*u*cos(a),fall+.062*sin(pi*u),p.z+.093*u*sin(a),a,0,.012,.024,.012);

@@ -340,8 +340,8 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     PAST.forEach((p, i) => { const sx = p.x - p.w / 2 + 1, sz = p.z + (i === 1 ? -p.d / 2 + 1 : p.d / 2 - 1); cyl(0.05, 0.06, 1.5, 6, sx, BY + 0.75, sz, 0x7a5a3a); box(0.8, 0.4, 0.06, sx, BY + 1.35, sz, 0xc8a068); colR(sx, sz, 0.15, BY + 1.6);
       for (let k = 0; k < 10; k++) put(rng() < 0.5 ? 'flowers' : 'dryGrass', p.x + (rng() - 0.5) * (p.w - 2), p.z + (rng() - 0.5) * (p.d - 2), { s: 0.8 + rng() * 0.4, args: [rng() < 0.5 ? undefined : 0x9ab060] }); });
     // ---- 들의 우물 (창 29:2–3) · 구유 셋
-    cyl(1.55, 1.65, 0.8, 16, WELL[0], BY + 0.4, WELL[1], 0x9a9282, { j: 0.05 }); cyl(1.35, 1.4, 0.12, 16, WELL[0], BY + 0.82, WELL[1], 0xa8a090); cyl(1.0, 1.0, 0.06, 12, WELL[0], BY + 0.8, WELL[1], 0x1e2a30); colR(WELL[0], WELL[1], 1.75, BY + 1.3);
-    for (const [dx, dz, ry] of [[3.6, -3, 0.5], [-3.8, -2.6, -0.5], [0, -4.4, 0]]) { box(2.6, 0.5, 0.75, WELL[0] + dx, BY + 0.25, WELL[1] + dz, 0x8a7a62, { ry }); box(2.3, 0.04, 0.5, WELL[0] + dx, BY + 0.49, WELL[1] + dz, 0x3a6a7a, { ry }); colR(WELL[0] + dx, WELL[1] + dz, 1.1, BY + 0.6); }
+    cyl(1.55, 1.65, 0.8, 16, WELL[0], BY + 0.4, WELL[1], 0x9a9282, { j: 0.05 }); cyl(1.35, 1.4, 0.12, 16, WELL[0], BY + 0.82, WELL[1], 0xa8a090); cyl(1.0, 1.0, 0.06, 12, WELL[0], BY + 0.8, WELL[1], 0x1e2a30); B.W.still(X + WELL[0], BY + 0.895, Z + WELL[1], 1.0, { deep: 1.6, soon: 2.4 }); /* v61 the river's own water */ colR(WELL[0], WELL[1], 1.75, BY + 1.3);
+    for (const [dx, dz, ry] of [[3.6, -3, 0.5], [-3.8, -2.6, -0.5], [0, -4.4, 0]]) { box(2.6, 0.5, 0.75, WELL[0] + dx, BY + 0.25, WELL[1] + dz, 0x8a7a62, { ry }); box(2.3, 0.04, 0.5, WELL[0] + dx, BY + 0.49, WELL[1] + dz, 0x3a6a7a, { ry }); B.W.still(X + WELL[0] + dx, BY + 0.525, Z + WELL[1] + dz, [1.15, 0.25], { ry, deep: 0.5 }); colR(WELL[0] + dx, WELL[1] + dz, 1.1, BY + 0.6); }
 
     for (const [x, z] of [[-38, -3.6], [-21.6, -1.2]]) { put('datePalm', x, z); colR(x, z, 0.4); }
     // ---- 라반의 집 마당 (x -21~5, z 14~34 · 대문은 북쪽 x -10~-6)

@@ -384,9 +384,9 @@ function dyn(list,t){
   G.m4trs(car.m,x,29.63-.0067*x*x,-31+.008*x*x,-Math.atan(.016*x),0,-Math.atan(.0134*x),1,1,1);if(!M?.riding())list.push(car);
   put(seed,0,1.96+.16*sin(t*1.4),basin[1],t*.62);
   if(f.inlet)put(stream,spring[0],4.3,spring[1]);
-  if(f.valve)put(tankWater,tank[0],4.012+.018*sin(t),tank[1]);
+  if(f.valve){put(tankWater,tank[0],3.96,tank[1]);G.Pool.put(tank[0],4.03,tank[1],3.96,{deep:1.5,k:1.6});}
   if(f.done){
-    put(basinWater,0,.603+.021*sin(t*1.6),basin[1]);
+    put(basinWater,0,.55,basin[1]);G.Pool.put(0,.63,basin[1],2.71,{deep:1.1,k:1.8});
     put(current,0,1.64+.016*sin(t*4),basin[1],.13*t);
     put(rest,0,.05,3.94);
   }

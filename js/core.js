@@ -2122,8 +2122,8 @@ void main(){
   o=vec4(tone(fog(c,vW)),1.0);
 #endif
 }`;
-const VS_WATER = `layout(location=0) in vec3 aPos;uniform mat4 uVP;uniform float uLevel,uTime,uPool;out vec3 vW;
-void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0.03+cos(uTime*1.1+w.z*0.3)*0.03)*(uPool>0.5?0.2:1.0);vW=w;gl_Position=uVP*vec4(w,1.0);}`; /* v18.24 uPool: garden pools keep their own height per vertex */
+const VS_WATER = `layout(location=0) in vec3 aPos;uniform mat4 uVP,uStillM;uniform vec4 uStill;uniform float uLevel,uTime,uPool;out vec3 vW;out float vE; // (vE: how far from the rim of a still water, 0 … 1)
+void main(){vec3 w=aPos;vE=1.0;if(uStill.x>0.0){w=(uStillM*vec4(aPos.x,0.0,aPos.z,1.0)).xyz;vE=aPos.y;}else w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0.03+cos(uTime*1.1+w.z*0.3)*0.03)*(uPool>0.5?0.2:1.0);vW=w;gl_Position=uVP*vec4(w,1.0);}`; /* v18.24 uPool: garden pools keep their own height per vertex */
 /* v70 water. The surface is one tile of ripples (R.ripTex, made at the start: slope, height, a net of cells) laid three times, each turned and drifting its own way;
    its mip maps calm the far water by themselves. What lies mirrored on it is the scene itself (mirrorPass below), bent by the broad ripples; where there is no such
    picture (the lowest tier, water at another height) it is the sky alone. Colour by depth, a net of light on a shallow bed, the sun's road by the rule of sea glitter
@@ -2131,25 +2131,32 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
 const FS_WATER = `uniform float uMir;uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
 uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
-in vec3 vW;out vec4 o;uniform sampler2D uHeight,uMirT,uRip;uniform vec4 uMap,uMirK,uFlow;uniform vec2 uMirS;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP,uMirVP;
+in vec3 vW;in float vE;out vec4 o;uniform sampler2D uHeight,uMirT,uRip;uniform vec4 uStill,uStillR;uniform vec4 uMap,uMirK,uFlow;uniform vec2 uMirS;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP,uMirVP;
 /* uMirK: x = how much of the mirrored picture is there, y = the level it was drawn for, z = how far ripples bend it, w = blur · uMirS = its picture's size in units of slope
-   uFlow: xy = the stream (m/s), z = how ruffled, w = rain · uMap: xy = corner, z = size of the map of the bed, w = what its heights are counted from */
+   uFlow: xy = the stream (m/s), z = how ruffled, w = rain · uMap: xy = corner, z = size of the map of the bed, w = what its heights are counted from
+   v61 what stands in a well, a basin, a bucket is the same water, seen from near: uStill: x = how much finer its ripples are (0: this is no such water), y = how deep it looks in the middle (m),
+   z = how soon it is that deep, counted from the rim · uStillR: xy = where something has touched it, z = how long ago (s), w = how hard */
 ` + NOISE + FS_COMMON + `
 const mat2 RA=mat2(0.80,0.60,-0.60,0.80),RB=mat2(0.28,0.96,-0.96,0.28);
 void main(){
   vec2 p=vW.xz;
-  float depth=uPool>0.5?uPool:uLevel-uMap.w-texture(uHeight,(p-uMap.xy)/uMap.z).r; /* a pool: a fixed depth (uPool metres) over its tiled bed */
-  float px=length(fwidth(p))+1e-4,dg=fwidth(depth); // metres of water under one pixel
+  bool still=uStill.x>0.0;vec2 pr=still?p*uStill.x:p;
+  float depth=still?uStill.y*min(1.0,vE*uStill.z)+0.02:uPool>0.5?uPool:uLevel-uMap.w-texture(uHeight,(p-uMap.xy)/uMap.z).r; /* a pool: a fixed depth (uPool metres) over its tiled bed */
+  float px=length(fwidth(pr))+1e-4,dg=fwidth(depth); // metres of water under one pixel
   vec2 fl=uFlow.xy*uTime;
-  vec4 r1=texture(uRip,RA*(p-fl)*0.062+uTime*vec2(0.006,0.010)),r2=texture(uRip,RB*(p-fl*1.2)*0.147-uTime*vec2(0.014,0.011)),r3=texture(uRip,(p-fl*1.5)*0.37+uTime*vec2(-0.027,0.021));
+  vec4 r1=texture(uRip,RA*(pr-fl)*0.062+uTime*vec2(0.006,0.010)),r2=texture(uRip,RB*(pr-fl*1.2)*0.147-uTime*vec2(0.014,0.011)),r3=texture(uRip,(pr-fl*1.5)*0.37+uTime*vec2(-0.027,0.021));
   if(depth<-0.03)discard;
   vec3 V=uCamPos-vW;float dist=length(V);V/=dist;
-  float calm=noise(p*0.047+vec2(uTime*0.013,-uTime*0.019)-fl*0.03),wv=uFlow.z*mix(0.30,1.25,smoothstep(0.22,0.78,calm)); // broad patches lie smooth, others are ruffled
+  float calm=noise(pr*0.047+vec2(uTime*0.013,-uTime*0.019)-fl*0.03),wv=uFlow.z*mix(0.30,1.25,smoothstep(0.22,0.78,calm)); // broad patches lie smooth, others are ruffled
   float kN=1.0-smoothstep(0.16,0.55,px);
   vec2 g=((r1.xy*2.0-1.0)*RA*0.17+(r2.xy*2.0-1.0)*RB*0.13)*wv,gs=(r3.xy*2.0-1.0)*0.16*wv;
   float hs=((r1.z-0.5)*0.12+(r2.z-0.5)*0.05)*wv;
   // Radial displacement at a foot, oar, breathing animal or float.
   float ripple=0.0;
+  if(still&&uStillR.w>0.0){ // the rings that run out from where the bucket went in, and come back from the wall
+    vec2 q=p-uStillR.xy;float d=length(q),t=uStillR.z,e=uStillR.w*exp(-t*0.75),w1=sin(d*46.0-t*17.0),w2=sin(d*31.0+t*12.0)*0.45*smoothstep(0.5,1.3,t);e*=smoothstep(0.0,0.05,t*0.62-d+0.05)*(1.0-0.55*smoothstep(0.1,0.6,d));
+    g+=q/max(d,0.02)*(w1+w2)*e*0.20;hs+=w1*e*0.03;ripple+=(smoothstep(0.72,0.98,w1)*0.62+smoothstep(0.30,0.44,w2)*0.3)*e;
+  }
   if(uPool<.5&&dist<38.){
     for(int j=0;j<7;j++){
       if(j>=uPulseCount)break;
@@ -2225,13 +2232,13 @@ void main(){
     }
   }
   // ---- the body of the water: clear at the very edge, light turquoise over the shelf, a deeper blue in the channel
-  float dp=max(depth,0.0),own=uPool>0.5?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
+  float dp=max(depth,0.0),own=uPool>0.5&&!still?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
   float kd=1.0-exp(-dp*0.95);kd=kd*kd*(3.0-2.0*kd);
   vec3 wc=mix(mix(uShallow,vec3(0.30,0.82,0.76),own),mix(uDeep,vec3(0.09,0.38,0.66),own),kd)*(uSkyAmb*0.95+uSunCol*0.60*sh);
   float lowS=(1.0-smoothstep(0.10,0.42,uSunDir.y))*day;wc*=mix(vec3(1.0),vec3(0.86,0.66,0.72),lowS*own);F=min(F*(1.0+0.35*lowS),0.92); // (evening and morning: the water gives up its own blue to the sky's gold and rose)
   wc*=1.0+(hs*3.2+(calm-0.5)*0.10)*own; // the swell shows as broad soft bands of lighter and deeper colour
   wc+=vec3(0.03,0.16,0.13)*uSunCol*(clamp(hs*9.0+0.25,0.0,1.0)*own*sh*(1.0-cv)*0.55); // light shines through the crests
-  float a0=uPool>0.5?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.14,0.96,smoothstep(0.0,1.15,dp));
+  float a0=uPool>0.5&&!still?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.14,0.96,smoothstep(0.0,1.15,dp));
   vec3 body=tone(fog(wc*(1.0-shade*0.337),vW));
   float a=1.0-(1.0-a0)*(1.0-F);vec3 c=(body*a0*(1.0-F)+mir*F)/max(a,1e-3);
   // the net of light the ripples throw on a shallow bed, by day
@@ -3061,7 +3068,7 @@ function drawFlames(S) { let P;
    The scene is drawn once more as the water sees it, from the eye's place under the surface, into a small picture of its own (phones: about a third of the screen, every second
    frame); FS_WATER lays it on the surface, bent by the ripples. Only when water is really in sight (rays over the river, the corners of the pools, and a query that tells whether
    any of it reached the screen lately), only the part of the picture the water covers, without grass, ink lines and fine detail, with the far, simple copies of things. */
-const MIR = R.mir = { k: 0.5, rate: 1, far: 120, men: 30, lod: 18, on: 0, lev: 0, body: -1, x0: -1, y0: -1, x1: 1, y1: 1, VP: m4(), n: 0, hold: 0, last: [0, -1e9, 0], q: [], seen: [1, 1, 1], w: 0, h: 0, draws: 0 };
+const MIR = R.mir = { k: 0.5, rate: 1, far: 120, men: 30, lod: 18, on: 0, lev: 0, body: -1, x0: -1, y0: -1, x1: 1, y1: 1, VP: m4(), n: 0, hold: 0, last: [0, -1e9, 0], q: [], seen: [1, 1, 1, 1], w: 0, h: 0, draws: 0 };
 const STREAM = [0.04, -0.26, 0.85]; // the Nile runs north (−z)
 const MV = m4(), MP = m4(), SAV = [m4(), m4(), m4()], MC = [0, 0, 0], MDIST = [2.5, 4, 6, 9, 13, 19, 28, 42, 64, 100, 150];
 function mirrorFind(S) { // which water, and where on the screen
@@ -3077,14 +3084,21 @@ function mirrorFind(S) { // which water, and where on the screen
         was = wet; py = o[1]; } cols += hit; }
     if (n) take(0, L, box.x0 - 0.24, box.y0 - 0.10, box.x1 + 0.24, box.y1 + 0.04, 0.35 + 0.65 * Math.min(1, n / 24));
   }
-  const quads = (list, b, k, same) => { if (!list) return; for (const q of list) { if (q[4] > c[1] - 0.05) continue; const mx = clamp(c[0], q[0], q[2]), mz = clamp(c[2], q[1], q[3]), d = Math.hypot(mx - c[0], mz - c[2]); if (d > (b === 1 ? 46 : 16)) continue;
+  const quads = (list, b, k, same) => { if (!list) return; for (const q of list) { if (q[4] > c[1] - 0.05) continue; const mx = clamp(c[0], q[0], q[2]), mz = clamp(c[2], q[1], q[3]), d = Math.hypot(mx - c[0], mz - c[2]); if (d > (b === 1 ? 46 : b === 3 ? 7 : 16)) continue;
     let x0 = 9, y0 = 9, x1 = -9, y1 = -9, cut = 0; for (let i = 0; i < 4; i++) { if (!put(i & 1 ? q[2] : q[0], q[4], i & 2 ? q[3] : q[1], o)) { cut++; continue; } x0 = Math.min(x0, o[0]); x1 = Math.max(x1, o[0]); y0 = Math.min(y0, o[1]); y1 = Math.max(y1, o[1]); }
     if (cut === 4) continue; if (cut) { x0 = -1; x1 = 1; y0 = -1; } if (same) { x0 = y0 = -1; x1 = 1; } take(b, q[4], x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06, k); } };
   if (S.pools && S.pools.count) quads(S.pools.pl, 1, 1.6);
+  if (S.still && S.still.n) quads(S.still.pl, 3, 2); // v61 a well or a basin he stands at
   if (S.puddles && S.puddles.count && !(body >= 0 && best > 0.25)) quads(S.puddles.pl, 2, 0.5, true);
   return body;
 }
 const MIRO = [0, 0];
+const DRY = { level: 0, map: [0, 0, 1, 0], shallow: [0.16, 0.5, 0.5], deep: [0.05, 0.22, 0.3], heightTex: null }; // (a land without a river still has its wells)
+/* the two shapes of a still water, one metre each way; the height of a corner says how far it is from the rim (0 … 1) */
+const STILL = []; function stillMesh(k) { if (STILL[k]) return STILL[k]; const d = [], v = (x, e, z) => d.push(x, e, z, 0, 1, 0, 1, 1, 1, 0, 0);
+  if (!k) { const n = 44; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI; v(0, 1, 0); v(Math.cos(b), 0, Math.sin(b)); v(Math.cos(a), 0, Math.sin(a)); } }
+  else { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; v(0, 1, 0); v(b[0], 0, b[1]); v(a[0], 0, a[1]); } }
+  return STILL[k] = R.mesh(new Float32Array(d)); }
 function mirrorTarget(W, H) {
   const M = MIR, w = Math.max(48, Math.round(W * M.k)), h = Math.max(48, Math.round(H * M.k)); if (M.fb && M.w === w && M.h === h) return true;
   if (!M.fb) { M.fb = gl.createFramebuffer(); M.tex = gl.createTexture(); M.rb = gl.createRenderbuffer(); }
@@ -3107,7 +3121,7 @@ function mirrorUse(P, S) { gl.useProgram(P.p); setCommon(P, S); const u = P.U; i
 function mirrorPass(S, W, H) {
   const M = MIR, c = S.cam; M.n++; M.drawn = false;
   if (!(GFX.on && GFX.reflect) || !(M.k > 0) || !S.env) { M.on = 0; return; }
-  for (let i = 0; i < 3; i++) mirrorQuery(i);
+  for (let i = 0; i < 4; i++) mirrorQuery(i);
   const jump = Math.hypot(c[0] - M.last[0], c[1] - M.last[1], c[2] - M.last[2]) > 2.2; M.last[0] = c[0]; M.last[1] = c[1]; M.last[2] = c[2]; if (jump) M.hold = 6; else if (M.hold) M.hold--;
   const warm = R.warm > 0 && S.cam[1] > -900, b0 = mirrorFind(S), b = b0 < 0 && warm ? 0 : b0; if (b0 < 0 && warm) { M.nl = S.water ? Math.min(S.water.level, c[1] - 1) : c[1] - 4; M.x0 = M.y0 = -1; M.x1 = M.y1 = 1; } // (while loading it is drawn once whatever is in sight, into a few pixels: the browser prepares each kind of draw the first time it is used)
   if (b < 0 || !(M.hold || M.seen[b] || warm)) { M.on = Math.max(0, M.on - 0.2); if (!M.on) M.body = -1; return; }
@@ -3319,8 +3333,8 @@ R.render = function (S, W, H) {
   if(S.air>.001&&R.P.hills)G.Vista.draw(gl,R.P.hills,S,setCommon);
   drawSky(S);
   // water
-  if (S.water && S.water.mesh) {
-    const w = S.water; P = R.waterLite ? R.P.waterLite : R.P.water; gl.useProgram(P.p); setCommon(P, S);
+  if (S.water && S.water.mesh || S.still && S.still.n) {
+    const w = S.water && S.water.mesh ? S.water : DRY; P = R.waterLite ? R.P.waterLite : R.P.water; gl.useProgram(P.p); setCommon(P, S);
     // Blend cover separately. With standard alpha an almost opaque river
     // restored the ink mask over an animal two metres below the surface.
     gl.enable(gl.BLEND);gl.blendColor(0,0,0,.807);
@@ -3329,15 +3343,17 @@ R.render = function (S, W, H) {
     G.RiverLife?.bind(gl,P.U); const M = MIR, U = P.U, wind = env.wind || 1, rn = S.rain || 0; // v70
     gl.uniform1i(U.uRip, 14); gl.uniform1i(U.uMirT, 13); if (!M.tex) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, R.ripTex); gl.activeTexture(gl.TEXTURE0); } gl.uniformMatrix4fv(U.uMirVP, false, M.VP);
     gl.uniform4f(U.uMirK, M.body >= 0 && M.tex ? M.on : 0, M.lev, 0.46, 0.015); gl.uniform2f(U.uMirS, PR[0] * 0.5, PR[5] * 0.5);
-    gl.uniform1f(U.uLevel, w.level); gl.uniform4fv(U.uMap, w.map); gl.uniform3fv(U.uShallow, w.shallow); gl.uniform3fv(U.uDeep, w.deep);
+    gl.uniform4f(U.uStill, 0, 0, 0, 0); gl.uniform1f(U.uLevel, w.level); gl.uniform4fv(U.uMap, w.map); gl.uniform3fv(U.uShallow, w.shallow); gl.uniform3fv(U.uDeep, w.deep);
     gl.uniform3fv(U.uSkyTop, env.skyTop); gl.uniform3fv(U.uSkyHor, env.skyHor);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(U.uHeight, 1);
     { const f = w.flow || STREAM; gl.uniform4f(U.uFlow, f[0], f[1], f[2] * (0.62 + 0.38 * Math.min(1.8, wind)), rn); }
-    gl.uniform1f(U.uPool, 0); gl.bindVertexArray(w.mesh.vao); mirrorAsk(0, () => gl.drawArrays(gl.TRIANGLES, 0, w.mesh.count));
+    gl.uniform1f(U.uPool, 0); if (w.mesh) { gl.bindVertexArray(w.mesh.vao); mirrorAsk(0, () => gl.drawArrays(gl.TRIANGLES, 0, w.mesh.count)); }
     /* v18.24 garden pools (Potiphar's court, the palace, the vizier's house): the same water, each at its own height */
     if (S.pools && S.pools.count) { const pl = S.poolLook; gl.uniform4f(U.uFlow, 0.015, 0.02, 0.36 * (0.7 + 0.3 * Math.min(2, wind)), rn); gl.uniform1f(U.uPool, pl ? pl.d : 0.62); gl.uniform3fv(U.uShallow, pl ? pl.shallow : [0.42, 0.72, 0.7]); gl.uniform3fv(U.uDeep, pl ? pl.deep : [0.08, 0.3, 0.36]); gl.bindVertexArray(S.pools.vao); mirrorAsk(1, () => gl.drawArrays(gl.TRIANGLES, 0, S.pools.count)); }
     /* v18.35 puddles after long rain: the same water over the ground */
     if (S.puddles && S.puddles.count) { gl.uniform4f(U.uFlow, 0, 0, 0.14, rn); gl.uniform1f(U.uPool, 0.52); gl.uniform3fv(U.uShallow, [0.34, 0.35, 0.34]); gl.uniform3fv(U.uDeep, [0.16, 0.17, 0.18]); gl.bindVertexArray(S.puddles.vao); mirrorAsk(2, () => gl.drawArrays(gl.TRIANGLES, 0, S.puddles.count)); }
+    /* v61 the water in wells, basins, buckets and troughs (js/world.js G.Pool): the river's own, each on its little disc or box */
+    if (S.still && S.still.n) { gl.uniform4f(U.uFlow, 0.01, 0.014, 0.62, rn); gl.uniform1f(U.uPool, 1); gl.uniform3fv(U.uShallow, w.shallow); gl.uniform3fv(U.uDeep, w.deep); mirrorAsk(3, () => { let at = -1; for (let i = 0; i < S.still.n; i++) { const q = S.still[i], k = q.box ? 1 : 0; if (k !== at) { at = k; gl.bindVertexArray(stillMesh(k).vao); } gl.uniformMatrix4fv(U.uStillM, false, q.m); gl.uniform4f(U.uStill, q.k, q.deep, q.soon, 0); gl.uniform4f(U.uStillR, q.rx, q.rz, q.rt, q.ra); gl.drawArrays(gl.TRIANGLES, 0, stillMesh(k).count); } }); gl.uniform4f(U.uStill, 0, 0, 0, 0); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
   // rain

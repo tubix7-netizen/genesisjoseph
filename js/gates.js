@@ -82,7 +82,7 @@ E.update=function(dt){
   }
   return out;
 };
-let mesh=null,water=null;
+let mesh=null;
 const dyn=E.dyn;
 E.dyn=function(list){
   if(dyn)dyn.apply(this,arguments);
@@ -90,13 +90,8 @@ E.dyn=function(list){
   const p=game.P,W=game.W();
   for(const a of W.markers.basins||[]){
     if(!a.level||a.level<.03||distance(a,p)>60&&(!game.cineCam||distance(a,game.cineCam)>60))continue;
-    if(!water||water.freed){
-      const g=new G.GB(454);G.CampProps.water(g,null);water=G.R.mesh(g);
-    }
-    const m=a.surface||(a.surface=G.m4()),w=(a.wave||0)*.007*sin(28*a.wave);
-    const k=a.scale||1;
-    G.m4trs(m,a.x,a.y+k*(-.123+.123*G.clamp(a.level/12,0,1)),a.z,a.ry,w,0,k,k,k);
-    list.push({mesh:water,m,outline:false,shadow:false});
+    const k=a.scale||1,w=(a.wave||0)*.007*sin(28*a.wave); // v61 the river's own water (js/world.js G.Pool)
+    G.Pool.put(a.x,a.y+k*(.452-.123+.123*G.clamp(a.level/12,0,1)+w),a.z,[1.06*k,.275*k],{ry:a.ry,deep:.5});
   }
   for(const a of G.GATES||[]){
     if(distance(a,p)>70&&(!game.cineCam||distance(a,game.cineCam)>70))continue;
