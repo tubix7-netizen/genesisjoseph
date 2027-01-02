@@ -26,6 +26,7 @@ H.load = function (name, base) {
     /* v61 the pieces of the painted picture lie edge to edge, so a point read at the rim of one piece took in the colour of the next (hair, gold and leather ran down a white robe as thin
        slits). For drawing, the rims lie up to a point further in (tools/uvinset.py); what a place is made of is still looked up where it was painted. */
     let uvD = uv; if (meta.inset) { const q = take(Int8Array, nv * 2), W = img.width * meta.inset; uvD = new Float32Array(uv.length); for (let i = 0; i < uvD.length; i++) uvD[i] = uv[i] + q[i] / W; }
+    try { waist(bone, pos, uv, idx, meta.def, mask); } catch (e) { console.warn('[HeroAsset] waist', e); } // v61
     const hull = cleanNormals(pos, nrm, uv, bone, idx, mask); // v30
     const d = new Float32Array(nv * 11);
     for (let i = 0; i < nv; i++) { const b = i * 11;
@@ -68,6 +69,23 @@ function cleanNormals(pos, nrm, uv, bone, idx, img) {
     else for (let q = first[j]; q < first[j + 1]; q++) { const k = list[q], t = (k / 3 | 0) * 3; if (FN[t] * nrm[i * 3] + FN[t + 1] * nrm[i * 3 + 1] + FN[t + 2] * nrm[i * 3 + 2] > 0.25) { x += FN[t] * CW[k]; y += FN[t + 1] * CW[k]; z += FN[t + 2] * CW[k]; } }
     const l = Math.hypot(x, y, z); if (l > 1e-6) { nrm[i * 3] = x / l; nrm[i * 3 + 1] = y / l; nrm[i * 3 + 2] = z / l; } }
   const H3 = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) H3[i * 3 + k] = A[id[i] * 3 + k]; return H3;
+}
+/* v61 허리띠는 골반에 단단히 매여 있어요. 띠와 매듭의 점들이 절반쯤 왼쪽 허벅지에 묶여 있어서 걸을 때마다 띠가 다리를 따라 오르내렸고, 늘어진 끈은 왼다리와 오른다리에 번갈아 묶여 비틀렸어요.
+   이제 허리 높이는 모두 골반이 잡고, 엉덩관절 아래로 내려가면서 다리가 옷을 조금씩 넘겨받아요. 주머니는 한 덩어리로, 끈은 두 다리 사이에서 똑바로 드리워요. */
+function waist(bone, pos, uv, idx, def, img) {
+  const J = (def[7][3] + def[9][3]) / 2, M = img ? maskAt(img) : null, n = bone.length, key = i => Math.round(pos[i * 3] * 2000) + '_' + Math.round(pos[i * 3 + 1] * 2000) + '_' + Math.round(pos[i * 3 + 2] * 2000), K = new Array(n), lea = new Set(), end = new Set(); // (a point painted in two places is one point: both halves move alike)
+  const strap = i => pos[i * 3] > -0.03 && pos[i * 3] < 0.058 && pos[i * 3 + 1] < J + 0.1 && pos[i * 3 + 1] > J - 0.2 && pos[i * 3 + 2] > 0.05;
+  for (let i = 0; i < n; i++) K[i] = key(i);
+  if (M) { for (let i = 0; i < n; i++) if (pos[i * 3 + 2] > 0.02 && pos[i * 3 + 1] > J - 0.24 && pos[i * 3 + 1] < J + 0.2 && M.d[((M.h + Math.min(M.h - 1, Math.max(0, Math.floor(uv[i * 2 + 1] * M.h)))) * M.w + Math.min(M.w - 1, Math.max(0, Math.floor(uv[i * 2] * M.w)))) * 4 + 1] > 110) lea.add(K[i]);
+    for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]]; if (v.filter(i => lea.has(K[i])).length > 1 && v.every(strap)) for (const i of v) end.add(K[i]); } }
+  const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  for (let i = 0; i < n; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (y < J - 0.24 || y > J + 0.3) continue;
+    const c = bone[i], b0 = c % 32, b1 = Math.floor(c / 32) % 32, w = (Math.floor(c / 1024) % 256) / 255, s = [0, 0, 0, 0], at = b => b === 0 ? 0 : b === 1 ? 1 : b === 7 ? 2 : b === 9 ? 3 : -1, p = at(b0), q = w > 0 ? at(b1) : p; if (p < 0 || q < 0) continue;
+    s[p] += 1 - w; s[q] += w;
+    if (end.has(K[i])) { s[0] = 1; s[1] = s[2] = s[3] = 0; if (lea.has(K[i])) pos[i * 3 + 2] += 0.006; } // the loose end hangs straight down from the knot, a finger's breadth off the cloth
+    else if (lea.has(K[i]) && x >= 0.058 && x < 0.2 && y > J - 0.1) { s[0] = 0.9; s[1] = s[3] = 0; s[2] = 0.1; } // the pouch
+    else { let k = sm(J - 0.075, J + 0.085, y); if (z > 0.03) k = 1 - (1 - k) * (1 - 0.7 * (1 - sm(0.03, 0.1, Math.abs(x - 0.02))) * sm(J - 0.24, J - 0.14, y)); /* (in front, between the legs, the cloth hangs from the belt: each leg pulls it to its own side) */ s[0] += (s[2] + s[3]) * k; s[2] *= 1 - k; s[3] *= 1 - k; }
+    const B = [0, 1, 7, 9], o = [0, 1, 2, 3].sort((a, b) => s[b] - s[a]), t = s[o[0]] + s[o[1]]; bone[i] = B[o[0]] + 32 * B[o[1]] + 1024 * Math.round(s[o[1]] / t * 255); }
 }
 /* v29 cloth and hair that follow a moment later. Every vertex of the coat's skirt, the belt's loose end, the cuffs and the hair gets a
    weight 0..31 (from the garment mask, growing towards the hem and the tips, smoothed over the surface) in the high bits of its bone code;

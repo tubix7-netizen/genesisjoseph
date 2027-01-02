@@ -15,7 +15,10 @@ body.gdEarly.st:not(.busy):not(.cine) #controls #btnA:not(.off),body.gdEarly.st:
 
 // ------------------------------------------------------------------ 「쏘기」
 const foeNear = r => { const P = Game.P; for (const a of G.Combat && G.Combat.wild ? G.Combat.wild() : []) if (a.st !== 'dead' && a.st !== 'gone' && (a.angry || a.st === 'windup' || a.st === 'attack') && hyp(a.x - P.x, a.z - P.z) < r) return true; return false; };
-const canDraw = () => !(Game.handLock && Game.handLock()) && !Game.hand() && !(G.Phys && G.Phys.held) && !Game.P.carry && !!(G.Combat.hasWeapon() || Game.tool('staff'));
+/* v61 the button does what is written on it first: 「내리기」 on the wagon and the horse, 「쓰다듬기」, 「짐칸」, 「문단속」. (Both hands are empty on the bench, so every press took up the staff,
+   which may not be held up there and went away again: he could never get down.) In the saddle only a weapon may be held, not the staff. */
+const said = () => !!(G.Cart && G.Cart.bCtx && G.Cart.bCtx()) || !!(G.Homes && G.Homes.lockCtx && G.Homes.lockCtx());
+const canDraw = () => !said() && !(S().q && S().q.riding) && !(Game.P.ride && !G.Combat.hasWeapon()) && !(Game.handLock && Game.handLock()) && !Game.hand() && !(G.Phys && G.Phys.held) && !Game.P.carry && !!(G.Combat.hasWeapon() || Game.tool('staff'));
 Gd.ranged = () => { const k = G.Combat && G.Combat.armedK && G.Combat.armedK(), g = k && G.Combat.GEAR[k]; return !!(g && g.kind === 'ranged'); };
 if (G.Combat) { const a0 = G.Combat.attack; G.Combat.attack = function () { if (!G.Combat.armedK() && Game.mode === 'play' && !UI.busy() && !Game.cineOn && canDraw()) { Game.hold(G.Combat.hasWeapon() ? 'weapon' : 'staff'); UI.hud(); return; } return a0.apply(this, arguments); }; }
 { const h0 = UI.hud; UI.hud = function () { const r = h0.apply(this, arguments); try { const b = $('btnAtk'); if (b && b.hidden && S() && G.Combat && !G.Combat.armedK() && foeNear(16) && canDraw()) { b.hidden = false; $('btnAtkL').textContent = '공격'; } } catch (e) { } return r; }; }

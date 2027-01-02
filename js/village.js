@@ -100,7 +100,7 @@ const kidN = n => !!(n.d.folk && n.d.folk.age === 'kid');
 /* what two neighbours say: by the season, by the times, and by who they are ([grown-up, child]) */
 function talkPool(a, b) { if (a && b && (kidN(a) || kidN(b))) return kidN(a) && kidN(b) ? TALK.kid : TALK.both; const w = when(); if (w === 'famine') return TALK.fam; if (w === 'after' || w === 'goshen' && after('g9_land')) return TALK.after.concat(TALK.any); if (w === 'goshen') return TALK.fam; return TALK[season()].concat(TALK.any, VZ() ? TALK.vz : []); }
 const cool = {}, saidL = []; let tT = 0;
-function talkTick(dt) { tT -= dt; if (tT > 0) return; tT = 5 + Math.random() * 5; if (!egypt() || G.UI.busy() || Game.cineOn || Game.SET.chatty === 'off' || !G.Street) return; const p = P(), now = performance.now() / 1000;
+function talkTick(dt) { tT -= dt; if (tT > 0) return; tT = 5 + Math.random() * 5; if (!egypt() || G.UI.busy() || Game.cineOn || !G.Street) return; const p = P(), now = performance.now() / 1000;
   const folk = Object.values(Game.ENT.npcs).filter(n => n.vis && n.d.folk && !n.talking && !n.sleep && !n.schedHidden && !n._inCart && Math.hypot(n.x - p.x, n.z - p.z) < 26);
   for (let i = 0; i < folk.length; i++) for (let j = i + 1; j < folk.length; j++) { const a = folk[i], b = folk[j], k = a.id < b.id ? a.id + b.id : b.id + a.id; if ((cool[k] || 0) > now) continue;
     if (Math.hypot(a.x - b.x, a.z - b.z) > 3.6) continue;

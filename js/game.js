@@ -1475,7 +1475,7 @@ function converse(n,dist,dt){
     (q&&dlg&&Game.dlgNpc===n);
   if(speaking&&(!q||q.returning)){
     const work=n._cr?.k&&n.st.act==='cr_'+n._cr.k?n._cr:null;
-    const at=n.atWork||n.d.fixedFace||n.sit||n.d.sit||n.d.kneel||n.seatY||work;
+    const at=n.atWork||n.d.fixedFace||n.sit||n.d.sit||n.d.kneel||n.seatY||work||rooted(n);
     const stride=at?0:Math.min(n.aspd||0,2);
     // Start by using the direction in which the feet were already travelling.
     q=n.exchange={t:0,back:0,base:n.face,anchor:!!at,work,
@@ -1526,7 +1526,15 @@ function converse(n,dist,dt){
 }
 
 /* someone on a chair, a mat, a mount or their knees */
-const rooted = n => !!(n.sit || n.d.sit || n.d.kneel || n.seatY || n.d.fixedFace) && !n.walk && !n.follow;
+/* v61 or whatever they do with their hips down by the ground: a villager on a mat, a woman at the kneading trough, a man asleep. (Only the chair and the knees of the story counted, so those
+   who sat by an act of their own spun round on the ground like a plate when Joseph came near or spoke to them.) */
+const lowHips = n => { const m = !n.d.animal && n.rig && n.rig.world && n.rig.world[0]; return !!m && m[13] - n.y - (n.d.dy || 0) < 0.74 * (n.scale || 1); };
+const rooted = n => !n.walk && !n.follow && (!!(n.sit || n.d.sit || n.d.kneel || n.seatY || n.d.fixedFace) || lowHips(n));
+/* v61 앉은 사람의 몸은 앉은 그대로 있다: once he is down his hips keep the way they face, whoever asks him to turn (a neighbour's word, a bump, a greeting); his head and shoulders do the looking.
+   Only a new seat, a new task or a scene of the story places him anew. */
+Game.rooted = n => rooted(n);
+function seatFace(n, dt) { const k = n.act || '', h = n._seatF; if (!h || h.k !== k || h.h !== n.homeFace || Math.abs(h.x - n.x) + Math.abs(h.z - n.z) > 0.4) { n._seatF = { k, h: n.homeFace, x: n.x, z: n.z, t: 0, f: n.face }; return; }
+  if ((h.t += dt) < 0.8 && n.homeFace !== undefined) h.f += angDiff(h.f, n.homeFace) * Math.min(1, dt * 7); /* (while he lets himself down) */ n.face = h.f; }
 /* v62 who walks behind him goes round a corner the way he went: when a wall stands between the follower and the place at his side, the
    follower heads for the newest of his footsteps that can be reached in a straight line (a cat behind the storeroom used to push at the wall) */
 const CRUMB = [];
@@ -1604,11 +1612,11 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     } else {
       // Workers keep facing the loom, field or pot. Gaze turns their head toward a passer-by.
       const atPost = n.atWork || (n._chore && !n.talking && !n.exchange && n._chore.phase!=='finished') || (n.d.folk && n.act && !n.talking && !Game.cineOn);
-      const seated = rooted(n), look = n._chatFace !== undefined ? n._chatFace : (n.talking || (!Game.cineOn && dist < 4)) && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
+      const seated = rooted(n), look = n._chatFace !== undefined ? n._chatFace : n.talking /* v61 저마다 제 할 일을 한다: 말을 걸기 전에는 지나가는 요셉 쪽으로 몸을 돌리지 않는다 */ && !n.d.fixedFace && !n.sleep ? Math.atan2(P.x - n.x, P.z - n.z) : n.homeFace; /* v18.21 a sleeper (and the mat) no longer turns to watch you */
       /* v59 의자는 가만히 있는데 앉은 몸만 빙글 돌았다: 앉거나 무릎 꿇은 사람은 자리를 지키고 고개와 눈으로만 본다 (어깨가 조금 따라간다) */
       const want = atPost || seated ? n.homeFace : look; /* the hips and the seat do not turn at all; head and shoulders follow through Gaze (the chest takes about a quarter of the turn) */
       if (seated && !atPost && look !== n.homeFace && n._chatFace === undefined && !Game.cineOn && !(n.rig.gz?.ft > 0)) G.Gaze?.at(n, 'hero', .3);
-      n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
+      if (seated && !Game.cineOn && !n.d.animal) seatFace(n, dt); else { n._seatF = null; n.face += angDiff(n.face, want) * Math.min(1, dt * 4); }
     }
     if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && (!n.d.animal || abroad)) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
       gy += n.seatY || 0; n.y = n.y === undefined || Math.abs(gy - n.y) > 1.2 ? gy : n.y + (gy - n.y) * Math.min(1, dt * 14); } // ease over steps; snap only on a real jump

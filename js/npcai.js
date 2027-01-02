@@ -574,7 +574,7 @@ function approach(dt, S) {
       delete S.npcPos[a.id];
     }
     return; }
-  ap.t -= dt; if (ap.t > 0) return; const mode = Game.SET.chatty || 'some'; ap.t = mode === 'often' ? 14 + Math.random() * 16 : 34 + Math.random() * 34; if (mode === 'off') return;
+  ap.t -= dt; if (ap.t > 0) return; const mode = Game.SET.chatty || 'off'; /* v61 nobody comes up to him unless the player wants it (Settings) */ ap.t = mode === 'often' ? 14 + Math.random() * 16 : 34 + Math.random() * 34; if (mode === 'off') return;
   if (AI.quietNow(S)) return; const now = S.day * 24 + S.time;
   const pool = Object.values(ENT.npcs).filter(n => AI.available(n) && !n.sit && !n.d.mount && !n.act && (ap.cool[n.id] || 0) < now && (() => { const d = Math.hypot(n.x - P.x, n.z - P.z); return d > 3.5 && d < 17 && AI.sees(n, P); })());
   if (!pool.length) return; const n = rnd(pool); ap.cool[n.id] = now + 5 + Math.random() * 5;

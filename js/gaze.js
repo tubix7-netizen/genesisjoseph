@@ -1,5 +1,5 @@
 /* 약속의 길 — v31 시선과 몸짓 (gaze.js · motion.js의 M.gaze)
-   사람은 서로를 봐요. 말하는 이를 바라보고, 지나가는 요셉을 힐끗 보고, 옆 사람과 눈을 맞추고, 먼 데를 봐요.
+   사람은 서로를 봐요. 말하는 이를 바라보고, 옆 사람과 눈을 맞추고, 먼 데를 봐요. 요셉은 말을 걸거나 부딪힐 때만 봐요 (v61).
    고개는 허리 · 가슴 · 목이 나누어 돌아가고, 일하던 사람도 잠깐 고개를 들어요. 크게 돌릴 때는 눈을 한 번 깜박여요.
    요셉은 다가간 물건과 사람을 보고, 가만히 서 있을 때는 카메라가 보는 쪽을 봐요.
    · G.Gaze.at(npc, 대상, 초)  대상 = 'hero' | npc | [x, y, z]   · G.Gaze.attract(x, y, z, 반지름, 초)  다들 그쪽을 봐요
@@ -87,10 +87,9 @@ Z.npc = function (n, dist, dt, t) { if (!n.rig || !n.rig.rot || n.d.animal) retu
     else if (n.talking) { z.T = 'hero'; z.next = 0.4; }
     else { const L = LOUD.find(l => hyp(l.x - n.x, l.z - n.z) < l.r); z.next = 0.6 + R() * 0.8;
       if (L) z.T = [L.x, L.y, L.z]; else if (SAY && SAY.n !== n && SAY.n.vis && hyp(SAY.n.x - n.x, SAY.n.z - n.z) < 6.5 && (n._eve || R() < 0.6)) z.T = SAY.n;
-      else if (SAY && SAY.n === n) { z.T = dist < 5 && !n._eve ? 'hero' : near(n, 5) || (dist < 8 ? 'hero' : null); }
-      else { const odd = p.ride || p.spd > 5 || p.act || p.carry || (G.Chem && G.Chem.torchT > 0) || (G.Combat && G.Combat.inCombat), rng = odd ? 11 : 6.5; z.see = (z.see || 0) - z.next;
-        if (dist < rng && front(n, p.x, p.z) < 1.75 && z.see <= 0) { z.T = 'hero'; z.next = (odd ? 2.4 : 1.5) + R() * 1.8; z.see = (odd ? 5 : 9) + R() * 9; }
-        else { const q = R(), m = q < 0.3 ? near(n, 4.5) : null; if (m && front(n, m.x, m.z) < 1.6) { z.T = m; z.next = 1 + R() * 1.6; } else if (q > 0.72 && !n.act && !n.walk) { const a = n.face + (R() - 0.5) * 2.2; z.T = [n.x + Math.sin(a) * 30, n.y + 1.2 + R() * 3, n.z + Math.cos(a) * 30]; z.next = 1.6 + R() * 2.4; } else z.next = 1 + R() * 2.5; } } } }
+      else if (SAY && SAY.n === n) { z.T = near(n, 5); }
+      else { /* v61 아무도 지나가는 요셉을 쳐다보지 않아요: 말을 걸거나 부딪히거나 인사할 때(Z.at)만 눈을 맞춰요 */
+        { const q = R(), m = q < 0.3 ? near(n, 4.5) : null; if (m && front(n, m.x, m.z) < 1.6) { z.T = m; z.next = 1 + R() * 1.6; } else if (q > 0.72 && !n.act && !n.walk) { const a = n.face + (R() - 0.5) * 2.2; z.T = [n.x + Math.sin(a) * 30, n.y + 1.2 + R() * 3, n.z + Math.cos(a) * 30]; z.next = 1.6 + R() * 2.4; } else z.next = 1 + R() * 2.5; } } } }
   aim(z, z.T); };
 
 Z.hero = function (st, dt, t) { const p = Game.P; if (!p.rig) return; const z = get(p.rig); z.k = undefined; if (z.ft > 0) { z.ft -= dt; aim(z, z.f); return; }

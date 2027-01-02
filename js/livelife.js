@@ -119,13 +119,13 @@ Lv.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play') return;
   const on = travOn(s); if (!on) { for (const T of Lv.trav.slice()) { const n = Game.npc(T.id); if (!n || Math.hypot(n.x - p.x, n.z - p.z) > 40) dropTrav(T); } return; }
   if ((travT -= dt) <= 0) { travT = 35 + Math.random() * 40; if (Lv.trav.length < 3 && !(s.q && s.q.riding)) try { spawnTrav(s); } catch (e) { console.error('livelife trav', e); } }
   for (const T of Lv.trav.slice()) { const n = Game.npc(T.id); if (!n) { dropTrav(T); continue; } T.life -= dt; const d = Math.hypot(n.x - p.x, n.z - p.z);
-    if (!T.waved && d < 9 && !n.talking && !G.UI.busy()) { T.waved = true; n.emote = { k: 'wave', t: 0, dur: 1.6, amb: true, idle: true }; G.Life && G.Life.bubble && G.Life.bubble(T.id, rnd(T.K.away ? ['안녕하세요!', '말씀 좀 여쭐게요!'] : ['안녕하세요!', '좋은 날이에요!', '총리님 아니세요? 안녕하세요!']), 2.6); }
+    if (!T.waved && Game.SET.chatty === 'often' && d < 9 && !n.talking && !G.UI.busy()) { T.waved = true; n.emote = { k: 'wave', t: 0, dur: 1.6, amb: true, idle: true }; G.Life && G.Life.bubble && G.Life.bubble(T.id, rnd(T.K.away ? ['안녕하세요!', '말씀 좀 여쭐게요!'] : ['안녕하세요!', '좋은 날이에요!', '총리님 아니세요? 안녕하세요!']), 2.6); }
     if (T.st === 'rest') { T.restT -= dt; if (T.restT <= 0 && !n.talking) { T.st = 'back'; n.act = null; const pts = T.R.pts.slice(); if (Math.hypot(pts[0][0] - n.x, pts[0][1] - n.z) < 5) pts.reverse(); [T.from, T.to] = [T.to, T.from];
         Game.npcWalk(T.id, pts[pts.length - 1][0], pts[pts.length - 1][1], () => { T.st = 'gone'; }, T.K.sp || (T.K.mount ? 2.6 : 1.5), pts.slice(1, -1)); } }
     if ((T.st === 'gone' || T.life <= 0) && !n.talking && d > 30) { dropTrav(T); continue; } if (d > 160) dropTrav(T); } };
 /* talking to a traveler: greet (a blessing both ways), ask where to, or go on */
 { const lt0 = G.Life.talk; G.Life.talk = function (id) { const T = Lv.trav.find(x => x.id === id); if (!T) return lt0.apply(this, arguments); const n = Game.npc(id), fin = () => { if (n) n.talking = false; }, nm = n ? n.name : T.K.n;
-    n.face = Math.atan2(P().x - n.x, P().z - n.z);
+    if (!(Game.rooted && Game.rooted(n))) n.face = Math.atan2(P().x - n.x, P().z - n.z);
     const fem = !!(n.d.look && n.d.look.fem);
     G.UI.say([{ n: nm, t: rnd(fem ? ['안녕하세요!', '좋은 날이에요. 어디 가세요?', '아, 안녕하세요. 먼 길 다니시느라 힘드시지요?'] : T.K.away ? ['아, 마침 잘 만났네요. 이 길이 맞나 모르겠어요.', '안녕하세요. 이 땅은 처음이라 어리둥절하네요.'] : ['안녕하세요!', '좋은 날이에요! 쉬었다 가시는 길이에요?', '아이고, 길에서 다 뵙네요.']), choices: [
       { t: '인사하기', then: () => { P().emote = { k: 'bow', t: 0, dur: 1.4 }; n.emote = { k: 'bow', t: 0, dur: 1.4, amb: true, idle: true }; setTimeout(() => G.UI.say([{ n: '요셉', t: rnd(['평안히 가세요.', '살펴 가세요. 해 지기 전에 닿으시길 바라요.']) }, { n: nm, t: rnd(T.K.away ? ['고맙습니다! 좋은 하루 보내세요!'] : fem ? ['고마워요! 총리님도 평안하세요!', '좋은 하루 보내세요!'] : ['고맙습니다! 요즘은 이 길이 참 편안해요.', '총리님도 좋은 하루 보내세요!', '하하, 총리님께 인사를 다 받네요!']) }], fin), 300); } },
