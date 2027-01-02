@@ -38,7 +38,7 @@ function boardModel(g, M) { const W2 = 1.0;
     g.sph(0.03, 5, 4, { m: M, at: [x, y + 0.23, zz + side * 0.01], c: 0x9a2a1a }); }); }
 const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); NB.boards.length = 0;
   try { for (const id of VIL) { const v = (EP.villages || []).find(q => q.id === id); if (!v) continue; const sp = spot(W, v); if (!sp) continue;
-      W.place(boardModel, sp.x, sp.z, { ry: sp.ry, col: { w: 2.3, d: 0.4, h: 2.4 } }); NB.boards.push({ id, v, x: sp.x, z: sp.z, ry: sp.ry }); } } catch (e) { console.error('notice', e); } };
+      W.place(boardModel, sp.x, sp.z, { ry: sp.ry, col: { w: 2.3, d: 0.4, h: 2.4 } }); for (const q of [-0.6, 0.6]) (W.veils || (W.veils = [])).push({ t: 'c', on: true, x: sp.x + Math.cos(sp.ry) * q, z: sp.z - Math.sin(sp.ry) * q, r: 0.6, y0: W.heightAt(sp.x, sp.z), y1: W.heightAt(sp.x, sp.z) + 2.4 }); NB.boards.push({ id, v, x: sp.x, z: sp.z, ry: sp.ry }); } } catch (e) { console.error('notice', e); } };
 
 // ------------------------------------------------------------------ reading a board
 const nearB = () => { const p = P(); let b = null, bd = 2.8; for (const q of NB.boards) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q; } } return b; };

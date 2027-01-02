@@ -1652,9 +1652,9 @@ function updateAnimals(dt, t, night) {
 // =================================================================== CAMERA
 /* v31 a slender thing (a pillar, a trunk) between the lens and his back: the camera leans to the nearer free side and comes back when it is past. Measured on the
    unleaned line, so it never chases itself; short passes on the run are ignored. */
-let pkT = 0, pkS = 0; const PKS = new Set();
+const NONE = []; let pkT = 0, pkS = 0; const PKS = new Set();
 function peekAt(dt, dist, cp) { const W = Game.W(), of = CAM.cOff || 0, bx = Math.sin(CAM.yaw) * dist * cp + Math.cos(CAM.yaw) * of, bz = Math.cos(CAM.yaw) * dist * cp - Math.sin(CAM.yaw) * of, L = Math.hypot(bx, bz) || 1, sx = bx / L, sz = bz / L, /* (from his body to where the lens stands, over the shoulder) */ y0 = CAM.ty, y1 = CAM.ty + Math.sin(CAM.pitch) * dist; if (L < 1.2) { pkT = 0; return 0; } let need = [0, 0], any = false; PKS.clear();
-  for (let i = 1; i <= 5; i++) for (const c of W.near(CAM.tx + sx * L * i / 5, CAM.tz + sz * L * i / 5)) { if (!c.on || c.t !== 'c' || c.r < 0.12 || c.r > 1.3 || c.y1 - c.y0 < 2.1 || PKS.has(c)) continue; PKS.add(c); const ax = c.x - CAM.tx, az = c.z - CAM.tz, al = ax * sx + az * sz, d = ax * sz - az * sx; /* turning the line left (yaw −) makes d grow, right makes it shrink */ if (al < 0.35 || al > L + c.r + 0.3) continue; const u = Math.min(al, L), y = lerp(y0, y1, u / L); if (y > c.y1 || y < c.y0) continue; const R = c.r + 0.34; if (Math.abs(d) < R) any = true; if (Math.abs(d) < R + 1.2) { const a = (d + R + 0.1) / al, b = (R + 0.1 - d) / al; if (R - d > 0) need[0] = Math.max(need[0], b); if (d + R > 0) need[1] = Math.max(need[1], a); } }
+  for (let i = 0; i <= 5; i++) for (const c of i ? W.near(CAM.tx + sx * L * i / 5, CAM.tz + sz * L * i / 5) : W.veils || NONE) { if (!c.on || c.t !== 'c' || c.r < 0.12 || c.r > 1.3 || (i ? c.y1 - c.y0 < 2.1 : Math.abs(c.x - CAM.tx) > 6 || Math.abs(c.z - CAM.tz) > 6) || PKS.has(c)) continue; PKS.add(c); const ax = c.x - CAM.tx, az = c.z - CAM.tz, al = ax * sx + az * sz, d = ax * sz - az * sx; /* turning the line left (yaw −) makes d grow, right makes it shrink */ if (al < 0.35 || al > L + c.r + 0.3) continue; const u = Math.min(al, L), y = lerp(y0, y1, u / L); if (y > c.y1 || y < c.y0) continue; const R = c.r + 0.34; if (Math.abs(d) < R) any = true; if (Math.abs(d) < R + 1.2) { const a = (d + R + 0.1) / al, b = (R + 0.1 - d) / al; if (R - d > 0) need[0] = Math.max(need[0], b); if (d + R > 0) need[1] = Math.max(need[1], a); } }
   if (!any) { pkT = Math.max(0, pkT - dt * 2); if (pkT <= 0) pkS = 0; return 0; } pkT = Math.min(0.6, pkT + dt); if (pkT < (P.spd > 3 ? 0.4 : 0.12)) return CAM.peek || 0;
   const good = k => { const a = Math.atan(need[k]); if (a > 0.85) return 0; const w = CAM.yaw + (k ? -a : a) * -1, q = W.ray(CAM.tx, CAM.ty, CAM.tz, CAM.tx + Math.sin(w) * L, y1, CAM.tz + Math.cos(w) * L); return q > 0.9 ? a : 0; };
   const A = good(0), Bq = good(1); if (!pkS || !(pkS > 0 ? Bq : A)) pkS = A && (!Bq || A <= Bq) ? -1 : Bq ? 1 : 0; return pkS < 0 ? -A : pkS > 0 ? Bq : 0; }
@@ -2002,7 +2002,7 @@ Game.frame = function (now) {
 
 // =================================================================== RENDER ASSEMBLY
 const IDM = m4(), TMPM = m4();
-const scene = { cam: [0, 0, 0], target: [0, 0, 0], fov: 1, env: null, time: 0, focus: [0, 0, 0], shadowOn: true, terrain: [], statics: [], insts: [], dyn: [], skinned: [], grass: { on: true, center: [0, 0], map: null }, water: null, flats: [], pts: { n: 0 } };
+const scene = { cam: [0, 0, 0], sight: [0, 0, 0, 0], target: [0, 0, 0], fov: 1, env: null, time: 0, focus: [0, 0, 0], shadowOn: true, terrain: [], statics: [], insts: [], dyn: [], skinned: [], grass: { on: true, center: [0, 0], map: null }, water: null, flats: [], pts: { n: 0 } };
 Game.scene = scene; /* v18.23 byblos.js swaps the ground, buildings and sea while you are overseas */
 let markerMesh = null, ringMesh = null, tileMesh = null;
 function flatMeshes() {
@@ -2021,6 +2021,9 @@ const markerM = m4(), ringM = m4(), tileM = m4();
 function clearSight(lines,dt) {
   const vx=P.x-CAM.x,vz=P.z-CAM.z,L=Math.hypot(vx,vz);
   const on=Game.mode==='play' && !Game.cineOn && !Game.cineCam && (Game.dlgW||0)<.02 && L>.65 && L<9;
+  // Things without bones (plants, boards, hanging jars) open in the shader: core.js uSight.
+  const q=scene.sight, open=on && !inCave() && !P.ride && !P.board && !(S.q && S.q.riding) && !P.hidden && !Game.camBlend;
+  q[3]=open?lerp(q[3],1,1-Math.exp(-dt*9)):0; q[0]=P.x; q[1]=P.y; q[2]=P.z;
   const dx=vx/(L||1),dz=vz/(L||1);
   for(const k of lines) {
     const b=k.bs;

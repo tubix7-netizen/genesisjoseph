@@ -19,6 +19,7 @@ const SOLID = { camelSit: () => ({ r: 0.8, h: 1.1 }), cistern: () => ({ r: 1.6, 
 /* v60 a prop handed over as a function (W.place(E.logX, …)) is known by its name too: such logs, wood piles and bales had no body at all */
 const KINDS = new Map(); let kindsN = 0;
 function kindOf(fn) { const E = window.G, L = [E.env, E.EP && E.EP.joseph && E.EP.joseph.envx], n = L.reduce((q, o) => q + (o ? Object.keys(o).length : 0), 0); if (n !== kindsN) { kindsN = n; KINDS.clear(); for (const o of L) for (const k in o || {}) if (typeof o[k] === 'function' && !KINDS.has(o[k])) KINDS.set(o[k], k); } return KINDS.get(fn) || null; }
+const VEIL = { potPlant: [0.5, 0, 2.1], royalPlanter: [0.85, 0, 2.9] };
 const ROCKY = { rock: 1.2, outcrop: 2.4, rockField: 3.4, cliff: 4.5, honeyRock: 1.2 }; // footprint radius (m) of rock-like props
 const LEAN = { rock: 0.9, rockField: 0.9, honeyRock: 0.6, outcrop: 0.55 }; // how far each leans with a steep side
 (function (G) {
@@ -127,6 +128,8 @@ class World {
       if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
+    /* a slender leafy or hanging thing that is no wall: the play camera leans round it (game.js peekAt) instead of looking through it. veil: [radius, bottom, top] */
+    const veil = o.veil || VEIL[kind || fn.name]; if (veil && !o.gb) { const k = o.s || 1; (this.veils || (this.veils = [])).push({ t: 'c', on: true, x, z, r: veil[0] * k, y0: y + veil[1] * k, y1: y + veil[2] * k }); }
     if (o.col) this.addCol(Object.assign({ x, z, a: o.ry || 0, y0: y - (o.col.below || 0), y1: y + (o.col.h || 3) }, o.col)); /* (below: reaches down into the ground) */
     return { x, y, z };
   }
