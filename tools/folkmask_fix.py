@@ -9,10 +9,11 @@ m = json.load(open(A + 'joseph.json')); b = open(A + 'joseph.bin', 'rb').read();
 def take(t, c):
     global o
     a = np.frombuffer(b, t, c, o); o += a.nbytes; return a
-P = take('f4', n * 3).reshape(-1, 3); take('f4', n * 3); UV = take('f4', n * 2).reshape(-1, 2); take('f4', n * 2); I = take('u2', m['tris'] * 3).reshape(-1, 3)
+P = take('f4', n * 3).reshape(-1, 3); take('f4', n * 3); UV = take('f4', n * 2).reshape(-1, 2); BO = take('f4', n); take('f4', n); I = take('u2', m['tris'] * 3).reshape(-1, 3)
 M = np.asarray(Image.open(A + 'folk_mask.png').convert('RGB')).copy(); S = M.shape[1]
 T = np.asarray(Image.open(A + 'joseph.jpg').convert('RGB').resize((S, S), Image.BOX)).astype(float)
-pos = np.full((S, S, 3), np.nan)
+pos = np.full((S, S, 3), np.nan); who = np.full((S, S), -1)
+first = BO.astype(int) % 32 # 꼭짓점이 따르는 뼈
 for t in I:
     u = UV[t] * S; d = (u[1, 0] - u[0, 0]) * (u[2, 1] - u[0, 1]) - (u[1, 1] - u[0, 1]) * (u[2, 0] - u[0, 0])
     if abs(d) < 1e-9: continue
@@ -22,7 +23,7 @@ for t in I:
     e = .12 + 1.2 / np.sqrt(abs(d)); q = (j > -e) & (k > -e) & (j + k < 1 + e); j = np.clip(j, 0, 1); k = np.clip(k, 0, 1)
     c = P[t[0]] * (1 - j - k)[..., None] + P[t[1]] * j[..., None] + P[t[2]] * k[..., None]
     s = pos[b0:b1, a0:a1]; inn = (j > 0) & (k > 0) & (j + k < 1); q &= np.isnan(s[..., 0]) | inn
-    s[q] = c[q]
+    s[q] = c[q]; who[b0:b1, a0:a1][q] = first[t[0]]
 x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]; ax = abs(x); on = ~np.isnan(x)
 r, g, bl = T[..., 0], T[..., 1], T[..., 2]; L = r * .3 + g * .59 + bl * .11; sat = T.max(2) - T.min(2)
 a, c = M[:S].astype(int), M[S:2 * S].astype(int)
@@ -43,6 +44,14 @@ with np.errstate(invalid='ignore'):
 def put(q, A0, C0): a[q] = A0; c[q] = C0
 put(strap | belt | flap, (0, 0, 0), (0, 255, 0)); put(shirt, (0, 0, 0), (255, 0, 0)); put(stripes, (0, 0, 255), (0, 0, 0))
 put(hands & (y < .935) & (y > .885) & peach, (255, 0, 0), (0, 0, 0)); put(hands & ~bag & (y >= .935), (0, 0, 255), (0, 0, 0)); put(hands & ~peach & (y > .92) & ~bag, (0, 0, 255), (0, 0, 0))
+# 치맛자락(골반과 다리를 따르는 천)에 남은 살색 · 머리색 · 가죽 점: 길게 늘어난 자리라 한 칸이 세로줄로 보인다. 끈과 허리띠와 주머니는 그대로
+with np.errstate(invalid='ignore'):
+    skirt = on & np.isin(who, (0, 1, 7, 9)) & (y > .46) & (y < 1.05) & ~strap & ~belt & ~box & ~(bag & (y > .94))
+    near = skirt.copy()
+    for _ in range(2): # 조각 가장자리 밖의 빈 칸까지 (부드럽게 읽을 때 번지지 않게)
+        g2 = near.copy(); g2[1:] |= near[:-1]; g2[:-1] |= near[1:]; g2[:, 1:] |= near[:, :-1]; g2[:, :-1] |= near[:, 1:]; near = (g2 & ~on) | skirt
+    dots = near & ((a[..., 0] > 20) | (a[..., 1] > 20) | (c[..., 1] > 20))
+put(dots, (0, 0, 255), (0, 0, 0))
 M[:S], M[S:2 * S] = a, c
 Image.fromarray(M).save(sys.argv[1] if len(sys.argv) > 1 else A + 'folk_mask.png', optimize=True)
-print('strap', strap.sum(), 'belt', belt.sum(), 'shirt', shirt.sum(), 'stripes', stripes.sum(), 'hands', (hands & peach).sum())
+print('dots', dots.sum(), 'strap', strap.sum(), 'belt', belt.sum(), 'shirt', shirt.sum(), 'stripes', stripes.sum(), 'hands', (hands & peach).sum())

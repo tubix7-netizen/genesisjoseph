@@ -1283,6 +1283,8 @@ void main(){
     mask0=texture(uMask,vec3(vUV,0.0)).rgb;
     vec3 t=col;float L=dot(t,vec3(0.3,0.59,0.11));
     vec3 ma=mask0,mb=texture(uMask,vec3(vUV,1.0)).rgb;leaM=mb.g;
+    { float sw=step(0.465,vBP.y)*(1.0-step(0.93,vBP.y))*step(-0.2,vLoose),th=step(0.03,vBP.z)*step(-0.014,vBP.x)*(1.0-step(0.060,vBP.x))*step(0.785,vBP.y); // v61 the skirt of the robe is cloth and nothing else (but for the thong of the belt): a texel of skin or leather from the next island ran down it as a thin dark slit
+      float bad=sw*(1.0-th)*max(ma.r,max(ma.g,mb.g));ma=mix(ma,vec3(0.0,0.0,1.0),smoothstep(0.02,0.15,bad));mb*=1.0-smoothstep(0.02,0.15,bad);leaM=mb.g;mask0=mix(mask0,vec3(0.0,0.0,1.0),smoothstep(0.02,0.15,bad));L=mix(L,uRefL.y,smoothstep(0.02,0.15,bad)); }
     float q=0.0;
     if(uPlain>0.5&&vBP.x>0.075&&vBP.y<1.066&&vBP.y>0.69){vec2 h=vec2(vBP.x,vBP.z-0.006);float r=length(h),sa=h.x/r;
 q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);mb*=1.0-q;L=mix(L,uRefL.y*(0.93+0.07*sin(vBP.y*31.0+vBP.x*40.0)),q);}
