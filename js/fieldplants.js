@@ -96,7 +96,15 @@ function reed(g,M,seeded,far){
     rz:-.139,rx:.09,c:0x9a7a4a,j:.043,sw});
   if(!far)g.cyl(.002,.006,.134,5,{m:M,at:[p[0]+.043,h+.301,p[2]+.029],rz:-.139,rx:.09,c:0xd0ac5b,j:.04,sw});
 }
-const models={flowers:bloom,dryGrass:straw,reeds:reed};
+// v68 what grows in the shade of a tree: a low rosette of broad leaves, c = its green.
+function shade(g,M,c,far){
+  const r=rng(c%977+3),n=far?5:11;
+  for(let j=0;j<n;j++){
+    const a=j*2.39996+r()*.4,inner=j>n*.6,l=(inner?.13:.25)+.08*r();
+    blade(g,M,[.02*cos(a),-.02,.02*sin(a)],a,l,inner?.27+.08*r():.13+.07*r(),.030+.012*r(),mixHex(c,j%3?0x2f5a30:0xa8c060,.18),.3,.34,inner?.03:.075,far);
+  }
+}
+const models={flowers:bloom,dryGrass:straw,reeds:reed,shade};
 // Generate individual roots before batching them. This keeps the old patch
 // colours and allows flowers on a sloping path to follow the actual ground.
 function patch(kind,r,color,put){
@@ -135,6 +143,10 @@ F.place=(W,kind,x,z,o,r)=>{
   const data=W.floraRows||(W.floraRows=new Map());
   patch(kind,r,o.args?.[0],(u,v,a,s,c)=>{
     const wx=x+u*ca+v*sa,wz=z+v*ca-u*sa;
+    if(kind==='flowers'&&!o.args?.[0]){ // v68 flowers of one kind stand together, with a stranger among them here and there
+      const bed=Math.floor(Math.abs(sin(Math.round(x/7)*12.9+Math.round(z/7)*78.2))*3)%3;
+      if(Math.abs(sin(wx*31.7+wz*17.3))>.17)c=colors[bed];
+    }
     const key=kind+':'+c;
     if(!data.has(key))data.set(key,{kind,c,rows:[]});
     const v1=.969+.054*r();
@@ -142,7 +154,33 @@ F.place=(W,kind,x,z,o,r)=>{
   });
   return true;
 };
+// v68 undergrowth round the foot of the trees that stand on green ground. Nothing within a wall, a path or another body.
+const GREENS=[0x5f9440,0x4f8648,0x7a9c48];
+const taken=(W,x,z,m)=>{
+  for(const c of W.near(x,z)){
+    if(c.on===false)continue;
+    const dx=x-c.x,dz=z-c.z;
+    if(c.t==='c'?Math.hypot(dx,dz)<c.r+m:Math.abs(dx*c.ca-dz*c.sa)<c.hw+m&&Math.abs(dx*c.sa+dz*c.ca)<c.hd+m)return true;
+  }
+  return W.inBuilding(x,z,.4);
+};
+F.under=W=>{
+  const T=W.canopy;W.canopy=null;
+  if(!T||!(G.GFX&&G.GFX.on&&G.GFX.under))return;
+  const data=W.floraRows||(W.floraRows=new Map()),r=rng(6811),add=(kind,c,row)=>{
+    const key=kind+':'+c;if(!data.has(key))data.set(key,{kind,c,rows:[]});data.get(key).rows.push(row);
+  };
+  for(const t of T){
+    const n=3+Math.floor(r()*3),a0=r()*TAU,g=GREENS[Math.floor(r()*3)],f=colors[Math.floor(r()*3)],bloomHere=r()<.4;
+    for(let i=0;i<n;i++){
+      const a=a0+(i>>1)*2.1+(r()-.5)*.9,d=(.75+1.5*r())*Math.min(1.5,t.s),x=t.x+cos(a)*d,z=t.z+sin(a)*d,ry=r()*TAU,k=.75+.6*r(),fl=bloomHere&&i===n-1;
+      if(W.surfAt(x,z)!=='grass'||taken(W,x,z,.25))continue;
+      const v=.94+.12*r();add(fl?'flowers':'shade',fl?f:g,[x,W.heightAt(x,z),z,ry,k*(fl?.95:1),v,v,v]);
+    }
+  }
+};
 F.finish=W=>{
+  F.under(W);
   if(!W.floraRows)return;
   const R=G.R;
   W.flora=W.flora||[];
@@ -154,8 +192,8 @@ F.finish=W=>{
     };
     const mesh=make(false),s=R.inst(mesh,rows.length);
     s.kind=kind;s.own=mesh;s.lodMesh=make(true);
-    s.lodDist=(kind==='reeds'?23:kind==='flowers'?14:17)*(G.treeLod?.67:1);
-    s.cullDist=kind==='reeds'?86:60;
+    s.lodDist=(kind==='reeds'?23:kind==='flowers'?14:kind==='shade'?11:17)*(G.treeLod?.67:1);
+    s.cullDist=kind==='reeds'?86:kind==='shade'?42:60;
     s.shadow=kind==='reeds';
     s.set(rows);
     W.flora.push(s);

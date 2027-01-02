@@ -40,6 +40,10 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   wood: 1,
   /* v68 land = sand, soil, dry mud, limestone, layered cliff and bark near the eye, from the painted atlas assets/land.webp (height and tone; docs/출처.md) · lens = crops and loose things thin out right before the lens */
   land: 1, lens: 1,
+  /* ridge = buttresses, gullies and layers of stone on the far ranges (js/vista.js) */
+  ridge: 1,
+  /* clump = grass gathers in tufts and near blades are fuller · gust = a gust is seen to run over grass and corn · under = leaves and flowers round the foot of trees (js/fieldplants.js; read when a land is built) */
+  clump: 1, gust: 1, under: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
   roomShaft: 1,
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
@@ -420,6 +424,11 @@ layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 #endif
 uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
 uniform vec4 uBreeze;
+#if defined(INST) && !defined(DEPTH) && !defined(LEAF)
+uniform highp sampler2D uNoise;uniform float uGust;
+float gustN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+float gustAt(vec2 p){vec2 d=uBreeze.xy;float t=uBreeze.z,a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,gustN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*gustN(vec2(a*0.5-t*2.2,b*0.3)));} // (the same gust as WIND_BAND)
+#endif
 float waveTravel(vec3 w){
   float phase=dot(w.xz,uBreeze.xy);
   return .58*sin(uBreeze.z*1.9-.411*phase-.173*w.y)+.284*sin(uBreeze.z*3.1-.866*phase);
@@ -680,6 +689,9 @@ void main(){
 #endif
 #ifdef INST
   vC*=iB.yzw;
+#if !defined(DEPTH) && !defined(LEAF)
+  if(uGust>0.0&&aCol.a>0.05)vC*=1.0+uGust*min(aCol.a,1.0)*(0.34*gustAt(w.xz)-0.05)*vec3(1.0,0.96,0.72); // v68 the gust that runs over the grass runs on through the corn and the reeds
+#endif
 #endif
 #ifdef DEPTH
   vS=uShadowVP*w;
@@ -1094,7 +1106,7 @@ void main(){
   if(uSight.w>.01){
 #if defined(INST)&&!defined(LEAF)
     // v68 an ear of wheat or a reed right before the lens was as tall as the picture: it thins out like the leaves do (never what stands at the hero's own depth).
-    if(uLens>.0){float ld=length(vW-uCamPos);if(ld<1.9&&fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<uSight.w*uLens*(1.0-smoothstep(1.15,1.9,ld))*smoothstep(.5,1.1,length(uSight.xz-uCamPos.xz)-ld))discard;}
+    if(uLens>.0){float ld=length(vW-uCamPos);if(ld<2.3&&fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<uSight.w*uLens*(1.0-smoothstep(1.35,2.3,ld))*smoothstep(.5,1.1,length(uSight.xz-uCamPos.xz)-ld))discard;}
 #endif
 #ifdef LEAF
     // Leaves that hang right before the lens thin out (also beside him), so a low crown never fills the picture.
@@ -1440,7 +1452,10 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #if !defined(SKIN) && !defined(TERRAIN)
 #ifndef LEAF
-  if(vSoft< -14.5){ /* v68 a rock (code -15): the layers of the stone go round it, a crack is a dark line with a lit lip, and the top is plain weathered stone */
+  if(vSoft< -14.5&&vGrowth.y>1.0){ // (turned soil of a field: clods with a lit side, crumbs, dark hollows)
+    float px=max(fwidth(vW.x),fwidth(vW.z)),lod=log2(max(px,1e-5)*256.0/1.25),f=uLand.x*(1.0-smoothstep(3.3,5.4,lod));
+    if(f>0.01){vec4 t=landAt(vW.xz/1.25,1.0,max(lod,0.0));N=normalize(N+vec3(t.r,0.0,t.g)*0.46*f);col*=1.0+f*(0.20*t.b+0.16*smoothstep(0.35,0.9,t.a)-0.24*smoothstep(0.25,0.85,-t.a));}
+  }else if(vSoft< -14.5){ /* v68 a rock (code -15): the layers of the stone go round it, a crack is a dark line with a lit lip, and the top is plain weathered stone */
     vec2 ax=abs(N.xz);bool sx=ax.x>ax.y;float s=2.9,px=length(fwidth(vW))*0.7,lod=log2(max(px,1e-5)*256.0/s),f=uLand.x*(1.0-smoothstep(3.3,5.4,lod));
     float far=1.0-smoothstep(0.10,0.55,px),y=vW.y+0.22*noise(vW.xz*0.55); // (broad layers carry it on into the distance)
     float bd=noise(vec2(y*1.9,3.0))*0.62+noise(vec2(y*5.3,9.0))*0.38;
@@ -1832,11 +1847,16 @@ uniform mat4 uVP,uShadowVP;uniform vec2 uCenter;uniform float uPatch,uTime,uGras
 uniform sampler2D uHeight,uColTex,uPress;uniform vec4 uField;
 uniform float uCloudSh,uCloudLo;
 uniform vec4 uGfxB; // v62 w = G.GFX.grass
+uniform vec2 uTuft; // v68 clump, gust
 out float vSun;
 out vec3 vC;out vec3 vW;out vec4 vS;out float vY;out vec2 vBrush;
 ` + WIND_BAND + `
 void main(){
   vec2 base=iA.xy+uPatch*floor((uCenter-iA.xy)/uPatch+0.5);
+  if(uTuft.x>0.0){ // v68 blades gather round a tuft of their own (fixed in the field)
+    vec2 cc=floor(base/.84);vec4 hr=texelFetch(uNoise,ivec2(mod(cc,256.0)),0);vec2 to=(cc+.22+.56*hr.xy)*.84-base;float tl=length(to);
+    base+=to*(.62*uTuft.x*step(.22,hr.z)*smoothstep(.06,.30,tl));
+  }
   vec2 uv=(base-uMap.xy)/uMap.z;
   vec4 ct=texture(uColTex,uv);float dens=ct.a;float h=texture(uHeight,uv).r;
   float dl=length(base-uCenter);
@@ -1859,14 +1879,14 @@ void main(){
   // Recover sub-centimetre offsets from snorm8. A shortened blade
   // near the lens also bends less, leaving its foot in the same place.
   vec2 mid=mix(aPos.xz,aRoot.xy,(1.0-smoothstep(0.0,.4,sc))*.87);
-  vec2 off=mid+aBlade.xz*(1.0-.63*nearK*(1.0-fine))/32.0;
+  vec2 off=mid+aBlade.xz*(1.0-mix(.63,.40,uTuft.x)*nearK*(1.0-fine))/32.0;
   vec3 p=vec3((off.x*c-off.y*s)*wd,y01*sc,(off.x*s+off.y*c)*wd);
   vBrush=vec2(aBlade.y,nearK);
   float t=uBreeze.z,flow=dot(base,uBreeze.xy);
   float wv=sin(t*1.9-flow*.411)*.58+sin(t*3.1-flow*.866+aPos.x*.873)*.284;
   float band=windBand(base,uTime);
   vSun=cloudLight(base,uCloudSh,uCloudLo);
-  vec2 bend=uBreeze.xy*(.12+wv*.17+band*.62)*min(2.36,uBreeze.w)*y01*y01*sc;
+  vec2 bend=uBreeze.xy*(.12+wv*.17+band*(.62+.34*uTuft.y))*min(2.36,uBreeze.w)*y01*y01*sc;
   vec2 uvStep=(base-uField.xy)*uField.z;
   vec2 press=vec2(0.);float sink=0.;
   if(uField.w>.5&&min(uvStep.x,uvStep.y)>.0&&max(uvStep.x,uvStep.y)<1.){
@@ -1882,7 +1902,7 @@ void main(){
   vec3 gc=ct.rgb;
   // Soft gaps between tufts and a cooler brush stroke at the root.
   gc*=mix(vec3(.845,.87,.929),vec3(1.046,1.022,1.),smoothstep(.02,.773,y01));
-  vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*1.5+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+  vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*(1.5+.9*uTuft.y)+vec3(0.05,0.035,0.0)*(iA.w-0.5);
   vC=mix(gc*0.99+vec3(0.075,0.085,0.02)*band,tip,smoothstep(0.05,1.0,y01));
   vC*=1.-.138*sink+.033*(iA.w-.5);
   if(uGfxB.w>0.0){ // v62 a carpet, not blades on a floor: the root has the colour the ground is painted with under it (its broad patches too), the tip is lighter and warmer, and the wind's light band runs over both
@@ -2310,7 +2330,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
   P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
   P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.flame = handOver(VS_FLAME, FS_FLAME); P.rain = handOver(VS_RAIN, FS_RAIN);
-  if(G.Vista&&R.skyOn)P.hills=G.Vista.make(gl,handOver,FS_COMMON);
+  if(G.Vista&&R.skyOn)P.hills=G.Vista.make(gl,handOver,NOISE+FS_COMMON);
   R.fibreTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);
   { const {data,n}=G.Fleece?G.Fleece.tile():{n:1,data:new Uint8Array([128,128,128,255])};
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -2718,6 +2738,8 @@ function setCommon(P, S) {
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
   if(u.uLandT){gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D_ARRAY,R.landTex||R.dummyArr());gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uLandT,9);gl.uniform4f(u.uLand,GFX.on&&R.landTex?GFX.land*(S.cam&&S.cam[0]>1500?GFX.dream:1):0,S.water?.level??-1000,0,0);}
+  if(u.uTuft){const o=GFX.on?1:0;gl.uniform2f(u.uTuft,o*GFX.clump,o*GFX.gust);}
+  if(u.uGust)gl.uniform1f(u.uGust,GFX.on?GFX.gust:0);
   if(u.uLens)gl.uniform1f(u.uLens,GFX.on?GFX.lens:0);
   if(u.uWood)gl.uniform1f(u.uWood,GFX.on?GFX.wood:0);
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);

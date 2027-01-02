@@ -15,7 +15,7 @@ uniform vec3 uCamPos,uSunDir,uSunCol,uSkyAmb,uTop,uFogCol;
 uniform float uAir;
 uniform vec4 uGfxD;
 uniform vec4 uAtmX,uAtmL; // v63 the model of the air (js/world.js G.Atmo; uAtmS and uAtmA come with airCol)
-out vec3 vPaint;
+out vec3 vPaint;out vec4 vHill; // v68 vHill: where on the slope this is (direction, height 0..1) and how much of its face the air still shows
 `+(G.AIRCOL||'vec3 airCol(vec3 b,vec3 s,vec3 L,vec3 d,float k){return b;}')+`
 void main(){
   vec3 to=aPos-uCamPos;
@@ -67,16 +67,25 @@ void main(){
     }
     vPaint=mix(vPaint,p2,uGfxD.y);
   }
+  vHill=vec4(aPos.xz,height,uAir*base*mix(1.,.34,scale)*(1.-.5*vista)*smoothstep(.02,.3,height));
   gl_Position=uVP*vec4(aPos,1.);
   // The hills never displace a playable object or enter the shadow map.
   gl_Position.z=gl_Position.w*(.99988+scale*.000067);
 }`;
 const FS=`
-in vec3 vPaint;
-uniform float uFlash;
+in vec3 vPaint;in vec4 vHill;
+uniform float uFlash,uRidge;
 out vec4 o;
 void main(){
-  o=vec4(tone(vPaint+vec3(.75,.8,1.)*uFlash),.28);
+  vec3 c=vPaint;
+  if(uRidge*vHill.w>.01){ // v68 buttresses and gullies running down, layers of stone running round: broad brush marks, so that a far range is a body and not a cut-out
+    float a=atan(vHill.x,vHill.y)*40.7436654,h=vHill.z; // (256 cells round the sky: the noise closes on itself)
+    float g=noise(vec2(a*2.,h*1.3))*.64+noise(vec2(a*6.,h*3.+7.))*.36;
+    float y=h*11.+g*1.9,b=noise(vec2(a,y))*.7+noise(vec2(a*3.,y*2.7))*.3,px=fwidth(y);
+    float m=(smoothstep(.40,.56,g)-.5)*.72+(smoothstep(.38,.60,b)-.5)*.62*(1.-smoothstep(.35,1.2,px));
+    c*=1.+uRidge*vHill.w*m*vec3(.19,.165,.12);
+  }
+  o=vec4(tone(c+vec3(.75,.8,1.)*uFlash),.28);
 }`;
 function ranges(){
   const indices=[],vertices=[],dist=[378,603,962],rows=[-1.5,.04,.27,.47,.643,.816,.908,1];
@@ -141,7 +150,7 @@ V.make=function(gl,compile,common){
 V.draw=function(gl,p,scene,set){
   gl.useProgram(p.p);set(p,scene);
   gl.uniform3fv(p.U.uTop,scene.env.skyTop);
-  gl.uniform1f(p.U.uAir,scene.air);
+  gl.uniform1f(p.U.uAir,scene.air);gl.uniform1f(p.U.uRidge,G.GFX&&G.GFX.on?G.GFX.ridge:0);
   gl.uniform1f(p.U.uFlash,scene.env.flash||0);
   gl.bindVertexArray(p.vao);gl.disable(gl.CULL_FACE);
   gl.drawElements(gl.TRIANGLE_STRIP,p.length,gl.UNSIGNED_SHORT,0);
