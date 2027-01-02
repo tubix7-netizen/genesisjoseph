@@ -764,7 +764,7 @@ UI.siteDesign = function (s) {
 UI.sleepAsk = function () {
   const h = Game.hour();
   const from = Game.EP().sleepFrom || 16; if (h < from && h >= 5 && !(Game.EP().canSleep && Game.EP().canSleep(Game.S()))) { const wh = `아직 해가 높아요. 밤에는 ${from > 12 ? '오후 ' + (from - 12) : '오전 ' + from}시가 지나야 아침까지 잘 수 있어요.`; if (G.Rest && G.Rest.napAsk) { G.Rest.napAsk('bed', null, wh); return; } UI.say([{ n: '', t: wh }]); return; } /* v18.65 by day: a few hours' nap instead (it lifts a sleepless night) */
-  UI.say([{ n: '', t: '아침까지 잘까요? 밭의 곡식이 자라고 가축이 새끼를 낳아요.', choices: [{ t: '잔다', then: () => setTimeout(() => G.Sleep ? G.Sleep.go('bed') : Game.sleep(), 50) }, { t: '조금 더 있는다' }] }]);
+  UI.say([{ n: '', t: '아침까지 잘까요? 밭의 곡식이 자라고 가축이 새끼를 낳아요.', choices: [{ t: '잔다', then: () => setTimeout(() => { if (!G.Sleep) { Game.sleep(); return; } G.Sleep.bedIn(); G.Sleep.go('bed'); }, 50) }, { t: '조금 더 있는다' }] }]);
 };
 UI.choose = function (title, opts, cb) { UI.say([{ n: '', t: title, choices: opts.map((o, i) => ({ t: o, then: () => cb(i) })) }]); };
 
