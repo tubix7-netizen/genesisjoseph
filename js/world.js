@@ -132,6 +132,7 @@ class World {
       const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
       if (o.col !== null && !o.noCol && (o.col || !o.gb)) o = Object.assign({}, o, { col: { r: w.col * (o.s || 1), h: 1.9 } }); }
     if (o.col === undefined && kind && SOLID[kind] && !o.gb && !o.noCol) { const c = SOLID[kind](o.s || 1, o); if (c) o = Object.assign({}, o, { col: c }); }
+    if (kind && !o.gb && /^(oak|olive|fig|acacia|pomegranate|palm|datePalm)$/.test(kind)) (this.canopy || (this.canopy = [])).push({ x, z, s: o.s || 1 }); /* v68 js/fieldplants.js under() */
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
     /* a slender leafy or hanging thing that is no wall: the play camera leans round it (game.js peekAt) instead of looking through it. veil: [radius, bottom, top] */
     const veil = o.veil || VEIL[kind || fn.name]; if (veil && !o.gb) { const k = o.s || 1; (this.veils || (this.veils = [])).push({ t: 'c', on: true, x, z, r: veil[0] * k, y0: y + veil[1] * k, y1: y + veil[2] * k }); }

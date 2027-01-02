@@ -27,9 +27,12 @@ if (G.Surv) Object.assign(G.Surv.FOOD, { egg: 6, caper: 5, carob: 8, dates: 12, 
 
 // ------------------------------------------------------------------ models
 const env = G.env;
-env.herbBush = function (g, M, r) { for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + r(); g.cyl(0.012, 0.016, 0.42, 3, { m: M, at: [Math.cos(a) * 0.12, 0.2, Math.sin(a) * 0.12], rz: Math.cos(a) * 0.3, rx: Math.sin(a) * 0.3, c: 0x5a7a3a });
-  g.sph(0.09, 5, 4, { m: M, at: [Math.cos(a) * 0.22, 0.38 + r() * 0.08, Math.sin(a) * 0.22], s: [1.3, 0.6, 1], c: [0x6aa04a, 0x7ab058, 0x8ac06a][i % 3], flat: true }); }
-  for (let i = 0; i < 4; i++) g.sph(0.035, 4, 3, { m: M, at: [(r() - 0.5) * 0.4, 0.47, (r() - 0.5) * 0.4], c: 0xe8e0f0 }); };
+env.herbBush = function (g, M, r) { /* v68 thin stalks with pairs of pointed leaves and a small pale umbel, instead of flat green lumps on posts */
+  for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + r(), h = 0.36 + r() * 0.12, ca = Math.cos(a), sa = Math.sin(a), at = t => [ca * (0.04 + 0.17 * t * t), h * t, sa * (0.04 + 0.17 * t * t)], col = [0x6a9a48, 0x78a852, 0x87b460][i % 3];
+    g.surf((u, v) => { const p = at(1 - v), q = u * PI * 2, w = 0.007 * (0.6 + 0.6 * v); return [p[0] + w * Math.sin(q), p[1], p[2] + w * Math.cos(q)]; }, 4, 3, { m: M, c: 0x5a7a3a, j: 0, sw: 0.3 });
+    for (let k = 0; k < 4; k++) { const t = 0.34 + k * 0.2, p = at(t), b = a + k * 2.2, l = 0.15 - k * 0.018, cb = Math.cos(b), sb = Math.sin(b);
+      g.surf((u, v) => { const e = (u - 0.5) * 2, w = e * l * 0.34 * Math.sqrt(Math.max(0, Math.sin(PI * Math.pow(v, 0.75)))); return [p[0] + cb * l * v - sb * w, p[1] + l * (0.55 * v - 0.5 * v * v) + Math.abs(w) * 0.35, p[2] + sb * l * v + cb * w]; }, 2, 3, { m: M, ds: true, inner: 0.1, j: 0, sw: 0.35, cuv: (u, v) => G.mixHex(col, u === 0.5 ? 0x4c7236 : 0xc0cc80, u === 0.5 ? 0.35 : 0.3 * v) }); }
+    if (i % 2 === 0) { const p = at(1); for (let k = 0; k < 6; k++) { const b = k / 5 * PI * 2, d = k < 5 ? 0.032 : 0; g.sph(0.014, 5, 3, { m: M, at: [p[0] + Math.cos(b) * d, p[1] + 0.018 + (k < 5 ? 0 : 0.008), p[2] + Math.sin(b) * d], s: [1, 0.7, 1], c: 0xeee6f0, j: 0.03, sw: 0.35 }); } } } };
 env.honeyRock = function (g, M, r) { env.rock(g, M, r, 0xa89c88); g.sph(0.22, 6, 4, { m: M, at: [0.15, 0.55, 0.55], s: [1.2, 0.7, 0.5], c: 0x2a1c12 });
   for (let i = 0; i < 4; i++) g.box(0.06, 0.18, 0.02, { m: M, at: [0.05 + i * 0.07, 0.5, 0.62], c: 0xe8b030 }); };
 env.birdNest = function (g, M, r) { g.lathe([[0.05, 0], [0.24, 0.04], [0.28, 0.12], [0.2, 0.14]], 9, { m: M, c: 0x9a7a4a, j: 0.15 }); for (let i = 0; i < 3; i++) g.sph(0.045, 6, 4, { m: M, at: [(i - 1) * 0.07, 0.11, (i % 2) * 0.05], s: [1, 1.25, 1], c: 0xefe6d2 }); };

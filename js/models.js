@@ -1492,14 +1492,20 @@ function limbTree(g, M, r, o) {
   for (const m of mass) leafMass(g, M, r, Object.assign({ n: nT, size: sz*(lod?.917:.823), cols: C, kind: o.kind||0, lo, hi, mid, cool: o.cool??.437, sun:o.sun, noCore:true, crown:true }, m));
 }
 /* v29 a rounded, chunky boulder: a ball cut by a few planes with worn edges — broad light faces, soft bevels, a mossy or dusty cap */
+const mScaleOf = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
+const ROCK_CODE = () => [15, 0, 0]; /* v68 the shader lays the layers and cracks of stone on it (core.js, GFX.land) */
 const ROCK_DIR = [[0, 1, 0]]; for (let i = 0; i < 11; i++) { const y = 0.75 - i * 0.15, a = i * 2.39996, q = Math.sqrt(1 - y * y); ROCK_DIR.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
 function boulder(g, M, r, o) { // o: at, s [x,y,z], ry, c, moss (0..1), nu, nv
   if (G._stones) G._stones.push(o); /* (world.js gives the big ones a body of their own size) */
   const D = ROCK_DIR.map(d => { const j = 0.35, v = [d[0] + (r() - 0.5) * j, d[1] + (r() - 0.5) * j * 0.6, d[2] + (r() - 0.5) * j], l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l, 0.74 + r() * 0.24]; });
   const nu = o.nu || (G.treeLod ? 11 : 14), nv = o.nv || (G.treeLod ? 6 : 8), c = o.c || 0xb7a58a, moss = o.moss === undefined ? 0 : o.moss, sh = mixHex(c, 0x4a4a78, 0.34), li = mixHex(c, 0xfff2d8, 0.34), s = o.s || [1, 1, 1];
-  const rad = (x, y, z) => { let m = 0; for (const d of D) { const k = (x * d[0] + y * d[1] + z * d[2]) / d[3]; if (k > 0) m += Math.pow(k, 14); } return Math.pow(m, -1 / 14); };
+  const rad0 = (x, y, z) => { let m = 0; for (const d of D) { const k = (x * d[0] + y * d[1] + z * d[2]) / d[3]; if (k > 0) m += Math.pow(k, 14); } return Math.pow(m, -1 / 14); };
+  /* v68 a big stone stands in layers: two or three ledges, each a hand deep, worn round at the lip and broken off here and there, so its outline is no longer one clean bevel (no more random numbers are drawn: everything that was placed stays where it was) */
+  const big = clamp((Math.max(s[0], s[2]) * mScaleOf(M) - 0.9) / 0.9, 0, 1), sd = D[0][3] * 97 + D[1][0] * 31, LV = big && nv < 10 ? nv + 3 : nv, lay = 2.1 + (sd % 1);
+  const rad = !big ? rad0 : (x, y, z) => { const a = Math.atan2(z, x), q = (y * 0.5 + 0.5) * lay + 0.10 * Math.sin(a * 2 + sd) + 0.05 * Math.sin(a * 5 + sd * 2), f = q - Math.floor(q), led = f < 0.72 ? f / 0.72 : (1 - f) / 0.28, br = 0.5 + 0.5 * Math.sin(a * 3 + Math.floor(q) * 2.4 + sd);
+    return rad0(x, y, z) * (1 + big * (1 - y * y) * (0.085 * (led - 0.55) * (0.45 + 0.55 * br) - 0.05 * Math.pow(0.5 + 0.5 * Math.sin(a * 2.5 + sd * 3), 8))); };
   const P = (u, v) => { const a = -u * PI * 2, t = v * PI, q = Math.sin(t), y = -Math.cos(t), x = Math.cos(a) * q, z = Math.sin(a) * q, k = rad(x, y, z); return [x * k * s[0], y * k * s[1], z * k * s[2]]; };
-  g.surf(P, nu, nv, { m: M, at: o.at, ry: o.ry, j: 0, sw: 0, cuv: (u, v) => { const e = 0.5 + 0.5 * Math.sin(u * 19 + v * 7); let k = mixHex(sh, c, clamp(v * 1.9 - 0.25, 0, 1)); k = mixHex(k, li, clamp((v - 0.6) * 2.2, 0, 0.8) * (0.7 + 0.3 * e)); return moss ? mixHex(k, 0x86a34c, moss * clamp((v - 0.70 + e * 0.06) * 6, 0, 0.85)) : k; } });
+  g.surf(P, big && nu < 14 ? nu + 3 : nu, LV, { m: M, at: o.at, ry: o.ry, j: 0, sw: 0, fibre: g.plain ? null : ROCK_CODE, cuv: (u, v) => { const e = 0.5 + 0.5 * Math.sin(u * 19 + v * 7); let k = mixHex(sh, c, clamp(v * 1.9 - 0.25, 0, 1)); k = mixHex(k, li, clamp((v - 0.6) * 2.2, 0, 0.8) * (0.7 + 0.3 * e)); return moss ? mixHex(k, 0x86a34c, moss * clamp((v - 0.70 + e * 0.06) * 6, 0, 0.85)) : k; } });
 }
 G.boulder = boulder;
 env.olive = function (g, M, r) { M = scaledM(M, 1.55); // v12: 4–5 m
@@ -1536,9 +1542,16 @@ env.desertShrub = function (g, M, r) { // v12: grey-green saltbush / broom, wind
   leafMass(g, M, r, { c: [0, 0.32, 0], R: [0.42, 0.24, 0.42], n: 10, size: 0.42, cols: [0x92a870, 0xa2b27e, 0x809a64], kind: 3, lo: 0, hi: 0.65, noCore: true, cool: 0.3, sun: 0.2 });
 };
 env.rockField = function (g, M, r, col) { // a weathered outcrop with scree around it
-  const c = col || [0xc8a880, 0xb89670, 0xd4b48c]; { const k = 1.2 + r() * 0.8; boulder(g, M, r, { at: [0, 0.4, 0], s: [1.4 * k, (0.75 + r() * 0.5) * k, 1.1 * k], ry: r() * 6, c: c[0] }); }
-  for (let i = 0; i < 9; i++) { const a = r() * PI * 2, d = 1.4 + r() * 1.8; g.sph(0.12 + r() * 0.3, 5, 3, { m: M, at: [Math.cos(a) * d, 0.04, Math.sin(a) * d], s: [1.3, 0.55, 1], ry: r() * 6, c: c[i % 3], flat: true, j: 0.08 }); }
+  const c = col || [0xc8a880, 0xb89670, 0xd4b48c], c0 = 0.7; { const k = 1.2 + r() * 0.8; boulder(g, M, r, { at: [0, 0.4, 0], s: [1.4 * k, (0.75 + r() * 0.5) * k, 1.1 * k], ry: r() * 6, c: c[0] }); }
+  for (let i = 0; i < 9; i++) { const a = r() * PI * 2, d = 1.4 + r() * 1.8; const q = 0.12 + r() * 0.3, ry = r() * 6; pebble(g, M, Math.cos(a) * d, Math.sin(a) * d, q, ry, c[i % 3], i); }
+  for (let i = 0; i < 2; i++) { const a = c0 + i * 2.6, d = 1.05 + 0.35 * i; tuft(g, M, Math.cos(a) * d * 1.25, Math.sin(a) * d, 0.34 + 0.1 * i, a); }
 };
+/* v68 a stone that fell off the big one: lies flat, one broad face up, a worn edge */
+function pebble(g, M, x, z, q, ry, c, k) { const li = mixHex(c, 0xfff2d8, 0.25), sh = mixHex(c, 0x4a4a78, 0.3);
+  g.surf((u, v) => { const a = -u * PI * 2, t = v * PI, w = Math.sin(t), y = -Math.cos(t), e = 1 + 0.16 * Math.sin(a * 2 + k) + 0.10 * Math.sin(a * 3 + k * 2.3); return [Math.cos(a) * Math.pow(w, 0.6) * 1.3 * q * e, (y > 0.35 ? 0.35 + (y - 0.35) * 0.4 : y) * 0.78 * q, Math.sin(a) * Math.pow(w, 0.6) * q * e]; }, 7, 4, { m: M, at: [x, 0.04, z], ry, j: 0, sw: 0, fibre: g.plain ? null : ROCK_CODE, cuv: (u, v) => v > 0.6 ? li : v < 0.35 ? sh : c }); }
+/* v68 dry grass that found a hold at the foot of a stone */
+function tuft(g, M, x, z, h, a0) { for (let i = 0; i < 7; i++) { const a = a0 + i * 2.4, l = h * (0.65 + 0.35 * Math.sin(i * 5.3 + a0)), ox = Math.cos(a), oz = Math.sin(a), w = 0.016;
+  g.surf((u, v) => { const k = (u - 0.5) * 2 * w * (1 - v * v), b = 0.10 * l / h + 0.55 * l * v * v; return [x + ox * b * 0.7 - oz * k, l * v * (1 - 0.18 * v) - 0.02, z + oz * b * 0.7 + ox * k]; }, 1, 3, { m: M, ds: true, inner: 0.06, j: 0, sw: (px, y) => 0.3 * clamp(y / h, 0, 1), cuv: (u, v) => mixHex(0x8c8a4a, 0xd9c078, v) }); } }
 env.cliff = function (g, M, r, col) {
   for (let i = 0; i < 6; i++) { const k = 2.5 + r() * 2; boulder(g, M, r, { at: [(r() - 0.5) * 6, r() * 2.5, (r() - 0.5) * 6], s: [k, k * (1.2 + r()), k], ry: r() * 6, c: col || [0xc2a27e, 0xb39272, 0xcfb08a][i % 3], nu: 16, nv: 10 }); }
 };
