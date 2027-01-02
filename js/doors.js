@@ -615,6 +615,7 @@ E.update=function(dt,s) {
   if(aside){ const p=player(),k=Math.min(.05,dt*1.15); if(!p.magnet && !p.act && !p.climb)game.W().move(p,aside.x*k,aside.z*k,.38,p.y); aside=0; }
   if(trail && (active || pending || trail.s!==s || !behind(trail.r)))endTrail();
   if(trail)lead(dt);
+  { const r=trail ? trail.r : active?.entered && !active.film && !game.cineOn ? active.r : game.cineOn ? null : rooms.find(q=>q.closing&&q.angle>0&&!q.retreat); if(r)letOut(r,dt); }
   if(pending)answerDoor(dt,s);
   if(!active || game.mode!=='play')return res;
   const a=active, {r,h}=a, p=player(), [u,v]=local(r,p.x,p.z), depth=r.hd-v;
@@ -679,6 +680,22 @@ function touches(r,q,dt){
   return d<1.3 && a>-.2 && a<t && t-a<Math.asin(Math.min(1,.34/Math.max(.35,d)))+dt*4;
 }
 // Opening, it sends whoever stands before it a step back, clear of its edge.
+// He comes out: whoever walks towards the same door, or stops before it, lets him by. Shoulder against
+// shoulder in the opening, a passer-by used to press him back into the house.
+function letOut(r,dt){
+  const p=player(), [pu,pv]=local(r,p.x,p.z), out=pv-r.hd;
+  if(out<-1.1 || out>1.7 || Math.abs(pu)>1 || p.spd<.4 || Math.cos(p.face-r.a)<.3)return;
+  for(const n of Object.values(game.ENT.npcs)){
+    if(!n.vis||n.d.animal||n.d.fixed&&!n.walk||n.sit||n.d.sit||n.sleep||n._chair||n===r.left||n._inCart||n.pass||n.follow||n.schedHidden||n.talking)continue;
+    const [u,v]=local(r,n.x,n.z), off=u-pu;
+    if(v<r.hd+.1 || v<pv-.2 || v>pv+2.2 || Math.abs(off)>(n.walk?1.6:.86))continue;
+    const way=n.letSide&&n.letR===r ? n.letSide : (n.letR=r,n.letSide=off<0?-1:1), pace=(n.walk?.sp||0)*(Math.abs(off)>.95?1:1.35), k=dt*Math.max(1.9*(Math.abs(off)<.95),pace)*way, x=n.x,z=n.z; // (still beside the way: she waits there)
+    const back=dt*2*G.clamp((1.7-Math.hypot(off,v-pv))/.4,0,1);
+    n.col.on=false; game.W().move(n,r.c*k+r.s*back,-r.s*k+r.c*back,.32); n.col.on=true; // (near him the step forward waits)
+    if(Math.hypot(n.x-x,n.z-z)<Math.abs(k)*.3)n.letSide=-way;
+    n.col.x=n.x;n.col.z=n.z;
+  }
+}
 function giveWay(r,dt){
   const t=-turn(r), W=game.W();
   for(const n of Object.values(game.ENT.npcs)){
