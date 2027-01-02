@@ -868,7 +868,7 @@ vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
     float e=(1.0-x)*(1.0-x)/(1.0+u*u),a;
     if(kind==0||kind==4)d.y+=max(0.06*q,0.36)*smoothstep(0.045*q,0.23*q,r)*max(n.y,0.0); /* (open ground and walls take it as from a little higher up: a flame is tall) */
     float nd=dot(n,d)/max(length(d),0.05);
-    if(kind==1){float ne=smoothstep(1.7,0.5,r);a=smoothstep(-0.16-0.25*ne,0.26,nd)*mix(0.62,1.0,smoothstep(0.25,0.85,nd));a=max(a,max(0.10+0.10*ne,bounce));float nv=1.0-max(dot(n,v),0.0);a+=0.40*nv*nv*nv*smoothstep(-0.55,0.15,nd);a*=mix(0.60,1.0,smoothstep(0.35,1.5,r));} /* (a little of it comes back from the ground: the dark side is never black) */
+    if(kind==1){float ne=smoothstep(1.7,0.5,r);a=smoothstep(-0.34-0.18*ne,0.34,nd)*mix(0.66,1.0,smoothstep(0.25,0.85,nd));a=max(a,max(0.20+0.06*ne,bounce));float nv=1.0-max(dot(n,v),0.0);a+=0.40*nv*nv*nv*smoothstep(-0.55,0.15,nd);a*=mix(0.60,1.0,smoothstep(0.35,1.5,r));} /* (a little of it comes back from the ground: the dark side is never black) */
     else if(kind==2)a=0.50+0.42*nd;
     else if(kind==3)a=max(nd,0.0);
     else{a=smoothstep(-0.06,0.16,nd)*mix(mix(0.16,0.42,smoothstep(0.7,2.2,r)),1.0,max(nd,0.0));a=mix(bounce+(1.0-bounce)*a,0.62+0.18*nd,far);}
@@ -878,8 +878,8 @@ vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
   float l=dot(s,vec3(0.3,0.5,0.2));return l<=0.72?s:s*((0.72+0.36*(1.0-exp((0.72-l)/0.36)))/l);}
 /* laid over what the night shows: greens turn to olive and gold, and where the fire rules, the blue of the moon gives way */
 vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.90+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}
-  s*=col/(0.82+0.95*dot(col,vec3(0.3,0.5,0.2)));float ls=dot(s,vec3(0.3,0.5,0.2));if(ls>0.26){float m=0.26+0.24*(1.0-exp((0.26-ls)/0.24));s*=m/ls*mix(vec3(1.0),vec3(1.05,0.95,0.80),smoothstep(0.26,0.50,m));} /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
-  return c*((1.0-(kind==1?0.26:0.45)*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+s;} /* (the eye gets used to the fire: beside it the night looks darker) */
+  s*=col/(0.82+(kind==1?0.55:0.95)*dot(col,vec3(0.3,0.5,0.2)));float ls=dot(s,vec3(0.3,0.5,0.2));if(ls>0.26){float m=0.26+0.24*(1.0-exp((0.26-ls)/0.24));s*=m/ls*mix(vec3(1.0),vec3(1.05,0.95,0.80),smoothstep(0.26,0.50,m));} /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
+  return c*((1.0-(kind==1?0.14:0.45)*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+s;} /* (the eye gets used to the fire: beside it the night looks darker) */
 #ifdef PAINT
 vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}
 float stp(float a,float b,float x){return smoothstep(a,b,x);}
