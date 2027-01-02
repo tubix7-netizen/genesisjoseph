@@ -390,8 +390,8 @@ function openDoor(a) {
 }
 D.request=function(v,d,h,greet) {
   const p=player(), r=find(d), s=state();
-  // A leaf on its way home from the street side falls shut before it opens again.
-  if(r && r.out && r.angle && r.angle<.6)return;
+  // A leaf on its way home from the street side: inside its arc he pulls it open again, otherwise it falls shut first.
+  if(r && r.out && r.angle && (r.angle<.3 || round(r,p)[0]>-turn(r)))return;
   if (!r || active || pending || !v || v.id!==h.v || H.door(v,h.i)!==d ||
       p.ride || p.swim || p.carry || p.act || p.atk || p.climb || game.cineOn || !p.grounded ||
       s.flags.inHouse || v.when && !v.when(s) || Math.abs(p.y-r.floor)>1.58) return;
@@ -585,10 +585,11 @@ E.update=function(dt,s) {
   }
   if(a.closing)r.angle=Math.max(0,r.angle-dt/.68);
   else r.angle=Math.min(1,r.angle+Math.max(0,Math.min(dt,a.time-delay))/(a.entered ? .35 : priv ? .72 : .46));
+  if(r.out && !a.closing && r.angle<1)giveWay(r,dt);
   if(a.entered)r.gate.on=r.angle<(r.out ? .5 : .65);
   // On his way out the eye settles behind his back, so that he is seen opening the door.
   const C=game.CAM, set=game.SET;
-  if(a.entered && C && set.autoCam && !set.fixView && !game.cineOn && !game.cineCam && !p.magnet && p.spd>.6 && C.lookT>1 && depth>.1 && depth<3.2 && Math.abs(u)<1.3 && Math.cos(p.face-r.a)>.6){
+  if(a.entered && C && set.autoCam && !set.fixView && !game.cineOn && !game.cineCam && !p.magnet && p.spd>.6 && C.lookT>1 && !C.lagX && depth>.1 && depth<3.2 && Math.abs(u)<1.3 && Math.cos(p.face-r.a)>.6){
     const off=G.angDiff(C.yaw,r.a+pi);
     const q=Math.sign(off)*Math.min(Math.abs(off),dt*Math.min(3.4,.3+Math.abs(off)*3.2));
     C.yaw+=q; C.lag=(C.lag||0)+q;
@@ -612,6 +613,30 @@ E.update=function(dt,s) {
   }
   return res;
 };
+// How far round the hinge a point lies (0 = across the doorway, growing with the
+// outward leaf), and how far from it. The leaf itself stands at -turn(r).
+function round(r,q){
+  const [u,v]=local(r,q.x,q.z), x=u+gap, z=v-r.hd;
+  return [Math.atan2(z,x),Math.hypot(x,z)];
+}
+// Closing, the leaf never goes through him: it waits at his shoulder until he has moved.
+function touches(r,q,dt){
+  const [a,d]=round(r,q), t=-turn(r);
+  return d<1.3 && a>-.2 && a<t && t-a<Math.asin(Math.min(1,.34/Math.max(.35,d)))+dt*4;
+}
+// Opening, it sends whoever stands before it a step back, clear of its edge.
+function giveWay(r,dt){
+  const t=-turn(r), W=game.W();
+  for(const n of Object.values(game.ENT.npcs)){
+    if(!n.vis||n._inCart||n.pass||n.schedHidden||Math.abs(n.x-r.dx)+Math.abs(n.z-r.dz)>4)continue;
+    const [a,d]=round(r,n);
+    if(d>1.5||a<t-.2||a>sweep+.3)continue;
+    const x=n.x,z=n.z, [u,v]=local(r,x,z), k=Math.min(1.55-d,dt*3.4)/Math.max(.2,d);
+    const [X,Z]=world(r,u+(u+gap)*k,v+Math.max(.05,v-r.hd)*k);
+    n.col.on=false; W.move(n,X-x,Z-z,.32); n.col.on=true;
+    n.col.x=n.x;n.col.z=n.z;
+  }
+}
 // Someone still stands where the leaf comes round from the wall.
 function inSweep(r,dt){
   if(!r.out)return false;
@@ -644,7 +669,7 @@ E.dyn=function(list,s,g,time) {
     if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92) continue;
     if(r.closing){
       const dt=Math.min(0.1,Math.max(0,time-(r.t ?? time)));
-      if(r.angle!==1 || !inSweep(r,dt)){
+      if(r.angle!==1 ? !(r.out && touches(r,p,dt)) : !inSweep(r,dt)){
         if(r.out && r.angle===1)sound(.76);
         r.angle=Math.max(0,r.angle-dt/(r.out ? .85 : .65));
       }

@@ -55,7 +55,7 @@ const up0 = EPJ.update; let fxT = 0; EPJ.update = function (dt) { const r = up0 
   if (fireAt && (fxT -= (dt || 0.016)) <= 0) { fxT = 0.07; G.FX && G.FX.burst(fireAt[0], fireAt[1] + 0.15, fireAt[2], 2, { c: [1, 0.6 + Math.random() * 0.25, 0.18], sp: 0.25, up: 1.1, g: -0.6, life: 0.55, size: 0.22, a: 0.9, spread: 0.4, drag: 1 }); } return r; };
 /* v66 집에서 먹는 저녁은 다른 방으로 건너뛰지 않는다: 둘이 마당에서 문까지 걸어가, 요셉이 문을 밀고, 차례로 문턱을 넘어 바로 그 집의 식탁에 앉는다.
    다 먹으면 그 자리에서 일어난다. 빈 그릇은 그가 집을 나설 때까지 상에 남는다. */
-let stay = null; /* she is at home until he has gone some way off: { x, z, face, step, day } */
+let stay = null, mine = false; /* she is at home until he has gone some way off: { x, z, face, step, day } */
 /* a walk along points [x, z, wait]: where somebody is at time t, which way they face, how fast they go */
 function stroll(pts, v, delay) { const legs = []; let t = delay || 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 0.02) legs.push({ a, b, t0: t, t1: t + L / v, f: Math.atan2(b[0] - a[0], b[1] - a[1]) }); t += L / v + (b[2] || 0); }
   const end = pts[pts.length - 1]; return { end: t, at(u) { for (const q of legs) if (u < q.t1) { const go = u > q.t0, k = go ? (u - q.t0) / (q.t1 - q.t0) : 0; return { x: q.a[0] + (q.b[0] - q.a[0]) * k, z: q.a[1] + (q.b[1] - q.a[1]) * k, f: q.f, v: go ? v : 0, k: go }; } return { x: end[0], z: end[1], f: null, v: 0 }; } }; }
@@ -65,7 +65,7 @@ function homeMeal(n, done) { const D = Ho.doors, v = Ho.allV().find(q => q.id ==
   const ground = (x, z) => { const f = EPJ.floor && EPJ.floor(x, z, S), h = W.heightAt(x, z); return f != null && f > h - 0.3 ? f : h; };
   /* the table of the room, in the house's own measure */
   const R = Ho.room(), sx = (2 * T.w - 0.53) / R.w, sz = (2 * hd - 0.53) / R.d, tu = -0.3 * sx, tw = -0.5 * sz, hv = 0.38 * sz, seatP = at(tu, tw + hv + 0.34), seatA = at(tu, tw - hv - 0.34), byP = at(tu + 0.62, tw + hv + 0.42), byA = at(tu - 0.62, tw - hv - 0.42), fP = T.a + Math.PI, fA = T.a;
-  const save = { x: n.x, z: n.z, face: n.face, step: S.step, day: S.day };
+  const save = { x: stay ? stay.x : n.x, z: stay ? stay.z : n.z, face: stay ? stay.face : n.face, step: S.step, day: S.day }; stay = null;
   const V = 1.3, film = []; let door = null, wP, wA, h;
   const pose = (q, w, t, dt, f) => { const o = w.at(t), y = ground(o.x, o.z); q.x = o.x; q.z = o.z; const g = o.f === null ? f : o.f, b = Math.atan2(Math.sin(g - q.face), Math.cos(g - q.face)); q.face += b * Math.min(1, dt * 7); return [o, y]; };
   /* beside the stool they turn to the table, then sit down on it sideways */
@@ -101,18 +101,32 @@ function homeMeal(n, done) { const D = Ho.doors, v = Ho.allV().find(q => q.id ==
     P.x = seatP[0]; P.z = seatP[1]; P.face = fP; P.y = P.airTop = T.floor; P.spd = 0; n.x = n.col.x = seatA[0]; n.z = n.col.z = seatA[1]; n.y = T.floor; n.face = n.homeFace = fA; n.cineSpeed = 0; n.walk = null; if (n.wander) n.wander = null;
     P.emote = { k: 'stoolWarm', t: 1, dur: 1e4 }; n.act = 'stoolWarm'; n.sit = false; n.talking = true; n.atWork = true; Game.noDlgCam = true; Game.camBlend = null; Game.cineCam = eye; Object.assign(MEAL, { on: true, t: 0, n, chair: true });
     const f0 = G.UI.fade; G.UI.fade = (m, a2) => { m && m(); P.emote = { k: 'stoolWarm', t: 1, dur: 1e4 }; a2 && a2(); };
-    try { meal0.call(B, n, () => { used = Math.max(2, Math.min(5, MEAL.t / 5)); MEAL.on = MEAL.chair = false; P.emote = null; n.act = null; n.talking = false; n.atWork = false; n.cineSpeed = undefined; rise(P, seatP, byP); rise(n, seatA, byA); Game.camBlend = Object.assign({ t: 0, dur: 0.9 }, eye); Game.cineCam = null; Game.noDlgCam = false; if (!stay) stay = save; done && done(); }); } finally { G.UI.fade = f0; } };
+    try { meal0.call(B, n, () => { used = Math.max(2, Math.min(5, MEAL.t / 5)); MEAL.on = MEAL.chair = false; P.emote = null; n.act = null; n.talking = false; n.atWork = false; n.cineSpeed = undefined; rise(P, seatP, byP); rise(n, seatA, byA); Game.camBlend = Object.assign({ t: 0, dur: 0.9 }, eye); Game.cineCam = null; Game.noDlgCam = false; stay = n.follow ? null : save; done && done(); }); } finally { G.UI.fade = f0; } };
   /* they get up to the side of the stool, never through the table */
   const rise = (q, a, b) => { const c = W.near(a[0], a[1]).find(o => o.on && o.seat && Math.hypot(o.x - a[0], o.z - a[1]) < 0.3); if (!c) return; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); q._rest = false; q.onSeat = c; q._up = { x: (b[0] - a[0]) / L, z: (b[1] - a[1]) / L, d: -9, t: 0, set: 1 }; };
-  Game.freeHands(); n.walk = null; n.act = null; n.sit = false; n.talking = true; n.emote = null; P.emote = null; G.Cine.play(film, seated); return true; }
-/* he has left: the table is cleared, and once he is well away she goes about her day again */
-function homeTick() { if (!stay || MEAL.on || Game.cineOn) return; const S = Game.S(), P = Game.P, n = Game.npc('asenath'); if (!n || S.step !== stay.step) { if (n && stay.in) { n._inCart = false; n.vis = true; if (Math.hypot(n.x - HOUSE[0], n.z - HOUSE[1]) < 6) Game.npcTo('asenath', stay.x, stay.z, stay.face, false); } stay = null; if (!(S.flags.inHouse && S.flags.inHouse.t === 'mine')) { spreadAt = null; Ho.mealSet = false; } return; }
+  Game.freeHands(); n.walk = null; n.act = null; n.sit = false; n.talking = true; n.emote = null; P.emote = null; mine = true; try { G.Cine.play(film, seated); } finally { mine = false; } return true; }
+/* he has left: the table is cleared, and once he is well away she goes about her day again.
+   Whatever else needs her (a film, a walk together, an errand, a new chapter) has her back at once. */
+const clearTable = () => { spreadAt = null; Ho.mealSet = false; };
+function letGo(n, back) { const q = stay; stay = null; if (!q || !n) return; if (q.in) { n._inCart = false; n.vis = true; } if (back) Game.npcTo('asenath', q.x, q.z, q.face, false); }
+const jdoor = () => { const D = Ho.doors, v = Ho.allV().find(q => q.id === 'jhouse'); return D && v && D.threshold(Ho.door(v, 0)); };
+function homeTick() { if (!stay || MEAL.on || Game.cineOn) return; const S = Game.S(), P = Game.P, n = Game.npc('asenath'), here = !!(S.flags.inHouse && S.flags.inHouse.t === 'mine');
+  if (!n || n.follow || S.step !== stay.step) { letGo(n, n && stay.in && !n.follow); if (!here) clearTable(); return; }
+  if (stay.film) { const f = stay.film; stay.film = null; if (!here) { letGo(n, Math.hypot(n.x - f[0], n.z - f[1]) < 0.5); clearTable(); return; } } /* a film has led him out of the house */
   /* the door has shut between them: she stays in the room, where he finds her when he comes back (the closed house would push her out through its wall) */
-  { const D = Ho.doors, v = Ho.allV().find(q => q.id === 'jhouse'), T = D && v && D.threshold(Ho.door(v, 0)), open = T && (T.angle > 0 || !T.solid), here = S.flags.inHouse && S.flags.inHouse.t === 'mine';
-    if (here) { if (stay.in) { n._inCart = false; n.vis = true; stay.in = null; } stay.at = [n.x, n.z]; return; }
-    if (stay.at) { stay.in = stay.at; n._inCart = true; n.walk = null; n.x = n.col.x = stay.at[0]; n.z = n.col.z = stay.at[1]; n.vis = !!open; } }
-  const far = Math.hypot(P.x - HOUSE[0], P.z - HOUSE[1]); if (far > 7 && spreadAt) { spreadAt = null; Ho.mealSet = false; }
-  if (far > 24 || S.day !== stay.day) { n._inCart = false; n.vis = true; Game.npcTo('asenath', stay.x, stay.z, stay.face, false); stay = null; } }
+  const T = jdoor(), open = T && (T.angle > 0 || !T.solid);
+  if (here) { if (stay.in) { n._inCart = false; n.vis = true; stay.in = null; } stay.at = [n.x, n.z]; return; }
+  if (stay.in && n.walk && T) { /* she is called away: out of her door */ n.x = n.col.x = T.x + Math.sin(T.a) * 0.7; n.z = n.col.z = T.z + Math.cos(T.a) * 0.7; letGo(n); clearTable(); return; }
+  if (stay.at) { stay.in = stay.at; n._inCart = true; n.walk = null; n.x = n.col.x = stay.at[0]; n.z = n.col.z = stay.at[1]; n.vis = n.vis && !!open; }
+  const far = Math.hypot(P.x - HOUSE[0], P.z - HOUSE[1]); if (far > 7 && spreadAt) clearTable();
+  if (far > 24 || S.day !== stay.day) letGo(n, true); }
+{ const C = G.Cine, play0 = C.play; C.play = function () { if (stay && !mine) { const n = Game.npc('asenath'), S = Game.S(); if (n && S.flags.inHouse && S.flags.inHouse.t === 'mine') stay.film = [n.x, n.z]; else letGo(n, true); } return play0.apply(this, arguments); };
+  /* put somewhere else by a scene: she is theirs */
+  const to0 = Game.npcTo; Game.npcTo = function (id) { if (id === 'asenath' && stay && stay.in) letGo(Game.npc(id)); return to0.apply(this, arguments); };
+  /* another save: nothing of the last meal goes with it */
+  const start0 = Game.start; Game.start = function () { stay = null; fireAt = null; MEAL.on = MEAL.chair = false; MEAL.n = null; clearTable(); Game.noDlgCam = false; return start0.apply(this, arguments); };
+  /* she stays up while he is at home with her, and her morning starts where her day was */
+  const N = G.Night, go0 = N && N.go; if (go0) N.go = function (n, id) { if (id !== 'asenath' || !stay) return go0.apply(this, arguments); const S = Game.S(); if (S.flags.inHouse && S.flags.inHouse.t === 'mine') return false; const r = go0.apply(this, arguments), b = n._nh; if (b) { b.ox = stay.x; b.oz = stay.z; b.of = stay.face; if (stay.in) n.walk = null; /* she is home already */ } return r; }; }
 B.meal = function (n, done) { if (!n || n.id !== 'asenath') return meal0.apply(this, arguments);
   const S = Game.S(), P = Game.P, W = Game.W();
   if (P.ride && G.Ride) G.Ride.dismount(true); if (S.q && S.q.riding) { G.UI.toast('수레에서 먼저 내려요'); done && done(); return; } /* v18.34 not on a horse or the wagon */
