@@ -1723,7 +1723,8 @@ function updateCamera(dt, snap) {
   if(!hands)CAM.grip=null;
   const close=greet?.k||0;let orbit=CAM.yaw+(greet?.turn||0)*close+(hands?hands.angle*hands.k:0);
   const centre=greet?.a||P;
-  let targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK,greet?.h??(centre.lamb?.648:.833),close);
+  const LW = !snap && sh && G.Lens && G.Lens.walk ? G.Lens.walk(P, CAM, W, dt, live, aw2, inCave()) : null; /* v60 js/lens.js: how near, how low, how wide, by what he does and what lies before him */
+  let targetHeight=lerp(lerp(C.piv,AC.piv,aw2)+CAM.rideK+(LW?LW.h*(1-aw2):0),greet?.h??(centre.lamb?.648:.833),close);
   if(hands)targetHeight=lerp(targetHeight,hands.pivot,hands.k);
   CAM.tx=lerp(CAM.tx,lerp(P.x,centre.x,.437*close),k);
   CAM.tz=lerp(CAM.tz,lerp(P.z,centre.z,.437*close),k);
@@ -1743,8 +1744,8 @@ function updateCamera(dt, snap) {
   CAM.inK = snap ? (roof ? 1 : 0) : lerp(CAM.inK || 0, roof ? 1 : 0, 1 - Math.exp(-dt * 3));
   if (CAM.inK > 0.01 && !live && aw < 0.05) CAM.pitch += (lerp(pRest, 0.06, CAM.inK) - CAM.pitch) * Math.min(1, dt * 2.5 * CAM.inK);
   const arrivalTime = CAM.arrival = snap ? 0 : Math.max(0, (CAM.arrival || 0) - dt);
-  const vista = smooth(0, 1.1, arrivalTime) * (1 - smooth(3.2, 4.2, arrivalTime)) * (1 - aw) * (1 - CAM.inK);
-  let dist = ((sh ? C.dist + run * C.run : CAM.dist) + CAM.rideK * 1.3) * SET.dist * (CAM.zoom || 1) * (1 - 0.18 * CAM.inK) * (1 + 0.34 * (CAM.afK || 0) * (1 - CAM.inK)) + 0.9 * vista; /* v37 afK: js/after.js, the slow step back after a great scene */
+  const vista = smooth(0, 1.1, arrivalTime) * (1 - smooth(3.2, 4.2, arrivalTime)) * (1 - aw) * (1 - CAM.inK) * (1 - 0.8 * clamp((CAM.gy || 0) / 0.8, 0, 1));
+  let dist = ((sh ? C.dist + run * C.run : CAM.dist) + CAM.rideK * 1.3) * SET.dist * (CAM.zoom || 1) * (1 - 0.18 * CAM.inK) * (1 + 0.34 * (CAM.afK || 0) * (1 - CAM.inK)) * (LW ? LW.d : 1) + (LW ? 1.9 : 0.9) * vista; /* v37 afK: js/after.js, the slow step back after a great scene */
   dist = lerp(dist, (AC.dist + CAM.rideK * 1.9) * (1 - 0.1 * Math.max(0, (CAM.aimK || 0) - 1)) + CAM.rideK * 0.8, aw2);
   // shoulder offset along camera right
   if(close)dist=lerp(dist,greet?.dist?(isPortrait()?greet.dist*1.225:greet.dist):clamp(dist*.71,2.28,3.92),close);
@@ -1808,11 +1809,12 @@ function updateCamera(dt, snap) {
   CAM.x = ex2; CAM.y = py + dy * CAM.cDist + CAM.gy; CAM.z = ez2;
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.2); const a = CAM.shake * CAM.shake * 0.22; CAM.x += (Math.random() - 0.5) * a; CAM.y += (Math.random() - 0.5) * a; CAM.z += (Math.random() - 0.5) * a; }
   // look point: parallel to view direction so the hero sits off-centre (일반 3인칭 looks at the hero, blending to parallel while aiming)
-  const plx = CAM.x - dx * 10, ply = CAM.y - dy * 10 - 3.2 * sq, plz = CAM.z - dz * 10;
+  const plx = CAM.x - dx * 10, ply = CAM.y - dy * 10 - 3.2 * sq - (caveRoom ? 0 : 0.8 * Math.max(0, CAM.gy - 0.25) * 10 / Math.max(2, CAM.cDist)) /* v60 the slope behind him lifts the lens: it looks down after him by as much (walking downhill he dropped out of the picture at the bottom) */, plz = CAM.z - dz * 10;
   CAM.lx = lerp(CAM.tx, plx, shW); CAM.ly = lerp(CAM.ty, ply, shW); CAM.lz = lerp(CAM.tz, plz, shW);
   if (G.Still && !snap && aw < 0.05) { /* v34 somebody holds this camera: it breathes, and it feels his steps */ const T = CAM.hT = (CAM.hT || 0) + dt, sp = clamp((P.spd || 0) / 5, 0, 1), st = Math.sin((P.phase || 0) * 2) * sp;
-    CAM.lx += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rx; CAM.lz += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rz; CAM.ly += (Math.sin(T * 0.83 + 2) + 0.5 * Math.sin(T * 1.71)) * 0.04 + st * 0.05; CAM.y += st * 0.012; }
-  const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) - (isPortrait()?.055:.12)*close + run * 0.08 + vista * 0.07, wantFov = lerp(baseFov, AC.fov * (CAM.aimZ || 1) * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
+    CAM.lx += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rx; CAM.lz += (Math.sin(T * 0.61) + 0.5 * Math.sin(T * 1.37 + 1)) * 0.045 * rz; CAM.ly += (Math.sin(T * 0.83 + 2) + 0.5 * Math.sin(T * 1.71)) * 0.04 + st * 0.05; CAM.y += st * 0.012;
+    if (LW) { CAM.x += rx * LW.s * 0.5; CAM.z += rz * LW.s * 0.5; CAM.lx += rx * LW.s * 2; CAM.lz += rz * LW.s * 2; CAM.ly += LW.b * 2.2; CAM.y += LW.b * 0.6; } }
+  const baseFov = (sh ? C.fov : isPortrait() ? 1.15 : C.fov) - (isPortrait()?.055:.12)*close + run * 0.08 + vista * 0.07 + (LW ? LW.f : 0), wantFov = lerp(baseFov, AC.fov * (CAM.aimZ || 1) * (1 - 0.12 * Math.max(0, (CAM.aimK || 0) - 1)), aw2); // v16.8 longer lens over the shoulder
   CAM.punch = (CAM.punch || 0) * Math.exp(-dt * 4.5); CAM.fov = lerp(CAM.fov, wantFov * (1 - (CAM.punch || 0)), snap ? 1 : 1 - Math.exp(-dt * 6));
   if (G.Impact) G.Impact.cam(dt); /* v52 js/impact.js */
   if (G.Deed && G.Deed.k) G.Deed.cam(dt); /* v35 js/deed.js */ if (CAM.regK && G.Regard) G.Regard.cam(dt); /* v31 초점: its own two-shot */ if (CAM.tripK && G.Journey) G.Journey.cam(dt); /* v31 여행길 */
@@ -2239,7 +2241,7 @@ function render(dt) {
   if (R.post) { // v29 the far background softens while someone is talking or a scene plays (js/post.js)
     const cine = Game.cineOn, want = SET.quality === 'low' ? 0 : cine ? (G.Lens && G.Lens.on ? 0.92 : 0.72) : (Game.dlgW || 0) * 0.6, fd = Math.hypot(scene.target[0] - CAM.x, scene.target[1] - CAM.y, scene.target[2] - CAM.z), pk = R.post, e = 1 - Math.exp(-dt * 5);
     pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; if (!(G.Lens && G.Lens.pull(pk, scene, fd, dt))) pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
-  if (G.Impact) { G.Impact.fade(dt); scene.roll = Game.cineOn || Game.cineCam ? 0 : G.Impact.roll; }
+  if (G.Impact) { G.Impact.fade(dt); scene.roll = Game.cineOn || Game.cineCam ? 0 : G.Impact.roll + (G.Lens && Game.mode === 'play' ? G.Lens.roll || 0 : 0); }
   R.render(scene, Wd, Hd);
   if(G.Sling?.on)G.Sling.draw();
   if(!painted||painted.state!==S||painted.world!==W||painted.mode!==Game.mode)
