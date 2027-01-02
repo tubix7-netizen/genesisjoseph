@@ -24,7 +24,7 @@ F.load = function () {
   if (F._p || !F.on || (G.HeroAsset && G.HeroAsset.off)) return F._p;
   const HA = G.HeroAsset;
   F._p = fetch(ROOT + 'folk.json?' + G.HeroAsset.av).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(meta => Promise.all([HA.load(meta.base), HA.load(meta.lo), meta.lo2 ? HA.load(meta.lo2) : null, HA.img(ROOT + meta.mask)]).then(([hi, lo, lo2, mask]) => {
+    .then(meta => Promise.all([HA.load(meta.base), HA.load(meta.lo), meta.lo2 ? HA.load(meta.lo2) : null, HA.img(ROOT + meta.mask + '?m2')]).then(([hi, lo, lo2, mask]) => {
       if (!hi || !mask) throw new Error('folk asset');
       G.R.folkMask = G.R.texArray(mask, meta.layers || 3);
       const r = meta.ref; G.R.folkRef = { s: r.skin.slice(0, 3), l: [r.hair[3], r.coat[3], r.cloth[3], r.leather[3]] };
@@ -221,6 +221,8 @@ F.ahead = function () { if (!F.ready) return; fold(); const P = G.Game.P, N = G.
 function sheet(g, a0, a1, yT, yB, rad, nu, nv, o) {
   g.surf((u, v) => { const az = a0 + (a1 - a0) * u, y0 = yT(az), y1 = yB(az), y = y0 + (y1 - y0) * v; return at(az, rad(az, y, v, u), y); }, nu, nv, Object.assign({ ds: true, inner: 0.35 }, o));
 }
+/* v68 the loose ends of the warp along a hem: a row of small tassels (one tooth each), hanging from any edge given as u → point */
+function fringe(g, edge, n, len, c, o) { const N = n * 2; g.surf((u, v) => { const i = Math.round(u * N), p = edge(u), d = v > 0.5 ? (i % 2 ? len * (0.86 + 0.28 * Math.abs(Math.sin(i * 2.7))) : len * 0.16) : -0.002; return [p[0] * (1 + d * 0.12), p[1] - d, p[2] * (1 + d * 0.12)]; }, N, 1, Object.assign({ c, ds: true, ol: 0 }, o)); }
 const headToChest = (y0, y1) => (x, y, z) => BW(BN.head, BN.chest, sst(y0, y1, y));
 function cap(g, col, edgeFront, edgeBack, pad, o) { // a cloth or wig shell over the hair, down to the brow in front and the nape behind
   const brow = az => { const f = Math.pow(Math.max(0, Math.cos(az)), 0.6); return edgeFront * f + edgeBack * (1 - f); };
@@ -305,9 +307,14 @@ function build(g, L) {
     cap(g, clothC, front, 1.6, 0.021); // (v46 0.01: the fringe came through the cloth in brown patches)
     const open = veil ? 0.62 : 0.78; // the face opening (half width, radians)
     const back = az => sst(1.9, 2.7, Math.abs(Math.atan2(Math.sin(az), Math.cos(az)))); // 0 at the sides and front, 1 down the back
-    sheet(g, open, TAU - open, az => 1.66 - 0.05 * Math.max(0, Math.cos(az)), az => (veil ? 1.4 : 1.42) - back(az) * (veil ? 0.32 : 0.06),
-      (az, y, v) => { const sh = Math.abs(Math.sin(az)), r = y > 1.5 ? headR(y, az) + 0.024 : Math.max(bodyR(Math.min(y, 1.5), az) + 0.03, Math.min(headR(1.5, az) + 0.024 + (1.5 - y) * 1.3, 0.12 + 0.1 * sh));
-        return r + 0.008 * Math.sin(az * 9) * v; }, 30, veil ? 12 : 7, { c: clothC, bf: (x, y, z) => BW(BN.head, BN.chest, sst(1.6, 1.4, y)), j: 0 });
+    const head = (x, y, z) => BW(BN.head, BN.chest, sst(1.6, 1.4, y)), A0 = open, A1 = TAU - open;
+    const yT = az => 1.66 - 0.05 * Math.max(0, Math.cos(az)), lap = az => 1 - sst(0, 0.62, Math.min(az - A0, A1 - az)); // the two ends in front hang a little lower and narrow
+    const yB = az => (veil ? 1.4 : 1.42) - back(az) * (veil ? 0.32 : 0.06) - 0.034 * lap(az) + 0.010 * Math.sin(az * 9 + 0.6) + 0.005 * Math.sin(az * 17);
+    const rad = (az, y, v) => { const sh = Math.abs(Math.sin(az)), r = y > 1.5 ? headR(y, az) + 0.024 : Math.max(bodyR(Math.min(y, 1.5), az) + 0.03, Math.min(headR(1.5, az) + 0.024 + (1.5 - y) * 1.3, 0.12 + 0.1 * sh));
+      return r + (0.008 * Math.sin(az * 9) + 0.004 * Math.sin(az * 17 + 1)) * v; };
+    const on = (az, v) => { const y = yT(az) + (yB(az) - yT(az)) * v; return at(az, rad(az, y, v), y); }, nu = 44, hemC = stripe || mixHex(cloth, 0x3a2414, 0.2);
+    for (const [v0, v1, c, n] of [[0, 0.875, clothC, veil ? 11 : 7], [0.875, 0.9, hemC, 1], [0.9, 0.925, cloth, 1], [0.925, 0.95, hemC, 1], [0.95, 1, cloth, 1]]) g.surf((u, v) => on(A0 + (A1 - A0) * u, lerpN(v0, v1, v)), nu, n, { ds: true, inner: 0.35, c, bf: head, j: 0 });
+    fringe(g, u => on(A0 + (A1 - A0) * u, 1), 84, 0.019, mixHex(cloth, 0x5a3a20, 0.12), { bf: head });
     if (!veil) { // the band (agal) holding the cloth
       for (const dy of [0, 0.026]) g.surf((u, v) => { const az = u * TAU, a = v * TAU, y = 1.742 + dy + Math.sin(a) * 0.011; return at(az, headR(1.742 + dy, az) + 0.022 + Math.cos(a) * 0.011, y); }, 24, 4, { c: band, b: BN.head });
     } else if (L.headband) g.surf((u, v) => { const az = -1.2 + 2.4 * u, y = 1.72 + v * 0.016; return at(az, headR(y, az) + 0.02, y); }, 12, 1, { c: L.headband, b: BN.head, ds: true });
@@ -407,13 +414,15 @@ function build(g, L) {
   if (L.mantle && !egy) {
     /* v29 a shawl that really lies on the shoulders: from the neck out over them, then down in folds; open in front */
     const yB = L.mantleShort ? 1.17 : 0.93, mc = L.mantle, mt = L.mantleTrim || mixHex(mc, 0x000000, 0.35), O = 0.3;
-    g.surf((u, v) => { const az = O + (TAU - 2 * O) * u, sn = Math.sin(az), cs = Math.cos(az), sh = Math.abs(sn), front = Math.max(0, cs);
-      const hem = yB + (L.mantleShort ? 0.05 : 0.2) * front - 0.03 * Math.max(0, -cs), k = v < 0.34 ? v / 0.34 : 1, d = v < 0.34 ? 0 : (v - 0.34) / 0.66;
+    const hemY = cs => yB + (L.mantleShort ? 0.05 : 0.2) * Math.max(0, cs) - 0.03 * Math.max(0, -cs);
+    const on = (u, v) => { const az = O + (TAU - 2 * O) * u, sn = Math.sin(az), cs = Math.cos(az), sh = Math.abs(sn), front = Math.max(0, cs), fl = Math.sin(az * 11) + 0.5 * Math.sin(az * 19 + 1);
+      const hem = hemY(cs) + 0.007 * fl, k = v < 0.34 ? v / 0.34 : 1, d = v < 0.34 ? 0 : (v - 0.34) / 0.66;
       const y = v < 0.34 ? lerpN(1.508 - 0.02 * front, 1.425 + 0.022 * sh, Math.pow(k, 1.6)) : lerpN(1.425 + 0.022 * sh, hem, d);
       const rx = v < 0.34 ? lerpN(0.074, 0.212, Math.pow(k, 0.72)) : 0.212 + 0.05 * Math.sin(Math.min(1, d * 1.3) * PI * 0.5), rz = v < 0.34 ? lerpN(0.078, 0.137, Math.pow(k, 0.8)) : 0.137 + 0.03 * d;
-      const fold = 0.007 * Math.sin(az * 11) * d; return [sn * (rx + fold), y, ZC + cs * (rz + fold) + (cs > 0 ? 0.004 : 0)]; }, 40, 12,
-      { c: (x, y, z) => { const cs = (z - ZC) / 0.16; return y < yB + (L.mantleShort ? 0.05 : 0.2) * Math.max(0, Math.min(1, cs)) + 0.022 ? mt : mc; },
-        bf: (x, y) => { const s = sst(0.15, 0.25, Math.abs(x)) * sst(1.44, 1.3, y); return s > 0.02 ? BW(BN.chest, x > 0 ? BN.uArmL : BN.uArmR, s * 0.42) : BW(BN.chest, BN.cape, sst(1.36, yB, y) * 0.35); }, ds: true, j: 0 });
+      const fold = 0.0085 * fl * d; return [sn * (rx + fold), y, ZC + cs * (rz + fold) + (cs > 0 ? 0.004 : 0)]; };
+    const bf = (x, y) => { const s = sst(0.15, 0.25, Math.abs(x)) * sst(1.44, 1.3, y); return s > 0.02 ? BW(BN.chest, x > 0 ? BN.uArmL : BN.uArmR, s * 0.42) : BW(BN.chest, BN.cape, sst(1.36, yB, y) * 0.35); };
+    for (const [v0, v1, c, n] of [[0, 0.875, mc, 11], [0.875, 0.91, mt, 1], [0.91, 0.935, mc, 1], [0.935, 1, mt, 1]]) g.surf((u, v) => on(u, lerpN(v0, v1, v)), 56, n, { c, bf, ds: true, j: 0 }); // (strips of their own: one sheet coloured corner by corner left a blurred edge)
+    fringe(g, u => on(u, 1), 92, 0.026, mixHex(mt, mc, 0.25), { bf });
   }
   // ---- Egyptian broad collar
   if (L.collar) { const c1 = L.collar, c2 = L.collar2 || mixHex(c1, 0xffffff, 0.3);

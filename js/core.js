@@ -43,7 +43,9 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   /* flame = a fire has a flame with a shape, over the simulated puffs (js/firesim.js) */
   flame: 1,
   /* gloss = gold and brass shine */
-  gloss: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  gloss: 1,
+  /* weave = linen, wool and leather show their own surface near the eye, cloth falls in soft folds (people and what they wear; assets/look/weave.webp, docs/출처.md) */
+  weave: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -393,6 +395,17 @@ class GB {
   }
 }
 
+/* v68 the four cloths (tools/weave.py): one grey picture of four quarters becomes the four channels of one small texture. Until it is there, and without it, clothes are as plain as before */
+function weaveTex() {
+  if (typeof Image === 'undefined' || typeof document === 'undefined') return;
+  const im = new Image(); let n = 2; const src = 'assets/look/weave.webp?1';
+  im.onload = () => { try { const gl = R.gl, S = im.width >> 1, c = document.createElement('canvas'); c.width = c.height = S * 2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    const a = x.getImageData(0, 0, S * 2, S * 2).data, d = new Uint8Array(S * S * 4); c.width = c.height = 0;
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) for (let k = 0; k < 4; k++) d[(j * S + i) * 4 + k] = a[((j + (k >> 1) * S) * S * 2 + i + (k & 1) * S) * 4];
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0); R.fabTex = t; } catch (e) { } };
+  im.onerror = () => { if (n--) setTimeout(() => { im.src = src; }, 800); }; im.src = src;
+}
 // ------------------------------------------------------------------ shaders
 /* v34 영화 화풍: 셀 음영 · 외곽선 · 사탕색 대신 실제 햇빛과 깊은 그늘. ?toon=1 이면 예전 만화 화풍 */
 const REAL = G.REAL = !/[?&]toon=1/.test(location.search);
@@ -482,7 +495,7 @@ void sculptFace(inout vec3 p,inout vec3 n){
 }
 #endif
 #ifdef TEX
-layout(location=6) in vec2 aUV;out vec2 vUV;out vec3 vBP;out float vLoose; // v19 GLB 캐릭터: 텍스처 좌표 (assets/heroes, js/heroasset.js) · v24 vBP: the bind-pose position (the face is drawn on in these metres)
+layout(location=6) in vec2 aUV;out vec2 vUV;out vec3 vBP;out vec3 vBN;out float vLoose; // v19 GLB 캐릭터: 텍스처 좌표 (assets/heroes, js/heroasset.js) · v24 vBP: the bind-pose position (the face is drawn on in these metres)
 #endif
 #ifdef OUTLINE
 uniform float uOutline,uHull,uPxK;uniform vec3 uCamPos;
@@ -513,7 +526,7 @@ void main(){
   if(uHull>0.5)n=aCol.rgb; // v30 the textured people carry an unbroken direction for their ink line
 #endif
 #ifdef TEX
-  vUV=aUV;vBP=aPos;vLoose=step(aCol.a,-1.5);
+  vUV=aUV;vBP=aPos;vBN=aNrm;vLoose=step(aCol.a,-1.5);
 #endif
 #ifdef SKIN
   float ab=aBone<0.0?-aBone-1.0:aBone;int flg=aBone<0.0?1:0,bi=int(ab+0.5); // a negative code marks the hair and the satchel (js/heroasset.js)
@@ -832,9 +845,9 @@ in vec3 vN;in vec3 vC;in vec3 vW;in vec4 vS;in float vSoft;
 in vec2 vGrowth;
 #endif
 #ifdef SKIN
-uniform highp sampler2D uFibre;
+uniform highp sampler2D uFibre;uniform mediump sampler2D uFab;uniform float uWeave;
 #ifndef TEX
-in vec4 vCoat;in vec3 vComb;uniform float uCoverage;flat in float vNap;
+uniform highp float uFleece;in vec4 vCoat;in vec3 vComb;uniform float uCoverage;flat in float vNap;
 #endif
 #endif
 #ifdef CONTACT
@@ -857,7 +870,7 @@ uniform mediump sampler2DArray uMask;uniform float uRe;uniform vec3 uRcSkin,uRcH
 /* v24 얼굴: the painted brows are wiped and drawn again per person (uFx0: height, thickness, tilt (+ = inner ends up: worried;
    - = down: stern), arch), with eye colour, lashes, age lines, the corners of the mouth and freckles (uFx1: smile, age, lashes,
    freckles). Emotions in a scene move the brows and the mouth (js/folk.js). Coordinates: the Joseph mesh's bind pose, metres. */
-in vec3 vBP;in float vLoose;uniform float uPlain,uClean,uGfxSkin;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
+in vec3 vBP;in vec3 vBN;in float vLoose;uniform float uPlain,uClean,uGfxSkin;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h);}
 float line(vec2 p,vec2 a,vec2 b,float w,float px){return 1.0-smoothstep(w*0.5-px,w*0.5+px,sdSeg(p,a,b));}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1119,7 +1132,7 @@ void main(){
 #else
   if(!gl_FrontFacing&&uBlade<0.5)N=-N; // (v50 a blade of dream grass is lit from above on both its sides)
 #endif
-  vec3 col=vC;float faceAge=0.0,skinM=0.0;
+  vec3 col=vC;float faceAge=0.0,skinM=0.0,leaM=-1.0;
 #if defined(SKIN) && !defined(TEX)
   if(vCoat.w<.01&&vSoft>.438&&vSoft<.491&&vCoat.y>1.24){
     col*=hairSheen(vCoat.xyz,1.0-smoothstep(1.56,1.65,vCoat.y));
@@ -1208,9 +1221,9 @@ void main(){
     faceAge=uRcK.w;
     mask0=texture(uMask,vec3(vUV,0.0)).rgb;
     vec3 t=col;float L=dot(t,vec3(0.3,0.59,0.11));
-    vec3 ma=mask0,mb=texture(uMask,vec3(vUV,1.0)).rgb;
+    vec3 ma=mask0,mb=texture(uMask,vec3(vUV,1.0)).rgb;leaM=mb.g;
     float q=0.0;
-    if(uPlain>0.5&&vBP.x>0.075&&vBP.y<1.058&&vBP.y>0.69){vec2 h=vec2(vBP.x,vBP.z-0.006);float r=length(h),sa=h.x/r;
+    if(uPlain>0.5&&vBP.x>0.075&&vBP.y<1.066&&vBP.y>0.69){vec2 h=vec2(vBP.x,vBP.z-0.006);float r=length(h),sa=h.x/r;
 q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);mb*=1.0-q;L=mix(L,uRefL.y*(0.93+0.07*sin(vBP.y*31.0+vBP.x*40.0)),q);}
     vec3 mf=texture(uMask,vec3(vUV,2.0)).rgb;skinM=ma.r;
     if(uBald>0.5&&vBP.y>1.5){float hq=ma.g;ma.r=max(ma.r,hq);ma.g=0.0;t=mix(t,uRefS,hq);} // what is left of the curls round the ears of a shaven head
@@ -1502,6 +1515,36 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       }
       col*=mix(1.0,k,nearBark);
     }
+  }
+#endif
+#ifdef SKIN
+  { /* v68 what the clothes are made of: the slubs of linen, the curl of wool, the grain of leather (one picture, four cloths, laid on in the pose of rest so that it travels with the body),
+       and folds that fall from the belt and gather at the elbow. A height, so the light itself finds it; all of it fades before a thread gets thinner than a pixel */
+    float fH=0.0,fw=0.0;
+    if(uWeave>0.0){
+#ifdef TEX
+      vec3 bp=vBP,bn=vBN*vBN;float y=bp.y;fw=(1.0-skinM)*(1.0-smoothstep(1.45,1.485,y))*(1.0-step(0.5,vLoose));
+      if(uClean<0.5)fw*=1.0-smoothstep(0.10,0.16,col.r-col.g)*step(0.60,col.r)*smoothstep(0.02,0.07,col.g-col.b); // (a body without a painted mask: skin is known by its colour)
+      float lea=fw>0.01?(leaM<0.0&&uClean>0.5?texture(uMask,vec3(vUV,1.0)).g:max(leaM,0.0)):0.0;lea=max(smoothstep(0.35,0.65,lea),1.0-smoothstep(0.20,0.27,y));
+#else
+      vec3 bp=vCoat.xyz,bn=vComb*vComb;float y=bp.y,lea=0.0;fw=uFleece>0.0?0.0:(1.0-smoothstep(0.20,0.30,vSoft)*(1.0-smoothstep(0.58,0.62,vSoft)))*(1.0-smoothstep(0.84,0.90,vSoft));
+#endif
+      if(fw>0.01){
+        float px=length(fwidth(bp)),mx=max(col.r,max(col.g,col.b)),woo=smoothstep(0.16,0.34,(mx-min(col.r,min(col.g,col.b)))/max(mx,0.05)),fine=1.0-smoothstep(0.0011,0.0034,px);
+        bn*=bn;bn/=max(bn.x+bn.y+bn.z,1e-4);
+        float sc=lea>0.5?17.0:6.0;vec3 t=fine<=0.0?vec3(0.5):texture(uFab,bp.zy*sc).rgb*bn.x+texture(uFab,bp.xy*sc).rgb*bn.z+texture(uFab,bp.xz*sc).rgb*bn.y;
+        float h=mix(mix(t.r,t.g,woo),t.b,lea)-0.5,am=mix(mix(0.24,0.34,woo),0.22,lea);
+        vec2 rd=bp.xz/max(length(bp.xz),0.02)*3.1;
+        float arm=smoothstep(0.165,0.20,abs(bp.x))*smoothstep(0.90,0.94,y),sk=(1.0-smoothstep(0.84,1.03,y));
+        float f1=noise(rd+vec2(y*0.55,-y*0.35)+5.0)-0.5,f2=noise(vec2(bp.z*8.0+bp.x*5.0,y*15.0+bp.z*6.0)+11.0)-0.5;
+        float fo=mix(f1*mix(0.45,1.15,sk)+f2*0.45*smoothstep(0.96,1.06,y)*(1.0-smoothstep(1.16,1.34,y)),f2*0.9,arm)*(1.0-lea)*(1.0-bn.y)*smoothstep(0.26,0.34,y)*(1.0-smoothstep(1.34,1.46,y));
+        fw*=uWeave;
+        fH=(h*fine*mix(0.0013,0.0019,woo)*(1.0-0.3*lea)+fo*0.034)*fw;
+        col*=1.0+fw*(am*h*fine*2.0+0.62*fo);
+      }
+    }
+    vec3 dX=dFdx(vW),dY=dFdy(vW),r1=cross(dY,N),r2=cross(N,dX);float dt=dot(dX,r1);vec3 gr=sign(dt)*(dFdx(fH)*r1+dFdy(fH)*r2);
+    if(fw>0.01)N=normalize(N-gr/max(abs(dt),1e-9)*min(1.0,0.55*abs(dt)/max(length(gr),1e-9))*smoothstep(0.12,0.45,abs(dot(N,normalize(uCamPos-vW)))));
   }
 #endif
   float ndl=dot(N,uSunDir);
@@ -2266,6 +2309,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   }
+  R.fabTex = null; weaveTex();
   R.leafTex = leafAtlas(); for (const k in P) ready(P[k]);
   /* v26 noise table for the shaders' noise() (terrain grain, cloud shadows, sky, water): texel (x, y) = the random values at the lattice corners
      (x, y), (x+1, y), (x, y+1), (x+1, y+1), wrapping at 256. It sits on texture unit 7 for good (nothing else uses that unit). */
@@ -2654,6 +2698,7 @@ function setCommon(P, S) {
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
+  if(u.uFab){gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,R.fabTex||R.noiseTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFab,12);gl.uniform1f(u.uWeave,GFX.on&&R.fabTex?GFX.weave:0);}
   if(u.uWood)gl.uniform1f(u.uWood,GFX.on?GFX.wood:0);
   if(u.uCoverage)gl.uniform1f(u.uCoverage,R.a2c?1:0);
   if(u.uValley)gl.uniform1f(u.uValley,S.air||0);
