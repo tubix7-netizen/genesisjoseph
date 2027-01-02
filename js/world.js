@@ -288,7 +288,7 @@ class World {
       if (!cell || cell === previousCell) continue;
       previousCell = cell;
       for (const c of cell) {
-        if (!c.on || seen.has(c) || !c.cam && !(this.roomRay && c.t === 'b' && c.y1 - c.y0 >= 1.5) || (caveSurface && c.caveShell)) continue; seen.add(c);
+        if (!c.on || c.ajar || seen.has(c) || !c.cam && !(this.roomRay && c.t === 'b' && c.y1 - c.y0 >= 1.5) || (caveSurface && c.caveShell)) continue; seen.add(c);
         let t = 1;
         if (c.t === 'b') {
           const tr = (px, pz) => { const dx = px - c.x, dz = pz - c.z; return [dx * c.ca - dz * c.sa, dx * c.sa + dz * c.ca]; };

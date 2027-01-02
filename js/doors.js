@@ -216,7 +216,7 @@ D.inWay=(x,z,m=0)=>rooms.some(r=>{
 });
 const build=E.build;
 E.build=function(W) {
-  rooms.length=0; H.retreats=[]; active=pending=arrival=null; building=W;
+  rooms.length=0; H.retreats=[]; active=pending=arrival=trail=null; building=W;
   try { build.apply(this,arguments); } finally { building=null; }
   for (const r of rooms) {
     r.solid=W.near(r.x,r.z).find(c=>c.t==='b' && Math.hypot(c.x-r.x,c.z-r.z)<0.05 && Math.abs(c.hw-r.hw)<0.05 && Math.abs(c.hd-r.hd)<0.05);
@@ -245,7 +245,7 @@ function bind(r,h) {
     r.roof=W.addRoof({x:r.x,z:r.z,w:2*r.hw,d:2*r.hd,a:r.a,y:r.y+r.h,top:r.top,k:'home'});
     // Keep pedestrians on their ordinary route past this door.
     const guard=box(0,r.hd,2*side,0.14);
-    guard.cam=false; guard.npcOnly=true;
+    guard.cam=false; guard.npcOnly=true; guard.ajar=true;
     r.gate=box(0,r.hd,2*side,.09);
     r.walls.push(guard,r.gate);
     const item=(x,z,w,d,h)=>r.walls.push(box(-x*r.sx,-z*r.sz,w*r.sx,d*r.sz,h));
@@ -281,10 +281,57 @@ function shut() {
   returnToStreet(active);
   if(r.walls){ for(const c of r.walls)c.on=false; r.roof.on=false; }
   r.solid.on=true; r.closing=true; r.waited=0;
+  const follow=active.entered && !active.film && behind(r);
+  if(follow){ for(const c of r.walls)c.on=c!==r.gate; r.roof.on=true; r.solid.ajar=true; }
   r.last=r.retreat ? null : active.h; // the room stays drawn until the leaf has covered it
-  if(active.s===state() || active.entered)H.dropHost();
+  if(follow)trail={r,h:active.h,s:active.s,boom:0,host:true};
+  else if(active.s===state() || active.entered)H.dropHost();
   active=null;
 }
+/* The lens walks out after him. It used to leap to his shoulder blades the moment he crossed the sill, because the
+   house was a closed box again. Now walls, roof and open leaf stay as they are until the lens itself is outside. */
+let trail=null;
+function behind(r){
+  const C=game.CAM,p=player();
+  if(!C || !p || game.mode!=='play' || game.cineOn || game.cineCam || p.ride || p.climb)return false;
+  const [u,v]=local(r,C.x,C.z), [pu,pv]=local(r,p.x,p.z);
+  return Math.abs(u)<r.hw && v<r.hd+.12 && v>-r.hd && pv>r.hd-.1 && pv<r.hd+5.5 && Math.abs(pu)<4;
+}
+function endTrail(){
+  const {r,s,host}=trail; trail=null;
+  r.solid.ajar=false;
+  if(active?.r===r)return;
+  for(const c of r.walls)c.on=false;
+  r.roof.on=false;
+  if(host && !active && s===state())H.dropHost();
+}
+// Whoever received him goes back to their own day as soon as the lens no longer sees them.
+function unseen(){
+  const n=game.npc('hHost'), C=game.CAM;
+  if(!n || !n.vis)return true;
+  const x=n.x-C.x, z=n.z-C.z, lx=C.lx-C.x, lz=C.lz-C.z, d=Math.hypot(x,z)*Math.hypot(lx,lz)||1;
+  return (x*lx+z*lz)/d<.72;
+}
+/* He turns along the street while the lens is still indoors: the eye swings so that it keeps seeing him through the
+   doorway, and draws up to the sill, instead of being cut off by the jamb. */
+function lead(dt){
+  const {r}=trail, C=game.CAM, p=player(), [u,v]=local(r,p.x,p.z), out=v-r.hd;
+  const way=Math.abs(u)>.2 || (p.spd>.6 && Math.cos(p.face-r.a)<.75), set=game.SET;
+  if(!way){ trail.boom=0; return; }
+  if(set.autoCam && !set.fixView && C.lookT>.6 && out>.15){
+    const off=G.angDiff(C.yaw,r.a+Math.atan2(-u,-out));
+    const q=Math.sign(off)*Math.min(Math.abs(off),dt*Math.min(4.2,Math.abs(off)*9));
+    C.yaw+=q; C.lag=(C.lag||0)+q;
+  }
+  const want=Math.max(1.25,Math.hypot(u,out)-.12), now=trail.boom || Math.max(want,C.cDist||want);
+  trail.boom=now+(want-now)*(1-Math.exp(-dt*7));
+}
+D.boom=()=>trail?.boom || 9;
+D.lens=()=>{
+  if(trail)return trail.r.roof;
+  const r=active?.entered && !active.film && active.r;
+  return r && local(r,player().x,player().z)[1]>r.hd-.1 && behind(r) ? r.roof : null;
+};
 function find(d) { return d && rooms.find(q=>q.solid && Math.hypot(q.dx-d.x,q.dz-d.z)<0.24); }
 D.roomOf=find;
 D.threshold=function(d) {
@@ -372,6 +419,7 @@ D.pendingAction=()=>({
 });
 function openDoor(a) {
   const {r,h,v}=a;
+  if(trail)endTrail();
   r.closing=false; h.inPlace=true;
   if(!r.angle)r.out=false;
   active=Object.assign(a,{time:0,entered:false});
@@ -501,7 +549,7 @@ function restoreStreet(r){
   }
 }
 D.restore=function(s) {
-  cancel();shut();
+  cancel();shut();if(trail)endTrail();
   const h=s.flags.inHouse;
   if(!h || !h.inPlace) return;
   const v=H.allV().find(v=>v.id===h.v);
@@ -561,6 +609,8 @@ E.update=function(dt,s) {
     if(arrival.approach<=0){returnToStreet(arrival);arrival=null;}
   }
   if(aside){ const p=player(),k=Math.min(.05,dt*1.15); if(!p.magnet && !p.act && !p.climb)game.W().move(p,aside.x*k,aside.z*k,.38,p.y); aside=0; }
+  if(trail && (active || pending || trail.s!==s || !behind(trail.r)))endTrail();
+  if(trail){ lead(dt); if(trail.host && unseen()){ trail.host=false; H.dropHost(); } }
   if(pending)answerDoor(dt,s);
   if(!active || game.mode!=='play')return res;
   const a=active, {r,h}=a, p=player(), [u,v]=local(r,p.x,p.z), depth=r.hd-v;
@@ -668,7 +718,8 @@ E.dyn=function(list,s,g,time) {
   const C=game.cineCam || game.CAM, p=player();
   for (const r of rooms) {
     if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92) continue;
-    if(r.closing){
+    if(trail?.r===r)furnish(list,trail.h,r);
+    else if(r.closing){
       const dt=Math.min(0.1,Math.max(0,time-(r.t ?? time)));
       if(r.angle!==1 ? !(r.out && touches(r,p,dt)) : !inSweep(r,dt)){
         if(r.out && r.angle===1)sound(.76);

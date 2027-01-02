@@ -1726,7 +1726,7 @@ function updateCamera(dt, snap) {
   const run = CAM.runFrame = snap ? sprintFraming : lerp(CAM.runFrame || 0, sprintFraming, 1 - Math.exp(-dt * 5));
   /* indoors: under a roof the boom stays below the ceiling, the view levels out and comes in a little, so the people in
      the room are in shot instead of the roof (RDR2-style interior camera). Eases in and out at the doorway. */
-  const roof = W.roofAt(P.x, P.z, P.y); P.indoor = !!roof; if (roof) CAM.ceil = roof.y;
+  const over = W.roofAt(P.x, P.z, P.y), roof = over || G.Homes?.doors?.lens?.() || null; P.indoor = !!over; if (roof) CAM.ceil = roof.y; /* v59f just out of a door the lens is still in the room behind him and comes through the doorway after him (js/doors.js) */
   CAM.inK = snap ? (roof ? 1 : 0) : lerp(CAM.inK || 0, roof ? 1 : 0, 1 - Math.exp(-dt * 3));
   if (CAM.inK > 0.01 && !live && aw < 0.05) CAM.pitch += (lerp(pRest, 0.06, CAM.inK) - CAM.pitch) * Math.min(1, dt * 2.5 * CAM.inK);
   const arrivalTime = CAM.arrival = snap ? 0 : Math.max(0, (CAM.arrival || 0) - dt);
@@ -1757,6 +1757,7 @@ function updateCamera(dt, snap) {
   const sq = CAM.sq = caveRoom || aw > 0.05 ? 0 : CAM.sq || 0, off0 = off; if (!sq && (caveRoom || aw > 0.05)) CAM.sqO = 0; off *= 1 - 0.9 * (CAM.sqO || 0);
   const px = CAM.tx + rx * off, pz = CAM.tz + rz * off, py = CAM.ty + Math.min(0.66, Math.max(0.2, CAM.inK > 0.5 && CAM.ceil ? CAM.ceil - CAM.ty - 0.4 : 1)) * sq;
   if (CAM.inK > 0.01 && dy > 0.01) { const top = (CAM.ceil || py + 9) - 0.4; const lim = (top - py) / dy; if (lim < dist) dist = lerp(dist, Math.max(0.8, lim), CAM.inK); }
+  if (roof && !over) dist = Math.min(dist, G.Homes.doors.boom());
   W.roomRay = !!roof && !caveRoom; /* under a roof every tall wall and shelf stops the lens, also one not marked as a view blocker (the granary: his back to the wall, and the whole picture was the back of a shelf) */
   const want0 = dist, f = W.ray(px, py, pz, px + dx * dist, py + dy * dist, pz + dz * dist,!!caveRoom?.ceiling); if (f < 1) dist = Math.max(caveRoom ? .32 : sh || aw > 0.5 ? 0.75 : 1.2, dist * f - (caveRoom ? .16 : .3));
   if (!caveRoom && aw <= 0.05) { /* the shoulder line decides about the shoulder (not the line after he was moved to the middle: that one is free again, and the lens would go in and out) */
