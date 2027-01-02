@@ -23,9 +23,9 @@ const pick0 = Ph.pick; Ph.pick = function (b) { const P = Game.P; if (!b || Ph.h
     fn: () => { if (b.gone || Ph.held || Ph.list.indexOf(b) < 0 || hypot(b.x - q.x, b.z - q.z) > 0.25) { q.miss = 1; return; } b.mine = 0; q.x = b.x; q.y = b.y; q.z = b.z; pick0.call(Ph, b); b.heft = carryOn; } }); };
 
 const spotOf = (b, P) => { const W = Game.W(), x = P.x + sin(P.face) * 0.75, z = P.z + cos(P.face) * 0.75, o = { x, z }; W.collide(o, b.K.r, W.heightAt(x, z)); return { x: o.x, z: o.z, y: W.heightAt(o.x, o.z) + b.K.r }; }; // the same place js/carry.js gives it
-const place0 = Ph.place; Ph.place = function () { const P = Game.P, b = Ph.held; if (!b || !free(P)) return place0.apply(this, arguments); const s = spotOf(b, P); if (Math.abs(s.y - b.K.r - P.y) > 0.45) return place0.apply(this, arguments);
+const place0 = Ph.place; Ph.place = function (at, done) { /* w1 at = [x, y, z] of its middle when it goes onto something (the bed of the cart), done = what happens once it lies there */ const P = Game.P, b = Ph.held, own = typeof done === 'function'; if (!b || !free(P)) return own ? done() : place0.apply(this, arguments); const s = own ? { x: at[0], y: at[1], z: at[2] } : spotOf(b, P), dy = s.y - b.K.r - P.y; if (!own && (dy < -0.45 || dy > 0.95) /* a ledge or a low wall is reached with the arms */) return place0.apply(this, arguments);
   const heavy = Ph.heavy(b), T = times(b, heavy), q = Hf.q = { b, heavy, T, up: 0, x: s.x, y: s.y, z: s.z }; b.heft = carryOn;
-  Game.useAction({ anim: 'heftDown', dur: T.end, hit: 1 - T.reach / T.end, label: '두기', fn: () => { if (Ph.held === b) place0.call(Ph); b.heft = null; q.let = 1; } }); };
+  Game.useAction({ anim: 'heftDown', dur: T.end, hit: 1 - T.reach / T.end, label: '두기', fn: () => { if (Ph.held === b) own ? done() : place0.call(Ph); b.heft = null; q.let = 1; } }); };
 
 /* between the ground and the hands (called by js/physics.js after it has put the thing into the hands) → how far it has turned to the way he faces */
 function carryOn(b, P) { const q = Hf.q; if (!q || q.b !== b || !/^heft/.test(P.act || '')) { b.heft = null; return 1; } const t = P.actT, T = q.T, k = q.up ? ez(T.grab, T.grab + 0.16, t) : 1 - ez(T.end - T.grab - 0.16, T.end - T.reach - 0.03, t);

@@ -359,10 +359,13 @@ function feedDone(k) { const s = S(); if (Game.inv(k) <= 0) return; const [add, 
 function pet() { const r = nearRig(); if (!(r && G.Stroke && G.Stroke.start({ rig: r, k: 'pet', fn: petDone }))) act(G.Fit ? 'offer' : 'reach', 1.5, petDone); }
 function petDone() { const H = S().hero; if (H) H.mind = Math.min(H.mindMax || 100, (H.mind || 0) + 3); sfx('blip', { pitch: 0.6 }); pop('히히힝~', '말이 좋아해요 · 정신력 +3', 'donkey'); G.UI.hud(); }
 const follower = () => { for (const id in Game.ENT.npcs) { const n = Game.ENT.npcs[id]; if (n.vis && (n.follow || (P().follow || []).includes(n)) && !n._cartBack && !n.d.animal && Math.hypot(n.x - P().x, n.z - P().z) < 6) return n; } return null; };
-function loadHeld() { const b = G.Phys && G.Phys.held; if (!b) return; if (LOAD.length >= 4) { G.UI.toast('수레 바닥이 꽉 찼어요'); return; } G.Phys.drop(); b.gone = true; b._onCart = true; LOAD.push({ b }); sfx('pickup', { pitch: 0.8 }); pop('수레에 실었어요', b.K.n, 'donkey'); G.UI.hud(); }
+/* w1 a load goes over the edge of the bed by hand, both ways */
+const bedEdge = b => { const c = parked(), p = P(); if (!c) return [p.x + Math.sin(p.face) * 0.6, p.y + b.K.r, p.z + Math.cos(p.face) * 0.6]; const [rx, rz] = rearOf(c), [fx, fz] = fwd(c.f); return [rx + fx * 0.55, hAt(c.x, c.z) + BED_Y + 0.03 + b.K.r * 0.9, rz + fz * 0.55]; };
+const faceBed = () => { const c = parked(), p = P(); if (c) { const [rx, rz] = rearOf(c), [fx, fz] = fwd(c.f); p.face = Math.atan2(rx + fx * 0.55 - p.x, rz + fz * 0.55 - p.z); } };
+function loadHeld() { const b = G.Phys && G.Phys.held; if (!b) return; if (LOAD.length >= 4) { G.UI.toast('수레 바닥이 꽉 찼어요'); return; } const at = bedEdge(b); faceBed(); G.Phys.place(at, () => { G.Phys.drop(); b.gone = true; b._onCart = true; LOAD.push({ b }); sfx('pickup', { pitch: 0.8 }); pop('수레에 실었어요', b.K.n, 'donkey'); G.UI.hud(); }); }
 function loadMan(n) { if (LOAD.length >= 4) { G.UI.toast('수레가 꽉 찼어요'); return; } n._cartBack = true; n._wasFollow = !!n.follow; if (n.follow && !/^cul/.test(n.id)) n.follow = false; LOAD.push({ n }); sfx('step'); pop('수레 뒤칸에 태웠어요', n.name, 'donkey'); G.UI.hud(); }
 function unloadLast() { const L = LOAD.pop(); if (!L) return; const p = P();
-  if (L.b) { const b = L.b; b.gone = false; b._onCart = false; b.x = p.x + Math.sin(p.face) * 0.6; b.z = p.z + Math.cos(p.face) * 0.6; b.y = hAt(b.x, b.z) + b.K.r; b.vx = b.vy = b.vz = 0; if (G.Phys.held) G.Phys.drop(); G.Phys.pick(b); pop('수레에서 내렸어요', b.K.n, 'donkey'); }
+  if (L.b) { const b = L.b; b.gone = false; b._onCart = false; [b.x, b.y, b.z] = bedEdge(b); b.vx = b.vy = b.vz = 0; b.sleep = 9; b.chk = 4; /* it lies on the bed until his hands have it */ if (G.Phys.held) G.Phys.drop(); G.Phys.pick(b); pop('수레에서 내렸어요', b.K.n, 'donkey'); }
   else { const n = L.n; n._cartBack = false; unseat(n, -1.2); if (n._wasFollow) n.follow = true; pop('내려 주었어요', n.name, 'donkey'); }
   G.UI.hud(); }
 const loadName = L => L.b ? L.b.K.n : short(L.n);

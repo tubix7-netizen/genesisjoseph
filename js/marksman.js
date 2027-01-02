@@ -11,8 +11,13 @@ const LOW = 0.34; let low = 0; /* how far down he is: 0 standing .. 1 on one kne
 const mine = rig => rig === P.rig, dy = rig => mine(rig) ? low * -0.05 : 0; GR.lowY = dy;
 
 // =================================================================== 다리: 낮춘 채로
-for (const k of ['shoot']) { const b = M.POSES[k] || (k === 'shoot' && G.actPose ? Object.assign((rig, p, t, st) => G.actPose(rig, st, t), { up: true }) : null); if (!b) continue; M.POSES[k] = Object.assign((rig, p, t, st) => { b(rig, p, t, st); if (!mine(rig)) return; const w = st.crouch && !(st.speed > 0.4) ? 1 : 0; low += (w - low) * -Math.expm1(-6.8 * (st.frameDt || 1/60)); if (low < 0.01) { low = 0; return; }
+for (const k of ['shoot']) { const b = M.POSES[k] || (k === 'shoot' && G.actPose ? Object.assign((rig, p, t, st) => G.actPose(rig, st, t), { up: true }) : null); if (!b) continue; M.POSES[k] = Object.assign((rig, p, t, st) => { b(rig, p, t, st); if (!mine(rig)) return; if (!(st.speed > 0.4) && low < 0.99) archer(rig, p, 1 - low); const w = st.crouch && !(st.speed > 0.4) ? 1 : 0; low += (w - low) * -Math.expm1(-6.8 * (st.frameDt || 1/60)); if (low < 0.01) { low = 0; return; }
   const y = rig.def[B.footL][3], e = low * low * (3 - 2 * low); rig.off[1] = lerp(rig.off[1], -LOW, e); H.plant(rig, 'L', [0.13, y, 0.3], e); H.plant(rig, 'R', [-0.14, y + 0.03, -0.3], e); }, { up: b.up }); }
+
+/* w1 an archer stands side on, the left foot to the mark: the weight settles onto the back leg while he draws, and the loose lets it rock forward */
+function archer(rig, p, w) { const k = sst(0, 0.12, p) * (1 - sst(0.84, 1, p)) * w, d = sst(0.12, 0.38, p) * (1 - sst(0.54, 0.6, p)), a = p > 0.55 ? sst(0.55, 0.63, p) * (1 - sst(0.66, 0.84, p)) : 0, y = rig.def[B.footL][3];
+  add(rig, B.pelvis, 0.02 * a, -0.42, 0, k); add(rig, B.chest, -0.05 * d + 0.07 * a, 0.02 - 0.12 * a, -0.05 * d, k); add(rig, B.head, 0.03 * d, 0.4 + 0.1 * a, 0.03 * d, k);
+  rig.off[1] -= (0.045 + 0.02 * d + 0.015 * a) * k; rig.off[2] += (-0.03 - 0.045 * d + 0.06 * a) * k; H.plant(rig, 'L', [0.1, y, 0.22], k, [0.35, 0, 1]); H.plant(rig, 'R', [-0.13, y, -0.22], k, [-0.9, 0, 0.55]); }
 
 // =================================================================== 물매: 자세를 잡고 · 휙휙 돌리고 · 팍
 /* yaw + is to his left. A right-handed slinger stands with the left foot forward and the body turned to the RIGHT, and unwinds to the left (it used to unwind the wrong way round) */
