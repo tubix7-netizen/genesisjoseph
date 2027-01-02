@@ -200,8 +200,9 @@ function prepareJoseph(asset, data, uv, indices, img) {
 const CLOTH = { skin: 1, robe: 2, lining: 3, leather: 4, collar: 5, collarEdge: 6, hem: 7, cuff: 8, sandals: 9 };
 // How far out a point of the shoulders lies in the broad collar (0 at the neck, 1 at its rim): deep on the breast, shallower behind.
 const yoke = (x, y, z) => { const k = G.clamp((z + 0.05) / 0.086, 0, 1); return Math.hypot(x / 0.151, (y - 1.49) / (0.118 + 0.081 * k * k * (3 - 2 * k))); };
-function clothZone(x, y, z, r, g, b, bare) {
+function clothZone(x, y, z, r, g, b, bare, hide) {
   x = Math.abs(x);
+  if (hide > 110 && y > 0.45 && y < 1.2 && x < 0.27) return CLOTH.leather; // v67 belt and pouch are one piece of leather, as the painted mask has them (half of each used to take the robe's colour)
   if (y < 1.6 && y > 0.28 && ((b > r + 12 && b > g - 6) || (g > r + 14 && b > r + 4))) return y > 1.25 && yoke(x, y, z) < 1.02 ? CLOTH.collar : CLOTH.robe; /* v46 blue and teal thread of the old coat is never skin; only inside the ring of the collar is it gold (it left yellow rags on his shoulder blades) */
   const peach = bare >= 0 ? bare > 110 : r > 156 && r - g > 32 && r - g < 105 && g >= b + 5 && g - b < 53 && r - b < 121;
   if (y > 1.484 || (y > 1.392 && x < 0.097 && peach) || (y < 1.01 && y > 0.69 && x > 0.17 && peach) || (y < 0.28 && peach)) return CLOTH.skin;
@@ -217,10 +218,11 @@ function clothZone(x, y, z, r, g, b, bare) {
 }
 function clothPixels(img, mask, shape) {
   const w = img.width, h = img.height, px = pixels(img), src = px.d.data; px.c.width = px.c.height = 0;
-  let bare = null; if (mask) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0, mask.width, mask.height / 3, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; bare = new Uint8Array(w * h); for (let i = 0; i < bare.length; i++) bare[i] = d[i * 4]; c.width = c.height = 0; } // v37 bare skin is read from the painted mask, not guessed from its colour (orange stripes of the coat were taken for skin and stayed on every other robe)
-  return Object.assign({ src, bare, w, h }, shape);
+  let bare = null, hide = null; if (mask) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0, mask.width, mask.height / 3, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; bare = new Uint8Array(w * h); for (let i = 0; i < bare.length; i++) bare[i] = d[i * 4];
+    x.clearRect(0, 0, w, h); x.drawImage(mask, 0, mask.height / 3, mask.width, mask.height / 3, 0, 0, w, h); const e = x.getImageData(0, 0, w, h).data; hide = new Uint8Array(w * h); for (let i = 0; i < hide.length; i++) hide[i] = e[i * 4 + 1]; c.width = c.height = 0; } // v37 bare skin is read from the painted mask, not guessed from its colour (orange stripes of the coat were taken for skin and stayed on every other robe)
+  return Object.assign({ src, bare, hide, w, h }, shape);
 }
-H.clothZones = function ({ src, bare, w, h, pos, uv, indices }) { // (js/details.js runs this in the background thread too)
+H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices }) { // (js/details.js runs this in the background thread too)
   const zones = new Uint8Array(w * h);
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
@@ -240,7 +242,7 @@ H.clothZones = function ({ src, bare, w, h, pos, uv, indices }) { // (js/details
       const l = 1 - j - k;
       zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
         pos[a * 3 + 1] * l + pos[b * 3 + 1] * j + pos[c * 3 + 1] * k,
-        pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[ix] : -1);
+        pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[ix] : -1, hide ? hide[ix] : -1);
     }
   }
   // v37 The zones were judged point by point from the painted colours, so their edges were frayed and full of single stray points
