@@ -70,7 +70,7 @@ function place(cc, sh, S, L) { const H = S.ids.map(head).filter(Boolean); if (!H
     if (s < bs) { bs = s; best = { c: [c[0] - m[0], c[1] - m[1], c[2] - m[2]], l: [0, -vis * 0.17, 0], fov, m }; } }
   return bs < 6 ? best : null; }
 /* the way to the better place leads through a post or a wall: that is a cut, not a drive (the lens went right through the bars of the cells) */
-const through = (c, f, l) => !!f && (solidOn(c, [f.m[0] + f.c[0], f.m[1] + f.c[1], f.m[2] + f.c[2]]) || Math.abs(wrap(Math.atan2(l[0] - c[0], l[2] - c[2]) - Math.atan2(-f.c[0], -f.c[2]))) > 0.9); /* (and a big swing would show only bare wall on its way) */
+const through = (c, f, l) => { const cut = !!f && (solidOn(c, [f.m[0] + f.c[0], f.m[1] + f.c[1], f.m[2] + f.c[2]]) || Math.abs(wrap(Math.atan2(l[0] - c[0], l[2] - c[2]) - Math.atan2(-f.c[0], -f.c[2]))) > 0.9); /* (and a big swing would show only bare wall on its way) */ if (cut && Cine.rail) Cine.rail.last = null; /* (the steadying hand in life.js starts anew) */ return cut; };
 // ------------------------------------------------------------------ every frame of a scene, after the authored camera
 D.frame = function (cc, sh, dt) {
   let q = D.cur; if (!q || q.sh !== sh) { q = D.cur = { sh, S: null, fix: null, k: 0, bad: 0, next: 0, why: '' }; if (!(sh.black || sh.title || sh.keepFrame || sh.voiceOver || sh.inside || (sh.shot && sh.shot.type === 'POV'))) { q.S = subjects(cc, sh); if (q.S && !q.S.ids.length) q.S = null; }
