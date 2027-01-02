@@ -1922,7 +1922,7 @@ function answerScene(S, G) {
     syms: [{ id: 'fat', t: '일곱 살진 암소', m: 'y7', h: '살지고 좋은 것은 좋은 해를 뜻해요. 일곱은…?' }, { id: 'good', t: '충실한 일곱 이삭', m: 'y7', h: '무성한 이삭은 풍성한 해예요.' },
       { id: 'thin', t: '파리하고 흉한 일곱 암소', m: 'f7', h: '살진 소를 먹고도 여전히 흉한 소… 무엇이 풍년을 삼킬까요?' }, { id: 'blight', t: '동풍에 마른 일곱 이삭', m: 'f7', h: '마른 이삭은 굶주림의 해예요.' },
       { id: 'twice', t: '꿈을 두 번 겹쳐 꾸심', m: 'sure', h: '같은 뜻을 두 번 보이신 것은…' }],
-    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨고 속히 행하시리라' }] }, () => say([
+    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨음이라 속히 행하시리니' }] }, () => say([
     J('일곱 좋은 암소는 일곱해요, 일곱 좋은 이삭도 일곱해니, 그 꿈은 하나이라.', '창세기 41:26'),
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
     J('바로께서 꿈을 두번 겹쳐 꾸신 것은, 하나님이 이 일을 정하셨음이라. 속히 행하시리니', '창세기 41:32', 'solemn'),
@@ -2311,7 +2311,7 @@ const STEPS7 = {
         { t: '각 사람의 돈은 그의 자루에 도로 넣으라', then: () => { if (!order.includes('s')) order.push('s'); setTimeout(next2, 30); } },
         { t: '길 양식을 그들에게 주라', then: () => { if (!order.includes('p')) order.push('p'); setTimeout(next2, 30); } },
         { t: '돈을 받고 곡식은 조금만 주라', then: () => setTimeout(() => say([T('성경에서 요셉은 곡물을 그 그릇에 채우게 하고, 길 양식도 주게 했어요(창 42:25). 다시 골라 보세요.')], pick), 30) }] }], null);
-      const next2 = () => { if (order.length < 3) return pick(); say([N('steward2', '분부대로 하겠습니다, 총리님. 은은 자루 아귀에 몰래 넣어 두겠습니다.'), T('요셉이 명하여 곡물을 그 그릇에 채우게 하고 각 사람의 돈은 그의 자루에 도로 넣게 하고 또 길 양식을 그들에게 주게 하니 그대로 행하였더라. (창세기 42:25)')], () => tick(S, 'sacks')); };
+      const next2 = () => { if (order.length < 3) return pick(); say([N('steward2', '분부대로 하겠습니다, 총리님. 은은 자루 아귀에 몰래 넣어 두겠습니다.'), T('요셉이 명하여 곡물을 그 그릇에 채우게 하고 각인의 돈은 그 자루에 도로 넣게 하고 또 길 양식을 그들에게 주게 하니 그대로 행하였더라. (창세기 42:25)')], () => tick(S, 'sacks')); };
       say([N('steward2', '총리님, 가나안에서 온 사람들의 나귀가 문 앞에 있습니다. 어떻게 할까요?')], pick); } },
     check: S => qd(S, 'sacks'), done(S, G, next) { cinDepart(S, G, next); }, next: 'g2_simeon' },
   g2_simeon: { ch: 8, obj: '옥에 갇힌 시므온 찾아가기', target: 'npc:simeon',
@@ -3446,7 +3446,7 @@ Object.assign(steps.c3_officers, {
   },
   check: S => !!C3(S).offIn,
   done(S, G, next) {
-    say([T('그들이 옥에 갇힌 지 수 일이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+    say([T('그들이 갇힌 지 수 일이라. 두 사람이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
   },
   next: 'c3_dreams'
 });
@@ -4159,7 +4159,7 @@ function answerScene(S, G) {
     syms: [{ id: 'fat', art: PZART.fat, t: '일곱 살진 암소', m: 'y7', h: '살지고 좋은 것은 좋은 해를 뜻해요. 일곱은…?' }, { id: 'good', art: PZART.good, t: '충실한 일곱 이삭', m: 'y7', h: '무성한 이삭은 풍성한 해예요.' },
       { id: 'thin', art: PZART.thin, t: '파리하고 흉한 일곱 암소', m: 'f7', h: '살진 소를 먹고도 여전히 흉한 소… 무엇이 풍년을 삼킬까요?' }, { id: 'blight', art: PZART.blight, t: '동풍에 마른 일곱 이삭', m: 'f7', h: '마른 이삭은 굶주림의 해예요.' },
       { id: 'twice', art: PZART.twice, t: '꿈을 두 번 겹쳐 꾸심', m: 'sure', h: '같은 뜻을 두 번 보이신 것은…' }],
-    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨고 속히 행하시리라' }] }, () => say([
+    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨음이라 속히 행하시리니' }] }, () => say([
     J('일곱 좋은 암소는 일곱해요, 일곱 좋은 이삭도 일곱해니, 그 꿈은 하나이라.', '창세기 41:26'),
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
     J('바로께서 꿈을 두번 겹쳐 꾸신 것은, 하나님이 이 일을 정하셨음이라. 속히 행하시리니', '창세기 41:32', 'solemn'),
@@ -7042,7 +7042,7 @@ function cinAccuse(S,G,next){
     { hour:21.4, fn:()=>{G.sfx('door');G.sfx('chain',{vol:.5});go=actorPath(P,[[0,-18.45,-5.98,0,0],[.7,-18.44,-6.1,0,-.36],[2.7,-18.4,-6.82,0,-.3],[3.3,-18.4,-6.9,0,0]],()=>Math.PI);PUT(G,-18.45,-5.98,Math.PI);cpose(null);}, each:t=>{walked=t;go(t);}, fadeIn:1.2, music:'j_prison', keepFrame:true,
       cam:[-17.5,ch+.4,-8.35], look:[-18.42,ch+.2,-6.5], fov:.66, dur:3.3, min:1.4 },
     /* one take with the last: the picture rises from the irons to his face (he ends his steps if the take before was cut short) */
-    { fn:()=>{const w=walked;walked=-1;eyes('hero',[-18.3,ch+2.5,-9.7],20);go2=t=>go(Math.min(3.3,w+t));}, each:t=>go2(t), keepFrame:true, cam:[-17.62,ch+1.4,-9.05], cam2:[-17.75,ch+1.38,-8.75], look:[-18.42,ch+1.16,-6.9], fov:.84, dur:8, mood:{'요셉':['sad',.6]}, t:'「그의 발은 차꼬를 차고, 그의 몸은 쇠사슬에 매였으니」', ref:'시편 105:18' },
+    { fn:()=>{const w=walked;walked=-1;eyes('hero',[-18.3,ch+2.5,-9.7],20);go2=t=>go(Math.min(3.3,w+t));}, each:t=>go2(t), keepFrame:true, cam:[-17.62,ch+1.4,-9.05], cam2:[-17.75,ch+1.38,-8.75], look:[-18.42,ch+1.16,-6.9], fov:.84, dur:8, mood:{'요셉':['sad',.6]}, t:'「그 발이 착고에 상하며 그 몸이 쇠사슬에 매였으니」', ref:'시편 105:18' },
   ],()=>{ cast();CLK.stop();GG.Game.musicOverride=null;next(); });
 }
 
@@ -7553,11 +7553,11 @@ function cowVision(S, G) { const O = (x, y, z) => [DWX + x, GG.DWORLD.Y + y, DWZ
   /* v60 the eye stays on those who are coming up out of the water */ herd = up => { const e = O(-90, up, 9); return () => { let x = 0, z = 0, n = 0; for (let i = 0; i < 4; i++) { const c = near(i); if (c) { x += c.x; z += c.z; n++; } } if (n) { e[0] += (x / n - e[0]) * 0.06; e[2] += (z / n - e[2]) * 0.06; } return e; }; }; GG.UI.hint(null); if (RT.cows.length !== 14) spawnCows(G); dreamReset({ fat: 0 }); GG.DW.look('river'); pharAt();
   dcine([
     { fn: () => G.teleport(DWX - 75.6, DWZ + 23.4, -2.0), cam: O(-74.4, 2.5, 23.6), cam2: O(-75.6, 2.45, 22.6), look: O(-88, 1.35, 15), fov: 0.86, dur: 7, fadeIn: 0.6, music: 'j_dream', ...phT('내가 꿈에 하숫가에 서서', 17, 'awe') },
-    { cam: O(-77.6, 1.55, 19.4), cam2: O(-76.8, 1.7, 18.2), look: herd(0.5), fov: 0.86, dur: 10, sfx: 'splash', each: t => { DN.fat = 0.1 + 0.78 * t / 10; }, ...phT('보니 살지고 아름다운 일곱 암소가 하수에서 올라와', 18, 'awe') },
+    { cam: O(-77.6, 1.55, 19.4), cam2: O(-76.8, 1.7, 18.2), look: herd(0.5), fov: 0.86, dur: 10, sfx: 'splash', each: t => { DN.fat = 0.1 + 0.78 * t / 10; }, ...phT('보니 살지고 아름다운 일곱 암소가 하숫가에 올라와', 18, 'awe') },
     { cam: O(-73.6, 1.9, 3.4), cam2: O(-74.4, 1.8, 5.6), look: O(-80.6, 1.3, 10.4), fov: 0.84, dur: 7.5, sfx: 'moo', each: t => { DN.fat = 0.88 + 0.12 * Math.min(1, t / 2); if (Math.random() < 0.25) motes(DWX - 79, GG.DWORLD.Y + 1.6, DWZ + 9, 1, [1, 0.9, 0.62], 9); }, ...phT('갈밭에서 뜯어먹고', 18, 'awe') },
     { fn: () => { DN.fat = 1; GG.DW.look('lean', 7); G.sfx('wind', { vol: 0.7 }); }, cam: O(-84.6, 1.35, -2.6), cam2: O(-84.0, 1.4, -1.8), look: O(-94.5, 0.7, 6.4), look2: O(-82.4, 1.0, 7.0), fov: 0.86, dur: 10, music: 'j_dread', each: t => { DN.lean = 0.02 + 0.84 * t / 10; }, ...phT('그 뒤에 또 약하고 심히 흉악하고 파리한 일곱 암소가 올라오니', 19, 'fear') },
     { fn: () => { DN.lean = 1; const c = near(7); if (c) c.px = undefined; }, cam: () => { const c = near(7); return c ? [c.x + 0.3, c.y + 1.45, c.z - 5.2] : O(-83, 1.6, 0); }, cam2: () => { const c = near(7); return c ? [c.x + 2.2, c.y + 1.35, c.z - 4.3] : O(-83, 1.6, 0); }, look: () => { const c = near(7); return c ? [c.x + 0.25, c.y + 0.95, c.z] : O(-83, 1.2, 4); }, fov: 0.92, dur: 7.5, ...phT('그같이 흉악한 것들은 애굽 땅에서 내가 아직 보지 못한 것이라', 19, 'fear') },
-    { cam: O(-73.4, 2.5, 17.6), cam2: O(-74.6, 2.1, 16.4), look: O(-81.6, 1.35, 9.4), fov: 0.88, dur: 11, sfx: 'wind', each: t => { DN.lean = 1; DN.swallow = clamp((t - 0.8) / 9.2, 0, 1); }, ...phT('그 파리하고 흉악한 소가 처음의 일곱 살진 소를 먹었으며', 20, 'fear') },
+    { cam: O(-73.4, 2.5, 17.6), cam2: O(-74.6, 2.1, 16.4), look: O(-81.6, 1.35, 9.4), fov: 0.88, dur: 11, sfx: 'wind', each: t => { DN.lean = 1; DN.swallow = clamp((t - 0.8) / 9.2, 0, 1); }, ...phT('그 파리하고 흉악한 소가 처음의 일곱 살찐 소를 먹었으며', 20, 'fear') },
     { fn: () => { DN.swallow = 1; }, cam: O(-76.2, 1.5, 12.6), cam2: O(-77.0, 1.45, 11.8), look: O(-83.0, 1.3, 9.0), fov: 0.84, dur: 8.5, ...phT('먹었으나 먹은 듯하지 아니하여 여전히 흉악하더라', 21, 'fear') },
     { keepFrame: true, cam: O(-77.0, 1.45, 11.8), cam2: O(-77.5, 1.5, 12.3), look: O(-83.0, 1.3, 9.0), fov: 0.84, dur: 3.8, fadeOut: 2.6, music: '', ...phT('내가 곧 깨었다가', 21) }, // (the picture sinks into the dark as he wakes: it was 3.8 s of plain black under the verse)
   ], () => { RT.cows.length = 0; dreamReset(); const p = G.npc('pharaoh'); kingUp(1); if (p) place('pharaoh', EAR[0] + 3.4, EAR[1] + 4.6, -2.5, { dy: 0.001, vis: true }); (S.q.seen = S.q.seen || {}).cows = 1; GG.DW.look('gold'); GG.Game.musicOverride = 'j_dream'; G.teleport(DWX - 69.5, DWZ + 11.5, 2.4); if (GG.Game.CAM) GG.Game.CAM.yaw = 2.4 + Math.PI; G.snapCam && G.snapCam(); G.UI.quest(); G.UI.hint('다시 꿈이 이어져요 · 빛나는 이삭 곁으로', 'visionears', 'eye'); });
