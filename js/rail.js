@@ -35,7 +35,7 @@ function lay(force) { const els = ORDER.map($), vis = els.map(e => shown(e)); /*
       st.top = was; void tst.offsetWidth; st.transition = ''; } if (was !== want) st.top = want; } }
 /* 줄이 길어 아래쪽 단추(퀵슬롯 · 점프 · 오른쪽 스틱)에 닿을 때 별자리는 줄 왼쪽, 거리와 같은 높이에 놓여요 */
 const padTop = (r, y0) => { let t = innerHeight; for (const id of ['btnQuick', 'btnJump', 'stickR']) { const q = document.getElementById(id); if (!shown(q) || !q.offsetHeight) continue; const b = q.getBoundingClientRect(); if (b.right > r.left - 4 && b.left < r.right + 4 && b.bottom > y0) t = Math.min(t, b.top); } return t; };
-function tick() { try { lay(false); } catch (e) { } requestAnimationFrame(tick); }
+let odd = 0; function tick() { if (odd ^= 1) try { lay(false); } catch (e) { } requestAnimationFrame(tick); }
 requestAnimationFrame(tick);
 addEventListener('resize', () => setTimeout(() => lay(true), 60));
 G.Rail = Object.assign(G.Rail || {}, { lay: () => lay(true) });

@@ -11,7 +11,8 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, k) => a + (b
 // ------------------------------------------------------------------- 3×3 rotations (row major), the rig's order Ry·Rx·Rz
 const eul = (R, x, y, z) => { const cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x), cz = Math.cos(z), sz = Math.sin(z);
   R[0] = cy * cz + sy * sx * sz; R[1] = -cy * sz + sy * sx * cz; R[2] = sy * cx; R[3] = cx * sz; R[4] = cx * cz; R[5] = -sx; R[6] = -sy * cz + cy * sx * sz; R[7] = sy * sz + cy * sx * cz; R[8] = cy * cx; return R; };
-const mul = (a, b, o) => { o = o || new Float64Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return o; };
+const mul = (a, b, o) => { o = o || new Float64Array(9); const b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3], b4 = b[4], b5 = b[5], b6 = b[6], b7 = b[7], b8 = b[8]; let x = a[0], y = a[1], z = a[2]; /* (written out: this runs for every bone of everybody) */
+  o[0] = x * b0 + y * b3 + z * b6; o[1] = x * b1 + y * b4 + z * b7; o[2] = x * b2 + y * b5 + z * b8; x = a[3]; y = a[4]; z = a[5]; o[3] = x * b0 + y * b3 + z * b6; o[4] = x * b1 + y * b4 + z * b7; o[5] = x * b2 + y * b5 + z * b8; x = a[6]; y = a[7]; z = a[8]; o[6] = x * b0 + y * b3 + z * b6; o[7] = x * b1 + y * b4 + z * b7; o[8] = x * b2 + y * b5 + z * b8; return o; };
 const app = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
 const inv = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
 const wrap = d => { d %= 2 * PI; return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
@@ -26,7 +27,7 @@ const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l
 const D = (rig, i) => { const d = rig.def[i]; return [d[2], d[3], d[4]]; };
 function frameOf(rig, b) { const o = b * 3, R = eul(new Float64Array(9), rig.rot[o], rig.rot[o + 1], rig.rot[o + 2]), p = rig.def[b][1];
   if (p < 0) { const d = D(rig, b); return { R, p: [d[0] + rig.off[0], d[1] + rig.off[1], d[2] + rig.off[2]] }; }
-  const F = frameOf(rig, p), v = app(F.R, sub(D(rig, b), D(rig, p))); return { R: mul(F.R, R), p: [F.p[0] + v[0], F.p[1] + v[1], F.p[2] + v[2]] }; }
+  const F = frameOf(rig, p), f = F.R, q = F.p, d = rig.def[b], e = rig.def[p], x = d[2] - e[2], y = d[3] - e[3], z = d[4] - e[4]; q[0] += f[0] * x + f[1] * y + f[2] * z; q[1] += f[3] * x + f[4] * y + f[5] * z; q[2] += f[6] * x + f[7] * y + f[8] * z; mul(f, R, f); return F; /* (the parent's frame was made for this call alone: it is carried on, not copied) */ }
 H.frameOf = frameOf;
 const FR = { c: 'chest', h: 'head', p: 'pelvis', tL: 'thighL', tR: 'thighR', sL: 'shinL', sR: 'shinR' };
 /* a point given on the body as it stands in the bind pose (metres on Joseph), carried along by a bone */

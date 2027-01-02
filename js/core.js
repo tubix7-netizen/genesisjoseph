@@ -60,6 +60,8 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   worn: 1,
   /* reflect = the scene lies mirrored on the water (mirrorPass: drawn once more from below into a small picture; 0 = the water shows the sky alone) */
   reflect: 1,
+  /* castLens = a shadow that cannot fall into the picture is not drawn (0 = every one is) */
+  castLens: 1,
   /* fire2 = the drawn fire: a flame of tongues that lick, part and tear off at the tip, in two or three sheets; coals that glow in patches; few sparks in curls and a thin smoke;
      and its light: a round warm pool in two or three soft steps that breathes and wanders with the flame, a warm and a blue side on whoever stands by it (0 = the fire of v66)
      fireSh = the strongest fire close by throws long soft shadows that sway with the flame (0 = none; never on 「낮음」) */
@@ -3098,7 +3100,13 @@ R.dummyShadow = function () {
 function shFarOf(sd, ext) { const sunH = Math.hypot(sd[0], sd[2]); return R.noShadowFar ? 0 : Math.min(150, ext * 1.42 + 16 * sunH / Math.max(sd[1], 0.08)); }
 /* v66 the lowest tier: of what moves only the near and the not-too-small things in front of the lens cast (a street used to draw 150 pieces into the map in every frame, twice the picture itself) */
 function lowSkip(S, x, z, r) { if (!R.shadowOne) return false; const fx = x - S.focus[0], fz = z - S.focus[2], q = fx * fx + fz * fz; if (q > 121) return true; if (r !== undefined && r < (q > 16 ? 0.45 : 0.16)) return true; const tx = S.target[0] - S.cam[0], tz = S.target[2] - S.cam[2]; return (x - S.cam[0]) * tx + (z - S.cam[2]) * tz < -3 * Math.hypot(tx, tz); }
-function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && !lowSkip(S, d.m[12], d.m[14], d.mesh.bs ? d.mesh.bs[3] * Math.hypot(d.m[0], d.m[1], d.m[2]) : 1) && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
+/* whose shadow can be seen at all: the body and the whole way its shadow falls, against the lens. Used only for the casters that are drawn anew every frame; the kept map holds everyone, for the eye may turn before it is drawn again */
+const FC = new Float32Array(20); let fcOn = false, fcx = 0, fcy = 0, fcz = 0;
+function castLens(S, m) { fcOn = GFX.castLens !== 0; if (!fcOn) return; const sd = S.env.sunDir, k = Math.min(64, 7 / Math.max(0.05, sd[1])); fcx = -sd[0] * k; fcy = -sd[1] * k; fcz = -sd[2] * k; const a = S.cam, g = -((S.focus && S.focus[1]) || 0);
+  for (let i = 0; i < 5; i++) { const q = i >> 1, w = i & 1 ? -1 : 1, x = m[3] + w * m[q], y = m[7] + w * m[4 + q], z = m[11] + w * m[8 + q], d = m[15] + w * m[12 + q], l = Math.hypot(x, y, z) || 1; FC[i * 4] = x / l; FC[i * 4 + 1] = y / l; FC[i * 4 + 2] = z / l; FC[i * 4 + 3] = d / l; } }
+function castSeen(x, y, z, r) { if (!fcOn) return true; const k = 1 + r * 0.5; /* (tall things throw longer shadows) */ for (let i = 0; i < 20; i += 4) { const d = FC[i] * x + FC[i + 1] * y + FC[i + 2] * z + FC[i + 3], e = (FC[i] * fcx + FC[i + 1] * fcy + FC[i + 2] * fcz) * k; if (d < -r - 0.5 && d + e < -r - 0.5) return false; } return true; }
+function castDyn(d) { const b = d.mesh.bs, m = d.m; if (!fcOn || !b) return true; return castSeen(m[0] * b[0] + m[4] * b[1] + m[8] * b[2] + m[12], m[1] * b[0] + m[5] * b[1] + m[9] * b[2] + m[13], m[2] * b[0] + m[6] * b[1] + m[10] * b[2] + m[14], b[3] * Math.max(1, Math.hypot(m[0], m[1], m[2]))); }
+function shadowMovers(S, SV, P) { for (const d of S.dyn) if (d.shadow !== false && !d.mesh.leaf && castDyn(d) && !lowSkip(S, d.m[12], d.m[14], d.mesh.bs ? d.mesh.bs[3] * Math.hypot(d.m[0], d.m[1], d.m[2]) : 1) && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } }
 const NO_FACE_WARP = [0, 0, 0, 0], ROCK0 = [0.6, 0.5, 0.42];
 function skinBones(P, k) {
   gl.uniformMatrix4fv(P.U.uBones, false, k.bones);
@@ -3115,7 +3123,7 @@ function skinBones(P, k) {
   P.faceWarp = warp;
 }
 function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setCommonDepth(P, SV);
-  for (const k of S.skinned) { if (k.shadow === false || (k.bs && (lowSkip(S, k.bs[0], k.bs[2]) || !visible(k.bs)))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
+  for (const k of S.skinned) { if (k.shadow === false || (k.bs && (lowSkip(S, k.bs[0], k.bs[2]) || !visible(k.bs) || !castSeen(k.bs[0], k.bs[1], k.bs[2], k.bs[3] + 0.6)))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
 /* the people and animals of a picture; mir = metres: only those that near, without fleece and loose locks (for the picture in the water) */
 function drawPeople(S, mir) {
   let P = R.P.skin; if (mir) mirrorUse(P, S); else { gl.useProgram(P.p); setCommon(P, S); }
@@ -3346,7 +3354,7 @@ R.render = function (S, W, H) {
   /* v17.3 P13 shadow update rate: R.shadowRate = 2 redraws the shadow map every second frame and reuses the last map (and its matrix) in between.
      Game sets it only while frames are slow; at 1 (the default) nothing changes. A fresh map is forced when the hero has moved >2.5 m since the last one. */
   const useShadow = R.shadowSize && S.shadowOn; let redo = useShadow;
-  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 12 : (R.shadowRate || 1) + (split ? 1 : 0); // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
+  const split = !!(useShadow && R.shadowFB0 && ((R.shadowRate || 1) > 1 || R.shadowOne)), rate = R.shadowOne ? 12 : (R.shadowRate || 1) + (split ? (R.shStill ? 4 : 1) : 0); /* (shStill: no leaves in the kept map: walls do not sway, every sixth frame is plenty) */ // (v64 the lowest tier: its small map of still casters only every 6th frame, or when the hero has moved) // v26 (split: the still casters every 3rd frame, the moving ones every frame)
   if (split !== R.shadowSplit) { R.shadowSplit = split; R.shadowValid = false; }
   if (!useShadow) R.shadowValid = false;
   else if (rate > 1 && R.shadowValid && R.shadowAge + 1 < rate && Math.hypot(S.focus[0] - R.shadowFx, S.focus[2] - R.shadowFz) < 2.5) { redo = false; R.shadowAge++; }
@@ -3382,7 +3390,7 @@ R.render = function (S, W, H) {
     if (nLeaf) { P = R.P.dInstLeaf; gl.useProgram(P.p); setCommonDepth(P, SV); for (const s of S.insts) if (s.n && s.shadow && s.mesh.leaf && visible(s.bs)) instDraw(s, true, f, shFar); }
     P = R.P.dLeaf; gl.useProgram(P.p); setCommonDepth(P, SV);
     UQ = P.U.uQ; if (shLeaf) for (let i = 0, L = S.statics; i < L.length; i++) { const m = L[i]; if (m._sv && m.leaf) drawStatic(m, shFar ? f : null, shFar); }
-    for (const d of S.dyn) if (d.mesh.leaf && d.shadow !== false && visible(d.mesh.bs, d.m)) { gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
+    R.shStill = GFX.castLens !== 0 && !shLeaf && !nLeaf; for (const d of S.dyn) if (d.mesh.leaf && d.shadow !== false && visible(d.mesh.bs, d.m)) { R.shStill = false; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
     if (!split) shadowSkinned(S, SV);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -3395,7 +3403,7 @@ R.render = function (S, W, H) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, R.shadowFB); gl.viewport(0, 0, R.shadowSize, R.shadowSize);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 4.0); gl.disable(gl.CULL_FACE); frustum(LVP);
     const SV = { cam:S.cam, env, time:S.time, breeze:S.breeze, shadowOn:0 }; const P = R.P.dLit; gl.useProgram(P.p); setCommonDepth(P, SV);
-    shadowMovers(S, SV, P); gl.uniformMatrix4fv(P.U.uModel, false, IDM); shadowSkinned(S, SV);
+    castLens(S, VP); shadowMovers(S, SV, P); gl.uniformMatrix4fv(P.U.uModel, false, IDM); shadowSkinned(S, SV); fcOn = false;
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   if (S.fsh && S.fl) fireShadow(S); // v70
