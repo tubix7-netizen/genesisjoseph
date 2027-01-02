@@ -244,7 +244,7 @@ const RUM = {
   canaan: [['요즘 들에 늑대가 자주 나타난대요. 밤길 조심하세요.', '요즘 들에 늑대가 자주 나타난다더군. 밤길 조심하게.'], ['남쪽으로 대상이 지나갔는데, 향품 냄새가 온 길에 가득했어요.', '남쪽으로 대상이 지나갔는데, 향품 냄새가 온 길에 가득했다네.'], ['어제 새끼 양이 셋이나 태어났대요.', '어제 새끼 양이 셋이나 태어났다는구먼.'], ['저 언덕 너머 상수리 숲엔 사슴이 산대요.', '저 언덕 너머 상수리 숲엔 사슴이 산다네.'], ['비가 오면 시냇물이 금방 불어요. 건널 때 조심하세요.', '비가 오면 시냇물이 금방 분다네. 건널 때 조심하게.']],
 };
 /* v58m what he did for somebody in this place comes first (js/depth.js), once from each neighbour */
-const newsOf = (S, n) => (G.Depth && G.Depth.gossip && G.Depth.gossip(n)) || rumor(S, n);
+const newsOf = (S, n) => (G.FarCity && G.FarCity.rumor && G.FarCity.rumor(S, tone(n))) || (G.Depth && G.Depth.gossip && G.Depth.gossip(n)) || rumor(S, n);
 function rumor(S, n) { const EP = EPf(), k = tone(n), l = landOf(n) === 'egypt' ? 'egypt' : 'canaan', tm = times(); if (k === 'kid') return by(n, RUM.kid[l]);
   const own = EP.rumors ? EP.rumors(S, n) : [], pool = RUM[l].concat(l === 'egypt' && (tm === 'plenty' || tm === 'famine') ? RUM[tm].concat(RUM[tm]) : []).map(x => k === 'old' ? x[1] || x[0] : x[0]);
   return by(n, k !== 'old' && own.length && Math.random() < 0.4 ? own : pool); }

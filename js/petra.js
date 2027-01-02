@@ -1,5 +1,5 @@
-/* 물의 기억 · 자유 여행에서만 만날 수 있는 IF 이야기.
- * 협곡을 찾아 들어오기 전까지는 장소, 의뢰, 길잡이에 등록하지 않는다.
+/* 물의 기억 · 걸어서 찾거나 꿈으로 만나는 IF 이야기.
+ * 어디서 보이고 어떻게 들리는지는 js/farcity.js가 맡는다.
  */
 (function(G) {
 'use strict';
@@ -8,6 +8,7 @@ if(!E || !D || !X)return;
 const key='petra', F=()=>D.st(key), P=()=>g.P;
 const {sin,cos,PI,hypot,abs,min,max}=Math, tau=PI*2;
 const x0=215.6,z0=215.1, sand=0xcb8062, gold=0xf6bd76, black=0x223447, rock=0x8a4640, blue=0x52e8e3;
+const roam=s=>G.FarCity?G.FarCity.open(s):s.step==='j_end';
 const aWorld=E.build;
 E.build=function(W){
   aWorld.apply(this,arguments);
@@ -38,12 +39,12 @@ E.build=function(W){
 const previous=E.flats;
 E.flats=function(list,s,Gm,t){
   previous?.apply(this,arguments);
-  if(s.step!=='j_end'||hypot(P().x-x0,P().z-z0)>20)return;
+  if(!roam(s)||hypot(P().x-x0,P().z-z0)>20)return;
   const y=g.W().heightAt(x0,z0);
   G.Haze?.draw(list,'ptseam',[x0-.28,y+2.6,z0+1.6],[x0,y+.06,z0-.33],.39,[.32,.86,.99],.55+.15*sin(t*1.8),t,{noSource:true});
 };
 g.CTX.push(s=>{
-  if(g.EP()!==E||s.step!=='j_end'||P().act||P().ride||U.busy()||g.cineOn)return;
+  if(g.EP()!==E||!roam(s)||P().act||P().ride||U.busy()||g.cineOn)return;
   const p=P();
   if(abs(p.x-x0)<1.62&&p.z>z0-2.24&&p.z<z0+1.96)
     return [{x:x0,z:z0+.6,y:1.27,key:'ptSeam',d:-1,story:true,noMagnet:true,
