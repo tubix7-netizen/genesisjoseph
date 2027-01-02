@@ -36,12 +36,16 @@ C.actionTime=(p,dt)=>{
   p.actionTurn=null;
   return -q.remain;
 };
+// A hard cut in a film that asks for a new posture (rig.cut) gets it at once:
+// he was still standing, his head out of the picture, while the new shot
+// already showed him on his knees beside the sick man.
+const filmCut=r=>{const c=r.cut&&G.Cine&&G.Cine.on&&G.Cine,sh=c&&c.t<.1&&c.shots&&c.shots[c.i];return !!(sh&&sh.cut);};
 C.begin=(p,st,dt)=>{
   const r=p.rig, f=r.flow||state(r);
   const heading=p.face;
   // A shot change in the same place is not a change of pose. Only a real
   // location change (new scene, a warp, loading a save) starts a new path.
-  const far=!f.valid||hypot(p.x-f.x,p.z-f.z)>max(.91,dt*19.5)||abs(p.y-f.y)>1.07;
+  const far=!f.valid||hypot(p.x-f.x,p.z-f.z)>max(.91,dt*19.5)||abs(p.y-f.y)>1.07||filmCut(r);
   r.continuous=!far;
   if(far){
     f.face=heading;f.omega=f.spin=f.step=0;
