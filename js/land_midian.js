@@ -10,7 +10,7 @@ const t = Ls.tint, LM = Ls.lookOf('midian') || Ls.lookOf('ishmael'), LI = Ls.loo
 const GUIDE = '미디안 대상 사람 르우';
 const SAND = 0xc89a64, RED = 0xa8583a, RED2 = 0x9a4a30, POOL = [0, 4];
 const CAMELS = [[-44, 30], [46, 34], [-40, -30]]; // lost in the canyons
-Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7, seed: 57, sfx: 'step',
+Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7, seed: 57, flow: [0.01, 0.015, 0.34], sfx: 'step',
   spawn: [0, -36, 0], help: ['미디안 광야', '애굽 동쪽 붉은 바위 땅 · 오아시스와 천막 마을 · 돌아갈 땐 대상 사람 르우에게'], hello: ['미디안 광야 도착!', '붉은 바위와 오아시스의 땅'],
   depart: { id: 'mdGuideE', name: GUIDE, look: t(LM, { clothCol: 0x7a4a2a }), x: 54, z: 28, face: -Math.PI / 2, when: () => Ls.after('c5_patrol'), place: '고센 들판 · 미디안 대상',
     intro: ['애굽의 총리님! 저는 미디안 대상의 르우입니다. 고센에서 양털을 사서 동쪽으로 돌아가는 길이에요.', '우리 미디안 사람들은 광야의 별을 보고 길을 찾지요. 향품과 유향을 싣고 애굽을 오간 지 오래되었어요.'], ask: '우리 천막 마을에 가 보시겠어요? 낙타로 며칠 길이에요.', go: '낙타 타고 미디안으로', night: '밤 광야는 별이 길잡이지만, 총리님을 모시고는 낮에 떠나요!', backMsg: '고센 들판' },
@@ -38,8 +38,9 @@ Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7,
   floor: (lx, lz) => { if (Math.hypot(lx - POOL[0], lz - POOL[1]) < 5.2) return null; if (Math.abs(lx) < 56 && Math.abs(lz) < 44) return 64; return null; },
   water: (lx, lz) => { const d = Math.hypot(lx - POOL[0], lz - POOL[1]); if (d < 5.2) return { level: 63.7, bed: 64 - Math.min(1.4, (5.2 - d) * 0.45) }; return null; },
   build(B) { const { box, cyl, sph, put, col, colR, rng, g, X, Z, BY } = B;
-    box(116, 14, 92, 0, BY - 7, 0, SAND); g.box(500, 1, 500, { at: [X, BY - 0.4, Z], c: 0xc0905a, j: 0.05 });
-    cyl(5.6, 5.6, 0.2, 20, POOL[0], BY - 1.5, POOL[1], 0x6a7a5a); // the pool's floor (the water mesh sits just under the sand around it)
+    const H = 7; for (const [x, z, w, d] of [[-32.5, 0, 51, 92], [32.5, 0, 51, 92], [0, (POOL[1] - H - 46) / 2, 2 * H, POOL[1] - H + 46], [0, (POOL[1] + H + 46) / 2, 2 * H, 46 - POOL[1] - H]]) box(w, 14, d, x, BY - 7, z, SAND); // v70 (the sand lay over the pool: he sank into it, and no water was to be seen)
+    for (const [x, z, w, d] of [[-154, 0, 192, 500], [154, 0, 192, 500], [0, -148, 116, 204], [0, 148, 116, 204]]) g.box(w, 1, d, { at: [X + x, BY - 0.5, Z + z], c: 0xc0905a, j: 0.05 });
+    G.Shore.pool(g, X + POOL[0], Z + POOL[1], 5.2, BY, H, d => BY - Math.min(1.4, (5.2 - d) * 0.45), SAND, (x, y) => y > 63.86 ? 0xd2ac70 : y > 63.66 ? 0xa98250 : y > 63.1 ? 0xb39a66 : 0x7f8a60);
     // red sandstone cliffs round the basin, with canyon mouths where camels stray
     const cliff = (x, z, w, d, h) => { box(w, h, d, x, BY + h / 2 - 0.2, z, rng() < 0.5 ? RED : RED2, { j: 0.12, ry: (rng() - 0.5) * 0.3 }); box(w * 0.8, h * 0.25, d * 0.8, x + (rng() - 0.5) * 2, BY + h + h * 0.1, z, RED2, { j: 0.12 }); col(x, z, w, d, BY - 1, BY + h + 2, true); };
     for (let i = 0; i < 9; i++) { const x = -52 + i * 13; if (Math.abs(x - 46) < 6) continue; cliff(x, 46 + rng() * 2, 12, 6, 9 + rng() * 6); }

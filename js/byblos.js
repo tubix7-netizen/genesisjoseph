@@ -86,10 +86,12 @@ function buildQuay(W) { const E = EP.envx || {}, x0 = Q.x + 0.6, x1 = -107.5, y 
   EP._quay = { x0: x1, x1: x0 + 0.2, z0: z - 1.3, z1: z + 1.3, y: y + 0.0 }; }
 function cedarTree(g, x, y, z, s) { g.cyl(0.22 * s, 0.34 * s, 3.2 * s, 6, { at: [x, y + 1.6 * s, z], c: CEDAR });
   for (let k = 0; k < 4; k++) g.cyl(0.3 * s, (2.6 - k * 0.5) * s, 0.55 * s, 9, { at: [x, y + (2.0 + k * 1.05) * s, z], c: k % 2 ? LEAF2 : LEAF }); g.cyl(0.05, 0.5 * s, 0.9 * s, 7, { at: [x, y + 6.3 * s, z], c: LEAF }); }
+const COAST = G.Shore.coast({ x0: -48, x1: 48, zf: -28.8, zb: 30, y: BY + 0.02, k: 3.2 / 5.6 });
 function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => { const c = W.addCol(Object.assign({ on: false }, o)); COLS.push(c); return c; }, X = BX, Z = BZ;
   const box = (w, h, d, x, y, z, c, o) => g.box(w, h, d, Object.assign({ at: [X + x, y, Z + z], c }, o || {}));
   // ground: a limestone shelf by the sea, a sand beach, paved streets, gardens
-  box(96, 14, 58, 0, BY - 7, 1, 0x9a8a68); box(300, 14, 110, 0, BY - 7.6, 84, 0x6e7a52); // the town shelf · the green feet of Lebanon behind it box(96, 0.06, 6, 0, BY + 0.01, -25, 0xd0bc8a, { j: 0.02 }); box(97, 1.2, 4, 0, SEA - 0.1, -29.2, 0xd8c898, { rx: 0.18 });
+  box(96, 14, 58, 0, BY - 7, 1, 0x9a8a68); box(300, 14, 110, 0, BY - 7.6, 84, 0x6e7a52); // the town shelf · the green feet of Lebanon behind it
+  box(96, 0.5, 6.8, 0, BY - 0.24, -25.4, 0xdcc894, { j: 0.02 }); COAST.draw(g, X, Z, SEA); // the sand, down into the sea as he walks it (beach() below)
   box(6, 0.06, 46, 0, BY + 0.02, 2, 0xa89c84, { j: 0.03 }); box(84, 0.06, 5, 0, BY + 0.025, 4, 0xa89c84, { j: 0.03 });
   for (const [x, z, w, d] of [[-28, 17, 30, 14], [28, 17, 30, 14], [-30, -6, 18, 10], [32, -4, 14, 8]]) box(w, 0.05, d, x, BY + 0.015, z, 0x5e7e42, { j: 0.06 });
   box(4, 14, 18, -14, BY - 7, -36, 0xa89a82); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) g.cyl(0.18, 0.22, 0.6, 7, { at: [X - 14 + s * 1.6, BY + 0.3, Z - 30 - i * 4], c: 0x6a5a48 }); // the stone quay with bollards
@@ -134,7 +136,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
   const statics = [R.mesh(g)]; statics[0].outline = true;
   // the sea: the shared water shader at a higher level, out to the horizon
   const d = [], st = 12, n = 50; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = X - st * n / 2 + i * st, z0 = Z - st * n / 2 + j * st, x1 = x0 + st, z1 = z0 + st; const v = (x, z) => d.push(x, SEA, z, 0, 1, 0, 1, 1, 1, 0, 0); v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0); }
-  const w0 = W.water || {}; const sea = { mesh: R.mesh(new Float32Array(d)), level: SEA, map: w0.map, heightTex: w0.heightTex, shallow: [0.16, 0.5, 0.6], deep: [0.03, 0.18, 0.34] };
+  const sea = Object.assign({ mesh: R.mesh(new Float32Array(d)), level: SEA, shallow: [0.16, 0.5, 0.6], deep: [0.03, 0.18, 0.34], flow: [0.05, 0.16, 1.2] }, G.Shore.bed(X, Z, SEA, COAST.at)); /* v70 */
   return { statics, sea }; }
 /* v18.34 the sea off the shelf: swim in it (the shelf edge is a step you climb out over) */
 const beach = lz => BY + 0.02 - (-28.8 - lz) / 5.6 * 3.2; /* the shore slopes into the water over 5.6 m (you could not climb back out over a 2.5 m step) */

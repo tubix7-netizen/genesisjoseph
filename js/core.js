@@ -57,7 +57,9 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   /* weave = linen, wool and leather show their own surface near the eye, cloth falls in soft folds (people and what they wear; assets/look/weave.webp, docs/출처.md) */
   weave: 1,
   /* worn = lived-in walls: splashed mud along the foot, warm brick showing where the plaster has come away, repaired patches, streaks of rain (the height over the ground comes with the wall, see _emit) */
-  worn: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  worn: 1,
+  /* reflect = the scene lies mirrored on the water (mirrorPass: drawn once more from below into a small picture; 0 = the water shows the sky alone) */
+  reflect: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1511,7 +1513,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       float dk=smoothstep(0.47+tw,0.47-tw,g1),pl=smoothstep(0.60-tw,0.60+tw,g1);
       col*=mix(vec3(1.0),vec3(0.84,0.765,0.70),dk*bare*(1.0-0.6*way));col*=mix(vec3(1.0),vec3(1.10,1.09,1.07),pl*bare);
       float cr=smoothstep(0.035,0.0,abs(g1-0.47+0.035*(n3-0.5)))*nr*(1.0-way);col*=1.0-0.10*cr*bare; // (the dried rim of a damp place)
-      float cl=smoothstep(0.56,0.72,noise(P*0.55+61.0));
+      float cl=smoothstep(0.56,0.72,noise(P*0.55+61.0));if(uLand.y>-900.0)cl*=smoothstep(0.10,0.42,vW.y-uLand.y); // (v70 no dry grass on the bed of the river)
       if(cl*nr>0.01){vec2 s2=dab(P,0.21,pt,0.5,0.75*cl,7.0),s3=dab(P+0.07,0.15,pt,-0.5,0.7*cl,77.0),s4=dab(P-0.05,0.26,pt,1.3,0.6*cl,137.0);if(s3.x>s2.x)s2=s3;if(s4.x>s2.x)s2=s4; // dry grass blown together in clusters
         float st=s2.x*nr*bare*(1.0-0.85*way);col*=1.0-0.10*cl*nr*bare;col=mix(col,mix(vec3(0.90,0.77,0.45),vec3(0.62,0.56,0.27),s2.y),st*0.8);}
     }
@@ -2122,49 +2124,30 @@ void main(){
 }`;
 const VS_WATER = `layout(location=0) in vec3 aPos;uniform mat4 uVP;uniform float uLevel,uTime,uPool;out vec3 vW;
 void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0.03+cos(uTime*1.1+w.z*0.3)*0.03)*(uPool>0.5?0.2:1.0);vW=w;gl_Position=uVP*vec4(w,1.0);}`; /* v18.24 uPool: garden pools keep their own height per vertex */
-/* v18.23 water, after the literature: a sum of directional waves with deep-water dispersion ω² = g·k (Tessendorf 2001, "Simulating
-   Ocean Water"; Finch 2004, GPU Gems ch.1) plus fine ripples that fade with distance, Schlick's Fresnel with water's F0 ≈ 0.02,
-   Beer–Lambert absorption through the water depth (red goes first, so deep water turns blue-green), sun caustics on a shallow bed,
-   a light scattered through wave crests, a sharp sun glint and foam broken up along the shore. */
+/* v70 water. The surface is one tile of ripples (R.ripTex, made at the start: slope, height, a net of cells) laid three times, each turned and drifting its own way;
+   its mip maps calm the far water by themselves. What lies mirrored on it is the scene itself (mirrorPass below), bent by the broad ripples; where there is no such
+   picture (the lowest tier, water at another height) it is the sky alone. Colour by depth, a net of light on a shallow bed, the sun's road by the rule of sea glitter
+   (Cox and Munk 1954: a patch flashes when its slope sends the sun to the eye), a lapping line of foam, rings of rain. */
 const FS_WATER = `uniform float uMir;uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
 uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
-in vec3 vW;out vec4 o;uniform sampler2D uHeight;uniform vec4 uMap;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP;
+in vec3 vW;out vec4 o;uniform sampler2D uHeight,uMirT,uRip;uniform vec4 uMap,uMirK,uFlow;uniform vec2 uMirS;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP,uMirVP;
+/* uMirK: x = how much of the mirrored picture is there, y = the level it was drawn for, z = how far ripples bend it, w = blur · uMirS = its picture's size in units of slope
+   uFlow: xy = the stream (m/s), z = how ruffled, w = rain · uMap: xy = corner, z = size of the map of the bed, w = what its heights are counted from */
 ` + NOISE + FS_COMMON + `
+const mat2 RA=mat2(0.80,0.60,-0.60,0.80),RB=mat2(0.28,0.96,-0.96,0.28);
 void main(){
-  vec2 uv=(vW.xz-uMap.xy)/uMap.z;float th=texture(uHeight,uv).r;float depth=uPool>0.5?uPool:uLevel-th; /* a pool: a fixed depth (uPool metres) over its tiled bed */
-  float px=length(fwidth(vW.xz))+1e-4,dg=fwidth(depth); // v62 metres of water under one pixel
+  vec2 p=vW.xz;
+  float depth=uPool>0.5?uPool:uLevel-uMap.w-texture(uHeight,(p-uMap.xy)/uMap.z).r; /* a pool: a fixed depth (uPool metres) over its tiled bed */
+  float px=length(fwidth(p))+1e-4,dg=fwidth(depth); // metres of water under one pixel
+  vec2 fl=uFlow.xy*uTime;
+  vec4 r1=texture(uRip,RA*(p-fl)*0.062+uTime*vec2(0.006,0.010)),r2=texture(uRip,RB*(p-fl*1.2)*0.147-uTime*vec2(0.014,0.011)),r3=texture(uRip,(p-fl*1.5)*0.37+uTime*vec2(-0.027,0.021));
   if(depth<-0.03)discard;
-  vec3 V=normalize(uCamPos-vW);float dist=length(uCamPos-vW);vec2 p=vW.xz;
-  vec2 g=vec2(0.0);float hs=0.0;
-  float gx=uGfxD.x,n1=0.5,n2=0.5,kN=0.0;
-  if(gx>0.5){ /* v62 clear stylised water: a slow swell and small ripples whose every wave dies away before it gets smaller than a pixel, so the far river
-                 lies calm and mirrors the sky instead of breaking into blocks; two drifting layers of the shared noise bend the ripples out of their grid
-                 and serve the net of light on the bed and the glints as well (the same two look-ups on phones and on a desk) */
-    kN=1.0-smoothstep(0.16,0.55,px);
-    n1=noise(p*1.35+uTime*vec2(0.33,0.21));n2=noise(p*1.8-uTime*vec2(0.24,0.30));
-    for(int i=0;i<3;i++){float fi=float(i);float an=fi*2.39996+0.6;vec2 D=vec2(cos(an),sin(an));float L=6.5/(1.0+fi*0.9);float k=6.2832/L;
-      float A=0.034/(1.0+fi*0.9)*(1.0-smoothstep(0.10*L,0.40*L,px));
-      float ph=k*dot(D,p)-sqrt(9.8*k)*0.30*uTime+fi*1.7+(n1-0.5)*1.4;g+=D*(A*k*cos(ph));hs+=A*sin(ph);}
-    float f1=1.0-smoothstep(0.08,0.34,px);vec2 q=p*1.9;
-    float a1=dot(q,vec2(0.8,0.6))*3.1-uTime*2.3+n1*5.0,a2=dot(q,vec2(-0.5,0.86))*2.7-uTime*1.9+n2*5.0;g+=(vec2(0.8,0.6)*cos(a1)+vec2(-0.5,0.86)*cos(a2))*0.075*f1;
-  }else{
-#ifdef LITE
-  for(int i=0;i<4;i++){float fi=float(i);
-#else
-  for(int i=0;i<6;i++){float fi=float(i);
-#endif
-    float an=fi*2.39996+0.6;vec2 D=vec2(cos(an),sin(an));float L=7.5/(1.0+fi*0.8);float k=6.2832/L;float A=0.05/(1.0+fi*0.9);
-    float w=sqrt(9.8*k)*0.32;float ph=k*dot(D,p)-w*uTime+fi*1.7;g+=D*(A*k*cos(ph));hs+=A*sin(ph);}
-  float fine=1.0/(1.0+dist*0.035);
-#ifdef LITE
-  /* phones: the fine ripples from two short crossing waves instead of three noise lookups */
-  {vec2 q=p*1.9;float a1=dot(q,vec2(0.8,0.6))*3.1-uTime*2.3,a2=dot(q,vec2(-0.5,0.86))*2.7-uTime*1.9;g+=(vec2(0.8,0.6)*cos(a1)+vec2(-0.5,0.86)*cos(a2))*0.11*fine;}
-#else
-  vec2 q=p*1.9+uTime*vec2(0.42,0.27);float e=0.05;
-  float n0=noise(q),nx=noise(q+vec2(e,0.0)),nz=noise(q+vec2(0.0,e));g+=vec2(n0-nx,n0-nz)*(0.85/e)*0.05*fine;
-#endif
-  }
+  vec3 V=uCamPos-vW;float dist=length(V);V/=dist;
+  float calm=noise(p*0.047+vec2(uTime*0.013,-uTime*0.019)-fl*0.03),wv=uFlow.z*mix(0.30,1.25,smoothstep(0.22,0.78,calm)); // broad patches lie smooth, others are ruffled
+  float kN=1.0-smoothstep(0.16,0.55,px);
+  vec2 g=((r1.xy*2.0-1.0)*RA*0.17+(r2.xy*2.0-1.0)*RB*0.13)*wv,gs=(r3.xy*2.0-1.0)*0.16*wv;
+  float hs=((r1.z-0.5)*0.12+(r2.z-0.5)*0.05)*wv;
   // Radial displacement at a foot, oar, breathing animal or float.
   float ripple=0.0;
   if(uPool<.5&&dist<38.){
@@ -2184,26 +2167,29 @@ void main(){
       ripple+=crest;
     }
   }
-  vec3 N=normalize(vec3(-g.x,1.0,-g.y));
-  float cv=max(dot(N,V),0.0);float F=0.055+0.945*pow(1.0-cv,4.2);
-  vec3 R=reflect(-V,N);R.y=abs(R.y);
-  if(gx>0.5){vec3 Ns=normalize(vec3(-g.x*0.30,1.0,-g.y*0.30));F=min(0.03+0.97*pow(1.0-max(dot(Ns,V),0.0),5.0),0.80);R=reflect(-V,Ns);R.y=abs(R.y);} // (the mirror follows a gentler surface than the glints: soft ripples, no stripes at a flat angle)
-  vec3 sky=mix(gx>0.5?airCol(uSkyHor,uSunCol,uSunDir,R,uGfxD.w):uSkyHor,uSkyTop,pow(clamp(R.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(R,uSunDir),0.0),20.0)*0.22;
-  float sh=shadowF(uShadowVP*vec4(vW,1.0));
-  vec3 T=vec3(1.0),bed=vec3(0.0),body=vec3(0.0);
-  if(gx<0.5){
-  T=exp(-vec3(0.55,0.2,0.12)*max(depth,0.0)*2.6);
-  bed=uShallow*(uSkyAmb+uSunCol*0.62*sh);
-#ifdef LITE
-  float ca=noise(p*1.35+uTime*vec2(0.33,0.21));ca*=ca;
-#else
-  float ca=noise(p*1.35+uTime*vec2(0.33,0.21))*noise(p*1.8-uTime*vec2(0.24,0.3));
-#endif
-  bed+=uSunCol*sh*pow(ca,2.0)*1.5*(1.0-smoothstep(0.0,1.8,depth));
-  body=uDeep*(uSkyAmb*0.85+uSunCol*0.3*sh);
+  if(uFlow.w>0.02&&dist<30.0){ // rings where the drops fall
+    for(int i=0;i<2;i++){vec2 q=p*(i==0?1.9:2.7)+float(i)*7.3,c=floor(q),f=q-c-0.5;vec4 h=texelFetch(uNoise,ivec2(mod(c,256.0)),0);float t=fract(uTime*1.25+h.x),d=length(f-(h.yz-0.5)*0.5),w=d-t*0.34;
+      float e=(1.0-smoothstep(0.0,0.05,abs(w)))*(1.0-t)*step(h.w,0.25+uFlow.w*0.75)*(1.0-smoothstep(16.0,30.0,dist));g+=(f-(h.yz-0.5)*0.5)/max(d,0.05)*e*0.16;ripple+=e*0.20;}
   }
-  // A broken reflection of the adjacent vessel, in hull coordinates.
-  // Two projected silhouettes suffice. No colour-buffer copy on mobile.
+  float sh=shadowF(uShadowVP*vec4(vW,1.0)),day=uGfxD.w;
+  // ---- the mirror
+  vec3 Ns=normalize(vec3(-g.x*0.6,1.0,-g.y*0.6));float cv=max(dot(Ns,V),0.0),F=min(0.07+0.93*pow(1.0-cv,2.7),0.90); // (a painter's mirror: more of it than the law gives, so that it can be read from a man's height)
+  vec3 Rr=reflect(-V,Ns);Rr.y=abs(Rr.y);
+  vec3 sky=mix(airCol(uSkyHor,uSunCol,uSunDir,Rr,day),uSkyTop,pow(clamp(Rr.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(Rr,uSunDir),0.0),20.0)*0.22;
+  vec3 mir=tone(sky);
+  float mk=uMirK.x*(1.0-smoothstep(0.10,0.30,abs(vW.y-uMirK.y)));
+  if(mk>0.004){
+    vec4 mc=uMirVP*vec4(p.x,uMirK.y,p.y,1.0);vec2 mu=mc.xy/mc.w*0.5+0.5,hv=V.xz/max(length(V.xz),0.02),tilt=(g+gs*0.12)*mix(1.0,0.42,smoothstep(10.0,55.0,dist));
+    vec2 off=vec2(dot(tilt,vec2(-hv.y,hv.x))*(0.25+V.y),dot(tilt,hv))*uMirS*uMirK.z*min(1.0,dist*0.22);
+    float bl=uMirK.w*(0.35+wv)*min(1.0,dist*0.10),lod=clamp(log2(bl*float(textureSize(uMirT,0).y)*0.85),0.0,3.0); // (long and soft from top to bottom, as a mirror on moving water is)
+#ifdef LITE
+    vec3 m=textureLod(uMirT,mu+off+vec2(0.0,bl*0.6),lod).rgb*0.5+textureLod(uMirT,mu+off*0.8-vec2(0.0,bl*0.6),lod).rgb*0.5;
+#else
+    lod=max(lod-0.7,0.0);vec3 m=textureLod(uMirT,mu+off,lod).rgb*0.40+textureLod(uMirT,mu+off*1.15+vec2(0.0,bl),lod).rgb*0.30+textureLod(uMirT,mu+off*0.85-vec2(0.0,bl),lod).rgb*0.30;
+#endif
+    mir=mix(mir,m,mk);
+  }
+  // A broken reflection of the adjacent vessel, in hull coordinates, where no mirrored picture serves; the cream along its waterline always.
   float shade=0.;
   if(uPool<.5&&dot(uHull.zw,uHull.zw)>.5){
     vec2 f=uHull.zw,ri=vec2(f.y,-f.x),r=p-uHull.xy;
@@ -2214,6 +2200,7 @@ void main(){
       shade=1.-smoothstep(.823,1.32,waterline);
       float cream=1.-smoothstep(.02,.146,abs(waterline-1.06+hs*.583));
       ripple+=cream*.686;
+      if(mk<0.5){
       vec3 ray=vec3(dot(ri,-V.xz),abs(V.y),dot(f,-V.xz));
       vec2 warp=vec2(dot(ri,g),dot(f,g));
       ray.xz+=warp*.354;
@@ -2231,63 +2218,48 @@ void main(){
       float ragged=1.-smoothstep(6.,11.4,along);
       vec3 timber=vec3(.44,.245,.117)*(uSkyAmb+uSunCol*.426);
       vec3 linen=vec3(.98,.873,.729)*(uSkyAmb+uSunCol*.517);
-      sky=mix(sky,linen,ragged*sail*.72);
-      sky=mix(sky,timber,ragged*max(spar*.72,board*.893));
+      mir=mix(mir,tone(linen),ragged*sail*.72);
+      mir=mix(mir,tone(timber),ragged*max(spar*.72,board*.893));
       F=max(F,ragged*(.426*board+.234*sail));
+      }
     }
   }
-  if(gx>0.5){
-    float dp=max(depth,0.0),own=uPool>0.5?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
-    float kd=1.0-exp(-dp*0.95);kd=kd*kd*(3.0-2.0*kd);
-    // colour by depth: clear at the very edge, light turquoise over the shelf, a deeper blue in the channel
-    vec3 wc=mix(mix(uShallow,vec3(0.30,0.82,0.76),own),mix(uDeep,vec3(0.09,0.38,0.66),own),kd)*(uSkyAmb*0.95+uSunCol*0.60*sh);
-    wc*=1.0+(hs*2.2+(n1-0.5)*0.10*kN)*own; // the swell shows as broad soft bands of lighter and deeper colour
-    // the net of light the ripples throw on a shallow bed, by day
-    float net=(1.0-smoothstep(0.012,0.095,abs(n1-n2)))*kN*(1.0-smoothstep(0.1,1.5,dp))*smoothstep(0.02,0.22,dp);
-    wc+=uSunCol*vec3(0.62,0.80,0.62)*(net*0.40*sh*uGfxD.w*uGfxD.z);
-    vec3 c=mix(wc*(1.0-shade*0.337),sky,F);
-    // the sun's road: one long soft streak under the sun, broken into glints near the eye, and sharp glints on the ripples
-    vec3 Rf=vec3(-V.x,V.y*0.34,-V.z),Ls=vec3(uSunDir.x,uSunDir.y*0.34,uSunDir.z);float rdd=max(dot(normalize(Rf),normalize(Ls)),0.0),road=pow(rdd,mix(110.0,26.0,uRoad)); // v63 the lower the sun, the wider its road, and a long soft sheen lies round it
-    float spk=mix(0.30,smoothstep(0.34,0.46,n1*n2)*1.9,kN);
-    vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);
-    c+=uSunCol*vec3(1.0,0.93,0.82)*((road*(0.42+1.5*spk)*(1.0+1.5*uRoad)+pow(rdd,7.0)*0.30*uRoad+pow(nh,mix(220.0,120.0,uRoad))*1.8*kN)*mix(sh,1.0,0.3));
-    if(uPtN>0&&uGfxE.z>0.0&&uMir>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
-      vec2 hr=-V.xz/max(length(V.xz),0.05);float up=V.y/max(length(V.xz),0.05);
-      for(int i=0;i<4;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
-        float sd=(dot(d.xz,vec2(-hr.y,hr.x))+(n1-n2)*(0.5+al*0.10)*kN+hs*al*0.5)/(0.16+al*0.035),tl=(up-d.y/al)/(0.10+up*0.55);
-        if(abs(sd)>2.6)continue;float fs=exp(-sd*sd)*exp(-tl*tl)*(0.34+0.9*spk)*(1.0-smoothstep(18.0,34.0,al))*uMir;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);}
-    }
-    // a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
-    float lap=0.045+0.03*sin(uTime*1.3+n1*6.0+p.x*0.7);
-    float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
-    float w2=0.30+0.07*sin(uTime*0.9+n2*5.0);
-    float lace=(1.0-smoothstep(0.015,0.05+dg,abs(dp-w2)))*0.5*smoothstep(0.30,0.62,n1)*kN;
-    float foam=max(edge,lace),contact=clamp(ripple*0.72,0.0,1.0);
-    c=mix(c,vec3(0.93,0.985,0.98)*(uSkyAmb+uSunCol*0.71*sh),max(foam*0.88,contact*0.78));
-    float a=uPool>0.5?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.24,0.95,smoothstep(0.0,1.1,dp));a=clamp(a+F*0.5,0.0,0.97);a=max(a,foam*0.9);
-    o=vec4(tone(fog(c,vW)),a);return;
+  // ---- the body of the water: clear at the very edge, light turquoise over the shelf, a deeper blue in the channel
+  float dp=max(depth,0.0),own=uPool>0.5?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
+  float kd=1.0-exp(-dp*0.95);kd=kd*kd*(3.0-2.0*kd);
+  vec3 wc=mix(mix(uShallow,vec3(0.30,0.82,0.76),own),mix(uDeep,vec3(0.09,0.38,0.66),own),kd)*(uSkyAmb*0.95+uSunCol*0.60*sh);
+  float lowS=(1.0-smoothstep(0.10,0.42,uSunDir.y))*day;wc*=mix(vec3(1.0),vec3(0.86,0.66,0.72),lowS*own);F=min(F*(1.0+0.35*lowS),0.92); // (evening and morning: the water gives up its own blue to the sky's gold and rose)
+  wc*=1.0+(hs*3.2+(calm-0.5)*0.10)*own; // the swell shows as broad soft bands of lighter and deeper colour
+  wc+=vec3(0.03,0.16,0.13)*uSunCol*(clamp(hs*9.0+0.25,0.0,1.0)*own*sh*(1.0-cv)*0.55); // light shines through the crests
+  float a0=uPool>0.5?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.14,0.96,smoothstep(0.0,1.15,dp));
+  vec3 body=tone(fog(wc*(1.0-shade*0.337),vW));
+  float a=1.0-(1.0-a0)*(1.0-F);vec3 c=(body*a0*(1.0-F)+mir*F)/max(a,1e-3);
+  // the net of light the ripples throw on a shallow bed, by day
+  float net=smoothstep(0.30,0.95,r3.a*0.62+r2.a*0.55)*kN*(1.0-smoothstep(0.12,1.5,dp))*smoothstep(0.02,0.20,dp)*sh*day*uGfxD.z*(1.0-F)*0.42*min(1.0,uSunCol.g);
+  c=mix(c,vec3(0.86,1.0,0.90),net/max(a+net,0.05));a=a+net*(1.0-a);
+  // ---- the road of the sun (or the moon): a patch flashes when its slope sends the light to the eye
+  vec3 Hh=normalize(V+normalize(uSunDir*vec3(1.0,mix(0.42,1.0,day),1.0)));vec2 want=-Hh.xz/max(Hh.y,0.06),hq=V.xz/max(length(V.xz),0.02);
+  float s2=(0.0035+0.0085*wv)*(1.0+1.3*uRoad),road=exp(-dot(want,want)/(2.0*s2)); // (from afar: one band of light, in streaks)
+  float streak=smoothstep(0.40,0.66,r1.z*0.45+r2.z*0.55+0.10*road),far=1.0-smoothstep(0.05,0.30,px); // (far = 1 close by: there single facets flash)
+  float gs1=length(g+gs*1.7-want),facet=smoothstep(0.060+0.05*uRoad,0.022,gs1)*smoothstep(0.02,0.30,wv);
+  float gl=mix(road*(0.16+1.05*streak),facet*(0.55+0.60*road)+road*0.13,far)*mix(sh,1.0,0.3)*(0.72+0.28*day);
+  vec3 sc=uSunCol/max(max(uSunCol.r,uSunCol.g),max(uSunCol.b,0.01));sc=mix(sc,vec3(1.0,0.97,0.84),day*mix(0.34,0.66,smoothstep(0.050,0.012,gs1+0.03*(1.0-road)))); // (white gold in the heart of a flash, deeper at its rim)
+  gl=clamp(gl*min(1.0,dot(uSunCol,vec3(0.6))+0.25),0.0,0.96);c=mix(c,sc,gl);a=max(a,gl);
+  if(uPtN>0&&uGfxE.z>0.0&&uMir>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
+    vec2 hr=-hq;float up=V.y/max(length(V.xz),0.05);
+    for(int i=0;i<4;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
+      float sd=(dot(d.xz,vec2(-hr.y,hr.x))+(g.x+gs.x)*(2.0+al*0.6)*kN+hs*al*0.5)/(0.16+al*0.035),tl=(up-d.y/al)/(0.10+up*0.55);
+      if(abs(sd)>2.6)continue;float fs=exp(-sd*sd)*exp(-tl*tl)*(0.30+1.2*smoothstep(0.42,0.66,mix(r1.z*0.45+r2.z*0.55,r2.z*0.4+r3.z*0.6,far)))*(1.0-smoothstep(18.0,34.0,al))*uMir;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);a=max(a,min(0.95,fs));}
   }
-  vec3 c=mix((bed*T+body*(1.0-T))*(1.-shade*.337),sky,F);
-  float shelf=(1.0-smoothstep(0.2,2.3,depth))*smoothstep(0.0,0.36,depth);
-  c+=vec3(0.018,0.105,0.083)*shelf*uSunCol*sh;
-  c+=uDeep*uSunCol*clamp(hs*7.0,0.0,1.0)*0.22*sh*(1.0-F);
-  vec3 Hh=normalize(V+uSunDir);float nh=max(dot(N,Hh),0.0);c+=uSunCol*(pow(nh,260.0)*3.2+pow(nh,48.0)*0.22)*sh;
-#ifdef LITE
-  float br=0.5+0.3*sin(p.x*3.1+uTime*0.9)*sin(p.y*2.7-uTime*0.7)+0.35*sin(depth*24.0-uTime*2.6);
-#else
-  float br=noise(p*2.3+uTime*vec2(0.5,-0.3))+0.35*sin(depth*24.0-uTime*2.6);
-#endif
-  float bank=1.0-smoothstep(0.02,0.48,depth);
-  float wash=0.17+0.065*sin(uTime*1.6+br*3.0);
-  float lace=1.0-smoothstep(0.012,0.07+fwidth(depth),abs(depth-wash));
-  float foam=bank*(0.22+0.78*lace)*smoothstep(0.14,0.69,br);
-  float crest=smoothstep(.138,.806,br+hs*.72);
-  float contact=clamp(ripple*(.234+.611*crest),0.,1.);
-  float glint=smoothstep(.105,.143,hs+.186*g.x)*crest;
-  c+=uSunCol*(.163*glint*sh)*(1.-smoothstep(19.,56.,dist));
-  c=mix(c,vec3(.88,.971,.976)*(uSkyAmb+uSunCol*.71*sh),max(foam*.7,contact*.78));
-  float a=mix(0.3,0.95,1.0-T.g);a=clamp(a+F*0.5,0.0,0.97);a=max(a,foam*0.85);
-  o=vec4(tone(fog(c,vW)),a);
+  // ---- a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
+  float lap=0.045+0.03*sin(uTime*1.3+calm*9.0+p.x*0.7);
+  float fine=1.0-smoothstep(0.05,0.22,dg); // (where the whole lapping line is thinner than a pixel it is left out)
+  float edge=(1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp))*fine;
+  float rim=1.0-smoothstep(0.03,0.36+0.09*sin(uTime*0.8+r1.z*5.0),dp); // (farther out only the seams between the cells stay white: lace)
+  float lace=smoothstep(0.98-0.62*rim,1.20-0.62*rim,r3.a*0.50+r2.a*0.62)*smoothstep(0.0,0.45,rim)*kN*fine*(0.55+0.45*step(uPool,0.5));
+  float foam=max(edge,lace),contact=clamp(ripple*0.72,0.0,1.0),fk=max(foam*0.88,contact*0.78);
+  c=mix(c,tone(fog(vec3(0.93,0.985,0.98)*(uSkyAmb+uSunCol*0.71*sh),vW)),fk);
+  o=vec4(c,clamp(max(a,foam*0.9),0.0,0.985)*mix(smoothstep(-0.5,1.0,depth/max(dg,1e-3)),1.0,fine*step(uPool,0.5)+step(0.5,uPool)));
 }`;
 const VS_SKY = `layout(location=0) in vec3 aPos;out vec2 vP;void main(){vP=aPos.xy;gl_Position=vec4(aPos.xy,0.99999,1.0);}`;
 const FS_SKY = `in vec2 vP;out vec4 o;uniform mat4 uInvVP;uniform vec3 uCamPos,uSunDir,uSunCol,uTop,uHor,uGround,uCloudCol;uniform float uTime,uNight,uCloud,uFlash;
@@ -2551,6 +2523,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
     const t = R.noiseTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.activeTexture(gl.TEXTURE0);
     for (const k in P) if (P[k].U.uNoise) { gl.useProgram(P[k].p); gl.uniform1i(P[k].U.uNoise, 7); } gl.useProgram(null); }
+  rippleTile();
   // fullscreen tri
   R.fs = R.mesh(new Float32Array([-1, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 3, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, -1, 3, 0, 0, 0, 0, 1, 1, 1, 0, 0]));
   // A shared blade stores its lateral offset and side in the normal slot.
@@ -2793,7 +2766,7 @@ R.updateMesh = function (m, src) {
   const data = src instanceof Float32Array ? src : src instanceof GB ? src.d : new Float32Array(src.d);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, pack(data), gl.DYNAMIC_DRAW); m.count = data.length / 11; if (src instanceof GB) m.bs = src.bounds();
 };
-R.free = function (m) { if (!m) return; m.freed = true; if(m.coat)G.Fleece.free(m); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); if (m.ibuf) gl.deleteBuffer(m.ibuf); if (m.far) { gl.deleteVertexArray(m.far.vao); gl.deleteBuffer(m.far.ibuf); } if (m.ibufS) gl.deleteBuffer(m.ibufS); if (m.vaoS) gl.deleteVertexArray(m.vaoS); if (m.ibufL) gl.deleteBuffer(m.ibufL); if (m.vaoL) gl.deleteVertexArray(m.vaoL); if (m.lodMesh) R.free(m.lodMesh); if (m.own && m.own === m.mesh) R.free(m.own); if (m.lbuf) gl.deleteBuffer(m.lbuf); if (m.lvao) gl.deleteVertexArray(m.lvao); };
+R.free = function (m) { if (!m) return; m.freed = true; if(m.coat)G.Fleece.free(m); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); if (m.ibuf) gl.deleteBuffer(m.ibuf); if (m.far) { gl.deleteVertexArray(m.far.vao); gl.deleteBuffer(m.far.ibuf); } if (m.ibufS) gl.deleteBuffer(m.ibufS); if (m.vaoS) gl.deleteVertexArray(m.vaoS); if (m.ibufL) gl.deleteBuffer(m.ibufL); if (m.vaoL) gl.deleteVertexArray(m.vaoL); if (m.ibufM) gl.deleteBuffer(m.ibufM); if (m.vaoM) gl.deleteVertexArray(m.vaoM); if (m.lodMesh) R.free(m.lodMesh); if (m.own && m.own === m.mesh) R.free(m.own); if (m.lbuf) gl.deleteBuffer(m.lbuf); if (m.lvao) gl.deleteVertexArray(m.lvao); };
 // instanced: mesh + instance buffer (8 floats: x,y,z,rotY, scale, r,g,b)
 function instVao(mesh, ib) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -2822,7 +2795,8 @@ function instDraw(s, shadow, cam, farArg) {
     if (n2) { if (!s.ibufL) { s.ibufL = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufL); gl.bufferData(gl.ARRAY_BUFFER, s.max * 32, gl.DYNAMIC_DRAW); s.vaoL = instVao(s.lodMesh, s.ibufL); }
       gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufL); gl.bufferSubData(gl.ARRAY_BUFFER, 0, o2, 0, n2 * 8); gl.bindVertexArray(s.vaoL); gl.drawArraysInstanced(gl.TRIANGLES, 0, s.lodMesh.count, n2); s.dirty = true; } // the far ones, from the simplified mesh
     if (!n) return;
-    if (shadow) { if (!s.vaoS) { s.ibufS = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufS); gl.bufferData(gl.ARRAY_BUFFER, s.max * 32, gl.DYNAMIC_DRAW); s.vaoS = instVao(s.mesh, s.ibufS); } vao = s.vaoS; gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufS); }
+    if (shadow === 2) { if (!s.vaoM) { s.ibufM = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufM); gl.bufferData(gl.ARRAY_BUFFER, s.max * 32, gl.DYNAMIC_DRAW); s.vaoM = instVao(s.mesh, s.ibufM); } vao = s.vaoM; gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufM); } // (v70 the picture in the water)
+    else if (shadow) { if (!s.vaoS) { s.ibufS = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufS); gl.bufferData(gl.ARRAY_BUFFER, s.max * 32, gl.DYNAMIC_DRAW); s.vaoS = instVao(s.mesh, s.ibufS); } vao = s.vaoS; gl.bindBuffer(gl.ARRAY_BUFFER, s.ibufS); }
     else { gl.bindBuffer(gl.ARRAY_BUFFER, s.ibuf); s.dirty = true; } // the main buffer now holds this frame's subset, not the whole list
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, o, 0, n * 8);
   } else if (s.dirty && s.data) { gl.bindBuffer(gl.ARRAY_BUFFER, s.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.data, 0, s.n * 8); s.dirty = false; }
@@ -3023,6 +2997,177 @@ function skinBones(P, k) {
 }
 function shadowSkinned(S, SV) { const P = R.P.dSkin; gl.useProgram(P.p); setCommonDepth(P, SV);
   for (const k of S.skinned) { if (k.shadow === false || (k.bs && (lowSkip(S, k.bs[0], k.bs[2]) || !visible(k.bs)))) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); } } /* v18.94 k.meshS: a coarser body for the shadow pass */
+/* the people and animals of a picture; mir = metres: only those that near, without fleece and loose locks (for the picture in the water) */
+function drawPeople(S, mir) {
+  let P = R.P.skin; if (mir) mirrorUse(P, S); else { gl.useProgram(P.p); setCommon(P, S); }
+  if (mir) for (const k of S.skinned) { k.cull = k.sight > .5 || !k.bs || Math.hypot(k.bs[0] - S.cam[0], k.bs[2] - S.cam[2]) > mir || !visible(k.bs); k.mm = k.mesh.far || k.mesh; }
+  else for (const k of S.skinned) { k.cull = k.sight>.982 || !!(k.bs && !visible(k.bs)); k.mm = k.mesh.far && k.bs && Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]) * S.fov > 8 * k.mesh.bs[3] ? k.mesh.far : k.mesh; }
+  let nTex = 0;
+  for (const k of S.skinned) {
+    if (k.cull) continue; if (k.tex) { nTex++; continue; } skinBones(P, k);
+    if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
+    if ((k.sight || k.gone) && P.U.uGone) gl.uniform1f(P.U.uGone, k.sight ? -k.sight : k.gone);
+    const hide = k.mesh.coat || k.mesh.hide;
+    gl.uniform1f(P.U.uFleece,hide?1/hide.H:0);
+    if(hide) gl.uniform4fv(P.U.uPelt,hide.dye);
+    if(k.brush)gl.uniform4fv(P.U.uBrush,k.brush);
+    gl.bindVertexArray(k.mm.vao);
+    if(k.mesh.coat&&!mir) G.Fleece.draw(k,S); else R.draw(k.mm);
+    if(k.brush)gl.uniform4f(P.U.uBrush,0,0,0,0);
+    if ((k.gone || k.sight) && P.U.uGone) gl.uniform1f(P.U.uGone, 0);
+    if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
+  }
+  if (nTex) { // v19 textured GLB characters: the same cel shading, colour from their texture (unit 3)
+    P = R.P.skinTex; if (mir) mirrorUse(P, S); else { gl.useProgram(P.p); setCommon(P, S); } gl.uniform1i(P.U.uTex, 3);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.folkMask || R.dummyArr()); gl.uniform1i(P.U.uMask, 4);
+    if (P.U.uGfxSkin) gl.uniform1f(P.U.uGfxSkin, GFX.skin); if (R.folkRef) { gl.uniform3fv(P.U.uRefS, R.folkRef.s); gl.uniform4fv(P.U.uRefL, R.folkRef.l); } let re = -1;
+    gl.activeTexture(gl.TEXTURE3);
+    for (const k of S.skinned) {
+      if (k.cull || !k.tex) continue; skinBones(P, k); gl.bindTexture(gl.TEXTURE_2D, k.tex); if (P.clean !== (k.mesh.folkUV || 0)) gl.uniform1f(P.U.uClean, P.clean = k.mesh.folkUV || 0);
+      const rc = k.rc && R.folkMask ? k.rc : null; if (rc || re !== 0) { gl.uniform1f(P.U.uRe, rc ? 1 : 0); re = rc ? 1 : 0; }
+      const fx = k.fx && R.folkMask ? k.fx : null; gl.uniform1f(P.U.uFx, fx ? 1 + (fx.tear || 0) : 0);
+      if (fx) { gl.uniform4fv(P.U.uFx0, fx.f0); gl.uniform4fv(P.U.uFx1, fx.f1); gl.uniform1f(P.U.uShut, fx.shut || 0); gl.uniform1f(P.U.uMou, fx.mou === undefined ? 0.16 : fx.mou); gl.uniform3fv(P.U.uBrowC, fx.brow); gl.uniform3fv(P.U.uEyeC, fx.eye); }
+      if (rc) { gl.uniform3fv(P.U.uRcSkin, rc.skin); gl.uniform3fv(P.U.uRcHair, rc.hair); gl.uniform3fv(P.U.uRcCoatA, rc.coatA); gl.uniform3fv(P.U.uRcCoatB, rc.coatB);
+        gl.uniform3fv(P.U.uRcCloth, rc.cloth); gl.uniform3fv(P.U.uRcLeath, rc.leath); gl.uniform3fv(P.U.uRcRosy, rc.rosy); gl.uniform4fv(P.U.uRcK, rc.k); }
+      if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
+      if (k.sight && P.U.uGone)gl.uniform1f(P.U.uGone,-k.sight);
+      gl.bindVertexArray(k.mesh.vao); R.draw(k.mesh);
+      if(!mir&&k.mesh.locks&&!(k.body&&(k.body[4]>.43||k.body[6]>.1))&&k.bs&&
+        Math.hypot(k.bs[0]-S.cam[0],k.bs[1]-S.cam[1]+.62,k.bs[2]-S.cam[2])*S.fov<2.65){
+        gl.disable(gl.CULL_FACE);gl.bindVertexArray(k.mesh.locks.vao);
+        R.draw(k.mesh.locks);gl.enable(gl.CULL_FACE);
+      }
+      if (k.sight && P.U.uGone)gl.uniform1f(P.U.uGone,0);
+      if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+  }
+}
+function drawSky(S) {
+  const env = S.env, P = R.P.sky; gl.useProgram(P.p); gl.depthMask(false);
+  gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
+  gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
+  setAtm(P.U, S);
+  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, on * g.skies * (dk < 1 ? 0 : 1)); }
+  gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
+  gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
+}
+function drawFlames(S) { let P;
+  if (S.flames && S.flames.n && R.noiseTex) { // v66 (js/firesim.js gathers them; the puffs, embers and the glow are laid over it below)
+    if (!R.noVao) R.noVao = gl.createVertexArray(); P = R.ready(R.P.flame); gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform4fv(P.U.uF, S.flames.f); gl.uniform4f(P.U.uFs, S.flames.t, S.flames.wx, S.flames.wz, 1); gl.uniform3f(P.U.uCam, S.cam[0], S.cam[1], S.cam[2]); if (P.U.uNoise) gl.uniform1i(P.U.uNoise, 7);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.noVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, S.flames.n); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
+}
+/* ------------------------------------------------------------------ v70 what lies mirrored on the water
+   The scene is drawn once more as the water sees it, from the eye's place under the surface, into a small picture of its own (phones: about a third of the screen, every second
+   frame); FS_WATER lays it on the surface, bent by the ripples. Only when water is really in sight (rays over the river, the corners of the pools, and a query that tells whether
+   any of it reached the screen lately), only the part of the picture the water covers, without grass, ink lines and fine detail, with the far, simple copies of things. */
+const MIR = R.mir = { k: 0.5, rate: 1, far: 120, men: 30, lod: 18, on: 0, lev: 0, body: -1, x0: -1, y0: -1, x1: 1, y1: 1, VP: m4(), n: 0, hold: 0, last: [0, -1e9, 0], q: [], seen: [1, 1, 1], w: 0, h: 0, draws: 0 };
+const STREAM = [0.04, -0.26, 0.85]; // the Nile runs north (−z)
+const MV = m4(), MP = m4(), SAV = [m4(), m4(), m4()], MC = [0, 0, 0], MDIST = [2.5, 4, 6, 9, 13, 19, 28, 42, 64, 100, 150];
+function mirrorFind(S) { // which water, and where on the screen
+  const c = S.cam, m = VP; let body = -1, best = 0;
+  const box = { x0: 9, y0: 9, x1: -9, y1: -9, n: 0 }, put = (x, y, z, o) => { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w < 0.1) return 0; const X = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, Y = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w; o[0] = X; o[1] = Y; return w; };
+  const take = (b, lev, x0, y0, x1, y1, k) => { x0 = Math.max(-1, x0); y0 = Math.max(-1, y0); x1 = Math.min(1, x1); y1 = Math.min(1, y1); const a = (x1 - x0) * (y1 - y0) * k * (MIR.body === b && Math.abs(MIR.lev - lev) < 0.05 ? 1.6 : 1); if (x1 <= x0 || y1 <= y0 || a <= best) return; best = a; body = b; MIR.nl = lev; MIR.x0 = x0; MIR.y0 = y0; MIR.x1 = x1; MIR.y1 = y1; };
+  const w = S.water, o = MIRO;
+  if (w && w.mesh && c[1] > w.level + 0.05) {
+    const L = w.level, yaw = Math.atan2(-V[2], -V[10]) /* (the way the lens looks, seen from above) */, hw = Math.min(1.5, Math.atan(1 / PR[0]) * (1 + 1.6 * Math.abs(V[6]))); let n = 0, cols = 0;
+    for (let i = 0; i <= 10; i++) { const a = yaw + (i / 5 - 1) * hw, sx = Math.sin(a), sz = Math.cos(a); let hit = 0, py = -9, was = false;
+      for (let j = 0; j < MDIST.length; j++) { const d = MDIST[j], x = c[0] + sx * d, z = c[2] + sz * d, W = put(x, L, z, o); if (!W) { py = -1.2; was = false; continue; } const inn = Math.abs(o[0]) < 1.08 && Math.abs(o[1]) < 1.08, wet = (inn || was) && (!w.has || w.has(x, z));
+        if (wet) { hit = 1; n++; box.x0 = Math.min(box.x0, o[0]); box.x1 = Math.max(box.x1, o[0]); box.y0 = Math.min(box.y0, o[1], py > -8 ? py : o[1]); box.y1 = Math.max(box.y1, o[1]); if (j + 1 < MDIST.length) { const d2 = MDIST[j + 1]; if (put(c[0] + sx * d2, L, c[2] + sz * d2, o)) box.y1 = Math.max(box.y1, Math.min(1, o[1])); } put(x, L, z, o); }
+        was = wet; py = o[1]; } cols += hit; }
+    if (n) take(0, L, box.x0 - 0.24, box.y0 - 0.10, box.x1 + 0.24, box.y1 + 0.04, 0.35 + 0.65 * Math.min(1, n / 24));
+  }
+  const quads = (list, b, k, same) => { if (!list) return; for (const q of list) { if (q[4] > c[1] - 0.05) continue; const mx = clamp(c[0], q[0], q[2]), mz = clamp(c[2], q[1], q[3]), d = Math.hypot(mx - c[0], mz - c[2]); if (d > (b === 1 ? 46 : 16)) continue;
+    let x0 = 9, y0 = 9, x1 = -9, y1 = -9, cut = 0; for (let i = 0; i < 4; i++) { if (!put(i & 1 ? q[2] : q[0], q[4], i & 2 ? q[3] : q[1], o)) { cut++; continue; } x0 = Math.min(x0, o[0]); x1 = Math.max(x1, o[0]); y0 = Math.min(y0, o[1]); y1 = Math.max(y1, o[1]); }
+    if (cut === 4) continue; if (cut) { x0 = -1; x1 = 1; y0 = -1; } if (same) { x0 = y0 = -1; x1 = 1; } take(b, q[4], x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06, k); } };
+  if (S.pools && S.pools.count) quads(S.pools.pl, 1, 1.6);
+  if (S.puddles && S.puddles.count && !(body >= 0 && best > 0.25)) quads(S.puddles.pl, 2, 0.5, true);
+  return body;
+}
+const MIRO = [0, 0];
+function mirrorTarget(W, H) {
+  const M = MIR, w = Math.max(48, Math.round(W * M.k)), h = Math.max(48, Math.round(H * M.k)); if (M.fb && M.w === w && M.h === h) return true;
+  if (!M.fb) { M.fb = gl.createFramebuffer(); M.tex = gl.createTexture(); M.rb = gl.createRenderbuffer(); }
+  gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAX_LEVEL, 3]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.activeTexture(gl.TEXTURE0);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, M.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, M.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, M.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, M.rb);
+  M.w = w; M.h = h; if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); M.k = 0; M.on = 0; return false; } return true;
+}
+/* how much of it each quality can carry: k = size against the screen, rate = every how many frames, far = how far things are mirrored, men = and people (metres).
+   While the frames come slowly it is drawn less often and less far (ease), before anything else of the picture is taken away. */
+R.mirSet = function (k, rate, far, men) { const M = MIR; M.t0 = [rate, far, men]; M.k = k; M.ease = 0; M.rate = rate; M.far = far; M.men = men; if (!(k > 0)) R.mirFree(); };
+R.mirEase = function (d) { const M = MIR, t = M.t0; if (!t) return; const e = clamp((M.ease || 0) + d, 0, 3); if (e === M.ease) return; M.ease = e; M.rate = t[0] + Math.min(2, e); M.far = t[1] * (1 - 0.18 * e); M.men = t[2] * (1 - 0.2 * e); };
+R.mirFree = function () { const M = MIR; if (!M.fb) return; gl.deleteFramebuffer(M.fb); gl.deleteTexture(M.tex); gl.deleteRenderbuffer(M.rb); M.fb = M.tex = M.rb = null; M.w = M.h = 0; M.on = 0; };
+function mirrorQuery(i) { // did any of this water reach the screen? (asked when the last answer has come)
+  const q = MIR.q[i]; if (!q || !q.busy) return; if (gl.getQueryParameter(q.q, gl.QUERY_RESULT_AVAILABLE)) { q.busy = false; const v = gl.getQueryParameter(q.q, gl.QUERY_RESULT) ? 1 : 0; q.no = v ? 0 : (q.no || 0) + 1; MIR.seen[i] = v || q.no < 4 ? 1 : 0; }
+}
+function mirrorAsk(i, draw) { const q = MIR.q[i] || (MIR.q[i] = { q: gl.createQuery(), busy: false, no: 0 }); if (q.busy) { draw(); return; } gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, q.q); draw(); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); q.busy = true; }
+function mirrorUse(P, S) { gl.useProgram(P.p); setCommon(P, S); const u = P.U; if (u.uShK) gl.uniform4f(u.uShK, 1, 0, 0, 0); if (u.uDet) gl.uniform1f(u.uDet, 0); if (u.uWall) gl.uniform1f(u.uWall, 0); if (u.uWorn) gl.uniform1f(u.uWorn, 0); if (u.uSight) gl.uniform4f(u.uSight, 0, 0, 0, 0); if (u.uLand) gl.uniform4f(u.uLand, 0, S.water?.level ?? -1000, 0, 0); if (u.uTurf) gl.uniform1f(u.uTurf, 0); if (u.uWeave) gl.uniform1f(u.uWeave, 0); return P; }
+function mirrorPass(S, W, H) {
+  const M = MIR, c = S.cam; M.n++; M.drawn = false;
+  if (!(GFX.on && GFX.reflect) || !(M.k > 0) || !S.env) { M.on = 0; return; }
+  for (let i = 0; i < 3; i++) mirrorQuery(i);
+  const jump = Math.hypot(c[0] - M.last[0], c[1] - M.last[1], c[2] - M.last[2]) > 2.2; M.last[0] = c[0]; M.last[1] = c[1]; M.last[2] = c[2]; if (jump) M.hold = 6; else if (M.hold) M.hold--;
+  const warm = R.warm > 0 && S.cam[1] > -900, b0 = mirrorFind(S), b = b0 < 0 && warm ? 0 : b0; if (b0 < 0 && warm) { M.nl = S.water ? Math.min(S.water.level, c[1] - 1) : c[1] - 4; M.x0 = M.y0 = -1; M.x1 = M.y1 = 1; } // (while loading it is drawn once whatever is in sight, into a few pixels: the browser prepares each kind of draw the first time it is used)
+  if (b < 0 || !(M.hold || M.seen[b] || warm)) { M.on = Math.max(0, M.on - 0.2); if (!M.on) M.body = -1; return; }
+  const fresh = M.body !== b || Math.abs(M.lev - M.nl) > 0.05;
+  if (!fresh && !jump && M.rate > 1 && M.n % M.rate) return; // (the last picture still serves: the surface finds its place in it through the matrix it was drawn with)
+  if (fresh) M.on = 0; M.on = jump || M.hold > 3 ? 1 : Math.min(1, M.on + 0.25); M.body = b; M.lev = M.nl;
+  if (!mirrorTarget(W, H)) return; gl.bindFramebuffer(gl.FRAMEBUFFER, M.fb); M.drawn = true; M.draws++;
+  const L = M.lev, e = S.env, guard = 1.1;
+  // the lens under the water: V · (y → 2L − y); a little wider than the screen, so that ripples at its edge still find something
+  MV.set(V); MV[4] = -V[4]; MV[5] = -V[5]; MV[6] = -V[6]; MV[12] = V[12] + 2 * L * V[4]; MV[13] = V[13] + 2 * L * V[5]; MV[14] = V[14] + 2 * L * V[6];
+  MP.set(PR); MP[0] /= guard; MP[5] /= guard; m4mul(M.VP, MP, MV); SAV[0].set(VP); SAV[1].set(V); SAV[2].set(IVP); m4inv(IVP, M.VP);
+  { // the near side of its view is the surface itself (Lengyel 2005, oblique near-plane clipping): nothing that stands under water is mirrored
+    const nx = MV[4], ny = MV[5], nz = MV[6], d = -(L - 0.015) - (nx * MV[12] + ny * MV[13] + nz * MV[14]), qx = (Math.sign(nx) + MP[8]) / MP[0], qy = (Math.sign(ny) + MP[9]) / MP[5], qw = (1 + MP[10]) / MP[14], k = 2 / (nx * qx + ny * qy - nz + d * qw);
+    MP[2] = nx * k; MP[6] = ny * k; MP[10] = nz * k + 1; MP[14] = d * k; }
+  m4mul(VP, MP, MV); V.set(MV); MC[0] = c[0]; MC[1] = 2 * L - c[1]; MC[2] = c[2]; S.cam = MC;
+  const far = Math.min(R_FAR, M.far), w = M.w, h = M.h, px0 = Math.max(0, Math.floor((M.x0 / guard * 0.5 + 0.5) * w) - 4), py0 = Math.max(0, Math.floor((M.y0 / guard * 0.5 + 0.5) * h) - 6), px1 = Math.min(w, Math.ceil((M.x1 / guard * 0.5 + 0.5) * w) + 4), py1 = Math.min(h, Math.ceil((M.y1 / guard * 0.5 + 0.5) * h) + 6);
+  try {
+    gl.viewport(0, 0, w, h); gl.clearColor(e.skyHor[0] * 0.9, e.skyHor[1] * 0.9, e.skyHor[2] * 0.9, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST); if (b0 < 0) gl.scissor(0, 0, 2, 2); else gl.scissor(px0, py0, Math.max(1, px1 - px0), Math.max(1, py1 - py0)); frustumPart(VP, px0 / w * 2 - 1, py0 / h * 2 - 1, px1 / w * 2 - 1, py1 / h * 2 - 1);
+    gl.frontFace(gl.CW); gl.disable(gl.CULL_FACE);
+    const small = (bs, x, y, z, r) => { const d2 = (x - c[0]) * (x - c[0]) + (z - c[2]) * (z - c[2]); return r * r < d2 * 0.00016; }; // (less than about a hundredth of its distance: not worth a draw)
+    SEEN.length = 0; let leaves = 0; for (let i = 0, T = S.statics; i < T.length; i++) { const m = T[i], bs = m.bs; if (farOff(m, c, Math.min(m.cullDist || R_FAR, bs[3] > 14 ? R_FAR : far)) || !visible(bs) || small(bs, bs[0], bs[1], bs[2], bs[3])) continue; if (m.leaf) leaves++; SEEN.push(m); }
+    let P = mirrorUse(R.P.lit, S); UQ = P.U.uQ; for (const m of SEEN) if (!m.leaf) drawStatic(m, c, R_FAR, M.lod);
+    let dl = 0; for (const d of S.dyn) { const bs = d.mesh.bs, a = d.m; if (d.noMir || !visible(bs, a)) continue; const r = bs[3] * Math.hypot(a[0], a[1], a[2]); if (small(bs, a[12], a[13], a[14], r) || Math.hypot(a[12] - c[0], a[14] - c[2]) > far + r) continue; if (d.mesh.leaf) { dl++; continue; }
+      gl.uniformMatrix4fv(P.U.uModel, false, a); if (d.tint) gl.uniform3fv(P.U.uTint, d.tint); if (d.emis) gl.uniform3fv(P.U.uEmis, d.emis); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (d.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0); }
+    gl.uniformMatrix4fv(P.U.uModel, false, IDM);
+    let il = 0, any = false; for (const s of S.insts) if (s.n && !s.noMir && !farOff(s, c, far) && visible(s.bs)) { if (s.mesh.leaf) il++; else if ((s.mesh.bs[3] || 1) > 0.25) { if (!any) { any = true; P = mirrorUse(R.P.inst, S); } instDraw(s, 2, c, Math.min(far, s.cullDist || far)); } }
+    gl.enable(gl.CULL_FACE); P = mirrorUse(R.P.terrain, S); gl.uniform3fv(P.U.uRock, e.rock || ROCK0); const tf = Math.min(far * 1.5, R_FAR) + 62 * (S.air || 0); for (let i = 0, T = S.terrain; i < T.length; i++) { const m = T[i]; if (m.bs[1] + m.bs[3] > L && !farOff(m, c, tf) && visible(m.bs)) { gl.bindVertexArray(m.vao); R.draw(m); } } gl.disable(gl.CULL_FACE);
+    if (leaves || dl) { P = mirrorUse(R.P.leaf, S); UQ = P.U.uQ; for (const m of SEEN) if (m.leaf) drawStatic(m, c, far); if (dl) for (const d of S.dyn) { if (!d.mesh.leaf || d.noMir || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); } gl.uniformMatrix4fv(P.U.uModel, false, IDM); }
+    if (il) { P = mirrorUse(R.P.instLeaf, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !s.noMir && !farOff(s, c, far) && visible(s.bs)) instDraw(s, 2, c, Math.min(far, s.cullDist || far)); }
+    gl.enable(gl.CULL_FACE); drawPeople(S, M.men);
+    if (S.air > .001 && R.P.hills) G.Vista.draw(gl, R.P.hills, S, setCommon);
+    gl.disable(gl.CULL_FACE); drawSky(S); drawFlames(S);
+  } finally {
+    gl.frontFace(gl.CCW); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true); S.cam = c; VP.set(SAV[0]); V.set(SAV[1]); IVP.set(SAV[2]);
+    if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); if (b0 < 0) { M.body = -1; M.on = 0; }
+  }
+}
+function frustumPart(m, x0, y0, x1, y1) { // the planes of a part of the picture (its corners in −1 … 1)
+  const r = (i, a, b, c, d) => { const l = Math.hypot(a, b, c) || 1; FR[i * 4] = a / l; FR[i * 4 + 1] = b / l; FR[i * 4 + 2] = c / l; FR[i * 4 + 3] = d / l; };
+  r(0, m[0] - x0 * m[3], m[4] - x0 * m[7], m[8] - x0 * m[11], m[12] - x0 * m[15]); r(1, x1 * m[3] - m[0], x1 * m[7] - m[4], x1 * m[11] - m[8], x1 * m[15] - m[12]);
+  r(2, m[1] - y0 * m[3], m[5] - y0 * m[7], m[9] - y0 * m[11], m[13] - y0 * m[15]); r(3, y1 * m[3] - m[1], y1 * m[7] - m[5], y1 * m[11] - m[9], y1 * m[15] - m[13]);
+  r(4, m[3] + m[2], m[7] + m[6], m[11] + m[10], m[15] + m[14]); r(5, 0, 1, 0, 1e7);
+}
+/* the tile of ripples: RG = slope, B = height (forty-four waves that fit the tile, longer ones higher, most of them running one way), A = the seams between cells (foam, the net of light) */
+function rippleTile() {
+  const N = 256, K = 44, r = rng(907), h = new Float32Array(N * N), sx = new Float32Array(N * N), sz = new Float32Array(N * N), T = Math.PI * 2;
+  for (let i = 0; i < K; i++) { const len = 2 + Math.pow(r(), 1.5) * 20, a = (r() + r() + r() - 1.5) * 1.15 + 0.35, kx = Math.round(Math.cos(a) * len), kz = Math.round(Math.sin(a) * len); if (!kx && !kz) continue; const k = Math.hypot(kx, kz), A = Math.pow(k, -1.45), f = r() * T, cx = new Float32Array(N), ix = new Float32Array(N);
+    for (let x = 0; x < N; x++) { cx[x] = Math.cos(kx * x / N * T + f); ix[x] = Math.sin(kx * x / N * T + f); }
+    for (let z = 0; z < N; z++) { const c = Math.cos(kz * z / N * T), s = Math.sin(kz * z / N * T); for (let x = 0, o = z * N; x < N; x++, o++) { const S0 = ix[x] * c + cx[x] * s, C0 = cx[x] * c - ix[x] * s; h[o] += A * S0; sx[o] += A * kx * C0; sz[o] += A * kz * C0; } } }
+  let mh = 0, ms = 0; for (let o = 0; o < N * N; o++) { mh += h[o] * h[o]; ms += sx[o] * sx[o] + sz[o] * sz[o]; } mh = Math.sqrt(mh / N / N) * 2.7; ms = Math.sqrt(ms / N / N / 2) * 2.7;
+  const C = 7, cp = []; for (let i = 0; i < C * C; i++) cp.push([0.5 + (r() - 0.5) * 0.86, 0.5 + (r() - 0.5) * 0.86]); const d = new Uint8Array(N * N * 4);
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const o = z * N + x, wx = x / N * C + h[o] / mh * 0.16, wz = z / N * C + sx[o] / ms * 0.10, gx = Math.floor(wx), gz = Math.floor(wz); let a = 9, b = 9;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = cp[((gz + j + C * 2) % C) * C + (gx + i + C * 2) % C], q = (gx + i + p[0] - wx) * (gx + i + p[0] - wx) + (gz + j + p[1] - wz) * (gz + j + p[1] - wz); if (q < a) { b = a; a = q; } else if (q < b) b = q; }
+    const e = Math.sqrt(b) - Math.sqrt(a); d[o * 4] = clamp(128 + sx[o] / ms * 127, 0, 255); d[o * 4 + 1] = clamp(128 + sz[o] / ms * 127, 0, 255); d[o * 4 + 2] = clamp(128 + h[o] / mh * 127, 0, 255); d[o * 4 + 3] = clamp(1 - e / 0.30, 0, 1) * 255; }
+  const t = R.ripTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const ax = gl.getExtension('EXT_texture_filter_anisotropic'); if (ax) gl.texParameterf(gl.TEXTURE_2D, ax.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(ax.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); gl.activeTexture(gl.TEXTURE0);
+}
 /* scene: {cam:[x,y,z], target:[x,y,z], fov, near, far, env:{...}, time, focus:[x,y,z], shadowOn,
    terrain:[mesh], statics:[mesh], insts:[inst], dyn:[{mesh, m, tint, emis, outline}], skinned:[{mesh, bones, outline, tint}],
    grass:{on, center, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
@@ -3090,6 +3235,7 @@ R.render = function (S, W, H) {
     shadowMovers(S, SV, P); gl.uniformMatrix4fv(P.U.uModel, false, IDM); shadowSkinned(S, SV);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
+  mirrorPass(S, W, H);
   // ---- main pass (v29: into the picture js/post.js finishes, when it is on)
   const post = !!(R.post && R.post.begin(W, H, S)); if (!post) gl.viewport(0, 0, W, H);
   gl.clearColor(env.fogCol[0], env.fogCol[1], env.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -3134,49 +3280,7 @@ R.render = function (S, W, H) {
   if (instLeaf) { P = R.P.instLeaf; gl.useProgram(P.p); setCommon(P, S); openSight(P, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !farOff(s, S.cam, R_FAR) && visible(s.bs)) instDraw(s, false, S.cam); }
   if (R.a2c) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   gl.enable(gl.CULL_FACE);
-  // skinned
-  P = R.P.skin; gl.useProgram(P.p); setCommon(P, S);
-  for (const k of S.skinned) { k.cull = k.sight>.982 || !!(k.bs && !visible(k.bs)); k.mm = k.mesh.far && k.bs && Math.hypot(k.bs[0] - S.cam[0], k.bs[1] - S.cam[1], k.bs[2] - S.cam[2]) * S.fov > 8 * k.mesh.bs[3] ? k.mesh.far : k.mesh; }
-  let nTex = 0;
-  for (const k of S.skinned) {
-    if (k.cull) continue; if (k.tex) { nTex++; continue; } skinBones(P, k);
-    if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
-    if ((k.sight || k.gone) && P.U.uGone) gl.uniform1f(P.U.uGone, k.sight ? -k.sight : k.gone);
-    const hide = k.mesh.coat || k.mesh.hide;
-    gl.uniform1f(P.U.uFleece,hide?1/hide.H:0);
-    if(hide) gl.uniform4fv(P.U.uPelt,hide.dye);
-    if(k.brush)gl.uniform4fv(P.U.uBrush,k.brush);
-    gl.bindVertexArray(k.mm.vao);
-    if(k.mesh.coat) G.Fleece.draw(k,S); else R.draw(k.mm);
-    if(k.brush)gl.uniform4f(P.U.uBrush,0,0,0,0);
-    if ((k.gone || k.sight) && P.U.uGone) gl.uniform1f(P.U.uGone, 0);
-    if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
-  }
-  if (nTex) { // v19 textured GLB characters: the same cel shading, colour from their texture (unit 3)
-    P = R.P.skinTex; gl.useProgram(P.p); setCommon(P, S); gl.uniform1i(P.U.uTex, 3);
-    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.folkMask || R.dummyArr()); gl.uniform1i(P.U.uMask, 4);
-    if (P.U.uGfxSkin) gl.uniform1f(P.U.uGfxSkin, GFX.skin); if (R.folkRef) { gl.uniform3fv(P.U.uRefS, R.folkRef.s); gl.uniform4fv(P.U.uRefL, R.folkRef.l); } let re = -1;
-    gl.activeTexture(gl.TEXTURE3);
-    for (const k of S.skinned) {
-      if (k.cull || !k.tex) continue; skinBones(P, k); gl.bindTexture(gl.TEXTURE_2D, k.tex); if (P.clean !== (k.mesh.folkUV || 0)) gl.uniform1f(P.U.uClean, P.clean = k.mesh.folkUV || 0);
-      const rc = k.rc && R.folkMask ? k.rc : null; if (rc || re !== 0) { gl.uniform1f(P.U.uRe, rc ? 1 : 0); re = rc ? 1 : 0; }
-      const fx = k.fx && R.folkMask ? k.fx : null; gl.uniform1f(P.U.uFx, fx ? 1 + (fx.tear || 0) : 0);
-      if (fx) { gl.uniform4fv(P.U.uFx0, fx.f0); gl.uniform4fv(P.U.uFx1, fx.f1); gl.uniform1f(P.U.uShut, fx.shut || 0); gl.uniform1f(P.U.uMou, fx.mou === undefined ? 0.16 : fx.mou); gl.uniform3fv(P.U.uBrowC, fx.brow); gl.uniform3fv(P.U.uEyeC, fx.eye); }
-      if (rc) { gl.uniform3fv(P.U.uRcSkin, rc.skin); gl.uniform3fv(P.U.uRcHair, rc.hair); gl.uniform3fv(P.U.uRcCoatA, rc.coatA); gl.uniform3fv(P.U.uRcCoatB, rc.coatB);
-        gl.uniform3fv(P.U.uRcCloth, rc.cloth); gl.uniform3fv(P.U.uRcLeath, rc.leath); gl.uniform3fv(P.U.uRcRosy, rc.rosy); gl.uniform4fv(P.U.uRcK, rc.k); }
-      if (k.tint) gl.uniform3fv(P.U.uTint, k.tint); if (k.emis) gl.uniform3fv(P.U.uEmis, k.emis);
-      if (k.sight && P.U.uGone)gl.uniform1f(P.U.uGone,-k.sight);
-      gl.bindVertexArray(k.mesh.vao); R.draw(k.mesh);
-      if(k.mesh.locks&&!(k.body&&(k.body[4]>.43||k.body[6]>.1))&&k.bs&&
-        Math.hypot(k.bs[0]-S.cam[0],k.bs[1]-S.cam[1]+.62,k.bs[2]-S.cam[2])*S.fov<2.65){
-        gl.disable(gl.CULL_FACE);gl.bindVertexArray(k.mesh.locks.vao);
-        R.draw(k.mesh.locks);gl.enable(gl.CULL_FACE);
-      }
-      if (k.sight && P.U.uGone)gl.uniform1f(P.U.uGone,0);
-      if (k.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (k.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
-    }
-    gl.activeTexture(gl.TEXTURE0);
-  }
+  drawPeople(S);
   // outlines (back faces)
   if (!REAL) { gl.cullFace(gl.FRONT); const lnK = 2 * Math.tan(S.fov / 2) / H;
   P = R.P.outSkin; gl.useProgram(P.p); setCommon(P, S); gl.uniform1f(P.U.uOutline, 0.0058); gl.uniform1f(P.U.uPxK, lnK); gl.uniform3fv(P.U.uLineCol, [0.27, 0.18, 0.15]); // v16.7 야숨: a finer, warmer line round the characters
@@ -3213,13 +3317,7 @@ R.render = function (S, W, H) {
   /* sky — v26: after every solid thing and before the see-through ones. It sits at the far depth and is depth-tested, so the GPU skips every pixel
      already covered by ground, walls, trees or people (it used to run its cloud maths over the whole screen first). Same picture. */
   if(S.air>.001&&R.P.hills)G.Vista.draw(gl,R.P.hills,S,setCommon);
-  P = R.P.sky; gl.useProgram(P.p); gl.depthMask(false);
-  gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
-  gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
-  setAtm(P.U, S);
-  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, on * g.skies * (dk < 1 ? 0 : 1)); }
-  gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
-  gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
+  drawSky(S);
   // water
   if (S.water && S.water.mesh) {
     const w = S.water; P = R.waterLite ? R.P.waterLite : R.P.water; gl.useProgram(P.p); setCommon(P, S);
@@ -3228,15 +3326,18 @@ R.render = function (S, W, H) {
     gl.enable(gl.BLEND);gl.blendColor(0,0,0,.807);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);gl.disable(gl.CULL_FACE);
-    G.RiverLife?.bind(gl,P.U);
-    gl.uniform1f(P.U.uLevel, w.level); gl.uniform4fv(P.U.uMap, w.map); gl.uniform3fv(P.U.uShallow, w.shallow); gl.uniform3fv(P.U.uDeep, w.deep);
-    gl.uniform3fv(P.U.uSkyTop, env.skyTop); gl.uniform3fv(P.U.uSkyHor, env.skyHor);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(P.U.uHeight, 1);
-    gl.uniform1f(P.U.uPool, 0); gl.bindVertexArray(w.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, w.mesh.count);
+    G.RiverLife?.bind(gl,P.U); const M = MIR, U = P.U, wind = env.wind || 1, rn = S.rain || 0; // v70
+    gl.uniform1i(U.uRip, 14); gl.uniform1i(U.uMirT, 13); if (!M.tex) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, R.ripTex); gl.activeTexture(gl.TEXTURE0); } gl.uniformMatrix4fv(U.uMirVP, false, M.VP);
+    gl.uniform4f(U.uMirK, M.body >= 0 && M.tex ? M.on : 0, M.lev, 0.46, 0.015); gl.uniform2f(U.uMirS, PR[0] * 0.5, PR[5] * 0.5);
+    gl.uniform1f(U.uLevel, w.level); gl.uniform4fv(U.uMap, w.map); gl.uniform3fv(U.uShallow, w.shallow); gl.uniform3fv(U.uDeep, w.deep);
+    gl.uniform3fv(U.uSkyTop, env.skyTop); gl.uniform3fv(U.uSkyHor, env.skyHor);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(U.uHeight, 1);
+    { const f = w.flow || STREAM; gl.uniform4f(U.uFlow, f[0], f[1], f[2] * (0.62 + 0.38 * Math.min(1.8, wind)), rn); }
+    gl.uniform1f(U.uPool, 0); gl.bindVertexArray(w.mesh.vao); mirrorAsk(0, () => gl.drawArrays(gl.TRIANGLES, 0, w.mesh.count));
     /* v18.24 garden pools (Potiphar's court, the palace, the vizier's house): the same water, each at its own height */
-    if (S.pools && S.pools.count) { const pl = S.poolLook; gl.uniform1f(P.U.uPool, pl ? pl.d : 0.62); gl.uniform3fv(P.U.uShallow, pl ? pl.shallow : [0.42, 0.72, 0.7]); gl.uniform3fv(P.U.uDeep, pl ? pl.deep : [0.08, 0.3, 0.36]); gl.bindVertexArray(S.pools.vao); gl.drawArrays(gl.TRIANGLES, 0, S.pools.count); }
+    if (S.pools && S.pools.count) { const pl = S.poolLook; gl.uniform4f(U.uFlow, 0.015, 0.02, 0.36 * (0.7 + 0.3 * Math.min(2, wind)), rn); gl.uniform1f(U.uPool, pl ? pl.d : 0.62); gl.uniform3fv(U.uShallow, pl ? pl.shallow : [0.42, 0.72, 0.7]); gl.uniform3fv(U.uDeep, pl ? pl.deep : [0.08, 0.3, 0.36]); gl.bindVertexArray(S.pools.vao); mirrorAsk(1, () => gl.drawArrays(gl.TRIANGLES, 0, S.pools.count)); }
     /* v18.35 puddles after long rain: the same water over the ground */
-    if (S.puddles && S.puddles.count) { gl.uniform1f(P.U.uPool, 0.52); gl.uniform3fv(P.U.uShallow, [0.34, 0.35, 0.34]); gl.uniform3fv(P.U.uDeep, [0.16, 0.17, 0.18]); gl.bindVertexArray(S.puddles.vao); gl.drawArrays(gl.TRIANGLES, 0, S.puddles.count); }
+    if (S.puddles && S.puddles.count) { gl.uniform4f(U.uFlow, 0, 0, 0.14, rn); gl.uniform1f(U.uPool, 0.52); gl.uniform3fv(U.uShallow, [0.34, 0.35, 0.34]); gl.uniform3fv(U.uDeep, [0.16, 0.17, 0.18]); gl.bindVertexArray(S.puddles.vao); mirrorAsk(2, () => gl.drawArrays(gl.TRIANGLES, 0, S.puddles.count)); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
   // rain
@@ -3268,9 +3369,7 @@ R.render = function (S, W, H) {
     }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
-  if (S.flames && S.flames.n && R.noiseTex) { // v66 (js/firesim.js gathers them; the puffs, embers and the glow are laid over it below)
-    if (!R.noVao) R.noVao = gl.createVertexArray(); P = R.ready(R.P.flame); gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform4fv(P.U.uF, S.flames.f); gl.uniform4f(P.U.uFs, S.flames.t, S.flames.wx, S.flames.wz, 1); gl.uniform3f(P.U.uCam, S.cam[0], S.cam[1], S.cam[2]); if (P.U.uNoise) gl.uniform1i(P.U.uNoise, 7);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.noVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, S.flames.n); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
+  drawFlames(S);
   // v18.35 fire
   if (S.fire && S.fire.n && R.fireBuf) { const pb = R.fireBuf; P = R.P.fire; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uScale, H * 0.9); gl.bindBuffer(gl.ARRAY_BUFFER, pb.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pb.data, 0, S.fire.n * 8); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(pb.vao); gl.drawArrays(gl.POINTS, 0, S.fire.n); gl.depthMask(true); gl.disable(gl.BLEND); }
   // particles
@@ -3295,7 +3394,7 @@ function warmUp(S) {
   if (!R.rain) R.rainInit(1600, 34);
   P = R.P.rain; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uRain, 1); gl.uniform1f(P.U.uBox, R.rain.box); gl.bindVertexArray(R.rain.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1);
   const wm = (S.water && S.water.mesh) || (S.terrain && S.terrain[0]); // (the water program with any mesh of the usual layout)
-  if (wm) for (const W of [R.P.water, R.P.waterLite]) { gl.useProgram(W.p); setCommon(W, S); if (W.U.uHeight) gl.uniform1i(W.U.uHeight, 1); gl.bindVertexArray(wm.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  if (wm) for (const W of [R.P.water, R.P.waterLite]) { gl.useProgram(W.p); setCommon(W, S); if (W.U.uHeight) gl.uniform1i(W.U.uHeight, 1); if (W.U.uRip) gl.uniform1i(W.U.uRip, 14); if (W.U.uMirT) gl.uniform1i(W.U.uMirT, MIR.tex ? 13 : 14); gl.bindVertexArray(wm.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   if (R.ptsBuf) { P = R.P.pts; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.bindVertexArray(R.ptsBuf.vao); gl.drawArrays(gl.POINTS, 0, 1); }
   if (!R.fireBuf && R.fireInit) R.fireInit(320);
   if (R.fireBuf) { P = R.P.fire; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(R.fireBuf.vao); gl.drawArrays(gl.POINTS, 0, 1); }

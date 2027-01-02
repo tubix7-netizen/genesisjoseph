@@ -11,7 +11,8 @@ const SK = 0x5a3420, t = Ls.tint, LM = Ls.lookOf('hunterE') || Ls.lookOf('brick'
 const BOAT = '구스 뱃사공 우세르';
 const SAND = 0xb88a58, ROCK = 0x7a5e58, ROCK2 = 0x8e6e66, THATCH = 0xc8a858, HUT = 0xa86a3a;
 const PAN = [[-14, -15.6], [6, -15.8], [24, -15.4]];
-Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed: 41, sfx: 'splash',
+const COAST = G.Shore.coast({ x0: -60, x1: 60, zf: -15, zb: 22, y: 64, k: 0.55, low: 3.6 });
+Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed: 41, flow: [0.55, 0.05, 1.3], sfx: 'splash',
   spawn: [-30, -13, 0], help: ['구스 (누비아)', '나일 강 위쪽, 폭포 너머의 땅이에요 · 금과 흑단과 활의 땅 · 돌아갈 땐 강가의 뱃사공 우세르에게'], hello: ['구스 도착!', '폭포 너머, 활의 땅'],
   depart: { id: 'kuBoatE', name: BOAT, look: t(LEg, { skin: 0x8a5a3a }), x: -96, z: -79.2, face: Math.PI / 2, backDx: 1.4, backDz: 0.4, /* v18.52 by his boat, south of the landing */ when: () => Ls.after('c5_patrol'), place: '나일 나루 · 구스 가는 배',
     intro: ['총리님! 저는 강을 거슬러 남쪽 구스까지 오가는 사공 우세르예요.', '폭포 바위 사이로는 배를 끌고 가야 하지만, 그 너머엔 금과 흑단의 땅이 있지요.'], ask: '구스에 가 보시겠어요? 바람이 북쪽에서 불어 주면 거슬러 오르기 쉬워요.', go: '배 타고 구스로', night: '밤 강에는 하마가 다녀요. 날이 밝으면 가요!', backMsg: '나일 강 북쪽 나루' },
@@ -37,13 +38,15 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
   quest: s => [{ t: `구스 · 사금 이기 (오늘 ${(s.flags.kuPanDay === s.day ? s.flags.kuPanToday : 0) || 0}/3)`, ok: (s.flags.kuPanDay === s.day ? s.flags.kuPanToday : 0) >= 3 }],
   // ----------------------------------------------------------------- the ground: a bank south of the river, rocks and rapids in it
   floor: (lx, lz) => { if (Math.abs(lx + 32) < 1.5 && lz > -19 && lz <= -15) return 64.04; /* the boat's landing stage */ if (Math.abs(lx) < 60 && lz > -15 && lz < 46) return 64; if (Math.abs(lx) < 60 && lz <= -15 && lz > -18.5) return 64 - (-15 - lz) * 0.55; return null; },
+  bed: (lx, lz) => COAST.at(lx, lz),
   water: (lx, lz) => { if (Math.abs(lx) < 70 && lz <= -15 && lz > -80) return { level: 62.6, bed: lz > -18.5 ? 64 - (-15 - lz) * 0.55 : 60.4 }; return null; },
   build(B) { const { box, cyl, sph, put, col, colR, rng, g, X, Z, BY } = B;
-    box(120, 14, 62, 0, BY - 7, 15, SAND); box(121, 1.2, 4, 0, BY - 1.6, -16.6, 0xa07a50, { rx: 0.5 }); g.box(460, 1, 340, { at: [X, BY - 0.6, Z + 190], c: 0xb08a5a, j: 0.05 });
+    box(120, 14, 61, 0, BY - 7, 15.5, SAND); COAST.draw(g, X, Z, 62.6, [0xc69c66, 0x94703f, 0xa88c5c, 0x6f7256]); box(460, 0.4, 70, 0, 60.1, -47, 0x77704f, { j: 0.06 }); // the bank runs down under the water; the bed of the river g.box(460, 1, 340, { at: [X, BY - 0.6, Z + 190], c: 0xb08a5a, j: 0.05 });
     g.box(460, 1, 120, { at: [X, BY - 0.5, Z - 140], c: 0xa88458, j: 0.05 }); // the far (north) bank
     // the cataract: granite boulders in the stream, white water between them
-    for (let i = 0; i < 46; i++) { const x = -60 + rng() * 120, z = -22 - rng() * 50, r = 0.8 + rng() * 2.4; sph(r, x, BY - 1.8 + r * 0.3, z, i % 2 ? ROCK : ROCK2, { s: [1.2, 0.7, 1], j: 0.1 }); if (z > -40) colR(x, z, r * 1.1, BY + 2); if (i % 2) box(r * 1.6, 0.06, r * 0.8, x + r * 0.4, 62.66, z + r * 0.9, 0xf4f8f8, { ry: rng(), j: 0.1 }); }
-    for (let i = 0; i < 6; i++) { const x = -50 + i * 20 + rng() * 6; box(9, 1.6, 0.5, x, 62.0, -52, 0xeef4f6, { rx: 0.9, j: 0.06 }); box(10, 0.08, 3, x, 62.66, -50, 0xf4f8f8, { j: 0.08 }); } // a step in the river: the falls
+    const FOAM = []; /* v70 the white water is the river's own (js/core.js FS_WATER): it foams where a stone breaks it and over the ledges */
+    for (let i = 0; i < 46; i++) { const x = -60 + rng() * 120, z = -22 - rng() * 50, r = 0.8 + rng() * 2.4; sph(r, x, BY - 1.8 + r * 0.3, z, i % 2 ? ROCK : ROCK2, { s: [1.2, 0.7, 1], j: 0.1 }); if (z > -40) colR(x, z, r * 1.1, BY + 2); if (i % 2) rng(); const up = (62.6 - (BY - 1.8 + r * 0.3)) / (r * 0.7); if (up < 1) { const k = Math.sqrt(Math.max(0.05, 1 - up * up)); FOAM.push([x, z, r * 1.2 * k, r * k, i % 2 ? 0.24 : 0.5]); } }
+    for (let i = 0; i < 6; i++) { const x = -50 + i * 20 + rng() * 6; for (let k = 0; k < 4; k++) sph(1.5, x - 4 + k * 2.6, 61.8, -52 + (k % 2) * 0.7, k % 2 ? ROCK : ROCK2, { s: [1.3, 0.72, 0.8], j: 0.08 }); FOAM.push([x, -50, 5.4, 1.7, 0.16]); } // a step in the river: the falls
     for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI, r = 120 + rng() * 40; sph(20 + rng() * 14, Math.cos(a) * r, BY - 8, 40 + Math.sin(a) * r * 0.8, [0x9a6a48, 0xa87a50, 0x8a5e40][i % 3], { s: [1.3, 0.6, 1], j: 0.08 }); } // red hills
     for (const [x, z, r] of [[-44, 30, 4], [-50, 18, 3], [48, 40, 3.6], [-36, 42, 2.6], [52, -6, 2.4]]) { sph(r, x, BY + r * 0.3, z, ROCK2, { s: [1.3, 0.8, 1], j: 0.1 }); colR(x, z, r * 1.15, BY + r); }
     // the village: round huts with straw roofs, a fence of thorn branches round the cattle
@@ -63,7 +66,7 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
     put('felucca', -34, -21, { s: 1.2, ry: 0.2, y: 62.4 }); box(3, 0.2, 4, -32, BY - 0.06, -17, 0x8a6a48);
     for (const [fn, x, z] of [['baskets', -18, -6], ['sacks', -14, -6], ['pots', 12, 8]]) put(fn, x, z);
     for (const [x, z, w, d] of [[60.4, 15, 0.8, 62], [-60.4, 15, 0.8, 62], [0, 46.4, 121, 0.8], [0, -40, 140, 0.8], [70, -28, 0.8, 26], [-70, -28, 0.8, 26]]) col(x, z, w, d);
-    return { water: B.sea(62.6, [0.3, 0.5, 0.42], [0.1, 0.26, 0.24], 40) }; },
+    return { water: B.sea(62.6, [0.3, 0.5, 0.42], [0.1, 0.26, 0.24], 40, FOAM) }; },
   // ----------------------------------------------------------------- talk
   talk: {
     kuChief(s, done, K) { const N = '마을 어른';

@@ -65,7 +65,7 @@ class World {
         const v = (x, z) => d.push(x, lv, z, 0, 1, 0, 1, 1, 1, 0, 0);
         v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0);
       }
-      this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42] };
+      this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42], has: (x, z) => this.heightAt(x, z) < lv + 0.02 };
     }
   }
   /* v59 the ground: every corner once (25 × 25 a piece) with one index list that all pieces share. Written out triangle by triangle it was 9.7 MB, made anew at every change
@@ -477,5 +477,30 @@ function poisson(r, x0, z0, x1, z1, rFn, rMin, rMax, k) {
 }
 World.TENT = [{ w: 5.7, d: 0.3, dx: 0, dz: -1.68, h: 2.4, cam: true }, { w: 0.3, d: 3.5, dx: 2.72, dz: 0, h: 2.4, cam: true }, { w: 0.3, d: 3.5, dx: -2.72, dz: 0, h: 2.4, cam: true }, { w: 0.8, d: 0.14, dx: 2.28, dz: 1.84, h: 2.3 }, { w: 0.8, d: 0.14, dx: -2.28, dz: 1.84, h: 2.3 },
   { r: 0.07, dx: 0, dz: 0, h: 2.4 }, { r: 0.07, dx: 1.4, dz: 1.8, h: 2.3 }, { r: 0.07, dx: -1.4, dz: 1.8, h: 2.3 }, { r: 0.26, dx: -1.6, dz: -0.8, h: 0.5 }, { w: 0.6, d: 0.6, dx: 1.5, dz: -0.9, h: 0.3 }];
-Object.assign(G, { World, envAt, FX, poisson });
+/* v70 the edge of the water in the far lands (Byblos, Caphtor, Kush, Midian, Haran stand on stages of their own, high over the map): the sand that runs down under
+   the water, and a small map of the bed for the water itself (js/core.js FS_WATER: colour by depth, the line of foam). Clear water shows when nothing lies under it. */
+const Shore = {
+  /* at(lx, lz) = how high the ground is there, null = the water only runs in under the land. A point every metre (half a metre with spots), 128 m round the stage; farther out it goes on as at the rim.
+     spots = what breaks the surface or lies just under it, [x, z, half width, half depth, slope of its foot]: the water is thin over it, and foams */
+  bed(X, Z, level, at, spots) {
+    const q = 63.5, N = spots ? 256 : 128, u = 128 / N, hb = new Float32Array(N * N), cl = v => Math.max(-q, Math.min(q, v));
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const b = at(cl((i + 0.5) * u - 64), cl((j + 0.5) * u - 64)); hb[j * N + i] = b === null || b === undefined ? -0.10 : Math.max(-9, b - level); }
+    for (const [sx, sz, rx, rz, k] of spots || []) { const m = 1.6; for (let j = Math.max(0, Math.floor((sz - rz - m + 64) / u)); j < Math.min(N, (sz + rz + m + 64) / u); j++) for (let i = Math.max(0, Math.floor((sx - rx - m + 64) / u)); i < Math.min(N, (sx + rx + m + 64) / u); i++) {
+      const dx = ((i + 0.5) * u - 64 - sx) / rx, dz = ((j + 0.5) * u - 64 - sz) / rz, e = Math.max(0, Math.hypot(dx, dz) - 1) * Math.min(rx, rz), h = -0.02 - e * (k || 0.4) - e * e * 1.3; if (h > hb[j * N + i]) hb[j * N + i] = h; } }
+    const t = R.tex(N, N, hb, 'r16f'); return { heightTex: t, own: t, map: [X - 64, Z - 64, 128, level], has: (x, z) => { const b = at(x - X, z - Z); return b !== null && b !== undefined && b < level; } };
+  },
+  /* a shelf of land [x0 … x1] × [zf … zb] whose sand runs down into the sea on three sides, k metres a metre, from the height y */
+  coast(o) { const { x0, x1, zf, zb, y, k } = o, lim = o.low || 5, at = (lx, lz) => y - Math.min(lim, k * Math.hypot(Math.max(0, x0 - lx, lx - x1), Math.max(0, zf - lz, lz - zb)));
+    const draw = (g, X, Z, level, c) => { const C = c || [0xe6d3a2, 0xc2a676, 0xd3bf8c, 0x93a486], O = [], put = (a, b, n, x, z, nx, nz, dx, dz) => { for (let i = a; i <= b; i++) O.push([x + dx * i / n, z + dz * i / n, nx, nz]); }, W = x1 - x0, D = zb - zf, n = Math.min(40, Math.ceil(W / 6));
+      if (o.sides !== false) { put(0, 5, 5, x0, zb, -1, 0, 0, -D); for (let i = 1; i < 6; i++) O.push([x0, zf, -Math.cos(i * Math.PI / 12), -Math.sin(i * Math.PI / 12)]); }
+      put(0, n, n, x0, zf, 0, -1, W, 0); if (o.sides !== false) { for (let i = 1; i < 6; i++) O.push([x1, zf, Math.sin(i * Math.PI / 12), -Math.cos(i * Math.PI / 12)]); put(0, 5, 5, x1, zf, 1, 0, 0, D); }
+      const L = lim / k, m = O.length - 1; g.surf((u, v) => { const t = Math.max(0, Math.min(m, u * m)), i = Math.min(m - 1, Math.floor(t)), f = t - i, a = O[i], b = O[i + 1], e = L * (1 - v), q = s => a[s] + (b[s] - a[s]) * f; return [X + q(0) + q(2) * e, y - k * e, Z + q(1) + q(3) * e]; }, m, 16,
+        { j: 0.012, c: (px, py) => { const h = py - level; return h > 0.34 ? C[0] : h > -0.02 ? C[1] : h > -1.3 ? C[2] : C[3]; } }); };
+    return { at, draw }; },
+  /* a round pool in flat ground: the ground about it (out to a square of half a side) with a hole, and the bowl under it */
+  pool(g, x, z, r, y, half, prof, cg, cb) { const sq = a => half / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), T = Math.PI * 2;
+    g.surf((u, v) => { const a = u * T, d = r + (sq(a) - r) * v; return [x + Math.cos(a) * d, y, z + Math.sin(a) * d]; }, 40, 2, { flip: true, j: 0.012, c: cg });
+    g.surf((u, v) => { const a = u * T, d = r * v; return [x + Math.cos(a) * d, prof(d), z + Math.sin(a) * d]; }, 40, 12, { flip: true, j: 0.012, c: cb }); } };
+
+Object.assign(G, { World, envAt, FX, poisson, Shore });
 })(window.G);
