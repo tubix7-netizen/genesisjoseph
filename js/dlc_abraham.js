@@ -342,7 +342,7 @@ function thicket(k) { const s0 = st(); if (s0.seen[k]) return; s0.seen[k] = 1; c
 // ------------------------------------------------------------------ where the guide points (stage coordinates)
 function target() { const c = ch(), p0 = ph(), s0 = st();
   if (c === 0) { if (p0 === 0) return CAMP0; if (p0 === 1) return DONK0; if (p0 === 2) return OAK; if (p0 === 3) { const s3 = s0.st3 || {}; if (s3.flat === 1) return ALT1; if (!s3.big) return BIGST; if (!s3.flat) return FLATST; if (!s3.earth) return EARTH0; return ALT1; } return LOOK; }
-  if (c === 1) { if (p0 === 0) return loc('daRun'); if (p0 === 1) { const r = s0.rally || {}; if (s0.march) return EDGE; return !r.mamre ? loc('daMamre') : !r.capt ? loc('daCapt') : !r.arm ? RACK : null; } if (p0 === 2) return LOT; if (p0 === 3) return EDGE; return null; }
+  if (c === 1) { if (p0 === 0) return loc('daRun'); if (p0 === 1) { const r = s0.rally || {}; if (s0.march) return EDGE; return !r.mamre ? loc('daMamre') : !r.capt ? loc('daCapt') : !r.arm ? RACK : null; } if (p0 === 2) return LOT; if (p0 === 3) return EDGE; return p0 === 4 ? loc('daMelch') : null; }
   if (c === 2) { if (p0 === 0) return TENTD; if (p0 === 1) return KNOLL; return (s0.pc | 0) === 0 ? HERD : PIECE; }
   if (c === 3) { if (p0 === 0) return loc('daV0'); const g = s0.got || {}; return g.w !== 1 ? WELLM : g.b !== 1 ? loc('daSarai') : !g.c ? HERD : g.c !== 1 ? loc('daS1') : g.m !== 1 ? loc('daS2') : loc('daV0'); }
   if (c === 4) return loc('daV0');
@@ -640,7 +640,7 @@ D.add({ key: 'abraham', land: 'dlca', last: 7, hero3d: true, tales: { stars: 2 }
     if (c === 6 && (s0.ph | 0) === 3) { s0.ph = 2; s0.altar2 = 0; }
     if (c === 6 && (s0.ph | 0) === 4) { s0.seen = {}; s0.ramAt = undefined; }
     arrange(); },
-  intro: s0 => feastReady(s0) ? feast() : callOfAbram(s0) });
+  intro: s0 => feastReady(s0) ? feast() : s0.ch === 1 && s0.ph === 4 ? melch() : callOfAbram(s0) });
 // 약속의 별. 움직임을 끝낸 인물의 현재 자리를 기준으로 시선과 화면 방향을 잇는다.
 function portrait(type,a='hero',b,move='pushIn',lens='normal') {
   return {shot:{type,a,b,move,lens,side:'auto'}, keepFrame:true};

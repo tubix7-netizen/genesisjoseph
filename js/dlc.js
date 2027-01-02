@@ -45,7 +45,7 @@ D.loaded = function (key, s) { G.UI.clearPlace?.(); const def = D.defs[key]; if 
   xb.firstElementChild.textContent=def.exitLabel||'이야기에서 나오기';
   const sp = (def.spawn && def.spawn(st)) || null; if (sp) { Game.teleport(sp[0], sp[1], sp[2] || 0); const p = P(); p.y = p.airTop = Game.W().heightAt(sp[0], sp[1]); }
   if (def.onEnter) try { def.onEnter(st); } catch (e) { console.error('dlc', e); }
-  D._introNow = 1; setTimeout(() => { if (D._introNow && D.cur() === key) { D._introNow = 0; if (def.intro) try { def.intro(st); } catch (e) { console.error('dlc', e); } G.UI.quest && G.UI.quest(); } }, 900); };
+  const now = D._introNow = {}; setTimeout(() => { if (D._introNow === now && D.cur() === key) { D._introNow = 0; if (def.intro) try { def.intro(st); } catch (e) { console.error('dlc', e); } G.UI.quest && G.UI.quest(); } }, 900); };
 D.leave = function (cb) { const key = D.cur(); if (!key) { cb && cb(); return; } const def = D.defs[key], st = Object.assign({}, D.st(key));
   if (def && def.onLeave) try { def.onLeave(st); } catch (e) { console.error('dlc', e); }
   Game.save(true); sfx('insight', { pitch: 0.7, vol: 0.5 });
