@@ -1527,7 +1527,7 @@ function converse(n,dist,dt){
 /* someone on a chair, a mat, a mount or their knees */
 /* v61 or whatever they do with their hips down by the ground: a villager on a mat, a woman at the kneading trough, a man asleep. (Only the chair and the knees of the story counted, so those
    who sat by an act of their own spun round on the ground like a plate when Joseph came near or spoke to them.) */
-const lowHips = n => { const m = !n.d.animal && n.rig && n.rig.world && n.rig.world[0]; return !!m && m[13] - n.y - (n.d.dy || 0) < 0.74 * (n.scale || 1); };
+const lowHips = n => { const m = !n.d.animal && n.rig && n.rig.world && n.rig.world[0]; if (!m || Math.abs(m[12] - n.x) + Math.abs(m[14] - n.z) > 2) return false; /* (not drawn here yet) */ const h = m[13] - n.y - (n.d.dy || 0); return h < 0.74 * (n.scale || 1) && h > -0.6; };
 const rooted = n => !n.walk && !n.follow && (!!(n.sit || n.d.sit || n.d.kneel || n.seatY || n.d.fixedFace) || lowHips(n));
 /* v61 앉은 사람의 몸은 앉은 그대로 있다: once he is down his hips keep the way they face, whoever asks him to turn (a neighbour's word, a bump, a greeting); his head and shoulders do the looking.
    Only a new seat, a new task or a scene of the story places him anew. */
