@@ -75,9 +75,9 @@ if (require.main === module && process.argv[3] === 'info') for (const f of fs.re
 // ---------------------------------------------------------------- what goes into the game
 /* walks: [name, clip, first cycle, cycles] · the rest: [name, clip, from s, to s] */
 const WALK = [['calmA', '104_19', 0, 3], ['calmB', '137_29', 0, 5], ['calmC', '82_11', 0, 2], ['slowA', '07_05', 0, 2], ['slowB', '08_04', 0, 2], ['briskA', '07_12', 1, 1], ['briskB', '08_01', 0, 1], ['sad', '91_13', 0, 3], ['old', '137_33', 6, 5], ['load', '111_36', 5, 2], ['runA', '35_17', 0, 1], ['runB', '35_22', 0, 1]];
-const TAKE = [['idleA', '40_11', 39.5, 49.5], ['idleB', '137_28', 0.6, 8.6], ['idleC', '113_21', 0.4, 10.6], ['idleD', '77_02', 0.3, 7.6], ['idleE', '40_10', 3.5, 10.5], ['idleF', '137_28', 11.5, 17.5],
+const TAKE = [['idleA', '40_11', 39.5, 48.2], ['idleB', '137_28', 4.1, 9], ['idleC', '113_21', 0.4, 10.6], ['idleD', '77_02', 0.3, 7.6], ['idleE', '40_10', 3.5, 10.5], ['idleF', '137_28', 11.5, 17.5],
   ['talkA', '19_08', 0.7, 5.1], ['talkB', '19_08', 9.5, 14.2], ['talkC', '18_08', 11.4, 17.2], ['talkD', '19_10', 2.2, 5.6], ['talkE', '19_10', 6.4, 9.6], ['talkF', '18_11', 4.4, 9.2], ['talkG', '19_11', 2.2, 5.2],
-  ['hearA', '18_08', 1.6, 9.8], ['hearB', '18_10', 7, 14.6]];
+  ['hearA', '18_08', 1.6, 9.8]];
 const KEYS = 16, FPS = 12;
 function build(out) {
   const J = {}, cache = {}, get = c => cache[c] || (cache[c] = (r => { const K = r.K; r.S = K.map((_, i) => { const o = new Array(NC).fill(0); let n = 0; for (let k = -6; k <= 6; k++) { const g = 0.5 + 0.5 * Math.cos(PI * k / 7), q = K[Math.max(1, Math.min(r.N - 1, i + k))]; n += g; for (let c = 0; c < NC; c++) o[c] += q[c] * g; } return o.map(v => v / n); }); return r; })(retarget(read(path.join(DIR, c + '.bvh')))));

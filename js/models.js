@@ -890,7 +890,9 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
      of the legs shrinking in place. TURN ON THE SPOT: the feet step around the turn (small, quick steps, pelvis leading). */
   if (lm.mode === undefined) { lm.mode = 'rest'; lm.ext = 0; lm.amp = 0; lm.startK = 0; }
   const turnIn = A < 0.12 && Math.abs(lm.turn) > 1.3 && !st.act && !st.air;
-  if (A > 0.12) { if (lm.mode !== 'move') { if (lm.mode === 'rest') { const want = 0.24 * 2 * PI + PI / 2; lm.ext = want - ph; lm.startK = 1; } lm.mode = 'move'; } lm.amp = A; }
+  /* once the pace is being given up the feet go to their last prints at once (js/recorded.js), instead of skating out the rest of the stride */
+  const ending = G.Recorded && G.Recorded.on && lm.acc < -1.4 && sp < 0.95;
+  if (A > 0.12 && !ending) { if (lm.mode !== 'move') { if (lm.mode === 'rest') { const want = 0.24 * 2 * PI + PI / 2; lm.ext = want - ph; lm.startK = 1; } lm.mode = 'move'; } lm.amp = A; }
   else if (turnIn) { lm.mode = 'turn'; lm.ext += Math.min(9, Math.abs(lm.turn) * 2.2) * ldt; lm.amp += (0.36 - lm.amp) * Math.min(1, ldt * 10); }
   else if (lm.mode === 'move' || lm.mode === 'turn') { lm.mode = 'stop'; lm.amp = Math.max(lm.amp, 0.4); }
   if (lm.mode === 'stop') { lm.ext += 7 * ldt; lm.amp = Math.max(0, lm.amp - ldt * 1.4);

@@ -14,7 +14,7 @@ for (const [n, g] of [['slowA', 0.6], ['slowB', 0.55], ['calmB', 1.25], ['calmC'
 function take(c, x, loop, mir, w, out) {
   const n = c.n, i = Math.floor(x), f = x - i, id = k => (loop ? ((i + k) % n + n) % n : clamp(i + k, 0, n - 1)) * NC, a = id(-1), b = id(0), d = id(1), e = id(2), u = c.u;
   const f2 = f * f, f3 = f2 * f, wa = (-f3 + 2 * f2 - f) / 2, wb = (3 * f3 - 5 * f2 + 2) / 2, wd = (-3 * f3 + 4 * f2 + f) / 2, we = (f3 - f2) / 2;
-  for (let q = 0; q < NC; q++) { const v = c.lo[q] + c.st[q] * (u[a + q] * wa + u[b + q] * wb + u[d + q] * wd + u[e + q] * we) - c.m[q], o = mir ? SWAP[q] : q, s = mir ? SIGN[q] : 1; out[o] += s * v * w * (q > 11 ? c.g : 1); out[NC + o] += s * c.m[q] * w; } }
+  for (let q = 0; q < NC; q++) { const v = c.lo[q] + c.st[q] * (u[a + q] * wa + u[b + q] * wb + u[d + q] * wd + u[e + q] * we) - c.m[q], o = mir ? SWAP[q] : q, s = mir ? SIGN[q] : 1; out[o] += s * v * w * (q > 11 ? q === 15 || q === 20 ? c.v > 2.4 ? 1 : 0.55 : c.g : 1); out[NC + o] += s * c.m[q] * w; } }
 const W = new Float64Array(NC * 2), T = new Float64Array(NC * 2), F = new Float64Array(NC * 2);
 const seedOf = rig => ((rig.lm && rig.lm.seed) || 0) * 3.7 + ((rig.fid && rig.fid.seed) || 0), LOWMOOD = /^(sad|weary|tired|cry|sorrow|mourn)/;
 
@@ -36,8 +36,9 @@ R.walk = function (rig, st, t) {
   const on = (n, x) => { if (x < 0.02) return; const c = C[n]; take(c, cy * KEYS, true, p.mir, x, W); v += c.v * x; };
   const low = p.low = lerp(p.low || 0, LOWMOOD.test(st.emo || '') ? 1 : 0, 0.04), load = st.carry ? 0.8 : 0, old = bd.old ? 0.55 : 0, a = sst(0.95, 0.55, sp), b = sst(1.5, 2.3, sp); let rest = k;
   for (const [n, x] of [['load', load], ['sad', low * 0.85], ['old', old]]) { on(n, rest * x); rest *= 1 - x; } on(p.s, rest * a); on(p.b, rest * b); on(p.c, rest * (1 - a - b)); on(p.r, run);
-  const amp = clamp(Math.pow(sp / (v || 1), 0.5), 0.6, 1.3) * p.a, r = rig.rot; if (!(amp > 0)) return;
+  const amp = clamp(Math.pow(sp / (v || 1), 0.6), 0.4, 1.3) * p.a, r = rig.rot; if (!(amp > 0)) return;
   for (let i = 0; i < 2; i++) { const q = H.frameOf(rig, i ? B.footR : B.footL).p, o = i ? AR : AL; o[0] = q[0]; o[1] = q[1]; o[2] = q[2]; }
+  if (lm.mode === 'move') { const z = rig.wf || (rig.wf = { l: [0, 0, 0], r: [0, 0, 0], t: 0 }); for (let c = 0; c < 3; c++) { z.l[c] = AL[c]; z.r[c] = AR[c]; } z.t = t; } // where the last whole stride had them
   const d = w * amp; for (let i = 0; i < 9; i++) r[BONE[i]] += W[DEV[i]] * d * (i > 5 ? 0.8 : i === 3 && !st.hero ? 1 : 0.85); rig.off[0] += W[3] * d * 0.9;
   if (low > 0.01) { r[B.chest * 3] += 0.07 * low * w; r[B.head * 3] += 0.16 * low * w; }
   // the hips may move, the feet stay on their own way
@@ -46,7 +47,7 @@ R.walk = function (rig, st, t) {
   if (!c || c === 'one') arm(rig, true, w, amp, z); if (!c && !hold) arm(rig, false, w, amp, z); };
 
 // =================================================================== 서 있기
-const IDLE = ['idleA', 'idleB', 'idleC', 'idleD', 'idleE', 'idleF'], HEAR = ['hearA', 'hearB', 'idleD', 'idleA'], FADE = 1.3;
+const IDLE = ['idleA', 'idleB', 'idleC', 'idleD', 'idleE', 'idleF'], HEAR = ['hearA', 'idleD', 'idleF', 'idleE'], FADE = 1.3;
 /* one take flows into another; every body has its own order */
 R.idle = function (rig, st, t) {
   if (M.rec === false) return null; const s = rig.ri || (rig.ri = { q: seedOf(rig), k: 0, c: null }), hear = !!st.listen;
@@ -55,18 +56,33 @@ R.idle = function (rig, st, t) {
   if (!s.b && (t > s.end - FADE || s.hear !== hear)) { s.b = next(t); s.hear = hear; }
   T.fill(0); const x = (t - s.at) * FPS, k = s.b ? sst(0, FADE, t - s.b.at) : 0; take(s.c, x, false, s.m, 1 - k, T); if (s.b) { take(s.b.c, (t - s.b.at) * FPS, false, s.b.m, k, T); if (k >= 1) { s.c = s.b.c; s.m = s.b.m; s.at = s.b.at; s.end = s.at + s.c.len; s.b = null; } }
   return T; };
-R.stand = function (rig, st, t, dt, k, K, steady, plant) {
+R.stand = function (rig, st, t, dt, k, K, steady) {
   const g = (steady ? 0.6 : 1) * (st.staff || st.carry ? 0.6 : 1) * (rig.body && rig.body.kid ? 1.15 : 1) * k, r = rig.rot, x = clamp(K[3] * 1.15, -0.055, 0.055) * g;
   rig.off[0] += x; rig.off[2] += clamp(K[5], -0.03, 0.03) * g; rig.off[1] -= 0.016 * k + Math.abs(x) * 0.22;
   for (let i = 0; i < 9; i++) { const v = K[DEV[i]], m = i === 7 ? 0.45 : 0.3; r[BONE[i]] += clamp(v, -m, m) * g * (i > 5 ? (st.talk ? 0.3 : 0.8) : 0.9); }
-  /* the feet: they stay where they are; once in a while the free one is lifted and set down a little differently */
-  const q = seedOf(rig), f = rig.rf || (rig.rf = { a: [0.02, 0.012], b: [0.018, 0.05 * hashf(q)], from: null, u: 1, side: 0, nx: t + 6 + 12 * hashf(q + 4), n: 0 }), d = rig.def, fx = d[B.footL][2], fy = d[B.footL][3];
-  if (k < 0.5) { f.u = 1; f.nx = Math.max(f.nx, t + 4); } else if (t > f.nx && f.u >= 1 && Math.abs(x) > 0.014 * (steady ? 0.6 : 1)) { f.side = x > 0 ? 1 : 0; /* 1: the weight is on the left, the right foot is free */ const o = f.side ? f.b : f.a; f.from = o.slice(); f.n++; o[0] = 0.008 + 0.045 * hashf(q + f.n); o[1] = -0.02 + 0.095 * hashf(q + f.n * 1.9); f.u = 0; f.nx = t + 9 + 14 * hashf(q + f.n * 2.3); }
-  let lift = 0; const P = [f.a, f.b]; let mv = null; if (f.u < 1) { f.u = Math.min(1, f.u + dt / 0.55); const e = sst(0, 1, f.u), o = P[f.side]; lift = Math.sin(PI * f.u) * 0.028; mv = [lerp(f.from[0], o[0], e), lerp(f.from[1], o[1], e)]; }
-  const at = i => mv && f.side === i ? mv : P[i], L = at(0), Rr = at(1), ok = k * (1 - sst(0.05, 0.7, (rig.lm && rig.lm.reach) || 0));
-  plant(rig, 'L', [fx + L[0], fy + (f.side === 0 ? lift : 0), L[1]], ok, pole(rig, 0.24)); plant(rig, 'R', [-fx - Rr[0], fy + (f.side === 1 ? lift : 0), Rr[1]], ok, pole(rig, -0.24));
   if (st.talk || st.carry || st.torch || (st.emo && !st.idle && !st.listen)) return;
   const c = W; c.set(K); const z = 0.02 + 0.03 * ((rig.body && rig.body.mus) || 0), hold = st.staff || st.prop || st.pole; arm(rig, true, k, steady ? 0.6 : 0.85, z); if (!hold) arm(rig, false, k, steady ? 0.6 : 0.85, z); };
+
+/* THE FEET of a standing man. Each has its own print on the ground and stays in it while the body sways, turns or runs out of
+   speed above it. When the body has gone too far, the foot that is worse off is lifted and set down where it will be needed:
+   so a turn on the spot, the last step of a walk and a lazy change of stance are all the same small thing. */
+const LP = [0, 0, 0];
+R.feet = function (rig, st, t, dt, steady) {
+  const lm = rig.lm || {}, d = rig.def, fx = d[B.footL][2], fy = d[B.footL][3], q = seedOf(rig), face = st.face || 0, old = rig.body && rig.body.old; let p = rig.pr;
+  if (!p || t - p.t > 0.5 || Math.abs(G.angDiff(p.face, face)) > 1) { // the feet as they are now, whether the last stride was finished or not
+    const walk = !p && lm.mode === 'stop'; p = rig.pr = { t, face, f: [], nx: t + 5 + 12 * hashf(q + 4), n: 0, st: [[0.02, 0.012], [0.018, 0.05 * hashf(q)]] };
+    for (let i = 0; i < 2; i++) { const w = walk && rig.wf && t - rig.wf.t < 0.12 ? rig.wf : null, a = w ? (i ? w.r : w.l) : H.frameOf(rig, i ? B.footR : B.footL).p; p.f.push(walk ? { x: a[0], z: a[2], y: 0, u: 1, h: a[1] - fy } : { x: (i ? -1 : 1) * (fx + p.st[i][0]), z: p.st[i][1], y: i ? -0.1 : 0.1, u: 1, h: 0 }); } }
+  const da = clamp(G.angDiff(p.face, face), -1, 1), c = Math.cos(da), s = Math.sin(da), go = (st.speed || 0) * dt; p.t = t; p.face = face;
+  const back = f => { const x = f.x * c - f.z * s, z = f.x * s + f.z * c - go; f.x = x; f.z = z; f.y -= da; }; for (const f of p.f) { back(f); if (f.u < 1) back(f.o); }
+  const rate = clamp(lm.turn || 0, -4, 4), lead = clamp(rate * 0.2, -0.55, 0.55), cl = Math.cos(lead), sl = Math.sin(lead), want = i => { const x = (i ? -1 : 1) * (fx + p.st[i][0]), z = p.st[i][1] + (st.speed || 0) * 0.16; return { x: x * cl + z * sl, z: -x * sl + z * cl, y: lead + (i ? -0.1 : 0.1) }; };
+  const calm = Math.abs(rate) < 0.5 && (st.speed || 0) < 0.06;
+  if (calm && t > p.nx && Math.abs(rig.off[0]) > (steady ? 0.008 : 0.015)) { const i = rig.off[0] > 0 ? 1 : 0; p.n++; p.st[i] = [0.008 + 0.04 * hashf(q + p.n), -0.02 + 0.09 * hashf(q + p.n * 1.9)]; p.nx = t + 9 + 14 * hashf(q + p.n * 2.3); }
+  const busy = p.f[0].u < 1 || p.f[1].u < 1; if (!busy) { let bi = -1, bv = 1; for (let i = 0; i < 2; i++) { const f = p.f[i], w = want(i), e = Math.hypot(f.x - w.x, f.z - w.z) / (calm ? 0.028 : 0.1) + Math.abs(G.angDiff(f.y, w.y)) / (calm ? 0.16 : 0.34) + (f.h > 0.012 ? 50 : 0); if (e > bv) { bv = e; bi = i; } }
+    if (bi >= 0) { const f = p.f[bi], w = want(bi), l = Math.hypot(f.x - w.x, f.z - w.z), r = Math.abs(G.angDiff(f.y, w.y)); f.o = { x: f.x, z: f.z, y: f.y }; f.u = 0; f.h0 = Math.max(0, f.h); f.h = 0; f.T = (Math.abs(rate) > 1.5 ? 0.27 : 0.36) * (old ? 1.25 : 1); f.L = clamp(0.02 + 0.16 * l + 0.03 * r, 0.02, 0.07); } }
+  rig.gf = rig.gf || [0, 0]; rig.gfW = 1;
+  for (let i = 0; i < 2; i++) { const f = p.f[i]; let y = Math.max(0, f.h), pitch = 0;
+    if (f.u < 1) { f.u = Math.min(1, f.u + dt / f.T); const w = want(i), e = sst(0, 1, f.u), a = Math.sin(PI * f.u); f.x = lerp(f.o.x, w.x, e); f.z = lerp(f.o.z, w.z, e); f.y = f.o.y + G.angDiff(f.o.y, w.y) * e; y = f.L * a + f.h0 * (1 - e); pitch = 0.3 * a * (1 - f.u); }
+    f.y = clamp(f.y, -0.95, 0.95); rig.gf[i] = pitch; LP[0] = f.x; LP[1] = fy + y; LP[2] = f.z; const a = f.y - rig.rot[B.pelvis * 3 + 1]; PO[0] = Math.sin(a); PO[1] = 0; PO[2] = Math.cos(a); H.plant(rig, i ? 'R' : 'L', LP, 1, PO); } };
 
 // =================================================================== 말하기
 const TALK = ['talkA', 'talkB', 'talkC', 'talkD', 'talkE', 'talkF', 'talkG'], REST = [0.04, 0.1, 0.05, -0.3, -0.3, 0.03, -0.1, -0.05, -0.28, 0.3];
@@ -75,7 +91,7 @@ R.speak = function (rig, st, t, el, sd, free) {
   const s = rig.rk && rig.rk.st === rig.roleStart ? rig.rk : (rig.rk = { st: rig.roleStart, n: 0, c: null, at: 0, end: 0 }), r = rig.rot;
   if (el >= s.end) { let c; do c = C[TALK[Math.floor(hashf(sd * 1.3 + s.n++ * 2.17) * TALK.length)]]; while (c === s.c); s.c = c; s.m = hashf(sd + s.n * 3.3) < 0.5; s.at = el; s.cut = el ? 0 : 0.15; s.len = c.len - s.cut; s.end = el + s.len + 0.3 + 1.5 * hashf(sd + s.n * 0.77); }
   const u = el - s.at, e = sst(0, 0.5, u) * (1 - sst(s.len - 0.6, s.len, u)), g = rig.gk = lerp(rig.gk === undefined ? 1 : rig.gk, st.gest === undefined ? 1 : st.gest, 0.12);
-  W.fill(0); take(s.c, (u + s.cut) * FPS, false, s.m, 1, W); const big = /^(angry|shout|urgent)/.test(st.emo || '') ? 0.78 : (LOWMOOD.test(st.emo || '') || st.emo === 'calm' ? 0.42 : 0.6) * (0.85 + 0.3 * hashf(sd + s.n)), k = e * g;
+  W.fill(0); take(s.c, (u + s.cut) * FPS, false, s.m, 1, W); const big = /^(angry|shout|urgent)/.test(st.emo || '') ? 0.78 : (LOWMOOD.test(st.emo || '') || st.emo === 'calm' ? 0.42 : 0.7) * (0.85 + 0.3 * hashf(sd + s.n)), k = e * g;
   for (let i = 3; i < 9; i++) r[BONE[i]] += clamp(W[DEV[i]], -0.3, 0.3) * k * (i > 5 ? 0.45 : 0.6);
   if (!free) return; for (let i = 0; i < 10; i++) { const a = W[NC + 12 + i] + W[12 + i]; F[i] = REST[i] + (a - REST[i]) * big * k; }
   const put = (o, up, fo, sg) => { r[up * 3] = clamp(F[o], -1.1, 0.5); r[up * 3 + 1] = F[o + 1]; r[up * 3 + 2] = sg * clamp(sg * F[o + 2], 0.02, 0.62); r[fo * 3] = clamp(F[o + 3], -2, -0.12); r[fo * 3 + 1] = clamp(F[o + 4], -1, 1); r[fo * 3 + 2] = 0; }; put(0, B.uArmL, B.fArmL, 1); put(5, B.uArmR, B.fArmR, -1); };

@@ -75,7 +75,7 @@ M.inertialize = function (rig, st, t, choreo) {
     // curve. Do not launch another correction at takeoff, braking or contact.
     else if (st.flight) { if (!z.air && st.air) z.u.fill(9); }
     else if (!!st.air !== z.air) all = st.air ? 0.4 : 0.5;
-    else if (mode !== z.mode && mode && z.mode) legs = mode === 'stop' ? 0.7 : mode === 'turn' ? 0.6 : mode === 'move' && z.mode === 'rest' ? 0.62 : 0;
+    else if (mode !== z.mode && mode && z.mode) legs = mode === 'stop' ? 0.7 : mode === 'turn' ? 0.6 : mode === 'move' && (z.mode === 'rest' || G.Recorded && G.Recorded.on) ? 0.62 : 0;
     const bd = rig.body || {}, who = cb ? 1 : (bd.old ? 1.22 : bd.kid ? 0.86 : 1) * (st.emo && SLOWF[st.emo] || 1), inFight = FAST.test(key);
     // The leap curve is continuous through the apex and ground contact.
     // Restarting the correction at each reversal kept the arms behind the
