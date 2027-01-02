@@ -12,7 +12,7 @@ const far = { x: 0, y: 0, z: 0 };
 function spot(sc) { const P = Game.P, c = sc.cam, t = sc.target; if (!(Game.cineOn || Game.cineCam) || !c || !t) return P; const dx = t[0] - c[0], dy = t[1] - c[1], dz = t[2] - c[2], l = Math.hypot(dx, dy, dz) || 1, k = Math.min(l, 5) / l; far.x = c[0] + dx * k; far.y = c[1] + dy * k; far.z = c[2] + dz * k; if (Math.hypot(far.x - P.x, far.z - P.z) < 6) return P; if (Math.hypot(far.x - lx, far.z - lz) > 6) T = 0; lx = far.x; lz = far.z; return far; }
 let lx = 0, lz = 0;
 /* v70 the drawn fire (G.GFX.fire2): how bright and yellow its light is close by (the colour deepens with the distance in js/core.js fireL), what the shader is told (day, darkness of the shadows, time), and the beds of coals */
-const K2 = [[1.90, 1.20, 0.50], [1.45, 1.02, 0.47], [1.85, 1.02, 0.36], [0.62, 0.78, 1.15]], fl = new Float32Array(3), bed = new Float32Array(8), H3 = [0, 0, 0];
+const K2 = [[1.90, 1.14, 0.45], [1.45, 1.02, 0.47], [1.85, 1.02, 0.36], [0.62, 0.78, 1.15]], fl = new Float32Array(3), bed = new Float32Array(8), H3 = [0, 0, 0];
 function beds(sc) { const F = G.Fire, C = F.cand; let a = -1, b = -1, da = 900, db = 900; for (let i = 0, n = F.cn(); i < n; i++) { const o = i * 12; if (!C[o + 11]) continue; const d = C[o + 10]; if (d < da) { db = da; b = a; da = d; a = i; } else if (d < db) { db = d; b = i; } } for (let k = 0; k < 2; k++) { const i = k ? b : a, o = i * 12; if (i < 0) { bed[k * 4 + 3] = 0; continue; } bed[k * 4] = C[o]; bed[k * 4 + 1] = C[o + 1]; bed[k * 4 + 2] = C[o + 2]; bed[k * 4 + 3] = Math.max(0.16, C[o + 4]); } sc.bed = bed; }
 /* by day a fire colours only what stands in the shade close to it */
 function dayFire(P) { const F = G.Fire, C = F.cand; for (let i = 0, n = F.cn(); i < n; i++) { const o = i * 12; if (C[o + 7] > 0.5 && (C[o] - P.x) * (C[o] - P.x) + (C[o + 2] - P.z) * (C[o + 2] - P.z) < 80) return 0.30; } return 0; }
@@ -23,7 +23,7 @@ function casts(sc, dt, kn) { sc.fsh = null; const GF = G.GFX; if (!GF.fireSh || 
   const i = cs.i; cs.best = ''; cs.bs = cs.cur = 0; cs.i = cs.bi = -1; if (i < 0) return; const o = i * 12, hand = cs.key === 'hand';
   if (i > 0) { for (let j = 0; j < 4; j++) { const a = buf[j]; buf[j] = buf[i * 4 + j]; buf[i * 4 + j] = a; } for (let j = 0; j < 3; j++) { const a = colK[j]; colK[j] = colK[i * 3 + j]; colK[i * 3 + j] = a; } }
   const E = Game.EP(), W = Game.W(), x = REC[o], z = REC[o + 2], gy = hand ? Game.P.y : REC[o + 6] > 0.5 ? REC[o + 7] : (E.floor && E.floor(x, z, Game.S())) || W.heightAt(x, z); fsh.key = cs.key; fsh.x = x; fsh.y = REC[o + 6] > 0.5 ? gy + 1.05 : Math.max(gy + 0.35, REC[o + 1]); fsh.z = z; fsh.gy = gy; fsh.wx = REC[o + 3] * 1.7; fsh.wy = REC[o + 4]; fsh.wz = REC[o + 5] * 1.7; fsh.near = REC[o + 8]; fsh.size = REC[o + 9]; fsh.r = REC[o + 10]; fsh.not = hand ? Game.P.sk || null : null; fsh.px = Game.P.x; fsh.pz = Game.P.z; fsh.coarse = !!Game.COARSE; fsh.k = cs.k * Math.max(0, Math.min(1, (kn - 0.12) / 0.45)); fl[1] = 0.90 * fsh.k * GF.fireSh; sc.fsh = fsh; }
-function collect(sc) { sc.fl = null;
+function collect(sc) { sc.fl = sc.fsh = null;
   const special=Game.EP()?.lamps;
   if (special && Game.mode === 'play') {
     sc.pt=buf; sc.ptC=col; sc.ptN=0;
