@@ -1454,8 +1454,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef PAINT
   if(uSand.z>0.0){ // v72 where grass ends: the corner colours run into each other over two metres (an airbrush). Near the eye a line with tufts, tongues and islands is cut out of that blend
     float ga=clamp((col.g-col.r+0.175)/0.325,0.0,1.0),gm=4.0*ga*(1.0-ga);
-    if(gm>0.03){float px0=max(fwidth(vW.x),fwidth(vW.z)),tn=(noise(vW.xz*0.83+3.0)-0.5)*0.50+(n2-0.5)*0.50+(n3-0.5)*0.42*detail,wd=mix(0.07,0.32,smoothstep(0.015,0.20,px0));
-      float gb=smoothstep(0.5-wd,0.5+wd,ga+tn*gm);col+=vec3(0.44,0.115,0.19)*((ga-gb)*0.72*uSand.z);}
+    if(gm>0.03){float px0=max(fwidth(vW.x),fwidth(vW.z)),tn=(noise(vW.xz*0.83+3.0)-0.5)*0.50+(n2-0.5)*0.50+(n3-0.5)*0.42*detail,wd=mix(0.24,0.40,smoothstep(0.015,0.20,px0));
+      float gb=smoothstep(0.5-wd,0.5+wd,ga+tn*gm);col+=vec3(0.44,0.115,0.19)*((ga-gb)*0.42*uSand.z);}
   }
 #endif
   col*=0.93+0.11*n1+0.05*n2+0.045*(n3-0.5)*detail;
@@ -1481,7 +1481,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   float sandy=clamp((col.r-col.b)*3.2-0.75,0.0,1.0)*(1.0-smoothstep(0.2,0.45,slope));
   float rip=sin(dot(vW.xz,vec2(0.83,0.56))*4.2+n1*7.0);
 #ifdef PAINT
-  if(uSand.x>0.0)sd=uSand.x*smoothstep(0.17,0.28,col.r-col.b)*smoothstep(0.40,0.53,dot(col,vec3(0.34)))*(1.0-smoothstep(0.84,0.93,col.g/max(col.r,0.05)))*(1.0-smoothstep(0.24,0.40,slope));
+  if(uSand.x>0.0)sd=uSand.x*smoothstep(0.17,0.28,col.r-col.b)*smoothstep(0.40,0.53,dot(col,vec3(0.34)))*(1.0-smoothstep(0.80,0.97,col.g/max(col.r,0.05)))*(1.0-smoothstep(0.24,0.40,slope));
 #endif
   col*=1.0+0.055*rip*sandy*detail*(1.0-sd);
 #ifdef PAINT
@@ -1610,6 +1610,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float big=noise(P*0.043+31.0)*0.62+noise(vec2(a*0.036,b*0.13)+9.0)*0.38;
     vec3 sc=mix(vec3(0.845,0.640,0.400),vec3(0.915,0.745,0.515),smoothstep(0.28,0.72,big));
     col=mix(col,sc,0.70*sd);
+    if(vGrd.x>0.05&&uSand.z>0.0){float tp=noise(P*0.17+90.0)*0.6+noise(P*0.47+13.0)*0.4;col*=mix(vec3(1.0),mix(vec3(0.885,0.845,0.835),vec3(1.05,1.04,1.02),smoothstep(0.34,0.64,tp)),0.85*vGrd.x*sd*uSand.z);} // beaten ground of towns and roads: large soft patches, darker where many feet go
     float open=sd*(1.0-vGrd.x)*(1.0-wayK)*(1.0-smoothstep(0.06,0.17,slope)),f2=1.0-smoothstep(0.16,0.46,da);
     if(open*f2>0.01){
       float lw=dot(WND,normalize(uSunDir.xz+vec2(1e-4))),low=1.0-smoothstep(0.20,0.90,uSunDir.y),f1=1.0-smoothstep(0.011,0.034,da),r=0.0;
