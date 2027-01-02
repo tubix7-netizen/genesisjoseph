@@ -16,6 +16,12 @@ const LANDS = [];
 const Ls = G.Lands = { list: LANDS, lookOf, tint, after, pop, sfx };
 const anyOn = () => LANDS.some(L => L.on());
 { const ib0 = G.Byblos.inBy; G.Byblos.inBy = () => ib0() || anyOn(); } // the other modules: 「overseas」
+/* v61 the far lands are stages 60 m above the map of Egypt, and some code still asked that map: half speed in the village of Kush (the Nile runs under it),
+   the sheep, cows and camels stood down there and were never seen, and Egypt's own people were lifted up through the floor (five of his brothers stood in Haran).
+   Only people and beasts with `far` live on a stage; the height under anything comes from G.ground. */
+Ls.overseas = () => G.Byblos.inBy();
+G.ground = (x, z) => { const s = S(); if (s && Ls.overseas() && EP.floor) { const f = EP.floor(x, z, s); if (typeof f === 'number') return f; } return Game.W().heightAt(x, z); };
+Ls.town = (x, z) => { const s = S(); if (s.flags.byblos) { const b = G.Byblos.stage(), lx = x - b.x, lz = z - b.z; return Math.abs(lx) < 46.5 && lz > -18 && lz < 26; } const L = LANDS.find(l => l.on()); return !!(L && L.spec.town && L.spec.town(x - L.spec.BX, z - L.spec.BZ)); };
 const FLAGS = () => ['byblos', 'kaftor'].concat(LANDS.map(L => 'land_' + L.key));
 
 Ls.make = function (spec) {
@@ -25,10 +31,10 @@ Ls.make = function (spec) {
   const K = { BX, BZ, BY, S, P, on, pop, sfx, after, say: (l, cb) => G.UI.say(l, cb), Ln: (n, t, e) => ({ n, t, e }), npc: id => Game.npc(id), L };
   // ---------------------------------------------------------- people (local x, z on the stage)
   const IDS = [];
-  for (const d0 of spec.people || []) { const d = Object.assign({}, d0); d.x = BX + d0.x; d.z = BZ + d0.z; d.show = d.show || (() => on()); d.noBond = true; EP.npcs.push(d); IDS.push(d.id); }
+  for (const d0 of spec.people || []) { const d = Object.assign({}, d0); d.x = BX + d0.x; d.z = BZ + d0.z; d.show = d.show || (() => on()); d.noBond = true; d.far = 1; EP.npcs.push(d); IDS.push(d.id); }
   const dep = spec.depart, arr = spec.arrive;
   if (dep) EP.npcs.push(Object.assign({ talkR: 3, noBond: true }, dep, { show: () => !on() && (!dep.when || dep.when()) }));
-  if (arr) { EP.npcs.push(Object.assign({ talkR: 3, noBond: true }, arr, { x: BX + arr.x, z: BZ + arr.z, show: () => on() })); IDS.push(arr.id); }
+  if (arr) { EP.npcs.push(Object.assign({ talkR: 3, noBond: true }, arr, { x: BX + arr.x, z: BZ + arr.z, far: 1, show: () => on() })); IDS.push(arr.id); }
   if (dep) (EP.places = EP.places || []).push({ n: dep.place || (spec.name + ' 가는 길'), x: dep.x, z: dep.z, when: () => !dep.when || dep.when() });
   // ---------------------------------------------------------- going and coming back
   function canGo() { const p = P(), s = S(); if (p.ride) return '나귀에서 먼저 내려 주세요'; if (s.q && s.q.riding) return '수레에서 먼저 내려 주세요';
@@ -92,7 +98,7 @@ Ls.make = function (spec) {
   function chatter(dt) { tT -= dt; if (tT > 0 || !spec.chatter) return; tT = 6 + Math.random() * 6; if (G.UI.busy()) return; const now = performance.now() / 1000, p = P();
     const ns = IDS.map(id => Game.npc(id)).filter(n => n && n.vis && !n.talking && !(n.d && n.d.animal) && Math.hypot(n.x - p.x, n.z - p.z) < 24);
     for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const a = ns[i], b = ns[j], k = a.id + b.id; if ((cool[k] || 0) > now || Math.hypot(a.x - b.x, a.z - b.z) > 8) continue; cool[k] = now + 80;
-      const T = spec.chatter[Math.floor(Math.random() * spec.chatter.length)]; G.Life.bubble(a.id, T[0], 2.6); setTimeout(() => G.Life.bubble(b.id, T[1], 2.8), 1500); return; } }
+      const ws = spec.chatter.filter(c => !c[2] || c[2]()), T = ws[Math.floor(Math.random() * ws.length)]; if (!T) return; /* (third: its time) */ G.Life.bubble(a.id, T[0], 2.6); setTimeout(() => G.Life.bubble(b.id, T[1], 2.8), 1500); return; } }
   const up0 = EP.update; EP.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode !== 'play') return r; try { const s = S(), p = P();
     if (s.flags[FL] && !(G.DW && G.DW.on && G.DW.on()) && Math.hypot(p.x - BX, p.z - BZ) > 170) s.flags[FL] = 0;
     sync(); if (on()) { const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60; chatter(d); if (spec.tick) spec.tick(d, K); } } catch (e) { console.error('land ' + key, e); } return r; };

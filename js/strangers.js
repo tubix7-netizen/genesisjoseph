@@ -87,8 +87,8 @@ NP('sgBMom', '아이의 어머니', Lk('dinah', { top: 0x8a7a70, wrap: 0xb8a890,
 
 /* 그발 항구 */
 const BXZ = G.Byblos ? G.Byblos.stage() : { x: 100, z: -200 }, B = (x, z) => [BXZ.x + x, BXZ.z + z], OLD = B(12, -25.6), BOY = B(15.4, -27.4), PIER = B(-14, -43.3), FIREP = B(13.6, -27.2), sea = f => s => inBy() && f(s);
-NP('sgSea', '바다를 등진 어부', Lk('bcHelmon', { skin: 0xa8683c, top: 0x5a7284, trim: 0xd8c8a0, headwear: null, hairStyle: 'swept', hair: 0xd8d0c0, beard: 'full', age: 'old' }), OLD[0], OLD[1], 0.3, { act: 'sitg', show: sea(plenty), face0: 0.3, chat: ['아침마다 물빛을 본답니다. 아들이 좋아하던 빛깔이 하루에 한 번은 지나가거든요.', '손자 녀석이 도미를 놓쳤어요. 세상 떠나가게 울더니, 바로 또 던지더군요. 제 아비하고 똑같지요.'] });
-NP('sgSeaKid', '바늘 없는 아이', Lk('bcYoa', { top: 0x3a8a9a, trim: 0xe8d8a8 }), BOY[0], BOY[1], PI, { scale: 0.68, show: sea(plenty), prop: 'fishrod', chat: ['이제 바늘도 있어요! 할아버지가 깎아 주셨어요, 뼈로요!', '저기 끝까지 가면 바람 냄새가 달라요. 아빠가 좋아하던 바람이래요.'] });
+NP('sgSea', '바다를 등진 어부', Lk('bcHelmon', { skin: 0xa8683c, top: 0x5a7284, trim: 0xd8c8a0, headwear: null, hairStyle: 'swept', hair: 0xd8d0c0, beard: 'full', age: 'old' }), OLD[0], OLD[1], 0.3, { act: 'sitg', far: 1, show: sea(plenty), face0: 0.3, chat: ['아침마다 물빛을 본답니다. 아들이 좋아하던 빛깔이 하루에 한 번은 지나가거든요.', '손자 녀석이 도미를 놓쳤어요. 세상 떠나가게 울더니, 바로 또 던지더군요. 제 아비하고 똑같지요.'] });
+NP('sgSeaKid', '바늘 없는 아이', Lk('bcYoa', { top: 0x3a8a9a, trim: 0xe8d8a8 }), BOY[0], BOY[1], PI, { scale: 0.68, far: 1, show: sea(plenty), prop: 'fishrod', chat: ['이제 바늘도 있어요! 할아버지가 깎아 주셨어요, 뼈로요!', '저기 끝까지 가면 바람 냄새가 달라요. 아빠가 좋아하던 바람이래요.'] });
 
 // =================================================================== 물건이 놓인 자리
 const PR = [ // [언제, x, z, 돌림, 모양, 높이]

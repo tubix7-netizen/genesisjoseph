@@ -515,7 +515,8 @@ Game.npcWalk = function (id, x, z, cb, speed, path) { const n = ENT.npcs[id]; if
 Game.npcFollow = function (id, on) { const n = ENT.npcs[id]; if (!n) return; n.follow = on; if (on && !P.follow.includes(n)) P.follow.push(n); if (!on) P.follow = P.follow.filter(f => f !== n); };
 /* v50 the caves are stages high above the map: nobody and nothing of the ground below may reach up into them */
 const inCave = Game.inCave = () => !!((G.Caves && G.Caves.inside && G.Caves.inside()) || (G.Cave && G.Cave.inside && G.Cave.inside()));
-function npcVisible(n) { if (!n.d.cave && inCave()) return false; if (n.schedHidden) return false; if (n.forceVis !== undefined) return n.forceVis; return n.d.show ? n.d.show(S, Game) : true; }
+let abroad = false; /* v61 on the stage of a far land (asked once a frame): only those who live there */
+function npcVisible(n) { if (abroad && !n.d.far) return false; if (!n.d.cave && inCave()) return false; if (n.schedHidden) return false; if (n.forceVis !== undefined) return n.forceVis; return n.d.show ? n.d.show(S, Game) : true; }
 
 // =================================================================== NODES (gathering)
 const NODE = {
@@ -1223,7 +1224,7 @@ Game.pressAction = function () { if (G.Cine && G.Cine.on) { G.Cine.skip(); retur
 const TOWN_EXTRA = [[176, 152, 20], [-30, -162, 18], [10, -141, 20]];
 let townT = 0;
 function townTick(dt) { if (inCave()) { P.town = false; townT = 0; return; } if ((townT -= dt) > 0) return; townT = 0.35; P.town = townAt(P.x, P.z); }
-function townAt(x, z) { if (!S) return false; const f = S.flags || {}; if (f.inHouse || f.byblos) return true;
+function townAt(x, z) { if (!S) return false; const f = S.flags || {}; if (f.inHouse) return true; if (G.Lands && G.Lands.overseas()) return G.Lands.town(x, z);
   for (const v of EP.villages || []) { if (v.when && !v.when(S)) continue; if (Math.hypot(v.x - x, v.z - z) < v.r + 2) return true; }
   if (EP.id === 'joseph') { for (const [tx, tz, r] of TOWN_EXTRA) if (Math.hypot(tx - x, tz - z) < r) return true; if (x > -51 && x < 16 && z > 26 && z < 84) return true; }
   return false; }
@@ -1278,13 +1279,14 @@ function updatePlayer(dt) {
   mag = mag < 0.1 ? 0 : Math.pow((mag - 0.1) / 0.9, 1.15);
   const underground = inCave();
   const wO = !underground && EP.waterAt ? EP.waterAt(P.x, P.z, S) : null; /* v18.34 a sea of its own (Byblos) */
-  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; P.swim = g0 < wl - 0.75 && (P.y < wl + 4 || !(EP.floor && EP.floor(P.x, P.z, S) > wl)); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out) */ if (P.swim && W.stairAt) { const st = W.stairAt(P.x, P.z); if (st !== null && st > wl - 0.75 && P.y > st - 0.4) P.swim = false; } /* steps that go down into the river: he walks on them until the water is deep over the step itself, whatever the river bed below is */
+  const g0 = underground ? P.y : wO ? wO.bed : W.heightAt(P.x, P.z), wl = wO ? wO.level : W.water ? W.water.level : -99; const flo = !underground && EP.floor ? EP.floor(P.x, P.z, S) : null, top = Math.max(typeof flo === 'number' ? flo : -99, P.supportY === undefined ? -99 : P.supportY);
+  P.swim = g0 < wl - 0.75 && !(top > wl + 0.05 && P.y > top - 0.6); /* v50 a floor high above the river bed is dry (in two caves he was "swimming": slow, and his torch went out); v61 and so is anything else he stands on over deep water: on the planks of the Nile quay he "swam", sank out of sight under them and came away soaked */ if (P.swim && W.stairAt) { const st = W.stairAt(P.x, P.z); if (st !== null && st > wl - 0.75 && P.y > st - 0.4) P.swim = false; } /* steps that go down into the river: he walks on them until the water is deep over the step itself, whatever the river bed below is */
   P.sIdle = mag > 0 ? 0 : (P.sIdle || 0) + dt; if (P.exhausted || P.sIdle > 0.7) P.sprint = false; /* v18.34 달리기 pressed before moving still runs (it switched off on the next frame) */ /* v18.34 달리기 in deep water = a fast crawl stroke */
   townTick(dt); if (P.chaseT > 0) P.chaseT -= dt; const XS = G.Extras, town = P.town && !P.ride && !(S.q && S.q.riding) && !(P.chaseT > 0) && S.step !== 'c2_flee' && !(S.q && S.q.flee) && !(XS && ((XS.hide && XS.hide.on) || (XS.herd && XS.herd.on))); /* v18.24 inside a village: 달리기 is only a brisk walk, and it costs no breath */
-  let target = 0;
+  let target = 0; const wades = g0 < wl && P.y < wl + 0.05; /* v61 his feet are in it: a quay, a bridge or a far land over the river does not hold him back */
   const RD = P.ride && G.Ride ? G.Ride.spec(P.ride) : null; if (RD && P.swim) G.Ride.dismount(false, '물이 깊어 내렸어요');
-  if (mag > 0 && RD) { target = mag < 0.6 ? lerp(1.2, RD.walk * 0.62, mag / 0.6) : lerp(RD.walk * 0.62, RD.walk, (mag - 0.6) / 0.4); if (P.sprint && mag > 0.45 && !P.ride.tired) target = RD.run; if (g0 < wl) target *= 0.6; }
-  else if (mag > 0) { target = town ? (mag < 0.6 ? lerp(0.9, 2.1, mag / 0.6) : lerp(2.1, 3.0, (mag - 0.6) / 0.4)) : mag < 0.6 ? lerp(0.9, 2.3, mag / 0.6) : lerp(2.3, 4.3, (mag - 0.6) / 0.4); if (P.sprint && mag > 0.45) target = town ? 3.8 : 7.2; /* v18.66 a walk is a walk (4.8 → 4.3 m/s), the run a little less hurried */ /* (in a village the legs keep a walking stride: the run blend starts at 3 m/s) */ if (P.limp) target *= 0.72; if (P.atk) target *= P.atk.k === 'staff' ? 0 : 0.3; if (P.swim) target = P.sprint && mag > 0.3 && !P.exhausted ? 5.4 : Math.min(target, 2.3); /* v18.40 a hard crawl: clearly faster, paid for in breath */ else if (g0 < wl) target *= 0.7; if (P.exhausted) target = Math.min(target, 2.0); if (P.crouch) target = Math.min(target, P.swim ? target : 1.75); }
+  if (mag > 0 && RD) { target = mag < 0.6 ? lerp(1.2, RD.walk * 0.62, mag / 0.6) : lerp(RD.walk * 0.62, RD.walk, (mag - 0.6) / 0.4); if (P.sprint && mag > 0.45 && !P.ride.tired) target = RD.run; if (wades) target *= 0.6; }
+  else if (mag > 0) { target = town ? (mag < 0.6 ? lerp(0.9, 2.1, mag / 0.6) : lerp(2.1, 3.0, (mag - 0.6) / 0.4)) : mag < 0.6 ? lerp(0.9, 2.3, mag / 0.6) : lerp(2.3, 4.3, (mag - 0.6) / 0.4); if (P.sprint && mag > 0.45) target = town ? 3.8 : 7.2; /* v18.66 a walk is a walk (4.8 → 4.3 m/s), the run a little less hurried */ /* (in a village the legs keep a walking stride: the run blend starts at 3 m/s) */ if (P.limp) target *= 0.72; if (P.atk) target *= P.atk.k === 'staff' ? 0 : 0.3; if (P.swim) target = P.sprint && mag > 0.3 && !P.exhausted ? 5.4 : Math.min(target, 2.3); /* v18.40 a hard crawl: clearly faster, paid for in breath */ else if (wades) target *= 0.7; if (P.exhausted) target = Math.min(target, 2.0); if (P.crouch) target = Math.min(target, P.swim ? target : 1.75); }
   if (G.Surv && target > 0) target *= G.Surv.mul;
   if (G.Scout?.on) target = Math.min(target, (.38+.557*mag)*(P.crouch?.68:1));
   if (P.staffGuard) target = Math.min(target, 1.55);
@@ -1539,7 +1541,7 @@ let npcFrame = 0;
 function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Details?.enabled ?
     npcFrame % 5 === 0 && G.Details.pending < 2 :
     npcFrame % 12 === 0 && dt < 0.036 && P.spd < 0.2 && !Game.cineOn)) G.Folk.ahead();
-  crumbs();
+  crumbs(); abroad = P.x < 1000 && !!(G.Lands && G.Lands.overseas()); /* (x > 1500 is the world of dreams) */
   for (const id in ENT.npcs) {
     const n = ENT.npcs[id]; n.vis = npcVisible(n); n.col.on = n.vis && !n.follow && !n.pass; if (!n.vis) continue;
     const dist = Math.hypot(n.x - P.x, n.z - P.z); const cc = Game.cineCam; n.near = dist < 90 || (!!cc && Math.hypot(n.x - cc.x, n.z - cc.z) < 90); if (!n.near) continue;
@@ -1606,7 +1608,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
       if (seated && !atPost && look !== n.homeFace && n._chatFace === undefined && !Game.cineOn && !(n.rig.gz?.ft > 0)) G.Gaze?.at(n, 'hero', .3);
       n.face += angDiff(n.face, want) * Math.min(1, dt * 4);
     }
-    if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && !n.d.animal) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
+    if (!n.pass) { let gy = W.heightAt(n.x, n.z); if (EP.floor && (!n.d.animal || abroad)) { const f2 = EP.floor(n.x, n.z, S); if (f2 !== null && f2 !== undefined && f2 > gy - 0.3) gy = Math.max(gy, f2); }
       gy += n.seatY || 0; n.y = n.y === undefined || Math.abs(gy - n.y) > 1.2 ? gy : n.y + (gy - n.y) * Math.min(1, dt * 14); } // ease over steps; snap only on a real jump
     if (G.Motion.Muscle && !n.d.animal && !n.pass && !n._inCart) { if (n._f1 !== undefined && dt > 0 && Math.hypot(n.x - (n._x1 || 0), n.z - (n._z1 || 0)) < 1.2) G.Motion.Muscle.face(n, n._f1, dt, n.walk || n.follow ? 5.5 : 3.6, n.walk || n.follow ? 26 : 11); n._f1 = n.face; n._x1 = n.x; n._z1 = n.z; } /* v37 */
     n.col.x = n.x; n.col.z = n.z;

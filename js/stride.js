@@ -11,7 +11,8 @@ const m0 = EP.speedMul; EP.speedMul = function (s, p, mag) { let r = m0 ? m0.app
   const t = performance.now() / 1000, dt = cl(t - last, 0, 0.1); last = t; const W = Game.W(), e = 1 - Math.exp(-dt * 5), sp = hyp(p.vx, p.vz), a = sp > 0.4 ? Math.atan2(p.vx, p.vz) : p.face, sx = Math.sin(a), sz = Math.cos(a);
   if (p.swim || !p.grounded) Sd.slope += (0 - Sd.slope) * e; else { const h = (q) => { const y = W.heightAt(p.x + sx * q, p.z + sz * q); if (EP.floor) { const f = EP.floor(p.x + sx * q, p.z + sz * q, s); if (f !== null && f !== undefined && f > y - 0.3) return Math.max(f, y); } return y; }; const g = cl((h(0.8) - h(-0.8)) / 1.6, -0.6, 0.6); Sd.slope += (g - Sd.slope) * e; }
   const up = Sd.slope; if (up > 0.05) r *= Math.max(0.62, 1 - (up - 0.05) * (p.sprint ? 0.85 : 0.6)); else if (up < -0.08) r *= Math.min(1.1, 1 + (-up - 0.08) * 0.3);
-  const wl = W.water ? W.water.level : -99, dep = p.swim ? 0 : cl(wl - W.heightAt(p.x, p.z), 0, 0.75); Sd.wade += (dep - Sd.wade) * e; if (Sd.wade > 0.08) r *= 1 - 0.5 * (Sd.wade / 0.75);
+  /* v61 how deep his own feet stand in the water that is there: not the bed of the Nile under a quay, a bridge, a boat or a far land (he walked at half speed on all of them) */
+  const sea = EP.waterAt ? EP.waterAt(p.x, p.z, s) : null, wl = sea ? sea.level : G.Lands && G.Lands.overseas() ? -99 : W.water ? W.water.level : -99, dep = p.swim ? 0 : cl(wl - p.y, 0, 0.75); if (p.grounded || p.swim) Sd.wade += (dep - Sd.wade) * e; if (Sd.wade > 0.08) r *= 1 - 0.5 * (Sd.wade / 0.75);
   // Ease the ordinary walking pace. Keep the full stick range, timed pursuits,
   // combat and sprint speed. Companion matching uses the same reference speed.
   const calm = G.Motion && G.Motion.feel() === G.Motion.FEEL.calm;

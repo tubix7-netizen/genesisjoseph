@@ -6,7 +6,7 @@
    · 할 일: 강가에서 사금 일기(하루 세 번), 마을 북 장단 맞추기(하루 한 번), 활의 땅 궁수와 과녁 맞히기(하루 한 번), 흑단 · 상아 장수, 요새 대장과 이야기. */
 'use strict';
 (function (G) {
-const Ls = G.Lands; if (!Ls) return; const Game = G.Game;
+const Ls = G.Lands; if (!Ls) return; const Game = G.Game; const dry = () => Ls.after('c6_open'); // the years without bread
 const SK = 0x5a3420, t = Ls.tint, LM = Ls.lookOf('hunterE') || Ls.lookOf('brick'), LF = Ls.lookOf('byWoman') || Ls.lookOf('ct_wea'), LEg = Ls.lookOf('keeper') || LM;
 const BOAT = '구스 뱃사공 우세르';
 const SAND = 0xb88a58, ROCK = 0x7a5e58, ROCK2 = 0x8e6e66, THATCH = 0xc8a858, HUT = 0xa86a3a;
@@ -19,16 +19,16 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
   items: { gold: { n: '사금', cat: 'good', p: 60, ic: 'stone', c: '#e5b552' }, ebony: { n: '흑단', cat: 'good', p: 45, ic: 'log', c: '#2a2020' }, ivory: { n: '상아', cat: 'good', p: 80, ic: 'stone', c: '#f2ead8' } },
   shops: { kuShop: { n: '흑단 장수 네헤시', sells: ['good', 'crop', 'food'], no: ['ebony', 'ivory', 'gold'], mul: { good: 1.3, crop: 1.2 }, buy: [{ n: '흑단', item: 'ebony', qty: 1, price: 34, d: '물에 가라앉을 만큼 단단하고 검은 나무' }, { n: '상아', item: 'ivory', qty: 1, price: 60, d: '애굽 장인들이 빗과 상자를 깎아요' }, { n: '대추야자 ×4', item: 'dates', qty: 4, price: 8 }] } },
   people: [
-    { id: 'kuChief', name: '마을 어른 케르마', look: t(LM, { skin: SK, collar: 0xe5b552, age: 'old', hair: 0x3a3030 }), x: 6, z: 12, face: Math.PI, talkR: 3 },
+    { id: 'kuChief', name: '마을 어른', look: t(LM, { skin: SK, collar: 0xe5b552, age: 'old', hair: 0x3a3030 }), x: 6, z: 12, face: Math.PI, talkR: 3 },
     { id: 'kuDrum', name: '북 치는 아마니', look: t(LM, { skin: SK, collar: 0xc8402a }), x: -4, z: 8, face: 0.4, talkR: 3 },
     { id: 'kuArcher', name: '활의 땅 궁수 세티', look: t(LM, { skin: SK, collar: 0x2a8a5a, build: 1.1 }), x: 30, z: 6, face: -Math.PI / 2, talkR: 3 },
     { id: 'kuTrader', name: '흑단 장수 네헤시', look: t(LM, { skin: SK, kilt: 0xe8dcc0 }), x: -16, z: -4, face: Math.PI },
     { id: 'kuCapt', name: '요새 대장 세네브', look: t(LEg, { collar: 0x2a5aa0 }), x: 38, z: 30, face: Math.PI, talkR: 3, prop: 'spear' },
     { id: 'kuPanner', name: '사금 이는 아낙 타비', look: t(LF, { skin: SK, top: 0xe8a040 }), x: -6, z: -14.6, face: Math.PI, act: 'gather', chat: ['강모래를 둥근 그릇에 담아 살살 흔들면 무거운 금만 바닥에 남아요.', '물살 센 날은 금도 많이 떠내려와요!'] },
     { id: 'kuKid', name: '구스 아이 하르', look: t(LM, { skin: SK }), x: 2, z: 2, face: 0, wander: 6, scale: 0.6, chat: ['폭포 소리 들려요? 밤에도 저렇게 울어요!', '우리 아빠는 화살 하나로 하늘 나는 새도 맞혀요!'] },
-    { id: 'kuWoman', name: '바구니 짜는 네피', look: t(LF, { skin: SK, top: 0xc8402a }), x: 14, z: 20, face: Math.PI, act: 'gather', chat: ['둠야자 잎으로 바구니를 짜요. 애굽 장터에서도 잘 팔려요.', '애굽 총리님이 곡식을 나눠 주셔서 우리 아이들도 살았어요.'] },
+    { id: 'kuWoman', name: '바구니 짜는 네피', look: t(LF, { skin: SK, top: 0xc8402a }), x: 14, z: 20, face: Math.PI, act: 'gather', chat: () => ['둠야자 잎으로 바구니를 짜요. 애굽 장터에서도 잘 팔려요.'].concat(dry() ? ['애굽 총리님이 곡식을 나눠 주셔서 우리 아이들도 살았어요.'] : []) },
     ...[[22, 22], [25, 24], [21, 26], [26, 20]].map(([x, z], i) => ({ id: 'kuCow' + i, name: '긴 뿔 소', animal: 'cow', x, z, face: i * 1.4, wander: 2.4, noTalk: true, noTag: true }))],
-  chatter: [['폭포 물이 많이 불었네.', '상류에 비가 왔나 봐.'], ['애굽 요새에 곡식 배가 들어왔대.', '총리님 곳간에서 온 곡식이래!'], ['오늘 밤엔 북을 치자.', '추수 때보다 더 크게!'], ['세티가 또 과녁 한가운데를 맞혔대.', '그 녀석 팔은 활시위로 만들어졌나 봐.']],
+  chatter: [['폭포 물이 많이 불었네.', '상류에 비가 왔나 봐.'], ['애굽 요새에 곡식 배가 들어왔대.', '총리님 곳간에서 온 곡식이래!', dry], ['오늘 밤엔 북을 치자.', '추수 때보다 더 크게!'], ['세티가 또 과녁 한가운데를 맞혔대.', '그 녀석 팔은 활시위로 만들어졌나 봐.']],
   weather: { clear: 0.82, cloudy: 0.12, rain: 0, wind: 0.06, fog: 0, dust: 0, storm: 0 },
   trail: { group: '먼 땅', list: [
     { id: 'kuVisit', n: '구스에 가 보기', h: '나일 북쪽 나루의 사공 우세르', v: s => s.flags.land_kushMet ? 1 : 0, max: 1 },
@@ -66,11 +66,11 @@ Ls.make({ key: 'kush', name: '구스', BX: -130, BZ: -95, BY: 64, hours: 8, seed
     return { water: B.sea(62.6, [0.3, 0.5, 0.42], [0.1, 0.26, 0.24], 40) }; },
   // ----------------------------------------------------------------- talk
   talk: {
-    kuChief(s, done, K) { const N = '마을 어른 케르마';
-      const first = s.flags.kuChief ? [] : [K.Ln(N, '애굽의 총리께서 몸소 구스까지 오다니! 먼 길 잘 오셨어요.'), K.Ln(N, '흉년이 든 뒤로 우리 젊은이들이 금과 흑단을 지고 애굽에 내려가 곡식을 사 왔어요. 총리님 곳간이 우리를 먹였지요.')];
+    kuChief(s, done, K) { const N = '마을 어른';
+      const first = s.flags.kuChief ? [] : [K.Ln(N, '애굽의 총리께서 몸소 구스까지 오다니! 먼 길 잘 오셨어요.'), K.Ln(N, dry() ? '흉년이 든 뒤로 우리 젊은이들이 금과 흑단을 지고 애굽에 내려가 곡식을 사 왔어요. 총리님 곳간이 우리를 먹였지요.' : '우리 젊은이들이 금과 흑단을 지고 해마다 애굽에 내려가요. 올해는 강도 들도 넉넉하네요.')];
       s.flags.kuChief = 1; K.say(first.concat([K.Ln(N, '애굽 사람들은 우리 땅을 「활의 땅」이라고 불러요. 세티의 활 솜씨를 보고 가세요. 밤에는 아마니의 북소리도 들어 보시고요!')]), () => { if (first.length) { Game.silver(25); K.pop('구스의 환영', '은 25', 'star'); } done(); }); },
     kuTrader(s, done, K) { K.say([K.Ln('흑단 장수 네헤시', '어서 오세요! 물에 가라앉는 흑단, 눈처럼 흰 상아! 애굽 장인들이 줄을 서서 사 가지요.')], () => { done(); G.UI.shop('kuShop'); }); },
-    kuCapt(s, done, K) { K.say([K.Ln('요새 대장 세네브', '총리님! 국경 요새의 대장 세네브입니다. 이 요새는 강을 오르내리는 배와 짐을 살피지요.'), K.Ln('요새 대장 세네브', '흉년 뒤로 구스 사람들과 다툼이 줄었습니다. 곡식이 있으니 칼을 들 까닭이 없지요.'), { n: '요셉', t: '배고픈 이웃을 먹이는 것이 성벽보다 든든하지요.' }], done); },
+    kuCapt(s, done, K) { K.say([K.Ln('요새 대장 세네브', '총리님! 국경 요새의 대장 세네브입니다. 이 요새는 강을 오르내리는 배와 짐을 살피지요.')].concat(dry() ? [K.Ln('요새 대장 세네브', '순찰병들이 발자국을 따라갔다가 사막 사람들을 만났습니다. 사막이 배고파 죽어 간다고 했답니다.'), K.Ln('요새 대장 세네브', '그래서 곳간의 곡식을 나누었습니다. 곡식이 있으니 칼을 들 까닭이 없었습니다.')] : [K.Ln('요새 대장 세네브', '풍년이라 강을 오르내리는 배가 부쩍 늘었습니다.')]), done); },
     kuDrum(s, done, K) { const N = '북 치는 아마니';
       if (s.flags.kuDrumDay === s.day) { K.say([K.Ln(N, '오늘은 손바닥이 얼얼해요! 내일 또 함께 쳐요!')], done); return; }
       K.say([K.Ln(N, '총리님, 북 장단 맞춰 보실래요? 우리 구스 장단은 발이 먼저 알아요!'), { n: N, t: '제가 치는 장단을 따라 쳐 주세요!', choices: [{ t: '북 장단 맞추기', then: () => { done(); G.UI.minigame('rhythm', { title: '구스 북 장단', need: 9, beats: 14, gap: 0.62, hint: '북소리 표시가 선에 닿을 때 눌러요!' }, ok => {

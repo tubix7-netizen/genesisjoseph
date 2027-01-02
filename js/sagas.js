@@ -41,8 +41,8 @@ Object.assign(Game.ITEMS, {
 const NP = d => { EP.npcs.push(Object.assign({ talkR: 3, noBond: true }, d)); };
 NP({ id: 'sgDauro', name: '케프티우 선원 다우로', look: tint(lookOf('kfFisher') || lookOf('bySidon'), { top: 0x6a5a4a, hair: 0x2a2018 }), x: -27.5, z: 3.5, face: 0.6, sit: true, show: () => act('kfLamp2') && F('kfL2a') && !F('kfL2b') && !away() });
 NP({ id: 'sgDauroQ', name: '케프티우 선원 다우로', look: tint(lookOf('kfFisher') || lookOf('bySidon'), { top: 0x1f5a8a }), x: -102.9, z: -71.9, face: Math.PI / 2, show: () => F('kfL2b') && !done('kfLamp2') && !away() });
-NP({ id: 'sgDauroI', name: '케프티우 선원 다우로', look: tint(lookOf('kfFisher') || lookOf('bySidon'), { top: 0x1f5a8a }), x: KF.x - 7.2, z: KF.z - 22.4, face: Math.PI, show: () => F('kfL2b') && onKf(), chat: ['키라의 등잔은 이제 밤에만 켜요. 기다리는 불이 아니라, 저녁 먹는 불로요.', '총리님이 아니었으면 저는 아직 그 옥에 있었을 거예요.'] });
-NP({ id: 'sgAsal', name: '라반의 아들 노인 아살', look: tint(lookOf('hrShep') || lookOf('jacob'), { top: 0x5a4a6a, mantle: 0x3a2a3a, age: 'old' }), x: HR.x + 20, z: HR.z + 17.6, face: Math.PI, sit: true, show: () => onLand('haran') && (done('hrHeap1') || act('hrHeap1')) });
+NP({ id: 'sgDauroI', name: '케프티우 선원 다우로', look: tint(lookOf('kfFisher') || lookOf('bySidon'), { top: 0x1f5a8a }), x: KF.x - 7.2, z: KF.z - 22.4, face: Math.PI, far: 1, show: () => F('kfL2b') && onKf(), chat: ['키라의 등잔은 이제 밤에만 켜요. 기다리는 불이 아니라, 저녁 먹는 불로요.', '총리님이 아니었으면 저는 아직 그 옥에 있었을 거예요.'] });
+NP({ id: 'sgAsal', name: '라반의 아들 노인 아살', look: tint(lookOf('hrShep') || lookOf('jacob'), { top: 0x5a4a6a, mantle: 0x3a2a3a, age: 'old' }), x: HR.x + 20, z: HR.z + 17.6, face: Math.PI, sit: true, far: 1, show: () => onLand('haran') && (done('hrHeap1') || act('hrHeap1')) });
 NP({ id: 'sgKenti', name: '어부 아들 켄티', look: tint(lookOf('py_cut2') || lookOf('w_far'), { skin: 0x8a5a32 }), x: -44, z: 146, face: -1.2, show: () => (F('fvB2a') && F('fvB2b')) && !away(), chat: ['어머니가 배 이야기는 꺼내지도 못하게 하세요. 하하.', '새 배로 아침마다 그물을 걷어요. 돌 끄는 것보다 훨씬 좋아요!'] });
 
 // =================================================================== the dreams
