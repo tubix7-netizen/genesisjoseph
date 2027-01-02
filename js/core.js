@@ -169,15 +169,24 @@ function grainOf(w, h, d, o, round) {
     return [9, q[L] + u0, Math.max(-3.9, Math.min(3.9, a + 0.77 * b + v0))]; } });
 }
 /* v66 a turned pot in the colour of clay shows the rings of the potter's hand (code -12); sackcloth (o.weave, -13) its coarse threads; a heap of corn (o.corn, -14) its kernels. The place on the thing is taken whole (x and z together), so there is no seam. */
-function clayOf(o) { const c = o.c; if (o.weave || o.corn) { const k = mScale(o.m), q = o.weave ? 13 : 14; return Object.assign({}, o, { _gr: (x, y, z) => q === 14 ? [q, z * k + 3, Math.max(-3.9, Math.min(3.9, x * k))] : [q, y * k + 2, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k))] }); }
+/* v68 a coiled basket (o.wicker, -15): coils of straw, each sewn to the one below. A painted pot: about half of the clay pots carry bands of slip on the shoulder (their place lies 3 above nothing, all the others start at 4.5) */
+function clayOf(o, prof) { const c = o.c; if (o.wicker) { const k = mScale(o.m); return Object.assign({}, o, { _gr: (x, y, z) => [15, y * k + 1, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k))] }); } if (o.weave || o.corn) { const k = mScale(o.m), q = o.weave ? 13 : 14; return Object.assign({}, o, { _gr: (x, y, z) => q === 14 ? [q, z * k + 3, Math.max(-3.9, Math.min(3.9, x * k))] : [q, y * k + 2, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k))] }); }
   if (typeof c !== 'number' || o.b !== undefined || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.grain === 0) return o;
   const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, sat = (r - b) / Math.max(1, r), hue = (g - b) / Math.max(1, r - b); if (r < 128 || sat < 0.36 || sat > 0.76 || hue < 0.20 || hue > 0.56) return o;
-  const k = mScale(o.m), s = o.s || [1, 1, 1], at = o.at || [0, 0, 0], v0 = Math.abs(Math.sin(at[0] * 12.99 + at[2] * 78.2 + (o.m ? o.m[12] + o.m[14] * 3 : 0))) * 3; return Object.assign({}, o, { j: 0, _gr: (x, y, z) => [12, y * k * s[1] + 2 + v0, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k * s[0]))] }); }
+  const k = mScale(o.m), s = o.s || [1, 1, 1], at = o.at || [0, 0, 0], v1 = Math.abs(Math.sin(at[0] * 12.99 + at[2] * 78.2 + (o.m ? o.m[12] + o.m[14] * 3 : 0)));
+  let v0 = 2.5 + v1 * 2; if (prof && v1 * 7.3 % 1 < 0.55) { let yr = 0, rm = 0, lo = 1e9, hi = -1e9; for (const [a, b] of prof) { if (a >= rm - 1e-6) { rm = a; yr = b; } lo = Math.min(lo, b); hi = Math.max(hi, b); } const H = (hi - lo) * k * s[1]; if (H > 0.3 && H < 1.7 && rm * k > 0.1 && hi - yr > 0.25 * (hi - lo)) v0 = 1 - (yr + (hi - yr) * 0.16) * k * s[1]; }
+  return Object.assign({}, o, { j: 0, _gr: (x, y, z) => [12, y * k * s[1] + 2 + v0, Math.max(-3.9, Math.min(3.9, (x + 0.63 * z) * k * s[0]))] }); }
 /* v66 a wall: an upright slab in the colour of mud, plaster or pale stone takes the courses of brick (code -3, or -2.8 when it is white and well kept) */
 function wallOf(w, h, d, o) { const c = o.c; if (typeof c !== 'number' || o.b !== undefined || o._gr || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.rx || o.rz || o.taper && o.taper < 0.8) return o;
   const k = mScale(o.m), a = Math.max(w, d) * k; h *= k; if (h < 1.3 || a < 1.5 || Math.min(w, d) * k < 0.14 || h > 16) return o;
   const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, sat = (r - b) / Math.max(1, r), hue = (g - b) / Math.max(1, r - b); if (r < 150 || sat < 0.05 || sat > 0.46 || hue < 0.38 || hue > 0.82) return o;
   return Object.assign({}, o, { b: sat < 0.17 && r > 214 ? -2.8 : -3 }); }
+/* v68 a flat roof (a wide thin slab above head height, in mud or plaster): seen from below it is palm logs with a mat of reeds over them. Code -3.30 … -3.47, which also says how the logs lie (across the shorter side) */
+function roofOf(w, h, d, o) { const c = o.c; if (typeof c !== 'number' || o.b !== undefined || o._gr || o.bf || o.sw !== undefined || o.fibre || o.metal || o.soft || o.rx || o.rz || o.taper || !o.at) return o;
+  const k = mScale(o.m); if (h * k > 0.5 || Math.min(w, d) * k < 1.8 || o.at[1] * k < 1.8) return o;
+  const r = c >> 16 & 255, b = c & 255; if (r < 105 || b > r) return o;
+  const m = o.m, a = (o.ry || 0) + (m ? Math.atan2(-m[2], m[0]) : 0) + (w > d ? Math.PI / 2 : 0), q = Math.round((((a / Math.PI) % 1 + 1) % 1) * 40) % 40; // (a = the way the logs run, 0 = along x)
+  return Object.assign({}, o, { b: -(846 + q) / 256 }); }
 const mScale = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
 class GB {
   /* v18.12: vertices used to be pushed into one plain JS array (8 bytes per number, doubled again while it grew). Building the whole
@@ -253,7 +262,7 @@ class GB {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       P.push(...a, ...b, ...c, ...a, ...c, ...dd); for (let i = 0; i < 6; i++) N.push(nx, ny, nz);
     }
-    return this._emit(P, N, this.plain ? o : wallOf(w, h, d, grainOf(w, h, d, o)));
+    return this._emit(P, N, this.plain ? o : roofOf(w, h, d, wallOf(w, h, d, grainOf(w, h, d, o))));
   }
   cyl(rt, rb, h, seg, o) {
     o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
@@ -306,7 +315,7 @@ class GB {
         for (let i = 0; i < seg; i++) { const A = Math.PI * 2 * i / seg, B = Math.PI * 2 * (i + 1) / seg, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B);
           P.push(ca * r0, y0, sa * r0, ca * r1, y1, sa * r1, cb * r1, y1, sb * r1, ca * r0, y0, sa * r0, cb * r1, y1, sb * r1, cb * r0, y0, sb * r0);
           N.push(ca * a[0], a[1], sa * a[0], ca * b[0], b[1], sa * b[0], cb * b[0], b[1], sb * b[0], ca * a[0], a[1], sa * a[0], cb * b[0], b[1], sb * b[0], cb * a[0], a[1], sb * a[0]); } }
-      return this._emit(P, N, this.plain ? o : clayOf(o));
+      return this._emit(P, N, this.plain ? o : clayOf(o, prof));
     }
     for (let k = 0; k < prof.length - 1; k++) {
       const [r0, y0] = prof[k], [r1, y1] = prof[k + 1]; const dy = y1 - y0, dr = r1 - r0, l = Math.hypot(dy, dr) || 1; const ny = -dr / l, nr = dy / l;
@@ -316,7 +325,7 @@ class GB {
         N.push(ca * nr, ny, sa * nr, ca * nr, ny, sa * nr, cb * nr, ny, sb * nr, ca * nr, ny, sa * nr, cb * nr, ny, sb * nr, cb * nr, ny, sb * nr);
       }
     }
-    return this._emit(P, N, this.plain ? o : clayOf(o));
+    return this._emit(P, N, this.plain ? o : clayOf(o, prof));
   }
   /* parametric surface: fn(u,v) -> [x,y,z]; u runs around (CCW seen from +y when it is an angle), v runs bottom -> top.
      Smooth normals from finite differences (poles averaged). o.ds: double sided (inner side darkened by o.inner, default 0.28). */
@@ -1428,7 +1437,13 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       if(vSoft< -11.5){ // (12 clay, 13 sackcloth, 14 corn)
         float px=length(fwidth(uv)),md=1.0-smoothstep(.010,.045,px),fn=1.0-smoothstep(.002,.009,px);
         if(vSoft> -12.5){float w=uv.x+.012*noise(uv*vec2(3.0,5.0));
+          if(uv.x<4.05){float d=uv.x-3.0+.004*noise(vec2(uv.y*9.0,1.0)),e=.0016+px*.5,w1=.009*sin(uv.y*52.0); // bands of slip: a dark line, a broad stroke, a wave between two thin lines
+            float a=max(1.0-smoothstep(.011-e,.011+e,abs(d)),max(1.0-smoothstep(.004-e,.004+e,abs(d-.030)),1.0-smoothstep(.0045-e,.0045+e,abs(d-.058-w1))*step(px,.02)));a=max(a,1.0-smoothstep(.004-e,.004+e,abs(d-.088)));
+            float cr=(1.0-smoothstep(.045,.050,abs(d-.046)))*(1.0-a);col=mix(col,mix(col,vec3(.97,.86,.66),.55),cr*uWood);col=mix(col,vec3(.36,.165,.12),a*(.72+.2*noise(uv*40.0))*uWood);}
           c=1.0+.20*(noise(uv*vec2(5.0,4.0)+3.0)-.5)+md*.20*(noise(vec2(w*44.0,uv.y*1.3))-.5)+fn*.16*(noise(vec2(w*170.0,uv.y*3.0))-.5)-fn*.16*smoothstep(.86,.93,noise(uv*vec2(70.0,64.0)));
+        }else if(vSoft< -14.5){ // a coiled basket
+          float q=uv.x*38.0,f=abs(fract(q)-.5)*2.0,id=floor(q),st=abs(fract(uv.y*46.0+id*.5)-.5)*2.0;
+          c=mix(1.0,(1.10-.44*f*f*f)*(.90+.16*st),md*.6+.4*(1.0-smoothstep(.01,.02,px)))+.14*(noise(vec2(uv.y*9.0,id*3.1))-.5);
         }else if(vSoft> -13.5){
           c=1.0+.16*(noise(uv*6.0)-.5)+md*.22*(noise(vec2(uv.x*13.0,uv.y*105.0))+noise(vec2(uv.x*105.0,uv.y*13.0))-1.0)+fn*.10*(sin(uv.x*900.0)*sin(uv.y*900.0));
         }else{float k1=noise(uv*vec2(118.0,90.0)+.35*noise(uv*31.0)),k2=noise(uv*17.0);
@@ -1651,7 +1666,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     }
     if(an.y<0.6)col*=mix(vec3(0.93,0.90,0.95),vec3(1.0),smoothstep(0.0,0.55,noise(vec2(q.x*0.9,3.0))*0.3+fract(vW.y*0.0)+0.55)); 
   }
-  if(vSoft>-3.5&&vSoft<-2.5&&abs(N.y)<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
+  if(vSoft>-3.28&&vSoft<-2.5&&abs(N.y)<0.35&&uWall>0.0){ /* v66 a wall of mud brick under plaster (code -3; -3.2 = bare courses): here and there the plaster has come away along the bricks and the courses show,
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
       vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45;
@@ -1664,6 +1679,13 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
       col=mix(col,br,mk*uWall);col*=1.0-((jt*(1.0-mk)*bn>0.0?0.05*jt*(1.0-mk)*bn*smoothstep(0.35,0.62,noise(w*0.8+9.0)):0.0)+0.22*lip)*uWall;}
     }
+  if(vSoft>-3.5&&vSoft<-3.28&&N.y<-0.7&&uWall>0.0){ /* v68 under a roof (code of roofOf): logs, the reeds laid across them, soft dark where the two meet */
+      float an=floor(-vSoft*256.0-846.0+0.5)*0.0785398;vec2 ax=vec2(cos(an),-sin(an)),pq=vec2(dot(vW.xz,ax),dot(vW.xz,vec2(-ax.y,ax.x)));
+      float pw=length(fwidth(pq)),nr=1.0-smoothstep(0.006,0.024,pw),id=floor(pq.y/0.70),rn=fract(sin(id*17.3)*437.5),R=0.078+0.016*rn,f=(fract(pq.y/0.70)-0.5)*0.70+0.02*(noise(vec2(pq.x*0.9,id*3.7))-0.5),on=1.0-smoothstep(R-0.004-pw,R+0.004+pw,abs(f));
+      float rd=noise(vec2(pq.y*2.4,pq.x*46.0)),st=sin(pq.x*138.0+2.0*rd),tie=(1.0-smoothstep(0.012,0.02+pw,abs(fract(pq.y/0.35)-0.5)*0.35))*nr;
+      vec3 reed=col*mix(vec3(0.90,0.76,0.52),vec3(1.02,0.90,0.66),0.5+0.35*(rd-0.5)*(0.4+0.6*nr)+0.35*st*nr)*(1.0-0.24*tie);reed*=mix(0.68,1.0,smoothstep(R*0.9,R+0.14,abs(f)));
+      vec3 lg=vec3(0.56,0.40,0.26)*(0.86+0.28*rn)*(1.0+nr*0.34*(noise(vec2(pq.x*1.7,pq.y*62.0+id*9.0))-0.5))*mix(0.60,1.0,sqrt(max(0.0,1.0-f*f/(R*R))));
+      float e=clamp(f/R,-1.0,1.0)*on*0.85;N=normalize(N+vec3(-ax.y,0.0,ax.x)*e);ndl=dot(N,uSunDir);col=mix(col,mix(reed,lg,on),uWall);}
 #elif defined(REAL)&&!defined(LEAF)
   if(uDet>0.5){ // plaster, mud brick, wood and rock are never one flat colour
     vec3 an=abs(N);vec2 q=an.y>0.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);float k1=noise(q*1.7+3.0),k2=noise(q*vec2(9.0,11.0)),k3=noise(q*vec2(31.0,27.0));float nr=1.0-smoothstep(0.006,0.05,length(fwidth(q)));
