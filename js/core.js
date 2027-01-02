@@ -59,7 +59,11 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   /* worn = lived-in walls: splashed mud along the foot, warm brick showing where the plaster has come away, repaired patches, streaks of rain (the height over the ground comes with the wall, see _emit) */
   worn: 1,
   /* reflect = the scene lies mirrored on the water (mirrorPass: drawn once more from below into a small picture; 0 = the water shows the sky alone) */
-  reflect: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  reflect: 1,
+  /* v72 sand2 = soft sand: broad warm light with a long turn into rose-violet shade, the wind's ripples (a hand apart near the eye, a man's length apart farther off) that bend, join and fork, a few grains that flash at a low sun; no spots, no cut straws
+     dunes = the painted form of dunes on the open desert (their light only; the real heights at the rim of the land stay) · flow = thin streams of sand that slide over the ground · gust2 = a curtain of dust that passes now and then (js/sandwind.js)
+     prints = footprints in sand that the wind fills again · edge = grass meets earth and sand in tufts and islands, dry ground is a soft wash with real tufts, trodden ground of towns (0 = today's picture) */
+  sand2: 1, dunes: 1, flow: 1, gust2: 1, prints: 1, edge: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -543,6 +547,9 @@ uniform vec4 uShN; // v64 soft shadows: xyz = toward the light, w = how far (m) 
 #if !defined(SKIN) && !defined(TERRAIN)
 out vec2 vGrowth;
 #endif
+#ifdef TERRAIN
+out vec2 vGrd; // v72 how trodden, how stony
+#endif
 #if defined(SKIN) && !defined(TEX) && !defined(OUTLINE) && !defined(DEPTH)
 out vec4 vCoat;out vec3 vComb;uniform float uFleece;uniform vec4 uBrush;flat out float vNap;
 #endif
@@ -609,6 +616,9 @@ void main(){
   float mode=floor(aBone*.125+.5);
   vGrowth=vec2(-sw-8.,mode*8.-aBone);
   if(aBone< -28.)vSoft=mode;
+#else
+  vGrd=vec2(0.0,clamp(-sw,0.0,1.0)); // v72 the ground (js/world.js groundLight): one number holds the slope ten bits fine (eight bits drew steps on a smooth dune) and how trodden the place is
+  if(aBone>0.5){float q=aBone-1.0,t=floor(q/1048576.0);q-=t*1048576.0;float iz=floor(q/1024.0);vec2 h=vec2(q-iz*1024.0,iz)/1023.0*2.0-1.0;n=vec3(h.x,sqrt(max(0.0,1.0-dot(h,h))),h.y);vGrd.x=t/15.0;}
 #endif
 #endif
 #ifdef SKIN
@@ -913,6 +923,7 @@ float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 uniform mediump sampler2DArray uLandT;uniform vec4 uLand;
 #ifdef TERRAIN
 uniform vec4 uWay[6];uniform int uWayN;uniform float uTurf; // v69 the pieces of road near the eye: a.xz, b.xz
+in vec2 vGrd;uniform vec4 uSand,uSandK; // v72 uSand: soft sand, blown sand over the ground, borders, painted wind · uSandK: gust overhead, fine drawing (1; 0 = the phones' cheap way), time of the wind, 0
 #endif
 vec4 landAt(vec2 uv,float l,float lod){return textureLod(uLandT,vec3(uv,l),lod)*2.0-1.0;}
 #endif
@@ -923,6 +934,15 @@ out vec4 o;
 vec2 dab(vec2 p,float sz,float px,float lean,float few,float salt){vec2 q=p/sz,c=floor(q);vec4 h=texelFetch(uNoise,ivec2(mod(c+salt,256.0)),0);if(h.w>few)return vec2(0.0);
   float an=lean+(h.z-0.5)*2.4,cs=cos(an),sn=sin(an);vec2 v=q-c-0.34-0.32*h.xy;v=vec2(cs*v.x+sn*v.y,cs*v.y-sn*v.x);v.y+=v.x*v.x*(h.x-0.5)*1.6;
   float t=clamp(v.x/0.64+0.5,0.0,1.0),w=0.043*(1.0-t*t)*step(abs(v.x),0.32);return vec2(1.0-smoothstep(w,w+0.02+px/sz,abs(v.y))*1.0,h.z)*step(0.001,w);}
+#ifdef PAINT
+/* v72 the ripples of the wind: a wave across the wind. Two slow noises are read as one turning arrow and its angle is added to the phase: round every point where the arrow vanishes one crest more begins,
+   so the crests bend, join and fork as real ones do (no tile, nothing stored). x = how the surface leans along the wind (long to windward, short to leeward), y = its height; both calm down at a fork. */
+const vec2 WND=vec2(0.9052,0.4250);
+vec2 ripple(vec2 P,float a,float k,float s,float bend,vec2 o){
+  vec2 w=vec2(noise(P*s+o),noise(P*s*1.17+o.yx+31.7))-0.5;
+  float ph=k*a+bend*(noise(P*s*2.3+o+7.0)-0.5)+atan(w.y,w.x),q=ph-0.55*sin(ph);
+  return vec2(cos(q)*(1.0-0.55*cos(ph)),sin(q))*smoothstep(0.015,0.13,length(w));}
+#endif
 #endif
 #ifdef SKIN
 // A rosette is only a few pixels wide in the field. Resolve pigment in
@@ -1422,6 +1442,14 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef TERRAIN
   float n1=noise(vW.xz*0.35),n2=noise(vW.xz*2.1),n3=noise(vW.xz*7.0);
   float detail=1.0-smoothstep(0.04,0.21,max(fwidth(vW.x),fwidth(vW.z)));
+  float sd=0.0,wayK=0.0; // v72 how much of this is open sand, how much is road
+#ifdef PAINT
+  if(uSand.z>0.0){ // v72 where grass ends: the corner colours run into each other over two metres (an airbrush). Near the eye a line with tufts, tongues and islands is cut out of that blend
+    float ga=clamp((col.g-col.r+0.175)/0.325,0.0,1.0),gm=4.0*ga*(1.0-ga);
+    if(gm>0.03){float px0=max(fwidth(vW.x),fwidth(vW.z)),tn=(noise(vW.xz*0.83+3.0)-0.5)*0.50+(n2-0.5)*0.50+(n3-0.5)*0.42*detail,wd=mix(0.07,0.32,smoothstep(0.015,0.20,px0));
+      float gb=smoothstep(0.5-wd,0.5+wd,ga+tn*gm);col+=vec3(0.44,0.115,0.19)*((ga-gb)*0.72*uSand.z);}
+  }
+#endif
   col*=0.93+0.11*n1+0.05*n2+0.045*(n3-0.5)*detail;
   float slope=1.0-N.y,green=clamp((col.g-max(col.r*0.94,col.b))*7.0,0.0,1.0)*(1.0-smoothstep(0.2,0.45,slope));
   if(green>0.01){ // v29 painted meadow: broad brush patches, short strokes, and the wind running over it in light bands (the blades use the same band)
@@ -1444,7 +1472,10 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   col=mix(col,stone*(0.91+0.17*n2),smoothstep(0.27,0.55,slope));
   float sandy=clamp((col.r-col.b)*3.2-0.75,0.0,1.0)*(1.0-smoothstep(0.2,0.45,slope));
   float rip=sin(dot(vW.xz,vec2(0.83,0.56))*4.2+n1*7.0);
-  col*=1.0+0.055*rip*sandy*detail;
+#ifdef PAINT
+  if(uSand.x>0.0)sd=uSand.x*smoothstep(0.17,0.28,col.r-col.b)*smoothstep(0.40,0.53,dot(col,vec3(0.34)))*(1.0-smoothstep(0.84,0.93,col.g/max(col.r,0.05)))*(1.0-smoothstep(0.24,0.40,slope));
+#endif
+  col*=1.0+0.055*rip*sandy*detail*(1.0-sd);
 #ifdef PAINT
   { // v41 painted earth: broad washes with a soft torn edge, dry-brush strokes, and near the eye drawn stones, cracks and straw, each with its lit side and its little shade
     float px=max(fwidth(vW.x),fwidth(vW.z)),near=1.0-smoothstep(0.010,0.075,px),mid=1.0-smoothstep(0.05,0.30,px),flat0=1.0-smoothstep(0.22,0.5,slope);
@@ -1453,7 +1484,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     if(gq>0.0)ed=mix(ed,0.15,gq);
     float wa=smoothstep(0.56-ed,0.56+ed,w0),wb=smoothstep(0.40+ed,0.40-ed,w0);
     vec3 warm=mix(vec3(1.0),vec3(1.07,1.035,0.95),wa),cool=mix(vec3(1.0),vec3(0.90,0.885,0.90),wb);
-    col*=mix(vec3(1.0),warm*cool,flat0*mix(0.55,1.0,mid));
+    col*=mix(vec3(1.0),warm*cool,flat0*mix(0.55,1.0,mid)*(1.0-0.85*sd));
+    if(uSand.x>0.0)near*=clamp(vGrd.y+0.55*(1.0-sd)*(1.0-0.7*green)*smoothstep(0.52,0.70,noise(vW.xz*0.23+77.0)),0.0,1.0); // v72 pebbles lie in small groups, by rocks and along the roads; open sand is clean
     vec2 sd2=vec2(vW.x*0.83+vW.z*0.56,vW.z*0.83-vW.x*0.56);
     if(gq>0.0){if(gq<0.7){float sa=1.0-gq/0.7,st2=noise(sd2*vec2(1.3,9.0));
       col*=1.0-0.075*smoothstep(0.62,0.70,st2)*mid*flat0*(1.0-green*0.5)*sa;col*=1.0+0.06*smoothstep(0.68,0.75,noise(sd2*vec2(1.7,11.0)+31.0))*mid*flat0*sa;}
@@ -1495,7 +1527,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       for(int i=0;i<6;i++){if(i>=uWayN)break;vec2 a=uWay[i].xy,b=uWay[i].zw-a,q=P-a;float t=clamp(dot(q,b)/dot(b,b),0.0,1.0),e=length(q-b*t);if(e<d){d=e;sd=b.x*q.y>b.y*q.x?1.0:-1.0;}}
       if(d<4.0){
         float n5=noise(P*5.3+1.0),n6=noise(P*15.0+4.0),wob=(n1-0.5)*0.9,tongue=(n2-0.5)*0.50+(n5-0.5)*0.48*nr+(n3-0.5)*0.34*nr+(n6-0.5)*0.34*nr,e=d+wob*0.5+tongue,aw=0.05+pt*1.2;
-        way=(1.0-smoothstep(1.62-aw,1.62+aw,e))*fl*uTurf;
+        way=(1.0-smoothstep(1.62-aw,1.62+aw,e))*fl*uTurf;wayK=way;
         float k0=(1.0-smoothstep(0.8,2.6,d))*0.96;vec3 rd=vec3(0.77,0.62,0.44)*(0.90+0.12*n2),gr=clamp((col-rd*k0)/max(1.0-k0,0.30),vec3(0.16,0.20,0.08),vec3(0.95));gr=mix(gr,max(gr,vec3(0.34,0.46,0.20)),smoothstep(0.0,0.06,gr.g-max(gr.r*0.94,gr.b)));
         float vg=clamp((gr.g-max(gr.r*0.94,gr.b))*7.0,0.0,1.0); // (only where something green stands beside the road; a road over sand keeps a soft edge)
         gr=mix(col,gr,smoothstep(1.0,1.5,d)*mix(0.35,1.0,vg));
@@ -1511,10 +1543,12 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     if(bare>0.01){ // earth: pale where feet and wind have swept it, ochre and dark where the damp stays; a torn edge near the eye
       float g1=noise(P*0.17+21.0)*0.64+noise(P*0.63+3.0)*0.26+n2*0.10,tw=0.05+0.10*(1.0-nr);
       float dk=smoothstep(0.47+tw,0.47-tw,g1),pl=smoothstep(0.60-tw,0.60+tw,g1);
+      bare*=1.0-0.80*sd;
       col*=mix(vec3(1.0),vec3(0.84,0.765,0.70),dk*bare*(1.0-0.6*way));col*=mix(vec3(1.0),vec3(1.10,1.09,1.07),pl*bare);
       float cr=smoothstep(0.035,0.0,abs(g1-0.47+0.035*(n3-0.5)))*nr*(1.0-way);col*=1.0-0.10*cr*bare; // (the dried rim of a damp place)
       float cl=smoothstep(0.56,0.72,noise(P*0.55+61.0));if(uLand.y>-900.0)cl*=smoothstep(0.10,0.42,vW.y-uLand.y); // (v70 no dry grass on the bed of the river)
-      if(cl*nr>0.01){vec2 s2=dab(P,0.21,pt,0.5,0.75*cl,7.0),s3=dab(P+0.07,0.15,pt,-0.5,0.7*cl,77.0),s4=dab(P-0.05,0.26,pt,1.3,0.6*cl,137.0);if(s3.x>s2.x)s2=s3;if(s4.x>s2.x)s2=s4; // dry grass blown together in clusters
+      if(uSand.z>0.0)col=mix(col,vec3(0.80,0.665,0.385)*(0.90+0.16*n2),0.34*uSand.z*bare*smoothstep(0.44,0.74,noise(P*0.55+61.0)*0.72+n2*0.28)*(1.0-0.85*way)); // v72 dry grass is a soft wash of straw gold; what stands up in it are real tufts (VS_GRASS)
+      else if(cl*nr>0.01){vec2 s2=dab(P,0.21,pt,0.5,0.75*cl,7.0),s3=dab(P+0.07,0.15,pt,-0.5,0.7*cl,77.0),s4=dab(P-0.05,0.26,pt,1.3,0.6*cl,137.0);if(s3.x>s2.x)s2=s3;if(s4.x>s2.x)s2=s4; // dry grass blown together in clusters
         float st=s2.x*nr*bare*(1.0-0.85*way);col*=1.0-0.10*cl*nr*bare;col=mix(col,mix(vec3(0.90,0.77,0.45),vec3(0.62,0.56,0.27),s2.y),st*0.8);}
     }
     float mead=lush*fl*uTurf*(1.0-way);
@@ -1552,7 +1586,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
         float wl=vW.y-uLand.y,mud=uLand.y>-900.0?smoothstep(0.16,0.34,wl)*(1.0-smoothstep(0.85,1.5,wl+n1*0.7))*(1.0-green):0.0;
         float sk=smoothstep(0.10,0.30,(col.r-col.b)-0.10)*smoothstep(0.40,0.56,dot(col,vec3(0.34))),g=(1.0-rk)*f;
         vec2 q=vW.xz+0.10*vec2(n2,n3);
-        t=landAt(q/2.3,mud>0.5?2.0:sk>0.5?0.0:1.0,max(lod,0.0));
+        if(mud<0.5)g*=1.0-sd;
+        t=landAt(q/2.3,mud>0.5?2.0:sk>0.5&&uSand.x<0.5?0.0:1.0,max(lod,0.0));
         float edge=min(1.0,abs((mud>0.5?mud:sk)-0.5)*5.0+(mud>0.5?0.0:0.15)); // (two grounds meet where both are quiet)
         g*=edge*(1.0-0.62*green);
         N=normalize(N+vec3(t.r,0.0,t.g)*(g*(mud>0.5?0.30:sk>0.5?0.20:0.26)*smoothstep(0.10,0.42,uSunDir.y)));
@@ -1560,6 +1595,25 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       }
     }
   }
+#ifdef PAINT
+  float sflow=0.0;
+  if(sd>0.01){ // v72 open sand: few tones, big soft shapes, the wind's ripples
+    vec2 P=vW.xz;float a=dot(P,WND),b=dot(P,vec2(-WND.y,WND.x)),da=max(fwidth(a),1e-4),pxs=max(fwidth(P.x),fwidth(P.y));
+    float big=noise(P*0.043+31.0)*0.62+noise(vec2(a*0.036,b*0.13)+9.0)*0.38;
+    vec3 sc=mix(vec3(0.845,0.640,0.400),vec3(0.915,0.745,0.515),smoothstep(0.28,0.72,big));
+    col=mix(col,sc,0.70*sd);
+    float open=sd*(1.0-vGrd.x)*(1.0-wayK)*(1.0-smoothstep(0.06,0.17,slope)),f2=1.0-smoothstep(0.16,0.46,da);
+    if(open*f2>0.01){
+      float lw=dot(WND,normalize(uSunDir.xz+vec2(1e-4))),low=1.0-smoothstep(0.20,0.90,uSunDir.y),f1=1.0-smoothstep(0.011,0.034,da),r=0.0;
+      float here=0.35+0.65*smoothstep(0.30,0.62,noise(P*0.085+50.0)); // (strong here, smoothed out there)
+      vec2 g2=ripple(P,a,4.05,0.118,3.4,vec2(11.0,83.0));r+=(-0.72*g2.x*lw+0.34*g2.y)*f2*here*0.80;
+      if(f1>0.01){vec2 g1=ripple(P,a,51.0,1.06,3.0,vec2(5.0,47.0));r+=(-0.72*g1.x*lw+0.38*g1.y)*f1*(0.45+0.55*here);}
+      r=clamp(r,-1.3,1.3)*open*(0.80+0.55*low);
+      col*=1.0+(r>0.0?vec3(0.066,0.054,0.016)*r:vec3(0.082,0.112,0.052)*r);
+    }
+    float gr=1.0-smoothstep(0.0015,0.0065,pxs);if(gr>0.01)col*=1.0+(noise(P*83.0)-0.5+0.7*(noise(P*197.0)-0.5))*0.05*gr*sd*uSandK.y; // a hint of grains near the feet
+  }
+#endif
 #endif
 #if !defined(SKIN) && !defined(TERRAIN)
 #ifndef LEAF
@@ -1868,6 +1922,10 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #ifdef TERRAIN
   lit=(0.60*smoothstep(-0.04,0.18,dot(N,uSunDir))+0.40*smoothstep(0.12,0.72,dot(N,uSunDir)))*sh;
   if(uGfxA.w>0.0){float nd=dot(N,uSunDir);lit=mix(lit,(0.60*smoothstep(-0.04,0.18,nd)+0.40*smoothstep(0.04,0.38,nd))*sh,uGfxA.w);} // v61 open ground takes a low sun whole, not in patches
+  if(sd>0.0){ // v72 sand: the light turns long and softly from warm to cool, at every hour, measured from the level ground
+    float y=uSunDir.y,nd=dot(N,uSunDir),L0=0.60*smoothstep(-0.04,0.18,y)+0.40*smoothstep(0.04,0.38,y),q=nd-y,t1=clamp(q/0.34,0.0,1.0),t2=clamp(-q/(0.30+0.42*y),0.0,1.0);
+    t1=mix(t1,t1*t1*(3.0-2.0*t1),0.5);t2=mix(t2,t2*t2*(3.0-2.0*t2),0.5);
+    lit=mix(lit,(q>0.0?mix(L0,1.10,t1):L0*(1.0-t2))*sh,sd);}
 #endif
 #elif defined(REAL)
 #ifdef TERRAIN
@@ -1899,7 +1957,16 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     wv=smoothstep(0.30,0.75,(col.r-col.b)/max(col.r,0.05))*(1.0-smoothstep(0.25,0.55,dot(col,vec3(0.30,0.59,0.11)))); // (dark warm things, wood, leather, fired clay, stay warm in the shade: no plum)
     vec3 cool=mix(vec3(1.0),amb/max(al,0.02),0.7)*mix(vec3(1.0),mix(vec3(0.97,0.95,1.11),vec3(1.03,0.96,1.0),wv),uGfxC.y*(1.0-uGfxB.z));
     aS=mix(aS,al*cool*mix(uGfxC.x,0.92,lit),uGfxA.x);}
+#ifdef TERRAIN
+  if(sd>0.0){float al2=dot(amb,vec3(0.30,0.59,0.11));aS=mix(aS,al2*vec3(1.07,0.95,1.22)*mix(uGfxC.x,0.92,lit),0.55*sd*(1.0-lit)*uGfxD.w);} // (rose-violet, never brown or grey)
+#endif
   vec3 c=col*(aS+uSunCol*1.24*lit);
+#ifdef TERRAIN
+  if(sd>0.01&&uSandK.y>0.5){ // v72 a few grains flash at a low sun: each lies still in its own cell and has its own facet, so it is seen only from where the sun strikes the eye
+    float ps=max(fwidth(vW.x),fwidth(vW.z)),nk=(1.0-smoothstep(0.004,0.012,ps))*(1.0-smoothstep(0.30,0.75,uSunDir.y))*sh*sd;
+    if(nk>0.01){vec2 q=vW.xz/0.045,ci=floor(q);vec4 h=texelFetch(uNoise,ivec2(mod(ci,256.0)),0);if(h.w>0.80){vec2 v=q-ci-0.25-0.5*h.xy;vec3 fn=normalize(vec3((h.x-0.5)*1.5,0.62,(h.z-0.5)*1.5));
+      c+=uSunCol*vec3(1.0,0.90,0.66)*(1.3*nk*smoothstep(0.985,0.998,dot(fn,normalize(uSunDir+V)))*(1.0-smoothstep(0.05,0.12+ps/0.045,length(v))));}}}
+#endif
   if(uGfxE.x>0.0&&uShK.x>1.5){float fe=sh0*(1.0-sh0)*4.0;c+=col*uSunCol*vec3(1.0,0.46,0.16)*(fe*fe*0.26*uGfxE.x*smoothstep(0.30,0.62,dot(col,vec3(0.34)))*max(ndl,0.0));} // v64 where sun meets shade on pale ground, the edge of the shadow glows warm for a finger's width (the painted look)
   c+=col*uSunCol*smoothstep(0.35,0.62,rim)*0.30*(0.25+0.75*lit)+uSkyAmb*vec3(0.020,0.024,0.040)*(1.0-lit);
   if(uGfxA.x>0.0)c+=uSkyAmb*vec3(0.035,0.05,0.15)*((1.0-lit)*(1.0-0.8*wv)*uGfxA.x*uGfxC.z*(1.0-uGfxB.z)*(0.35+0.65*min(dot(col,vec3(0.5)),1.0))); // (and a veil of the sky lies in it, less on dark things)
@@ -1968,6 +2035,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec3 cl=normalize(V+vec3(0.0,0.62,0.0)+0.30*cross(vec3(0.0,1.0,0.0),V));c=mix(c,vec3(0.95,0.96,1.0),0.9*smoothstep(0.955,0.975,dot(N,cl))); // w1 the sky as a small bright point: the eye is alive from any side
   }
 #endif
+#if defined(TERRAIN)&&defined(PAINT)
+  if(sd>0.5)oa=min(oa,0.95); // v72 (js/post.js: no ink on the soft crest of a dune)
+#endif
   c=c*uTint+uEmis;
 #ifndef LEAF
   c+=vec3(1.0,0.74,0.32)*gnE*1.3;
@@ -2011,6 +2081,7 @@ uniform sampler2D uHeight,uColTex,uPress;uniform vec4 uField;
 uniform float uCloudSh,uCloudLo;
 uniform vec4 uGfxB; // v62 w = G.GFX.grass
 uniform vec2 uTuft; // v68 clump, gust
+uniform vec4 uSand; // v72 z = borders and dry tufts (G.GFX.edge)
 out float vSun;
 out vec3 vC;out vec3 vW;out vec4 vS;out float vY;out vec2 vBrush;
 ` + WIND_BAND + `
@@ -2021,7 +2092,14 @@ void main(){
     base+=to*(.62*uTuft.x*step(.22,hr.z)*smoothstep(.06,.30,tl));
   }
   vec2 uv=(base-uMap.xy)/uMap.z;
-  vec4 ct=texture(uColTex,uv);float dens=ct.a;float h=texture(uHeight,uv).r;
+  vec4 ct=texture(uColTex,uv);float dens=ct.a;float h=texture(uHeight,uv).r,straw0=0.0;
+  if(uSand.z>0.0){ // v72 at the edge of a meadow the blades gather on the same tongues and islands that the ground is painted with; open sand is bare but for a group of straw tufts here and there
+    float nb=wbN(base*2.1),dm=4.0*dens*(1.0-dens),tn=(wbN(base*0.83+3.0)-0.5)*0.50+(nb-0.5)*0.50;
+    dens=mix(dens,smoothstep(0.24,0.80,dens+tn*dm),uSand.z*smoothstep(0.05,0.45,dm));
+    float dry=smoothstep(0.17,0.28,ct.r-ct.b)*(1.0-smoothstep(0.84,0.95,ct.g/max(ct.r,0.05)))*(1.0-smoothstep(0.30,0.60,ct.a));
+    float gr=smoothstep(0.655,0.76,wbN(base*0.55+61.0)*0.72+nb*0.28)*smoothstep(0.04,0.07,ct.a);
+    straw0=dry*uSand.z;dens=mix(dens,mix(dens*0.10,0.50,gr),straw0);straw0*=gr;
+  }
   float dl=length(base-uCenter);
   float fade=1.0-smoothstep(uPatch*0.30,uPatch*0.49,dl);
   float patchy=0.62+0.62*wbN(base*0.21+11.0);
@@ -2074,6 +2152,7 @@ void main(){
     float grn=clamp((g0.g-max(g0.r*0.94,g0.b))*7.0,0.0,1.0);
     g0=mix(g0,g0*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,brg)),0.75*grn);
     vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+mix(vec3(0.15,0.17,0.04),vec3(0.27,0.28,0.17),uTuft.y)*band+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+    t2=mix(t2,vec3(0.72,0.63,0.32)*(0.86+0.28*iA.w),straw0*0.80);
     vec3 v2=mix(g0+mix(vec3(0.075,0.085,0.02),vec3(0.155,0.165,0.105),uTuft.y)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
     vC=mix(vC,v2,uGfxB.w);
   }
@@ -2941,6 +3020,7 @@ function setCommon(P, S) {
     if(S.breeze)gl.uniform4fv(u.uBreeze,S.breeze);
     else gl.uniform4f(u.uBreeze,.905,.425,S.time||0,S.env.wind||1);
   }
+  if (u.uSand) { const g = GFX, on = g.on && !S.indoor ? (S.cam && S.cam[0] > 1500 ? 0 : 1) : 0, w = S.env.wind || 1; gl.uniform4f(u.uSand, on * g.sand2, on * g.flow * clamp(0.34 + (w - 0.8) * 0.5, 0, 1) * (1 - Math.min(1, (S.rain || 0) * 3)), on * g.edge, 0); gl.uniform4f(u.uSandK, S.gust || 0, R.waterLite || R.shadowOne ? 0 : 1, 0, 0); } // v72
   if (u.uTurf) { const on = GFX.on && !S.indoor && !(S.cam && S.cam[0] > 1500) ? GFX.turf : 0; gl.uniform1f(u.uTurf, on); const n = on ? waysNear(S) : 0; gl.uniform1i(u.uWayN, n); if (n) gl.uniform4fv(u.uWay, WAYB); } // v69
   if (u.uCloudLo) gl.uniform1f(u.uCloudLo, R.cloudLo ? 1 : 0); // v18.11 phones: one noise layer instead of two
   if (u.uCloudSh) { const cs = GFX.on && GFX.cshadow && R.skyOn && !S.indoor; gl.uniform1f(u.uCloudSh, cs ? 2 + Math.min(1, (S.env.cloud || 0) * 1.1) * GFX.cshadow : R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2)); } /* v65 on every tier: the lowest pays one noise fetch (uCloudLo) */

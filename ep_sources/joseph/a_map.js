@@ -153,6 +153,24 @@ PIT.floor = padH(PIT.x, PIT.z) - PIT.depth; PIT.rim = padH(PIT.x, PIT.z);
    cut — people standing or walking on the collar sank into it (and the camera/drag shots dipped). The collar is a floor now. */
 function pitFloor(x, z) { const d = Math.hypot(x - PIT.x, z - PIT.z); return d > PIT.wall + 0.3 && d < PIT.wall + 4.6 ? PIT.rim + 0.03 : null; }
 function aridAt(x, z) { const C = canaanK(x); return clamp((1 - Math.max(fert(x, z), goshK(x, z))) * (1 - C) * 0.9 + C * 0.25, 0, 1); }
+/* v72 for the light of the ground only (js/world.js groundForm), never for heights. How trodden a place is: roads, towns, yards, the workers' camp */
+function trodAt(x, z) {
+  let k = 1 - smooth(1.5, 3.3, roadD(x, z));
+  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 5) k = Math.max(k, (p.set ? 1 : 0.7) * (1 - smooth(p.r * 0.72, p.r + 4, d))); }
+  const box = (x0, x1, z0, z1, f) => { const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d < f) k = Math.max(k, 1 - smooth(0, f, d)); };
+  box(workTown.x0 + 3, workTown.x1 - 3, workTown.z0 + 3, workTown.z1 - 3, 9); for (const q of LEVEL) box(q[0], q[1], q[2], q[3], 4); for (const q of goshenYards) box(q[0] - 7, q[0] + 7, q[1] - 7, q[1] + 7, 4);
+  return k;
+}
+/* the painted dunes of the open desert: long waves across the wind, 27 m from crest to crest, gentle to windward and short to leeward, whose crests bend, join and end like the ripples'
+   (the free room between rocks, trees and camps is nowhere wide enough to move the earth itself). out = slope in x, in z, and how much of the land's own small lumps give way to them. */
+const WNDX = 0.9052, WNDZ = 0.4250;
+function duneH(x, z) { const a = x * WNDX + z * WNDZ, w1 = vnoise(x * 0.019 + 41, z * 0.019 - 7) - 0.47, w2 = vnoise(x * 0.022 - 13, z * 0.022 + 29) - 0.5, ph = a * 0.2327 + 2.6 * (vnoise(x * 0.04 + 3, z * 0.04 + 17) - 0.5) + Math.atan2(w2, w1), q = ph - 0.55 * Math.sin(ph);
+  return Math.sin(q) * smooth(0.02, 0.16, Math.hypot(w1, w2)) * (0.55 + 0.9 * vnoise(x * 0.013 + 71, z * 0.013 + 5)); }
+function formAt(x, z, out) {
+  const C = canaanK(x), e = Math.max(Math.abs(x), Math.abs(z)); let m = smooth(0.45, 0.9, (1 - Math.max(fert(x, z), goshK(x, z))) * (1 - C)) * (1 - smooth(192, 206, e)); if (m < 0.01) return;
+  m *= 1 - trodAt(x, z); const rd = roadD(x, z); m *= smooth(2, 9, rd); for (const p of PADS) m *= smooth(p.r - 2, p.r + 9, Math.hypot(x - p.x, z - p.z)); if (m < 0.01) return;
+  const h = duneH(x, z); out[0] = (duneH(x + 0.7, z) - h) / 0.7 * 0.95 * m; out[1] = (duneH(x, z + 0.7) - h) / 0.7 * 0.95 * m; out[2] = 0.45 * m;
+}
 function waterDist(x, z) { return Math.max(0, Math.abs(x - nileX(z)) - 8); }
 // season of the land: 'normal' | 'plenty' | 'famine' (ch5/6 recolour the terrain)
 let LAND = 'normal';
