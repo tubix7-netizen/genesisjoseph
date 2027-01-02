@@ -874,11 +874,11 @@ vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
     else{a=smoothstep(-0.06,0.16,nd)*mix(mix(0.16,0.42,smoothstep(0.7,2.2,r)),1.0,max(nd,0.0));a=mix(bounce+(1.0-bounce)*a,0.62+0.18*nd,far);}
     fireNear=max(fireNear,e*clamp(uPtK[i].r-0.9,0.0,1.0));if(a<=0.001)continue;
     if(i==0&&uFl.z>0.0)a*=fireSh(p,n,kind);
-    vec3 k=uPtK[i];s+=k*(k.b>k.r?vec3(1.0):exp2(log2(max(e,0.0001))*vec3(0.0,0.29,0.54)))*(e*a);}
+    vec3 k=uPtK[i];s+=k*(k.b>k.r?vec3(1.0):exp2(log2(max(e,0.0001))*vec3(0.0,0.22,0.44)))*(e*a);}
   float l=dot(s,vec3(0.3,0.5,0.2));return l<=0.72?s:s*((0.72+0.36*(1.0-exp((0.72-l)/0.36)))/l);}
 /* laid over what the night shows: greens turn to olive and gold, and where the fire rules, the blue of the moon gives way */
 vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.90+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}
-  s*=col/(0.82+(kind==1?0.55:0.95)*dot(col,vec3(0.3,0.5,0.2)));float ls=dot(s,vec3(0.3,0.5,0.2));if(ls>0.26){float m=0.26+0.24*(1.0-exp((0.26-ls)/0.24));s*=m/ls*mix(vec3(1.0),vec3(1.05,0.95,0.80),smoothstep(0.26,0.50,m));} /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
+  s*=col/(0.82+(kind==1?0.55:0.95)*dot(col,vec3(0.3,0.5,0.2)));float ls=dot(s,vec3(0.3,0.5,0.2));float t0=kind==1?0.24:0.21,t1=kind==1?0.22:0.18;if(ls>t0){float m=t0+t1*(1.0-exp((t0-ls)/t1));s*=m/ls*mix(vec3(1.0),vec3(1.06,0.95,0.80),(m-t0)/t1);} /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
   return c*((1.0-(kind==1?0.14:0.45)*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+s;} /* (the eye gets used to the fire: beside it the night looks darker) */
 #ifdef PAINT
 vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}
@@ -2603,7 +2603,7 @@ x+=(n1-0.5)*0.16*y*(kd<0.5?0.35:1.0);float am=kd<0.5?0.020:0.060,bw=R*(kd<0.5?0.
 float s=exp2(34.0*(bw*sqrt(max(1.0-yb,0.0))*smoothstep(-0.10,0.10,y)-abs(x-0.05*y*sin(t*2.1+sd))-max(yb-1.0,0.0)*0.5-max(-y,0.0))); /* the low broad body on the wood */
 s+=tg(T0,x,y,t,am)+tg(T1,x,y,t,am)+tg(T2,x,y,t,am)+tg(T3,x,y,t,am)+tg(T4,x,y,t,am);
 float F=log2(max(s,1e-6))*0.0294+(n2-0.5)*0.045*smoothstep(0.0,0.35,y),e=fwidth(F)*0.9+0.003;if(F<-e)discard;
-float q=(n1-0.5)*0.05+(n2-0.5)*0.03,k1=smoothstep(-e,e+0.010,F),k2=smoothstep(0.016,0.034+e,F),k3=smoothstep(0.036,0.060+e,F+q-0.030*y),k4=smoothstep(0.074,0.112+e,F+q*1.2-0.085*y);
+float q=(n1-0.5)*0.05+(n2-0.5)*0.03,k1=smoothstep(-e,e+0.010,F),g=max(e-0.006,0.0),k2=smoothstep(0.016-g,0.034+e,F),k3=smoothstep(0.036-g,0.060+e,F+q-0.030*y),k4=smoothstep(0.074-g,0.112+e*0.6,F+q*1.2-0.085*y); /* (far off the tones melt into one warm gold) */
 vec3 c=mix(vec3(0.98,0.24,0.045),vec3(1.0,0.47,0.08),k2);c=mix(c,vec3(1.0,0.70,0.19),k3);c=mix(c,vec3(1.0,0.94,0.66),k4); /* red-orange rim, orange, gold, the pale heart low down */
 c=mix(c,c*vec3(1.0,0.72,0.55),0.5*max(-vA.y,0.0)); /* the sheet behind is deeper in colour */
 float lo=smoothstep(-0.02,0.15,y+F*0.25),al=k1*mix(0.70,0.98,k2)*mix(0.16,1.0,lo)*(1.0-0.45*smoothstep(0.85,1.35,y));c=mix(vec3(0.24,0.34,0.95),c,smoothstep(0.0,0.10,y+F*0.2)); /* a breath of blue where it leaves the wood */
