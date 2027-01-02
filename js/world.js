@@ -65,7 +65,7 @@ class World {
         const v = (x, z) => d.push(x, lv, z, 0, 1, 0, 1, 1, 1, 0, 0);
         v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0);
       }
-      this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42] };
+      this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42], has: (x, z) => this.heightAt(x, z) < lv + 0.02 };
     }
   }
   /* v59 the ground: every corner once (25 × 25 a piece) with one index list that all pieces share. Written out triangle by triangle it was 9.7 MB, made anew at every change

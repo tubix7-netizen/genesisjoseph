@@ -348,7 +348,7 @@ function poolMesh(list) { if (!list || !list.length) return null; const d = []; 
   for (const [a, b, c, e] of list) { const nu = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]))), nv = Math.max(1, Math.round(Math.hypot(e[0] - a[0], e[2] - a[2])));
     const at = (u, w) => [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * u + (e[k] - a[k]) * w);
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const u0 = i / nu, u1 = (i + 1) / nu, w0 = j / nv, w1 = (j + 1) / nv; v(at(u0, w0)); v(at(u1, w0)); v(at(u1, w1)); v(at(u0, w0)); v(at(u1, w1)); v(at(u0, w1)); } }
-  return R.mesh(new Float32Array(d)); }
+  const m = R.mesh(new Float32Array(d)); m.pl = list.filter(q => Math.max(q[0][1], q[1][1], q[2][1], q[3][1]) - Math.min(q[0][1], q[1][1], q[2][1], q[3][1]) < 0.1).map(q => [Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), Math.min(q[0][2], q[1][2], q[2][2], q[3][2]), Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), Math.max(q[0][2], q[1][2], q[2][2], q[3][2]), q[0][1]]); /* v70 where each lies (js/core.js mirrorFind) */ return m; }
 /* v59 water that comes and goes with the story (a channel that was cleared): more quads in the same water mesh. Game.poolExtra(key, [[a, b, c, e], …] | null) */
 Game.poolExtra = function (key, quads) { if (!W) return; const X = W.poolX || (W.poolX = {}); if (quads && quads.length) X[key] = quads; else if (X[key]) delete X[key]; else return; let L = (W.poolBase || []).slice(); for (const k in X) L = L.concat(X[k]); const old = W.pools; W.pools = poolMesh(L); if (old) R.free(old); };
 Game.dispose = function () {

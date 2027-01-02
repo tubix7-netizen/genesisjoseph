@@ -205,7 +205,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W
   const statics = [R.mesh(g)]; statics[0].outline = true;
   // the sea: the shared water shader, a warmer turquoise
   const d = [], st = 12, n = 50; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = X - st * n / 2 + i * st, z0 = Z - st * n / 2 + j * st, x1 = x0 + st, z1 = z0 + st; const v = (x, z) => d.push(x, SEA, z, 0, 1, 0, 1, 1, 1, 0, 0); v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0); }
-  const w0 = W.water || {}; const sea = { mesh: R.mesh(new Float32Array(d)), level: SEA, map: w0.map, heightTex: w0.heightTex, shallow: [0.2, 0.62, 0.66], deep: [0.03, 0.22, 0.42] };
+  const w0 = W.water || {}; const sea = { mesh: R.mesh(new Float32Array(d)), level: SEA, map: w0.map, heightTex: w0.heightTex, shallow: [0.2, 0.62, 0.66], deep: [0.03, 0.22, 0.42], has: (x, z) => z - Z < -30 || Math.abs(x - X) > 56, flow: [-0.04, 0.15, 1.15], shore: [0, -1, 30 - Z + (BY + 0.02 - SEA) / (3.2 / 5.6), 3.2 / 5.6] }; /* v70 */
   // things that move: dolphins, the seals' glint
   const gd = new G.GB(5); gd.sph(0.5, 10, 6, { at: [0, 0, 0], s: [0.55, 0.5, 1.6], c: 0x6f8496 }); gd.sph(0.45, 8, 5, { at: [0, -0.12, 0.05], s: [0.5, 0.34, 1.4], c: 0xd8dde0 });
   gd.cyl(0.07, 0.12, 0.42, 6, { at: [0, -0.06, 0.98], rx: Math.PI / 2, c: 0x6f8496 }); gd.box(0.06, 0.36, 0.32, { at: [0, 0.38, -0.08], rx: -0.45, c: 0x56697b }); gd.box(0.75, 0.06, 0.26, { at: [0, 0.02, -0.98], c: 0x56697b });

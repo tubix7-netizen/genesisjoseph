@@ -17,15 +17,15 @@ function pickRoofs(sc, W) { const cx = sc.cam[0], cz = sc.cam[2], L = [];
   sc.rainRoofs = roofs; sc.rainRoofN = n; }
 R2.addCover = (x, z, w, d, a, y) => { R2.cover.push({ x, z, hw: w / 2, hd: d / 2, ca: Math.cos(a || 0), sa: Math.sin(a || 0), y }); };
 // 웅덩이: 6 m 칸마다 해시로 자리를 정하고, 평평하고 막힌 데 없고 지붕 없는 땅에만
-function buildPuddles(W, px, pz, k) { const out = [], wl = W.water ? W.water.level : -99, c0x = Math.floor(px / 6), c0z = Math.floor(pz / 6), S = Game.S(), EP = Game.EP();
+function buildPuddles(W, px, pz, k) { const out = [], pl = [], wl = W.water ? W.water.level : -99, c0x = Math.floor(px / 6), c0z = Math.floor(pz / 6), S = Game.S(), EP = Game.EP();
   const v = (x, y, z) => out.push(x, y, z, 0, 1, 0, 1, 1, 1, 0, 0);
   for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const cx = c0x + i, cz = c0z + j, r0 = hash2(cx, cz); if (r0 > 0.42) continue;
     const x = (cx + 0.15 + hash2(cz, cx) * 0.7) * 6, z = (cz + 0.15 + hash2(cx + 7, cz - 3) * 0.7) * 6; if (Math.hypot(x - px, z - pz) > 36) continue;
     const y = W.heightAt(x, z); if (y < wl + 0.25) continue; const rad = (0.4 + hash2(cx - 5, cz + 9) * 0.85) * k, h1 = W.heightAt(x + rad, z), h2 = W.heightAt(x - rad, z), h3 = W.heightAt(x, z + rad), h4 = W.heightAt(x, z - rad);
     const top = Math.max(h1, h2, h3, h4, y), low = Math.min(h1, h2, h3, h4, y); if (top - low > 0.16) continue; if (Game.solidAt && Game.solidAt(x, z, rad * 0.7)) continue; if (W.roofAt(x, z, y)) continue; if (EP.floor) { const f = EP.floor(x, z, S); if (f !== null && f !== undefined && f > y + 0.1) continue; }
     if (rad < 0.25) continue; const n = 20, yy = top + 0.022, pts = [], p1 = r0 * 40, p2 = r0 * 91, p3 = r0 * 17, sq = 0.8 + hash2(cx + 2, cz + 2) * 0.6; for (let a = 0; a < n; a++) { const an = a / n * Math.PI * 2, rr = rad * (1 + 0.24 * Math.sin(2 * an + p1) + 0.15 * Math.sin(3 * an + p2) + 0.07 * Math.sin(5 * an + p3)); pts.push([x + Math.cos(an) * rr * sq, z + Math.sin(an) * rr / sq]); }
-    for (let a = 0; a < n; a++) { const p = pts[a], q = pts[(a + 1) % n]; v(x, yy, z); v(q[0], yy, q[1]); v(p[0], yy, p[1]); } }
-  return out.length ? new Float32Array(out) : null; }
+    pl.push([x - rad, z - rad, x + rad, z + rad, yy]); for (let a = 0; a < n; a++) { const p = pts[a], q = pts[(a + 1) % n]; v(x, yy, z); v(q[0], yy, q[1]); v(p[0], yy, p[1]); } }
+  return out.length ? { d: new Float32Array(out), pl } : null; }
 R2.frame = function (sc, dt) { const S = Game.S(), W = Game.W(), P = Game.P; if (!S || !W) return;
   if ((roofT -= dt) <= 0) { roofT = 0.35; if (sc.rain > 0.01) pickRoofs(sc, W); }
   if (Game.mode !== 'play' || !G.Weather) { sc.puddles = null; return; }
@@ -34,6 +34,6 @@ R2.frame = function (sc, dt) { const S = Game.S(), W = Game.W(), P = Game.P; if 
   R2.pud = wx.pud; const off = R2.under() || (S.flags && (S.flags.byblos || S.flags.dream)) || Game.EP().noRain;
   if (wx.pud < 0.04 || off) { if (mesh) { R.free(mesh); mesh = null; mk = ''; } sc.puddles = null; return; }
   const key = Math.round(P.x / 5) + ':' + Math.round(P.z / 5) + ':' + Math.round(wx.pud * 12);
-  if (key !== mk && (mT -= dt) <= 0) { mT = 0.5; mk = key; const d = buildPuddles(W, P.x, P.z, 0.35 + wx.pud * 0.65); if (mesh) { R.free(mesh); mesh = null; } if (d) mesh = R.mesh(d); }
+  if (key !== mk && (mT -= dt) <= 0) { mT = 0.5; mk = key; const d = buildPuddles(W, P.x, P.z, 0.35 + wx.pud * 0.65); if (mesh) { R.free(mesh); mesh = null; } if (d) { mesh = R.mesh(d.d); mesh.pl = d.pl; } }
   sc.puddles = mesh; };
 })(window.G);

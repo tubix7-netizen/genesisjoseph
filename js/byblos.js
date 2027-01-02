@@ -134,7 +134,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
   const statics = [R.mesh(g)]; statics[0].outline = true;
   // the sea: the shared water shader at a higher level, out to the horizon
   const d = [], st = 12, n = 50; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = X - st * n / 2 + i * st, z0 = Z - st * n / 2 + j * st, x1 = x0 + st, z1 = z0 + st; const v = (x, z) => d.push(x, SEA, z, 0, 1, 0, 1, 1, 1, 0, 0); v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0); }
-  const w0 = W.water || {}; const sea = { mesh: R.mesh(new Float32Array(d)), level: SEA, map: w0.map, heightTex: w0.heightTex, shallow: [0.16, 0.5, 0.6], deep: [0.03, 0.18, 0.34] };
+  const w0 = W.water || {}; const sea = { mesh: R.mesh(new Float32Array(d)), level: SEA, map: w0.map, heightTex: w0.heightTex, shallow: [0.16, 0.5, 0.6], deep: [0.03, 0.18, 0.34], has: (x, z) => z - Z < -28.8 || Math.abs(x - X) > 50, flow: [0.05, 0.16, 1.2], shore: [0, -1, 28.8 - Z + (BY + 0.02 - SEA) / (3.2 / 5.6), 3.2 / 5.6] }; /* v70 the beach below the quay (see beach()) */
   return { statics, sea }; }
 /* v18.34 the sea off the shelf: swim in it (the shelf edge is a step you climb out over) */
 const beach = lz => BY + 0.02 - (-28.8 - lz) / 5.6 * 3.2; /* the shore slopes into the water over 5.6 m (you could not climb back out over a 2.5 m step) */
