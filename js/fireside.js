@@ -95,8 +95,10 @@ function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] +
 const free = (x, z) => !Game.solidAt(x, z, 0.32, true), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function beside(f, n, s) { const r = Math.hypot(s.x - f.x, s.z - f.z) + 0.1, a0 = Math.atan2(n.x - f.x, n.z - f.z), at = o => [f.x + Math.sin(s.a + o) * r, f.z + Math.cos(s.a + o) * r, s.a + o], L = [0.42, -0.42].map(at).filter(q => free(q[0], q[1]) && !(G.Seats && G.Seats.busy(q[0], q[1], n)));
   return L.sort((p, q) => Math.abs(turn(a0, p[2])) - Math.abs(turn(a0, q[2])))[0] || null; }
-function wayRound(f, n, a1) { const a0 = Math.atan2(n.x - f.x, n.z - f.z), d = turn(a0, a1), sd = d < 0 ? -1 : 1, out = []; for (let u = 0.6; u < Math.abs(d); u += 0.6) { const a = a0 + sd * u, k = [2.75, 3.2, 3.7].find(q => free(f.x + Math.sin(a) * q, f.z + Math.cos(a) * q)); if (k) out.push([f.x + Math.sin(a) * k, f.z + Math.cos(a) * k]); }
-  return out.length ? out : null; }
+function wayRound(f, n, q) { const AI = G.NpcAI, a0 = Math.atan2(n.x - f.x, n.z - f.z), d = turn(a0, q[2]), sd = d < 0 ? -1 : 1, at = (a, k) => [f.x + Math.sin(a) * k, f.z + Math.cos(a) * k], out = []; let p = [n.x, n.z];
+  const go = t => { const way = AI && AI.blocked(p[0], p[1], t[0], t[1], true) && AI.pathTo(p[0], p[1], t[0], t[1], true); if (way) out.push(...way); out.push(p = t); };
+  for (let u = 0.6; u < Math.abs(d) + 0.3; u += 0.6) { const a = a0 + sd * Math.min(u, Math.abs(d)), i = at(a, 1.3), k = [2.75, 3.2, 3.7].map(k => at(a, k)).find(t => free(t[0], t[1]) && !(AI && AI.blocked(i[0], i[1], t[0], t[1], true))); if (k) go(k); } /* (a place the fire can be seen from: not inside a tent) */
+  go(q); out.pop(); return out.length ? out : null; }
 function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c.gone = 1; return; } c.walking = true; c.seat = r.nSeat++;
   let s=G.Seats?.pick(r,c.seat,n);
   if(!s){
@@ -107,7 +109,7 @@ function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c
   }
   if(!s||G.Seats&&!G.Seats.reserve(n,s)){c.gone=1;c.walking=false;return;}
   c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.toFire = 1; /* (on the way over: the talk at the fire does not stop them, js/game.js converse) */ n.sit = false; n.act = null; n.emote = null; n.wander = null;
-  const q = s.stool && beside(r.f, n, s) || [s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, s.a]; Game.npcWalk(c.id, q[0], q[1], () => arrive(r, c, s), 0.9 + Math.random() * 0.4, wayRound(r.f, n, q[2])); if (S.npcPos) delete S.npcPos[c.id]; }
+  const q = s.stool && beside(r.f, n, s) || [s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, s.a]; Game.npcWalk(c.id, q[0], q[1], () => arrive(r, c, s), 0.9 + Math.random() * 0.4, wayRound(r.f, n, q)); if (S.npcPos) delete S.npcPos[c.id]; }
 function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (n) n.toFire = 0; if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
   if (G.Seats?.busy(s.x,s.z,n) || Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
   const f0 = n.face; n.homeFace = s.a + Math.PI; if (!s.stool) n.face = n.homeFace; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s, f0); n.sit = false; r.ids.push(c.id); c.sat = 1;
