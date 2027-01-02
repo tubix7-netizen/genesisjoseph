@@ -1722,6 +1722,7 @@ function updateCamera(dt, snap) {
   /* indoors: under a roof the boom stays below the ceiling, the view levels out and comes in a little, so the people in
      the room are in shot instead of the roof (RDR2-style interior camera). Eases in and out at the doorway. */
   const roof = W.roofAt(P.x, P.z, P.y); P.indoor = !!roof; if (roof) CAM.ceil = roof.y;
+  W.roomRay = !!roof && !caveRoom; /* under a roof every tall wall and shelf stops the lens, also one not marked as a view blocker (the granary: his back to the wall, and the whole picture was the back of a shelf) */
   CAM.inK = snap ? (roof ? 1 : 0) : lerp(CAM.inK || 0, roof ? 1 : 0, 1 - Math.exp(-dt * 3));
   if (CAM.inK > 0.01 && !live && aw < 0.05) CAM.pitch += (lerp(pRest, 0.06, CAM.inK) - CAM.pitch) * Math.min(1, dt * 2.5 * CAM.inK);
   const arrivalTime = CAM.arrival = snap ? 0 : Math.max(0, (CAM.arrival || 0) - dt);
@@ -1779,7 +1780,7 @@ function updateCamera(dt, snap) {
   const groundLift = ey2 - (py + dy * CAM.cDist);
   CAM.gy = snap || CAM.gy === undefined || groundLift > CAM.gy ? groundLift : lerp(CAM.gy, groundLift, 1 - Math.exp(-dt * 12));
   if(caveRoom?.ceiling)CAM.gy = Math.max(0,Math.min(CAM.gy,caveRoom.ceiling(ex2,ez2)-.18-py-dy*CAM.cDist));
-  CAM.x = ex2; CAM.y = py + dy * CAM.cDist + CAM.gy; CAM.z = ez2;
+  W.roomRay = false; CAM.x = ex2; CAM.y = py + dy * CAM.cDist + CAM.gy; CAM.z = ez2;
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.2); const a = CAM.shake * CAM.shake * 0.22; CAM.x += (Math.random() - 0.5) * a; CAM.y += (Math.random() - 0.5) * a; CAM.z += (Math.random() - 0.5) * a; }
   // look point: parallel to view direction so the hero sits off-centre (일반 3인칭 looks at the hero, blending to parallel while aiming)
   const plx = CAM.x - dx * 10, ply = CAM.y - dy * 10 - 3.2 * sq, plz = CAM.z - dz * 10;
