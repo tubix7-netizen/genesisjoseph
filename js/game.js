@@ -1508,7 +1508,7 @@ function converse(n,dist,dt){
   const turn=angDiff(q.base,Math.atan2(P.x-n.x,P.z-n.z));
   // A seated person turns the neck and shoulders without spinning the
   // stool or the loom around. Let their eyes arrive before their feet.
-  const limit=q.work ? .05 : n.sit||n.d.sit||n.d.kneel||n.seatY ? .16 : q.anchor ? .32 : Math.PI;
+  const limit=rooted(n) ? 0 : q.work ? .05 : q.anchor ? .32 : Math.PI; /* v59f 앉은 사람의 엉덩이는 조금도 돌지 않는다: 고개와 어깨는 아래 Gaze가 돌린다 */
   const toward=q.base+clamp(turn*(q.anchor ? .42 : .963),-limit,limit);
   const lead=clamp((q.t-.071)/.255,0,1);
   n.face+=angDiff(n.face,toward)*-Math.expm1(-dt*lead*6.1);

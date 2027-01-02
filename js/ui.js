@@ -1114,8 +1114,9 @@ function drawBig() {
   G.Atlas.furniture(c,k,w,h);
 }
 /* v50 what the round button says: the short verb of the whole line (「벽에 기대어 해 지는 것 보기」 → 「보기」), with the word before it when both fit */
-const VWEAK = /^(것|더|다시|함께|같이|한|두|세|하나씩|잠시|천천히|조용히|모두|다|좀|잘|곳|수|채|번|위에|안에|곁에|앞에|여기|벌씩)$/, VPART = /(에서|에게|에|으로|로|까지|부터|처럼|하고|이랑|랑|와|과|의|며|고|서|해|여|어|아)$/, VOK = /^(말|물|불|짐|옷|밥|떡|빵|문|길|일|양|풀|배|손|발|밧줄|수레|곡식|그물|장작|이삭|씨앗|항아리|바구니)$/, VC = {};
-UI.verb = function (lab) { if (VC[lab] !== undefined) return VC[lab]; const l = lab.split(' · ')[0].replace(/\s*\([^()]*\)/g, '').replace(/[「」]/g, '').trim(); let o = l; if (l.length > 6) { const w = l.split(/\s+/), v = w[w.length - 1], q = w[w.length - 2] || ''; o = v; if (q && !VWEAK.test(q) && (VOK.test(q) || !VPART.test(q)) && (q + ' ' + v).length <= 6) o = q + ' ' + v; if (o.length > 8) o = o.slice(0, 7) + '…'; } return VC[lab] = o; };
+const VAUX = /^(주기|보기|가기|오기|있기|내기|두기|넣기)$/, VWEAK = /^(것|더|다시|함께|같이|한|두|세|하나씩|잠시|천천히|조용히|모두|다|좀|잘|곳|수|채|번|위에|안에|곁에|앞에|여기|벌씩)$/, VPART = /(에서|에게|에|으로|로|까지|부터|처럼|하고|이랑|랑|와|과|의|며|고|서|해|여|어|아)$/, VOK = /^(말|물|불|짐|옷|밥|떡|빵|문|길|일|양|풀|배|손|발|밧줄|수레|곡식|그물|장작|이삭|씨앗|항아리|바구니)$/, VC = {};
+UI.verb = function (lab) { if (VC[lab] !== undefined) return VC[lab]; const l = lab.split(' · ')[0].replace(/\s*\([^()]*\)/g, '').replace(/[「」]/g, '').trim(); let o = l; if (l.length > 6) { const w = l.split(/\s+/), v = w[w.length - 1], q = w[w.length - 2] || ''; o = v; if (q && !VWEAK.test(q) && (VOK.test(q) || !VPART.test(q)) && (q + ' ' + v).length <= 6) o = q + ' ' + v; const A = w.slice(0, -1).reverse(); /* v59f 「주기」 하나만 남지 않게: 「보여 주기」 「길어 가기」 「옷 주기」 */
+    if (o === v && VAUX.test(v)) { const j = w.length - 2, t = (w[j] + ' ' + v).length <= 7 && /[가-힣](아|어|여|해|려|러|켜|와|워|춰|내|눠|쳐|져|타고|들고|이고|앉아|서서)$|^((타|들|이)고|서)$/.test(w[j]) ? w[j] : v === '주기' ? A.find(x => !VWEAK.test(x) && !VPART.test(x) && !/[을를은는이가큼씩]$/.test(x) && x.length < 5) : ''; if (t) o = t + ' ' + v; } if (o.length > 8) o = o.slice(0, 7) + '…'; } return VC[lab] = o; };
 let tagEls = {}, hudT = 0, mapT = 0; UI.tagOf = id => tagEls[id]; let qbR = null, sbR = null, mpR = null, qbT = 0; const qbRect = () => qbR;
 /* 단추 보이기: 프롤로그에서는 필요할 때 하나씩, 1장(c2_arrive)부터는 필요한 단추가 늘 제자리에 있어요. 설정에서 「항상 보이기」(all) · 「필요할 때만」(need)으로 바꿀 수 있어요.
    quietPad()가 참이면 단추 · 지도 · 시각이 물러나는 조용한 화면이에요. still · film · stage · tidy · first · after 가 모두 이것 하나만 물어요. */
