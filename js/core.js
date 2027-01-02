@@ -1247,6 +1247,18 @@ void main(){
       col*=1.0+clamp((mask-.49)*.77-.054,-.11,.23);
     }
     col*=max(.54,1.0+relief*.68*clamp(vCoat.w,0.0,1.0));
+    { // w1 the coat as a whole: wool hangs in clumps with a shaded parting between them; hair lies in broad locks; dust and dung colour the belly and the legs, the sun bleaches the back
+      float body=smoothstep(.25,.45,p.y),c1=.5,part=0.;
+      if(fleece>.5){ // tufts lie round the barrel of the body like shingles (2 x 2 nearest of a jittered lattice)
+        vec2 cu=vec2(atan(p.x,p.y-.60)*4.4,p.z*13.5+.35*p.y);cu+=.22*sin(cu.yx*1.9);vec2 ci=floor(cu-.5),cf=cu-ci;float d1=9.,hh=0.;
+        for(int k=0;k<4;k++){vec2 o=vec2(float(k&1),float(k>>1));vec4 r=texelFetch(uNoise,ivec2(mod(ci+o+64.,256.)),0);vec2 e=o+.28+.44*r.xy-cf;float d=dot(e,e);if(d<d1){d1=d;hh=r.z;}}
+        d1=sqrt(d1);c1=hh;part=smoothstep(.30,.74,d1);
+      }
+      float dust=(1.0-smoothstep(.20,.60,p.y+.16*(c1-.5)))*(.35+.65*fleece);
+      float lk=noise(vec2(p.z*5.0-p.y*2.2,p.y*2.1+p.x*3.0)+2.0);
+      col*=mix(1.0,(1.03-.34*part)*(.92+.14*c1),fleece*body)*mix(.84+.34*lk,1.0,fleece);
+      col=mix(col,col*vec3(1.04,1.0,.90),fleece);col=mix(col,(col*.55+vec3(.13,.09,.05))*vec3(1.05,.93,.76),dust*.55);
+    }
   }
 #endif
 #ifdef TEX
@@ -1888,6 +1900,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float glass=smoothstep(.0,.9,envRef.y)*.13+.052*pow(1.0-max(dot(N,V),0.0),2.0);
     c+=uSkyAmb*glass+uSunCol*pow(max(dot(envRef,uSunDir),0.0),44.0)*.13*sh;
     c+=vec3(.045,.023,.009)*smoothstep(.16,.94,-envRef.y);
+    vec3 cl=normalize(V+vec3(0.0,0.62,0.0)+0.30*cross(vec3(0.0,1.0,0.0),V));c=mix(c,vec3(0.95,0.96,1.0),0.9*smoothstep(0.955,0.975,dot(N,cl))); // w1 the sky as a small bright point: the eye is alive from any side
   }
 #endif
   c=c*uTint+uEmis;
