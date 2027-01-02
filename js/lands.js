@@ -62,7 +62,7 @@ Ls.make = function (spec) {
     return lt0.apply(this, arguments); };
   // ---------------------------------------------------------- the stage
   let STAGE = null, LATE = null; const COLS = []; /* v50 made on the first visit: seven far lands held 20 MB of the phone's graphics memory from the first minute */
-  const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.water && G.R.free) G.R.free(STAGE.water.mesh); } COLS.length = 0; modeOn = null; STAGE = null; LATE = () => { LATE = null; try { STAGE = build(W); } catch (e) { console.error('land ' + key, e); } }; } catch (e) { console.error('land ' + key, e); } };
+  const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.water && G.R.free) { G.R.free(STAGE.water.mesh); if (STAGE.water.own) G.R.gl.deleteTexture(STAGE.water.own); } } COLS.length = 0; modeOn = null; STAGE = null; LATE = () => { LATE = null; try { STAGE = build(W); } catch (e) { console.error('land ' + key, e); } }; } catch (e) { console.error('land ' + key, e); } };
   function build(W) { const R = G.R, g = new G.GB(spec.seed || 13), X = BX, Z = BZ;
     const C = o => { const c = W.addCol(Object.assign({ on: false }, o)); COLS.push(c); return c; };
     const E = Object.assign({}, G.env || {}, EP.envx || {});
@@ -75,8 +75,9 @@ Ls.make = function (spec) {
       colR: (x, z, r, y1) => C({ x: X + x, z: Z + z, r, y0: BY - 2, y1: y1 === undefined ? BY + 4 : y1 }),
       tent: (x, z, a, s) => W.addTent(X + x, Z + z, a, s, BY, C),
       put: (fn, x, z, o) => { if (E[fn]) W.place(E[fn], X + x, Z + z, Object.assign({ gb: g, y: BY, fit: C }, o || {})); return !!E[fn]; },
-      sea: (level, shallow, deep, size) => { const d = [], st = 12, n = size || 50; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = X - st * n / 2 + i * st, z0 = Z - st * n / 2 + j * st, x1 = x0 + st, z1 = z0 + st; const v = (x, z) => d.push(x, level, z, 0, 1, 0, 1, 1, 1, 0, 0); v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0); }
-        const w0 = W.water || {}; return { mesh: R.mesh(new Float32Array(d)), level, map: w0.map, heightTex: w0.heightTex, shallow: shallow || [0.16, 0.5, 0.5], deep: deep || [0.05, 0.22, 0.3] }; },
+      sea: (level, shallow, deep, size, spots) => { const d = [], st = 12, n = size || 50; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = X - st * n / 2 + i * st, z0 = Z - st * n / 2 + j * st, x1 = x0 + st, z1 = z0 + st; const v = (x, z) => d.push(x, level, z, 0, 1, 0, 1, 1, 1, 0, 0); v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0); }
+        const q = 59, cl = v => Math.max(-q, Math.min(q, v)); /* v70 its own bed (it read the map of Egypt far below, and was deep everywhere): spec.bed, or what he swims in */
+        return Object.assign({ mesh: R.mesh(new Float32Array(d)), level, shallow: shallow || [0.16, 0.5, 0.5], deep: deep || [0.05, 0.22, 0.3], flow: spec.flow || [0.05, 0.12, 0.8] }, G.Shore.bed(X, Z, level, spec.bed || ((x, z) => { const w = spec.water ? spec.water(cl(x), cl(z)) : null; return w ? Math.min(w.bed, level - 0.10) : null; }), spots)); },
       mesh: gb => R.mesh(gb), GB: seed => new G.GB(seed) };
     /* a hill range far behind, so the edge of the stage never shows empty sky under it */
     const out = spec.build(B) || {};

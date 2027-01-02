@@ -117,13 +117,14 @@ SEALS[0] = [-17.7, mz(3)]; SEALS[1] = [-17.7, mz(6)]; SEALS[2] = [-17.7, mz(8)];
 const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); try { if (STAGE) { STAGE.statics.forEach(m => G.R.free && G.R.free(m)); if (STAGE.sea && G.R.free) G.R.free(STAGE.sea.mesh); } COLS.length = 0; modeOn = null; STAGE = null; LATE = () => { LATE = null; try { STAGE = buildStage(W); } catch (e) { console.error('caphtor', e); } }; buildQuaySide(W); } catch (e) { console.error('caphtor', e); } };
 const olK = EP.onLoad; EP.onLoad = function () { const r = olK ? olK.apply(this, arguments) : undefined; try { sync(true); } catch (e) { } return r; };
 function buildQuaySide(W) { const E = Object.assign({}, G.env || {}, EP.envx || {}); for (const [fn, x, z, ry] of [['pots', -92.6, -74.6, 0.3]]) if (E[fn]) W.place(E[fn], x, z, { ry }); }
+const COAST = G.Shore.coast({ x0: -230, x1: 230, zf: -30, zb: 300, y: BY + 0.02, k: 3.2 / 5.6, sides: false });
 function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W.addCol(Object.assign({ on: false }, o)); COLS.push(c); return c; }, X = BX, Z = BZ;
   const box = (w, h, d, x, y, z, c, o) => g.box(w, h, d, Object.assign({ at: [X + x, y, Z + z], c }, o || {}));
   const wallC = (x, z, w, d, h, cam) => C({ x: X + x, z: Z + z, w, d, y0: BY - 1, y1: BY + PH + (h || 4), cam: !!cam });
   const TOP = BY + PH;
   // ground: the town shelf, a sand beach, the far land behind
   box(110, 14, 72, 0, BY - 7, 6, 0xb8a27a); g.box(460, 1, 340, { at: [X, BY - 0.68, Z + 140], c: 0x8a9460, j: 0.04 });
-  box(110, 0.06, 6, 0, BY + 0.01, -27, 0xe0cc98, { j: 0.02 }); box(111, 1.2, 4, 0, SEA - 0.1, -31.2, 0xe4d4a2, { rx: 0.18 });
+  box(110, 0.06, 6, 0, BY + 0.01, -27, 0xe0cc98, { j: 0.02 }); COAST.draw(g, X, Z, SEA, [0xeadab0, 0xc8b080, 0xdcca9a, 0x9cb090]); // the sand as he walks it (beach() below; it was a flat slab, and he waded up to his knees in it)
   box(5, 0.06, 32, 0, BY + 0.02, -14, 0xc8bca0, { j: 0.03 }); box(60, 0.06, 4, -8, BY + 0.025, -20, 0xc8bca0, { j: 0.03 }); // paved ways
   for (const [x, z, w, d] of [[-34, 33, 34, 16], [38, 24, 30, 30]]) box(w, 0.05, d, x, BY + 0.015, z, 0x7a8a4a, { j: 0.06 }); // vineyard · olive grove ground
   // the stone pier and the edges of the shelf
@@ -205,7 +206,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(91), C = o => { const c = W
   const statics = [R.mesh(g)]; statics[0].outline = true;
   // the sea: the shared water shader, a warmer turquoise
   const d = [], st = 12, n = 50; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = X - st * n / 2 + i * st, z0 = Z - st * n / 2 + j * st, x1 = x0 + st, z1 = z0 + st; const v = (x, z) => d.push(x, SEA, z, 0, 1, 0, 1, 1, 1, 0, 0); v(x0, z1); v(x1, z1); v(x1, z0); v(x0, z1); v(x1, z0); v(x0, z0); }
-  const w0 = W.water || {}; const sea = { mesh: R.mesh(new Float32Array(d)), level: SEA, map: w0.map, heightTex: w0.heightTex, shallow: [0.2, 0.62, 0.66], deep: [0.03, 0.22, 0.42], has: (x, z) => z - Z < -30 || Math.abs(x - X) > 56, flow: [-0.04, 0.15, 1.15], shore: [0, -1, 30 - Z + (BY + 0.02 - SEA) / (3.2 / 5.6), 3.2 / 5.6] }; /* v70 */
+  const sea = Object.assign({ mesh: R.mesh(new Float32Array(d)), level: SEA, shallow: [0.2, 0.62, 0.66], deep: [0.03, 0.22, 0.42], flow: [-0.04, 0.15, 1.15] }, G.Shore.bed(X, Z, SEA, COAST.at)); /* v70 */
   // things that move: dolphins, the seals' glint
   const gd = new G.GB(5); gd.sph(0.5, 10, 6, { at: [0, 0, 0], s: [0.55, 0.5, 1.6], c: 0x6f8496 }); gd.sph(0.45, 8, 5, { at: [0, -0.12, 0.05], s: [0.5, 0.34, 1.4], c: 0xd8dde0 });
   gd.cyl(0.07, 0.12, 0.42, 6, { at: [0, -0.06, 0.98], rx: Math.PI / 2, c: 0x6f8496 }); gd.box(0.06, 0.36, 0.32, { at: [0, 0.38, -0.08], rx: -0.45, c: 0x56697b }); gd.box(0.75, 0.06, 0.26, { at: [0, 0.02, -0.98], c: 0x56697b });

@@ -365,6 +365,7 @@ Game.applyQuality = function () {
   if (R.grass) { R.grass.n0 = Math.min(R.grass.max, q === 'high' ? (COARSE ? 8000 : 15000) : q === 'mid' ? (COARSE ? 4600 : 9000) : 0); R.grass.n = PERF.lod < 1 ? Math.round(R.grass.n0 * (0.45 + 0.55 * (PERF.lod - 0.55) / 0.45)) : R.grass.n0; } // v26 n0: the quality's count (never past the buffer: a phone switched 중간 → 높음 asked for 5500 of 5000 and drew no grass at all); n: thinned by the distance detail
   Game.dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? (COARSE ? 1.65 : 2) : q === 'mid' ? (COARSE ? 1.5 : 1.5) : COARSE ? 1.15 : 1); /* v37 (phones: was 1.25 / 1) */
   if (R.post) { R.post.level = q === 'low' ? 0 : q === 'mid' && COARSE ? 1 : 2; R.post.msaa = q === 'high' ? (COARSE ? 2 : 4) : COARSE ? 0 : 4; if (q === 'low') R.post.drop(); } // v29 js/post.js
+  if (R.mirSet) { const m = /[?&]mirror=([\d.]+)/.exec(location.search), t = q === 'low' ? [0, 1, 0, 0] : COARSE ? (q === 'high' ? [0.42, 1, 85, 20] : [0.36, 2, 70, 15]) : q === 'high' ? [0.5, 1, 120, 30] : [0.42, 1, 100, 24]; R.mirSet(m ? +m[1] : t[0], t[1], t[2], t[3]); } // v70 what lies mirrored on the water (?mirror=0 turns it off)
   G.UI.resize && G.UI.resize();
 };
 Game.snapCam = () => snapCam(); // A dissolve must contain the last delivered picture. Running render(0)
@@ -1954,6 +1955,7 @@ function perfTick(rawMs, dt) {
   // shadow update rate
   PERF.slow = p > tgt * 1.25 ? PERF.slow + 1 : 0; PERF.fast = p <= tgt * 1.1 ? PERF.fast + 1 : 0; PERF.good = p <= tgt * 1.1 ? PERF.good + 1 : 0;
   if (R.shadowLock) R.shadowRate = R.shadowLock; else if (PERF.slow >= 4) R.shadowRate = 2; else if (PERF.fast >= 4) R.shadowRate = COARSE ? 2 : 1; // v18.8: phones keep the shadow map at every 2nd frame (a fresh map is still forced when the hero moves > 2.5 m)
+  if (R.mirEase) { if (PERF.slow === 4 || PERF.slow === 8) R.mirEase(1); else if (PERF.fast === 20) { R.mirEase(-1); PERF.fast = 5; } }
   // v18.6 draw distance: still slow after the shadows are halved and the picture is at 70% size or less → draw a little less far (never raised again until the quality is set)
   if (Game.mode === 'play' && PERF.slow >= 6 && R.shadowRate === 2 && PERF.scale <= Math.max(0.7, SCMIN() + 0.02) && (!COARSE || PERF.lod <= LODMIN + 1e-3) && R.farK > 0.5) { R.setFarK(R.farK - 0.1); PERF.slow = 0; }
   PERF.hardN = COARSE && Game.mode === 'play' && tg === 30 && p > tgt * 1.3 && PERF.lod <= LODMIN + 1e-3 && PERF.scale <= SCMIN() + 1e-3 ? (PERF.hardN || 0) + 1 : 0; if (PERF.hardN >= 5) PERF.hard = 1;

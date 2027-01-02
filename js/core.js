@@ -2131,14 +2131,14 @@ void main(){vec3 w=aPos;w.y=(uPool>0.5?aPos.y:uLevel)+(sin(uTime*1.3+w.x*0.35)*0
 const FS_WATER = `uniform float uMir;uniform float uRoad; // v63 the sun's road: 0 = as before, up to 1 under a low sun in hazy air (the model of the air)
 uniform vec4 uPulses[7],uHull;
 uniform int uPulseCount;
-in vec3 vW;out vec4 o;uniform sampler2D uHeight,uMirT,uRip;uniform vec4 uMap,uMirK,uFlow,uShore;uniform vec2 uMirS;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP,uMirVP;
+in vec3 vW;out vec4 o;uniform sampler2D uHeight,uMirT,uRip;uniform vec4 uMap,uMirK,uFlow;uniform vec2 uMirS;uniform float uLevel,uTime,uPool;uniform vec3 uShallow,uDeep,uSkyTop,uSkyHor;uniform mat4 uShadowVP,uMirVP;
 /* uMirK: x = how much of the mirrored picture is there, y = the level it was drawn for, z = how far ripples bend it, w = blur · uMirS = its picture's size in units of slope
-   uFlow: xy = the stream (m/s), z = how ruffled, w = rain · uShore (seas with a beach of their own): xy = seaward, z = where the water line lies, w = how steep the bed falls */
+   uFlow: xy = the stream (m/s), z = how ruffled, w = rain · uMap: xy = corner, z = size of the map of the bed, w = what its heights are counted from */
 ` + NOISE + FS_COMMON + `
 const mat2 RA=mat2(0.80,0.60,-0.60,0.80),RB=mat2(0.28,0.96,-0.96,0.28);
 void main(){
   vec2 p=vW.xz;
-  float depth=uPool>0.5?uPool:uShore.w>0.0?(dot(p,uShore.xy)-uShore.z)*uShore.w:uLevel-texture(uHeight,(p-uMap.xy)/uMap.z).r; /* a pool: a fixed depth (uPool metres) over its tiled bed */
+  float depth=uPool>0.5?uPool:uLevel-uMap.w-texture(uHeight,(p-uMap.xy)/uMap.z).r; /* a pool: a fixed depth (uPool metres) over its tiled bed */
   float px=length(fwidth(p))+1e-4,dg=fwidth(depth); // metres of water under one pixel
   vec2 fl=uFlow.xy*uTime;
   vec4 r1=texture(uRip,RA*(p-fl)*0.062+uTime*vec2(0.006,0.010)),r2=texture(uRip,RB*(p-fl*1.2)*0.147-uTime*vec2(0.014,0.011)),r3=texture(uRip,(p-fl*1.5)*0.37+uTime*vec2(-0.027,0.021));
@@ -2255,8 +2255,8 @@ void main(){
   float lap=0.045+0.03*sin(uTime*1.3+calm*9.0+p.x*0.7);
   float fine=1.0-smoothstep(0.05,0.22,dg); // (where the whole lapping line is thinner than a pixel it is left out)
   float edge=(1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp))*fine;
-  float w2=0.30+0.09*sin(uTime*0.8+r1.z*5.0);
-  float lace=(1.0-smoothstep(0.015,0.05+dg,abs(dp-w2)))*0.55*smoothstep(0.25,0.75,r2.a+calm*0.35)*kN;
+  float rim=1.0-smoothstep(0.03,0.36+0.09*sin(uTime*0.8+r1.z*5.0),dp); // (farther out only the seams between the cells stay white: lace)
+  float lace=smoothstep(0.98-0.62*rim,1.20-0.62*rim,r3.a*0.50+r2.a*0.62)*smoothstep(0.0,0.45,rim)*kN*fine*(0.55+0.45*step(uPool,0.5));
   float foam=max(edge,lace),contact=clamp(ripple*0.72,0.0,1.0),fk=max(foam*0.88,contact*0.78);
   c=mix(c,tone(fog(vec3(0.93,0.985,0.98)*(uSkyAmb+uSunCol*0.71*sh),vW)),fk);
   o=vec4(c,clamp(max(a,foam*0.9),0.0,0.985)*mix(smoothstep(-0.5,1.0,depth/max(dg,1e-3)),1.0,fine*step(uPool,0.5)+step(0.5,uPool)));
@@ -2766,7 +2766,7 @@ R.updateMesh = function (m, src) {
   const data = src instanceof Float32Array ? src : src instanceof GB ? src.d : new Float32Array(src.d);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, pack(data), gl.DYNAMIC_DRAW); m.count = data.length / 11; if (src instanceof GB) m.bs = src.bounds();
 };
-R.free = function (m) { if (!m) return; m.freed = true; if(m.coat)G.Fleece.free(m); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); if (m.ibuf) gl.deleteBuffer(m.ibuf); if (m.far) { gl.deleteVertexArray(m.far.vao); gl.deleteBuffer(m.far.ibuf); } if (m.ibufS) gl.deleteBuffer(m.ibufS); if (m.vaoS) gl.deleteVertexArray(m.vaoS); if (m.ibufL) gl.deleteBuffer(m.ibufL); if (m.vaoL) gl.deleteVertexArray(m.vaoL); if (m.lodMesh) R.free(m.lodMesh); if (m.own && m.own === m.mesh) R.free(m.own); if (m.lbuf) gl.deleteBuffer(m.lbuf); if (m.lvao) gl.deleteVertexArray(m.lvao); };
+R.free = function (m) { if (!m) return; m.freed = true; if(m.coat)G.Fleece.free(m); gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); if (m.ibuf) gl.deleteBuffer(m.ibuf); if (m.far) { gl.deleteVertexArray(m.far.vao); gl.deleteBuffer(m.far.ibuf); } if (m.ibufS) gl.deleteBuffer(m.ibufS); if (m.vaoS) gl.deleteVertexArray(m.vaoS); if (m.ibufL) gl.deleteBuffer(m.ibufL); if (m.vaoL) gl.deleteVertexArray(m.vaoL); if (m.ibufM) gl.deleteBuffer(m.ibufM); if (m.vaoM) gl.deleteVertexArray(m.vaoM); if (m.lodMesh) R.free(m.lodMesh); if (m.own && m.own === m.mesh) R.free(m.own); if (m.lbuf) gl.deleteBuffer(m.lbuf); if (m.lvao) gl.deleteVertexArray(m.lvao); };
 // instanced: mesh + instance buffer (8 floats: x,y,z,rotY, scale, r,g,b)
 function instVao(mesh, ib) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -3094,6 +3094,10 @@ function mirrorTarget(W, H) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, M.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, M.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, M.rb);
   M.w = w; M.h = h; if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); M.k = 0; M.on = 0; return false; } return true;
 }
+/* how much of it each quality can carry: k = size against the screen, rate = every how many frames, far = how far things are mirrored, men = and people (metres).
+   While the frames come slowly it is drawn less often and less far (ease), before anything else of the picture is taken away. */
+R.mirSet = function (k, rate, far, men) { const M = MIR; M.t0 = [rate, far, men]; M.k = k; M.ease = 0; M.rate = rate; M.far = far; M.men = men; if (!(k > 0)) R.mirFree(); };
+R.mirEase = function (d) { const M = MIR, t = M.t0; if (!t) return; const e = clamp((M.ease || 0) + d, 0, 3); if (e === M.ease) return; M.ease = e; M.rate = t[0] + Math.min(2, e); M.far = t[1] * (1 - 0.18 * e); M.men = t[2] * (1 - 0.2 * e); };
 R.mirFree = function () { const M = MIR; if (!M.fb) return; gl.deleteFramebuffer(M.fb); gl.deleteTexture(M.tex); gl.deleteRenderbuffer(M.rb); M.fb = M.tex = M.rb = null; M.w = M.h = 0; M.on = 0; };
 function mirrorQuery(i) { // did any of this water reach the screen? (asked when the last answer has come)
   const q = MIR.q[i]; if (!q || !q.busy) return; if (gl.getQueryParameter(q.q, gl.QUERY_RESULT_AVAILABLE)) { q.busy = false; const v = gl.getQueryParameter(q.q, gl.QUERY_RESULT) ? 1 : 0; q.no = v ? 0 : (q.no || 0) + 1; MIR.seen[i] = v || q.no < 4 ? 1 : 0; }
@@ -3105,7 +3109,8 @@ function mirrorPass(S, W, H) {
   if (!(GFX.on && GFX.reflect) || !(M.k > 0) || !S.env) { M.on = 0; return; }
   for (let i = 0; i < 3; i++) mirrorQuery(i);
   const jump = Math.hypot(c[0] - M.last[0], c[1] - M.last[1], c[2] - M.last[2]) > 2.2; M.last[0] = c[0]; M.last[1] = c[1]; M.last[2] = c[2]; if (jump) M.hold = 6; else if (M.hold) M.hold--;
-  const b = mirrorFind(S); if (b < 0 || !(M.hold || M.seen[b] || R.warm > 0)) { M.on = Math.max(0, M.on - 0.2); if (!M.on) M.body = -1; return; }
+  const warm = R.warm > 0 && S.cam[1] > -900, b0 = mirrorFind(S), b = b0 < 0 && warm ? 0 : b0; if (b0 < 0 && warm) { M.nl = S.water ? Math.min(S.water.level, c[1] - 1) : c[1] - 4; M.x0 = M.y0 = -1; M.x1 = M.y1 = 1; } // (while loading it is drawn once whatever is in sight, into a few pixels: the browser prepares each kind of draw the first time it is used)
+  if (b < 0 || !(M.hold || M.seen[b] || warm)) { M.on = Math.max(0, M.on - 0.2); if (!M.on) M.body = -1; return; }
   const fresh = M.body !== b || Math.abs(M.lev - M.nl) > 0.05;
   if (!fresh && !jump && M.rate > 1 && M.n % M.rate) return; // (the last picture still serves: the surface finds its place in it through the matrix it was drawn with)
   if (fresh) M.on = 0; M.on = jump || M.hold > 3 ? 1 : Math.min(1, M.on + 0.25); M.body = b; M.lev = M.nl;
@@ -3121,7 +3126,7 @@ function mirrorPass(S, W, H) {
   const far = Math.min(R_FAR, M.far), w = M.w, h = M.h, px0 = Math.max(0, Math.floor((M.x0 / guard * 0.5 + 0.5) * w) - 4), py0 = Math.max(0, Math.floor((M.y0 / guard * 0.5 + 0.5) * h) - 6), px1 = Math.min(w, Math.ceil((M.x1 / guard * 0.5 + 0.5) * w) + 4), py1 = Math.min(h, Math.ceil((M.y1 / guard * 0.5 + 0.5) * h) + 6);
   try {
     gl.viewport(0, 0, w, h); gl.clearColor(e.skyHor[0] * 0.9, e.skyHor[1] * 0.9, e.skyHor[2] * 0.9, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.SCISSOR_TEST); gl.scissor(px0, py0, Math.max(1, px1 - px0), Math.max(1, py1 - py0)); frustumPart(VP, px0 / w * 2 - 1, py0 / h * 2 - 1, px1 / w * 2 - 1, py1 / h * 2 - 1);
+    gl.enable(gl.SCISSOR_TEST); if (b0 < 0) gl.scissor(0, 0, 2, 2); else gl.scissor(px0, py0, Math.max(1, px1 - px0), Math.max(1, py1 - py0)); frustumPart(VP, px0 / w * 2 - 1, py0 / h * 2 - 1, px1 / w * 2 - 1, py1 / h * 2 - 1);
     gl.frontFace(gl.CW); gl.disable(gl.CULL_FACE);
     const small = (bs, x, y, z, r) => { const d2 = (x - c[0]) * (x - c[0]) + (z - c[2]) * (z - c[2]); return r * r < d2 * 0.00016; }; // (less than about a hundredth of its distance: not worth a draw)
     SEEN.length = 0; let leaves = 0; for (let i = 0, T = S.statics; i < T.length; i++) { const m = T[i], bs = m.bs; if (farOff(m, c, Math.min(m.cullDist || R_FAR, bs[3] > 14 ? R_FAR : far)) || !visible(bs) || small(bs, bs[0], bs[1], bs[2], bs[3])) continue; if (m.leaf) leaves++; SEEN.push(m); }
@@ -3139,7 +3144,7 @@ function mirrorPass(S, W, H) {
   } finally {
     gl.frontFace(gl.CCW); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true); S.cam = c; VP.set(SAV[0]); V.set(SAV[1]); IVP.set(SAV[2]);
     if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); if (b0 < 0) { M.body = -1; M.on = 0; }
   }
 }
 function frustumPart(m, x0, y0, x1, y1) { // the planes of a part of the picture (its corners in −1 … 1)
@@ -3321,11 +3326,11 @@ R.render = function (S, W, H) {
     gl.enable(gl.BLEND);gl.blendColor(0,0,0,.807);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);gl.disable(gl.CULL_FACE);
-    G.RiverLife?.bind(gl,P.U); const M = MIR, U = P.U, wind = env.wind || 1, rn = S.rain || 0, sea = w.shore; // v70
+    G.RiverLife?.bind(gl,P.U); const M = MIR, U = P.U, wind = env.wind || 1, rn = S.rain || 0; // v70
     gl.uniform1i(U.uRip, 14); gl.uniform1i(U.uMirT, 13); if (!M.tex) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, R.ripTex); gl.activeTexture(gl.TEXTURE0); } gl.uniformMatrix4fv(U.uMirVP, false, M.VP);
     gl.uniform4f(U.uMirK, M.body >= 0 && M.tex ? M.on : 0, M.lev, 0.46, 0.015); gl.uniform2f(U.uMirS, PR[0] * 0.5, PR[5] * 0.5);
     gl.uniform1f(U.uLevel, w.level); gl.uniform4fv(U.uMap, w.map); gl.uniform3fv(U.uShallow, w.shallow); gl.uniform3fv(U.uDeep, w.deep);
-    gl.uniform3fv(U.uSkyTop, env.skyTop); gl.uniform3fv(U.uSkyHor, env.skyHor); gl.uniform4f(U.uShore, sea ? sea[0] : 0, sea ? sea[1] : 0, sea ? sea[2] : 0, sea ? sea[3] : 0);
+    gl.uniform3fv(U.uSkyTop, env.skyTop); gl.uniform3fv(U.uSkyHor, env.skyHor);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(U.uHeight, 1);
     { const f = w.flow || STREAM; gl.uniform4f(U.uFlow, f[0], f[1], f[2] * (0.62 + 0.38 * Math.min(1.8, wind)), rn); }
     gl.uniform1f(U.uPool, 0); gl.bindVertexArray(w.mesh.vao); mirrorAsk(0, () => gl.drawArrays(gl.TRIANGLES, 0, w.mesh.count));

@@ -11,7 +11,7 @@ const L0 = Ls.lookOf('man') || Ls.lookOf('reuben'), LO = Ls.lookOf('jacob') || L
 const CAR = '하란 가는 대상 우두머리 게렐';
 const MUD = 0xc4a678, MUD2 = 0xa88a5e, GRASS = 0xa4a06a;
 const WELL = [-14, -8];
-Ls.make({ key: 'haran', name: '하란', BX: 120, BZ: 40, BY: 64, hours: 6, seed: 29, sfx: 'step',
+Ls.make({ key: 'haran', name: '하란', BX: 120, BZ: 40, BY: 64, hours: 6, seed: 29, flow: [0, 0.30, 0.75], sfx: 'step',
   spawn: [46, -6, -Math.PI / 2], help: ['하란 (밧단아람)', '아버지 야곱이 스무 해를 지낸 땅이에요 · 들판의 우물과 양 떼 · 돌아갈 땐 대상 우두머리 게렐에게'], hello: ['하란 도착!', '아버지가 젊은 날을 보낸 땅'],
   depart: { id: 'hrCarE', name: CAR, look: t(Ls.lookOf('ishmael') || L0, { clothCol: 0x6a4a2a }), x: 34, z: -46, face: Math.PI, when: () => Ls.after('c5_patrol'), place: '도성 동쪽 길 · 하란 가는 대상',
     intro: ['애굽의 총리님! 저는 북쪽 강 너머 하란까지 오가는 대상 우두머리 게렐입니다.', '하란은 유브라데 강 위쪽, 발릭 강가의 땅이에요. 양털과 모직 천이 좋지요.'], ask: '우리 대상을 따라 하란에 가 보시겠어요? 길은 멀지만 낙타는 빨라요.', go: '대상을 따라 하란으로', night: '밤에는 대상이 쉬어요. 날이 밝으면 떠나요!', backMsg: '도성 동쪽 길' },
