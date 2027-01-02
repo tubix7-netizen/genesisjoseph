@@ -23,14 +23,14 @@ for(const s of [-1,1])for(let j=0;j<3;j++)lights.push([s*(6.78+2.83*j),15.4,-25]
 function station(B,s,H){
   const {box,col,colR}=B,base=s<0?4.3:2.8,x=s*SX,run=(V0-V1)/N,rise=(TOP-base)/N;
   for(let i=0;i<N;i++){
-    const z=V0-(i+.5)*run,y=base+(i+1)*rise,low=max(base-1.2,y-5.4);
+    const z=V0-(i+.5)*run,y=base+(i+1)*rise,low=i<12?base-1.2:max(base-1.2,base+(6*Math.floor(i/6)+1)*rise-4.6);
     box(5.2,y-low,run+.02,x,(y+low)/2,z,i%7===3?0xb66a51:0xc07a5c,{j:.05});
     box(5.3,.07,.12,x,y-.02,z+run/2-.03,0xe8ad83);
   }
   B.W.addStair({x,z:0,y:0,u0:-2.6,u1:2.6,va:V1-.5,vb:V0+.25,v0:V0,y0:base,v1:V1,y1:TOP,n:N,npc:true});
   // carved buttresses carry the flight; between them the rock stays open
   for(let k=0;k<4;k++){const z=V0-5.5-k*5.6,y=base+(V0-z)/run*rise-5;if(y>base)box(4.6,y-base+1,1.5,x,(y+base)/2-.1,z,0xa85e4e);}
-  B.col(x,(V0+V1)/2-4,5.2,17,-1,base+3.1,true);
+  for(let q=2;q<7;q++){const a=V0-6*q*run,y1=base+(6*q+1)*rise;B.col(x,a-3*run,5.2,6*run,max(-1,y1-4.6),y1-.9,true);}B.col(x,V0-6*run-1.2,5.2,9*run,-1,base+1.6*1,true);
   const inX=s*(SX-2.6);
   for(let k=0;k<14;k++){
     const z=V0-(k+.5)*(V0-V1)/14,y=base+(V0-z)/run*rise,w=(V0-V1)/14;
