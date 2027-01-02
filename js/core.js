@@ -1619,6 +1619,13 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       r=clamp(r,-1.3,1.3)*open*(0.80+0.55*low);
       col*=1.0+(r>0.0?vec3(0.066,0.054,0.016)*r:vec3(0.082,0.112,0.052)*r);
     }
+    float gs=uSand.y+0.30*uSandK.x;
+    if(gs*open>0.01){ // thin streams of sand that the wind drives over the ground: long and soft, in flocks, brighter against the light; gone before they are finer than a pixel
+      float T=uBreeze.z,bw=b+0.55*sin(a*0.33+b*0.11)+1.3*(noise(P*0.13+21.0)-0.5),db=max(fwidth(b),1e-4);
+      float fl=smoothstep(0.32,0.62,noise(vec2(a*0.055-T*0.42,b*0.14+4.0))+0.10*uSandK.x),st=noise(vec2(a*0.24-T*2.1,bw*3.6)),s2=noise(vec2(a*0.50-T*3.0,bw*5.6+40.0));
+      st=smoothstep(0.40,0.95,st)*(1.0-smoothstep(0.10,0.34,db))+0.45*smoothstep(0.55,0.9,s2)*(1.0-smoothstep(0.03,0.12,db));
+      vec2 tw=normalize(vW.xz-uCamPos.xz+1e-4);float ag=0.55+0.75*max(0.0,dot(tw,normalize(uSunDir.xz+1e-4)))*(1.0-0.6*smoothstep(0.5,0.95,uSunDir.y));
+      sflow=min(1.0,st*fl*gs*open*ag);col=mix(col,vec3(1.0,0.90,0.70),0.62*sflow);}
     float gr=1.0-smoothstep(0.0015,0.0065,pxs);if(gr>0.01)col*=1.0+(noise(P*83.0)-0.5+0.7*(noise(P*197.0)-0.5))*0.05*gr*sd*uSandK.y; // a hint of grains near the feet
   }
 #endif
