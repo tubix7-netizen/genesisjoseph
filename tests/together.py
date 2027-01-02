@@ -26,6 +26,26 @@ def check(p, port):
     p.wait_for_function("!!(G.Fireside.ring()&&G.Fireside.ring().cam)")
     r = run("()=>{stepFrames(900);return [G.Fireside.company().includes('dqBoy'),G.Share.with().includes('dqBoy'),boy.follow]}")
     assert r == [True, True, False], r
+    # away from any fire: he rests, they rest; he sets off, they set off
+    p.reload(timeout=90000)
+    p.wait_for_selector('#eps:not(.wait) button', timeout=90000)
+    run('G.Game.setSlot(2)')
+    run(BOOT)
+    run("""()=>{const g=G.Game,s=g.S();s.flags.dq=Object.assign(s.flags.dq||{},{boy:2});s.time=14;gotoPoint(-8,70,.4);stepFrames(5);
+      const b=window.boy=g.npc('dqBoy');b.d.show=()=>true;b.x=-6;b.z=68;g.npcFollow('dqBoy',true);stepFrames(2);}""")
+    r = run("""()=>{const P=G.Game.P,o=[];G.Acts.play('sitg');stepFrames(260);o.push(boy.act,G.Together.who().join(),boy.follow);
+      boy.emote={k:'wave',t:0,dur:9};stepFrames(2);o.push(boy.emote);
+      const k='bread';G.Game.give(k,2,true);G.Game.eat(k);stepFrames(4);o.push(boy.act);stepFrames(420);
+      G.Acts.play('lie');stepFrames(400);o.push(boy.act);
+      G.Acts.stop();P.x+=1.5;stepFrames(90);o.push(boy.act||null,G.Together.who().length);
+      stepFrames(200);const had=G.Game.inv(k);G.Game.eat(k);const e0=boy.emote&&boy.emote.k;stepFrames(4);o.push(e0);window.DBG=[had,G.Game.inv(k),e0,boy.emote,boy.act,Math.hypot(boy.x-P.x,boy.z-P.z),!!boy._tog,boy.talking];return o;}""")
+    assert r == ['sitg', 'dqBoy', True, None, 'sit_eat', 'lie', None, 0, 'eat'], (r, run('DBG'))
+    # a nap by day keeps the coming night from counting as sleepless; without one it counts; before dawn he sleeps until morning
+    r = run("""()=>{const g=G.Game,s=g.S(),o=[],f0=G.UI.fade;G.UI.fade=(m,e)=>{m&&m();e&&e()};s.step='j_end';
+      const over=()=>{s.time=29.99;let n=0;const d=s.day;while(s.day===d&&n++<600){stepFrames(1)}o.push(G.Rest.n())};
+      s.flags.vigil={n:0,h:13};s.time=13;G.Rest.nap('fire');over();over();
+      s.flags.vigil={n:0,h:5};s.time=29;const d=s.day;G.Rest.judge=()=>({q:'open',block:''});G.Sleep.bad=()=>'';G.Sleep.sky=(t,cb)=>cb();G.Sleep.go('fire');stepFrames(40);o.push(s.day-d,G.Rest.n());G.UI.fade=f0;return o}""")
+    assert r == [0, 1, 1, 0], r
     assert not errors, errors[:3]
 
 

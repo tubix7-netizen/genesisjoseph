@@ -36,6 +36,7 @@ const sl0 = Game.sleep; Game.sleep = function () { const s = S(); if (s && !calm
 /* called by game.js newDay(): a night slept */
 R.onDay = function (s) { const f = F(), j = R.pending, n0 = f.n; R.pending = null; f.h = 6;
   if (!j || j.q === 'story') { if (!j) f.n = 0; return; } /* a night the story put him to bed: rested (a night the story kept him up: no change) */
+  if (j.q === 'vigil' && f.nap === s.day - 1) { setTimeout(() => pop('낮에 눈을 붙여 두길 잘했어요', '밤을 넘겼지만 밤샘으로 치지 않아요', 'moon'), 2600); return; } /* v62c (a nap during that day) */
   if (j.q === 'vigil') { f.n = Math.min(3, (f.n | 0) + 1); const n = f.n; setTimeout(() => pop(n === 1 ? '밤을 새웠어요' : n === 2 ? '이틀 밤을 새웠어요' : '사흘 밤을 새웠어요', `최대 체력·기력·정신력이 ${Math.round(R.K[n] * 100)}% 줄었어요 · 집이나 텐트에서 자면 풀려요`, 'moon'), 2600); return; }
   if (j.q === 'full') f.n = 0; else if (j.q === 'half') f.n = Math.max(0, f.n - 1);
   setTimeout(() => { if (j.q === 'full' && n0 > 0) pop('푹 잤어요', '밤샘 피로가 모두 풀렸어요', 'star');
@@ -62,9 +63,9 @@ R.nap = function (where, cb) { const s = S(), p = P(); if (!s) return; const j =
   if (!inside && j.block) { G.UI.toast(j.block, true); cb && cb(false); return; }
   const f = F(), n0 = f.n | 0, hrs = n0 ? (inside ? 3.5 : 2.5) : 2;
   G.UI.fade(() => { s.time = Math.min(s.time + hrs, s.time < 24 ? 23.5 : 29.6); /* never on into the next morning (that would count as a night) */
-    f.n = inside ? 0 : Math.max(0, n0 - 1); const H = s.hero; if (H) { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * (inside ? 0.6 : 0.35)); if (H.mindMax) H.mind = Math.min(H.mindMax, (H.mind || 0) + H.mindMax * 0.4); }
+    f.nap = s.day; f.n = inside ? 0 : Math.max(0, n0 - 1); const H = s.hero; if (H) { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * (inside ? 0.6 : 0.35)); if (H.mindMax) H.mind = Math.min(H.mindMax, (H.mind || 0) + H.mindMax * 0.4); }
     p.stam = (G.Vitals && G.Vitals.cap) || (H && H.stamMax) || 140; p.exhausted = false; G.UI.hud && G.UI.hud(); },
-    () => { const left = f.n | 0; pop(n0 ? '한숨 푹 잤어요' : '잠깐 눈을 붙였어요', n0 ? (left ? `밤샘 피로가 하루치 풀렸어요 · 아직 ${left}일 남았어요 (집이나 텐트에서 자면 다 풀려요)` : '밤샘 피로가 모두 풀렸어요') : '기력과 체력이 찼어요', n0 ? 'star' : 'moon'); cb && cb(true); }); };
+    () => { const left = f.n | 0; pop(n0 ? '한숨 푹 잤어요' : '잠깐 눈을 붙였어요', n0 ? (left ? `밤샘 피로가 하루치 풀렸어요 · 아직 ${left}일 남았어요 (집이나 텐트에서 자면 다 풀려요)` : '밤샘 피로가 모두 풀렸어요') : '기력과 체력이 찼어요 · 오늘 밤은 새워도 괜찮아요', n0 ? 'star' : 'moon'); cb && cb(true); }); };
 R.napAsk = function (where, cb, intro) { const n = R.n(), inside = where === 'bed' || where === 'tent';
   const t = (intro ? intro + ' ' : '') + (n ? `밤을 새워 눈꺼풀이 무거워요. ${inside ? '서너 시간 푹 자면 밤샘 피로가 모두 풀려요' : '여기서 두세 시간 눈을 붙이면 밤샘 피로가 하루치 풀려요'}.` : '아직 밤은 아니지만 잠깐 눈을 붙일 수 있어요(두 시간쯤).');
   G.UI.say([{ n: '', t, choices: [{ t: n ? '몇 시간 자기' : '잠깐 낮잠 자기', then: () => setTimeout(() => R.nap(where, cb), 40) }, { t: '그냥 둔다', then: () => cb && cb(false) }] }]); };

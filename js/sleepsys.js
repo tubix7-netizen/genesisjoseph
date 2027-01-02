@@ -11,7 +11,7 @@
 const Game = G.Game; if (!Game) return;
 const S = () => Game.S(), P = () => Game.P, pop = (t, s, i) => (G.UI.pop || G.UI.toast)(t, s, i);
 const Sl = G.Sleep = {};
-const night = () => { const h = S().time % 24; return h >= 18.5 || h < 4.5 || !!(G.storyNight && G.storyNight(S())); }; /* v18.78 (a story night — the first night on the road — counts from dusk) */
+const night = () => { const h = S().time % 24; return h >= 18.5 || h < 4.5 || S().time >= 24 /* v62c before the morning it is still night: he sleeps on until it is light (a nap ended a minute before six, and the night counted as sleepless) */ || !!(G.storyNight && G.storyNight(S())); }; /* v18.78 (a story night — the first night on the road — counts from dusk) */
 Sl.bad = function () { const s = S(), Wx = G.Weather, C = G.Climate || {}, Sv = G.Surv; const k = Wx && Wx.kind ? Wx.kind(s) : 'clear';
   if (k === 'rain' || k === 'storm' || (Wx && Wx.rainy && Wx.rainy())) return '비가 와요';
   if (k === 'dust') return '모래바람이 불어요';
