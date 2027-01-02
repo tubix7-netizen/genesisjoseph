@@ -469,12 +469,15 @@ function heroAsset() {
   const HA = G.HeroAsset, map = EP && EP.heroAssets;
   const name = HA && !HA.off && S ? (map ? map[S.outfit] : EP.hero === '요셉' ? 'joseph' : null) : null;
   if (name && !HA.assets[name]) HA.load(name);
-  const role = EP?.dlcKey, folk = (role === 'jacob' || role === 'abraham') &&
+  // (hero3d in the story's definition: true, or the id of the person whose face he wears)
+  const role = EP?.dlcKey, h3 = role && G.DLC?.defs[role]?.hero3d, folk = !!h3 &&
     Game.mode === 'play' && G.Folk?.on && G.Folk.ready && !HA.off;
+  const look = folk && (EP.outfits[S.outfit] || EP.outfits.default);
   const a = folk ? G.Folk.hi : name ? HA.get(name) : null;
   if (!folk) lead = null;
   else if (!lead || lead.id !== role || lead.rig !== P.rig)
-    lead = {id:role, d:{look:EP.outfits.default},scale:1};
+    lead = {id:role, d:{look,faceId:h3 === true ? role : h3},scale:1};
+  else lead.d.look = look;
   if (a !== (P.ha || null)) {
     P.rig = HA.swapRig(P.rig, a ? a.def : HB); P.ha = a; P.sk = null; }
 }

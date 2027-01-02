@@ -151,7 +151,8 @@ function news(r) { const ls = r.news.splice(0); return ls; }
 function menu() { const S = Game.S(), r = ring; if (!r) return; r.atMenu = false;
   if (r.doneQ) { const qid = r.doneQ, L = G.Life, q = (Game.EP().quests || {})[qid]; r.doneQ = null; if (q && L.qOk(S, qid)) { const dl = typeof q.done === 'function' ? q.done(S, Game) : q.done; const ls = news(r).concat(dl.map(l => typeof l === 'string' ? { n: npc('jacob').name, t: l } : l)); G.UI.say(ls, () => { L.complete(qid); setTimeout(menu, 400); }); return; } }
   if (inTalk && r.ids.length) { talkMenu(); return; } /* v18.60 three ways at most: talk (stories in and out, one by one), pray, get up — cooking sits inside 「활동하기」 */
-  const ch = [];
+  const ch = [], W = G.DLC; /* at the fire in Goshen, once his own story is told: the older ones (js/dlc.js). He keeps his seat until he goes */
+  if (W && W.atFire && W.atFire(r.f)) ch.push({ t: '조상들의 길 걸어 보기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(() => W.paths({ go: () => stand(true), back: menu }), 30); } });
   if (r.ids.length) ch.push({ t: '이야기 나누기', then: () => { r.atMenu = false; setTimeout(talkMenu, 30); } });
   else ch.push({ t: '활동하기', then: () => { r.atMenu = false; setTimeout(soloMenu, 30); } });
   if (r.ids.length && G.Hearth) ch.push({ t: '요리하기', then: () => { r.atMenu = false; setTimeout(cook, 30); } }); else ch.push({ t: '기도하기', then: () => { r.atMenu = false; setTimeout(pray, 30); } }); /* v54 with people beside him he can cook for them; the prayer together sits inside the talk */ ch.push({ t: '일어나기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(stand, 30); } });
@@ -193,7 +194,8 @@ function tell(s) { const S = Game.S(), r = ring, told = S.flags.told = S.flags.t
     for (const id of r.ids) { const b = B && B.get(id); if (b && b.fire !== r.key) { b.fire = r.key; B.add(id, 4, '모닥불 이야기'); } }
     if (fresh) { G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(8); if (Object.keys(told).length === STORIES.length && !S.flags.storyteller) { S.flags.storyteller = 1; sfx('quest');
       G.UI.featCard && G.UI.featCard('story', { kick: '모닥불 이야기꾼', n: '여섯 이야기를 모두 들려주었어요', ic: 'star', d: '조상들의 하나님 이야기가 애굽 사람들의 불가로 퍼져 나가요. 깨달음 +2' }); Game.insight && Game.insight(2, '모닥불 이야기꾼'); } }
-    menu(); }); }
+    const W = G.DLC, w = W && W.tale && W.tale(s.k); if (!w) { menu(); return; } /* a tale told in the dark becomes ground under the feet */
+    G.UI.say([{ n: '', t: '그 밤을 걸어 볼까요?', choices: [{ t: '걸어 보기', then: () => setTimeout(() => { const no = W.why(); if (no) { G.UI.toast(no); menu(); return; } stand(true); W.enterAt(w.key, w.n); }, 30) }, { t: '다음에', then: () => setTimeout(menu, 30) }] }], null); }); }
 function listen(id) { const n = npc(id), B = G.Bond, cf = castFire(id); const lv = B ? B.level(id).i : 0, pool = talkOf(n), nod = { n: '', t: '요셉이 고개를 끄덕이며 귀를 기울였어요.' }; /* v18.73 Joseph listens (no made-up replies) */
   if (cf && cf.listen) { const ls = [{ n: n.name, t: Cs().next(id, 'fire:' + era(), cf.listen) }, nod];
     G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); return; }

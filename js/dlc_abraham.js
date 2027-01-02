@@ -185,7 +185,7 @@ function arm() { G.UI.minigame('count', { title: '창과 활 나눠 주기', hin
   () => { st().rally.arm = 1; G.UI.quest(); say([T('집에서 길리고 연습한 자 삼백십팔 인', '창세기 14:14')], () => goMarch()); }); }
 function goMarch() { const s0 = st(), r = s0.rally || {}; if (!(r.mamre && r.arm)) { if (r.mamre && !r.capt) toast('이제 종들의 우두머리에게 가요'); return; }
   s0.march = 1; fade(() => { night(21); arrange(); }, () => { G.UI.quest(); pop('밤길', '장정들을 이끌고 남동쪽, 동방 왕들의 진영까지 가요', 'star'); }); }
-function marchArrive() { const s0 = st(); s0.march = 0; narr([card('창세기 14:14–15', '단까지 쫓아가서', '집에서 길리고 연습한 자 삼백십팔 인을 거느리고 단까지 쫓아가서, 그 가신을 나누어 밤을 타서', '창세기 14:14–15')],
+function marchArrive() { const s0 = st(); s0.march = 0; s0.there = 1; narr([card('창세기 14:14–15', '단까지 쫓아가서', '집에서 길리고 연습한 자 삼백십팔 인을 거느리고 단까지 쫓아가서, 그 가신을 나누어 밤을 타서', '창세기 14:14–15')],
   () => fade(() => { night(23); s0.ph = 2; s0.down = {}; s0.lot = 0; s0.busy = 0; arrange(); tpL(EDGE, Math.PI / 2); if (G.Weather && G.Weather.set) G.Weather.set('clear', 8); },
     () => { G.UI.quest(); say([T('파수꾼 넷이 진영을 돌고 있어요. 앞쪽 눈길에 들면 붙들려요. 「앉기」로 낮게 걸으면 덜 들켜요. 남쪽 바위들 그늘로 돌아가면 롯이 묶인 동쪽 끝에 닿아요.')], null); })); }
 function caught(i) { const s0 = st(); s0.busy = 1; const n = npc('daG' + i); if (n) { n.walk = null; n.face = Math.atan2(P().x - n.x, P().z - n.z); G.Life.bubble('daG' + i, '거기 누구냐!', 2); } P().vx = P().vz = 0; sfx('thud');
@@ -337,7 +337,7 @@ function thicket(k) { const s0 = st(); if (s0.seen[k]) return; s0.seen[k] = 1; c
     () => narr([card('창세기 22:13', '아들을 대신하여', '아브라함이 가서 그 수양을 가져다가 아들을 대신하여 번제로 드렸더라.', '창세기 22:13'), card('창세기 22:14', '여호와 이레', '아브라함이 그 땅 이름을 여호와 이레라 하였으므로 오늘까지 사람들이 이르기를 「여호와의 산에서 준비되리라」 하더라.', '창세기 22:14'),
       card('창세기 22:16–18', '하늘의 별과 같이', '「네가 이같이 행하여 네 아들 네 독자를 아끼지 아니하였은즉 내가 네게 큰 복을 주고 네 씨로 크게 성하여 하늘의 별과 같고 바닷가의 모래와 같게 하리니… 네 씨로 말미암아 천하 만민이 복을 얻으리니」', '창세기 22:16–18'),
       card('아브라함 편을 마쳤어요', '약속의 길', '이삭은 야곱을 낳고, 야곱은 요셉을 낳았습니다.\n\n생각해 볼 질문 · 「여호와 이레」(창 22:14), 하나님이 준비하신다는 말씀이에요. 요셉은 구덩이와 옥에서 이 말씀을 어떻게 붙들었을까요?')],
-      () => { const first = !s0.done; s0.done = 1; setCh(7, 0); if (first) { Game.insight && Game.insight(3, '창세기 아브라함 편'); S().flags.dlcAbrahamDone = 1; } say([{ n: '', t: '이야기가 끝났습니다. 세겜의 제단 앞으로 돌아갈까요?', choices: [{ t: '돌아가기', then: () => D.leave() }, { t: '산 위에 조금 더 머물기' }] }], null); })); }
+      () => { const first = !s0.done; s0.done = 1; setCh(7, 0); if (first) { Game.insight && Game.insight(3, '창세기 아브라함 편'); S().flags.dlcAbrahamDone = 1; } say([{ n: '', t: '이야기가 끝났습니다. 요셉에게로 돌아갈까요?', choices: [{ t: '돌아가기', then: () => D.leave() }, { t: '산 위에 조금 더 머물기' }] }], null); })); }
 
 // ------------------------------------------------------------------ where the guide points (stage coordinates)
 function target() { const c = ch(), p0 = ph(), s0 = st();
@@ -530,7 +530,7 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
     if (c === 6) { if (p0 === 0) return [R('7장 모리아 · 떠날 채비'), R('나귀에 안장 지우기', s0.saddle), R('번제에 쓸 나무 쪼개기 (장막 곁 나뭇더미)', s0.wood)];
       if (p0 === 1) return [R('7장 모리아 · 사흘 길'), R(['첫째 날 · 북서쪽 길로 걷기', '첫째 밤 · 마른 가지 모아 불 피우기', '첫째 밤 · 불가에서 자기', '둘째 날 · 동쪽 길로 걷기', '둘째 밤 · 나귀에게 물 먹이기', '둘째 밤 · 불가에서 자기', '셋째 날 · 동쪽, 눈을 들어 멀리 바라보기', '셋째 날 · 산 아래까지 가기', '셋째 날'][jr] || '')];
       return [R(['', '', s0.asked ? '7장 모리아 · 산꼭대기에 단 쌓기' : '7장 모리아 · 이삭과 함께 산을 오르기', '7장 모리아', `7장 모리아 · 산꼭대기 둘레의 수풀 살피기 (${Object.keys(s0.seen || {}).length}/3)`][p0] || '7장 모리아')]; }
-    return [R('아브라함 편을 마쳤어요 · 오른쪽 위 「이야기에서 나오기」로 세겜의 제단에 돌아가요', 1)]; },
+    return [R('아브라함 편을 마쳤어요 · 오른쪽 위 「이야기에서 나오기」로 요셉에게 돌아가요', 1)]; },
   dyn(list) { const s0 = st(), c = ch(), p0 = ph(), o = W0(), yq = q => o.y + hillH(q[0], q[1]), put1 = (mesh, q, ry, dy, sc) => { const m = XM.pool[XM.k] || (XM.pool[XM.k] = G.m4()); XM.k++; G.m4trs(m, wx(q), yq(q) + (dy || 0), wz(q), ry || 0, 0, 0, sc || 1, sc || 1, sc || 1); list.push({ mesh, m, outline: true }); };
     XM.k = 0; if (!XM.ready) xmBuild();
     if (s0.altar1) { M1 = M1 || altarMesh(41); G.m4trs(MA, wx(ALT1), o.y, wz(ALT1), 0.4, 0, 0, 1, 1, 1); list.push({ mesh: M1, m: MA, outline: true }); }
@@ -617,25 +617,30 @@ LAND = XL.make({ key: 'dlca', story: 'abraham', name: '가나안 (증조할아�
 /* v18.83 an old save: the start of that part (called by spawn and onEnter; once) */
 function migrate83(s0) { if (!s0 || s0.v === 2) return; const c0 = s0.ch | 0, p = s0.ph | 0;
   if (c0 === 0 && p >= 1) { s0.ph = 3; s0.st3 = {}; } if (c0 === 5 && p >= 1) s0.ph = 2; if (c0 === 6 && p === 0) { s0.saddle = 0; s0.wood = 0; } if (c0 === 6 && p === 1) { s0.saddle = 1; s0.wood = 1; s0.jr = 0; } if (c0 === 6 && p >= 2) s0.jr = 8; s0.v = 2; }
-D.add({ key: 'abraham', land: 'dlca', dayLabel: s0 => (s0.ch | 0) === 0 && (s0.ph | 0) <= 1 ? '세겜 가는 길' : (s0.ch | 0) === 6 && (s0.ph | 0) === 1 ? '모리아 가는 길' : ['세겜', '마므레', '마므레', '마므레', '마므레', '브엘세바', '모리아', '모리아'][s0.ch | 0] || '가나안', backTo: '이야기를 잠시 멈추고 세겜의 제단 앞으로 돌아갈까요?', hero: s0 => s0.renamed ? '아브라함' : '아브람', outfit: 'dlcAbraham', title: '창세기 아브라함 편 · 약속의 별',
+/* left while cards were up: what was done is done, and the story goes on from there (also called by spawn and onEnter) */
+function mend(s0) { const c = s0.ch | 0, p = s0.ph | 0, r = s0.rally || {};
+  if (c === 1 && p === 1 && r.mamre && r.arm) { if (s0.there) s0.ph = 2; else s0.march = 1; } /* everyone is gathered: the night road, or the camp if he had come to it */
+  if (c === 6 && p === 1 && (s0.jr | 0) === 8) s0.jr = 7; } /* at the foot of the mountain: the words there once more */
+const feastReady = s0 => { const f = s0.fe || {}; return (s0.ch | 0) === 5 && (s0.ph | 0) === 1 && f.flour && f.dates && f.mats; };
+D.add({ key: 'abraham', land: 'dlca', last: 7, hero3d: true, dayLabel: s0 => (s0.ch | 0) === 0 && (s0.ph | 0) <= 1 ? '세겜 가는 길' : (s0.ch | 0) === 6 && (s0.ph | 0) === 1 ? '모리아 가는 길' : ['세겜', '마므레', '마므레', '마므레', '마므레', '브엘세바', '모리아', '모리아'][s0.ch | 0] || '가나안', backTo: '이야기를 잠시 멈추고 요셉에게로 돌아갈까요?', hero: s0 => s0.renamed ? '아브라함' : '아브람', outfit: 'dlcAbraham', title: '창세기 아브라함 편 · 약속의 별',
   kit: () => ({ inv: { bread: 2, curd: 1, dates: 2 }, tools: ['staff'], hand: 'staff', silver: 0, water: 6 }),
   target: () => { try { return target(); } catch (e) { return null; } },
-  spawn: s0 => { migrate83(s0); const c = s0.ch | 0, p0 = s0.ph | 0, jr = s0.jr | 0; if (c === 0) return p0 === 1 ? [DONK0[0] + 1.8, DONK0[1] - 1.2, -1.0] : p0 <= 2 ? [CAMP0[0] + 1.6, CAMP0[1] - 1.4, -1.2] : p0 === 4 ? [LOOK[0] - 6, LOOK[1] + 6, -0.8] : [OAK[0] + 4, OAK[1] + 2, -1.2];
+  spawn: s0 => { migrate83(s0); mend(s0); const c = s0.ch | 0, p0 = s0.ph | 0, jr = s0.jr | 0; if (c === 0) return p0 === 1 ? [DONK0[0] + 1.8, DONK0[1] - 1.2, -1.0] : p0 <= 2 ? [CAMP0[0] + 1.6, CAMP0[1] - 1.4, -1.2] : p0 === 4 ? [LOOK[0] - 6, LOOK[1] + 6, -0.8] : [OAK[0] + 4, OAK[1] + 2, -1.2];
     if (c === 1) return p0 >= 2 ? [EDGE[0], EDGE[1], Math.PI / 2] : [SPAWN1[0], SPAWN1[1], Math.PI / 2]; if (c === 2) return p0 === 2 ? [HERD[0] + 3, HERD[1] - 3.4, -1] : p0 === 1 ? [KNOLL[0] - 3, KNOLL[1] - 3, 0.8] : [TENT[0] + 1.5, TENT[1] - 6.2, 0];
     if (c === 6 && p0 === 0) return [TENT[0] + 2, TENT[1] - 6, 0]; if (c === 6 && p0 === 1) { const q = jr === 0 ? [TENT[0] + 2, TENT[1] - 6] : JR_AT(jr === 3 ? 2 : jr === 6 ? 5 : jr); return [q[0] + 1.8, q[1] - 1.6, -0.8]; }
     if (c === 5) return [STENT[0] - 3, STENT[1] + 6, 1.2]; if (c === 6 && p0 >= 2) return [FOOT[0] - 1.5, FOOT[1], Math.PI / 2]; if (c >= 7) return [TOP[0] - 2, TOP[1], Math.PI / 2, hillH(TOP[0] - 2, TOP[1])];
     return [SPAWN1[0], SPAWN1[1], Math.PI / 2]; },
   onEnter(s0) { { const sr = npc('daSarai'); if (sr) sr.name = s0.renamed ? '사라' : '사래'; }
-    migrate83(s0);
+    migrate83(s0); mend(s0);
     const c = s0.ch | 0, p0 = s0.ph | 0, jr = s0.jr | 0; LOADK = null; waitNote = 0;
     night(c === 0 ? (p0 === 0 ? 18.4 : p0 === 1 ? 6.4 : 10) : c === 1 ? (p0 >= 2 && p0 < 4 ? 23 : p0 === 4 ? 8 : s0.march ? 21 : 10) : c === 2 ? (p0 <= 1 ? 21.5 : 10) : c === 3 ? 12.5 : c === 4 ? 15 : c === 5 ? 9 : c === 6 ? (p0 === 1 && [1, 2, 4, 5].includes(jr) ? 19.4 : p0 === 0 ? 5.2 : 7.5) : 9);
     if (G.Weather && G.Weather.set) G.Weather.set('clear', 8);
     if (c === 0 && p0 === 0) s0.fire0 = 0; if (c === 2 && p0 === 2) s0.wt = 0; if (c === 4) s0.pleaOn = 0; if (c === 0 && p0 === 4 && s0.lotGo && !s0.lotDone) s0.lotDone = 1;
     if (c === 1 && (s0.ph === 2 || s0.ph === 3)) { s0.lot = 0; s0.ph = 2; s0.busy = 0; s0.down = s0.down || {}; }
     if (c === 6 && (s0.ph | 0) === 3) { s0.ph = 2; s0.altar2 = 0; }
-    if (c === 6 && (s0.ph | 0) === 4 && !s0.done) { s0.seen = {}; s0.ramAt = undefined; }
+    if (c === 6 && (s0.ph | 0) === 4) { s0.seen = {}; s0.ramAt = undefined; }
     arrange(); },
-  intro: callOfAbram });
+  intro: s0 => feastReady(s0) ? feast() : callOfAbram(s0) });
 // 약속의 별. 움직임을 끝낸 인물의 현재 자리를 기준으로 시선과 화면 방향을 잇는다.
 function portrait(type,a='hero',b,move='pushIn',lens='normal') {
   return {shot:{type,a,b,move,lens,side:'auto'}, keepFrame:true};
