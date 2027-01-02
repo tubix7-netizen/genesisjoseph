@@ -42,6 +42,8 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   land: 1, lens: 1,
   /* ridge = buttresses, gullies and layers of stone on the far ranges (js/vista.js) */
   ridge: 1,
+  /* skies = heaped clouds in two depths with lit lobes and blue shade, brushed streaks high up, the bands of colour of a low sun, a field of stars and a moon with a face (0 = the clouds of v62) */
+  skies: 1,
   /* clump = grass gathers in tufts and near blades are fuller · gust = a gust is seen to run over grass and corn · under = leaves and flowers round the foot of trees (js/fieldplants.js; read when a land is built) */
   clump: 1, gust: 1, under: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
@@ -2208,6 +2210,25 @@ uniform vec4 uAtmL; // v63 a = the glow of haze round the sun (the model of the 
 ` + NOISE + AIRCOL + `
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+vec2(3.1,1.7);a*=0.5;}return s/0.875;}
+/* v69 heaped clouds (GFX.skies). q = (angle round the sky, height over the rim). One slow noise says where a heap stands and how high it goes, lobes (|2n-1|: round
+   tops, sharp creases) make its outline and its body; the same field a step toward the light tells which lobe is lit. */
+float lobes(vec2 p){float a=abs(noise(p)*2.0-1.0),b=abs(noise(p*2.13+vec2(5.3,1.7))*2.0-1.0),c=abs(noise(p*4.7+vec2(2.1,8.3))*2.0-1.0);return a*0.60+b*0.28+c*0.12;}
+float heap(vec2 q,vec3 k,vec2 wq,out float y,out float lb){ // k: heaps per radian, height, where the foot lies
+  y=(q.y-k.z)/k.y;float m=noise(vec2(q.x*k.x,k.x*7.0+3.0))*0.70+noise(vec2(q.x*k.x*3.3,y*1.5+k.x*5.0))*0.30,top=smoothstep(0.49-0.16*uCloud,0.84,m);
+  lb=lobes(q/k.y*vec2(2.7,2.9)+k.x+wq);return top-max(y,0.0)*0.95+(lb-0.50)*0.70*smoothstep(0.03,0.45,top);}
+void heaps(inout vec3 c,vec2 q,vec3 k,vec2 ld,float sd,float low,float day,float far){
+  if(q.y<k.z-k.y*0.08||q.y>k.z+k.y*1.35)return;
+  vec2 wq=vec2(noise(q/k.y*1.5+3.0),noise(q/k.y*1.5+31.0))*0.45;float y,lb,d=heap(q,k,wq,y,lb);float al=smoothstep(0.0,0.055+0.05*far,d)*smoothstep(-0.07,0.05,y);if(al<0.004)return;
+  float l2=lobes((q+ld*k.y*0.075)/k.y*vec2(2.7,2.9)+k.x+wq),li=0.46+(lb-l2)*1.55+(min(y,0.9)-0.40)*0.44+(1.0-smoothstep(0.0,0.35,d))*0.16;
+  li=0.50*smoothstep(0.22,0.46,li)+0.50*smoothstep(0.50,0.74,li); // two broad steps of the brush
+  vec3 sh=mix(uCloudCol*vec3(0.46,0.61,0.90),uHor,0.20)*mix(1.0,0.86,smoothstep(0.35,0.0,y)),lt=uCloudCol*1.10+uSunCol*vec3(0.16,0.11,0.05);
+  sh=mix(sh,uTop*0.9+uSunCol*vec3(0.30,0.10,0.20),0.55*low);lt=mix(lt,uSunCol*vec3(1.05,0.98,0.80)+vec3(0.14,0.05,0.04),0.75*low); // a low sun: gold and rose on blue-violet
+  sh*=mix(1.0,0.62,uNight);lt*=mix(1.0,0.85,uNight);
+  vec3 cc=mix(sh,lt,li*(0.42+0.58*max(day,0.5)));
+  float rim=(1.0-smoothstep(0.03,0.30,d))*(0.35+0.65*li);cc+=uSunCol*vec3(1.0,0.93,0.80)*rim*(0.16+0.75*pow(sd,5.0))*(0.25+0.75*day);
+  cc=mix(cc,mix(uHor,uGround,0.35),far*0.38+0.45*(1.0-smoothstep(0.0,0.12,q.y)));
+  c=mix(c,cc,al*mix(0.97,0.86,far)*mix(1.0,0.72,uNight));
+}
 void main(){
   vec4 a=uInvVP*vec4(vP,1.0,1.0);vec3 dir=normalize(a.xyz/a.w-uCamPos);float h=dir.y;
   vec3 L=uSunDir;float day=1.0-uNight;float sd=max(dot(dir,L),0.0);
@@ -2224,6 +2245,10 @@ void main(){
   c=mix(c,c*vec3(1.07,1.0,0.94)+vec3(0.035,0.025,0.01),side*(1.0-g)*0.55*day);
   c+=uSunCol*vec3(1.0,0.5,0.26)*low*pow(side,3.0)*exp(-max(h,0.0)*6.5)*0.6;
   c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;}
+  if(uGfxS.w>0.0&&low>0.02){ // v69 the bands of a low sun: gold at the rim, coral over it, rose, then the blue that is still up there
+    float k=uGfxS.w*smoothstep(0.02,0.45,low),hh=max(h,0.0),sw=0.30+0.70*side*side,lv=dot(uHor,vec3(0.3,0.55,0.15));
+    vec3 b=mix(vec3(1.34,0.84,0.36),vec3(1.24,0.56,0.40),smoothstep(0.02,0.15,hh));b=mix(b,vec3(0.86,0.46,0.66),smoothstep(0.12,0.30,hh));b=mix(b,vec3(0.30,0.40,0.86),smoothstep(0.26,0.60,hh));
+    c=mix(c,b*lv,k*mix(0.45,0.80,sw)*(1.0-0.35*smoothstep(0.5,0.9,hh)));}
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
   float sunT=0.0;
@@ -2232,6 +2257,7 @@ void main(){
   else sunT=pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18;
   c+=uSunCol*sunT*day*(1.0-uCloud*0.55)*uGfxS.z;
   c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6)*uGfxS.z;
+  if(uGfxS.w>0.0&&uNight>0.01&&sd>0.99935){vec2 m=vec2(dot(dir,normalize(vec3(L.z,0.0,-L.x))),dir.y-L.y)*60.0;c*=1.0-0.30*uNight*uGfxS.z*smoothstep(0.46,0.66,noise(m+20.0)*0.7+noise(m*2.3+4.0)*0.3);} // v69 the seas of the moon
   // stars + milky way
   if(uNight>0.01&&h>0.0){
     vec3 sp=floor(dir*270.0);float r=h3(sp);float st=step(0.9972,r)*(0.45+0.55*h3(sp+3.0));
@@ -2239,6 +2265,10 @@ void main(){
     float band=exp(-pow(dot(dir,normalize(vec3(0.35,0.55,-0.76))),2.0)*20.0);
     float mw=band*(0.3+0.7*fbm3(dir.xz/(h+0.35)*3.2+vec2(5.0)));
     float clr=1.0-uCloud*0.85;
+    if(uGfxS.w>0.0){ // v69 round stars in two sizes, some warm, some blue, thicker along the milky way
+      st=0.0;vec3 sc=vec3(0.0);for(int i=0;i<2;i++){vec3 q=dir*(i==0?62.0:118.0),c0=floor(q);float r0=h3(c0+float(i)*17.0);if(r0>(i==0?0.86:0.78)-0.22*band){vec3 o0=vec3(h3(c0+1.3),h3(c0+5.1),h3(c0+9.7))*0.5+0.25;float d0=length(q-c0-o0),z=fract(r0*91.7),w0=(i==0?0.075+0.11*z*z:0.11);
+        float s0=smoothstep(w0,w0*0.25,d0)*(0.75+0.9*z)+(i==0?0.22*z*z*smoothstep(0.34,0.0,d0):0.0);sc+=s0*mix(vec3(0.72,0.84,1.15),vec3(1.1,0.94,0.74),fract(r0*37.1))*(0.72+0.28*sin(uTime*(1.1+z*2.2)+r0*80.0));}}
+      c+=sc*uNight*smoothstep(0.02,0.16,h)*clr*(1.0-0.9*smoothstep(0.985,0.999,sd));mw*=1.7;}
     c+=vec3(st*tw)*uNight*smoothstep(0.0,0.2,h)*clr+vec3(0.5,0.56,0.82)*mw*0.17*uNight*smoothstep(0.0,0.3,h)*clr;
   }
   /* v29 clouds: big cartoon cumulus standing over the horizon (each a bunch of round puffs with a flat foot, a lit side and a cool shade
@@ -2248,6 +2278,12 @@ void main(){
     vec2 uv2=dir.xz/(max(h,0.0)+0.16)*0.3+vec2(uTime*0.006,-uTime*0.003);
     float ci=noise(vec2(uv2.x*0.6+uv2.y*0.9,uv2.y*3.4-uv2.x*0.7)*1.5)*0.6+noise(vec2(uv2.x*1.5+uv2.y*2.1,uv2.y*8.0-uv2.x*1.6)*1.4)*0.4;
     ci=smoothstep(0.56,0.86,ci)*smoothstep(0.16,0.5,h)*0.42;
+    if(uGfxS.w>0.0){ // v69 mares' tails: long streaks combed by the high wind, warped, feathered at one end
+      vec2 w=dir.xz/(max(h,0.0)+0.22)+vec2(uTime*0.0022,0.0);w+=(vec2(noise(w*0.9),noise(w*0.9+7.0))-0.5)*0.46;
+      float f=noise(vec2(w.x*0.8+w.y*0.3,w.y*6.0-w.x*2.0+noise(w*1.9+2.0)*1.6))*0.42+noise(vec2(w.x*1.7+w.y*0.6,w.y*21.0-w.x*7.6))*0.36+noise(vec2(w.x*3.0,w.y*47.0-w.x*17.0))*0.22,pt=noise(w*vec2(1.5,2.3)+11.0);
+      ci=smoothstep(0.38,0.80,f)*smoothstep(0.44,0.80,pt)*smoothstep(0.10,0.34,h)*0.56;
+      c=mix(c,mix(uCloudCol*1.05,uSunCol*vec3(1.05,0.66,0.60)+vec3(0.10,0.02,0.08),0.8*low),ci*(0.16+0.84*day)*mix(1.0,0.72,low));
+    }else
     c=mix(c,uCloudCol*1.04+uSunCol*0.06*day,ci*(0.3+0.7*day));
 #if defined(REAL)&&!defined(PAINT)
     { // v34 clouds on a real ceiling: torn banks lit from the sun's side, thinning into the haze
@@ -2260,7 +2296,14 @@ void main(){
         cc=mix(cc,uHor,1.0-smoothstep(0.02,0.24,h));c=mix(c,cc,dn*0.90*smoothstep(0.015,0.12,h)*(1.0-0.72*uNight));}
     }
 #else
-    if(el<0.75){
+    if(uGfxS.w>0.0){
+      float a0=atan(dir.x,dir.z),gap=smoothstep(3.14,2.98,abs(a0)); // (the seam of the angle lies to the north, in a stretch of open sky)
+      vec2 ld=normalize(vec2(sin(atan(L.x,L.z)-a0),clamp(sel-el,-0.4,1.0)*1.1+0.30));
+      vec3 c1=c;
+      heaps(c1,vec2(a0+uTime*0.00030+9.0,el),vec3(3.3,0.20,0.060),ld,sd,low,day,1.0);
+      heaps(c1,vec2(a0+uTime*0.00055+4.0,el),vec3(1.45,0.42,0.13),ld,sd,low,day,0.0);
+      c=mix(c,c1,gap);
+    }else if(el<0.75){
       float wob=(noise(vec2(az*9.0,el*20.0)+uTime*0.02)-0.5)*0.030+(noise(vec2(az*28.0,el*55.0))-0.5)*0.012;
 #ifdef PAINT
       vec2 fz=(vec2(noise(vec2(az*17.0,el*19.0)+3.0),noise(vec2(az*17.0,el*19.0)+41.0))-0.5)*0.050+(vec2(noise(vec2(az*52.0,el*58.0)),noise(vec2(az*52.0,el*58.0)+27.0))-0.5)*0.022;
@@ -3081,7 +3124,7 @@ R.render = function (S, W, H) {
   gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
   gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
   setAtm(P.U, S);
-  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, 0); }
+  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, on * g.skies * (dk < 1 ? 0 : 1)); }
   gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
   gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   // water
