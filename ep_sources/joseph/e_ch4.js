@@ -182,7 +182,7 @@ function cinParade4(S, G, next) {
   cine([
     { fn: () => { S.q.parade = 1; S.q.riding = 0; S.q.chariotOk = 1; if (S.flags.veh) S.flags.veh = 'chariot'; S.q.cartAt = { x: wx, z: wz, f: wf }; show(); G.teleport(wx - fx * 3.4, wz - fz * 3.4, wf); crowdLine(G, road, true); way = CT && CT.boardWay && CT.boardWay(S.q.cartAt); if (way) way.key = 'parade'; }, music: 'j_triumph', fadeIn: 1,
       cam: at(0.9, 5.2, 1.9), cam2: at(0.5, innerWidth>innerHeight*1.91 ? 5.234 : 4.7, 1.7), look: t => at(lerp(-1.5, innerWidth>innerHeight*1.91 ? .772 : .1, clamp((t - 1.2) / 3, 0, 1)), 0, 1.25), dur: 5.4, fov: 0.72,
-      each: t => { show(); const P = G.P; if (!way) return; if (t < 2.1) { const u = t / 2.1, e = u * u * (3 - 2 * u); P.x = lerp(wx - fx * 3.4, way.a[0], e); P.z = lerp(wz - fz * 3.4, way.a[1], e); P.y = hAt(P.x, P.z); P.face = wf; P.spd = 1.6 * Math.sin(Math.PI * u); P.phase = u * 9; } else { P.spd = 0; GG.Board.film(way, (t - 2.1) / 2.3); } },
+      each: t => { show(); const P = G.P; if (!way) return; if (t < 2.1) { if (!way.go4) way.go4 = followThrough(P, way.a[0], way.a[1], 0, 2.1, wf); way.go4(t); /* (the gait takes its steps from the ground he really covers: the feet slid) */ } else { P.spd = 0; GG.Board.film(way, (t - 2.1) / 2.3); } },
       t: '자기에게 있는 버금 수레에 그를 태우매', ref: '창세기 41:43' },
     { fn: () => { GG.Board && GG.Board.filmEnd(); G.teleport(wx, wz, wf); S.q.riding = 1; show(); }, keepFrame:true,cam:cAt(0,6.74,1.91,2.64),cam2:cAt(0,6.35,1.633,2.361),look:cAt(0,1.42,0,1.225),dur:7.5,fov:.812, sfx: 'cheerC', each: t => drive(0, t),
       t: '무리가 그 앞에서 소리 지르기를 「엎드리라」 하더라.', ref: '창세기 41:43' },
