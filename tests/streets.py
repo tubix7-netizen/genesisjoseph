@@ -199,7 +199,7 @@ def check(page, port):
     # Check every real threshold. Visit shared spaces after dark. For
     # private addresses wait for an adult's reply at the evening meal.
     doors = run("""()=>{
-      const g=G.Game,H=G.Homes,D=H.doors,s=g.S(),w=g.W(),blocked=[];
+      const g=G.Game,H=G.Homes,D=H.doors,s=g.S(),w=g.W(),blocked=[],waits=[];
       let count=0;
       for(const v of H.allV())for(let i=0;i<v.homes.length;i++){
         const {kind,k}=H.describe(v,i), priv=kind==='private';
@@ -228,13 +228,18 @@ def check(page, port):
         stepFrames(54,.94);stepFrames(6);
         // The host stays in the room while the leaf still swings, and is gone once it is shut.
         if(H.inside() || !D.threshold(d).solid || !!g.npc('hHost')!==(host && D.threshold(d).angle>0))blocked.push([k,'walk out']);
+        // The leaf waits for the lens that still follows him out, so he walks on a little where the street is steep.
+        let late=0;for(;late<40 && D.threshold(d).angle;late++)stepFrames(1);
+        const held=D.threshold(d).angle;
+        for(let j=0;j<24 && D.threshold(d).angle;j++)stepFrames(1,.94);
         for(let j=0;j<40 && D.threshold(d).angle;j++)stepFrames(1);
+        if(held)waits.push([k,+held.toFixed(2),!!D.lens(),+Math.hypot(g.CAM.x-g.P.x,g.CAM.z-g.P.z).toFixed(2),+Math.hypot(g.P.x-d.x,g.P.z-d.z).toFixed(2)]);
         if(g.npc('hHost') || D.threshold(d).angle)blocked.push([k,'host after the door']);
       }
-      return [count,blocked];
+      return [count,blocked,waits];
     }""")
     print("tested doors", doors, flush=True)
-    assert doors[0] > 0 and not doors[1], doors
+    assert doors[0] > 0 and not doors[1] and len(doors[2]) < 4, doors
     assert not errors, errors
 
 
