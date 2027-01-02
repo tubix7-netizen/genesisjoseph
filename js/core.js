@@ -222,7 +222,7 @@ class GB {
   get d() { return this._flat(); }
   set d(v) { this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; if (v && v.length) { const f = v instanceof Float32Array ? v : Float32Array.from(v); this._f = f; this._k = this._cap = f.length; } }
   take() { const f = this._flat(); delete f.push; this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; return f; } // hand over the data and let go of it
-  _emit(P, N, o, colFn) {
+  _emit(P, N, o, flat) { // flat: every face is a plane (box, tri)
     const gr = o._gr || null;
     const m = m4trs(TMP, o.at ? o.at[0] : 0, o.at ? o.at[1] : 0, o.at ? o.at[2] : 0, o.ry || 0, o.rx || 0, o.rz || 0,
       o.s ? o.s[0] : 1, o.s ? o.s[1] : 1, o.s ? o.s[2] : 1);
@@ -230,7 +230,7 @@ class GB {
     const b = o.b || 0, sw = o.sw || 0, j = o.j === undefined ? 0.05 : o.j, bf = o.bf || null;
     // ol: outline weight 0..1 (stored as negative "sway" so the outline shader can thin it)
     const olv = o.ol === undefined || o.ol >= 1 ? (o.soft ? clamp(o.soft, 0, 1) * 0.5 + 0.01 : null) : -(1 - clamp(o.ol, 0, 1)) - 1e-4;
-    const foot = !gr && !bf && !sw && olv === null && b < -2.75 && b > -3.25 ? (o.m ? o.m[13] : P0y(P, M)) : null; // a wall knows how high over its foot every corner lies (w1 worn)
+    const foot = (flat || o.foot) && !gr && !bf && !sw && olv === null && b < -2.75 && b > -3.25 ? (o.m ? o.m[13] : P0y(P, M)) : null; // a wall knows how high over its foot every corner lies (w1 worn)
     const base = typeof o.c === 'number' ? hexRGB(o.c) : [1, 1, 1];
     const fn = typeof o.c === 'function' ? o.c : null; const dk = o.dark || 0;
     for (let t = 0; t < P.length; t += 9) {
@@ -258,7 +258,7 @@ class GB {
   tri(a, b, c, o) { // raw world-ish triangle with flat normal
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    return this._emit([...a, ...b, ...c], [nx, ny, nz, nx, ny, nz, nx, ny, nz], o || {});
+    return this._emit([...a, ...b, ...c], [nx, ny, nz, nx, ny, nz, nx, ny, nz], o || {}, true);
   }
   quadN(a, b, c, d, o) { this.tri(a, b, c, o); this.tri(a, c, d, o); return this; }
   box(w, h, d, o) {
@@ -272,7 +272,7 @@ class GB {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       P.push(...a, ...b, ...c, ...a, ...c, ...dd); for (let i = 0; i < 6; i++) N.push(nx, ny, nz);
     }
-    return this._emit(P, N, this.plain ? o : roofOf(w, h, d, wallOf(w, h, d, grainOf(w, h, d, o))));
+    return this._emit(P, N, this.plain ? o : roofOf(w, h, d, wallOf(w, h, d, grainOf(w, h, d, o))), true);
   }
   cyl(rt, rb, h, seg, o) {
     o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];

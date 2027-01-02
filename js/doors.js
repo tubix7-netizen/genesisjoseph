@@ -56,7 +56,7 @@ function worn(g,m,r,seed,clay) {
     }
   }
   if(seed%5<3) { // soot: the wall itself darkens over the lintel, widest just above it
-    const H=r.h-tall-.42, W=gap*2+.5; if(H>.2)g.surf((u,v)=>[(u-.5)*W,tall+.19+H*v,r.hd+.006],12,7,{m,j:0,b:-3,flip:true,
+    const H=r.h-tall-.42, W=gap*2+.5; if(H>.2)g.surf((u,v)=>[(u-.5)*W,tall+.19+H*v,r.hd+.006],12,7,{m,j:0,b:-3,flip:true,foot:1,
       cuv:(u,v)=>{const q=Math.abs(u-.5)*2, s=Math.max(0,1-q*q*(1+1.2*v))*(1-v); return G.mixHex(clay(0,tall+.19+H*v-r.h/2),0x49331f,.66*Math.min(1,s*1.25));}});
   }
 }

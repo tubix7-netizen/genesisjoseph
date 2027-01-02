@@ -518,7 +518,7 @@ function furnish(P, W) {
   [0x8a3a2a, 0x2c5aa0, 0x3e8a66, 0x7a3a6a].forEach((c, i) => P('blanket', -47.6, 46 + i * 3.4, { ry: PI / 2, args: [c] }));
   P('jugBowl', -43.4, 47.4); P('jugBowl', -43.4, 54.2, { ry: 1 }); P('lampStand', -43.2, 50.8, { col: { r: 0.22, h: 1.6 } }); P('baskets', -43.4, 58, { ry: PI / 2, args: [2] }); P('chestEg', -43.6, 44.6, { ry: -PI / 2 });
   // the kitchen: bread on the table, a drying rack, grain baskets, firewood by the oven
-  P('loaves', -9.2, 45.4, { ry: PI / 2, dy: 0.84 }); P('hangRack', -8.3, 42.9, { ry: PI / 2, col: { w: 0.2, d: 2, h: 2, a: PI / 2 } });
+  P('loaves', -9.2, 45.4, { ry: PI / 2, dy: 0.84 }); P('oilLamp', -9.2, 46.1, { ry: 2.4, dy: 0.84 }); P('hangRack', -8.3, 42.9, { ry: PI / 2, col: { w: 0.2, d: 2, h: 2, a: PI / 2 } });
   P('baskets', -12.6, 41.6, { args: [3] }); P('woodStack', -8.5, 41.5, { ry: 0.3 }); P('stool', -10.4, 44.1);
   // the storeroom (곳간): stacked sacks, an amphora rack and the steward's tally desk
   P('ampRack', -12.5, 66.6, { col: { w: 1.8, d: 0.5, h: 1.2 } }); P('sacks', -10.4, 64.2); P('scribeDesk', -14.4, 62.2, { ry: PI / 2 }); P('oilLamp', -14.4, 62.6, { dy: 0.52 });
