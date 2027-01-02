@@ -70,7 +70,7 @@ Cl.useLadder = function (l) { const P = Game.P, W = Game.W(); const top = l.y0 +
 };
 // interaction: ladders are used with A
 Game.CTX.push(function (S, G2) { const P = Game.P, W = Game.W(); if (!W || P.climb || P.ride || (S.q && S.q.riding)) return null; const out = [];
-  for (const l of W.ladders || []) { const d = Math.hypot(l.x - P.x, l.z - P.z); const top = l.y0 + l.h; if (d < 1.8 && Math.abs(P.y - l.y0) < 1) out.push({ d: d - 0.3, label: '사다리 오르기', x: l.x, z: l.z, y: 1.2, use: () => Cl.useLadder(l), key: 'ladder', noMagnet: true });
+  for (const l of W.ladders || []) { const d = Math.hypot(l.x - P.x, l.z - P.z); const top = l.y0 + l.h; const on = d < 1.05 && Math.sin(P.face) * (l.x - P.x) + Math.cos(P.face) * (l.z - P.z) > 0.8 * d; /* v60 he stands at its foot and looks at it: a passer-by does not take the button away */ if (d < 1.8 && Math.abs(P.y - l.y0) < 1) out.push({ d: d - (on ? 1.6 : 0.3), label: '사다리 오르기', x: l.x, z: l.z, y: 1.2, use: () => Cl.useLadder(l), key: 'ladder', noMagnet: true });
     else if (Math.abs(P.y - top) < 0.8) { const tx = l.x - Math.sin(l.a) * 0.6, tz = l.z - Math.cos(l.a) * 0.6; const dd = Math.hypot(tx - P.x, tz - P.z); if (dd < 1.6) out.push({ d: dd - 0.3, label: '사다리 내려가기', x: tx, z: tz, y: 0.6, use: () => Cl.useLadder(l), key: 'ladderDown', noMagnet: true }); } }
   return out; });
 

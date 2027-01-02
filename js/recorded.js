@@ -23,6 +23,7 @@ const seedOf = rig => ((rig.lm && rig.lm.seed) || 0) * 3.7 + ((rig.fid && rig.fi
 R.weight = function (rig, st, lm, sp, dt) {
   const want = R.on && M.rec !== false && (lm.mode === 'move' || lm.mode === 'stop') && !st.limp && !st.swim && !st.air && !st.crouch && !st.ready && !st.hurt ? sst(0.05, 0.7, lm.reach || 0) * (1 - 0.4 * (lm.run || 0)) : 0;
   return lm.rw = lerp(lm.rw || 0, want, -Math.expm1(-dt * (st.air || st.flight ? 30 : 9))); /* in the air the jump owns the whole body */ };
+R.hero = { c: 'calmB', s: 'slowB', b: 'briskB', r: 'runA', mir: false, n: 0, a: 1 }; // v60 he is one man: his walk and run are the same every day (they used to be drawn by lot at each start)
 const CALM = ['calmA', 'calmB', 'calmC'], DEV = [0, 1, 2, 6, 7, 8, 9, 10, 11], BONE = [B.pelvis * 3, B.pelvis * 3 + 1, B.pelvis * 3 + 2, B.chest * 3, B.chest * 3 + 1, B.chest * 3 + 2, B.head * 3, B.head * 3 + 1, B.head * 3 + 2];
 function arm(rig, L, w, amp, spread) { const o = L ? 12 : 17, u = (L ? B.uArmL : B.uArmR) * 3, f = (L ? B.fArmL : B.fArmR) * 3, r = rig.rot, s = L ? 1 : -1; if (w < 0.004) return;
   const z = W[NC + o + 2] + W[o + 2] * amp; r[u] = lerp(r[u], W[NC + o] + W[o] * amp, w); r[u + 1] = lerp(r[u + 1], W[NC + o + 1] + W[o + 1] * amp, w); r[u + 2] = lerp(r[u + 2], s * Math.max(0.015, s * z) + s * spread, w);
@@ -31,7 +32,7 @@ const AL = [0, 0, 0], AR = [0, 0, 0], PO = [0, 0, 0];
 /* the knee points the way the foot stands, whatever the hips are turning to */
 const pole = (rig, x) => { const a = rig.rot[B.pelvis * 3 + 1], c = Math.cos(a), s = Math.sin(a); PO[0] = x * c - s; PO[1] = 0; PO[2] = x * s + c; return PO; };
 R.walk = function (rig, st, t) {
-  const lm = rig.lm, w = lm && lm.rw || 0; if (w < 0.01) return; const sp = Math.max(st.speed || 0, 0.3), bd = rig.body || {}, p = rig.rp || (rig.rp = (q => ({ c: st.hero ? 'calmB' : CALM[Math.floor(hashf(q) * 3)], s: hashf(q + 2) < 0.5 ? 'slowA' : 'slowB', b: hashf(q + 3) < 0.5 ? 'briskA' : 'briskB', r: hashf(q + 4) < 0.5 ? 'runA' : 'runB', mir: !st.hero && hashf(q + 5) < 0.5, n: Math.floor(hashf(q + 6) * 7), a: 0.86 + 0.3 * hashf(q + 7) }))(seedOf(rig)));
+  const lm = rig.lm, w = lm && lm.rw || 0; if (w < 0.01) return; const sp = Math.max(st.speed || 0, 0.3), bd = rig.body || {}, p = rig.rp || (rig.rp = st.hero ? Object.assign({}, R.hero) : (q => ({ c: CALM[Math.floor(hashf(q) * 3)], s: hashf(q + 2) < 0.5 ? 'slowA' : 'slowB', b: hashf(q + 3) < 0.5 ? 'briskA' : 'briskB', r: hashf(q + 4) < 0.5 ? 'runA' : 'runB', mir: hashf(q + 5) < 0.5, n: Math.floor(hashf(q + 6) * 7), a: 0.86 + 0.3 * hashf(q + 7) }))(seedOf(rig)));
   const cy = ((st.phase || 0) + (lm.ext || 0) - PI / 2) / (2 * PI) + p.n + (p.mir ? 0.5 : 0), run = lm.run || 0, k = 1 - run; W.fill(0); let v = 0;
   const on = (n, x) => { if (x < 0.02) return; const c = C[n]; take(c, cy * KEYS, true, p.mir, x, W); v += c.v * x; };
   const low = p.low = lerp(p.low || 0, LOWMOOD.test(st.emo || '') ? 1 : 0, 0.04), load = st.carry ? 0.8 : 0, old = bd.old ? 0.55 : 0, a = sst(0.95, 0.55, sp), b = sst(1.5, 2.3, sp); let rest = k;

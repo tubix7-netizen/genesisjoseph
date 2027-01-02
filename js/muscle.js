@@ -63,6 +63,7 @@ const quint = (x, v, T, u) => { const s = u / T, s3 = s * s * s, vt = v * T; ret
 M.inertialize = function (rig, st, t, choreo) {
   const n = rig.n * 3, z = rig.mz || (rig.mz = mk(n, t)), r = rig.rot, nj = Math.min(NJ, rig.n); let dt = t - z.t; z.t = t; if (!(dt > 0)) dt = 1 / 60; else if (dt > 0.25) dt = 0.25; clock();
   const key = keyOf(st), lm = rig.lm || {}, mode = lm.mode || '', far = dt > 0.026 ? dt * 60 : 1;
+  if (!z.jf) z.jf = new Uint8Array(NJ);
   const cut = !z.on || (!rig.continuous && (rig.cut || (key !== z.key && fr-cutF<=2 && G.Game?.cineOn))); rig.cut = 0; z.fresh = cut;
   // The shared sit/rise curve already starts at the last displayed pose.
   // Filtering each joint again breaks the timing between hips and knees.
@@ -82,7 +83,8 @@ M.inertialize = function (rig, st, t, choreo) {
     // body until the legs had already straightened. Entry still blends.
     const own = !!st.flight || !!st.ladder || key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
     for (let j = 0; j < nj; j++) { if (SKIP(j)) continue; const o = j * 3, a = rv(r, z.raw, o, V), br = BR[j] * far, ex = Math.hypot(V[0] - z.rvel[o] * dt, V[1] - z.rvel[o + 1] * dt, V[2] - z.rvel[o + 2] * dt);
-      const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
+      const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && !z.jf[j] && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
+      z.jf[j] = jump ? 1 : 0; /* v60 the frame after a break only tells how fast the new pose moves; judged at once, a quick arm was a new break in every frame, and it hung in the air and then shot after */
       if (jump) { V[0] = V[1] = V[2] = 0; } else { z.rvel[o] = V[0] / dt; z.rvel[o + 1] = V[1] / dt; z.rvel[o + 2] = V[2] / dt; } if (all) z.rvel[o] = z.rvel[o + 1] = z.rvel[o + 2] = 0;
       if (k) { const d = rv(z.prev, r, o, V); if (d > 0.012) { z.x[o] = V[0]; z.x[o + 1] = V[1]; z.x[o + 2] = V[2]; const vm = cb ? 14 : 8; let vx = rise ? 0 : z.vel[o], vy = rise ? 0 : z.vel[o + 1], vz = rise ? 0 : z.vel[o + 2]; const l = Math.hypot(vx, vy, vz); if (l > vm) { vx *= vm / l; vy *= vm / l; vz *= vm / l; }
         let T = TB[j] * k * who * (0.5 + 0.56 * Math.min(2, d / 0.9)); T = Math.max(cb ? 0.1 : 0.16, T); const cl = -(vx * V[0] + vy * V[1] + vz * V[2]) / d; if (cl > 0) T = Math.max(0.09, Math.min(T, 5 * d / cl)); // (already on its way: no overshoot)
