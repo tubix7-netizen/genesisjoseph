@@ -75,7 +75,7 @@ GR.second = second;
 // =================================================================== 3. 드는 자세
 const SGN = -1, up = (a, x) => nrm([x || 0, sin(a), cos(a)]), swing = st => sin(st.phase || 0) * Math.min(1, (st.speed || 0) / 2.2), R = (rig, p, k, pole) => H.reach(rig, 'R', 'c', p, k, pole || [0.7, -1, -0.35]);
 const hang = (a, x) => (rig, st, t, k) => { const f = B.fArmR * 3; rig.rot[f] = lerp(rig.rot[f], Math.min(rig.rot[f], -0.34), k); aim(rig, false, up(a, x), k); }; // (the arm keeps swinging, the wrist carries)
-const strike = p => p < 0.45 ? sst(0, 0.45, p) : 1 - sst(0.45, 0.64, p);
+const strike = (p, a) => p < (a || 0.36) ? sst(0, a || 0.36, p) : 1 - sst(a || 0.36, 0.67, p); /* a = where the blow begins to fall (an axe 0.36, a hoe, lifted from the ground, 0.42): later than that, and the hands flew faster than a man's */
 const IDLE = {
   axe: hang(-0.42, 0.04), hammer: hang(-0.42, 0.04), sickle: hang(-0.1, 0.06), knife: hang(-0.35, 0.05), club: hang(-0.5, 0.05),
   bow: (rig, st, t, k) => { const f = B.fArmL * 3; rig.rot[f] = lerp(rig.rot[f], Math.min(rig.rot[f], -0.42), k); aim(rig, true, up(0.42, 0.05), k); }, // hanging from the left hand, string up
@@ -104,7 +104,7 @@ const ACT = {
   cast: (rig, st, t, k) => { const p = st.actT || 0, u = p < 0.4 ? sst(0, 0.4, p) : 1 - sst(0.4, 0.62, p); R(rig, [-0.16, lerp(1.12, 1.4, u), lerp(0.36, 0.2, u)], k); aim(rig, false, up(lerp(0.5, 2.1, u), -0.12), k, 1.2); second(rig, -0.22, k); },
   thrust: (rig, st, t, k) => { aim(rig, false, [0.02, 0.02, 1], k, 1.35); if (rig.tgK === 'spear') second(rig, 0.34, k); } };
 /* w1 v61 folded him double to get the short hoe down, and the blade landed between his own feet. The low end of the stroke is a place on the earth before him. */
-const HOE_LO = [-0.07, 0.6, 0.44], HOE = (rig, st, t, k) => { const u = strike(st.actT || 0), a = H.pointOn(rig, 'c', [-0.13, 1.5, 0.2]), dr = (st.actT || 0) > 0.64 ? 0.13 * sst(0.64, 0.92, st.actT) : 0.13 * (1 - sst(0, 0.16, st.actT || 0)); /* the blade is drawn back through the soil */
+const HOE_LO = [-0.07, 0.6, 0.44], HOE = (rig, st, t, k) => { const u = strike(st.actT || 0, 0.42), a = H.pointOn(rig, 'c', [-0.13, 1.5, 0.2]), dr = (st.actT || 0) > 0.64 ? 0.13 * sst(0.64, 0.92, st.actT) : 0.13 * (1 - sst(0, 0.16, st.actT || 0)); /* the blade is drawn back through the soil */
   H.reach(rig, 'R', 'w', [lerp(HOE_LO[0], a[0], u), lerp(HOE_LO[1] + rig.off[1] * 0.4, a[1], u), lerp(HOE_LO[2] - dr, a[2], u)], k, [1, -0.5, -0.2]); aim(rig, false, up(lerp(-0.78, 2.0, u), 0.06), k, 1.15); second(rig, -0.3, k); }; ACT.thrust2 = ACT.thrust3 = ACT.thrust;
 const FREE = /^(sling|dodge|climb|swim|fallen|sleep|lie|swingStaff)/;
 /* v59 the same turn of the arm can be written in two ways, half a turn apart on every axis. The holds below scale and mix the angles themselves, so they

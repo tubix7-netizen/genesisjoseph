@@ -605,14 +605,14 @@ function nodeAction(n) {
   if (t.act) return dep ? null : t.act(n, S, Game); // custom finds (honey, nests…) define their own action
   if (t.tree) {
     if (dep) return null;
-    if (tool('axe')) return { label: `${t.n} 베기`, anim: 'chop', dur: 0.6, hits: 3, prop: 'axe', fn: () => { const fr = t.fruit && S.flags.shook !== S.day + ':' + n.id; give('wood', 2); give('branch', 1); if (fr) give(t.fruit, 2); S.nodes[n.id] = S.day + 4; refreshNodes(); FX.burst(n.x, n.y + 1.5, n.z, 18, { c: [0.45, 0.6, 0.3], sp: 2, up: 2 }); } };
+    if (tool('axe')) return { label: `${t.n} 베기`, anim: 'chop', dur: 0.86, hits: 3, prop: 'axe', fn: () => { const fr = t.fruit && S.flags.shook !== S.day + ':' + n.id; give('wood', 2); give('branch', 1); if (fr) give(t.fruit, 2); S.nodes[n.id] = S.day + 4; refreshNodes(); FX.burst(n.x, n.y + 1.5, n.z, 18, { c: [0.45, 0.6, 0.3], sp: 2, up: 2 }); } };
     if (S.flags['shook:' + n.id] === S.day) return null;
     return { label: '가지 흔들기', anim: 'pick', dur: 0.7, fn: () => { S.flags['shook:' + n.id] = S.day; give('branch', 1); if (t.fruit) give(t.fruit, 2); FX.burst(n.x, n.y + 2.2, n.z, 14, { c: [0.5, 0.65, 0.3], sp: 1.4, up: 0.5, g: 2 }); } };
   }
   if (dep) return null;
   if (t.need && !tool(t.need)) return { label: `${TOOLS[t.need]}가 필요해요`, disabled: true };
   const lab = t.label || { deadwood: '가지 줍기', rock: '돌 줍기', creek: '시냇돌 줍기', flintrock: '부싯돌 깨기', blackrock: '검은 돌 깨기', boulder: '바위 깨기', reeds: '갈대 베기', clay: '진흙 뜨기', straw: '짚 모으기' }[n.type] || `${t.n} 줍기`;
-  return { label: lab, anim: t.need === 'hammer' ? 'mine' : 'gather', dur: t.need === 'hammer' ? 0.6 : 0.65, hits: t.need === 'hammer' ? 3 : 1, prop: t.need === 'hammer' ? 'hammer' : null, fn: () => { for (const k in t.give) give(k, t.give[k]); if (G.Stones) G.Stones.bonus(n.type); S.nodes[n.id] = S.day + t.re; refreshNodes(); FX.burst(n.x, n.y + 0.3, n.z, 10, { c: [0.75, 0.68, 0.55], sp: 1.2, up: 1.5 }); } };
+  return { label: lab, anim: t.need === 'hammer' ? 'mine' : 'gather', dur: t.need === 'hammer' ? 0.8 : 0.65, hits: t.need === 'hammer' ? 3 : 1, prop: t.need === 'hammer' ? 'hammer' : null, fn: () => { for (const k in t.give) give(k, t.give[k]); if (G.Stones) G.Stones.bonus(n.type); S.nodes[n.id] = S.day + t.re; refreshNodes(); FX.burst(n.x, n.y + 0.3, n.z, 10, { c: [0.75, 0.68, 0.55], sp: 1.2, up: 1.5 }); } };
 }
 
 // =================================================================== FARMING
@@ -1040,7 +1040,7 @@ function resolveContext() {
   for (const s of over ? none : ENT.sites) { if (siteBuilt(s.id) || (s.avail && !s.avail(S))) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > (s.r || 4)) continue;
     const pr = S.siteWork && S.siteWork[s.id];
     if (pr && s.puzzle && G.Puzzle) { cands.push({ d: d + 0.3, label: `${s.n} · ${(s.stages || [])[pr.n] || '짓기'}`, x: s.x, z: s.z, y: 1.6, use: () => G.Puzzle.work(s), key: 'site:' + s.id }); continue; } // v18.14 granaries: each stage is a brick puzzle
-    if (pr) { cands.push({ d: d + 0.3, label: `${s.n} 짓기 · ${(s.stages || [])[pr.n] || '일하기'} (${pr.n + 1}/${s.work})`, x: s.x, z: s.z, y: 1.6, anim: 'hoe', dur: 0.55, hits: 3, prop: 'hammer', fn: () => Game.siteWork(s), key: 'site:' + s.id, repeat: true }); continue; }
+    if (pr) { cands.push({ d: d + 0.3, label: `${s.n} 짓기 · ${(s.stages || [])[pr.n] || '일하기'} (${pr.n + 1}/${s.work})`, x: s.x, z: s.z, y: 1.6, anim: 'hoe', dur: 0.72, hits: 3, prop: 'hammer', fn: () => Game.siteWork(s), key: 'site:' + s.id, repeat: true }); continue; }
     cands.push({ d: d + 0.3, label: `${s.n} 짓기`, x: s.x, z: s.z, y: 1.6, use: () => G.UI.site(s), key: 'site:' + s.id }); }
   // plot ahead
   const t = over ? null : tileAt(P.x + fx * 1.05, P.z + fz * 1.05) || tileAt(P.x, P.z);
