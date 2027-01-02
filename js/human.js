@@ -205,7 +205,11 @@ late('tearClothes', (r, p, t, st) => { const k = sst(0.1, 0.4, st.npcLoop ? 0.5 
 late('beg', (r, p, t) => { const s = 0.015 * Math.sin(t * 2.2); reach(r, 'L', 'c', [0.075, 1.16 + s, 0.34], 1, IN); reach(r, 'R', 'c', [-0.075, 1.17 - s, 0.35], 1, IN); });
 late('grabCloth', (r, p, t) => { const s = 0.015 * Math.sin(t * 5); reach(r, 'R', 'c', [-0.06, 1.27, 0.42 - Math.abs(s)], 1, IN); reach(r, 'L', 'c', [0.05, 1.18, 0.38 - Math.abs(s)], 1, IN); });
 late('present', (r) => { reach(r, 'L', 'c', [0.07, 1.13, 0.36], 1, IN); reach(r, 'R', 'c', [-0.07, 1.13, 0.36], 1, IN); });
-late('shave', (r, p, t) => { const u = (t * 0.62) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, o = u < 0.62 ? 0 : 0.05 * Math.sin((u - 0.62) / 0.38 * Math.PI); /* slow strokes down the cheek, off the skin on the way up */ reach(r, 'R', 'h', [-0.165 - o, 1.3 + 0.055 * s, 0.125 + o], 1, [0.5, -1, 0.1]); reach(r, 'L', 'c', [0.14, 1.16, 0.3], 1, [0.5, -1, -0.2]); });
+late('shave', (r, p, t) => { /* the razor on his right cheek: the blade lies against the skin and goes down to the jaw, leaves it, comes back up; the other hand keeps the skin taut */
+  const u = (t % 1.9) / 1.9, dn = sst(0.1, 0.66, u) * (1 - sst(0.74, 1, u)), off = sst(0.64, 0.76, u) * (1 - sst(0.88, 1, u)), F = frameOf(r, B.head), at = q => { const v = app(F.R, q); return [F.p[0] + v[0], F.p[1] + v[1], F.p[2] + v[2]]; };
+  const ck = at([-0.1 + 0.012 * dn - 0.03 * off, 0.16 - 0.065 * dn, 0.075 + 0.035 * dn + 0.03 * off]), d = nrm([0.24, 0.62, -0.75]), T = [-0.19, 1.34 - 0.05 * dn, 0.27 + 0.03 * off];
+  for (let i = 0; i < 4; i++) { reach(r, 'R', 'w', T, 1, [1, -0.75, 0.1]); if (!G.Grasp) break; G.Grasp.aim(r, false, d, 1, 1.1); const q = frameOf(r, B.handR), w = app(q.R, [0.004, -0.098, 0.012]); for (let c = 0; c < 3; c++) T[c] += clamp(ck[c] - d[c] * 0.128 - q.p[c] - w[c], -0.07, 0.07) * 0.8; } /* (the fist, not the wrist, stands below the blade) */
+  reach(r, 'L', 'w', at([0.12, 0.02, 0.1]), 1, [1, -0.8, 0]); });
 late('kneelPray', (r, p, t) => pair(r, 1.27 + 0.006 * Math.sin(t * 1.3), 0.21));
 late('grace', (r, p, t) => pair(r, 1.23 + 0.006 * Math.sin(t * 1.2), 0.2));
 

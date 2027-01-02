@@ -187,8 +187,8 @@ function fatherHears(S, G) { DR.ph = 6; GG.DW.wake(); S.time = 16.2; const { x, 
   place('jacob', jx, jz, Math.atan2(x - jx, z - jz), { vis: true }); watchFamily(x-.53,z+2.94,byStory); place('benjamin', x - 2.2, z + 1.4, 1.9, { vis: true });
   const leave=followThrough(G.P,x-.3,z-3.4,.423,3.60,Math.PI);
   const separate=partWays(true);
-  cine([{ cam: [x - 1.5, h + 1.7, z - 1.7], cam2: [x - 1.1, h + 1.65, z - 1.2], look: [jx, h + 1.35, jz], fov: 0.8, dur: 4.6, fadeIn: 1.4, music: 'j_canaan', t: '그가 그 꿈으로 부형에게 고하매 아비가 그를 꾸짖고', ref: '창세기 37:10', e: 'solemn' },
-    { cam: [x - 0.5, h + 1.45, z - 0.2], cam2: [x - 0.3, h + 1.5, z + 0.15], look: [jx, h + 1.42, jz], fov: 0.72, dur: 8, n: '야곱', t: '너의 꾼 꿈이 무엇이냐? 나와 네 모와 네 형제들이 참으로 가서 땅에 엎드려 네게 절하겠느냐?', ref: '창세기 37:10', e: 'solemn' },
+  cine([{ keepFrame: true, /* past his left shoulder, the family to one side (he stood in the line, and a brother's head grew out of his father's hat) */ cam: [x - 1.57, h + 1.66, z - 0.73], cam2: [x - 1.3, h + 1.62, z - 0.42], look: [jx, h + 1.28, jz], fov: 0.8, dur: 4.6, fadeIn: 1.4, music: 'j_canaan', t: '그가 그 꿈으로 부형에게 고하매 아비가 그를 꾸짖고', ref: '창세기 37:10', e: 'solemn' },
+    { keepFrame: true, cam: [x - 0.85, h + 1.5, z + 0.25], cam2: [x - 0.65, h + 1.5, z + 0.5], look: [jx, h + 1.33, jz], fov: 0.72, dur: 8, n: '야곱', t: '너의 꾼 꿈이 무엇이냐? 나와 네 모와 네 형제들이 참으로 가서 땅에 엎드려 네게 절하겠느냐?', ref: '창세기 37:10', e: 'solemn' },
     { each:t=>{separate(t);leave(t);},keepFrame:true,
       cam:[x-2.21,h+1.801,z+1.04],cam2:[x-3.47,h+2.57,z+3.12],
       look:[x-.632,h+1.11,z+5.91],look2:[x-1.52,h+1.08,z+11.13],fov:.84, dur: 5, t: '그 형들은 시기하되', ref: '창세기 37:11' },

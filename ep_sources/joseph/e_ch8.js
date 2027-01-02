@@ -96,8 +96,13 @@ function seat8(S, G) {
     { t: '맏이부터 막내까지 나이순으로', ok: true },
     { t: '요셉과 가까운 순서로', ok: false, fb: '형들은 요셉이 자기들의 나이 순서를 알고 있다는 데 놀랐어요.' }
   ] }], () => {
-    seatAll8(); c.seated = c.portion = 1;
-    say([T('그들이 요셉의 앞에 앉되 그 장유의 차서대로 앉히운바 되니 그들이 서로 이상히 여겼더라.', '창세기 43:33')], () => G.checkStep());
+    /* each goes to his own place on his own feet (the whole row used to jump from standing to sitting), then they look at one another */
+    const hx = HX8, hz = HZ8, hh = hAt(hx, hz + 4), N = id => G.npc(id), at = (id, who, t) => { const n = N(id); if (n && GG.Gaze && GG.Gaze.at) GG.Gaze.at(n, who, t); };
+    cine([
+      { fn: () => { G.teleport(hx, hz + 3.4, 0); cpose('stoolWarm', 0, true); bros8Wait(); BRO11.forEach((id, i) => { const [x, z] = SEAT8(i), n = N(id); if (!n) return; if (n.col) n.col.on = false; walkTo(id, x, z, 1.15 + 0.16 * Math.abs(x - n.x), m => { m.face = m.homeFace = Math.PI; m.sit = true; }); }); },
+        cut: true, keepFrame: true, cam: [hx - 8.4, hh + 2.5, hz + 3.0], cam2: [hx - 7.6, hh + 2.2, hz + 3.2], look: [hx - 0.6, hh + 0.9, hz + 7.9], fov: 0.84, dur: 5.6 },
+      { fn: () => { seatAll8(); BRO11.forEach((id, i) => at(id, N(BRO11[i % 2 ? i - 1 : Math.min(10, i + 1)]), 7)); }, cut: true, keepFrame: true, cam: [hx + 7.4, hh + 1.75, hz + 4.5], cam2: [hx + 6.6, hh + 1.6, hz + 4.3], look: [hx + 2.4, hh + 0.95, hz + 6.9], fov: 0.74, dur: 7, t: '그들이 요셉의 앞에 앉되 그 장유의 차서대로 앉히운바 되니 그들이 서로 이상히 여겼더라.', ref: '창세기 43:33' },
+    ], () => { cpose(null); BRO11.forEach(id => { const n = N(id); if (n && n.col) n.col.on = true; }); seatAll8(); c.seated = c.portion = 1; G.checkStep(); }, { cut: true });
   });
 }
 
