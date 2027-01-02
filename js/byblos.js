@@ -125,7 +125,7 @@ function buildStage(W) { const R = G.R, g = new G.GB(77), cols = [], C = (o) => 
   let sd = 53; const rng = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const MT = [[-95, 70, 46, 52], [-40, 62, 40, 46], [8, 74, 50, 60], [58, 64, 42, 48], [110, 72, 48, 54], [-150, 80, 50, 44], [160, 82, 52, 46], [30, 110, 60, 70], [-80, 112, 58, 62]];
   /* v18.34 a wide green ground out to the horizon behind and beside the town (there was empty sky under the mountains), and the mountains
      stand further back behind foothills (their steep sides rose right at the town's edge) */
-  g.box(460, 1, 340, { at: [X, BY - 0.68, Z + 140], c: 0x7a8a5a, j: 0.04 });
+  g.box(460, 1, 336, { at: [X, BY - 0.68, Z + 142], c: 0x7a8a5a, j: 0.04 });
   for (let i = 0; i < 26; i++) { const fx = -150 + i * 12 + (rng() - 0.5) * 6, fz = 52 + rng() * 22, fr = 14 + rng() * 10; g.sph(fr, 10, 5, { at: [X + fx, BY - fr * 0.3, Z + fz], s: [1, 0.55, 0.8], c: [0x6e7e52, 0x748656, 0x667648][i % 3], j: 0.06 });
     for (let k = 0; k < 3; k++) { const tx = fx + (rng() - 0.5) * fr, tz = fz - fr * 0.3 + rng() * fr * 0.4; if (tz < 36) continue; cedarTree(g, X + tx, BY + fr * 0.08, Z + tz, 1 + rng() * 0.5); } }
   for (const m of MT) m[1] += 34;
