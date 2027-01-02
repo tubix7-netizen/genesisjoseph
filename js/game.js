@@ -1255,6 +1255,7 @@ function footfall(st) {
   const x = foot[12], z = foot[14], water = EP.waterAt && EP.waterAt(x, z, S);
   const wet = P.y < (water ? water.level : W.water ? W.water.level : -99) + 0.05;
   const surf = inCave() ? 'stone' : wet ? 'water' : W.surfAt ? W.surfAt(x, z) : 'sand';
+  if (surf === 'sand' && G.SandPrint) G.SandPrint.press(x + Math.sin(P.face) * 0.055, z + Math.cos(P.face) * 0.055, P.face, beat & 1 ? 0 : 1, 1, Math.min(1, 0.8 + st.speed * 0.05)); // v72
   sfx('step', { surf, vol: Math.min(1, 0.35 + st.speed / 8), pitch: 0.9 + Math.random() * 0.2, gap: 0.12 });
   if (st.speed > 4.5 && !wet) {
     const grass = surf === 'grass';
