@@ -7,7 +7,8 @@ const Main = G.Main = {};
 const canvas = $('view');
 let ok = false;
 try { ok = R.init(canvas, { aa: R.post && !/[?&]post=0\b/.test(location.search) ? false /* v29 js/post.js multisamples its own target */ : /[?&]aa=1\b/.test(location.search) || !(Game.COARSE && Game.SET.quality !== 'high') && !/[?&]aa=0\b/.test(location.search) }); } catch (e) { console.error(e); ok = false; }
-if (!ok) { const box = $('loadErr'); box.hidden = false; $('title').hidden = true; if (G.Steady && G.Steady.noGL) G.Steady.noGL(box); return; }
+const Boot = window.Boot;
+if (!ok) { Boot.gone(); const box = $('loadErr'); box.hidden = false; $('title').hidden = true; if (G.Steady && G.Steady.noGL) G.Steady.noGL(box); return; }
 FX.init(); Game.dpr = Math.min(window.devicePixelRatio || 1, 2); UI.resize();
 const EPS = Object.keys(G.EP).filter(k => G.EP[k] && G.EP[k].title); // every registered episode gets a title card
 let last = null; try { last = localStorage.getItem('genesisLast'); } catch (e) { }
@@ -60,6 +61,7 @@ $('eps').addEventListener('click', e => {
 Main.play = function (ep, fresh, slot) { if (Main._go) return; Main._go = 1; setTimeout(() => { Main._go = 0; }, 1500); /* v18.34 a double tap no longer builds the world twice */
   try { localStorage.setItem('genesisLast', ep); } catch (e) { }
   if (!slot) { slot = SLOTS.find(n => !Game.hasSave(ep, n)) || Game.slot; } Game.setSlot(slot); // a new game goes into an empty slot
+  const si = fresh ? null : slotInfo(ep, slot); Boot.go(si && si.ch || '프롤로그', si ? si.day : G.EP[ep].title);
   if (fresh) Game.deleteSave(ep, slot);
   UI.fade(() => { UI.clearTags(); Game.start(ep, fresh); UI.buildMap(); playing = ep; }, () => { });
 };
@@ -79,15 +81,18 @@ if (hot && hot.snapshot) hot.snapshot(() => { if (playing) Game.save(true); retu
 /* v18.12: building the world takes seconds and blocks the page, so the title card is painted first (buttons wait, with a note), then the world is built. */
 const tn = $('tNote'), tnText = tn ? tn.textContent : '';
 $('eps').classList.add('wait'); if (tn) tn.textContent = '불러오는 중…';
+const later = f => requestAnimationFrame(() => setTimeout(f, 30));
+/* v69 #boot (index.html): the screen of the eleven stars stays until the people are there and the first pictures have been drawn, so the title never comes up bare or halting */
+const drawn = n => new Promise(res => { const a = okFrames + n, t = performance.now(), f = () => okFrames >= a || performance.now() - t > 2500 ? res() : setTimeout(f, 30); f(); });
 const go = async d => {
   try {
     const models = G.Folk?.load();
+    Boot.set(0.64, 0.82, 2600); await new Promise(later); // (the coming stretch blocks the page: its stars are set going first)
     if (!playing) boot(d);
-    G.Audio?.prepare?.();
-    await models;
-  } finally { $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
+    G.Audio?.prepare?.(); Boot.set(0.82, 0.91, 1200);
+    await models; Boot.set(0.91); await drawn(4);
+  } finally { await new Promise(res => Boot.done(res)); $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
 };
-const later = f => requestAnimationFrame(() => setTimeout(f, 30));
 if (hot && hot.ready) hot.ready(d => later(() => go(d))); else later(() => Promise.resolve(G.Steady && G.Steady.sure).then(() => go((hot && hot.data) || (G.Steady && G.Steady.resume && Game.hasSave(G.Steady.resume) ? { playing: G.Steady.resume } : {}))).then(() => { if (playing && G.Steady && G.Steady.resume) G.Steady.back(); })); /* v50 the page was closed by the phone in the middle of the story: straight back to it */
 addEventListener('pagehide', () => { if (playing) Game.save(true); });
 setInterval(() => { if (playing && Game.mode === 'play' && !UI.busy() && !Game.cineOn && !(G.Cine && G.Cine.on)) Game.save(true); }, 40000); /* v18.34 not in the middle of a cutscene */ // v18.23 auto-save to the slot being played

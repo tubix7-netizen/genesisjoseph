@@ -13,7 +13,7 @@ const navy = (r, g, b) => b > r + 5 && b >= g && r < 62 && g < 90 && b < 190;
 const hex = v => v.toString(16).padStart(2, '0');
 const recolour = t => t.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g, (m, r, g, b) => navy(+r, +g, +b) ? m.slice(0, m.indexOf('(') + 1) + warm(+r, +g, +b).join(',') : m)
   .replace(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b(?![0-9a-f])/gi, (m, r, g, b) => { r = parseInt(r, 16); g = parseInt(g, 16); b = parseInt(b, 16); return navy(r, g, b) ? '#' + warm(r, g, b).map(hex).join('') : m; });
-const done = new WeakSet(); function dye() { for (const s of document.querySelectorAll('style')) if (!done.has(s)) { done.add(s); if (s.id === 'skin41') continue; const t = s.textContent, n = recolour(t); if (n !== t) s.textContent = n; } }
+const done = new WeakSet(); function dye() { for (const s of document.querySelectorAll('style')) if (!done.has(s)) { done.add(s); if (s.id === 'skin41' || s.id === 'bootCss') continue; /* (the loading screen keeps its night sky) */ const t = s.textContent, n = recolour(t); if (n !== t) s.textContent = n; } }
 dye(); setTimeout(dye, 0); addEventListener('load', dye);
 
 const css = document.createElement('style'); css.id = 'skin41'; css.textContent = `

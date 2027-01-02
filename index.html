@@ -545,6 +545,67 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 
 </style>
 
+<div id="boot" role="status" aria-label="불러오는 중">
+<style id="bootCss">
+#boot{position:fixed;inset:0;z-index:80;overflow:hidden;background:#070b1c;color:#f4e8cc;text-align:center;font-family:var(--serif);transition:opacity .7s ease;touch-action:none}
+#boot.go{transition-duration:.35s;pointer-events:none}#boot.off{opacity:0;pointer-events:none}#boot[hidden]{display:none}
+#boot .bo-sky{position:absolute;inset:0;background:radial-gradient(120% 46% at 50% 104%,#8a5330 0,#4a3040 34%,rgba(28,26,62,.6) 64%,rgba(7,11,28,0) 100%),linear-gradient(180deg,#070b1c,#101a40 62%,#1c2450)}
+#boot .bo-hill{position:absolute;left:-10%;right:-10%;bottom:-9vh;height:25vh;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(180deg,#1d1526,#0a0711 70%)}
+#boot .bo-ring{position:absolute;left:50%;top:43%;width:0;height:0;--u:min(1vw,.62vh)}
+#boot .bo-st,#boot .bo-big{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));transition:transform 1s cubic-bezier(.45,0,.3,1)}
+#boot .bo-st b,#boot .bo-big b{position:absolute;display:block;opacity:.13;will-change:opacity;background:center/contain no-repeat}
+#boot .bo-st b{width:calc(7*var(--u));height:calc(7*var(--u));margin:calc(-3.5*var(--u));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop stop-color='%23fff3cf' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23f2c565' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='15' fill='url(%23a)'/%3E%3Cpath d='M0-13Q1.6-1.6 13 0 1.6 1.6 0 13-1.6 1.6-13 0-1.6-1.6 0-13Z' fill='%23fff6dc'/%3E%3C/svg%3E")}
+#boot .bo-big b{width:calc(17*var(--u));height:calc(17*var(--u));margin:calc(-8.5*var(--u))}
+#boot .bo-sun b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop offset='.45' stop-color='%23f8ce74' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23e59a4a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='19' fill='url(%23a)'/%3E%3Ccircle r='8.5' fill='%23fbdc92'/%3E%3C/svg%3E")}
+#boot .bo-moon b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop offset='.3' stop-color='%23cfdcff' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%23aebfff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='19' fill='url(%23a)'/%3E%3Cpath d='M4-9A9.4 9.4 0 1 0 8.6 5.4 8 8 0 0 1 4-9Z' fill='%23eef2ff'/%3E%3C/svg%3E")}
+#boot .bo-sheaf{position:absolute;width:calc(30*var(--u));height:calc(40*var(--u));left:calc(-15*var(--u));top:calc(-14*var(--u))}
+#boot .bo-glow{position:absolute;width:calc(70*var(--u));height:calc(70*var(--u));left:calc(-35*var(--u));top:calc(-32*var(--u));border-radius:50%;background:radial-gradient(circle,rgba(247,206,120,.34),rgba(247,206,120,0) 66%);animation:bootGlow 3.6s ease-in-out infinite alternate}
+@keyframes bootGlow{from{opacity:.45}to{opacity:1}}
+#boot.full .bo-st,#boot.full .bo-big{transform:translate(calc(var(--x)*var(--u)*-.07),calc(5*var(--u)))}
+#boot .bo-v{position:absolute;left:24px;right:24px;top:calc(43% + 37*min(1vw,.62vh));font-size:16.5px;line-height:1.7;letter-spacing:.04em;word-break:keep-all}#boot .bo-v small{display:block;margin-top:5px;font-size:12px;letter-spacing:.14em;color:#e5b552}
+#boot .bo-tip{position:absolute;left:28px;right:28px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);font:500 14px/1.6 var(--sans);color:rgba(244,232,204,.86);word-break:keep-all;text-wrap:balance}
+#boot .bo-now{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);font:600 12px/1.4 var(--sans);letter-spacing:.1em;color:rgba(229,181,82,.9)}
+#boot .bo-now i{font-style:normal;animation:bootDot 1.5s infinite both}#boot .bo-now i:nth-of-type(2){animation-delay:.25s}#boot .bo-now i:nth-of-type(3){animation-delay:.5s}@keyframes bootDot{0%,100%{opacity:.15}40%{opacity:1}}
+#boot button{display:block;margin:10px auto 0;min-height:44px;padding:8px 20px;border-radius:12px;border:1px solid rgba(229,181,82,.6);background:rgba(255,255,255,.07);color:#f7dd98;font:600 14px var(--sans);letter-spacing:0}
+@media (max-height:440px){#boot .bo-ring{top:40%}#boot .bo-v{top:auto;bottom:88px;font-size:14px}#boot .bo-v small{display:inline;margin-left:8px}#boot .bo-tip{bottom:42px;font-size:12.5px}#boot .bo-now{bottom:16px}}
+@media (prefers-reduced-motion:reduce){#boot .bo-glow,#boot .bo-now i{animation:none;opacity:1}}
+body.booting #title *{animation-play-state:paused!important}
+</style>
+<div class="bo-sky"></div><div class="bo-hill"></div>
+<div class="bo-ring"><div class="bo-glow"></div>
+<svg class="bo-sheaf" viewBox="0 0 60 80" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="2"><path stroke="#a9712c" d="M30 46 15 76M30 46 20 77M30 46 26 78M30 46 34 78M30 46 40 77M30 46 45 76"/><path stroke="#dca245" d="M30 46Q24 28 10 20M30 46Q26 24 18 11M30 46Q29 22 27 6M30 46Q31 22 35 7M30 46Q34 24 43 12M30 46Q37 28 50 21"/></g><g fill="#f7d684"><ellipse cx="10" cy="19" rx="3" ry="7.5" transform="rotate(-54 10 19)"/><ellipse cx="18" cy="10" rx="3.2" ry="8" transform="rotate(-30 18 10)"/><ellipse cx="27" cy="7" rx="3.3" ry="8.4" transform="rotate(-6 27 7)"/><ellipse cx="35" cy="8" rx="3.3" ry="8.4" transform="rotate(10 35 8)"/><ellipse cx="43" cy="12" rx="3.2" ry="8" transform="rotate(32 43 12)"/><ellipse cx="50" cy="20" rx="3" ry="7.5" transform="rotate(56 50 20)"/></g><path d="M23 43Q30 48 37 43L38 49Q30 54 22 49Z" fill="#8c3b2c"/></svg></div>
+<div class="bo-v"></div><div class="bo-tip"></div><div class="bo-now"><span>불러오는 중</span> <i>·</i><i>·</i><i>·</i></div>
+<script>
+/* The screen before the title. Eleven stars light up one after another with what has really been loaded (창 37:9); js/main.js lifts it when the
+   first pictures are drawn. Everything that moves here moves by opacity and transform, so it goes on while the page is busy building the world. */
+(function(){
+var B=document.getElementById('boot'),ring=B.querySelector('.bo-ring'),st=[],t0=performance.now(),tip=B.querySelector('.bo-tip'),v=B.querySelector('.bo-v'),now=B.querySelector('.bo-now span'),timers=[],ti=Math.floor(Math.random()*5);
+var TIPS=['여정을 열면 금빛 테두리가 지금 할 일이에요.','집중하면 이야기는 금빛으로, 부탁은 푸른빛으로 길을 비춰요.','지도에서 장소를 누르면 가는 길을 표시할 수 있어요.','화면에 보일 단추는 설정에서 고를 수 있어요.','이야기는 저절로 저장돼요. 언제든 쉬어 가도 괜찮아요.'];
+function put(cls,x,y){var e=document.createElement('div');e.className=cls;e.style.setProperty('--x',x.toFixed(1));e.style.setProperty('--y',y.toFixed(1));e.appendChild(document.createElement('b'));ring.appendChild(e);return e.firstChild;}
+put('bo-big bo-sun',-33,15);for(var i=0;i<11;i++){var a=Math.PI*(1.06-1.12*i/10);st.push(put('bo-st',Math.cos(a)*36,-Math.sin(a)*36-3));}put('bo-big bo-moon',33,15);
+var big=ring.querySelectorAll('.bo-big b'),an=[];
+function light(e,d){return e.animate?e.animate([{opacity:.13},{opacity:1}],{duration:650,delay:d,fill:'both',easing:'ease-out'}):(e.style.opacity=1,null);}
+function reset(){an.forEach(function(a){a&&a.cancel();});an=[];st.forEach(function(e){e.style.opacity='';});B.classList.remove('full');}
+/* k: what is done (0–1). next, ms: how far the coming stretch is expected to bring it, and in what time */
+function set(k,next,ms){for(var i=0;i<11;i++){var p=(i+1)/11,a=an[i];
+  if(p<=k+.001){if(!a)an[i]=light(st[i],0);else if(a.currentTime<a.effect.getTiming().delay)a.currentTime=a.effect.getTiming().delay;}
+  else if(next&&p<=next+.001&&!a)an[i]=light(st[i],ms*(p-k)/(next-k));}}
+function say(){tip.textContent=TIPS[ti++%TIPS.length];}
+function clock(f,ms){timers.push(setTimeout(f,ms));}
+function wait(){timers.forEach(clearTimeout);timers=[];(function turn(){say();clock(turn,5200);})();
+  clock(function(){now.textContent='처음에는 조금 더 걸려요';},12000);
+  clock(function(){now.textContent='오래 걸리고 있어요';if(!B.querySelector('button')){var b=document.createElement('button');b.textContent='다시 불러오기';b.style.pointerEvents='auto';b.onclick=function(){location.reload();};B.querySelector('.bo-now').appendChild(b);}},60000);}
+function done(f){timers.forEach(clearTimeout);timers=[];set(1);big.forEach(function(e){e.style.transition='opacity .5s';e.style.opacity=1;});var left=Math.max(0,900-(performance.now()-t0));
+  setTimeout(function(){B.classList.add('full');setTimeout(function(){document.body.classList.remove('booting');B.classList.add('off');f&&f();var n=B.n;setTimeout(function(){if(B.n===n&&B.classList.contains('off'))B.hidden=true;},750);},420);},left);}
+function show(head,sub){B.n=(B.n||0)+1;t0=performance.now();reset();big.forEach(function(e){e.style.transition=e.style.opacity='';});var b=B.querySelector('button');b&&b.remove();now.textContent='불러오는 중';
+  v.textContent=head;if(sub){var s=document.createElement('small');s.textContent=sub;v.appendChild(s);}B.hidden=false;void B.offsetWidth;B.classList.remove('off');wait();}
+window.Boot={set:set,done:done,show:show,el:B,gone:function(){timers.forEach(clearTimeout);B.hidden=true;document.body.classList.remove('booting');},
+  /* between title and story: covers the screen at once, lifts together with the black of js/seam.js */
+  go:function(head,sub){B.classList.add('go','off');show(head,sub);set(0,.9,1500);var F=document.getElementById('fader'),n=B.n,on=0;(function look(){if(B.n!==n)return;on=on||F.classList.contains('on');if(on&&!F.classList.contains('on')){timers.forEach(clearTimeout);set(1);B.classList.add('off');setTimeout(function(){if(B.n===n)B.hidden=true;},420);}else setTimeout(look,40);})();}};
+document.body.classList.add('booting');show('해와 달과 열 한 별이 내게 절하더이다','창세기 37:9');set(0,.27,1600);
+})();
+</script>
+</div>
 <canvas id="view"></canvas>
 <div id="tags"></div>
 <div id="bubbles"></div>
@@ -695,7 +756,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/stones.js?v=58c"></script>
 <script src="js/hurl.js?v=58t"></script>
 <script src="js/acts.js?v=58t"></script>
-<script src="js/opening.js?v=58k"></script>
+<script src="js/opening.js?v=58k"></script><script>Boot.set(0.18,0.27,900)</script>
 <script src="js/ep_joseph.js?v=60a"></script><script src="js/title.js?v=58j"></script>
 <script src="js/ep_joseph_life.js?v=59f"></script>
 <script src="js/pantry.js?v=27a"></script>
@@ -755,7 +816,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/tasty.js?v=58m"></script><script src="js/cookfilm.js?v=58a"></script><script src="js/cookways.js?v=58j"></script><script src="js/cookheart.js?v=58j"></script>
 <script src="js/preparation.js?v=58j"></script>
 <script src="js/embers.js?v=58j"></script>
-<script src="js/savor.js?v=59e"></script><script src="js/harvest.js?v=58d"></script><script src="js/labor.js?v=59c"></script>
+<script src="js/savor.js?v=59e"></script><script>Boot.set(0.27,0.36,900)</script><script src="js/harvest.js?v=58d"></script><script src="js/labor.js?v=59c"></script>
 <script src="js/dreamworld.js?v=59e"></script>
 <script src="js/sleep.js?v=27a"></script>
 <script src="js/tales.js?v=58m"></script>
@@ -799,7 +860,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/buildings.js?v=58y"></script>
 <script src="js/pace.js?v=58m"></script>
 <script src="js/sleepsys.js?v=58y"></script><script src="js/quiet.js?v=58m"></script><script src="js/stage.js?v=60a"></script><script src="js/mission.js?v=59b"></script>
-<script src="js/basecamp.js?v=58z"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=58t"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=59f"></script><script src="js/impact.js?v=52a"></script><script src="js/hitfeel.js?v=58t"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=58z"></script><script src="js/shafts.js?v=58y"></script><script src="js/gaze.js?v=59f"></script><script src="js/journey.js?v=58m"></script><script src="js/questmap.js?v=58m"></script><script src="js/wayside.js?v=59c"></script><script src="js/strangers.js?v=58w"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58t"></script><script src="js/regard.js?v=58m"></script><script src="js/tale.js?v=60a"></script><script src="js/first.js?v=59a"></script><script src="js/film.js?v=58m"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=58m"></script><script src="js/dop.js?v=60a"></script><script src="js/lens.js?v=60a"></script><script src="js/deed.js?v=59f"></script><script src="js/fit.js?v=59a"></script><script src="js/footing.js?v=58z"></script><script src="js/recall.js?v=58m"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=58t"></script>
+<script src="js/basecamp.js?v=58z"></script><script src="js/angler.js?v=51a"></script><script src="js/marksman.js?v=58t"></script><script src="js/stroke.js?v=51a"></script><script src="js/maul.js?v=59f"></script><script src="js/impact.js?v=52a"></script><script src="js/hitfeel.js?v=58t"></script><script src="js/swift.js?v=54a"></script><script src="js/firelight.js?v=58z"></script><script src="js/shafts.js?v=58y"></script><script src="js/gaze.js?v=59f"></script><script>Boot.set(0.36,0.45,900)</script><script src="js/journey.js?v=58m"></script><script src="js/questmap.js?v=58m"></script><script src="js/wayside.js?v=59c"></script><script src="js/strangers.js?v=58w"></script><script src="js/stride.js?v=57a"></script><script src="js/craft.js?v=58t"></script><script src="js/regard.js?v=58m"></script><script src="js/tale.js?v=60a"></script><script src="js/first.js?v=59a"></script><script src="js/film.js?v=58m"></script><script src="js/along.js?v=50a"></script><script src="js/dub.js?v=32a"></script><script src="js/actor.js?v=58a"></script><script src="js/seam.js?v=58m"></script><script src="js/dop.js?v=60a"></script><script src="js/lens.js?v=60a"></script><script src="js/deed.js?v=59f"></script><script src="js/fit.js?v=59a"></script><script src="js/footing.js?v=58z"></script><script src="js/recall.js?v=58m"></script><script src="js/clear.js?v=54a"></script><script src="js/share.js?v=58t"></script>
 <script src="js/seats.js?v=58x"></script>
 <script src="js/still.js?v=58m"></script><script src="js/guide.js?v=58m"></script><script src="js/tidy.js?v=58q"></script><script src="js/chore.js?v=58m"></script><script src="js/kin.js?v=50a"></script><script src="js/after.js?v=58m"></script><script src="js/rideshow.js?v=30a"></script>
 <script src="js/scripture.js?v=59f"></script>
@@ -828,7 +889,7 @@ body.busy #hint,body.cine #hint,body.photo #hint{visibility:hidden}
 <script src="js/lantern.js?v=58t"></script>
 <script src="js/petra.js?v=58y"></script>
 <script src="js/storyorder.js?v=58k"></script>
-<script src="js/staywork.js?v=58w"></script>
+<script src="js/staywork.js?v=58w"></script><script>Boot.set(0.45,0.55,900)</script>
 <script src="js/main.js?v=60a"></script>
 
 </body></html>
