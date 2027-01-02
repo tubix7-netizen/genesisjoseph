@@ -1210,6 +1210,11 @@ const MP = GG.Motion.POSES, B = GG.HBI;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const bset = (rig, b, x, y, z) => rig.set(b, x, y || 0, z || 0);
 function addPose(name, up, fn, holdIK) { MP[name] = fn; fn.up = !!up; if (holdIK && GG.Motion.HOLD_IK_OFF) GG.Motion.HOLD_IK_OFF.add(name); }
+addPose('feelArm', true, (rig, p, t) => { // a buyer's hand on the boy's forearm: takes hold, turns it, lets his eyes go over it
+  const H = GG.Human, n = Gm().npc('mkC4'), P = Gm().P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.handR], e = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.foreR || GG.HBI.shinR]; if (!H || !n || !w) return;
+  const k = Math.min(1, t / 0.9), q = k * k * (3 - 2 * k), sc = n.scale || 1, y0 = n.y + (n.d.dy || 0), loc = (x, y, z) => { const dx = (x - n.x) / sc, dz = (z - n.z) / sc, s = Math.sin(n.face), c = Math.cos(n.face); return [dx * c - dz * s, (y - y0) / sc, dx * s + dz * c]; };
+  const a = loc(w[12], w[13] + 0.05 + 0.02 * Math.sin(t * 2.1), w[14]), M = GG.Motion._, add = M.add, B = M.B;
+  add(rig, B.chest, 0.16 * q, 0, 0, 1); add(rig, B.head, 0.28 * q, 0, 0, 1); H.reach(rig, 'L', 'w', [a[0] + 0.03, a[1], a[2] - 0.05], q); H.reach(rig, 'R', 'w', [a[0] - 0.1, a[1] + 0.09, a[2] - 0.06], q * 0.95); }, true);
 addPose('bound', true, (rig, p, t) => { // wrists tied in front, head low (the rope / the fetters)
   bset(rig, B.uArmL, -0.45, 0, -0.36); bset(rig, B.uArmR, -0.45, 0, 0.36); bset(rig, B.fArmL, -1.0, 0.35); bset(rig, B.fArmR, -1.0, -0.35);
   bset(rig, B.chest, 0.14); bset(rig, B.head, 0.3 + Math.sin(t * 0.7) * 0.03); rig.faceE = 0.55; });
@@ -1579,7 +1584,7 @@ function cinMarket(S, G) {
       cam: [bx - 1.5, bh + 1.3, bz + 9.2], cam2: [bx - 1.25, bh + 0.95, bz + 7.5], look: [bx - 0.1, bh + 1.0, bz], focus: 'hero', dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
     { cam: [bx + 0.9, bh + 0.5, bz + 3.4], cam2: [bx + 0.7, bh + 0.55, bz + 3.1], look: [bx - 1.3, bh + 1.5, bz + 0.2], fov: 0.8, dur: 6, fn: () => emote('auctioneer', 'wave', 4), /* from among the buyers: he turns to the boy while he cries his price, and from the other side only the back of his head was seen */ ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
-    { fn: () => { place('mkC4', bx + 0.08, bz + 0.62, Math.atan2(0.52, -0.12)); emote('mkC4', 'present', 5); place('mkC2', bx + 1.42, bz + 1.85, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
+    { fn: () => { place('mkC4', bx + 0.02, bz + 0.78, Math.atan2(0.58, -0.28), { act: 'feelArm', dy: 0.9 }); /* v62 up on the stand with him, and his hand really on the arm (the stand pushed him off to the ground, out of the picture) */ place('mkC2', bx + 1.42, bz + 1.85, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
       cam: [bx + 2.7, bh + 0.75, bz + 3.1], cam2: [bx + 2.5, bh + 0.72, bz + 2.8], look: [bx + 0.4, bh + 1.16, bz + 0.5], who: 'hero', keepFrame: true, focus: 'hero', dur: 6, fov: 0.72, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
     { fn: () => {
         place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
@@ -4428,10 +4433,12 @@ function bag5(S, G) { act('pick', 1); MG5('count', { title: '자루에 담기', 
 // ------------------------------------------------------------------ ③ 성읍 곳간 · 직접 공들여 (41:48)
 const W5 = ['일꾼 메리', '일꾼 세티', '일꾼 아메'];
 const WK5 = [[-3.6, 4.2, 'swing'], [3.8, 4.4, 'gather'], [5.8, -1.2, 'pick']];
-function workers5(on) {
-  const G = Gm(), s = GR5('granA');
-  WK5.forEach(([dx, dz, act], i) => {
-    const id = 'gw5_' + i;
+/* (the crews of the two other towns: close enough together for a phone held upright) */
+const WKX5 = [[1.0, 4.9, 'swing'], [3.3, 4.7, 'gather'], [5.0, 5.2, 'pick']];
+function workers5(on, site, pre) {
+  const G = Gm(), s = site || GR5('granA');
+  (site ? WKX5 : WK5).forEach(([dx, dz, act], i) => {
+    const id = (pre || 'gw5_') + i; if (site && site.id === 'granC') dx = -dx; /* (there the lens stands on the other side) */
     if (on && !G.npc(id)) G.spawnNPC({ id, name: W5[i], look: i === 1 ? LOOK.farmerThin : LOOK.farmer,
       x: s.x + dx, z: s.z + dz, face: Math.atan2(-dx, -dz), noTalk: true, noTag: true, noBond: true, act });
     if (!on && G.npc(id)) G.removeNPC(id);
@@ -4465,10 +4472,13 @@ function twoGranaries5(S, G, next) {
   const b = GR5('granB'), c = GR5('granC'), hb = hAt(b.x, b.z), hc = hAt(c.x, c.z);
   const fin = id => finishGranary5(S, G, GR5(id), { shape: 'dome', finish: id === 'granB' ? 'ochre' : 'white', band: id === 'granB' ? 'red' : 'green' });
   workers5(false);
-  cine([{ cam: [b.x + 12, hb + 6, b.z + 12], cam2: [b.x + 9, hb + 5, b.z + 9], look: [b.x, hb + 1.5, b.z], dur: 6, music: 'j_plenty', t: '서쪽 마을에서도 일꾼들이 같은 차례로 곳간을 지었습니다. 터를 다지고, 벽돌을 말리고, 하루에 한 켜씩.' },
-    { fn: () => fin('granB'), cam: [b.x + 8, hb + 4, b.z + 10], look: [b.x, hb + 2.4, b.z], dur: 5, t: '서쪽 마을 곳간이 섰습니다.' },
-    { cam: [c.x + 12, hc + 6, c.z - 12], cam2: [c.x + 9, hc + 5, c.z - 9], look: [c.x, hc + 1.5, c.z], dur: 6, t: '남쪽 마을의 곳간은 강물이 닿지 않는 언덕 위에 섰습니다.' },
-    { fn: () => fin('granC'), cam: [c.x + 8, hc + 4, c.z - 10], look: [c.x, hc + 2.4, c.z], dur: 5, t: '이렇게 곳간 셋이 섰습니다.', ref: '창세기 41:48' }], () => { GG.Game.musicOverride = null; next(); }); }
+  /* v62 the words told of men building, and the picture was an empty field: half a wall stands, three men are at it, and it rises by a course while we look */
+  const raise = (id, n) => { if (S.built[id]) return; S.siteWork = S.siteWork || {}; S.siteWork[id] = { opt: { shape: 'dome', finish: id === 'granB' ? 'ochre' : 'white', band: id === 'granB' ? 'red' : 'green' }, n }; G.buildSiteMeshes(); }, crew = (s, on) => workers5(on, s, 'gwx_'); let up5 = 0;
+  const grow = (id, t, a, z) => { const n = a + Math.min(z - a, Math.floor(Math.max(0, t - 1.2) / 1.9)); if (n > up5) { up5 = n; raise(id, n); const s = GR5(id); G.FX.burst(s.x, hAt(s.x, s.z) + 1.6, s.z, 18, { c: [0.82, 0.68, 0.48], sp: 2, up: 1.2, spread: 5, size: 0.11, life: 1.2 }); G.sfx('thud', { vol: 0.4, pitch: 0.9 }); } };
+  cine([{ fn: () => { up5 = 4; raise('granB', 4); crew(b, true); }, each: t => grow('granB', t, 4, 6), cam: [b.x + 9.5, hb + 3.1, b.z + 11.5], cam2: [b.x + 7.4, hb + 2.7, b.z + 10], look: [b.x + 0.6, hb + 1.5, b.z + 0.8], fov: 0.92, keepFrame: true, dur: 6, music: 'j_plenty', t: '서쪽 마을에서도 일꾼들이 같은 차례로 곳간을 지었습니다. 터를 다지고, 벽돌을 말리고, 하루에 한 켜씩.' },
+    { fn: () => { crew(b, false); fin('granB'); }, cam: [b.x + 8, hb + 4, b.z + 10], look: [b.x, hb + 2.4, b.z], dur: 5, t: '서쪽 마을 곳간이 섰습니다.' },
+    { fn: () => { up5 = 5; raise('granC', 5); crew(c, true); }, each: t => grow('granC', t, 5, 7), cam: [c.x - 9.5, hc + 3.1, c.z + 11.5], cam2: [c.x - 7.4, hc + 2.7, c.z + 10], look: [c.x - 0.6, hc + 1.7, c.z + 0.8], fov: 0.92, keepFrame: true, dur: 6, t: '남쪽 마을의 곳간은 강물이 닿지 않는 언덕 위에 섰습니다.' },
+    { fn: () => { crew(c, false); fin('granC'); }, keepFrame: true, cam: [c.x - 9, hc + 3.4, c.z + 12], cam2: [c.x - 10, hc + 4.2, c.z + 14.5], look: [c.x, hc + 2.4, c.z], fov: 0.9, /* v62 from the front, where the doors are (from behind, a dark post stood right before the lens) */ dur: 5, t: '이렇게 곳간 셋이 섰습니다.', ref: '창세기 41:48' }], () => { crew(c, false); GG.Game.musicOverride = null; next(); }); }
 
 // ------------------------------------------------------------------ ④ ⑥ two sons (41:50–52) · only the Bible's words
 function birthScene(S, G, which) { /* v18.77 (redeclared: no made-up words of Asenath's, no look east, no toddling Manasseh) */
@@ -5248,18 +5258,23 @@ const OUT8 = [HX8 - 3.4, HZ8 + 3.4, -2.05]; /* 집 앞마당에서 궁을 바라
 function alone8(on, ids) { for (const id of ids || ['bcInet', 'bcMeri', 'bcHapu', 'stKeeper', 'manasseh', 'ephraim']) { const n = Gm().npc(id); if (!n) continue; if (on) { if (n._al8 === undefined) { n._al8 = n.forceVis === undefined ? null : n.forceVis; n.forceVis = false; } } else if (n._al8 !== undefined) { n.forceVis = n._al8 === null ? undefined : n._al8; n._al8 = undefined; } } }
 function cinIAmJoseph(S, G, next) { const [hx, hz] = G7HOUSE, hh = hAt(hx, hz + 4);
   const jHead = () => { const P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head]; return w && isFinite(w[13]) && Math.hypot(w[12] - P.x, w[14] - P.z) < 1.5 ? [w[12], w[13] + 0.08, w[14]] : [P.x, P.y + 1.5, P.z]; };
-  let jA, jT = 0; const onJ = (dx, dy, dz) => () => { const eye = () => { const h = jHead(), P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head], a = w && isFinite(w[8]) ? Math.atan2(w[8], w[10]) : P.face; /* v32 the lens looks into his face, wherever he turns it */ const tn = performance.now(), dj = Math.min(0.5, (tn - jT) / 1000); jA = jA === undefined || tn - jT > 900 ? a : jA + Math.atan2(Math.sin(a - jA), Math.cos(a - jA)) * (1 - Math.exp(-dj * 2.6)); jT = tn; const D = Math.hypot(dx, dz) * 1.05, b = jA + (dx < 0 ? -0.3 : 0.3) /* the side asked for: all five takes of his long speech used to be one and the same frame */; return { look: [h[0], h[1] - 0.06, h[2]], cam: [h[0] + Math.sin(b) * D, h[1] + dy, h[2] + Math.cos(b) * D] }; }; return { cam: () => eye().cam, look: () => eye().look }; };
+  let jA, jT = 0; const onJ = (dx, dy, dz, low) => () => { const eye = () => { const h = jHead(), P = GG.Game.P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.head], a = w && isFinite(w[8]) ? Math.atan2(w[8], w[10]) : P.face; /* v32 the lens looks into his face, wherever he turns it */ const tn = performance.now(), dj = Math.min(0.5, (tn - jT) / 1000); jA = jA === undefined || tn - jT > 900 ? a : jA + Math.atan2(Math.sin(a - jA), Math.cos(a - jA)) * (1 - Math.exp(-dj * 2.6)); jT = tn; const D = Math.hypot(dx, dz) * 1.05, b = jA + (dx < 0 ? -0.3 : 0.3) /* the side asked for: all five takes of his long speech used to be one and the same frame */; return { look: [h[0], h[1] - (low || 0.06), h[2]], cam: [h[0] + Math.sin(b) * D, h[1] + dy, h[2] + Math.cos(b) * D] }; }; return { cam: () => eye().cam, look: () => eye().look }; };
   const meet=brotherSteps(G,hx,hz);
   cine([
     { fn: () => { G.teleport(hx, hz, 0); cpose('weep', 10); hide(['asenath', 'steward2']); alone8(true); BRO11.forEach((id, i) => showAt(id, hx - 4 + (i % 6) * 1.6, hz + 4 + Math.floor(i / 6) * 1.5, Math.PI)); }, cam: [hx + 2, hh + 1.6, hz - 1.8], look: [hx, hh + 1.5, hz + 0.6], dur: 8, music: 'j_finale',
       t: '요셉이 시종하는 자들 앞에서 그 정을 억제하지 못하여 소리질러 「모든 사람을 자기에게서 물러가라」 하고, 그 형제에게 자기를 알리니 때에 그와 함께한 자가 없었더라. 요셉이 방성대곡하니 애굽 사람에게 들리며 바로의 궁중에 들리더라.', ref: '창세기 45:1–2' },
     { at: onJ(1.22, 0.05, 1.46), cam: [hx + 1, hh + 1.7, hz + 1.2], look: [hx, hh + 1.6, hz], dur: 7, fov: 0.48, n: '요셉', t: '나는 요셉이라. 내 아버지께서 아직 살아 계시니이까?', ref: '창세기 45:3', e: 'cry' },
     { fn: () => BRO11.forEach(id => { const n = G.npc(id); if (n) n.act = 'kneelRest'; }), keepFrame: true, fov: 0.95, cam: [hx + 1.0, hh + 2.35, hz - 2.6], cam2: [hx + 0.8, hh + 2.2, hz - 2.0], look: [hx - 0.5, hh + 0.75, hz + 4.6], /* v35 over his shoulder: his brothers sink down before him */ dur: 6, t: '형들이 그 앞에서 놀라서 능히 대답하지 못하는지라.', ref: '창세기 45:3' },
-    { at: onJ(1.40, 0.05, 1.60), cam: [hx + 1.4, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 9, n: '요셉', t: '나는 당신들의 아우 요셉이니 당신들이 애굽에 판 자라. 당신들이 나를 이곳에 팔았으므로 근심하지 마소서. 한탄하지 마소서. 하나님이 생명을 구원하시려고 나를 당신들 앞서 보내셨나이다.', ref: '창세기 45:4–5', e: 'cry' },
+    /* v62 one line, three pictures: he says who he is · what he says to them is seen on them (Judah, who had spoken for the boy) · and back to him (it was seventeen seconds of him alone before a plain wall) */
+    { at: onJ(1.40, 0.05, 1.60, 0.26), cam: [hx + 1.4, hh + 1.6, hz + 1.6], look: [hx, hh + 1.6, hz], dur: 5.5, n: '요셉', t: '나는 당신들의 아우 요셉이니 당신들이 애굽에 판 자라.', ref: '창세기 45:4', e: 'cry' },
+    { fn: () => { for (const id of ['judah', 'zebulun', 'issachar', 'levi']) { const n = G.npc(id); if (n) GG.Gaze?.at(n, 'hero', 9); } }, keepFrame: true, voiceOver: true, cam: [hx + 0.05, hh + 1.12, hz + 1.75], cam2: [hx + 0.15, hh + 1.06, hz + 2.05], look: [hx + 0.72, hh + 0.84, hz + 4], fov: 0.66, dur: 6.5, n: '요셉', t: '당신들이 나를 이곳에 팔았으므로 근심하지 마소서. 한탄하지 마소서.', ref: '창세기 45:5', e: 'tender' },
+    { at: onJ(-1.25, 0.05, 1.45, 0.2), cam: [hx - 1.25, hh + 1.6, hz + 1.45], look: [hx, hh + 1.6, hz], dur: 6, n: '요셉', t: '하나님이 생명을 구원하시려고 나를 당신들 앞서 보내셨나이다.', ref: '창세기 45:5', e: 'tender' },
     { keepFrame: true, voiceOver: true /* (the framing is meant: no re-framing onto his face) */, cam: [hx - 0.7, hh + 1.3, hz + 7.5], cam2: [hx - 0.5, hh + 1.32, hz + 6.7], look: [hx, hh + 1.4, hz], fov: 0.62, /* from behind the kneeling brothers: the one they sold stands before them */ dur: 9, n: '요셉', t: '그런즉 나를 이리로 보낸 자는 당신들이 아니요 하나님이시라. 하나님이 나로 바로의 아비를 삼으시며 그 온 집의 주를 삼으시며 애굽 온 땅의 치리자를 삼으셨나이다.', ref: '창세기 45:8', e: 'tender' },
     { at: onJ(-1.0, 0.1, 1.7), cam: [hx - 1, hh + 1.6, hz + 1.7], look: [hx, hh + 1.6, hz], fov: 0.5, dur: 11, n: '요셉', t: '당신들은 속히 아버지께로 올라가서 고하기를, 아버지의 아들 요셉의 말에 하나님이 나를 애굽 전국의 주로 세우셨으니 내게로 지체 말고 내려오사 아버지의 아들들과 아버지의 손자들과 아버지의 양과 소와 모든 소유가 고센 땅에 있어서 나와 가깝게 하소서.', ref: '창세기 45:9–10', e: 'tender' },
     { keepFrame: true, voiceOver: true /* (the framing is meant: no re-framing onto his face) */, cam: [hx - 1.15, hh + 1.95, hz - 1.9], cam2: [hx - 1.0, hh + 1.85, hz - 1.5], look: [hx + 0.5, hh + 0.8, hz + 4.6], fov: 0.8, /* over his shoulder: the brothers listen */ dur: 9, n: '요셉', t: '흉년이 아직 다섯 해가 있으니 내가 거기서 아버지를 봉양하리이다. 아버지와 아버지의 가속과 아버지의 모든 소속이 결핍할까 하나이다 하더라 하소서.', ref: '창세기 45:11', e: 'tender' },
-    { at: onJ(1.3, 0.1, 1.3), cam: [hx + 1.3, hh + 1.6, hz + 1.3], look: [hx, hh + 1.6, hz], dur: 10, n: '요셉', t: '당신들의 눈과 내 아우 베냐민의 눈이 보는 바 당신들에게 이 말을 하는 것은 내 입이라. 당신들은 나의 애굽에서의 영화와 당신들의 본 모든 것을 다 내 아버지께 고하고 속히 모시고 내려오소서.', ref: '창세기 45:12–13', e: 'happy' },
+    /* (「내 아우 베냐민의 눈」: his eyes, between the two before him) */
+    { fn: () => { const b = G.npc('benjamin2'); if (b) GG.Gaze?.at(b, 'hero', 9); }, keepFrame: true, voiceOver: true, cam: [hx + 1.62, hh + 1.3, hz + 3.3], cam2: [hx + 1.7, hh + 1.24, hz + 3.6], look: [hx + 2.36, hh + 0.86, hz + 5.5], fov: 0.6, dur: 6.5, n: '요셉', t: '당신들의 눈과 내 아우 베냐민의 눈이 보는 바 당신들에게 이 말을 하는 것은 내 입이라.', ref: '창세기 45:12', e: 'tender' },
+    { at: onJ(1.3, 0.1, 1.3, 0.2), cam: [hx + 1.3, hh + 1.6, hz + 1.3], look: [hx, hh + 1.6, hz], dur: 7.5, n: '요셉', t: '당신들은 나의 애굽에서의 영화와 당신들의 본 모든 것을 다 내 아버지께 고하고 속히 모시고 내려오소서.', ref: '창세기 45:13', e: 'happy' },
     { fn:meet.rise, each:meet.meet, keepFrame:true, min:5.215, dur:5.343,
       cam:[hx-2.475,hh+2.088,hz-2.27],cam2:[hx-2.134,hh+1.42,hz-.555],fov:.805,
       look:()=>[hx+.067,hh+1.24,hz+Math.max(.367,Math.min(3,3.49-GG.Cine.t*.636))] },
@@ -7497,7 +7512,7 @@ function vineVision(S, G) { const x = DREAM.x, z = DREAM.z, h = hAt(x, z), P = G
   dcine([
     { fn: () => { RT.dreamFx = 'vine'; pour.start(); }, cam: [x + 3.9, h + 1.75, z + 7.6], cam2: [x + 2.9, h + 1.6, z + 6.2], look: [x + 0.9, h + 1.15, z], fov: 0.8, dur: 7.5, fadeIn: 1.4, music: 'j_dream', t: '「내가 꿈에 보니 내 앞에 포도나무가 있는데」', ref: '창세기 40:9', each: t => { DN.grow = 0.12 + 0.32 * dk(t, 0.6, 7.5); if (Math.random() < 0.4) motes(x, h + 0.5, z, 1, [1, 0.92, 0.72], 1.6); } },
     { cam: [x - 2.9, h + 0.75, z + 4.2], cam2: [x - 2.2, h + 1.35, z + 3.7], look: [x, h + 1.2, z], look2: [x + 0.1, h + 1.75, z], fov: 0.8, dur: 7.5, t: '「그 나무에 세 가지가 있고」', ref: '창세기 40:10', each: t => { pour.nearVine(1,t); DN.grow = 0.44 + 0.56 * dk(t, 0, 6.6); } },
-    { cam: [x + 2.17, h + 2.05, z - .966], cam2: [x + 2.67, h + 1.84, z - .294], look: () => { const p = clusterAt(5); return [x + p[0], h + p[1] - .107, z + p[2]]; }, fov: .49, dur: 9, t: '「싹이 나서 꽃이 피고 포도송이가 익었고」', ref: '창세기 40:10', sfx: 'insight', each: t => { pour.nearVine(2,t); DN.grow = 1; DN.bloom = dk(t, 0, 3.4); DN.ripe = dk(t, 3.6, 9); if (t < 4.4 && Math.random() < 0.5) motes(x + 0.3, h + 2, z + 0.4, 1, [1, 0.96, 0.86], 1.6, { up: 0.12, size: 0.035 }); } },
+    { cam: [x + 2.17, h + 2.05, z - .966], cam2: [x + 2.67, h + 1.84, z - .294], look: () => { const p = clusterAt(5); return [x + p[0], h + p[1] - .24, z + p[2]]; }, fov: .66, dur: 9, t: '「싹이 나서 꽃이 피고 포도송이가 익었고」', ref: '창세기 40:10', sfx: 'insight', each: t => { pour.nearVine(2,t); DN.grow = 1; DN.bloom = dk(t, 0, 3.4); DN.ripe = dk(t, 3.6, 9); if (t < 4.4 && Math.random() < 0.5) motes(x + 0.3, h + 2, z + 0.4, 1, [1, 0.96, 0.86], 1.6, { up: 0.12, size: 0.035 }); } },
     { fn: () => { DN.bloom = 1; DN.ripe = 1; DN.took = 5; DN.pick = .02; }, cam: [x+3.3,h+1.544,z-.553], cam2: [x+2.964,h+1.576,z-.513], look: [x+1.22,h+1.421,z+.677], fov: .763, dur: 8.5, t: '「내 손에 바로의 잔이 있기로 내가 포도를 따서」', ref: '창세기 40:11', each: t => { pour.nearVine(3,t); DN.pick = 0.02 + 0.98 * dk(t, 0.6, 5.2); DN.take = dk(DN.pick,.405,.502); if (t > 2.69 && !DN._rs) { DN._rs = 1; G.sfx('rustle', { vol: 0.6 }); } if (t < 1) DN._rs = 0; DN.juice = 0.02 * (t > 5.4 ? 1 : 0); } },
     { cam: pour.camera, look: () => { const c=DH.cup||[x,h+1.3,z]; return [c[0],c[1]+.022,c[2]]; }, fov: .517, dur: 7.5, t: '「그 즙을 바로의 잔에 짜서」', ref: '창세기 40:11', sfx: 'pour', each: t => { DN.pick = DN.take = 1; DN.juice = .02 + .98 * dk(t,.207,4.21); pour.press(t);  } },
     { fn: pour.introduce, cam: [ph[0]-.46,h+1.446,ph[1]+3.542], cam2: [ph[0]-.416,h+1.337,ph[1]+3.042], look: [ph[0]-.386,h+1.246,ph[1]], fov: .72, dur: 7.5, t: '「그 잔을 바로의 손에 드렸노라」', ref: '창세기 40:11', each: t => { approach.begin(t-4.99); pour.offer(t); if (Math.random() < 0.3) motes(ph[0] - 0.4, h + 1.4, ph[1], 1, [1, 0.88, 0.6], 1.4); } },
