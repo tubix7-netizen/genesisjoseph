@@ -111,13 +111,13 @@ async function fill(items,required,retry=false) {
     }
   }
   opening=null;
-  const isCurrent = async r => !!r && (await r.text()).includes('js/main.js?v=61e');
+  const isCurrent = async r => !!r && (await r.text()).includes('js/main.js?v=62a');
   if (await isCurrent(await c.match(base.href))) return;
   const res = await fetch(base.href,{cache:'no-cache'});
   if (ok(res) && await isCurrent(res.clone())) await c.put(base.href,res);
 }
 self.addEventListener('message', e => {
-  if (e.data?.build === '61e' && Array.isArray(e.data.keep) && Array.isArray(e.data.required))
+  if (e.data?.build === '62a' && Array.isArray(e.data.keep) && Array.isArray(e.data.required))
     e.waitUntil(fill(e.data.keep,e.data.required).catch(ignore));
 });
 
