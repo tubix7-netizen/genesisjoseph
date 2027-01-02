@@ -1286,7 +1286,7 @@ function updatePlayer(dt) {
   if (EP.speedMul && target > 0) target *= EP.speedMul(S, P, mag);
   /* v66 where the game itself swings the eye round him (js/doors.js: on his way out of a house), the stick he is holding keeps its meaning: he walks on straight
      until he lets go or steers anew. CAM.lag = how far the eye was turned under his thumb */
-  if (CAM.lag) { const sa = Math.atan2(mx, my); if (!mag) freeLag(); else { if (CAM.lagA === undefined) CAM.lagA = sa; if (Math.abs(angDiff(CAM.lagA, sa)) > .6) CAM.lagX = true; if (CAM.lagX) { CAM.lag *= Math.exp(-dt * 6); if (Math.abs(CAM.lag) < .02) freeLag(); } } }
+  if (CAM.lag) { const sa = Math.atan2(mx, my); if (!mag) freeLag(); else { if (CAM.lagA === undefined) CAM.lagA = sa; if (Math.abs(angDiff(CAM.lagA, sa)) > 1) CAM.lagX = true; if (CAM.lagX) { CAM.lag *= Math.exp(-dt * 6); if (Math.abs(CAM.lag) < .02) freeLag(); } } }
   const yaw = CAM.yaw - (CAM.lag || 0); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   let dx = fx * (-my) + rx * mx, dz = fz * (-my) + rz * mx; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
   if(mag>.105 && !underground)G.Homes?.pushDoor?.(dx,dz);

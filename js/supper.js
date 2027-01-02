@@ -78,16 +78,18 @@ function homeMeal(n, done) { const D = Ho.doors, v = Ho.allV().find(q => q.id ==
   else { h = { v: 'jhouse', i: 0, t: 'mine', x: d.fx, z: d.fz, f: d.a, ow: null, L: Ho.layoutOf ? Ho.layoutOf(v, 0) : 'plain' };
     const gate = at(0, hd + 1.9), way = (G.NpcAI && G.NpcAI.pathTo && G.NpcAI.pathTo(P.x, P.z, gate[0], gate[1], false)) || [], line = [[P.x, P.z], ...way.map(q => [q[0], q[1]]), gate];
     const len = a => { let L = 0; for (let i = 1; i < a.length; i++) L += Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); return L; };
+    const hit = (x, z) => (Math.abs(x - 4) < 2.8 && Math.abs(z + 134) < 1.8) /* the lotus pool */ || Game.solidAt(x, z, 0.2);
     /* from far across the yard: they set off together, and the picture meets them again a few steps before the door */
-    let near = line; if (len(line) > 9) { const out = [gate]; let left = 4.5; for (let i = line.length - 2; i >= 0 && left > 0; i--) { const a = out[0], b = line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(1, left / L); out.unshift([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); left -= L; } near = out;
+    let near = line; if (len(line) > 9) { const out = [gate]; let left = 4.5; for (let i = line.length - 2; i >= 0 && left > 0; i--) { const a = out[0], b = line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let k = Math.min(1, left / L); for (let d = 0.3; d < L * k; d += 0.2) if (hit(a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L)) { k = Math.max(0, d - 0.3) / L; left = 0; break; } out.unshift([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); left -= L; } near = out;
       const f = Math.atan2(line[1][0] - P.x, line[1][1] - P.z), ox = Math.sin(f), oz = Math.cos(f), y = P.y;
       /* as far as the way is free for him, and a side on which she fits; the eye does not stand in a wall */
-      const hit = (x, z) => Game.solidAt(x, z, 0.2), free = side => { let d = 0; for (; d < 4.6; d += 0.2) if (hit(P.x + ox * (d + 0.2) + oz * side, P.z + oz * (d + 0.2) - ox * side)) break; return d; };
+      const free = side => { let d = 0; for (; d < 4.6; d += 0.2) if (hit(P.x + ox * (d + 0.2) + oz * side, P.z + oz * (d + 0.2) - ox * side)) break; return d; };
       const sd = free(0.85) >= free(-0.85) ? 0.85 : -0.85, room = Math.min(free(0), Math.max(1.5, free(sd))), eyeK = W.ray ? Math.max(0.35, Math.min(1, W.ray(P.x, y + 1.6, P.z, P.x - ox * 3.2 + oz * 1.3, y + 1.9, P.z - oz * 3.2 - ox * 1.3) - 0.06)) : 1; let L = room; const go = [line[0]]; for (let i = 1; i < line.length && L > 0; i++) { const a = line[i - 1], b = line[i], q = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(1, L / (q || 1)); go.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); L -= q; }
       const beside = [[n.x, n.z], ...go.slice(1).map(q => [q[0] + oz * sd, q[1] - ox * sd])];
       if (room > 1.4) film.push({ fn: () => { wP = stroll(go, V, 0.35); wA = stroll(beside, V, 0.15); wP.yard = wA.yard = true; /* this walk ends out here, not at the table */ last = 0; }, each: walk, keepFrame: true, cam: [P.x + (oz * 1.3 - ox * 3.2) * eyeK, y + 1.6 + 0.3 * eyeK, P.z - (oz * 3.2 + ox * 1.3) * eyeK], look: [P.x + ox * 3, y + 1.1, P.z + oz * 3], look2: [P.x + ox * 6, y + 1.2, P.z + oz * 6], fov: 0.9, dur: Math.min(3.7, 0.15 + room / V) }); }
     const cut = near !== line, a0 = near[0], a1 = near[1] || gate, f0 = Math.atan2(a1[0] - a0[0], a1[1] - a0[1]);
-    const A0 = cut ? [a0[0] - Math.sin(f0) * 0.95 + Math.cos(f0) * 0.5, a0[1] - Math.cos(f0) * 0.95 - Math.sin(f0) * 0.5] : [n.x, n.z];
+    const by = (b, r) => [a0[0] - Math.sin(f0) * b + Math.cos(f0) * r, a0[1] - Math.cos(f0) * b - Math.sin(f0) * r], spots = [by(0.95, 0.5), by(0.95, -0.5), by(0.3, 0.8), by(0.3, -0.8), by(0.95, 0)]; /* a step behind him, on dry ground */
+    const A0 = cut ? spots.find(q => !hit(q[0], q[1])) || spots[4] : [n.x, n.z];
     const hand = at(0, hd + 0.62), sill = at(0, hd - 0.9), behind = at(0.28, hd + 1.75);
     const pP = near.concat([[hand[0], hand[1], 0.42], sill, byP]), pre = len(near.concat([hand])) / V + (cut ? 0 : 0.3);
     /* she waits a step behind him while the door goes, then follows over the sill */

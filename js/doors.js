@@ -650,6 +650,7 @@ function inSweep(r,dt){
    settle() is the state in which the film ends, also when it was skipped. */
 D.film=function(v,d,h,held) {
   const r=find(d);
+  if(active && !active.entered)shut(); // a door that was just opening for him
   if(!r || active)return null;
   cancel(); if(arrival){returnToStreet(arrival);arrival=null;}
   h.inPlace=true; h.kind=H.describe(v,h.i).kind; r.closing=false; if(!r.angle)r.out=false;
