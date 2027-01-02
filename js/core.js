@@ -845,7 +845,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall,uWood; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec4 uSight;uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall,uWood; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -1076,6 +1076,18 @@ void main(){
     vec3 top=vC*(uSkyAmb*.855+uSunCol*sun*.78);
     o=vec4(tone(fog(top,vW)),.843);
     return;
+  }
+#endif
+#ifndef TERRAIN
+  // What stands between the lens and the hero (a pot plant, a notice board, a hanging jar, a low crown) opens where he is seen:
+  // measured on his own plane, so the opening keeps his size. uSight: his feet, strength.
+  if(uSight.w>.01){
+    vec2 sl=uSight.xz-uCamPos.xz;float sL=length(sl),st=dot(vW.xz-uCamPos.xz,sl)/max(sL,.01);
+    if(st<sL-.7){
+      vec3 q=uCamPos+(vW-uCamPos)*(sL/max(st,.05))-uSight.xyz; // (no wider than his shoulders: a wall he walks along stays whole)
+      float f=uSight.w*(1.0-smoothstep(.3,.44,length(q.xz)))*smoothstep(.6,.95,q.y)*(1.0-smoothstep(1.85,2.05,q.y))*(1.0-smoothstep(sL-1.05,sL-.7,st));
+      if(fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<f)discard;
+    }
   }
 #endif
 #ifndef LEAF
@@ -2584,6 +2596,7 @@ R.visible = visible;
 let R_FAR = 172; R.FAR = R_FAR; R.farK = 1; R.setFarK = k => { k = Math.max(0.5, Math.min(1, k)); if (k === R.farK) return; R.farK = k; R_FAR = 172 * k; R.FAR = R_FAR; }; // v18.6: phones draw less far (the full-fog band moves in with it, so the picture stays consistent) // v16.6 draw distance: beyond it the fog is total, so nothing is drawn
 function farOff(m, c, d) { const b = m.bs, x = b[0] - c[0], z = b[2] - c[2], r = d + b[3]; return x * x + z * z > r * r; }
 /* v48 the still things in the picture, once a frame and the near ones first: what stands behind them is then skipped by the depth test. (It used to be worked out four times.) */
+const openSight = (P, S) => { if (P.U.uSight) { const q = S.sight; gl.uniform4f(P.U.uSight, q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : 0, q ? q[3] : 0); } };
 const SEEN = [], byDist = (a, b) => a._sd - b._sd; function seenStatics(S) { SEEN.length = 0; const L = S.statics, c = S.cam; for (let i = 0; i < L.length; i++) { const m = L[i]; if (farOff(m, c, m.cullDist || R_FAR) || !visible(m.bs)) continue; const b = m.bs, x = b[0] - c[0], y = b[1] - c[1], z = b[2] - c[2]; m._sd = Math.sqrt(x * x + y * y + z * z) - b[3]; SEEN.push(m); } return SEEN.sort(byDist); }
 
 R.skyOn = !/[?&]sky=0\b/.test(location.search); R.fogX = R.skyOn ? [0.6, 0.03] : [0, 0]; R.cloudSh = R.skyOn ? 1 : 0; // v18.3 P10: ?sky=0 = the old look
@@ -2767,7 +2780,7 @@ R.render = function (S, W, H) {
   frustum(VP);
   // terrain (v26: the sky is drawn after the solid things, below, so its clouds and stars are worked out only where the sky shows)
   // statics + dynamic
-  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1); if (P.U.uWall) gl.uniform1f(P.U.uWall, GFX.on ? GFX.wall : 0);
+  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); openSight(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1); if (P.U.uWall) gl.uniform1f(P.U.uWall, GFX.on ? GFX.wall : 0);
   gl.disable(gl.CULL_FACE); UQ = P.U.uQ;
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.leaf) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist); }
   let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
@@ -2781,7 +2794,7 @@ R.render = function (S, W, H) {
     if (d.tint) gl.uniform3f(P.U.uTint, 1, 1, 1); if (d.emis) gl.uniform3f(P.U.uEmis, 0, 0, 0);
   }
   gl.uniformMatrix4fv(P.U.uModel, false, IDM);
-  P = R.P.inst; gl.useProgram(P.p); setCommon(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, GFX.on ? 2 : 1); // v61 2 = stones, trunks, herbs: they keep more of the brush than built walls
+  P = R.P.inst; gl.useProgram(P.p); setCommon(P, S); openSight(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, GFX.on ? 2 : 1); // v61 2 = stones, trunks, herbs: they keep more of the brush than built walls
   let instLeaf = 0;
   for (const s of S.insts) if (s.n && !farOff(s, S.cam, R_FAR) && visible(s.bs)) { if (s.mesh.leaf) instLeaf++; else instDraw(s, false, S.cam); }
   /* v48 the ground after what stands on it: walls, trunks and rocks hide much of it */
@@ -2791,7 +2804,7 @@ R.render = function (S, W, H) {
   gl.disable(gl.CULL_FACE);
   // v29 leaves (cut out of their cards; with multisampling the cut edge is smoothed by coverage)
   if (R.a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  P = R.P.leaf; gl.useProgram(P.p); setCommon(P, S);
+  P = R.P.leaf; gl.useProgram(P.p); setCommon(P, S); openSight(P, S);
   UQ = P.U.uQ; for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (m.leaf) drawStatic(m, R.farK < 1 ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0); }
   if(dynLeaf) for(const d of S.dyn){
     if(!d.mesh.leaf || !visible(d.mesh.bs,d.m))continue;
@@ -2802,7 +2815,7 @@ R.render = function (S, W, H) {
     if(d.tint)gl.uniform3f(P.U.uTint,1,1,1);
     if(d.emis)gl.uniform3f(P.U.uEmis,0,0,0);
   }
-  if (instLeaf) { P = R.P.instLeaf; gl.useProgram(P.p); setCommon(P, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !farOff(s, S.cam, R_FAR) && visible(s.bs)) instDraw(s, false, S.cam); }
+  if (instLeaf) { P = R.P.instLeaf; gl.useProgram(P.p); setCommon(P, S); openSight(P, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !farOff(s, S.cam, R_FAR) && visible(s.bs)) instDraw(s, false, S.cam); }
   if (R.a2c) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   gl.enable(gl.CULL_FACE);
   // skinned
