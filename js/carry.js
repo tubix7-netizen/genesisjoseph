@@ -45,7 +45,7 @@ const hud0 = G.UI.hud; G.UI.hud = function () { const r = hud0.apply(this, argum
 
 // first time a tool is in the hand: what A and B do with it
 { const hold0 = Game.hold; Game.hold = function (k, quiet) { const r = hold0.apply(this, arguments); if (r && k && !quiet) {
-    if (k === 'jar' || k === 'bigjar') { if (S().step === 'c2_work') help('jarWork', '물 긷기', '우물 앞에서 A키 = 물 긷기 · 부엌 항아리 앞에서 A키 = 붓기'); else help('jar', '항아리', 'A키 마시기 · B키 마실 것 바꾸기'); } /* v18.42 the first card fits the job at hand */
+    if (k === 'jar' || k === 'bigjar') { if (S().step === 'c2_work') help('jarWork', '물 긷기', '우물 앞에서 A키 = 물 긷기, 한 번 더 = 항아리에 붓기 · 부엌 항아리 앞에서 A키 = 붓기'); else help('jar', '항아리', 'A키 마시기 · B키 마실 것 바꾸기'); } /* v18.42 the first card fits the job at hand */
     else if (k === 'fishrod') help('rod', '낚싯대', '물가에서 A키 「낚시하기」');
     else if (k === 'staff' || k === 'weapon') { const pr = S().step === 'p_road' && S().q && S().q.pr; if (pr && (pr.rescue === 'learn' || pr.hunt)) return r; /* v50 the shepherd boy is teaching him the sling just now */
       // The sling explains itself once, at the moment the player aims.
