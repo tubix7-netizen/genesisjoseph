@@ -23,6 +23,9 @@ H.load = function (name, base) {
     const take = (T, n) => { const v = new T(bin, o, n); o += n * T.BYTES_PER_ELEMENT; return v; };
     const pos = take(Float32Array, nv * 3), nrm = take(Float32Array, nv * 3), uv = take(Float32Array, nv * 2),
       bone = take(Float32Array, nv), soft = take(Float32Array, nv), idx = take(Uint16Array, meta.tris * 3);
+    /* v61 the pieces of the painted picture lie edge to edge, so a point read at the rim of one piece took in the colour of the next (hair, gold and leather ran down a white robe as thin
+       slits). For drawing, the rims lie up to a point further in (tools/uvinset.py); what a place is made of is still looked up where it was painted. */
+    let uvD = uv; if (meta.inset) { const q = take(Int8Array, nv * 2), W = img.width * meta.inset; uvD = new Float32Array(uv.length); for (let i = 0; i < uvD.length; i++) uvD[i] = uv[i] + q[i] / W; }
     const hull = cleanNormals(pos, nrm, uv, bone, idx, mask); // v30
     const d = new Float32Array(nv * 11);
     for (let i = 0; i < nv; i++) { const b = i * 11;
@@ -30,10 +33,10 @@ H.load = function (name, base) {
       d[b + 3] = nrm[i * 3]; d[b + 4] = nrm[i * 3 + 1]; d[b + 5] = nrm[i * 3 + 2];
       d[b + 6] = hull[i * 3]; d[b + 7] = hull[i * 3 + 1]; d[b + 8] = hull[i * 3 + 2]; /* v30 (was one constant line colour) the direction the ink line is pushed out */ d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
     let fl = null; if (mask) try { fl = swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
-    a.mesh = G.R.meshTex(d, uv, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img, null, 3));
-    if (mask) a.src = { d, uv, idx, img: mask }; // (js/folk.js asks for a shaven head: H.shaven)
+    a.mesh = G.R.meshTex(d, uvD, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img, null, 3));
+    if (mask) a.src = { d, uv, uvD, idx, img: mask }; // (js/folk.js asks for a shaven head: H.shaven)
     a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone, fl }; // v23 js/folk.js measures the head and body outlines from these
-    if (name === 'joseph') prepareJoseph(a, d, uv, idx, img);
+    if (name === 'joseph') prepareJoseph(a, d, uv, uvD, idx, img);
     return a;
   }).catch(e => { console.warn('[HeroAsset] ' + name + ' 불러오기 실패', e); a.failed = true; return null; });
   return a.ready;
@@ -172,7 +175,7 @@ const OPEN = new Set(['dreamPetition', 'pray', 'wave', 'clap', 'present', 'reach
 H.curl = function (now, act, sp, hold, talk, dt) { const want = act ? OPEN.has(act) ? 0.08 : (act==='tapDoor' || act==='latch' || GRIP.has(act)) ? 1 : 0.4 : hold ? 0.95 : talk ? 0.22 : 0.34 + 0.6 * G.clamp((sp - 1.8) / 2.2, 0, 1); return now === undefined ? want : now + (want - now) * Math.min(1, dt * 9); };
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
-function prepareJoseph(asset, data, uv, indices, img) {
+function prepareJoseph(asset, data, uv, uvD, indices, img) {
   const { handL, handR } = G.HBI;
   // Taper the deformation out at the wrist so the original hand and sleeve stay joined.
   for (let i = 0; i < data.length; i += 11) {
@@ -187,7 +190,7 @@ function prepareJoseph(asset, data, uv, indices, img) {
     data[i + 1] = y + (data[i + 1] - y) * scale;
     data[i + 2] = z + (data[i + 2] - z) * scale;
   }
-  asset.playerMesh = G.R.meshTex(data, uv, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
+  asset.playerMesh = G.R.meshTex(data, uvD, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
   if(G.Fleece&&asset.cpu.fl) asset.mesh.locks=asset.playerMesh.locks=G.Fleece.hair(data,uv,indices);
   const mask = asset.src && asset.src.img, shape = { pos: asset.cpu.pos, uv, indices, bone: asset.cpu.bone };
   asset.makeCloth = () => Object.assign(H.clothZones(clothPixels(img, mask, shape)), { img });
@@ -223,7 +226,7 @@ function clothPixels(img, mask, shape) {
   return Object.assign({ src, bare, hide, w, h }, shape);
 }
 H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices, bone }) { // (js/details.js runs this in the background thread too)
-  const zones = new Uint8Array(w * h);
+  const zones = new Uint8Array(w * h), held = bone ? new Uint8Array(w * h) : null; // held: points of the belt and the collar
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
     const ax = uv[a * 2] * w, ay = uv[a * 2 + 1] * h;
@@ -240,9 +243,10 @@ H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices, bone }) { //
       const ix = y * w + x, t = ix * 4;
       if (zones[ix] === CLOTH.skin) continue;
       const l = 1 - j - k;
-      zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
+      const zone = zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
         pos[a * 3 + 1] * l + pos[b * 3 + 1] * j + pos[c * 3 + 1] * k,
         pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[ix] : -1, hide ? hide[ix] : -1);
+      if (held && (zone === CLOTH.leather || zone === CLOTH.collar || zone === CLOTH.collarEdge)) held[ix] = 1;
     }
   }
   // v37 The zones were judged point by point from the painted colours, so their edges were frayed and full of single stray points
@@ -255,18 +259,17 @@ H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices, bone }) { //
       let best = z, m = c[z]; for (let k = 2; k < 10; k++) if (c[k] > m) { m = c[k]; best = k; } zones[i] = best;
     }
   }
-  /* v61 a face that is long on the body but only a hair wide in the picture has no point of its own there, or lost it to its neighbours just above: leather, skin and gold
-     ran down the white robe as thin slits. On the plain of the robe (between belt and hem, and between belt and collar) such faces are laid in last, half a point wider than
-     they are, with the lightness of the cloth round them instead of what the picture happens to have there. */
+  /* v61 a face that is long on the body but only a hair wide in the picture has no point of its own there, and the thin tips of the others lost theirs to their neighbours just above:
+     leather, skin and gold ran down the white robe as thin slits. On the plain of the robe (between belt and hem, and between belt and collar) the faces are laid in last, almost a point
+     wider than they are, with the lightness of the cloth round them instead of what the picture happens to have there. */
   const thin = bone ? new Uint8Array(w * h) : null; if (bone) for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2], y = (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1]) / 3, k0 = bone[a] % 32;
     if (!((y > 0.485 && y < 0.9) || (y > 1.07 && y < 1.24)) || !(k0 < 2 || k0 === 7 || k0 === 9)) continue;
-    const U = [uv[a * 2] * w, uv[b * 2] * w, uv[c * 2] * w], V = [uv[a * 2 + 1] * h, uv[b * 2 + 1] * h, uv[c * 2 + 1] * h], det = (U[1] - U[0]) * (V[2] - V[0]) - (V[1] - V[0]) * (U[2] - U[0]);
-    let long = 0; for (let n = 0; n < 3; n++) long = Math.max(long, Math.hypot(U[(n + 1) % 3] - U[n], V[(n + 1) % 3] - V[n])); if (Math.abs(det) > long * 3) continue; // (three points wide and more: it holds its own)
+    const U = [uv[a * 2] * w, uv[b * 2] * w, uv[c * 2] * w], V = [uv[a * 2 + 1] * h, uv[b * 2 + 1] * h, uv[c * 2 + 1] * h];
     const x0 = Math.max(1, Math.floor(Math.min(...U) - 1)), x1 = Math.min(w - 2, Math.ceil(Math.max(...U) + 1)), y0 = Math.max(1, Math.floor(Math.min(...V) - 1)), y1 = Math.min(h - 2, Math.ceil(Math.max(...V) + 1));
     for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const px = xx + 0.5, py = yy + 0.5; let best = 9; // how far the point lies from the face
       for (let n = 0; n < 3; n++) { const m = (n + 1) % 3, ex = U[m] - U[n], ey = V[m] - V[n], t = G.clamp(((px - U[n]) * ex + (py - V[n]) * ey) / (ex * ex + ey * ey || 1), 0, 1); best = Math.min(best, Math.hypot(px - U[n] - ex * t, py - V[n] - ey * t)); }
-      if (best < 0.95) { const ix = yy * w + xx; zones[ix] = CLOTH.robe; thin[ix] = 1; } }
+      const ix = yy * w + xx; if (best < 0.85 && !held[ix] && zones[ix] !== CLOTH.robe && zones[ix] !== CLOTH.lining && zones[ix] !== CLOTH.hem && zones[ix] !== CLOTH.cuff) { zones[ix] = CLOTH.robe; thin[ix] = 1; } }
   }
   // Every empty point of the atlas takes after the nearest garment or skin (seams used to show hairlines of the old striped coat).
   const from = new Int32Array(w * h); let q = []; for (let i = 0; i < from.length; i++) { from[i] = i; if (zones[i]) { const x = i % w; if ((x && !zones[i - 1]) || (x < w - 1 && !zones[i + 1]) || (i >= w && !zones[i - w]) || (i < from.length - w && !zones[i + w])) q.push(i); } }
