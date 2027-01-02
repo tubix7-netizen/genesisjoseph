@@ -107,7 +107,7 @@ D.storyChoices = function (key, begin, { go, back } = {}) { const def = D.defs[k
 /* the list: one tap goes in; only a story already begun asks how */
 D.paths = function (o = {}) { const w = why(); if (w) { G.UI.toast(w); o.back && o.back(); return; }
   ask('아브라함과 야곱의 길이에요. 어느 길을 걸어 볼까요?', D.ways().map(k => ({ t: wayName(k), then: soon(() => { const again = { go: o.go, back: () => D.paths(o) }, L = D.storyChoices(k, '', again), s = D.stand(k);
-    if (L.length === 1 && !s.done) L[0].then(); else ask(`「${wayName(k)}」 · ${s.under ? '걷다가 멈춘 길이에요.' : '끝까지 걸은 길이에요.'}`, L.concat([{ t: '다음에', then: soon(again.back) }])); }) })).concat([{ t: '다음에', then: soon(() => o.back && o.back()) }])); };
+    if (L.length === 1 && !s.done) L[0].then(); else ask(`「${wayName(k)}」${(wayName(k).charCodeAt(wayName(k).length - 1) - 0xac00) % 28 ? '은' : '는'} ${s.under ? '걷다가 멈춘' : '끝까지 걸은'} 길이에요.`, L.concat([{ t: '다음에', then: soon(again.back) }])); }) })).concat([{ t: '다음에', then: soon(() => o.back && o.back()) }])); };
 /* straight into chapter n: after a tale that can be walked. A story under way elsewhere is left alone (tale). */
 D.enterAt = (key, n) => D.enter(key, n);
 D.tale = k => { if (D.ended()) for (const key of D.ways()) { const n = (D.defs[key].tales || {})[k]; if (n === undefined) continue; const w = D.stand(key); if (!w.under || w.ch === n) return { key, n }; } return null; };
@@ -117,8 +117,11 @@ D.fire = () => { const s = S(); return (s && s.bld || []).find(b => b.name === '
 D.atFire = f => { if (!f || !D.ended() || !D.ways().length) return false; const b = D.fire(); return !!b && Math.hypot(b.x - f.x, b.z - f.z) < 1.5; };
 // ------------------------------------------------------------------ 고센의 야곱: the second door (his requests come first)
 D.jacobOpen = () => D.ended();
-{ const lt0 = G.Life.talk; G.Life.talk = function (id) { if (id !== 'jacob' || !D.jacobOpen() || !D.ways().length || (G.DW && G.DW.on && G.DW.on()) || G.Life.mark('jacob')) return lt0.apply(this, arguments);
-    const n = Game.npc('jacob'), fin = () => { if (n) n.talking = false; };
+{ const lt0 = G.Life.talk; let heard = null; /* the day he last offered a request (a request put off does not shut this door) */
+  G.Life.talk = function (id) { if (id !== 'jacob' || !D.jacobOpen() || !D.ways().length || (G.DW && G.DW.on && G.DW.on())) return lt0.apply(this, arguments);
+    const m = G.Life.mark('jacob'), day = S().day | 0; if (m && (m !== '!' || heard !== day)) { heard = day; return lt0.apply(this, arguments); }
+    const n = Game.npc('jacob'), fin = () => { if (n) n.talking = false; }, p = P(), C = Game.CAM;
+    if (n) { n.talking = true; const a = Math.atan2(p.x - n.x, p.z - n.z), off = Math.atan2(Math.sin(C.yaw - a), Math.cos(C.yaw - a)); if (Math.abs(off) < 0.6) C.yaw = a + (off < 0 ? -0.75 : 0.75); } /* (the son does not stand in front of his father) */
     ask('아버지의 지난날을 함께 걸어 볼까요?', [{ t: '조상들의 길 걸어 보기', then: soon(() => D.paths({ go: fin, back: fin })) }, { t: '다른 이야기를 나눠요', then: soon(() => { fin(); lt0.call(G.Life, id); }) }, { t: '다음에', then: fin }]); return true; }; }
 
 // ------------------------------------------------------------------ 길가에 서 있는 것: 세겜의 옛 제단 (창 12:6–7) · 이름 없는 돌
@@ -138,7 +141,7 @@ const STAND = [ALTAR, STONE];
 { const pb = EP.build; EP.build = function (W) { if (pb) pb.apply(this, arguments); for (const q of STAND) try { W.addCol({ x: q.x, z: q.z, r: q.r, y1: W.heightAt(q.x, q.z) + q.h }); } catch (e) { console.error('dlc stone', e); } }; }
 { const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments); if (Game.mode !== 'play' || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy()) || (G.DW && G.DW.on && G.DW.on())) return; const p = P();
     for (const q of STAND) { if (Math.hypot(q.x - p.x, q.z - p.z) > q.far) continue; if (!q.d) q.d = { mesh: G.R.mesh(q.make()), m: G.m4(), outline: true }; G.m4trs(q.d.m, q.x, Game.W().heightAt(q.x, q.z), q.z, q.ry, 0, q.rz, 1, 1, 1); list.push(q.d); } }; }
-const FIRE = '고센 모닥불 · 조상들의 길';
+const FIRE = '고센 모닥불';
 (EP.places = EP.places || []).push({ n: '세겜 · 아브라함의 옛 제단', x: ALTAR.x, z: ALTAR.z, when: () => D.ended() },
   { n: FIRE, get x() { const f = D.fire(); return f ? f.x : 1e6; }, get z() { const f = D.fire(); return f ? f.z : 1e6; }, when: () => D.ended() && !!D.fire() });
 Game.CTX.push(function (s) { const p = P(); if (D.cur() || p.ride || p.act || Game.cineOn || G.UI.busy() || (s.q && s.q.riding) || (G.Byblos && G.Byblos.inBy && G.Byblos.inBy())) return null; const d = Math.hypot(ALTAR.x - p.x, ALTAR.z - p.z); if (d > 3.2) return null;

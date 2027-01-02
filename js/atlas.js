@@ -185,6 +185,18 @@ function pen(c, d, fill, line, width) {
   if (fill) { c.fillStyle=fill; c.fill(path); }
   stroke(c,path,line,width);
 }
+/* the brush font holds only some of the letters: a name it cannot write whole is written in the plain one, not half and half */
+const PLAIN='"Gowun Batang", serif', letters=new Map();
+function brushed(c,t) {
+  if (!document.fonts.check('20px Journey')) return true;
+  const box=(f,ch)=>{ c.font='20px '+f; const m=c.measureText(ch); return [m.width,m.actualBoundingBoxLeft,m.actualBoundingBoxRight,m.actualBoundingBoxAscent,m.actualBoundingBoxDescent].join(); };
+  for (const ch of t) {
+    if (ch<'가' || ch>'힣') continue;
+    if (!letters.has(ch)) letters.set(ch,box('Journey, '+PLAIN,ch)!==box(PLAIN,ch));
+    if (!letters.get(ch)) return false;
+  }
+  return true;
+}
 A.places = function (c,ep,S,sx,sz,k,w,h,boxes) {
   const list = [], hits = [];
   for (const p of ep.places || []) {
@@ -211,7 +223,7 @@ A.places = function (c,ep,S,sx,sz,k,w,h,boxes) {
   }
   for (const {p,x,y,town,heard} of list) {
     const t=p.n+(heard?' ?':''), size=town ? 24 : 20;
-    c.font=size+'px Journey, "Gowun Batang", serif';
+    c.font=brushed(c,p.n) ? size+'px Journey, '+PLAIN : size-4+'px '+PLAIN;
     const half=Math.min(c.measureText(t).width/2+4, w/2-8);
     const ax=clamp(x,half+6,w-half-6);
     const options=[[ax,y-23],[ax,y+22],[x+half+15,y],[x-half-15,y],[ax,y-39],[ax,y+39]];
