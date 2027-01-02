@@ -1085,6 +1085,10 @@ void main(){
   // What stands between the lens and the hero (a pot plant, a notice board, a hanging jar, a low crown) opens where he is seen:
   // measured on his own plane, so the opening keeps his size. uSight: his feet, strength.
   if(uSight.w>.01){
+#ifdef LEAF
+    // Leaves that hang right before the lens thin out (also beside him), so a low crown never fills the picture.
+    if(fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<uSight.w*(1.0-smoothstep(1.8,2.6,length(vW-uCamPos))))discard;
+#endif
     vec2 sl=uSight.xz-uCamPos.xz;float sL=length(sl),st=dot(vW.xz-uCamPos.xz,sl)/max(sL,.01);
     if(st<sL-.7){
       vec3 q=uCamPos+(vW-uCamPos)*(sL/max(st,.05))-uSight.xyz; // (no wider than his shoulders: a wall he walks along stays whole)

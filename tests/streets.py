@@ -224,8 +224,12 @@ def check(page, port):
         if(w.roofAt(x,z,D.floor(h))?.k!=='home')blocked.push([k,'roof']);
         stepFrames(40,-.72);
         if(s.flags.inHouse!==h || !h.inPlace)blocked.push([k,'walk in']);
+        const host=!!g.npc('hHost'); // (an old shelter has none)
         stepFrames(54,.94);stepFrames(6);
-        if(H.inside() || g.npc('hHost') || !D.threshold(d).solid)blocked.push([k,'walk out']);
+        // The host stays in the room while the leaf still swings, and is gone once it is shut.
+        if(H.inside() || !D.threshold(d).solid || !!g.npc('hHost')!==(host && D.threshold(d).angle>0))blocked.push([k,'walk out']);
+        for(let j=0;j<40 && D.threshold(d).angle;j++)stepFrames(1);
+        if(g.npc('hHost') || D.threshold(d).angle)blocked.push([k,'host after the door']);
       }
       return [count,blocked];
     }""")

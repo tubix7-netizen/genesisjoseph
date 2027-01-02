@@ -51,7 +51,8 @@ T.facade=(g,m,r)=>{
   for(let side of [-1,1]){
     for(let i=0;i<7;i++){
       const a=rand(),z=rand();
-      g.sph(.125+.13*rand(),7,5,{m,at:[side*(1.39+a*(r.hw-1.32)),.062,r.hd+.22+z*.64],
+      const u=side*(1.39+a*(r.hw-1.32)), v=r.hd+.22+z*.64;
+      g.sph(.125+.13*rand(),7,5,{m,at:[u,(r.ground ? r.ground(u,v) : 0)+.04,v], // fallen stones lie on the slope, not level with the sill
         s:[1,.55,1.1],ry:z,j:.15,c:i%3?0xad9475:0x977956});
     }
   }
@@ -68,7 +69,7 @@ T.facade=(g,m,r)=>{
         c:0xad8966,j:.076,rz:rand()*.105});
     }
     for(let i=0;i<3;i++)
-      g.box(.19,1.51-.2*i,.177,{m,at:[r.hw-.27-.19*i,.548,r.hd+.348],rx:-.25,rz:.16*rand(),c:0x735135});
+      g.box(.19,1.51-.2*i,.177,{m,at:[r.hw-.27-.19*i,.548+(r.ground ? Math.min(0,r.ground(r.hw-.27-.19*i,r.hd+.348)) : 0),r.hd+.348],rx:-.25,rz:.16*rand(),c:0x735135});
   }else{
     for(let i=0;i<15;i++){
       const a=rand(),b=rand();

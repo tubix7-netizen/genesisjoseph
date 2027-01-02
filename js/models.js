@@ -1491,6 +1491,7 @@ function limbTree(g, M, r, o) {
 /* v29 a rounded, chunky boulder: a ball cut by a few planes with worn edges — broad light faces, soft bevels, a mossy or dusty cap */
 const ROCK_DIR = [[0, 1, 0]]; for (let i = 0; i < 11; i++) { const y = 0.75 - i * 0.15, a = i * 2.39996, q = Math.sqrt(1 - y * y); ROCK_DIR.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
 function boulder(g, M, r, o) { // o: at, s [x,y,z], ry, c, moss (0..1), nu, nv
+  if (G._stones) G._stones.push(o); /* (world.js gives the big ones a body of their own size) */
   const D = ROCK_DIR.map(d => { const j = 0.35, v = [d[0] + (r() - 0.5) * j, d[1] + (r() - 0.5) * j * 0.6, d[2] + (r() - 0.5) * j], l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l, 0.74 + r() * 0.24]; });
   const nu = o.nu || (G.treeLod ? 11 : 14), nv = o.nv || (G.treeLod ? 6 : 8), c = o.c || 0xb7a58a, moss = o.moss === undefined ? 0 : o.moss, sh = mixHex(c, 0x4a4a78, 0.34), li = mixHex(c, 0xfff2d8, 0.34), s = o.s || [1, 1, 1];
   const rad = (x, y, z) => { let m = 0; for (const d of D) { const k = (x * d[0] + y * d[1] + z * d[2]) / d[3]; if (k > 0) m += Math.pow(k, 14); } return Math.pow(m, -1 / 14); };
@@ -1576,6 +1577,14 @@ env.window = function (g, M, x, y, z, w, h, o) { o = o || {}; const sg = o.sg ||
   B(w + 0.44, 0.13, 0.24, 0, h / 2 + 0.08, 0.07, WD, 0.04); B(w + 0.36, 0.1, 0.3, 0, -h / 2 - 0.06, 0.1, shade(wc, 0.05), 0.03);
   const n = Math.max(2, Math.round(w / 0.17)); for (let i = 1; i < n; i++) g.cyl(0.02, 0.022, h, 6, { m: M, at: at(-w / 2 + w * i / n, 0, 0.05), c: i % 2 ? shade(WD, 0.06) : shade(WD, -0.06) }); B(w, 0.045, 0.045, 0, 0.02, 0.065, shade(WD, -0.12));
   if (o.sh) for (const s of [1, -1]) { B(w * 0.52, h * 1.02, 0.045, s * (w * 0.78 + 0.08), 0, 0.09, WD, 0.03); for (const k of [-0.3, 0.3]) B(w * 0.46, 0.05, 0.03, s * (w * 0.78 + 0.08), k * h, 0.125, shade(WD, -0.2)); } };
+/* the door of a clay house that stays shut: clay jambs, a beam over them, a stone sill, five planks with two ledges and a pull ring. (x, z) lies in the wall's face, sg: which way it looks */
+env.clayDoor = function (g, M, x, y, z, o) { o = o || {}; const sg = o.sg || 1, w = o.w || 0.94, h = o.h || 1.86, wc = o.c || 0xc8ae86, WD = o.wood || 0x7a5232, B = (a, b, d, dx, dy, dz, c, q) => g.box(a, b, d, { m: M, at: [x + dx, y + dy, z + dz * sg], c, j: 0.02, b: q || 0 });
+  B(w, h, 0.03, 0, h / 2, 0.01, 0x2a1d14);
+  for (const s of [1, -1]) B(0.17, h + 0.06, 0.2, s * (w / 2 + 0.085), h / 2, 0.06, shade(wc, 0.06), -3);
+  B(w + 0.62, 0.17, 0.26, 0, h + 0.1, 0.08, shade(WD, -0.1)); B(w + 0.4, 0.14, 0.46, 0, 0.04, 0.14, shade(wc, -0.12));
+  for (let i = 0; i < 5; i++) B(w / 5 - 0.012, h - 0.1, 0.05, (i - 2) * w / 5, h / 2 + 0.04, 0.05, shade(WD, [0.03, -0.06, 0, -0.1, 0.05][i]));
+  for (const k of [0.24, 0.8]) B(w - 0.06, 0.11, 0.04, 0, h * k, 0.09, shade(WD, -0.22));
+  g.cyl(0.055, 0.055, 0.03, 10, { m: M, at: [x + w * 0.32, y + 1.02, z + 0.1 * sg], rx: PI / 2, c: 0x9a7038 }); };
 env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   o = o || {}; const w = o.w || 6, d = o.d || 5, h = o.h || 3, c = o.c || 0xcfb48c;
   const hollow = G.Homes && G.Homes.doors && G.Homes.doors.shell(g, M, o);

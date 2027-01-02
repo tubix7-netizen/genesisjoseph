@@ -54,6 +54,9 @@ D.shell = function (g, m, o) {
     const ground=building.heightAt(...world(r,u*(hw-0.24),v*(hd-0.24)));
     r.floor=Math.max(r.floor,ground+0.035);
   }
+  // The leaf also swings out over the ground before the wall: its foot (.06 above r.y) never runs through a rise there.
+  if(!o.retreat)for(let t=.17;t<=sweep;t+=.17) for(const q of [.5,.98])
+    r.floor=Math.max(r.floor,building.heightAt(...world(r,-gap+q*Math.cos(t),hd+.04+q*Math.sin(t)))+.08);
   r.y=r.floor-0.13;
   // The slab in env.house is centred .10 m above the wall and .25 m
   // thick. The old wall collision included the parapet in the entire roof.
@@ -284,8 +287,12 @@ function shut() {
   const follow=active.entered && !active.film && behind(r);
   if(follow){ for(const c of r.walls)c.on=c!==r.gate; r.roof.on=true; r.solid.ajar=true; }
   r.last=r.retreat ? null : active.h; // the room stays drawn until the leaf has covered it
-  if(follow)trail={r,h:active.h,s:active.s,boom:0,host:true};
+  // Whoever let him in stays in the room as long as it can be seen past the leaf.
+  const n=game.ENT?.npcs.hHost;
+  r.left=null;
+  if(n && active.s===state() && r.angle>0){ r.left=n; n.noTalkNow=true; if(n.act==='inviteIn')n.act=null; }
   else if(active.s===state() || active.entered)H.dropHost();
+  if(follow)trail={r,h:active.h,s:active.s,boom:0};
   active=null;
 }
 /* The lens walks out after him. It used to leap to his shoulder blades the moment he crossed the sill, because the
@@ -298,19 +305,11 @@ function behind(r){
   return Math.abs(u)<r.hw && v<r.hd+.12 && v>-r.hd && pv>r.hd-.1 && pv<r.hd+5.5 && Math.abs(pu)<4;
 }
 function endTrail(){
-  const {r,s,host}=trail; trail=null;
+  const {r}=trail; trail=null;
   r.solid.ajar=false;
   if(active?.r===r)return;
   for(const c of r.walls)c.on=false;
   r.roof.on=false;
-  if(host && !active && s===state())H.dropHost();
-}
-// Whoever received him goes back to their own day as soon as the lens no longer sees them.
-function unseen(){
-  const n=game.npc('hHost'), C=game.CAM;
-  if(!n || !n.vis)return true;
-  const x=n.x-C.x, z=n.z-C.z, lx=C.lx-C.x, lz=C.lz-C.z, d=Math.hypot(x,z)*Math.hypot(lx,lz)||1;
-  return (x*lx+z*lz)/d<.72;
 }
 /* He turns along the street while the lens is still indoors: the eye swings so that it keeps seeing him through the
    doorway, and draws up to the sill, instead of being cut off by the jamb. */
@@ -332,6 +331,7 @@ D.lens=()=>{
   const r=active?.entered && !active.film && active.r;
   return r && local(r,player().x,player().z)[1]>r.hd-.1 && behind(r) ? r.roof : null;
 };
+function emptied(r){ if(r.left && game.ENT?.npcs.hHost===r.left)H.dropHost(); r.left=null; }
 function find(d) { return d && rooms.find(q=>q.solid && Math.hypot(q.dx-d.x,q.dz-d.z)<0.24); }
 D.roomOf=find;
 D.threshold=function(d) {
@@ -598,6 +598,10 @@ E.floor=function(x,z) {
       }
     }
   }
+  else for(const r of rooms)if(r.left && r.closing){
+    const [u,v]=local(r,x,z);
+    if(Math.abs(u)<r.hw && Math.abs(v)<r.hd)return r.floor;
+  }
   const own=floor && floor.apply(this,arguments);
   return typeof own==='number' ? own : game.W()?.stairAt?.(x,z) ?? own;
 };
@@ -610,7 +614,7 @@ E.update=function(dt,s) {
   }
   if(aside){ const p=player(),k=Math.min(.05,dt*1.15); if(!p.magnet && !p.act && !p.climb)game.W().move(p,aside.x*k,aside.z*k,.38,p.y); aside=0; }
   if(trail && (active || pending || trail.s!==s || !behind(trail.r)))endTrail();
-  if(trail){ lead(dt); if(trail.host && unseen()){ trail.host=false; H.dropHost(); } }
+  if(trail)lead(dt);
   if(pending)answerDoor(dt,s);
   if(!active || game.mode!=='play')return res;
   const a=active, {r,h}=a, p=player(), [u,v]=local(r,p.x,p.z), depth=r.hd-v;
@@ -717,7 +721,7 @@ E.dyn=function(list,s,g,time) {
   dyn.apply(this,arguments);
   const C=game.cineCam || game.CAM, p=player();
   for (const r of rooms) {
-    if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92) continue;
+    if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92){ if(r.closing && r.left){ emptied(r); r.closing=false; r.angle=0; r.last=null; } continue; }
     if(trail?.r===r)furnish(list,trail.h,r);
     else if(r.closing){
       const dt=Math.min(0.1,Math.max(0,time-(r.t ?? time)));
@@ -725,7 +729,7 @@ E.dyn=function(list,s,g,time) {
         if(r.out && r.angle===1)sound(.76);
         r.angle=Math.max(0,r.angle-dt/(r.out ? .85 : .65));
       }
-      if(!r.angle){ r.closing=false; r.last=null; }
+      if(!r.angle){ r.closing=false; r.last=null; emptied(r); }
       else if(r.last && active?.r!==r)furnish(list,r.last,r);
     }
     r.t=time;
