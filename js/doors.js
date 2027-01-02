@@ -5,7 +5,10 @@
 (function (G) {
 const E = G.EP.joseph, H = G.Homes, game = G.Game;
 if (!H || !E) return;
-const D = H.doors = {}, pi = Math.PI, rooms = [], swing = 1.68;
+const D = H.doors = {}, pi = Math.PI, rooms = [], swing = 1.68, sweep = 2.72;
+/* 밖에서 들어갈 때는 안쪽으로 밀려 열리고, 안에서 나갈 때는 그의 앞에서 바깥으로 열려 벽에 붙는다 (r.out).
+   문짝이 나가는 사람 쪽으로 돌지 않는다. 바깥으로 열린 문은 그가 비켜난 뒤에 닫힌다. */
+const turn = r => { const u=r.angle; return (r.out ? -sweep : swing)*u*u*(3-2*u); };
 /* 문은 한 사람이 드나드는 크기: 폭 1 m, 높이 2 m 남짓. grip은 돌쩌귀에서 손잡이까지,
    side는 어깨가 문설주에 걸리지 않도록 몸이 지나는 폭의 절반 (그려진 문틀과 어깨는 겹치지 않는다). */
 const gap = 0.5, tall = 2.07, grip = 0.83, side = gap + 0.12;
@@ -192,6 +195,18 @@ function outworks(W,r) {
   if(f)W.addStair({x:r.x,z:r.z,a:r.a,u0:f.x0-.04,u1:f.x1+.06,va:f.back-.06,vb:f.front+.7*f.tread,
     v0:f.front,y0:r.y+f.low,v1:f.front-f.n*f.tread,y1:r.y+f.top,n:f.n});
 }
+// Two stools at the long sides of Joseph's own table: his towards the door, hers across.
+D.stools=r=>[1,-1].map(t=>world(r,-.3*r.sx,-.5*r.sz+t*(.38*r.sz+.34)));
+const stool=g=>{
+  g.lathe([[.001,.37],[.19,.37],[.215,.4],[.2,.44],[.001,.43]],18,{at:[0,0,0],c:0x8a5c36,j:0});
+  for(let i=0;i<3;i++){ const a=i*2.094+.4; g.cyl(.028,.022,.39,9,{at:[Math.cos(a)*.15,.19,Math.sin(a)*.15],rz:-Math.cos(a)*.16,rx:Math.sin(a)*.16,c:0x6d4526,j:0}); }
+};
+function furnish(list,h,r){
+  H.drawRoom(list,h,r.inside);
+  if(h.t!=='mine')return;
+  r.stools=r.stools||D.stools(r).map(([x,z])=>G.m4trs(G.m4(),x,r.floor,z,r.a,0,0,1,1,1));
+  for(const m of r.stools)list.push({mesh:H.mk('hStool',stool),m,outline:true});
+}
 // Ground that has to stay open: the step before a door and the foot of a stair.
 D.inWay=(x,z,m=0)=>rooms.some(r=>{
   if(Math.abs(x-r.x)+Math.abs(z-r.z)>17)return false;
@@ -240,7 +255,10 @@ function bind(r,h) {
       item(2.9,-2,0.64,0.63,1.05);
       item(0.3,0.5,1.34,0.74,0.69);
     }
-    if(h.t==='mine')item(2.4,2.3,0.95,0.62,0.58);
+    if(h.t==='mine'){
+      item(2.4,2.3,0.95,0.62,0.58);
+      for(const [x,z] of D.stools(r))r.walls.push(W.addCol({x,z,r:.21,y0:r.floor-.1,y1:r.floor+.44,seat:true,cam:false,on:false}));
+    }
     const l=r.retreat?{}:H.layouts[h.L] || {};
     for (const [x,z] of l.cols || []) r.walls.push(box(-x*r.sx,-z*r.sz,0.39*r.sx,0.39*r.sz,2.8));
     for(const q of [l.bench,l.part,l.stair]) if(q) r.walls.push(box(-q[0]*r.sx,-q[1]*r.sz,q[2]*r.sx,q[3]*r.sz,q===l.bench?0.46:2));
@@ -262,7 +280,8 @@ function shut() {
   const {r}=active;
   returnToStreet(active);
   if(r.walls){ for(const c of r.walls)c.on=false; r.roof.on=false; }
-  r.solid.on=true; r.closing=true;
+  r.solid.on=true; r.closing=true; r.waited=0;
+  r.last=r.retreat ? null : active.h; // the room stays drawn until the leaf has covered it
   if(active.s===state() || active.entered)H.dropHost();
   active=null;
 }
@@ -354,6 +373,7 @@ D.pendingAction=()=>({
 function openDoor(a) {
   const {r,h,v}=a;
   r.closing=false; h.inPlace=true;
+  if(!r.angle)r.out=false;
   active=Object.assign(a,{time:0,entered:false});
   makeRoom(r,a);
   if(h.kind==='private'){
@@ -370,6 +390,8 @@ function openDoor(a) {
 }
 D.request=function(v,d,h,greet) {
   const p=player(), r=find(d), s=state();
+  // A leaf on its way home from the street side falls shut before it opens again.
+  if(r && r.out && r.angle && r.angle<.6)return;
   if (!r || active || pending || !v || v.id!==h.v || H.door(v,h.i)!==d ||
       p.ride || p.swim || p.carry || p.act || p.atk || p.climb || game.cineOn || !p.grounded ||
       s.flags.inHouse || v.when && !v.when(s) || Math.abs(p.y-r.floor)>1.58) return;
@@ -495,7 +517,7 @@ D.restore=function(s) {
     s.flags.inHouse=null; return;
   }
   h.i=index;h.kind=H.describe(v,index).kind;
-  active={r,h,v,s,entered:true,yielding:[],time:2}; r.closing=false; r.angle=1; bind(r,h);
+  active={r,h,v,s,entered:true,yielding:[],time:2}; r.closing=false; r.out=false; r.angle=1; bind(r,h);
   player().y=r.floor;
   if(!game.preview){
     restoreStreet(r);
@@ -548,18 +570,34 @@ E.update=function(dt,s) {
   // Let the leaf clear Joseph's back. Close while he stays inside, then
   // swing it free again as he approaches the threshold from the room.
   if(a.entered){
-    const clear=depth>1.44 || (depth>.5 && (u>.92 || u< -1.02));
+    const clear=(depth>1.44 || (depth>.5 && (u>.92 || u< -1.02))) && !(a.film && a.film());
     if(clear)a.clearTime=(a.clearTime||0)+dt;
     else a.clearTime=0;
     if(a.clearTime>.31 && !a.closing){a.closing=true;sound(.76);}
-    if(a.closing && depth<1.2 && Math.abs(u)<.82){a.closing=false;sound(.91);}
+    if(a.closing && depth<1.2 && Math.abs(u)<.82 && (r.out || !r.angle || r.angle>.5)){
+      // Shut behind him: he pushes it open ahead of himself, towards the street.
+      if(!r.angle){
+        r.out=true;
+        if(!p.emote && !p.act && !p.carry && !game.cineOn)p.emote={k:'latch',t:0,dur:.667};
+      }
+      a.closing=false;sound(.91);
+    }
   }
   if(a.closing)r.angle=Math.max(0,r.angle-dt/.68);
   else r.angle=Math.min(1,r.angle+Math.max(0,Math.min(dt,a.time-delay))/(a.entered ? .35 : priv ? .72 : .46));
-  if(a.entered)r.gate.on=r.angle<.65;
+  if(a.entered)r.gate.on=r.angle<(r.out ? .5 : .65);
+  // On his way out the eye settles behind his back, so that he is seen opening the door.
+  const C=game.CAM, set=game.SET;
+  if(a.entered && C && set.autoCam && !set.fixView && !game.cineOn && !game.cineCam && !p.magnet && p.spd>.6 && C.lookT>1 && depth>.1 && depth<3.2 && Math.abs(u)<1.3 && Math.cos(p.face-r.a)>.6){
+    const off=G.angDiff(C.yaw,r.a+pi);
+    const q=Math.sign(off)*Math.min(Math.abs(off),dt*Math.min(3.4,.3+Math.abs(off)*3.2));
+    C.yaw+=q; C.lag=(C.lag||0)+q;
+  }
   if(a.host)hostStep(a);
   if (r.angle>=0.68 && r.solid.on) bind(r,h);
-  if(!a.entered) {
+  if(a.film && !a.entered) {
+    if(depth>0.02 && !r.solid.on){ a.entered=true; s.flags.inHouse=h; }
+  } else if(!a.entered) {
     if(Math.hypot(u,depth)>(priv?4:1.48) || (a.time>(priv?7:1.65) && depth<-.22) || a.s!==s || a.step!==s.step || (h.kind==='private' && H.night()) || p.ride || p.climb || Math.abs(p.y-r.floor)>1.6 || game.cineOn) D.close();
     else if(depth>0.02 && Math.abs(u)<side && !r.solid.on){
       a.entered=true; s.flags.inHouse=h; a.greet();
@@ -568,11 +606,35 @@ E.update=function(dt,s) {
     const leave=s.flags.inHouse===h;
     shut();
     if(leave){
-      s.flags.inHouse=null; sound(.76);
+      s.flags.inHouse=null; if(!r.out)sound(.76);
       if(h.lockReq && depth<0 && depth>-2)H.seal(h);
     }
   }
   return res;
+};
+// Someone still stands where the leaf comes round from the wall.
+function inSweep(r,dt){
+  if(!r.out)return false;
+  const hit=q=>{ const [u,v]=local(r,q.x,q.z); return v>r.hd-.15 && Math.hypot(u+gap,v-r.hd)<1.42; };
+  if(hit(player()))return true;
+  r.waited+=dt;
+  if(r.waited<5)for(const n of Object.values(game.ENT.npcs))if(n.vis && !n.schedHidden && hit(n))return true;
+  return false;
+}
+/* A film may lead him through his own door. `held()` keeps the leaf open for whoever follows.
+   settle() is the state in which the film ends, also when it was skipped. */
+D.film=function(v,d,h,held) {
+  const r=find(d);
+  if(!r || active)return null;
+  cancel(); if(arrival){returnToStreet(arrival);arrival=null;}
+  h.inPlace=true; h.kind=H.describe(v,h.i).kind; r.closing=false; if(!r.angle)r.out=false;
+  const a=active={r,v,d,h,s:state(),step:state().step,t:0,time:0,entered:false,yielding:[],film:held,greet(){}};
+  makeRoom(r,a);
+  return {settle(){
+    if(active!==a)return;
+    if(r.solid.on)bind(r,h);
+    a.entered=true; state().flags.inHouse=h; a.film=null;
+  }};
 };
 const dyn=E.dyn;
 E.dyn=function(list,s,g,time) {
@@ -580,13 +642,21 @@ E.dyn=function(list,s,g,time) {
   const C=game.cineCam || game.CAM, p=player();
   for (const r of rooms) {
     if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92) continue;
-    if(r.closing){ r.angle=Math.max(0,r.angle-Math.min(0.1,Math.max(0,time-(r.t ?? time)))/0.65); if(!r.angle)r.closing=false; }
+    if(r.closing){
+      const dt=Math.min(0.1,Math.max(0,time-(r.t ?? time)));
+      if(r.angle!==1 || !inSweep(r,dt)){
+        if(r.out && r.angle===1)sound(.76);
+        r.angle=Math.max(0,r.angle-dt/(r.out ? .85 : .65));
+      }
+      if(!r.angle){ r.closing=false; r.last=null; }
+      else if(r.last && active?.r!==r)furnish(list,r.last,r);
+    }
     r.t=time;
-    const [x,z]=world(r,-gap,r.hd+0.04), u=r.angle;
-    G.m4trs(r.m,x,r.y,z,r.a+swing*u*u*(3-2*u),0,0,1,1,1);
+    const [x,z]=world(r,-gap,r.hd+0.04);
+    G.m4trs(r.m,x,r.y,z,r.a+turn(r),0,0,1,1,1);
     list.push({mesh:H.mk('hDoorLeaf',leaf),m:r.m,outline:true});
   }
-  if(active)H.drawRoom(list,active.h,active.r.inside);
+  if(active)furnish(list,active.h,active.r);
 };
 /* v65 at dusk the houses light their lamps one after another: the two high windows glow and throw a warm pool on the wall and the ground behind the house;
    late at night most go dark again, a few stay lit. (G.GFX.window; the light itself is one of the flames of js/firelight.js) */

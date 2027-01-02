@@ -10,7 +10,7 @@ const meal0 = B.meal;
 const MP = G.Motion && G.Motion.POSES;
 if (MP && MP.sitg && MP.eat && MP.drink) {
   const mk2 = (k, sp) => { const f = (rig, p, t) => { MP.sitg(rig, p, t); const o = rig.mealO === undefined ? (rig.mealO = Math.random()) : rig.mealO; MP[k](rig, (t * sp + o) % 1, t); }; f.up = false; MP['sit_' + k] = f; };
-  mk2('eat', 0.34); mk2('drink', 0.24); if (G.Motion.HOLD_IK_OFF) { G.Motion.HOLD_IK_OFF.add('sit_eat'); G.Motion.HOLD_IK_OFF.add('sit_drink'); } }
+  mk2('eat', 0.34); mk2('drink', 0.24); { const f = (rig, p, t, st) => { MP.stoolWarm(rig, 0, t, st || {}); const o = rig.mealO === undefined ? (rig.mealO = Math.random()) : rig.mealO; MP.drink(rig, (t * 0.24 + o) % 1, t); }; f.up = false; MP.stool_drink = f; if (G.Motion.HOLD_IK_OFF) G.Motion.HOLD_IK_OFF.add('stool_drink'); const r0 = G.Motion.isRest; if (r0) G.Motion.isRest = k => k === 'stool_drink' || r0(k); } if (G.Motion.HOLD_IK_OFF) { G.Motion.HOLD_IK_OFF.add('sit_eat'); G.Motion.HOLD_IK_OFF.add('sit_drink'); } }
 const MEAL = { on: false, t: 0, n: null };
 let spreadMesh = null; const SM = G.m4(), HM = G.m4(), HM2 = G.m4(), FLIP = G.m4trs(G.m4(), 0, -0.06, 0.12, 0, Math.PI, 0, 1, 1, 1); /* v18.34 the bowl turned the right way up when it is lifted to the mouth */
 const spreads = {}; /* v46 e = how far the meal has gone (0..5): dishes empty one after another, plates and bowls stay */
@@ -37,27 +37,88 @@ function spread(cloth, e) { e = e | 0; const key = (cloth ? 'c' : 'n') + e; if (
   g.lathe([[0.03, 0], [0.07, 0.05], [0.075, 0.16], [0.04, 0.22], [0.045, 0.25]], 9, { at: [-0.5, on, 0.15], c: 0xc0784a });
   for (const [x, z] of [[-0.42, 0.21], [0.5, -0.19]]) g.lathe([[0.02, 0], [0.032, 0.01], [0.034, 0.06], [0.036, 0.065]], 9, { at: [x, on, z], c: 0xb87a4a });
   return (spreads[key] = G.R.mesh(g)); }
-let spreadAt = null; /* [x, y, z, ry] */
+let spreadAt = null, used = 0; /* [x, y, z, ry, 상 길이 배율]; used = 다 먹은 뒤 빈 그릇의 모양 */
 const HOUSE = [10, -144];
 let fireAt = null, fireMesh = null; const FM = G.m4();
 function campfireMesh() { if (fireMesh) return fireMesh; const g = new G.GB(23); G.env.campfire(g, G.m4(), G.rng(7)); fireMesh = G.R.mesh(g); return fireMesh; }
 const dyn0 = EPJ.dyn; EPJ.dyn = function (list) { if (dyn0) dyn0.apply(this, arguments);
-  if (spreadAt) { G.m4trs(SM, spreadAt[0], spreadAt[1], spreadAt[2], spreadAt[3], 0, 0, 1, 1, 1); list.push({ mesh: spread(true, MEAL.on ? Math.min(5, MEAL.t / 5) : 0), m: SM, outline: true }); }
+  if (spreadAt) { G.m4trs(SM, spreadAt[0], spreadAt[1], spreadAt[2], spreadAt[3], 0, 0, spreadAt[4] || 1, 1, 1); list.push({ mesh: spread(true, MEAL.on ? Math.min(5, MEAL.t / 5) : used), m: SM, outline: true }); }
   if (MEAL.on) { const P = Game.P, n = MEAL.n, HB = G.HBI; /* bread or bowl in the eating hand */
-    if (P.rig && P.rig.world && P.emote) { const dr = P.emote.k === 'sit_drink'; list.push({ mesh: Game.propMesh(dr ? 'bowl' : 'bread'), m: dr ? G.m4mul(HM, P.rig.world[HB.handR], FLIP) || HM : (HM.set(P.rig.world[HB.handR]), HM), outline: true }); }
-    if (n && n.rig && n.rig.world && n.act && n.act.startsWith('sit_')) { const dr = n.act === 'sit_drink'; list.push({ mesh: Game.propMesh(dr ? 'bowl' : 'bread'), m: dr ? G.m4mul(HM2, n.rig.world[HB.handR], FLIP) || HM2 : (HM2.set(n.rig.world[HB.handR]), HM2), outline: true }); } }
+    if (P.rig && P.rig.world && P.emote && !/^(sitg|stoolWarm)$/.test(P.emote.k)) { const dr = /_drink$/.test(P.emote.k); list.push({ mesh: Game.propMesh(dr ? 'bowl' : 'bread'), m: dr ? G.m4mul(HM, P.rig.world[HB.handR], FLIP) || HM : (HM.set(P.rig.world[HB.handR]), HM), outline: true }); }
+    if (n && n.rig && n.rig.world && n.act && /^(sit_|stoolEat|stool_)/.test(n.act)) { const dr = /_drink$/.test(n.act); list.push({ mesh: Game.propMesh(dr ? 'bowl' : 'bread'), m: dr ? G.m4mul(HM2, n.rig.world[HB.handR], FLIP) || HM2 : (HM2.set(n.rig.world[HB.handR]), HM2), outline: true }); } }
   if (!fireAt) return; G.m4trs(FM, fireAt[0], fireAt[1], fireAt[2], 0, 0, 0, 1, 1, 1); list.push({ mesh: campfireMesh(), m: FM, outline: true }); };
-const up0 = EPJ.update; let fxT = 0; EPJ.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined;
+const up0 = EPJ.update; let fxT = 0; EPJ.update = function (dt) { const r = up0 ? up0.apply(this, arguments) : undefined; homeTick();
   if (MEAL.on) { MEAL.t += dt || 0.016; const P = Game.P, n = MEAL.n, a = Math.floor(MEAL.t / 4.5) % 3, b = Math.floor((MEAL.t + 2.2) / 4.5) % 3;
-    const k1 = a === 2 ? 'sit_drink' : a === 1 ? 'sitg' : 'sit_eat', k2 = b === 2 ? 'sit_drink' : b === 0 ? 'sitg' : 'sit_eat';
+    const c = MEAL.chair, drink = c ? 'stool_drink' : 'sit_drink', rest = c ? 'stoolWarm' : 'sitg', eat = c ? 'stoolEat' : 'sit_eat', k1 = a === 2 ? drink : a === 1 ? rest : eat, k2 = b === 2 ? drink : b === 0 ? rest : eat;
     if (!P.emote || P.emote.k !== k1) P.emote = { k: k1, t: 0, dur: 0 }; if (n && n.act !== k2) n.act = k2;
     /* (her little lines are in the meal talk itself: bubbles are hidden while a dialogue is up) */ }
   if (fireAt && (fxT -= (dt || 0.016)) <= 0) { fxT = 0.07; G.FX && G.FX.burst(fireAt[0], fireAt[1] + 0.15, fireAt[2], 2, { c: [1, 0.6 + Math.random() * 0.25, 0.18], sp: 0.25, up: 1.1, g: -0.6, life: 0.55, size: 0.22, a: 0.9, spread: 0.4, drag: 1 }); } return r; };
+/* v66 집에서 먹는 저녁은 다른 방으로 건너뛰지 않는다: 둘이 마당에서 문까지 걸어가, 요셉이 문을 밀고, 차례로 문턱을 넘어 바로 그 집의 식탁에 앉는다.
+   다 먹으면 그 자리에서 일어난다. 빈 그릇은 그가 집을 나설 때까지 상에 남는다. */
+let stay = null; /* she is at home until he has gone some way off: { x, z, face, step, day } */
+/* a walk along points [x, z, wait]: where somebody is at time t, which way they face, how fast they go */
+function stroll(pts, v, delay) { const legs = []; let t = delay || 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 0.02) legs.push({ a, b, t0: t, t1: t + L / v, f: Math.atan2(b[0] - a[0], b[1] - a[1]) }); t += L / v + (b[2] || 0); }
+  const end = pts[pts.length - 1]; return { end: t, at(u) { for (const q of legs) if (u < q.t1) { const go = u > q.t0, k = go ? (u - q.t0) / (q.t1 - q.t0) : 0; return { x: q.a[0] + (q.b[0] - q.a[0]) * k, z: q.a[1] + (q.b[1] - q.a[1]) * k, f: q.f, v: go ? v : 0, k: go }; } return { x: end[0], z: end[1], f: null, v: 0 }; } }; }
+function homeMeal(n, done) { const D = Ho.doors, v = Ho.allV().find(q => q.id === 'jhouse'), d = v && Ho.door(v, 0), T = d && D && D.film && D.threshold(d); if (!T) return false;
+  const S = Game.S(), P = Game.P, W = Game.W(), si = Math.sin(T.a), co = Math.cos(T.a), cx = T.x - si * T.depth, cz = T.z - co * T.depth, hd = T.depth;
+  const at = (u, w) => [cx + co * u + si * w, cz - si * u + co * w], inside = !!(S.flags.inHouse && S.flags.inHouse.inPlace && D.visit());
+  const ground = (x, z) => { const f = EPJ.floor && EPJ.floor(x, z, S), h = W.heightAt(x, z); return f != null && f > h - 0.3 ? f : h; };
+  /* the table of the room, in the house's own measure */
+  const R = Ho.room(), sx = (2 * T.w - 0.53) / R.w, sz = (2 * hd - 0.53) / R.d, tu = -0.3 * sx, tw = -0.5 * sz, hv = 0.38 * sz, seatP = at(tu, tw + hv + 0.34), seatA = at(tu, tw - hv - 0.34), byP = at(tu + 0.62, tw + hv + 0.42), byA = at(tu - 0.62, tw - hv - 0.42), fP = T.a + Math.PI, fA = T.a;
+  const save = { x: n.x, z: n.z, face: n.face, step: S.step, day: S.day };
+  const V = 1.3, film = []; let door = null, wP, wA, h;
+  const pose = (q, w, t, dt, f) => { const o = w.at(t), y = ground(o.x, o.z); q.x = o.x; q.z = o.z; const g = o.f === null ? f : o.f, b = Math.atan2(Math.sin(g - q.face), Math.cos(g - q.face)); q.face += b * Math.min(1, dt * 7); return [o, y]; };
+  /* beside the stool they turn to the table, then sit down on it sideways */
+  const sit = (q, w, t, to, hero) => { const k0 = (t - w.end - 0.25) / 0.7; if (k0 <= 0) return; const k = Math.min(1, k0), e = k * k * (3 - 2 * k), o = w.at(1e9); q.x = o.x + (to[0] - o.x) * e; q.z = o.z + (to[1] - o.z) * e; if (hero) { if (!P.emote || P.emote.k !== 'stoolWarm') P.emote = { k: 'stoolWarm', t: 0, dur: 1e4 }; } else q.act = 'stoolWarm'; };
+  let last = 0; const walk = t => { const dt = Math.max(0, Math.min(0.1, t - last)); last = t; let [o, y] = pose(P, wP, t, dt, fP); P.y += (y - P.y) * Math.min(1, dt * 12); if (Math.abs(y - P.y) > 1) P.y = y; P.airTop = P.y; P.spd = o.v; P.vx = P.vz = 0; sit(P, wP, t, seatP, 1); [o, y] = pose(n, wA, t, dt, fA); n.homeFace = n.face; n.cineSpeed = o.v; n.walk = null; sit(n, wA, t, seatA); n.col.x = n.x; n.col.z = n.z; };
+  const table = () => { spreadAt = [...at(tu, tw), T.a, sx]; spreadAt.splice(1, 0, T.floor + 0.7); Ho.mealSet = true; used = 0; };
+  const eye = { x: 0, y: T.floor + 1.72, z: 0, lx: 0, ly: T.floor + 0.72, lz: 0, fov: 0.94 }; [eye.x, eye.z] = at(tu + 3.9, tw - 0.15); [eye.lx, eye.lz] = at(tu, tw);
+  const round = [at(tu - sx * 0.75 - 0.5, tw + hv + 0.5), at(tu - sx * 0.75 - 0.5, tw - hv - 0.42), byA];
+  if (inside) { table(); wP = stroll([[P.x, P.z], byP], V); wA = stroll([[n.x, n.z]].concat(Math.hypot(n.x - seatA[0], n.z - seatA[1]) < 1 ? [byA] : round), V); const t1 = Math.max(wP.end, wA.end) + 1.3; film.push({ fn: () => { last = 0; }, each: walk, keepFrame: true, cam: [eye.x, eye.y + 0.3, eye.z], cam2: [eye.x, eye.y, eye.z], look: [eye.lx, eye.ly + 0.3, eye.lz], look2: [eye.lx, eye.ly, eye.lz], fov: eye.fov, dur: t1 }); }
+  else { h = { v: 'jhouse', i: 0, t: 'mine', x: d.fx, z: d.fz, f: d.a, ow: null, L: Ho.layoutOf ? Ho.layoutOf(v, 0) : 'plain' };
+    const gate = at(0, hd + 1.9), way = (G.NpcAI && G.NpcAI.pathTo && G.NpcAI.pathTo(P.x, P.z, gate[0], gate[1], false)) || [], line = [[P.x, P.z], ...way.map(q => [q[0], q[1]]), gate];
+    const len = a => { let L = 0; for (let i = 1; i < a.length; i++) L += Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); return L; };
+    /* from far across the yard: they set off together, and the picture meets them again a few steps before the door */
+    let near = line; if (len(line) > 9) { const out = [gate]; let left = 4.5; for (let i = line.length - 2; i >= 0 && left > 0; i--) { const a = out[0], b = line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(1, left / L); out.unshift([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); left -= L; } near = out;
+      const f = Math.atan2(line[1][0] - P.x, line[1][1] - P.z), ox = Math.sin(f), oz = Math.cos(f), y = P.y; let L = 4.6; const go = [line[0]]; for (let i = 1; i < line.length && L > 0; i++) { const a = line[i - 1], b = line[i], q = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(1, L / (q || 1)); go.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); L -= q; }
+      const beside = [[n.x, n.z], ...go.slice(1).map(q => [q[0] + oz * 0.85, q[1] - ox * 0.85])];
+      film.push({ fn: () => { wP = stroll(go, V, 0.35); wA = stroll(beside, V, 0.15); last = 0; }, each: walk, keepFrame: true, cam: [P.x - ox * 3.2 + oz * 1.3, y + 1.9, P.z - oz * 3.2 - ox * 1.3], look: [P.x + ox * 3, y + 1.1, P.z + oz * 3], look2: [P.x + ox * 6, y + 1.2, P.z + oz * 6], fov: 0.9, dur: 3.7 }); }
+    const cut = near !== line, a0 = near[0], a1 = near[1] || gate, f0 = Math.atan2(a1[0] - a0[0], a1[1] - a0[1]);
+    const A0 = cut ? [a0[0] - Math.sin(f0) * 0.95 + Math.cos(f0) * 0.5, a0[1] - Math.cos(f0) * 0.95 - Math.sin(f0) * 0.5] : [n.x, n.z];
+    const hand = at(0, hd + 0.62), sill = at(0, hd - 0.9), behind = at(0.28, hd + 1.75);
+    const pP = near.concat([[hand[0], hand[1], 0.42], sill, byP]), pre = len(near.concat([hand])) / V + (cut ? 0 : 0.3);
+    /* she waits a step behind him while the door goes, then follows over the sill */
+    const pA = [A0, ...near.slice(1, -1), [behind[0], behind[1], 0], at(0, hd + 0.5), sill, ...round], lenA = len([A0, ...near.slice(1, -1), behind]) / V, hold = Math.max(0.25, pre + 0.42 + 1.05 - lenA - 0.3); pA[pA.length - 2 - round.length - 1 + 0][2] = hold;
+    const tIn = pre + 0.42 + 1.25 / V, all = () => Math.max(wP.end, wA.end) + 1.3; wP = stroll(pP, V, cut ? 0 : 0.3); wA = stroll(pA, V, 0.3); const end = all(), nP = wP, nA = wA; let opened = 0, sat = 0;
+    const open = () => { if (opened) return; opened = 1; table(); door = D.film(v, d, h, () => { const w = (n.x - cx) * si + (n.z - cz) * co; return w > hd - 1.3; }); P.emote = { k: 'latch', t: 0, dur: 0.667 }; };
+    const step = t0 => t => { const u = t0 + t; if (u > pre + 0.05) open(); walk(u); };
+    /* outside the eye stands back in the yard and keeps both of them and the door; inside it turns with them from the door to the table */
+    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], dl = at(0, hd), yard = at(1.1, hd + (cut ? 8.8 : 6.6)), yard2 = at(0.75, hd + 5.4);
+    const lookOut = y => t => { const m = mix([(P.x + n.x) / 2, (P.z + n.z) / 2], dl, 0.35); return [m[0], T.floor + y, m[1]]; };
+    film.push({ fn: () => { wP = nP; wA = nA; last = 0; if (cut) { Game.teleport(a0[0], a0[1], f0, true); n.x = A0[0]; n.z = A0[1]; n.face = n.homeFace = f0; } }, each: step(0), keepFrame: true, cam: [yard[0], T.floor + 2.1, yard[1]], cam2: [yard2[0], T.floor + 1.9, yard2[1]], look: lookOut(1), fov: 0.86, dur: tIn });
+    const c1 = at(tu + 2.75, tw - 1), l1 = at(0, hd - 0.4), span = end - tIn; film.push({ fn: () => { open(); last = tIn; }, each: step(tIn), keepFrame: true, cam: [c1[0], T.floor + 1.7, c1[1]], cam2: [eye.x, eye.y, eye.z], look: t => { const u = tIn + t, a = Math.max(0, Math.min(1, (u - tIn - 1.6) / (span - 3.4))), e = a * a * (3 - 2 * a), m = mix(l1, [(P.x + n.x) / 2, (P.z + n.z) / 2], Math.min(1, e * 2)), q = mix(m, [eye.lx, eye.lz], e); return [q[0], T.floor + 1.1 + (eye.ly - T.floor - 1.1) * e, q[1]]; }, fov: 0.98, fov2: eye.fov, dur: span }); }
+  const seated = () => { if (!inside) { if (!door) { table(); door = D.film(v, d, h, null); } door && door.settle(); }
+    P.x = seatP[0]; P.z = seatP[1]; P.face = fP; P.y = P.airTop = T.floor; P.spd = 0; n.x = n.col.x = seatA[0]; n.z = n.col.z = seatA[1]; n.y = T.floor; n.face = n.homeFace = fA; n.cineSpeed = 0; n.walk = null; if (n.wander) n.wander = null;
+    P.emote = { k: 'stoolWarm', t: 1, dur: 1e4 }; n.act = 'stoolWarm'; n.sit = false; n.talking = true; n.atWork = true; Game.noDlgCam = true; Game.camBlend = null; Game.cineCam = eye; Object.assign(MEAL, { on: true, t: 0, n, chair: true });
+    const f0 = G.UI.fade; G.UI.fade = (m, a2) => { m && m(); P.emote = { k: 'stoolWarm', t: 1, dur: 1e4 }; a2 && a2(); };
+    try { meal0.call(B, n, () => { used = Math.max(2, Math.min(5, MEAL.t / 5)); MEAL.on = MEAL.chair = false; P.emote = null; n.act = null; n.talking = false; n.atWork = false; n.cineSpeed = undefined; rise(P, seatP, byP); rise(n, seatA, byA); Game.camBlend = Object.assign({ t: 0, dur: 0.9 }, eye); Game.cineCam = null; Game.noDlgCam = false; if (!stay) stay = save; done && done(); }); } finally { G.UI.fade = f0; } };
+  /* they get up to the side of the stool, never through the table */
+  const rise = (q, a, b) => { const c = W.near(a[0], a[1]).find(o => o.on && o.seat && Math.hypot(o.x - a[0], o.z - a[1]) < 0.3); if (!c) return; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); q._rest = false; q.onSeat = c; q._up = { x: (b[0] - a[0]) / L, z: (b[1] - a[1]) / L, d: -9, t: 0, set: 1 }; };
+  Game.freeHands(); n.walk = null; n.act = null; n.sit = false; n.talking = true; n.emote = null; P.emote = null; G.Cine.play(film, seated); return true; }
+/* he has left: the table is cleared, and once he is well away she goes about her day again */
+function homeTick() { if (!stay || MEAL.on || Game.cineOn) return; const S = Game.S(), P = Game.P, n = Game.npc('asenath'); if (!n || S.step !== stay.step) { if (n && stay.in) { n._inCart = false; n.vis = true; if (Math.hypot(n.x - HOUSE[0], n.z - HOUSE[1]) < 6) Game.npcTo('asenath', stay.x, stay.z, stay.face, false); } stay = null; if (!(S.flags.inHouse && S.flags.inHouse.t === 'mine')) { spreadAt = null; Ho.mealSet = false; } return; }
+  /* the door has shut between them: she stays in the room, where he finds her when he comes back (the closed house would push her out through its wall) */
+  { const D = Ho.doors, v = Ho.allV().find(q => q.id === 'jhouse'), T = D && v && D.threshold(Ho.door(v, 0)), open = T && (T.angle > 0 || !T.solid), here = S.flags.inHouse && S.flags.inHouse.t === 'mine';
+    if (here) { if (stay.in) { n._inCart = false; n.vis = true; stay.in = null; } stay.at = [n.x, n.z]; return; }
+    if (stay.at) { stay.in = stay.at; n._inCart = true; n.walk = null; n.x = n.col.x = stay.at[0]; n.z = n.col.z = stay.at[1]; n.vis = !!open; } }
+  const far = Math.hypot(P.x - HOUSE[0], P.z - HOUSE[1]); if (far > 7 && spreadAt) { spreadAt = null; Ho.mealSet = false; }
+  if (far > 24 || S.day !== stay.day) { n._inCart = false; n.vis = true; Game.npcTo('asenath', stay.x, stay.z, stay.face, false); stay = null; } }
 B.meal = function (n, done) { if (!n || n.id !== 'asenath') return meal0.apply(this, arguments);
   const S = Game.S(), P = Game.P, W = Game.W();
   if (P.ride && G.Ride) G.Ride.dismount(true); if (S.q && S.q.riding) { G.UI.toast('수레에서 먼저 내려요'); done && done(); return; } /* v18.34 not on a horse or the wagon */
   if (Ho && Ho.inside && Ho.inside() && S.flags.inHouse && S.flags.inHouse.t !== 'mine') { G.UI.toast('집에 가서 함께 먹어요'); done && done(); return; } /* not in a neighbour's house */
   const near = Math.hypot(P.x - HOUSE[0], P.z - HOUSE[1]) < 45 && Ho && Ho.room && !(Ho.inside && Ho.inside() && S.flags.inHouse && S.flags.inHouse.t !== 'mine');
+  if (near && homeMeal(n, done)) return;
   const save = { x: n.x, z: n.z, face: n.face }; let setup;
   if (near || (Ho && Ho.inside && Ho.inside() && S.flags.inHouse && S.flags.inHouse.t === 'mine')) {
     const v = Ho.allV().find(q => q.id === 'jhouse'), d = v && Ho.door(v, 0), R = Ho.room();
