@@ -189,7 +189,7 @@ function pen(c, d, fill, line, width) {
 const PLAIN='"Gowun Batang", serif', letters=new Map();
 function brushed(c,t) {
   if (!document.fonts.check('20px Journey')) return true;
-  const box=(f,ch)=>{ c.font='20px '+f; const m=c.measureText(ch); return [m.width,m.actualBoundingBoxLeft,m.actualBoundingBoxRight,m.actualBoundingBoxAscent,m.actualBoundingBoxDescent].join(); };
+  const box=(f,ch)=>{ c.font='20px '+f; const m=c.measureText(ch); return [m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent].map(v=>v.toFixed(1)).join(); }; /* (sums: the base line follows the first font of the list) */
   for (const ch of t) {
     if (ch<'가' || ch>'힣') continue;
     if (!letters.has(ch)) letters.set(ch,box('Journey, '+PLAIN,ch)!==box(PLAIN,ch));

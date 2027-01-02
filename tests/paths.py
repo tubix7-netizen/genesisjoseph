@@ -75,6 +75,15 @@ def check(page,port):
     assert r("[P.x,P.z]")==here
     run("sim(200);pops.filter(x=>x==='조상들의 길').length",1)
 
+    # its name on the map is written in one hand (the brush font lacks some letters)
+    r("document.fonts.load('20px Journey').then(()=>1)")
+    r("(()=>{const q=CanvasRenderingContext2D.prototype,f=q.fillText;window.hand=[];q.fillText=function(t){if(/모닥불/.test(t))hand.push(/Journey/.test(this.font));return f.apply(this,arguments)};const o=d.fire();g.teleport(o.x-34,o.z,0);sim(12)})()")
+    page.locator('#minimap').tap()
+    page.wait_for_function("(()=>{sim(3);return hand.length})()",timeout=9000)
+    run("hand.some(x=>x)",False)
+    page.locator('#bmX').tap()
+    run("sim(6);U.busy()",False)
+
     # the fire: four ways at most, the older stories first
     menu=sit()
     assert menu[0]=='조상들의 길 걸어 보기' and len(menu)<=4,menu
