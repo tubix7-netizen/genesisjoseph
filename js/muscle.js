@@ -21,6 +21,7 @@ const LOW = /^(sleep|sit|kneel|ride|lie|prostrate|fallen|sitHug|sitg|kneelRest|k
 const FAST = /^(knock|stagger|swing|thrust|shoot|sling|cast|dodge|hit)/, WORK = /^(gather|harvest|pick|plant|water|dig|squat|hoe|reap|skin)$/;
 const SLOWF = { sad: 1.3, weary: 1.4, tired: 1.4, tender: 1.2, pray: 1.25, solemn: 1.25, calm: 1.1, cry: 1.15, angry: 0.8, shout: 0.75, urgent: 0.75, startle: 0.42, surprise: 0.5, fear: 0.7, laugh: 0.8 };
 const LEG = new Uint8Array(NJ); for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) LEG[B[n]] = 1; // (a walking leg is already moved by the gait and held by legCap)
+const ARM = new Uint8Array(NJ); for (const n of ['uArmL', 'uArmR', 'fArmL', 'fArmR', 'handL', 'handR']) ARM[B[n]] = 1;
 const cutRun = st => !!st.air || st.landT > 0;
 const keyOf = st => st.sleep ? 'sleep' : st.ride ? 'ride' : st.kneel ? 'kneel' : st.sit ? 'sit' : st.act || 'loco';
 
@@ -84,7 +85,7 @@ M.inertialize = function (rig, st, t, choreo) {
     const own = !!st.flight || !!st.ladder || key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
     for (let j = 0; j < nj; j++) { if (SKIP(j)) continue; const o = j * 3, a = rv(r, z.raw, o, V), br = BR[j] * far, ex = Math.hypot(V[0] - z.rvel[o] * dt, V[1] - z.rvel[o + 1] * dt, V[2] - z.rvel[o + 2] * dt);
       const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && !z.jf[j] && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
-      z.jf[j] = jump ? 1 : 0; /* v60 the frame after a break only tells how fast the new pose moves; judged at once, a quick arm was a new break in every frame, and it hung in the air and then shot after */
+      z.jf[j] = jump && ARM[j] ? 1 : 0; /* v60 arms only (feet and trunk want the soft way): the frame after a break only tells how fast the new pose moves; judged at once, a quick arm was a new break in every frame, and it hung in the air and then shot after */
       if (jump) { V[0] = V[1] = V[2] = 0; } else { z.rvel[o] = V[0] / dt; z.rvel[o + 1] = V[1] / dt; z.rvel[o + 2] = V[2] / dt; } if (all) z.rvel[o] = z.rvel[o + 1] = z.rvel[o + 2] = 0;
       if (k) { const d = rv(z.prev, r, o, V); if (d > 0.012) { z.x[o] = V[0]; z.x[o + 1] = V[1]; z.x[o + 2] = V[2]; const vm = cb ? 14 : 8; let vx = rise ? 0 : z.vel[o], vy = rise ? 0 : z.vel[o + 1], vz = rise ? 0 : z.vel[o + 2]; const l = Math.hypot(vx, vy, vz); if (l > vm) { vx *= vm / l; vy *= vm / l; vz *= vm / l; }
         let T = TB[j] * k * who * (0.5 + 0.56 * Math.min(2, d / 0.9)); T = Math.max(cb ? 0.1 : 0.16, T); const cl = -(vx * V[0] + vy * V[1] + vz * V[2]) / d; if (cl > 0) T = Math.max(0.09, Math.min(T, 5 * d / cl)); // (already on its way: no overshoot)
