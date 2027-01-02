@@ -1255,7 +1255,9 @@ function footfall(st) {
       : { c: [0.9, 0.82, 0.66], sp: 0.5, up: 0.55, size: 0.26, a: 0.55, g: 0.35 });
   }
 }
+function freeLag() { CAM.lag = 0; CAM.lagA = undefined; CAM.lagX = false; } /* the stick means the picture again */
 function updatePlayer(dt) {
+  if (CAM.lag && (P.ride || P.board || P.climb || P.magnet || SET.fixView || !SET.autoCam || G.UI.busy())) freeLag();
   P.travelSpeed = undefined;
   if((P.climb||P.board||P.magnet)&&(P.jumpLoad||P.jumpAir))G.JumpMotion.cancel(P);
   if (P.board && G.Board) { G.Board.update(dt); return; } /* v50 js/getup.js getting on or off a wagon or a mount */
@@ -1284,7 +1286,7 @@ function updatePlayer(dt) {
   if (EP.speedMul && target > 0) target *= EP.speedMul(S, P, mag);
   /* v66 where the game itself swings the eye round him (js/doors.js: on his way out of a house), the stick he is holding keeps its meaning: he walks on straight
      until he lets go or steers anew. CAM.lag = how far the eye was turned under his thumb */
-  if (CAM.lag) { const sa = Math.atan2(mx, my); if (!mag) { CAM.lag = 0; CAM.lagA = undefined; } else { if (CAM.lagA === undefined) CAM.lagA = sa; if (Math.abs(angDiff(CAM.lagA, sa)) > .6) { CAM.lag *= Math.exp(-dt * 6); if (Math.abs(CAM.lag) < .02) { CAM.lag = 0; CAM.lagA = undefined; } } } }
+  if (CAM.lag) { const sa = Math.atan2(mx, my); if (!mag) freeLag(); else { if (CAM.lagA === undefined) CAM.lagA = sa; if (Math.abs(angDiff(CAM.lagA, sa)) > 1) CAM.lagX = true; if (CAM.lagX) { CAM.lag *= Math.exp(-dt * 6); if (Math.abs(CAM.lag) < .02) freeLag(); } } }
   const yaw = CAM.yaw - (CAM.lag || 0); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   let dx = fx * (-my) + rx * mx, dz = fz * (-my) + rz * mx; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
   if(mag>.105 && !underground)G.Homes?.pushDoor?.(dx,dz);
@@ -1964,7 +1966,7 @@ Game.frame = function (now) {
     const HF = G.HitFeel; if (HF) HF.frame(dt); /* js/hitfeel.js: the clock of a hit */
     if (G.Combat && G.Combat.hitStop > 0) { G.Combat.hitStop -= dt; if (!(HF && HF.pair())) dt *= 0.2; /* a blow on an animal holds only the two bodies (below and in js/combat.js); the world goes on */ }
     G.Struggle?.tick(dt);
-    PM.b('player'); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1) * (HF && HF.heroHeld() ? 0.02 : 1)); else { filmAct(dt); if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
+    PM.b('player'); if (Game.cineOn && CAM.lag) freeLag(); if (!Game.cineOn) updatePlayer(dt * (Game.worldScale || 1) * (HF && HF.heroHeld() ? 0.02 : 1)); else { filmAct(dt); if(P.jumpLoad||P.jumpAir||P.jumpBuf)G.JumpMotion.cancel(P); P.vx = P.vz = 0; P.spd = 0; if (P.landT > 0) P.landT -= dt; if (!P.grounded && !P.swim && !P.climb) { P.grounded = true; P.vy = 0; } } /* v48 a scene that began as he landed kept his knees bent to its end */
     if (G.Vitals) G.Vitals.update(dt, S); PM.e('player');
     PM.b('sys'); if (G.Focus) G.Focus.update(dt);
     if (Game.critSlow > 0) { Game.critSlow -= dt; Game.worldScale = Math.min(Game.worldScale || 1, 0.35); } // v18.12 a short slow beat after a great hit (the 집중 clock stays real-time)
@@ -2228,7 +2230,7 @@ Game.dist = (x, z) => Math.hypot(x - P.x, z - P.z);
 function onGrass() { const g = W.surfAt ? W.surfAt(P.x, P.z) : ''; return g === 'grass'; }
 function puffRing(x, y, z, k) { const gr = onGrass(), n = Math.round(4 + k * 6); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + Math.random() * 0.5, r = 0.16 + 0.1 * k; FX.burst(x + Math.sin(a) * r, y, z + Math.cos(a) * r, 1, { c: gr ? [0.7, 0.78, 0.48] : [0.92, 0.84, 0.68], sp: 0.5 + k * 0.7, up: 0.25 + 0.2 * k, size: 0.2 + 0.1 * k, a: gr ? 0.35 : 0.55, g: 0.3 }); }
   if (gr) FX.burst(x, y + 0.05, z, Math.round(2 + k * 4), { c: [0.55, 0.7, 0.26], sp: 1.1, up: 1.6, size: 0.06, a: 1, g: 4 }); }
-Game.teleport = function (x, z, face, own) { /* own = the caller shows the move itself (he climbs down, he is carried): no dissolve over it */ if (!own && G.Veil && G.Veil.guard && Math.hypot(P.x - x, P.z - z) > 0.8) G.Veil.guard(); G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
+Game.teleport = function (x, z, face, own) { freeLag(); /* own = the caller shows the move itself (he climbs down, he is carried): no dissolve over it */ if (!own && G.Veil && G.Veil.guard && Math.hypot(P.x - x, P.z - z) > 0.8) G.Veil.guard(); G.JumpMotion.cancel(P); if(G.Struggle?.current)G.Struggle.reset(); if (P.rig && (Game.cineOn || Math.hypot(P.x - x, P.z - z) > 1.2)) { P.rig.cut = 1; P._f1 = undefined; P._fv = 0; } P.magnet=null; P.spd=P.travelSpeed=0; P.x = x; P.z = z; P.y = G.DW?.inStage(x) && G.DW.on() ? G.DW.h(x,z) : W.heightAt(x,z); P.vx = P.vz = 0; P.vy = 0; P.grounded = true; P.airTop = P.y; /* a warp is never a fall */ if (face !== undefined) P.face = face; CAM.yaw = P.face + PI; snapCam(); for (const n of P.follow) { n.x = x - Math.sin(P.face) * 2; n.z = z - Math.cos(P.face) * 2; } };
 Game.flag = (k, v) => { if (v === undefined) return S.flags[k]; S.flags[k] = v; };
 Game.unlock = id => { S.unlocked[id] = true; ENT.plotsDirty = true; };
 Game.sayNpc = (id, t, ref) => ({ n: ENT.npcs[id] ? ENT.npcs[id].name : id, t, ref });
