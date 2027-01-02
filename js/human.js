@@ -143,6 +143,9 @@ pose('crossArms', true, (rig, p, t) => { const br = Math.sin(t * 1.5) * 0.006; a
 pose('think', true, (rig, p, t) => { const tap = Math.sin(t * 0.7) * 0.01; set(rig, B.chest, 0.08); set(rig, B.head, 0.1 + tap, 0.1, 0.07); reach(rig, 'L', 'c', [-0.09, 1.13, 0.19], 1, [1, -0.8, 0.1]); reach(rig, 'R', 'h', [-0.045, 1.405 + tap, 0.165], 1, [0.35, -1, 0.35]); });
 pose('clap', true, (rig, p, t) => { const c = Math.abs(Math.sin(t * 9.4)); both(rig, 'c', [0.035 + 0.1 * c, 1.2 + 0.015 * c, 0.27], 1); add(rig, B.chest, 0.03, Math.sin(t * 2.3) * 0.05, 0, 1); add(rig, B.head, -0.04, 0, Math.sin(t * 2.3) * 0.05, 1); rig.off[1] -= Math.abs(Math.sin(t * 4.7)) * 0.012; rig.faceM = 0.5; });
 pose('raiseHands', true, (rig, p, t) => { const w = Math.sin(t * 1.4) * 0.02, l = Math.sin(t * 0.9 + 1) * 0.02; set(rig, B.chest, -0.13, 0, w); set(rig, B.head, -0.36, 0, w); reach(rig, 'L', 'c', [0.25 + w, 1.74 + l, 0.12], 1, [1, -0.5, -0.1]); reach(rig, 'R', 'c', [-0.27 + w, 1.71 - l, 0.13], 1, [1, -0.5, -0.1]); rig.faceE = 1; });
+/* v60 two small gestures the scenes had always asked for and nobody had drawn ('nod', 'present': until now the man just stood there) */
+pose('nod', true, (rig, p) => { const k = sst(0, 0.2, p) * (1 - sst(0.72, 1, p)), d = sst(0.08, 0.34, p) * (1 - sst(0.4, 0.62, p)) + 0.4 * sst(0.58, 0.7, p) * (1 - sst(0.74, 0.92, p)); add(rig, B.chest, 0.05 * d, 0, 0, 1); add(rig, B.head, 0.30 * d, 0, 0.03 * k, 1); });
+pose('present', true, (rig, p, t) => { const k = sst(0, 0.24, p) * (1 - sst(0.8, 1, p)), b = Math.sin(t * 1.9) * 0.008; add(rig, B.pelvis, 0.02, 0, 0, k); add(rig, B.chest, 0.09, 0.1, 0, k); add(rig, B.head, 0.06, 0, 0.03, k); reach(rig, 'R', 'c', [-0.07, 1.16 + b, 0.44], k, [0.8, -1, -0.2]); });
 pose('wave', true, (rig, p, t) => {
   const film = G.Game && G.Game.cineOn;
   const k = film ? 1 : sst(0, 0.26, p) * (1 - sst(0.7, 1, p));
