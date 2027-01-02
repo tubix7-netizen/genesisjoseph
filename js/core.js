@@ -42,6 +42,10 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   land: 1, lens: 1,
   /* ridge = buttresses, gullies and layers of stone on the far ranges (js/vista.js) */
   ridge: 1,
+  /* skies = heaped clouds in two depths with lit lobes and blue shade, brushed streaks high up, the bands of colour of a low sun, a field of stars and a moon with a face (0 = the clouds of v62) */
+  skies: 1,
+  /* turf = what lies on the ground: the torn edge of a road with tongues of grass, its ruts and worn middle, pale and damp earth in big patches, strokes of blades and drifts of flowers on the meadow (G.WAYS = the roads, js/ep_joseph.js) */
+  turf: 1,
   /* clump = grass gathers in tufts and near blades are fuller · gust = a gust is seen to run over grass and corn · under = leaves and flowers round the foot of trees (js/fieldplants.js; read when a land is built) */
   clump: 1, gust: 1, under: 1,
   /* roomShaft = beams, motes and sun patches from windows and doorways (js/shafts.js) */
@@ -453,7 +457,7 @@ uniform vec4 uBreeze;
 #if defined(INST) && !defined(DEPTH) && !defined(LEAF)
 uniform highp sampler2D uNoise;uniform float uGust;
 float gustN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
-float gustAt(vec2 p){vec2 d=uBreeze.xy;float t=uBreeze.z,a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,gustN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*gustN(vec2(a*0.5-t*2.2,b*0.3)));} // (the same gust as WIND_BAND)
+float gustAt(vec2 p){vec2 d=uBreeze.xy;float t=uBreeze.z,a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,gustN(vec2(a*0.185-t*1.02,b*0.052+3.0)))*(0.55+0.45*gustN(vec2(a*0.5-t*2.2,b*0.3)));} // (the same gust as WIND_BAND)
 #endif
 float waveTravel(vec3 w){
   float phase=dot(w.xz,uBreeze.xy);
@@ -716,7 +720,7 @@ void main(){
 #ifdef INST
   vC*=iB.yzw;
 #if !defined(DEPTH) && !defined(LEAF)
-  if(uGust>0.0&&aCol.a>0.05)vC*=1.0+uGust*min(aCol.a,1.0)*(0.34*gustAt(w.xz)-0.05)*vec3(1.0,0.96,0.72); // v68 the gust that runs over the grass runs on through the corn and the reeds
+  if(uGust>0.0&&aCol.a>0.05)vC*=1.0+uGust*min(aCol.a,1.0)*(0.52*gustAt(w.xz)-0.06)*vec3(1.0,0.96,0.72); // v68 the gust that runs over the grass runs on through the corn and the reeds
 #endif
 #endif
 #ifdef DEPTH
@@ -750,7 +754,7 @@ float cloudLight(vec2 p,float cover,float mobile){
   if(cover>=2.){float cv=cover-2.,n=big*.813+.187*soft,th=mix(.66,.40,cv);return 1.-smoothstep(th,th+.19,n)*mix(.42,.58,cv);} // v65 cloud shadows one sees: under a clear sky a few dark, soft-edged islands drift over the land; more and wider ones as it clouds over
   return 1.-smoothstep(.427,.704,big*.813+.187*soft)*cover*.542;
 }
-float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
+float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.185-t*1.02,b*0.052+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
 `;
 /* v62 the colour the air has at the horizon in one direction: warmer and brighter toward the sun, a little rose-violet away from a low sun.
    The far land (fog), the far ridges (js/vista.js), the foot of the sky and the sky mirrored in water all take it, so they sit in one air. */
@@ -905,10 +909,19 @@ float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 #if !defined(SKIN) && !defined(LEAF)
 /* v68 the painted land (R.landTex): one layer = one ground; rg = its slope, b = its tone in a few values, a = its height. uLand: strength, level of the water. All of it is gone before its drawing is finer than a pixel. */
 uniform mediump sampler2DArray uLandT;uniform vec4 uLand;
+#ifdef TERRAIN
+uniform vec4 uWay[6];uniform int uWayN;uniform float uTurf; // v69 the pieces of road near the eye: a.xz, b.xz
+#endif
 vec4 landAt(vec2 uv,float l,float lod){return textureLod(uLandT,vec3(uv,l),lod)*2.0-1.0;}
 #endif
 out vec4 o;
 ` + NOISE + WIND_BAND + FS_COMMON + `
+#ifdef TERRAIN
+// one touch of the brush in every cell: a short bent stroke, thick at its foot, pointed at its tip. x = how much of it is here, y = its own tone
+vec2 dab(vec2 p,float sz,float px,float lean,float few,float salt){vec2 q=p/sz,c=floor(q);vec4 h=texelFetch(uNoise,ivec2(mod(c+salt,256.0)),0);if(h.w>few)return vec2(0.0);
+  float an=lean+(h.z-0.5)*2.4,cs=cos(an),sn=sin(an);vec2 v=q-c-0.34-0.32*h.xy;v=vec2(cs*v.x+sn*v.y,cs*v.y-sn*v.x);v.y+=v.x*v.x*(h.x-0.5)*1.6;
+  float t=clamp(v.x/0.64+0.5,0.0,1.0),w=0.043*(1.0-t*t)*step(abs(v.x),0.32);return vec2(1.0-smoothstep(w,w+0.02+px/sz,abs(v.y))*1.0,h.z)*step(0.001,w);}
+#endif
 #ifdef SKIN
 // A rosette is only a few pixels wide in the field. Resolve pigment in
 // bind space, including the undercoat, instead of across a whole haunch.
@@ -1412,7 +1425,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col=mix(col,col*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,br)),0.75*green);
     col*=1.0+(st-0.5)*0.07*green*(0.35+0.65*detail);
     float ribbon=windBand(vW.xz,uTime);
-    col+=vec3(0.075,0.085,0.02)*ribbon*green;
+    col=mix(col*(1.0-0.07*green*uTurf),col+mix(vec3(0.075,0.085,0.02),vec3(0.155,0.165,0.105),uTurf),ribbon*green); // v69 the crest of a gust is silver-green, the grass between two gusts a little deeper
     // On the gentle slopes, overlapping swaths carry the last visible
     // blades into the field. Keep single strokes below the skyline.
     float bed=smoothstep(.338,.661,br*.698+.302*n1);
@@ -1420,7 +1433,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float grassMix=green*(.67+.33*slopeLight);
     float cut=smoothstep(.523,.766,st*.785+.215*n1)*detail;
     col*=1.+grassMix*((bed-.49)*.114+(cut-.28)*.089);
-    col+=ribbon*green*vec3(.039,.037,.011)*(.36+.64*bed);
+    col+=ribbon*green*vec3(.039,.037,.021)*(.36+.64*bed);
   }
   float strata=sin(vW.y*2.1+3.5*n1+0.55*n2);
   vec3 stone=mix(uRock*vec3(0.79,0.83,0.89),uRock*vec3(1.14,1.08,0.99),smoothstep(-0.65,0.65,strata)*detail+0.5*(1.0-detail));
@@ -1471,6 +1484,54 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float dry=smoothstep(0.42,0.75,noise(vW.xz*0.055+31.0));col=mix(col,vec3(0.56,0.49,0.34)*(0.72+0.5*n2),green*(0.22+0.42*dry));
   }
 #endif
+  if(uTurf>0.0){ // v69 the ground tells where people walk and where the water stays (GFX.turf)
+    float pt=max(fwidth(vW.x),fwidth(vW.z)),nr=1.0-smoothstep(0.03,0.13,pt),fl=1.0-smoothstep(0.16,0.36,slope),lush=smoothstep(0.25,0.85,green);
+    vec2 P=vW.xz;float way=0.0;
+    if(uWayN>0){float d=99.0,sd=0.0;
+      for(int i=0;i<6;i++){if(i>=uWayN)break;vec2 a=uWay[i].xy,b=uWay[i].zw-a,q=P-a;float t=clamp(dot(q,b)/dot(b,b),0.0,1.0),e=length(q-b*t);if(e<d){d=e;sd=b.x*q.y>b.y*q.x?1.0:-1.0;}}
+      if(d<4.0){
+        float n5=noise(P*5.3+1.0),n6=noise(P*15.0+4.0),wob=(n1-0.5)*0.9,tongue=(n2-0.5)*0.50+(n5-0.5)*0.48*nr+(n3-0.5)*0.34*nr+(n6-0.5)*0.34*nr,e=d+wob*0.5+tongue,aw=0.05+pt*1.2;
+        way=(1.0-smoothstep(1.62-aw,1.62+aw,e))*fl*uTurf;
+        float k0=(1.0-smoothstep(0.8,2.6,d))*0.96;vec3 rd=vec3(0.77,0.62,0.44)*(0.90+0.12*n2),gr=clamp((col-rd*k0)/max(1.0-k0,0.30),vec3(0.16,0.20,0.08),vec3(0.95));gr=mix(gr,max(gr,vec3(0.34,0.46,0.20)),smoothstep(0.0,0.06,gr.g-max(gr.r*0.94,gr.b)));
+        float vg=clamp((gr.g-max(gr.r*0.94,gr.b))*7.0,0.0,1.0); // (only where something green stands beside the road; a road over sand keeps a soft edge)
+        gr=mix(col,gr,smoothstep(1.0,1.5,d)*mix(0.35,1.0,vg));
+        col=mix(col,mix(gr,rd,way),(1.0-smoothstep(3.0,4.0,d))*fl*uTurf);
+        float lip=smoothstep(0.30,0.02,abs(e-1.70))*fl*uTurf*(0.35+0.65*vg);col*=1.0-0.20*lip*smoothstep(1.60,1.75,e); // the sod stands a hand over the road: a dark line under it
+        float s1=d+wob*0.20+(n5-0.5)*0.05,rut=exp(-pow((s1-0.66)/0.15,2.0)),rl=exp(-pow((s1-0.90)/0.10,2.0))+exp(-pow((s1-0.42)/0.10,2.0)),br=smoothstep(0.24,0.50,noise(P*0.7+40.0))*way*(0.30+0.70*nr);
+        col*=mix(vec3(1.0),vec3(0.70,0.67,0.70),rut*br*0.95);col*=1.0+0.13*rl*br*(1.0-rut);
+        float mid=(1.0-smoothstep(0.16,0.42,d+wob*0.3))*way;col*=1.0+0.08*mid;
+        float tuft=mid*vg*smoothstep(0.50,0.62,n2)*nr;vec2 tb=tuft>0.01?dab(P,0.13,pt,1.1,0.8,31.0):vec2(0.0);col=mix(col,vec3(0.43,0.50,0.22)*(0.8+0.4*tb.y),tb.x*tuft*0.85);
+      }
+    }
+    float bare=(1.0-lush)*fl*(1.0-smoothstep(0.27,0.55,slope))*uTurf;
+    if(bare>0.01){ // earth: pale where feet and wind have swept it, ochre and dark where the damp stays; a torn edge near the eye
+      float g1=noise(P*0.17+21.0)*0.64+noise(P*0.63+3.0)*0.26+n2*0.10,tw=0.05+0.10*(1.0-nr);
+      float dk=smoothstep(0.47+tw,0.47-tw,g1),pl=smoothstep(0.60-tw,0.60+tw,g1);
+      col*=mix(vec3(1.0),vec3(0.84,0.765,0.70),dk*bare*(1.0-0.6*way));col*=mix(vec3(1.0),vec3(1.10,1.09,1.07),pl*bare);
+      float cr=smoothstep(0.035,0.0,abs(g1-0.47+0.035*(n3-0.5)))*nr*(1.0-way);col*=1.0-0.10*cr*bare; // (the dried rim of a damp place)
+      float cl=smoothstep(0.56,0.72,noise(P*0.55+61.0));
+      if(cl*nr>0.01){vec2 s2=dab(P,0.21,pt,0.5,0.75*cl,7.0),s3=dab(P+0.07,0.15,pt,-0.5,0.7*cl,77.0),s4=dab(P-0.05,0.26,pt,1.3,0.6*cl,137.0);if(s3.x>s2.x)s2=s3;if(s4.x>s2.x)s2=s4; // dry grass blown together in clusters
+        float st=s2.x*nr*bare*(1.0-0.85*way);col*=1.0-0.10*cl*nr*bare;col=mix(col,mix(vec3(0.90,0.77,0.45),vec3(0.62,0.56,0.27),s2.y),st*0.8);}
+    }
+    float mead=lush*fl*uTurf*(1.0-way);
+    if(mead>0.01){
+      float dryp=smoothstep(0.56,0.70,noise(P*0.095+70.0)*0.7+n2*0.3),deep=smoothstep(0.42,0.28,noise(P*0.14+33.0)*0.75+n2*0.25);
+      col=mix(col,vec3(0.66,0.58,0.27)*(0.9+0.2*n2),dryp*0.42*mead);col*=mix(vec3(1.0),vec3(0.72,0.86,0.80),deep*mead);
+      if(nr>0.01){ // strokes of blades that fan out of their tufts: the lawn between the real blades is drawn grass, not felt
+        vec2 s1=dab(P,0.19,pt,1.2,0.9,11.0),s2=dab(P+vec2(0.09,0.05),0.24,pt,1.9,0.85,61.0),s3=dab(P-vec2(0.04,0.11),0.15,pt,0.6,0.8,171.0);if(s2.x>s1.x)s1=s2;if(s3.x>s1.x)s1=s3;
+        float tu=smoothstep(0.34,0.66,noise(P*1.15+17.0)),ink=smoothstep(0.52,0.30,noise(P*3.4+5.0))*(0.4+0.6*tu);
+        col*=1.0+nr*mead*(s1.x*mix(-0.15,0.21,step(0.38,s1.y))*(0.45+0.55*tu)-0.13*ink);col+=vec3(0.03,0.026,0.0)*s1.x*step(0.38,s1.y)*nr*mead;
+      }
+      float fp=smoothstep(0.60,0.72,noise(P*0.21+121.0)*0.8+n1*0.2)*(1.0-smoothstep(0.02,0.085,pt));
+      if(fp>0.01){ // drifts of small flowers; every drift keeps to one colour
+        vec2 q=P*4.2,ci=floor(q);vec4 h=texelFetch(uNoise,ivec2(mod(ci+vec2(13.0,201.0),256.0)),0);vec2 v=q-ci-vec2(0.28)-0.44*h.xy;float rr=length(v),rd=0.085+0.08*h.z,aa=pt*4.2+0.02;
+        float on=step(h.w,0.40*fp+0.03)*fp,pe=rd*(0.78+0.22*cos(atan(v.y,v.x)*5.0+h.z*6.0));
+        float kd=noise(P*0.06+15.0);vec3 fc=kd<0.42?vec3(0.98,0.96,0.90):kd<0.58?vec3(1.0,0.80,0.24):vec3(0.74,0.56,0.94);
+        col*=1.0-0.32*on*mead*(1.0-smoothstep(rd,rd*1.9,length(v-vec2(0.05,0.05))));
+        col=mix(col,fc,on*mead*(1.0-smoothstep(pe-aa,pe+aa,rr)));col=mix(col,vec3(0.95,0.66,0.15),on*mead*(1.0-smoothstep(rd*0.28,rd*0.28+aa,rr)));
+      }
+    }
+  }
   if(uLand.x>0.0&&uLand.y>-900.0){ // v68 the edge of the water: sand and earth are dark and smooth as far as the last ripple ran, with a soft broken line where it dries
     float wl=vW.y-uLand.y,lap=0.17+0.10*n1+0.05*n2+0.018*sin(uTime*0.55+n1*9.0),wet=(1.0-smoothstep(lap-0.05,lap+0.05,wl))*smoothstep(-1.2,-0.05,wl)*(1.0-slope)*(1.0-0.55*green)*uLand.x;
     col*=mix(vec3(1.0),vec3(0.66,0.66,0.72),wet);
@@ -2001,15 +2062,15 @@ void main(){
   vec3 gc=ct.rgb;
   // Soft gaps between tufts and a cooler brush stroke at the root.
   gc*=mix(vec3(.845,.87,.929),vec3(1.046,1.022,1.),smoothstep(.02,.773,y01));
-  vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*(1.5+.9*uTuft.y)+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+  vec3 tip=gc*vec3(1.14,1.17,0.86)+vec3(0.05,0.055,0.005)+vec3(0.075,0.085,0.02)*band*(1.5+1.9*uTuft.y)+vec3(0.05,0.035,0.0)*(iA.w-0.5);
   vC=mix(gc*0.99+vec3(0.075,0.085,0.02)*band,tip,smoothstep(0.05,1.0,y01));
   vC*=1.-.138*sink+.033*(iA.w-.5);
   if(uGfxB.w>0.0){ // v62 a carpet, not blades on a floor: the root has the colour the ground is painted with under it (its broad patches too), the tip is lighter and warmer, and the wind's light band runs over both
     float n1g=wbN(base*0.35),brg=wbN(base*0.13+7.0);vec3 g0=ct.rgb*(0.955+0.11*n1g);
     float grn=clamp((g0.g-max(g0.r*0.94,g0.b))*7.0,0.0,1.0);
     g0=mix(g0,g0*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,brg)),0.75*grn);
-    vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+vec3(0.075,0.085,0.02)*band*2.0+vec3(0.05,0.035,0.0)*(iA.w-0.5);
-    vec3 v2=mix(g0+vec3(0.075,0.085,0.02)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
+    vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+mix(vec3(0.15,0.17,0.04),vec3(0.27,0.28,0.17),uTuft.y)*band+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+    vec3 v2=mix(g0+mix(vec3(0.075,0.085,0.02),vec3(0.155,0.165,0.105),uTuft.y)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
     vC=mix(vC,v2,uGfxB.w);
   }
   if(spike>.5){
@@ -2233,6 +2294,26 @@ uniform vec4 uAtmL; // v63 a = the glow of haze round the sun (the model of the 
 ` + NOISE + AIRCOL + `
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07+vec2(3.1,1.7);a*=0.5;}return s/0.875;}
+/* v69 heaped clouds (GFX.skies). q = (angle round the sky, height over the rim). One slow noise says where a heap stands and how high it goes, lobes (|2n-1|: round
+   tops, sharp creases) make its outline and its body; the same field a step toward the light tells which lobe is lit. */
+float lobes(vec2 p){float a=abs(noise(p)*2.0-1.0),b=abs(noise(p*2.13+vec2(5.3,1.7))*2.0-1.0),c=abs(noise(p*4.7+vec2(2.1,8.3))*2.0-1.0);return a*0.60+b*0.28+c*0.12;}
+float heap(vec2 q,vec3 k,float gap,vec2 wq,out float y,out float lb){ // k: heaps per radian, height, where the foot lies
+  y=(q.y-k.z)/k.y;float m=noise(vec2(q.x*k.x,k.x*7.0+3.0))*0.70+noise(vec2(q.x*k.x*3.3,y*1.5+k.x*5.0))*0.30,top=smoothstep(0.49-0.12*uCloud,0.84,m)*gap;
+  lb=lobes(q/k.y*vec2(2.7,2.9)+k.x+wq);return top-max(y,0.0)*0.95+(lb-0.50)*0.70*smoothstep(0.03,0.45,top)*mix(0.30,1.0,smoothstep(0.02,0.40,y));}
+void heaps(inout vec3 c,vec2 q,vec3 k,vec2 ld,float sd,float low,float day,float far,float gap){
+  if(q.y<k.z-k.y*0.08||q.y>k.z+k.y*1.35)return;
+  vec2 wq=vec2(noise(q/k.y*1.5+3.0),noise(q/k.y*1.5+31.0))*0.45;float y,lb,d=heap(q,k,gap,wq,y,lb);float al=smoothstep(0.0,0.055+0.05*far,d)*smoothstep(-0.07,0.05,y);if(al<0.004)return;
+  float l2=lobes((q+ld*k.y*0.075)/k.y*vec2(2.7,2.9)+k.x+wq),li=0.46+(lb-l2)*2.1+(min(y,0.9)-0.30)*0.28+(1.0-smoothstep(0.0,0.35,d))*0.16;
+  li=0.50*smoothstep(0.22,0.46,li)+0.50*smoothstep(0.50,0.74,li); // two broad steps of the brush
+  li=mix(li,0.40+0.60*li,1.0-smoothstep(0.12,0.40,q.y)); // (low over the rim the air takes the modelling out of them)
+  vec3 sh=mix(uCloudCol*vec3(0.50,0.66,0.95),uHor,0.20)*mix(1.0,0.93,smoothstep(0.35,0.0,y)),lt=uCloudCol*1.02+uSunCol*vec3(0.12,0.08,0.03);
+  sh=mix(sh,uTop*0.9+uSunCol*vec3(0.30,0.10,0.20),0.55*low);lt=mix(lt,uSunCol*vec3(1.05,0.98,0.80)+vec3(0.14,0.05,0.04),0.75*low); // a low sun: gold and rose on blue-violet
+  sh*=mix(1.0,0.62,uNight);lt*=mix(1.0,0.85,uNight);
+  vec3 cc=mix(sh,lt,li*(0.42+0.58*max(day,0.5)));
+  float rim=(1.0-smoothstep(0.03,0.30,d))*(0.35+0.65*li);cc+=uSunCol*vec3(1.0,0.93,0.80)*rim*(0.16+0.75*pow(sd,5.0))*(0.25+0.75*day);
+  cc=mix(cc,mix(uHor,uGround,0.35),far*0.38+0.45*(1.0-smoothstep(0.0,0.12,q.y)));
+  c=mix(c,cc,al*mix(0.97,0.86,far)*mix(1.0,0.72,uNight));
+}
 void main(){
   vec4 a=uInvVP*vec4(vP,1.0,1.0);vec3 dir=normalize(a.xyz/a.w-uCamPos);float h=dir.y;
   vec3 L=uSunDir;float day=1.0-uNight;float sd=max(dot(dir,L),0.0);
@@ -2249,6 +2330,10 @@ void main(){
   c=mix(c,c*vec3(1.07,1.0,0.94)+vec3(0.035,0.025,0.01),side*(1.0-g)*0.55*day);
   c+=uSunCol*vec3(1.0,0.5,0.26)*low*pow(side,3.0)*exp(-max(h,0.0)*6.5)*0.6;
   c+=vec3(0.18,0.08,0.22)*low*pow(1.0-side,2.0)*exp(-max(h,0.0)*5.0)*0.35;}
+  if(uGfxS.w>0.0&&low>0.02){ // v69 the bands of a low sun: gold at the rim, coral over it, rose, then the blue that is still up there
+    float k=uGfxS.w*smoothstep(0.02,0.45,low),hh=max(h,0.0),sw=0.30+0.70*side*side,lv=dot(uHor,vec3(0.3,0.55,0.15));
+    vec3 b=mix(vec3(1.34,0.84,0.36),vec3(1.24,0.56,0.40),smoothstep(0.02,0.15,hh));b=mix(b,vec3(0.86,0.46,0.66),smoothstep(0.12,0.30,hh));b=mix(b,vec3(0.30,0.40,0.86),smoothstep(0.26,0.60,hh));
+    c=mix(c,b*lv,k*mix(0.45,0.80,sw)*(1.0-0.35*smoothstep(0.5,0.9,hh)));}
   if(h<0.0)c=mix(c,uGround,(1.0-smoothstep(-0.18,0.0,h)));
   // sun (disc + glare + wide glow) / moon (disc + halo)
   float sunT=0.0;
@@ -2257,6 +2342,7 @@ void main(){
   else sunT=pow(sd,1500.0)*7.0+pow(sd,110.0)*0.42+pow(sd,10.0)*0.13+low*pow(sd,4.0)*0.18;
   c+=uSunCol*sunT*day*(1.0-uCloud*0.55)*uGfxS.z;
   c+=vec3(0.92,0.95,1.0)*(smoothstep(0.99935,0.9997,sd)*1.5+pow(sd,70.0)*0.1+pow(sd,8.0)*0.03)*uNight*(1.0-uCloud*0.6)*uGfxS.z;
+  if(uGfxS.w>0.0&&uNight>0.01&&sd>0.99935){vec2 m=vec2(dot(dir,normalize(vec3(L.z,0.0,-L.x))),dir.y-L.y)*60.0;c*=1.0-0.30*uNight*uGfxS.z*smoothstep(0.46,0.66,noise(m+20.0)*0.7+noise(m*2.3+4.0)*0.3);} // v69 the seas of the moon
   // stars + milky way
   if(uNight>0.01&&h>0.0){
     vec3 sp=floor(dir*270.0);float r=h3(sp);float st=step(0.9972,r)*(0.45+0.55*h3(sp+3.0));
@@ -2264,6 +2350,10 @@ void main(){
     float band=exp(-pow(dot(dir,normalize(vec3(0.35,0.55,-0.76))),2.0)*20.0);
     float mw=band*(0.3+0.7*fbm3(dir.xz/(h+0.35)*3.2+vec2(5.0)));
     float clr=1.0-uCloud*0.85;
+    if(uGfxS.w>0.0){ // v69 round stars in two sizes, some warm, some blue, thicker along the milky way
+      st=0.0;vec3 sc=vec3(0.0);for(int i=0;i<2;i++){vec3 q=dir*(i==0?62.0:118.0),c0=floor(q);float r0=h3(c0+float(i)*17.0);if(r0>(i==0?0.86:0.78)-0.22*band){vec3 o0=vec3(h3(c0+1.3),h3(c0+5.1),h3(c0+9.7))*0.5+0.25;float d0=length(q-c0-o0),z=fract(r0*91.7),w0=(i==0?0.075+0.11*z*z:0.11);
+        float s0=smoothstep(w0,w0*0.25,d0)*(0.75+0.9*z)+(i==0?0.22*z*z*smoothstep(0.34,0.0,d0):0.0);sc+=s0*mix(vec3(0.72,0.84,1.15),vec3(1.1,0.94,0.74),fract(r0*37.1))*(0.72+0.28*sin(uTime*(1.1+z*2.2)+r0*80.0));}}
+      c+=sc*uNight*smoothstep(0.02,0.16,h)*clr*(1.0-0.9*smoothstep(0.985,0.999,sd));mw*=1.7;}
     c+=vec3(st*tw)*uNight*smoothstep(0.0,0.2,h)*clr+vec3(0.5,0.56,0.82)*mw*0.17*uNight*smoothstep(0.0,0.3,h)*clr;
   }
   /* v29 clouds: big cartoon cumulus standing over the horizon (each a bunch of round puffs with a flat foot, a lit side and a cool shade
@@ -2273,6 +2363,12 @@ void main(){
     vec2 uv2=dir.xz/(max(h,0.0)+0.16)*0.3+vec2(uTime*0.006,-uTime*0.003);
     float ci=noise(vec2(uv2.x*0.6+uv2.y*0.9,uv2.y*3.4-uv2.x*0.7)*1.5)*0.6+noise(vec2(uv2.x*1.5+uv2.y*2.1,uv2.y*8.0-uv2.x*1.6)*1.4)*0.4;
     ci=smoothstep(0.56,0.86,ci)*smoothstep(0.16,0.5,h)*0.42;
+    if(uGfxS.w>0.0){ // v69 mares' tails: long streaks combed by the high wind, warped, feathered at one end
+      vec2 w=dir.xz/(max(h,0.0)+0.22)+vec2(uTime*0.0022,0.0);w+=(vec2(noise(w*0.9),noise(w*0.9+7.0))-0.5)*0.46;
+      float f=noise(vec2(w.x*0.8+w.y*0.3,w.y*6.0-w.x*2.0+noise(w*1.9+2.0)*1.6))*0.42+noise(vec2(w.x*1.7+w.y*0.6,w.y*21.0-w.x*7.6))*0.36+noise(vec2(w.x*3.0,w.y*47.0-w.x*17.0))*0.22,pt=noise(w*vec2(1.5,2.3)+11.0);
+      ci=smoothstep(0.38,0.80,f)*smoothstep(0.44,0.80,pt)*smoothstep(0.10,0.34,h)*0.56;
+      c=mix(c,mix(uCloudCol*1.05,uSunCol*vec3(1.05,0.66,0.60)+vec3(0.10,0.02,0.08),0.8*low),ci*(0.16+0.84*day)*mix(1.0,0.72,low));
+    }else
     c=mix(c,uCloudCol*1.04+uSunCol*0.06*day,ci*(0.3+0.7*day));
 #if defined(REAL)&&!defined(PAINT)
     { // v34 clouds on a real ceiling: torn banks lit from the sun's side, thinning into the haze
@@ -2285,7 +2381,14 @@ void main(){
         cc=mix(cc,uHor,1.0-smoothstep(0.02,0.24,h));c=mix(c,cc,dn*0.90*smoothstep(0.015,0.12,h)*(1.0-0.72*uNight));}
     }
 #else
-    if(el<0.75){
+    if(uGfxS.w>0.0){
+      float a0=atan(dir.x,dir.z),gap=smoothstep(3.13,2.72,abs(a0)); // (the seam of the angle lies to the north, in a stretch of open sky)
+      vec2 ld=normalize(vec2(sin(atan(L.x,L.z)-a0),clamp(sel-el,-0.4,1.0)*1.1+0.30));
+      vec3 c1=c;
+      heaps(c1,vec2(a0+uTime*0.00030+9.0,el),vec3(3.3,0.20,0.060),ld,sd,low,day,1.0,gap);
+      heaps(c1,vec2(a0+uTime*0.00055+4.0,el),vec3(1.95,0.42,0.12),ld,sd,low,day,0.0,gap);
+      c=c1;
+    }else if(el<0.75){
       float wob=(noise(vec2(az*9.0,el*20.0)+uTime*0.02)-0.5)*0.030+(noise(vec2(az*28.0,el*55.0))-0.5)*0.012;
 #ifdef PAINT
       vec2 fz=(vec2(noise(vec2(az*17.0,el*19.0)+3.0),noise(vec2(az*17.0,el*19.0)+41.0))-0.5)*0.050+(vec2(noise(vec2(az*52.0,el*58.0)),noise(vec2(az*52.0,el*58.0)+27.0))-0.5)*0.022;
@@ -2799,6 +2902,11 @@ function farOff(m, c, d) { const b = m.bs, x = b[0] - c[0], z = b[2] - c[2], r =
 const openSight = (P, S) => { if (P.U.uSight) { const q = S.sight; gl.uniform4f(P.U.uSight, q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : 0, q ? q[3] : 0); } };
 const SEEN = [], byDist = (a, b) => a._sd - b._sd; function seenStatics(S) { SEEN.length = 0; const L = S.statics, c = S.cam; for (let i = 0; i < L.length; i++) { const m = L[i]; if (farOff(m, c, m.cullDist || R_FAR) || !visible(m.bs)) continue; const b = m.bs, x = b[0] - c[0], y = b[1] - c[1], z = b[2] - c[2]; m._sd = Math.sqrt(x * x + y * y + z * z) - b[3]; SEEN.push(m); } return SEEN.sort(byDist); }
 
+/* v69 the (at most six) pieces of road nearest to the eye, for the ground shader */
+const WAYB = new Float32Array(24); let wayN = 0, wayX = 1e9, wayZ = 0, wayL = null;
+function waysNear(S) { const L = G.WAYS, t = S.target || S.cam; if (!L || !t) return 0; const x = t[0], z = t[2]; if (wayL === L && Math.hypot(x - wayX, z - wayZ) < 1.5) return wayN; wayL = L; wayX = x; wayZ = z;
+  const C = []; for (const r of L) for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], k = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), d = Math.hypot(x - a[0] - vx * k, z - a[1] - vz * k); if (d < 45) C.push([d, a[0], a[1], b[0], b[1]]); }
+  C.sort((p, q) => p[0] - q[0]); wayN = Math.min(6, C.length); for (let i = 0; i < wayN; i++) for (let j = 0; j < 4; j++) WAYB[i * 4 + j] = C[i][j + 1]; return wayN; }
 R.skyOn = !/[?&]sky=0\b/.test(location.search); R.fogX = R.skyOn ? [0.6, 0.03] : [0, 0]; R.cloudSh = R.skyOn ? 1 : 0; // v18.3 P10: ?sky=0 = the old look
 const VP = m4(), V = m4(), PR = m4(), IVP = m4(), LV = m4(), LP = m4(), LVP = m4(), IDM = m4();
 R.VP = VP; R.LVP = LVP; R.V = V; R.PR = PR;
@@ -2857,6 +2965,7 @@ function setCommon(P, S) {
     if(S.breeze)gl.uniform4fv(u.uBreeze,S.breeze);
     else gl.uniform4f(u.uBreeze,.905,.425,S.time||0,S.env.wind||1);
   }
+  if (u.uTurf) { const on = GFX.on && !S.indoor && !(S.cam && S.cam[0] > 1500) ? GFX.turf : 0; gl.uniform1f(u.uTurf, on); const n = on ? waysNear(S) : 0; gl.uniform1i(u.uWayN, n); if (n) gl.uniform4fv(u.uWay, WAYB); } // v69
   if (u.uCloudLo) gl.uniform1f(u.uCloudLo, R.cloudLo ? 1 : 0); // v18.11 phones: one noise layer instead of two
   if (u.uCloudSh) { const cs = GFX.on && GFX.cshadow && R.skyOn && !S.indoor; gl.uniform1f(u.uCloudSh, cs ? 2 + Math.min(1, (S.env.cloud || 0) * 1.1) * GFX.cshadow : R.cloudSh * Math.min(1, (S.env.cloud || 0) * 1.2)); } /* v65 on every tier: the lowest pays one noise fetch (uCloudLo) */
   if (u.uTime) gl.uniform1f(u.uTime, S.time);
@@ -3106,7 +3215,7 @@ R.render = function (S, W, H) {
   gl.uniformMatrix4fv(P.U.uInvVP, false, IVP); gl.uniform3fv(P.U.uCamPos, S.cam); gl.uniform3fv(P.U.uSunDir, env.sunDir); gl.uniform3fv(P.U.uSunCol, env.sunCol);
   gl.uniform3fv(P.U.uTop, env.skyTop); gl.uniform3fv(P.U.uHor, env.skyHor); gl.uniform3fv(P.U.uGround, env.fogCol); gl.uniform3fv(P.U.uCloudCol, env.cloudCol);
   setAtm(P.U, S);
-  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, 0); }
+  if (P.U.uGfxS) { const g = GFX, on = g.on ? 1 : 0, dk = S.cam && S.cam[0] > 1500 ? g.dream : 1; gl.uniform4f(P.U.uGfxS, on * g.cloud * dk, on * g.air * dk, on && g.hours && env.swap !== undefined ? env.swap : 1, on * g.skies * (dk < 1 ? 0 : 1)); }
   gl.uniform1f(P.U.uTime, S.time); gl.uniform1f(P.U.uNight, env.night); gl.uniform1f(P.U.uCloud, env.cloud); gl.uniform1f(P.U.uFlash, env.flash || 0);
   gl.bindVertexArray(R.fs.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   // water
