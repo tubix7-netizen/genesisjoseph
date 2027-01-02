@@ -30,7 +30,7 @@ function slotRows(k, mode) { return SLOTS.map(n => { const i = slotInfo(k, n);
 function cards() {
   $('eps').innerHTML = EPS.map(k => { const ep = G.EP[k]; let body;
     if (!anySave(k)) body = `<div class="b"><button class="btn" data-start="${k}">시작하기</button></div>`;
-    else if (view === 'home') body = `<div class="b"><button class="btn" data-view="cont">이어하기</button><button class="btn sec" data-view="new">새로하기</button></div>`;
+    else if (view === 'home') body = `<div class="b"><button class="btn" data-view="cont">이어하기</button><button class="btn sec" data-view="new">새로하기</button></div>${G.FarCity?.fromTitle ? '<button class="btn ghost back" data-far>어느 먼 날의 꿈 · 바위 도시 (IF)</button>' : ''}`;
     else body = `<div class="slotHead">${view === 'cont' ? '이어 할 슬롯을 골라요' : '새로 시작할 슬롯을 골라요'}</div><div class="slots">${slotRows(k, view)}</div><button class="btn ghost back" data-view="home">뒤로</button>`;
     return `<div class="ep"><small>${ep.sub}</small><h2>${ep.title}</h2><p>${ep.blurb}</p>${body}</div>`; }).join('');
   $('eps').classList.toggle('one', EPS.length === 1);
@@ -41,6 +41,7 @@ function confirmOver(k, n) { const i = slotInfo(k, n), box = document.createElem
   $('title').appendChild(box); box.addEventListener('click', e => { if (e.target.closest('[data-yes]')) { box.remove(); Main.play(k, true, n); } else if (e.target.closest('[data-no]') || e.target === box) box.remove(); }); }
 $('eps').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const n = +b.dataset.slot || 1;
+  if ('far' in b.dataset) { const at = SLOTS.filter(m => Game.hasSave(EPS[0], m)).sort((x, y) => (Game.readSlot(EPS[0], y)?.savedAt || 0) - (Game.readSlot(EPS[0], x)?.savedAt || 0))[0]; if (at && G.FarCity.fromTitle(at)) Main.play(EPS[0], false, at); return; }
   if (b.dataset.view) { view = b.dataset.view; cards(); return; }
   if (b.dataset.start) { Main.play(b.dataset.start, true, SLOTS.find(m => !Game.hasSave(b.dataset.start, m)) || 1); return; }
   if (b.dataset.del) { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '정말 지울까요?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = '지우기'; } }, 3000); return; } Game.deleteSave(b.dataset.del, n); if (!anySave(b.dataset.del)) view = 'home'; cards(); return; }

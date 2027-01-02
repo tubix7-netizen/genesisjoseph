@@ -45,6 +45,7 @@ const ROADS = [
   [[-24, -112], [6, -130]], [[-20, -66], [14, -64]], [[-22, -84], [10, -94]],                                        // 총리의 집, 곳간, 온의 신전
   [[-30, -60], [-80, -60], [-112, -58], [-136, -44]], [[-12, 100], [-74, 100], [-118, 104], [-142, 124]],            // 서쪽 나루 → 마을들
   [[2, 52], [-6, 52]], [[-136, -44], [-150, -24]], [[-142, 124], [-158, 146]]];
+window.G.WAYS = ROADS; /* v69 the ground shader draws edges and ruts from them (js/core.js) */
 function segD(x, z, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], wx = x - a[0], wz = z - a[1]; const t = clamp((wx * vx + wz * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(wx - vx * t, wz - vz * t); }
 function roadD(x, z) { let b = 1e9; for (const r of ROADS) for (let i = 0; i < r.length - 1; i++) { const d = segD(x, z, r[i], r[i + 1]); if (d < b) b = d; } return b; }
 const PADS = [
@@ -463,8 +464,8 @@ function build(W, Game) {
     { const yH = W.heightAt(-30.6, 32); P('potRear', -30.6, 32, { col: null }); W.addCol({ x: -36.95, z: 32, w: 0.7, d: 10.6, h: 4.2, cam: true }); W.addCol({ x: -24.25, z: 32, w: 0.7, d: 10.6, h: 4.2, cam: true }); W.addCol({ x: -30.6, z: 26.85, w: 13.4, d: 0.7, h: 4.2, cam: true });
       W.addCol({ x: -34.05, z: 32.5, w: 5.15, d: 0.5, h: 4.2, cam: true }); W.addCol({ x: -27.1, z: 32.5, w: 5.1, d: 0.5, h: 4.2, cam: true }); GG.POTDOOR = W.addCol({ x: -30.55, z: 32.5, w: 2.0, d: 0.5, h: 4.2, cam: true });
       if (W.addRoof) { W.addRoof({ x: -30.6, z: 34.9, w: 12.7, d: 4.8, y: yH + 4.2, k: 'potHall' }); W.addRoof({ x: -30.6, z: 29.7, w: 12.7, d: 5.4, y: yH + 4.2, k: 'potBed' }); }
-      P('bedBig', -30.6, 28.6, { col: { w: 2.7, d: 2.3, h: 1.1 } }); P('chestEg', -26.2, 28.2, { ry: -PI / 2, col: { w: 0.7, d: 1, h: 0.75 } }); P('chestEg', -35.2, 28.2, { ry: PI / 2, col: { w: 0.7, d: 1, h: 0.75 } }); P('rugEg', -30.6, 30.9, { args: [5, 1.6, LAPIS, GOLD] });
-      P('lampStand', -33.4, 28, { col: { r: 0.22, h: 1.6 } }); P('lampStand', -27.8, 28, { col: { r: 0.22, h: 1.6 } }); P('banner', -35.2, 27.25, { ry: PI / 2, args: [2.3, OCHRE] }); P('banner', -26, 27.25, { ry: PI / 2, args: [2.3, TURQ] }); P('potPlant', -35.8, 31.6, { args: ['papyrus'], col: { r: 0.3, h: 1 } }); P('stool', -25.6, 31); P('tableEg', -25.6, 30, { ry: PI / 2, col: { w: 0.85, d: 1.8, h: 0.9 } }); P('oilLamp', -25.6, 29.7, { dy: 0.84 });
+      P('bedBig', -30.6, 28.6, { col: { w: 2.7, d: 2.3, h: 1.1 } }); P('chestEg', -26.2, 28.2, { ry: -PI / 2, col: { w: 0.7, d: 1, h: 0.75, a: 0 } }); P('chestEg', -35.2, 28.2, { ry: PI / 2, col: { w: 0.7, d: 1, h: 0.75, a: 0 } }); P('rugEg', -30.6, 30.9, { args: [5, 1.6, LAPIS, GOLD] });
+      P('lampStand', -33.4, 28, { col: { r: 0.22, h: 1.6 } }); P('lampStand', -27.8, 28, { col: { r: 0.22, h: 1.6 } }); P('banner', -35.2, 27.25, { ry: PI / 2, args: [2.3, OCHRE] }); P('banner', -26, 27.25, { ry: PI / 2, args: [2.3, TURQ] }); P('potPlant', -35.8, 31.6, { args: ['papyrus'], col: { r: 0.3, h: 1 } }); P('stool', -25.6, 31); P('tableEg', -25.6, 30, { ry: PI / 2, col: { w: 0.85, d: 1.8, h: 0.9, a: 0 } }); P('oilLamp', -25.6, 29.7, { dy: 0.84 });
       P('lampStand', -36, 36, { col: { r: 0.22, h: 1.6 } }); P('lampStand', -25.2, 36, { col: { r: 0.22, h: 1.6 } }); P('banner', -33.8, 32.9, { ry: PI / 2, args: [2.3, LAPIS] }); P('banner', -27.2, 32.9, { ry: PI / 2, args: [2.3, TURQ] }); P('potPlant', -35.9, 33.5, { args: ['palm'], col: { r: 0.3, h: 1 } }); P('potPlant', -25.2, 33.5, { args: ['palm'], col: { r: 0.3, h: 1 } }); }
     /* the feast: one round table in the hall, serving table in the pantry (solid only while the feast is on) */
     GG.BQ = { table: W.addCol({ x: -30.4, z: 38.9, r: 1.3, h: 0.9 }), serve: W.addCol({ x: -40.1, z: 43.1, w: 0.9, d: 1.9, h: 0.95 }) }; GG.BQ.table.on = false; GG.BQ.serve.on = false;
@@ -483,7 +484,7 @@ function build(W, Game) {
     wallL(-36.6, 37.6, -36.6, 41.3, 4); wallL(-36.6, 43.7, -36.6, 46.6, 4); wallL(-41, 46.6, -36.6, 46.6, 4); // 시중 방
     P('seatEg', -28, 39.4, { args: [], ry: 0, col: { r: 0.45, h: 1 } }); /* (it stood turned to a table that is gone, and the master sat across it: its back is behind him now) */ P('ledgerDesk', -22, 40.4, { col: { w: 1.8, d: 0.8, h: 0.9 } }); P('shelves', -16, 41, { ry: -PI / 2, args: ['figs'] }); W.addCol({ x: -16, z: 41, w: 0.6, d: 2.2, h: 2 }); P('couch', -35, 35.4, { ry: PI / 2, col: { w: 2, d: 0.8, h: 0.8, a: PI / 2 } }); P('jars', -38.5, 39, { args: [3], col: { w: 1.9, d: 0.5, h: 1 } });
     P('pavilion', -45.5, 52, { args: [7, 15, 2.6] }); for (let i = 0; i < 4; i++) { P('straw', -47.6, 46 + i * 3.4, { ry: PI / 2 }); P('straw', -45.4, 46 + i * 3.4, { ry: PI / 2 }); }   // 종들의 숙소
-    P('plainRoof', -10.5, 45, { args: [6.8, 9.8, 2.6, 0xd8c8a4], col: null }); if (W.addRoof) W.addRoof({ x: -10.5, z: 45, w: 6, d: 9, y: W.heightAt(-10.5, 45) + 2.6, k: 'kitchen' }); wallL(-13.5, 40.5, -7.5, 40.5, 2.6); wallL(-7.5, 40.5, -7.5, 49.5, 2.6); wallL(-13.5, 40.5, -13.5, 49.5, 2.6); wallL(-13.5, 49.5, -11.9, 49.5, 2.6); wallL(-8.9, 49.5, -7.5, 49.5, 2.6); wallL(-15, 46.6, -13.5, 46.6, 4); /* v18.39 a wide door on the yard; the old west door opened into a slit between two walls */ P('tannur', TANNUR.x, TANNUR.z, { col: { r: 0.42, h: 0.75 } }); P('quern', SPOTS.quern[0], SPOTS.quern[1], { ry: PI / 2, col: { w: 0.6, d: 1.1, h: 0.45 } }); P('jars', -8.6, 47.8, { ry: PI / 2, args: [3], col: { w: 0.6, d: 1.9, h: 1 } }); P('tableEg', -9.2, 45.4, { ry: PI / 2, col: { w: 0.85, d: 1.8, h: 0.9 } });  // 부엌
+    P('plainRoof', -10.5, 45, { args: [6.8, 9.8, 2.6, 0xd8c8a4], col: null }); if (W.addRoof) W.addRoof({ x: -10.5, z: 45, w: 6, d: 9, y: W.heightAt(-10.5, 45) + 2.6, k: 'kitchen' }); wallL(-13.5, 40.5, -7.5, 40.5, 2.6); wallL(-7.5, 40.5, -7.5, 49.5, 2.6); wallL(-13.5, 40.5, -13.5, 49.5, 2.6); wallL(-13.5, 49.5, -11.9, 49.5, 2.6); wallL(-8.9, 49.5, -7.5, 49.5, 2.6); wallL(-15, 46.6, -13.5, 46.6, 4); /* v18.39 a wide door on the yard; the old west door opened into a slit between two walls */ P('tannur', TANNUR.x, TANNUR.z, { col: { r: 0.42, h: 0.75 } }); P('quern', SPOTS.quern[0], SPOTS.quern[1], { ry: PI / 2, col: { w: 0.6, d: 1.1, h: 0.45, a: 0 } }); P('jars', -8.6, 47.8, { ry: PI / 2, args: [3], col: { w: 0.6, d: 1.9, h: 1, a: 0 } }); P('tableEg', -9.2, 45.4, { ry: PI / 2, col: { w: 0.85, d: 1.8, h: 0.9, a: 0 } });  // 부엌
     P('well', SPOTS.well[0], SPOTS.well[1], { col: { r: 1.7, h: 1 } });
     P('pool', SPOTS.pool[0], SPOTS.pool[1], { args: [8, 5] }); GG.wade(W, SPOTS.pool[0], SPOTS.pool[1], 8, 5); P('palmRow', -25, 63.5, { args: [2] }); P('datePalm', -13, 55); P('datePalm', -23.6, 54.5); P('flowers', -21, 61.5, { args: [0x8a6ad8] });
     P('room', SPOTS.store[0] - 0.5, SPOTS.store[1] + 0.5, { ry: -PI / 2, args: [8, 9, 3, 1.8] }); // 곳간 (문은 서쪽)
@@ -522,8 +523,8 @@ function build(W, Game) {
       for (const x of [-52, -38, -22, -8]) P('pillarEg', x, -186, { args: [4.9], col: { r: 0.42, h: 5, cam: false } });
       for (const x of [-50.6, -41, -35, -25, -19, -9.4]) P('banner', x, -189.5, { ry: PI / 2, args: [2.8, [LAPIS, TURQ, OCHRE][Math.abs(Math.round(x)) % 3]] }); for (const x of [-42, -18]) { P('lampStand', x, -183.4, { col: { r: 0.22, h: 1.6 } }); P('potPlant', x + 8, -183.4, { args: ['papyrus'], col: { r: 0.32, h: 1 } }); }
       /* dining hall */ P('rugEg', -46, -202, { args: [11, 5, LAPIS, GOLD] }); for (const x of [-49.6, -46, -42.4]) { P('tableEg', x, -202, { col: { w: 1.9, d: 0.9, h: 0.9 } }); P('fruitBowl', x, -202, { dy: 0.84 }); for (const s of [1, -1]) P('stool', x, -202 + s * 1.1); } P('loaves', -46, -201.6, { dy: 0.84 }); P('oilLamp', -44.2, -202.2, { dy: 0.84 }); P('seatEg', -52.4, -202, { ry: PI / 2, col: { r: 0.45, h: 1 } }); P('jars', -46, -210.6, { args: [4], col: { w: 2.6, d: 0.6, h: 1 } }); for (const [x, z] of [[-52, -193], [-40, -193], [-52, -209.6], [-40, -209.6]]) P('lampStand', x, z, { col: { r: 0.22, h: 1.6 } }); P('banner', -50, -211.5, { ry: PI / 2, args: [2.8, TURQ] }); P('banner', -42, -211.5, { ry: PI / 2, args: [2.8, OCHRE] });
-      /* the king's bedchamber */ P('bedBig', -30, -208.6, { dy: 0.14, col: null }); P('rugEg', -30, -203, { args: [7, 5, OCHRE, LAPIS] }); for (const s of [1, -1]) { P('lampStand', -30 + s * 2.6, -210.4, { col: { r: 0.22, h: 1.6 } }); P('chestEg', -30 + s * 6, -208, { ry: -s * PI / 2, col: { w: 0.7, d: 1, h: 0.75 } }); P('potPlant', -30 + s * 6.2, -193, { args: ['palm'], col: { r: 0.32, h: 1 } }); P('banner', -30 + s * 4.6, -211.5, { ry: PI / 2, args: [2.8, s > 0 ? LAPIS : TURQ] }); P('fan', -30 + s * 2.4, -206.8); }
-      /* the vizier's office */ P('scribeDesk', -14, -206.4, { col: { w: 1.3, d: 0.7, h: 0.6 } }); P('seatEg', -14, -207.8, { col: { r: 0.45, h: 1 } }); P('tableEg', -9.6, -200, { ry: PI / 2, col: { w: 0.9, d: 1.9, h: 0.9 } }); P('oilLamp', -9.6, -200.4, { dy: 0.84 }); P('rugEg', -14, -200, { args: [6, 7, TURQ, LINEN] }); for (const [k, z] of [['wine', -196], ['grain', -200], ['figs', -204]]) { P('shelves', -20.8, z, { ry: PI / 2, args: [k] }); W.addCol({ x: -20.8, z, w: 0.6, d: 2.2, h: 2 }); } P('chestEg', -8, -209, { ry: -PI / 2, col: { w: 0.7, d: 1, h: 0.75 } }); P('banner', -14, -211.5, { ry: PI / 2, args: [2.8, LAPIS] }); for (const x of [-18.6, -9.4]) P('lampStand', x, -210, { col: { r: 0.22, h: 1.6 } });
+      /* the king's bedchamber */ P('bedBig', -30, -208.6, { dy: 0.14, col: null }); P('rugEg', -30, -203, { args: [7, 5, OCHRE, LAPIS] }); for (const s of [1, -1]) { P('lampStand', -30 + s * 2.6, -210.4, { col: { r: 0.22, h: 1.6 } }); P('chestEg', -30 + s * 6, -208, { ry: -s * PI / 2, col: { w: 0.7, d: 1, h: 0.75, a: 0 } }); P('potPlant', -30 + s * 6.2, -193, { args: ['palm'], col: { r: 0.32, h: 1 } }); P('banner', -30 + s * 4.6, -211.5, { ry: PI / 2, args: [2.8, s > 0 ? LAPIS : TURQ] }); P('fan', -30 + s * 2.4, -206.8); }
+      /* the vizier's office */ P('scribeDesk', -14, -206.4, { col: { w: 1.3, d: 0.7, h: 0.6 } }); P('seatEg', -14, -207.8, { col: { r: 0.45, h: 1 } }); P('tableEg', -9.6, -200, { ry: PI / 2, col: { w: 0.9, d: 1.9, h: 0.9, a: 0 } }); P('oilLamp', -9.6, -200.4, { dy: 0.84 }); P('rugEg', -14, -200, { args: [6, 7, TURQ, LINEN] }); for (const [k, z] of [['wine', -196], ['grain', -200], ['figs', -204]]) { P('shelves', -20.8, z, { ry: PI / 2, args: [k] }); W.addCol({ x: -20.8, z, w: 0.6, d: 2.2, h: 2 }); } P('chestEg', -8, -209, { ry: -PI / 2, col: { w: 0.7, d: 1, h: 0.75, a: 0 } }); P('banner', -14, -211.5, { ry: PI / 2, args: [2.8, LAPIS] }); for (const x of [-18.6, -9.4]) P('lampStand', x, -210, { col: { r: 0.22, h: 1.6 } });
       if (GG.friezeRoom) { GG.friezeRoom(-53.55, -38.45, -211.5, -190.45, 3.9); GG.friezeRoom(-37.55, -22.45, -211.5, -190.45, 3.9); GG.friezeRoom(-21.55, -6.45, -211.5, -190.45, 3.9); }
       for (const x of [-46, -30, -14]) { P('hieroWall', x, -211.3, { args: [15, 5], col: { w: 15, d: 0.78, h: 5, cam: true } }); for (const [dx, z] of [[-5.6, -197], [5.6, -197], [-5.6, -205], [5.6, -205]]) P('pillarEg', x + dx, z, { args: [4.9], col: { r: 0.42, h: 5, cam: false } }); }
       P('dais', -30, -208.6, { args: [6, 4.4, 0.14], col: null }); for (const [x, z] of [[-24.2, -192.6], [-39.8, -192.6]]) P('brazier', x, z);
@@ -738,12 +739,12 @@ function furnish(P, W) {
   P('potPlant', -40.1, 44.6, { args: ['palm'], col: { r: 0.32, h: 1 } }); P('potPlant', -16, 44.6, { args: ['palm'], col: { r: 0.32, h: 1 } }); P('potPlant', -39.9, 38.4, { args: ['papyrus'] });
   P('scribeDesk', -17.8, 44.9, { ry: PI, col: { w: 1.2, d: 0.6, h: 0.6 } }); P('stool', -17.8, 44.1);
   P('senet', -33, 44.4, { col: { w: 1.1, d: 0.5, h: 0.5 } }); P('stool', -33, 45.2); P('stool', -33, 43.6);
-  P('chestEg', -40.2, 41, { ry: PI / 2, col: { w: 0.6, d: 0.9, h: 0.7 } }); P('fruitBowl', -22.4, 40.3, { dy: 0.84 }); P('oilLamp', -21.4, 40.5, { dy: 0.84 });
+  P('chestEg', -40.2, 41, { ry: PI / 2, col: { w: 0.6, d: 0.9, h: 0.7, a: 0 } }); P('fruitBowl', -22.4, 40.3, { dy: 0.84 }); P('oilLamp', -21.4, 40.5, { dy: 0.84 });
   // servants' quarters: bedding, a lamp, water and baskets
   [0x8a3a2a, 0x2c5aa0, 0x3e8a66, 0x7a3a6a].forEach((c, i) => P('blanket', -47.6, 46 + i * 3.4, { ry: PI / 2, args: [c] }));
   P('jugBowl', -43.4, 47.4); P('jugBowl', -43.4, 54.2, { ry: 1 }); P('lampStand', -43.2, 50.8, { col: { r: 0.22, h: 1.6 } }); P('baskets', -43.4, 58, { ry: PI / 2, args: [2] }); P('chestEg', -43.6, 44.6, { ry: -PI / 2 });
   // the kitchen: bread on the table, a drying rack, grain baskets, firewood by the oven
-  P('loaves', -9.2, 45.4, { ry: PI / 2, dy: 0.84 }); P('hangRack', -8.3, 42.9, { ry: PI / 2, col: { w: 0.2, d: 2, h: 2, a: PI / 2 } });
+  P('loaves', -9.2, 45.4, { ry: PI / 2, dy: 0.84 }); P('oilLamp', -9.2, 46.1, { ry: 2.4, dy: 0.84 }); P('hangRack', -8.3, 42.9, { ry: PI / 2, col: { w: 0.2, d: 2, h: 2, a: PI / 2 } });
   P('baskets', -12.6, 41.6, { args: [3] }); P('woodStack', -8.5, 41.5, { ry: 0.3 }); P('stool', -10.4, 44.1);
   // the storeroom (곳간): stacked sacks, an amphora rack and the steward's tally desk
   P('ampRack', -12.5, 66.6, { col: { w: 1.8, d: 0.5, h: 1.2 } }); P('sacks', -10.4, 64.2); P('scribeDesk', -14.4, 62.2, { ry: PI / 2 }); P('oilLamp', -14.4, 62.6, { dy: 0.52 });
@@ -1921,7 +1922,7 @@ function answerScene(S, G) {
     syms: [{ id: 'fat', t: '일곱 살진 암소', m: 'y7', h: '살지고 좋은 것은 좋은 해를 뜻해요. 일곱은…?' }, { id: 'good', t: '충실한 일곱 이삭', m: 'y7', h: '무성한 이삭은 풍성한 해예요.' },
       { id: 'thin', t: '파리하고 흉한 일곱 암소', m: 'f7', h: '살진 소를 먹고도 여전히 흉한 소… 무엇이 풍년을 삼킬까요?' }, { id: 'blight', t: '동풍에 마른 일곱 이삭', m: 'f7', h: '마른 이삭은 굶주림의 해예요.' },
       { id: 'twice', t: '꿈을 두 번 겹쳐 꾸심', m: 'sure', h: '같은 뜻을 두 번 보이신 것은…' }],
-    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨고 속히 행하시리라' }] }, () => say([
+    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨음이라 속히 행하시리니' }] }, () => say([
     J('일곱 좋은 암소는 일곱해요, 일곱 좋은 이삭도 일곱해니, 그 꿈은 하나이라.', '창세기 41:26'),
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
     J('바로께서 꿈을 두번 겹쳐 꾸신 것은, 하나님이 이 일을 정하셨음이라. 속히 행하시리니', '창세기 41:32', 'solemn'),
@@ -2310,7 +2311,7 @@ const STEPS7 = {
         { t: '각 사람의 돈은 그의 자루에 도로 넣으라', then: () => { if (!order.includes('s')) order.push('s'); setTimeout(next2, 30); } },
         { t: '길 양식을 그들에게 주라', then: () => { if (!order.includes('p')) order.push('p'); setTimeout(next2, 30); } },
         { t: '돈을 받고 곡식은 조금만 주라', then: () => setTimeout(() => say([T('성경에서 요셉은 곡물을 그 그릇에 채우게 하고, 길 양식도 주게 했어요(창 42:25). 다시 골라 보세요.')], pick), 30) }] }], null);
-      const next2 = () => { if (order.length < 3) return pick(); say([N('steward2', '분부대로 하겠습니다, 총리님. 은은 자루 아귀에 몰래 넣어 두겠습니다.'), T('요셉이 명하여 곡물을 그 그릇에 채우게 하고 각 사람의 돈은 그의 자루에 도로 넣게 하고 또 길 양식을 그들에게 주게 하니 그대로 행하였더라. (창세기 42:25)')], () => tick(S, 'sacks')); };
+      const next2 = () => { if (order.length < 3) return pick(); say([N('steward2', '분부대로 하겠습니다, 총리님. 은은 자루 아귀에 몰래 넣어 두겠습니다.'), T('요셉이 명하여 곡물을 그 그릇에 채우게 하고 각인의 돈은 그 자루에 도로 넣게 하고 또 길 양식을 그들에게 주게 하니 그대로 행하였더라. (창세기 42:25)')], () => tick(S, 'sacks')); };
       say([N('steward2', '총리님, 가나안에서 온 사람들의 나귀가 문 앞에 있습니다. 어떻게 할까요?')], pick); } },
     check: S => qd(S, 'sacks'), done(S, G, next) { cinDepart(S, G, next); }, next: 'g2_simeon' },
   g2_simeon: { ch: 8, obj: '옥에 갇힌 시므온 찾아가기', target: 'npc:simeon',
@@ -3445,7 +3446,7 @@ Object.assign(steps.c3_officers, {
   },
   check: S => !!C3(S).offIn,
   done(S, G, next) {
-    say([T('그들이 옥에 갇힌 지 수 일이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+    say([T('그들이 갇힌 지 수 일이라. 두 사람이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
   },
   next: 'c3_dreams'
 });
@@ -4158,7 +4159,7 @@ function answerScene(S, G) {
     syms: [{ id: 'fat', art: PZART.fat, t: '일곱 살진 암소', m: 'y7', h: '살지고 좋은 것은 좋은 해를 뜻해요. 일곱은…?' }, { id: 'good', art: PZART.good, t: '충실한 일곱 이삭', m: 'y7', h: '무성한 이삭은 풍성한 해예요.' },
       { id: 'thin', art: PZART.thin, t: '파리하고 흉한 일곱 암소', m: 'f7', h: '살진 소를 먹고도 여전히 흉한 소… 무엇이 풍년을 삼킬까요?' }, { id: 'blight', art: PZART.blight, t: '동풍에 마른 일곱 이삭', m: 'f7', h: '마른 이삭은 굶주림의 해예요.' },
       { id: 'twice', art: PZART.twice, t: '꿈을 두 번 겹쳐 꾸심', m: 'sure', h: '같은 뜻을 두 번 보이신 것은…' }],
-    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨고 속히 행하시리라' }] }, () => say([
+    means: [{ id: 'y7', t: '온 애굽 땅에 일곱 해 큰 풍년' }, { id: 'f7', t: '뒤이어 일곱 해 흉년' }, { id: 'sure', t: '하나님이 이 일을 정하셨음이라 속히 행하시리니' }] }, () => say([
     J('일곱 좋은 암소는 일곱해요, 일곱 좋은 이삭도 일곱해니, 그 꿈은 하나이라.', '창세기 41:26'),
     J('온 애굽 땅에 일곱해 큰 풍년이 있겠고, 후에 일곱해 흉년이 들므로 애굽 땅에 있던 풍년을 다 잊어버리게 되고, 이 땅이 기근으로 멸망되리니', '창세기 41:29–30', 'solemn'),
     J('바로께서 꿈을 두번 겹쳐 꾸신 것은, 하나님이 이 일을 정하셨음이라. 속히 행하시리니', '창세기 41:32', 'solemn'),
@@ -7041,7 +7042,7 @@ function cinAccuse(S,G,next){
     { hour:21.4, fn:()=>{G.sfx('door');G.sfx('chain',{vol:.5});go=actorPath(P,[[0,-18.45,-5.98,0,0],[.7,-18.44,-6.1,0,-.36],[2.7,-18.4,-6.82,0,-.3],[3.3,-18.4,-6.9,0,0]],()=>Math.PI);PUT(G,-18.45,-5.98,Math.PI);cpose(null);}, each:t=>{walked=t;go(t);}, fadeIn:1.2, music:'j_prison', keepFrame:true,
       cam:[-17.5,ch+.4,-8.35], look:[-18.42,ch+.2,-6.5], fov:.66, dur:3.3, min:1.4 },
     /* one take with the last: the picture rises from the irons to his face (he ends his steps if the take before was cut short) */
-    { fn:()=>{const w=walked;walked=-1;eyes('hero',[-18.3,ch+2.5,-9.7],20);go2=t=>go(Math.min(3.3,w+t));}, each:t=>go2(t), keepFrame:true, cam:[-17.62,ch+1.4,-9.05], cam2:[-17.75,ch+1.38,-8.75], look:[-18.42,ch+1.16,-6.9], fov:.84, dur:8, mood:{'요셉':['sad',.6]}, t:'「그의 발은 차꼬를 차고, 그의 몸은 쇠사슬에 매였으니」', ref:'시편 105:18' },
+    { fn:()=>{const w=walked;walked=-1;eyes('hero',[-18.3,ch+2.5,-9.7],20);go2=t=>go(Math.min(3.3,w+t));}, each:t=>go2(t), keepFrame:true, cam:[-17.62,ch+1.4,-9.05], cam2:[-17.75,ch+1.38,-8.75], look:[-18.42,ch+1.16,-6.9], fov:.84, dur:8, mood:{'요셉':['sad',.6]}, t:'「그 발이 착고에 상하며 그 몸이 쇠사슬에 매였으니」', ref:'시편 105:18' },
   ],()=>{ cast();CLK.stop();GG.Game.musicOverride=null;next(); });
 }
 
@@ -7552,11 +7553,11 @@ function cowVision(S, G) { const O = (x, y, z) => [DWX + x, GG.DWORLD.Y + y, DWZ
   /* v60 the eye stays on those who are coming up out of the water */ herd = up => { const e = O(-90, up, 9); return () => { let x = 0, z = 0, n = 0; for (let i = 0; i < 4; i++) { const c = near(i); if (c) { x += c.x; z += c.z; n++; } } if (n) { e[0] += (x / n - e[0]) * 0.06; e[2] += (z / n - e[2]) * 0.06; } return e; }; }; GG.UI.hint(null); if (RT.cows.length !== 14) spawnCows(G); dreamReset({ fat: 0 }); GG.DW.look('river'); pharAt();
   dcine([
     { fn: () => G.teleport(DWX - 75.6, DWZ + 23.4, -2.0), cam: O(-74.4, 2.5, 23.6), cam2: O(-75.6, 2.45, 22.6), look: O(-88, 1.35, 15), fov: 0.86, dur: 7, fadeIn: 0.6, music: 'j_dream', ...phT('내가 꿈에 하숫가에 서서', 17, 'awe') },
-    { cam: O(-77.6, 1.55, 19.4), cam2: O(-76.8, 1.7, 18.2), look: herd(0.5), fov: 0.86, dur: 10, sfx: 'splash', each: t => { DN.fat = 0.1 + 0.78 * t / 10; }, ...phT('보니 살지고 아름다운 일곱 암소가 하수에서 올라와', 18, 'awe') },
+    { cam: O(-77.6, 1.55, 19.4), cam2: O(-76.8, 1.7, 18.2), look: herd(0.5), fov: 0.86, dur: 10, sfx: 'splash', each: t => { DN.fat = 0.1 + 0.78 * t / 10; }, ...phT('보니 살지고 아름다운 일곱 암소가 하숫가에 올라와', 18, 'awe') },
     { cam: O(-73.6, 1.9, 3.4), cam2: O(-74.4, 1.8, 5.6), look: O(-80.6, 1.3, 10.4), fov: 0.84, dur: 7.5, sfx: 'moo', each: t => { DN.fat = 0.88 + 0.12 * Math.min(1, t / 2); if (Math.random() < 0.25) motes(DWX - 79, GG.DWORLD.Y + 1.6, DWZ + 9, 1, [1, 0.9, 0.62], 9); }, ...phT('갈밭에서 뜯어먹고', 18, 'awe') },
     { fn: () => { DN.fat = 1; GG.DW.look('lean', 7); G.sfx('wind', { vol: 0.7 }); }, cam: O(-84.6, 1.35, -2.6), cam2: O(-84.0, 1.4, -1.8), look: O(-94.5, 0.7, 6.4), look2: O(-82.4, 1.0, 7.0), fov: 0.86, dur: 10, music: 'j_dread', each: t => { DN.lean = 0.02 + 0.84 * t / 10; }, ...phT('그 뒤에 또 약하고 심히 흉악하고 파리한 일곱 암소가 올라오니', 19, 'fear') },
     { fn: () => { DN.lean = 1; const c = near(7); if (c) c.px = undefined; }, cam: () => { const c = near(7); return c ? [c.x + 0.3, c.y + 1.45, c.z - 5.2] : O(-83, 1.6, 0); }, cam2: () => { const c = near(7); return c ? [c.x + 2.2, c.y + 1.35, c.z - 4.3] : O(-83, 1.6, 0); }, look: () => { const c = near(7); return c ? [c.x + 0.25, c.y + 0.95, c.z] : O(-83, 1.2, 4); }, fov: 0.92, dur: 7.5, ...phT('그같이 흉악한 것들은 애굽 땅에서 내가 아직 보지 못한 것이라', 19, 'fear') },
-    { cam: O(-73.4, 2.5, 17.6), cam2: O(-74.6, 2.1, 16.4), look: O(-81.6, 1.35, 9.4), fov: 0.88, dur: 11, sfx: 'wind', each: t => { DN.lean = 1; DN.swallow = clamp((t - 0.8) / 9.2, 0, 1); }, ...phT('그 파리하고 흉악한 소가 처음의 일곱 살진 소를 먹었으며', 20, 'fear') },
+    { cam: O(-73.4, 2.5, 17.6), cam2: O(-74.6, 2.1, 16.4), look: O(-81.6, 1.35, 9.4), fov: 0.88, dur: 11, sfx: 'wind', each: t => { DN.lean = 1; DN.swallow = clamp((t - 0.8) / 9.2, 0, 1); }, ...phT('그 파리하고 흉악한 소가 처음의 일곱 살찐 소를 먹었으며', 20, 'fear') },
     { fn: () => { DN.swallow = 1; }, cam: O(-76.2, 1.5, 12.6), cam2: O(-77.0, 1.45, 11.8), look: O(-83.0, 1.3, 9.0), fov: 0.84, dur: 8.5, ...phT('먹었으나 먹은 듯하지 아니하여 여전히 흉악하더라', 21, 'fear') },
     { keepFrame: true, cam: O(-77.0, 1.45, 11.8), cam2: O(-77.5, 1.5, 12.3), look: O(-83.0, 1.3, 9.0), fov: 0.84, dur: 3.8, fadeOut: 2.6, music: '', ...phT('내가 곧 깨었다가', 21) }, // (the picture sinks into the dark as he wakes: it was 3.8 s of plain black under the verse)
   ], () => { RT.cows.length = 0; dreamReset(); const p = G.npc('pharaoh'); kingUp(1); if (p) place('pharaoh', EAR[0] + 3.4, EAR[1] + 4.6, -2.5, { dy: 0.001, vis: true }); (S.q.seen = S.q.seen || {}).cows = 1; GG.DW.look('gold'); GG.Game.musicOverride = 'j_dream'; G.teleport(DWX - 69.5, DWZ + 11.5, 2.4); if (GG.Game.CAM) GG.Game.CAM.yaw = 2.4 + Math.PI; G.snapCam && G.snapCam(); G.UI.quest(); G.UI.hint('다시 꿈이 이어져요 · 빛나는 이삭 곁으로', 'visionears', 'eye'); });

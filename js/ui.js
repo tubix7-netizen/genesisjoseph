@@ -655,6 +655,7 @@ function renderMenu(tab, body) {
     const when = String(UI.dayLabel(S.day) || '').replace(new RegExp('^' + S.day + '일째(\\s*·\\s*)?'), ''); /* in the first month the short label is the same day count: say it once */
     body.innerHTML = `<div class="jmH"><b>여정 ${S.day}일째</b>${when ? `<span>${esc(when)}</span>` : ''}</div>${now}
       ${G.GrainRecord?.leaf(S)||''}
+      ${G.FarCity?.leaf?.()||''}
       ${fold('chaps', esc(EP.title), list)}
       ${G.Chapters ? fold('chapters', '생각해 볼 질문 · 장 다시 하기', '', 'chapters') : ''}
       ${fold('house', '살림', `${led ? `<div class="sec">${esc(led.title)}</div><div class="stats">${led.rows.map(r => `<div><b>${esc(String(r[1]))}</b><span>${esc(r[0])}</span>${r[2] !== undefined ? `<div class="bar"><i style="width:${Math.min(100, r[2] * 100)}%"></i></div>` : ''}</div>`).join('')}</div>` : ''}<div class="stats"><div><b>${S.day}</b><span>지난 날수</span></div><div><b>${S.silver}</b><span>은 (세겔)</span></div><div><b>${Object.values(S.stats.harvest).reduce((a, b) => a + b, 0)}</b><span>거둔 곡식과 열매</span></div><div><b>${S.stats.born || 0}</b><span>태어난 새끼</span></div>${herdTxt}</div>`)}`;

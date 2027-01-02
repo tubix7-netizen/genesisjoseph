@@ -168,7 +168,7 @@ Object.assign(steps.c3_officers, {
   },
   check: S => !!C3(S).offIn,
   done(S, G, next) {
-    say([T('그들이 옥에 갇힌 지 수 일이라. 두 관원장이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
+    say([T('그들이 갇힌 지 수 일이라. 두 사람이 하룻밤에 꿈을 꾸니 각기 몽조가 다르더라.', '창세기 40:4–5')], next);
   },
   next: 'c3_dreams'
 });

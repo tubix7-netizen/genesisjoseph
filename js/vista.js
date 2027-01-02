@@ -12,7 +12,7 @@ layout(location=1) in vec3 aFace;
 layout(location=2) in vec3 aLayer;
 uniform mat4 uVP;
 uniform vec3 uCamPos,uSunDir,uSunCol,uSkyAmb,uTop,uFogCol;
-uniform float uAir;
+uniform float uAir,uLayers;
 uniform vec4 uGfxD;
 uniform vec4 uAtmX,uAtmL; // v63 the model of the air (js/world.js G.Atmo; uAtmS and uAtmA come with airCol)
 out vec3 vPaint;out vec4 vHill; // v68 vHill: where on the slope this is (direction, height 0..1) and how much of its face the air still shows
@@ -61,7 +61,9 @@ void main(){
       // Toward a low sun the air between them is gold, away from it rose and blue (airCol), and the lit flanks take the sun's colour.
       vec3 air3=airCol(uFogCol,uSunCol,uSunDir,ray,uGfxD.w)+uSunCol*vista*min(uAtmL.a,.4);
       float dep=mix(.42,2.3,scale)*(1.22-.62*smoothstep(0.,.9,height));
+      float lay=uGfxD.w>=0.?uLayers:0.;dep*=mix(1.,scale<.25?.62:scale<.75?.66:1.05,lay); // v69 (GFX.skies) near range dark and warm, the second blue, the last pale: each a step of its own
       vec3 tr=exp(-dep*uAtmX.rgb)*uAir;
+      body=mix(body,scale<.25?body*vec3(.92,.84,.80):body*vec3(.70,.86,1.16),lay);
       vec3 rock3=body*(uSkyAmb*1.05+uTop*.30)*(1.+uAtmL.rgb*dot(nS.xz,uSunDir.xz))+warm*uSunCol*(.46*sun2);
       p2=mix(air3,air3+(rock3-air3)*tr,uAir*base);
     }
@@ -150,7 +152,7 @@ V.make=function(gl,compile,common){
 V.draw=function(gl,p,scene,set){
   gl.useProgram(p.p);set(p,scene);
   gl.uniform3fv(p.U.uTop,scene.env.skyTop);
-  gl.uniform1f(p.U.uAir,scene.air);gl.uniform1f(p.U.uRidge,G.GFX&&G.GFX.on?G.GFX.ridge*(G.R.shadowOne?.9:1):0);
+  gl.uniform1f(p.U.uAir,scene.air);gl.uniform1f(p.U.uLayers,G.GFX&&G.GFX.on?G.GFX.skies:0);gl.uniform1f(p.U.uRidge,G.GFX&&G.GFX.on?G.GFX.ridge*(G.R.shadowOne?.9:1):0);
   gl.uniform1f(p.U.uFlash,scene.env.flash||0);
   gl.bindVertexArray(p.vao);gl.disable(gl.CULL_FACE);
   gl.drawElements(gl.TRIANGLE_STRIP,p.length,gl.UNSIGNED_SHORT,0);

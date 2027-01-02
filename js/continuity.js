@@ -150,7 +150,9 @@ C.end=(p,st,dt)=>{
   if(r.continuous){
     dt=clamp(dt,.001,.067);
     pivot(r,st,f,dt);
-    const rapid=fast.test(st.act)||st.air||st.landT>0;
+    // The stroke of a tool is meant to be quick: held to the pace of a gesture
+    // the axe came down a third of a second after the block had split.
+    const rapid=fast.test(st.act)||st.air||st.landT>0||!!G.Motion.blow?.(st);
     const manual=work.test(st.act);
     const winding=manual&&st.actT>.215&&st.actT<.8;
     const turning=s(2,7,abs(f.spin));

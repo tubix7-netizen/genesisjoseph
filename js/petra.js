@@ -1,5 +1,5 @@
-/* 물의 기억 · 자유 여행에서만 만날 수 있는 IF 이야기.
- * 협곡을 찾아 들어오기 전까지는 장소, 의뢰, 길잡이에 등록하지 않는다.
+/* 물의 기억 · 걸어서 찾거나 꿈으로 만나는 IF 이야기.
+ * 어디서 보이고 어떻게 들리는지는 js/farcity.js가 맡는다.
  */
 (function(G) {
 'use strict';
@@ -7,10 +7,18 @@ const g=G.Game, D=G.DLC, E=G.EP.joseph, X=G.DLCEP, U=G.UI;
 if(!E || !D || !X)return;
 const key='petra', F=()=>D.st(key), P=()=>g.P;
 const {sin,cos,PI,hypot,abs,min,max}=Math, tau=PI*2;
-const x0=215.6,z0=215.1, sand=0xcb8062, gold=0xf6bd76, black=0x223447, rock=0x8a4640, blue=0x52e8e3;
+// The same far city opens from two splits in the rock: south-east of Hebron and south of Goshen.
+const SEAMS=[[215.6,215.1],[80,188]];
+const nearSeam=()=>{const p=P();return hypot(p.x-215.6,p.z-215.1)<hypot(p.x-80,p.z-188)?SEAMS[0]:SEAMS[1];};
+const sand=0xcb8062, gold=0xf6bd76, black=0x223447, rock=0x8a4640, blue=0x52e8e3;
+const M=G.PetraMore;
+const roam=s=>G.FarCity?G.FarCity.open(s):s.step==='j_end';
 const aWorld=E.build;
 E.build=function(W){
   aWorld.apply(this,arguments);
+  for(const [x0,z0] of SEAMS)seam(W,x0,z0);
+};
+function seam(W,x0,z0){
   const gb=W.gb(x0,z0);
   // A low seam of banded rocks, legible mainly from the abandoned channel.
   for(const [dx,dz,r,h] of [[-4.4,-1.1,2.5,3],[-3.2,1.7,2.2,4.4],[3.3,1.8,2.1,5.1],[5,.1,2,3.5],[.3,5,3.1,4.1]]){
@@ -34,17 +42,18 @@ E.build=function(W){
     if(j<18)A.box(.21,.019,.81,{at:[x,Y+.126,z],ry,rx,c:j<4?0x53d4d2:0x478986});
     if(j%5===0)A.sph(.31,7,6,{at:[x+.53,Y+.1,z],s:[1.22,.61,.8],c:0xbd785e,j:.18});
   }
-};
+}
 const previous=E.flats;
 E.flats=function(list,s,Gm,t){
   previous?.apply(this,arguments);
-  if(s.step!=='j_end'||hypot(P().x-x0,P().z-z0)>20)return;
+  const [x0,z0]=nearSeam();
+  if(!roam(s)||hypot(P().x-x0,P().z-z0)>20)return;
   const y=g.W().heightAt(x0,z0);
   G.Haze?.draw(list,'ptseam',[x0-.28,y+2.6,z0+1.6],[x0,y+.06,z0-.33],.39,[.32,.86,.99],.55+.15*sin(t*1.8),t,{noSource:true});
 };
 g.CTX.push(s=>{
-  if(g.EP()!==E||s.step!=='j_end'||P().act||P().ride||U.busy()||g.cineOn)return;
-  const p=P();
+  if(g.EP()!==E||!roam(s)||P().act||P().ride||U.busy()||g.cineOn)return;
+  const p=P(),[x0,z0]=nearSeam();
   if(abs(p.x-x0)<1.62&&p.z>z0-2.24&&p.z<z0+1.96)
     return [{x:x0,z:z0+.6,y:1.27,key:'ptSeam',d:-1,story:true,noMagnet:true,
       label:s.flags.foundPetra?'물길 너머로 돌아가기':'바위 틈의 물소리 따라가기',use:()=>D.enter(key)}];
@@ -272,7 +281,7 @@ function city(B){
     box(2.12,.19,.51,u+8.29*cos(a),b+1.24+8.29*sin(a),v-2.6,black,{rz:a+PI/2});
     box(2.09,.08,.53,u+8.13*cos(a),b+1.24+8.13*sin(a),v-2.6,blue,{rz:a+PI/2});
   }
-  for(const [x,z] of [[-15,-12],[-24,5],[14,8],[26,-13],[35,12],[-42,-2]]){
+  for(const [x,z] of [[-15,-12],[-24,5],[14,8],[26,-13],[35,12],[-35,-1]]){
     put('datePalm',x,z,{s:.85});
     for(let j=0;j<4;j++)put('bush',x+cos(j*1.55)*1.18,z+sin(j*1.55)*1.2,{s:.66});
   }
@@ -320,7 +329,7 @@ function city(B){
   }
 }
 function build(B){
-  cleft(B);city(B);archive(B);
+  cleft(B);city(B);archive(B);M?.build(B,{column,cliff,floor,ring});
 }
 let car,seed,current,basinWater,tankWater,stream,rest;
 function prop(id,fun,lit=0){
@@ -368,10 +377,11 @@ function prepare(){
 }
 function dyn(list,t){
   if(!car)prepare();
-  if(P().z>46)return;
+  M?.dyn(list,t);
+  if(P().z>46||M?.inHall())return;
   const f=F(),put=(o,x,y,z,a=0)=>{G.m4trs(o.m,x,y,z,a,0,0,1,1,1);list.push(o);};
   const x=47*sin(t*.159);
-  G.m4trs(car.m,x,29.63-.0067*x*x,-31+.008*x*x,-Math.atan(.016*x),0,-Math.atan(.0134*x),1,1,1);list.push(car);
+  G.m4trs(car.m,x,29.63-.0067*x*x,-31+.008*x*x,-Math.atan(.016*x),0,-Math.atan(.0134*x),1,1,1);if(!M?.riding())list.push(car);
   put(seed,0,1.96+.16*sin(t*1.4),basin[1],t*.62);
   if(f.inlet)put(stream,spring[0],4.3,spring[1]);
   if(f.valve)put(tankWater,tank[0],4.012+.018*sin(t),tank[1]);
@@ -382,6 +392,7 @@ function dyn(list,t){
   }
 }
 function flats(list,s,game,t){
+  M?.flats(list,t);
   if(P().z>38)return;
   const f=F(),h=G.Haze;
   if(!h)return;
@@ -394,7 +405,7 @@ function mood(e){
   e.skyTop=[.094,.117,.252];e.skyHor=[1,.631,.399];e.cloudCol=[.88,.495,.44];
   e.sunCol=[1.15,.905,.764];e.sunDir=[.19,.58,.79];
   e.fogCol=[.57,.367,.409];e.fogDen=.0067;e.night=.1;
-  e.skyAmb=[.42,.478,.64];e.gndAmb=[.27,.274,.32];
+  e.skyAmb=[.42,.478,.64];e.gndAmb=[.27,.274,.32];M?.mood(e);
 }
 function lamps(push,col,t){
   col.set([.172,.589,.86]);
@@ -415,9 +426,9 @@ function tick(dt){
   if(U.busy()||g.cineOn)return;
   if(!f.seen && p.z<22.45){
     f.seen=1;refresh();
-    G.Cine.play([{cam:[.12,2.08,24.04],cam2:[-1.76,6.17,14.39],look:[0,3,-11],look2:[0,11.5,-21],fov:1.08,fov2:1.23,dur:5.8,
-      t:'페트라',ref:'어느 먼 훗날의 꿈 · IF'}]);
+    G.Cine.play(M?M.reveal():[{cam:[-1,2.1,20],cam2:[-1.76,6.17,14.39],look:[0,3,-11],look2:[0,11.5,-21],fov:1.08,fov2:1.23,dur:5.8,t:'페트라',ref:'어느 먼 훗날의 꿈 · IF'}]);
   }
+  M?.tick(dt);
   if(!f.done)return;
   // The last memory comes to life. Keep a free corridor between the columns.
   residents.forEach((d,i)=>{
@@ -473,7 +484,8 @@ function ctx(s,x,z){
     if(hypot(x-X,z-Z)<r)opts.push({x:X,z:Z,y:1,d:-2,key,label,noMagnet:true,story:true,use});
   }
   add([4,82.47],2.09,'ptReturn','협곡 밖으로 돌아가기',()=>D.leave());
-  if(!f.seen)return opts;
+  M?.ctx(add,f,refresh);
+  if(!f.seen||P().y>9)return opts;
   if(!f.heard||f.done||f.valve&&f.inlet)add(basin,5.48,'ptBasin',f.done?'남겨진 대답 듣기':f.heard?'광장으로 첫 물 흘려보내기':'돌 속의 목소리 듣기',listen);
   if(!f.inlet)add(spring,6.42,'ptLion','사자 입의 돌마개 빼기',()=>channel('inlet'));
   if(!f.valve)add(tank,6.99,'ptTank','저수조의 봉인 풀기',()=>channel('valve'));
@@ -492,7 +504,7 @@ const residents=[[-5.72,-9,0x3d6577],[6.51,-4,0xa75642],[11.2,-14,0xe8ad5d],[-12
 }));
 X.make({key:'ptValley',story:key,hero:'요셉',look:E.outfits.default||E.outfits.coat,title,name:title,
   size:240,cell:1.2,area:[-50,50,-36,84],spawn:[3.43,76.68,PI+.42],seed:706,sceneryAvoid:()=>true,ground,floor,
-  weather:{clear:1},places:[],ctx,tick,dyn,build,mood,ep:{lamps,flats,noRing:true},quest,people:residents});
+  weather:{clear:1},places:[],ctx,tick,dyn,build,mood,ep:{lamps,flats,noRing:true},quest,people:residents.concat(M?.people||[])});
 D.add({key,land:'ptValley',hero:'요셉',title,dayLabel:f=>f.seen?'페트라 · IF':'낯선 협곡',kit:()=>({}),target:()=>null,
   exitLabel:'협곡 밖으로',backTo:'물길을 거슬러 돌아갈까요?',
   onEnter(f){g.S().time=18.42;document.body.dataset.siq=f.seen?'0':'1';},

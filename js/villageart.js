@@ -494,6 +494,32 @@ function wallArt(g,m,w,h,seed,dye){
     greens(g,at(m,-w*.63,1.917,.167,.03,.61),seed%8===0);
   }
 }
+/* w1 what hangs and leans on the wall of a house where people live: a reed mat or a dyed cloth drying on a pole, trays and a coil
+   of rope on pegs, rolled mats and jars stacked in the dry. (x, y from the door's foot; nothing is deeper than .42 m.) */
+function peg(g,m,x,y){rod(g,m,dark,x,y-.02,.0,x,y+.03,.13,.02);}
+function drying(g,m,x,y,w,h,kind,dye){
+  rod(g,m,cedar,x-w*.58,y,.1,x+w*.58,y+.015,.1,.022);peg(g,m,x-w*.45,y+.02);peg(g,m,x+w*.45,y+.02);
+  const mat=kind===0;
+  g.surf((u,v)=>[x+(u-.5)*w*(1-.05*v),y+.03-h*v-(mat?.02:.05)*sin(PI*u)*v,.118+(mat?.05*v*v+.012*sin(u*9+v*3):.03*sin(u*PI*7+v*.8)*(.25+.75*v)+.035*v)],mat?10:22,mat?13:7,{m,ds:true,inner:.1,j:0,
+    cuv:(u,v)=>mat?(v>.93?0x9a7038:Math.round(v*13)%4===1?dye:Math.round(v*13)%2?0xd2ac68:0xbf9450)
+      :(v>.86?linen:v>.76&&v<.84?gold:(u<.06||u>.94)?linen:Math.floor(v*7+.01)%3===1?G.mixHex(dye,0xffffff,.16):dye)});
+  if(mat)for(let i=0;i<9;i++)box(g,m,0xa67c40,x+(i-4)*w*.103,y-h-.045,.17,.014,.1,.014);
+}
+function pegs(g,m,x,y,dye){
+  for(const [dx,dy,r0] of [[-.34,.05,.25],[.27,-.24,.19]]){peg(g,m,x+dx,y+dy+r0*.9);
+    g.lathe([[0,0],[r0*.5,.005],[r0*.9,.02],[r0,.06],[r0*.94,.064],[r0*.84,.035],[r0*.45,.02],[0,.016]],18,{m:G.m4mul(G.m4(),at(m,x+dx,y+dy,.045),G.m4trs(G.m4(),0,0,0,0,PI/2,0,1,1,1)),c:(a,b,c)=>{const q=Math.hypot(a,c)/r0;return q>.9?0x8a6234:q>.55&&q<.7?dye:0xd0a660;},j:.02});}
+  peg(g,m,x+.3,y+.32);
+  for(let i=0;i<4;i++)g.tube&&handle(g,m,x+.3,y+.17,.05+.018*i,.085+.012*i,.17+.008*i,.013,i%2?0xc8a870:0xb08e56,0,2*PI);
+}
+function rolls(g,m,x,dye){
+  [[-.2,.085,1.32,.05],[.0,.1,1.08,-.06],[.2,.075,1.5,.09]].forEach(([dx,r,h,l],i)=>{const c=[0xcfa764,0xb98e4c,0xdcbc80][i];
+    rod(g,m,c,x+dx,-.04,.34,x+dx+l,h,.1,r,11);for(const q of [.25,.72])rod(g,m,i===1?dye:0x8a5a30,x+dx+l*q,h*q-.02,.34-.24*q,x+dx+l*(q+.03),h*(q+.03)-.02,.34-.24*(q+.03),r+.008,11);});
+}
+function stack(g,m,x,dye){
+  const C=[0xb5673a,0xa85a30,0xc98a58,0xbd7443],J=(X,Y,Z,k,c,rx=0)=>g.lathe([[.05,0],[.13,.05],[.205,.2],[.19,.34],[.1,.45],[.085,.5],[.115,.545],[.095,.55],[.07,.5]],14,{m:at(m,X,Y,Z,0,k,rx),c,j:.02});
+  J(x-.24,-.03,.24,1,C[0]);J(x+.2,-.03,.25,1.02,C[1]);J(x-.02,.47,.22,.9,C[2]);
+  g.cyl(.085,.085,.035,11,{m,at:[x-.02,.99,.22],c:dye});
+}
 function shade(g,m,r,width,depth,c,d){
   for(const sign of [-1,1]){
     const x=sign*width*.5;
@@ -829,6 +855,15 @@ function egypt(W){
     if(sig)signs.push({m:at(m,Math.min(1.557,r.w-.53),1.93,.644),t:sig,seed});
     if(seed%4!==2 || sig)W.place((g,b)=>wallArt(g,b,r.w,r.height,seed,pigment),
       r.x,r.z,{y:r.floor-.13,ry:r.a,detail:true,col:null});
+    if(!G.GFX||G.GFX.worn!==0){
+      const y=r.floor-.13, gr=u=>{const c0=Math.cos(r.a),s0=Math.sin(r.a);return Math.max(-.6,Math.min(.06,W.heightAt(r.x+c0*u+s0*.26,r.z-s0*u+c0*.26)-y));};
+      const hs=(Math.imul(seed+11,2654435761)>>>0)/4294967296, k=Math.floor(hs*3), k2=Math.floor(hs*31)%3, dye=[rose,teal,0xc07a2c,indigo,0x9c3f52][Math.floor(hs*97)%5], xl=-Math.max(1.12,r.w*.56), xr=Math.min(1.5,r.w-.62);
+      W.place((g,b)=>{
+        const low=at(b,0,gr(xl),0);
+        if(k===0)rolls(g,low,xl,dye);else if(k===1)stack(g,low,xl,dye);else drying(g,b,xl,1.52,Math.min(1,r.w-.95),1.08,0,dye);
+        if(!sig&&r.w>1.9){ if(k2===0)pegs(g,b,xr,1.62,dye);else drying(g,b,xr,2.16,Math.min(1.25,r.w-.9),1.28,k2===1?1:0,dye); }
+      },r.x,r.z,{y,ry:r.a,detail:true,col:null});
+    }
     if(seed%3!==2)lofts.push({m:at(m,seed%2 ? .815:-1.398,r.height+.12,.297),seed});
   });
 }

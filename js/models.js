@@ -1387,6 +1387,7 @@ function prop(kind) {
   switch (kind) {
     case 'sack': { /* v46 real sackcloth: sagging grain, folds running to a tied neck, two woven bands */ const W = t => (0.055 + 0.145 * Math.pow(Math.sin(PI * Math.min(1, 0.1 + t * 0.86)), 0.62)) * (t > 0.86 ? 1 - (t - 0.86) * 3.6 : 1); g.tube(q => { const t = (q + 0.29) / 0.58, w = W(t); return [w, w * 0.8, 0, 0, 2.3]; }, -0.29, 0.29, 26, 22, { at: [0, -0.04, 0], rz: PI / 2, cap0: 0.03, cap1: 0.01, mod: (a, h) => { const t = (h + 0.29) / 0.58; return 1 + (0.012 + 0.09 * Math.pow(Math.max(0, t - 0.45) * 1.8, 2)) * Math.sin(a * 9 + 1) + 0.03 * Math.sin(a * 3 + h * 14); }, c: (x, y) => Math.abs(y + 0.16) < 0.014 || Math.abs(y + 0.12) < 0.008 ? 0x8a5a34 : 0xb08a52, j: 0.03, fibre: (x, y, z) => [13, y + 2, x + 0.63 * z] });
       g.lathe([[0.034, 0], [0.05, 0.03], [0.085, 0.085], [0.075, 0.088], [0.03, 0.04]], 14, { at: [-0.285, -0.04, 0], rz: PI / 2, c: 0xa27f4a }); g.cyl(0.043, 0.043, 0.022, 10, { at: [-0.287, -0.04, 0], rz: PI / 2, c: 0x6e4c2c }); } break; // v31 a sack across the shoulders
+    case 'eaglet': if (G.Wilds2) G.Wilds2.chick(g, 0.13); break; /* js/wilds2.js */
     case 'torch': g.cyl(0.025, 0.03, 0.72, 6, { at: [0, 0.1, 0.03], c: 0x6a4428 }); g.cyl(0.055, 0.035, 0.15, 6, { at: [0, 0.52, 0.03], c: 0x2e241c }); break; // v17.9 P5
     case 'staff': g.cyl(0.022, 0.026, 1.8, 6, { at: [0, -0.05, 0.03], c: 0x7a5232 }); g.sph(0.04, 6, 5, { at: [0, 0.83, 0.03], c: 0x6a4428 }); break;
     case 'club': g.cyl(0.024, 0.03, 0.72, 6, { at: [0, -0.32, 0.02], c: 0xe8dcc0 }); g.sph(0.07, 7, 5, { at: [0, -0.7, 0.02], s: [1, 1.3, 1], c: 0xf0e6d0 }); g.cyl(0.032, 0.032, 0.12, 6, { at: [0, -0.04, 0.02], c: 0x7a5232 }); break;
@@ -1618,9 +1619,13 @@ env.house = function (g, M, r, o) { // flat-roof stone/mudbrick house w x d
   env.window(g, M, -w / 3.2, 1.95, d / 2 + 0.01, 0.56, 0.5, { c, sh: w > 5.4 });
   if (h > 3.6) for (const x of [-w / 3.2, w / 4]) env.window(g, M, x, h - 0.95, d / 2 + 0.01, 0.5, 0.4, { c }); // upper windows
   if (o.awning) { g.surf((u,v) => [(o.doorX || 0)+(u-0.5)*2.2,
-      2.43 - 0.22*v - 0.13*Math.sin(PI*u)*v + 0.035*Math.cos(PI*6*u)*v,
-      d/2 + 1.42*v], 8, 2, { m:M, ds:true,
-      cuv:(u,v) => mixHex(o.awning,0xe4c694,(v===1 ? 0.28 : 0.04) + (Math.round(u*8)%4===1 ? 0.19 : 0)) });
+      2.43 - 0.22*v - 0.15*Math.sin(PI*u)*Math.sin(PI*v*0.62) + 0.03*Math.cos(PI*10*u)*v,
+      d/2 + 1.42*v], 20, 5, { m:M, ds:true, inner:0.06,
+      cuv:(u,v) => mixHex(Math.floor(u*20+0.5)%4<2 ? o.awning : 0xe9d3a6, 0xf4dcae, v > 0.9 ? 0.3 : 0.05) });
+    /* w1 the hem hangs down in scallops with a knotted fringe, two cords tie it to the poles */
+    for (let i = 0; i < 10; i++) { const u0 = i / 10, u1 = (i + 1) / 10, X = u => (o.doorX || 0) + (u - 0.5) * 2.2, Y = u => 2.21 - 0.15 * Math.sin(PI * u) * 0.93 + 0.03 * Math.cos(PI * 10 * u), z = d / 2 + 1.42, c = i % 2 ? 0xe9d3a6 : o.awning;
+      for (const sg of [0, 1]) { const A = [X(u0), Y(u0), z], B = [X(u1), Y(u1), z], C1 = [X(u0 + 0.07), (Y(u0) + Y(u1)) / 2 - 0.2, z + 0.05], C0 = [X(u0 + 0.03), C1[1], z + 0.05]; if (sg) { g.tri(B, A, C0, { m: M, c }); g.tri(B, C0, C1, { m: M, c }); } else { g.tri(A, B, C1, { m: M, c }); g.tri(A, C1, C0, { m: M, c }); } }
+      g.sph(0.022, 5, 4, { m: M, at: [X(u0 + 0.05), (Y(u0) + Y(u1)) / 2 - 0.22, z + 0.05], c: 0xd6ac74 }); }
     for (const s of [1, -1]) { const x = (o.doorX || 0) + s, y = gy(x, d / 2 + 1.3) - 0.12; g.cyl(0.04, 0.045, 2.2 - y, 5, { m: M, at: [x, (2.2 + y) / 2, d / 2 + 1.3], c: 0x7a5a3a }); } }
   if (o.stair && !hollow) { const n = Math.round(h / 0.3), sd = Math.min(0.34, (d - 0.4) / n); for (let i = 0; i < n; i++) { const H = (i + 1) * (h + 0.22) / n; /* the top tread is level with the roof slab */ g.box(0.86, H + 0.6, sd + 0.02, { m: M, at: [w / 2 + 0.43, H / 2 - 0.3, d / 2 - 0.3 - (i + 0.5) * sd], c: mixHex(c, 0x000000, 0.07), j: 0, b: -3 }); } } /* v50 real steps up to the roof (it was one tilted slab: a diamond on the side of the house) */
   for (let i = 0; i < (w < 5.4 ? 2 : 3); i++) { const x = w / 2 - 0.4 - i * 0.45; g.lathe([[0.05, 0], [0.18, 0.1], [0.2, 0.3], [0.1, 0.5], [0.1, 0.56]], 8, { m: M, at: [x, gy(x, d / 2 + 0.45) - 0.01, d / 2 + 0.45], c: [0xb5673a, 0xa85a30, 0xc0784a][i] }); }
