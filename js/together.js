@@ -2,7 +2,7 @@
    함께 걷는 사람이 있으면 (누구든, 맡은 일이 없어도):
      · 요셉이 앉거나 누우면 곁에 와서 같이 앉고 같이 누워요. 일어나 걸으면 같이 일어나 따라와요.
      · 가방에서 먹을 것을 꺼내 먹으면 같이 먹어요. 상을 차려 먹는 장면에서는 먼저 나누어 줘요.
-     · 불가에서 자면 곁에 누워 같이 자요.
+     · 불가에서 자면 곁에 누워 같이 자요. 텐트 안(둘까지, 나머지는 텐트 불가)과 집 안 침대 곁에서도요.
    모닥불가에 앉는 것은 js/fireside.js, 나누어 주는 장면은 js/share.js 가 해요.
    API: G.Together.who() → 함께 쉬는 사람 · G.Together.on */
 'use strict';
@@ -21,8 +21,17 @@ function spot(n, used) { const P = Game.P, W = Game.W(), wl = W.water ? W.water.
     W.collide(q, 0.34); if (hyp(q.x - x, q.z - z) > 0.08 || W.ray && W.ray(P.x, h + 0.8, P.z, x, y + 0.8, z) < 0.97) continue; const c = hyp(n.x - x, n.z - z) * 0.25 + Math.abs(Math.abs(a) - 1.35) * 0.6 + (r - 1.3) * 0.8; if (!best || c < best.c) best = { x, z, c }; }
   if (best) best.face = Math.atan2(P.x + sin(P.face) * 2.6 - best.x, P.z + cos(P.face) * 2.6 - best.z); return best; }
 /* two lie side by side with him, on the side away from the lens (js/sleepsys.js looks from his left first) */
-function bedSpot(i) { const P = Game.P, r = 1.15 * (i + 1); return { x: P.x - cos(P.face) * r, z: P.z + sin(P.face) * r, face: P.face }; }
-function call(now) { const used = []; for (const n of near(now ? 30 : 16)) { let c = L.find(q => q.n === n); if (!c) { const s = bed ? bedSpot(L.length) : spot(n, used.concat(L)); if (!s) continue; c = { n, t: 0.35 + L.length * 0.55, x: s.x, z: s.z, face: s.face }; L.push(c); n._tog = c; } used.push(c); if (now) sit(c, 1); } T.on = L.length > 0; }
+const beside = (r, k) => { const P = Game.P; return { x: P.x - cos(P.face) * r + sin(P.face) * (k || 0), z: P.z + sin(P.face) * r + cos(P.face) * (k || 0), face: P.face }; };
+/* his own tent, when he is in it: room for one on each side of him */
+const tent = () => { const P = Game.P; return (Game.S().bld || []).find(b => b.k === 'camp' && hyp(b.x - P.x, b.z - P.z) < 1.3) || null; };
+function bedSpot(i, n, used) { const P = Game.P, W = Game.W(), t = tent();
+  if (t) { if (i < 2) return beside(i ? -0.66 : 0.66); const f = t.ry || 0, a = i - 2, fx = t.x + sin(f) * 3.4 + cos(f) * 1.6, fz = t.z + cos(f) * 3.4 - sin(f) * 1.6; /* the others by the tent's fire */ return { x: fx + sin(f + 0.6 - a * 1.5) * 1.5, z: fz + cos(f + 0.6 - a * 1.5) * 1.5, face: f }; }
+  if (bed === 'fire') return beside(1.15 * (i + 1));
+  /* a room or a hut: on the floor near his bed, wherever a person can lie */
+  const h = W.heightAt(P.x, P.z); for (const r of [1.05, -1.05, 1.9, -1.9, 2.8, -2.8, 0]) for (const k of [0, -1.2, 1.2, 2.2, -2.2]) { if (!r && Math.abs(k) < 2) continue; const q = beside(r, k); if (used.some(u => hyp(u.x - q.x, u.z - q.z) < 0.85) || Math.abs(W.heightAt(q.x, q.z) - h) > 0.5) continue;
+    if ([-0.6, 0, 0.6].some(e => Game.solidAt(q.x + sin(q.face) * e, q.z + cos(q.face) * e, 0.3)) || W.ray && W.ray(P.x, P.y + 0.9, P.z, q.x, P.y + 0.9, q.z) < 0.97) continue; return q; }
+  return spot(n, used); }
+function call(now) { const used = []; for (const n of near(now ? 30 : 16)) { let c = L.find(q => q.n === n); if (!c) { const s = bed || tent() ? bedSpot(L.length, n, used.concat(L)) : spot(n, used.concat(L)); if (!s) continue; c = { n, t: 0.35 + L.length * 0.55, x: s.x, z: s.z, face: s.face }; L.push(c); n._tog = c; } used.push(c); if (now || tent() && !c.in) { c.t = 0; sit(c, 1); } } T.on = L.length > 0; }
 function sit(c, cut) { const n = c.n; if (cut) { n.x = c.x; n.z = c.z; n.y = undefined; n.face = c.face; if (n.rig) n.rig.cut = 1; } c.in = 1; c.s = 0; n.act = c.act = bed ? 'lie' : 'sitg'; n.emote = null; }
 const plate = n => { const i = Sh.got.findIndex(g => g.id === n.id); if (i >= 0) Sh.got.splice(i, 1); };
 function rise(c) { const n = c.n; n._tog = null; if (c.in) { plate(n); if (/^(sit|lie|shareTake)/.test(n.act || '')) n.act = null; } L = L.filter(q => q !== c); T.on = L.length > 0; }
@@ -53,8 +62,8 @@ if (SV) { const p0 = SV.play; SV.play = function (k, done, opt) { const s = Game
 /* a bite on the way, straight from the bag: they get one too, standing or seated */
 { const e0 = Game.eat; Game.eat = function (k) { const b = Game.inv(k), r = e0.apply(this, arguments); try { if (Game.inv(k) < b && food(k) && !(SV && (SV.on || SV.mute)) && !Sh.on && !Game.cineOn && Game.mode === 'play' && !Game.P.ride && !atFire()) { const ids = near(8).filter(n => !n.act || n._tog && n._tog.in).map(n => n.id); if (ids.length) Sh.munch(ids, k, 3.4); } } catch (e) { console.warn('together', e); } return r; }; }
 
-// ------------------------------------------------------------------ 불가에서 자기
+// ------------------------------------------------------------------ 같이 자기: 불가 · 텐트 · 집
 if (Sl && Sl.go && Sl.sky) { let kind = ''; const g0 = Sl.go, k0 = Sl.sky; Sl.go = function (k) { kind = k; return g0.apply(this, arguments); };
-  Sl.sky = function (text, done) { const at = kind; kind = ''; if (at !== 'fire') return k0.apply(this, arguments); all(); const fs = FS.ring && FS.ring(); if (fs || !near(30).length) return k0.apply(this, arguments);
-    bed = 1; call(true); return k0.call(this, text, function () { bed = 0; all(); return done && done.apply(this, arguments); }); }; }
+  Sl.sky = function (text, done) { const at = kind; kind = ''; if (!at) return k0.apply(this, arguments); all(); const fs = FS.ring && FS.ring(); if (fs || !near(30).length) return k0.apply(this, arguments);
+    bed = at; call(true); return k0.call(this, text, function () { bed = 0; all(); return done && done.apply(this, arguments); }); }; }
 })(window.G);
