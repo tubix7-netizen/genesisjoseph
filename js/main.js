@@ -61,7 +61,7 @@ $('eps').addEventListener('click', e => {
 Main.play = function (ep, fresh, slot) { if (Main._go) return; Main._go = 1; setTimeout(() => { Main._go = 0; }, 1500); /* v18.34 a double tap no longer builds the world twice */
   try { localStorage.setItem('genesisLast', ep); } catch (e) { }
   if (!slot) { slot = SLOTS.find(n => !Game.hasSave(ep, n)) || Game.slot; } Game.setSlot(slot); // a new game goes into an empty slot
-  const si = fresh ? null : slotInfo(ep, slot); Boot.go(si && si.ch || '프롤로그', si ? si.day : G.EP[ep].title);
+  Boot.go();
   if (fresh) Game.deleteSave(ep, slot);
   UI.fade(() => { UI.clearTags(); Game.start(ep, fresh); UI.buildMap(); playing = ep; }, () => { });
 };
@@ -82,16 +82,15 @@ if (hot && hot.snapshot) hot.snapshot(() => { if (playing) Game.save(true); retu
 const tn = $('tNote'), tnText = tn ? tn.textContent : '';
 $('eps').classList.add('wait'); if (tn) tn.textContent = '불러오는 중…';
 const later = f => requestAnimationFrame(() => setTimeout(f, 30));
-/* v69 #boot (index.html): the screen of the eleven stars stays until the people are there and the first pictures have been drawn, so the title never comes up bare or halting */
+/* v69 #boot (index.html): the black screen with the small turning sheaf stays until the people are there and the first pictures have been drawn, so the title never comes up bare or halting */
 const drawn = n => new Promise(res => { const a = okFrames + n, t = performance.now(), f = () => okFrames >= a || performance.now() - t > 2500 ? res() : setTimeout(f, 30); f(); });
 const go = async d => {
   try {
     const models = G.Folk?.load();
-    Boot.set(0.64, 0.82, 2600); await new Promise(later); // (the coming stretch blocks the page: its stars are set going first)
     if (!playing) boot(d);
-    G.Audio?.prepare?.(); Boot.set(0.82, 0.91, 1200);
-    await models; Boot.set(0.91); await drawn(4);
-  } finally { await new Promise(res => Boot.done(res)); $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
+    G.Audio?.prepare?.();
+    await models; await drawn(4);
+  } finally { Boot.done(); $('eps').classList.remove('wait'); if (tn) tn.textContent = tnText; }
 };
 if (hot && hot.ready) hot.ready(d => later(() => go(d))); else later(() => Promise.resolve(G.Steady && G.Steady.sure).then(() => go((hot && hot.data) || (G.Steady && G.Steady.resume && Game.hasSave(G.Steady.resume) ? { playing: G.Steady.resume } : {}))).then(() => { if (playing && G.Steady && G.Steady.resume) G.Steady.back(); })); /* v50 the page was closed by the phone in the middle of the story: straight back to it */
 addEventListener('pagehide', () => { if (playing) Game.save(true); });
