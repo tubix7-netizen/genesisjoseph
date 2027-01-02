@@ -1467,7 +1467,7 @@ function converse(n,dist,dt){
   let q=n.exchange;
   n.st.replyBeat=0;
   const ui=G.UI,dlg=ui.inDialog();
-  if(Game.cineOn||Game.mode!=='play'||n.d.animal||n._inCart||n.pass||n.sleep||dist>7.2){
+  if(Game.cineOn||Game.mode!=='play'||n.d.animal||n._inCart||n.pass||n.sleep||n.toFire||dist>7.2){
     n.exchange=null;return false;
   }
   const speaking=(n.talking&&(dlg||ui.busy()||G.NpcAI?.speaking===n))||

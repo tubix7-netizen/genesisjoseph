@@ -91,6 +91,12 @@ function invite(r, S) { const cand = companions(r.f, S);
   cand.forEach(id => { const n = npc(id); if (!n) return; const fol = !!n.follow, cf = castFire(id), want = fol || (cf && cf.sure) ? 1 : kinNow(id) ? 0.8 : 0.55; /* v58t (a child he has befriended always comes: 미가) */ if (Math.random() > want) return;
     r.come.push({ id, t: fol ? 0.6 + Math.random() * 2 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
 function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] + (i >= r.seats.length ? 0.4 : 0) : r.a0 + [0.95, -0.95, 1.85, -1.85][i % 4]; return { a, x: r.f.x + Math.sin(a) * 1.75, z: r.f.z + Math.cos(a) * 1.75 }; }
+/* to the side of a log and onto it: between the logs and the fire there is no room to walk. Round the ring from outside, never across it */
+const free = (x, z) => !Game.solidAt(x, z, 0.32, true), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+function beside(f, n, s) { const r = Math.hypot(s.x - f.x, s.z - f.z) + 0.1, a0 = Math.atan2(n.x - f.x, n.z - f.z), at = o => [f.x + Math.sin(s.a + o) * r, f.z + Math.cos(s.a + o) * r, s.a + o], L = [0.42, -0.42].map(at).filter(q => free(q[0], q[1]) && !(G.Seats && G.Seats.busy(q[0], q[1], n)));
+  return L.sort((p, q) => Math.abs(turn(a0, p[2])) - Math.abs(turn(a0, q[2])))[0] || null; }
+function wayRound(f, n, a1) { const a0 = Math.atan2(n.x - f.x, n.z - f.z), d = turn(a0, a1), sd = d < 0 ? -1 : 1, out = []; for (let u = 0.6; u < Math.abs(d); u += 0.6) { const a = a0 + sd * u, k = [2.75, 3.2, 3.7].find(q => free(f.x + Math.sin(a) * q, f.z + Math.cos(a) * q)); if (k) out.push([f.x + Math.sin(a) * k, f.z + Math.cos(a) * k]); }
+  return out.length ? out : null; }
 function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c.gone = 1; return; } c.walking = true; c.seat = r.nSeat++;
   let s=G.Seats?.pick(r,c.seat,n);
   if(!s){
@@ -100,9 +106,9 @@ function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c
     }
   }
   if(!s||G.Seats&&!G.Seats.reserve(n,s)){c.gone=1;c.walking=false;return;}
-  c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
-  Game.npcWalk(c.id, s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
-function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
+  c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.toFire = 1; /* (on the way over: the talk at the fire does not stop them, js/game.js converse) */ n.sit = false; n.act = null; n.emote = null; n.wander = null;
+  const q = s.stool && beside(r.f, n, s) || [s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, s.a]; Game.npcWalk(c.id, q[0], q[1], () => arrive(r, c, s), 0.9 + Math.random() * 0.4, wayRound(r.f, n, q[2])); if (S.npcPos) delete S.npcPos[c.id]; }
+function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (n) n.toFire = 0; if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
   if (G.Seats?.busy(s.x,s.z,n) || Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
   const f0 = n.face; n.homeFace = s.a + Math.PI; if (!s.stool) n.face = n.homeFace; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s, f0); n.sit = false; r.ids.push(c.id); c.sat = 1;
   const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : one(npc(c.id), { adult: ['불 좀 같이 쬐어도 될까요?', '아, 불 쬐러 오셨네요. 저도 좀 앉을게요.', '이 불은 누구나 쬐는 불이에요. 편히 앉아 계세요.'], old: ['불 좀 같이 쬐어도 되겠나?', '늙은 무릎엔 불이 약이지. 나도 좀 앉겠네.'], kid: ['저도 불 쬘래요!'] });
@@ -110,7 +116,7 @@ function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && ke
   /* v18.56 「아버지와 저녁 이야기」 (a request of Jacob's) ends here at the fire */
   const L = G.Life, S0 = Game.S(), QS = Game.EP().quests || {}; if (c.id === 'jacob' && L && L.active) for (const qid of L.active(S0)) { const q = QS[qid]; if (!q || q.giver !== 'jacob' || !L.qOk || !L.qOk(S0, qid) || !q.done) continue; r.doneQ = qid; break; }
   if (r.atMenu && ring === r) menu(); }
-function letGo(c, toHome) { const n = npc(c.id); if (!n) return; G.Seats?.leave(n);c.spot=null;if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
+function letGo(c, toHome) { const n = npc(c.id); if (!n) return; n.toFire = 0; G.Seats?.leave(n);c.spot=null;if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
   if (c.wasFol) { n.follow = true; return; } if (c.sched) { n.schedSlot = -1; return; } /* back to their day (js/life.js) */
   if (toHome !== false && c.home && Math.hypot(n.x - c.home[0], n.z - c.home[1]) > 1.2) { const S = Game.S(); Game.npcWalk(c.id, c.home[0], c.home[1], () => { n.face = n.homeFace = c.home[2]; }, 1.2); if (S.npcPos) delete S.npcPos[c.id]; } }
 function arrTick(dt) { const r = ring; if (!r || !r.come) return; for (const c of r.come) { if (c.gone || c.sat || c.walking) continue; if ((c.t -= dt) <= 0) walkIn(r, c); } }

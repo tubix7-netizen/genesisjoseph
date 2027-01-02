@@ -29,7 +29,7 @@ function why() { const s = S(), p = P(); if (p.ride || (s.q && s.q.riding)) retu
 const SUM = ['ch', 'done', 'best', 'again', 'rewarded']; /* what Joseph's save keeps of a story */
 D.enter = function (key, at) { const def = D.defs[key]; if (!def || inStory() || !G.EP[epOf(key)]) return; const w = why(); if (w) { G.UI.toast(w); return; }
   const s = S(), restart = D._fresh === key, fresh = restart || !Game.hasSave(epOf(key), Game.slot); D._fresh = null;
-  const rec = Object.assign({}, D.st(key)); s.flags.dlcIn = key; Game.save(true);
+  const rec = Object.assign({}, D.st(key)); s.flags.dlcIn = key; if (WAYS.includes(key)) s.flags.dlcCanaan = 1; /* (he has found the way: no notice any more) */ Game.save(true);
   /* a story begun before v18.64 (a stage over Joseph's map) has its whole state in the record: it carries on from there. A restart keeps only what was earned. */
   const old = Object.keys(rec).some(k => SUM.indexOf(k) < 0 && k !== 'kit' && rec[k] !== undefined && rec[k] !== null);
   D._seed = !fresh ? null : restart || !old || rec.done ? { done: rec.done, best: rec.best, again: (rec.again | 0) + (restart ? 1 : 0) } : (() => { const c = JSON.parse(JSON.stringify(rec)); delete c.kit; return c; })();
