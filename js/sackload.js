@@ -51,14 +51,19 @@ const ends = (rig, c, up, k) => { const y = c[1] - 0.055 + 0.1 * up, z = c[2] + 
 function bear(rig, st, k, big) { const A = min(1, (st.speed || 0) / 2.2), ph = st.phase || 0; add(rig, B.pelvis, 0.06, 0, 0, k); add(rig, B.chest, 0.2 + 0.05 * A, 0, 0.035 * sin(ph) * A, k); add(rig, B.head, 0.02, 0, -0.03 * sin(ph) * A, k); const c = mountNow(rig); if (big) { c[1] += LOW; c[2] -= 0.05; } ends(rig, c, 1, k); }
 const ca0 = M.carryArms; M.carryArms = function (rig, st) { if (st.carry !== 'shoulder') return ca0 && ca0.apply(this, arguments); bear(rig, st, 1); };
 const Q0 = { s: { y: 0 }, yr: 0 }, restOf = q => { const P = Game.P; return [0, q.s.y - P.y + RAD, AHEAD]; };
-const squat = (rig, k, on) => D.stance(rig, { hip: 0.82 * k + 0.06 * on, chest: 0.62 * k + 0.2 * on, head: -0.42 * k + 0.02 * on, bend: 0.5 * k + 0.015, z: -0.2 * k, wide: 0.075, fr: 0.03, heel: 0.8 * k });
+/* how a man really goes down for a heavy thing and comes up with it (recorded, CMU 115_08): the back tips first and the knees give after it;
+   coming up the legs push first, the back stays bent over the load and straightens last. → [how low the hips are, how far the back is bent], 0…1 */
+const DNH = [0, 0, 0.02, 0.19, 0.51, 0.86, 1, 1], DNB = [0, 0.14, 0.4, 0.67, 0.84, 0.97, 1, 1], UPH = [1, 0.96, 0.81, 0.53, 0.23, 0.05, 0, 0], UPB = [1, 1, 0.95, 0.82, 0.55, 0.25, 0.08, 0];
+const tab = (A, u) => { u = clamp(u, 0, 1) * 7; const i = min(6, Math.floor(u)), f = u - i, e = f * f * (3 - 2 * f); return lerp(A[i], A[i + 1], lerp(f, e, 0.35)); };
+K.heave = (t, down0, down1, up0, up1) => t < down1 ? [tab(DNH, (t - down0) / (down1 - down0)), tab(DNB, (t - down0) / (down1 - down0))] : [tab(UPH, (t - up0) / (up1 - up0)), tab(UPB, (t - up0) / (up1 - up0))];
+const squat = (rig, k, on, kb) => D.stance(rig, { hip: 0.82 * k + 0.06 * on, chest: 0.62 * k + 0.2 * on, head: -0.42 * k + 0.02 * on, bend: 0.5 * (kb === undefined ? k : kb) + 0.015, z: -0.2 * k, wide: 0.075, fr: 0.03, heel: 0.8 * k });
 M.POSES.sackUp = (rig, p, tt, st) => { const q = K.q || Q0, t = p * UP.end, A = restOf(q), low = lowOf(A[1]);
-  const k = kf(t, [[0, 0], [UP.reach, 1], [UP.grab + 0.05, 1], [UP.chest, 0.32], [UP.top, 0.04], [UP.on + 0.1, 0.16], [UP.end, 0]]) * lerp(0.12, 1, low), on = sst(UP.top + 0.05, UP.on + 0.1, t);
-  squat(rig, k, on); const m = mountNow(rig), c = kf(t, [[UP.grab, A], [UP.grab + 0.12, [A[0], A[1] + 0.04, A[2] - 0.02]], [UP.chest, [0, max(1.04, A[1] + 0.2), 0.3]], [UP.top, [0, 1.71, 0.13]], [UP.on, m]]);
+  const dip = kf(t, [[UP.grab + 0.2, 0], [UP.chest + 0.06, 0.24], [UP.top, 0.02], [UP.on + 0.1, 0.16], [UP.end, 0]]), hv = K.heave(t, 0, UP.reach, UP.grab, UP.chest + 0.02), lw = lerp(0.12, 1, low), k = max(hv[1] * lw, dip * 0.5), kb = max(hv[0] * lw, dip), on = sst(UP.top + 0.05, UP.on + 0.1, t);
+  squat(rig, k, on, kb); const m = mountNow(rig), c = kf(t, [[UP.grab, A], [UP.grab + 0.12, [A[0], A[1] + 0.04, A[2] - 0.02]], [UP.chest, [0, max(1.04, A[1] + 0.2), 0.3]], [UP.top, [0, 1.71, 0.13]], [UP.on, m]]);
   ends(rig, c, sst(UP.chest + 0.15, UP.on, t), sst(0.05, UP.reach, t)); };
 M.POSES.sackDown = (rig, p, tt, st) => { const q = K.q || Q0, t = p * DN.end, A = restOf(q), low = lowOf(A[1]);
-  const k = kf(t, [[0, 0.1], [DN.top, 0.03], [DN.chest, 0.34], [DN.place, 1], [DN.let + 0.08, 1], [DN.end, 0]]) * lerp(0.12, 1, low), on = 1 - sst(0, DN.top, t);
-  squat(rig, k, on); const m = mountNow(rig), c = kf(t, [[0, m], [DN.top, [0, 1.71, 0.13]], [DN.chest, [0, max(1.04, A[1] + 0.2), 0.3]], [DN.place, [A[0], A[1] + 0.03, A[2]]], [DN.let, A]]);
+  const dip = kf(t, [[0, 0.1], [DN.top, 0.03], [DN.chest - 0.04, 0.24], [DN.chest + 0.3, 0]]), hv = K.heave(t, DN.chest - 0.08, DN.place, DN.let, DN.end), lw = lerp(0.12, 1, low), k = max(hv[1] * lw, dip * 0.5), kb = max(hv[0] * lw, dip), on = 1 - sst(0, DN.top, t);
+  squat(rig, k, on, kb); const m = mountNow(rig), c = kf(t, [[0, m], [DN.top, [0, 1.71, 0.13]], [DN.chest, [0, max(1.04, A[1] + 0.2), 0.3]], [DN.place, [A[0], A[1] + 0.03, A[2]]], [DN.let, A]]);
   ends(rig, c, 1 - sst(0.1, DN.chest - 0.1, t), 1 - sst(DN.let + 0.05, DN.let + 0.4, t)); };
 if (M.HOLD_IK_OFF) { M.HOLD_IK_OFF.add('sackUp'); M.HOLD_IK_OFF.add('sackDown'); }
 

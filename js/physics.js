@@ -45,7 +45,8 @@ Ph.update = function (dt) {
   const W = Game.W(), P = Game.P; if (!W || !Ph.list.length) return; dt = Math.min(dt, 0.1); const nSub = Math.min(5, Math.ceil(dt / 0.02)), hdt = dt / nSub; /* v18.42 a slow frame is split into small steps instead of cut short (thrown things slowed down at 20 fps) */
   const push = pushers(), near = [];
   for (const b of Ph.list) { if (b === Ph.held || b.gone) continue; const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > 45) continue;
-    if (!b.stall) for (const p of push) { const dx = b.x - p[0], dz = b.z - p[1], dd = Math.hypot(dx, dz), R0 = b.K.r + p[4]; if (dd < R0 && dd > 1e-4 && Math.abs(b.y - p[6] - b.K.r) < 1.4) {
+    if (b.mine > 0) b.mine -= dt;
+    if (!b.stall && !(b.mine > 0)) for (const p of push) { const dx = b.x - p[0], dz = b.z - p[1], dd = Math.hypot(dx, dz), R0 = b.K.r + p[4]; if (dd < R0 && dd > 1e-4 && Math.abs(b.y - p[6] - b.K.r) < 1.4) {
       const sp = Math.max(0.6, Math.hypot(p[2], p[3])), k = (R0 - dd); b.x += dx / dd * k; b.z += dz / dd * k; const j = Math.min(p[5] * sp, p[5] * 4) * Math.min(dt, 0.033) * 4; Ph.impulse(b, dx / dd * j, j * 0.08, dz / dd * j);
       if (sp > 4 && b.K.m < 40 && !b.kickT) { b.kickT = 0.4; sfx(b.K.snd, { vol: 0.5, pitch: 1.2 }); } } }
     if (b.kickT > 0) b.kickT -= dt;
@@ -103,8 +104,8 @@ function holdUpdate(dt) { const b = Ph.held, P = Game.P; if (b.gone) { Ph.held =
   if (b.wind === 'light') { /* v50 in the palm while the arm goes back (throw.js) */ b.x = hr[12]; b.z = hr[14]; b.y = hr[13] + b.K.r * 0.45; }
   else if (Ph.heavy(b)) { b.x = (hl[12] + hr[12]) / 2 + fx * (b.K.r * 0.55); b.z = (hl[14] + hr[14]) / 2 + fz * (b.K.r * 0.55); b.y = (hl[13] + hr[13]) / 2 + b.K.r * 0.25; }
   else { b.x = hr[12] + fx * 0.05; b.z = hr[14] + fz * 0.05; b.y = hr[13] - b.K.r * 0.75; }
-  b.vx = b.vy = b.vz = 0; b.sleep = 0;
-  G.m4trs(b.m, b.x, b.y, b.z, P.face, 0, 0); if (P.ride || P.swim || P.climb || P.downed || Game.cineOn) Ph.drop(); }
+  const ht = b.heft ? b.heft(b, P) : 1; /* js/heft.js: on its way up or down */ b.vx = b.vy = b.vz = 0; b.sleep = 0;
+  G.m4trs(b.m, b.x, b.y, b.z, ht < 1 ? b.yaw + G.angDiff(b.yaw, P.face) * ht : P.face, 0, 0); if (P.ride || P.swim || P.climb || P.downed || Game.cineOn) Ph.drop(); }
 Ph.heavy = b => !!b && (b.K.m >= 4 || b.K.r >= 0.28);
 Ph.pick = function (b) { const P = Game.P; if (Ph.held || P.carry) return; Ph.held = b; P.liftArms = true; sfx('pickup'); if (G.Acts) G.Acts.stop(); };
 Ph.drop = function () { const b = Ph.held, P = Game.P; if (!b) return; Ph.held = null; P.liftArms = false; b.x = P.x + Math.sin(P.face) * 0.7; b.z = P.z + Math.cos(P.face) * 0.7; b.sleep = 0; };
