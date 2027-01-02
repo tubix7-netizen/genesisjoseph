@@ -517,6 +517,9 @@ void main(){
 #endif
 #ifdef SKIN
   float ab=aBone<0.0?-aBone-1.0:aBone;int flg=aBone<0.0?1:0,bi=int(ab+0.5); // a negative code marks the hair and the satchel (js/heroasset.js)
+#ifdef TEX
+  {int ha=bi&31,hb=(bi>>5)&31;if(vLoose<0.5&&(ha==11||ha==12||hb==11||hb==12))vLoose=-1.0;} // v67 a hand (and its wrist)
+#endif
   if(uBody.w>0.25)sculptBody(p.xyz,n,bi,flg,float((bi>>10)&255)/255.0);
   if(uFaceEyes.w>0.5 && p.y>1.462)sculptFace(p.xyz,n);
   if(uCurl.x>0.01 && p.y<0.875 && abs(p.x)>0.15){int hb=bi&31;if(hb==11||hb==12){ // every finger folds at its three joints toward the palm, the thumb lies over them
@@ -1248,6 +1251,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec3 s0=ref*(1.0+mix(0.3,1.0,max(ear,lim*0.3))*(clamp(L/0.76,mix(0.86,0.55,max(ear,lim)),1.08)-1.0));
     float bl=fr*(1.0-smoothstep(0.35,1.0,length((f-vec2(0.066,1.594))/vec2(0.03,0.017))));s0=mix(s0,s0*vec3(1.02,0.85,0.83),bl*(0.14+0.4*max(uFx1.z,0.0))*(1.0-faceAge)); // a little colour in the cheeks
     s0=mix(s0,s0*vec3(1.0,0.9,0.88),(1.0-smoothstep(0.006,0.014,length(f-vec2(0.0,1.603))))*fr*0.5);
+    sk=max(sk,uGfxSkin*smoothstep(0.45,0.60,-vLoose)*(1.0-smoothstep(0.895,0.907,f.y))); // v67 below the sleeve a hand is skin all over: the painted scraps of linen on its back took the colour of every robe
     { // v67 one colour from the face to the collar, the cuffs and the feet: below the chin the paint keeps only a breath of its own light and dark, and where skin meets cloth it is one or the other, never a pale mixture
       float bod=uGfxSkin*(1.0-smoothstep(1.50,1.535,f.y))*(1.0-smoothstep(0.0,0.2,hr));
       sk=mix(sk,smoothstep(0.30,0.58,sk),bod);skinM=mix(skinM,sk,bod);
@@ -1524,7 +1528,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0),fr=1.0-max(dot(N,V),0.0);
   col=mix(col,pow(col,vec3(0.94)),1.0);
   amb=mix(amb,dot(amb,vec3(0.30,0.59,0.11))*vec3(1.13,0.97,0.86),0.72*skinL); // v67 the shade on skin is the same skin, darker: sky light turned a neck under the chin and the open collar grey and mauve beside a warm face
-  float shs=mix(sh,1.0,mix(0.08,0.30,faceK)+(0.34+0.14*skinL)*neckK);
+  float shs=mix(sh,1.0,mix(0.08,0.30,faceK)+(0.34-0.20*skinL)*neckK);
   float bl=0.66*smoothstep(-0.13,0.09,ndl)+0.34*smoothstep(0.30,0.58,ndl),fl=mix(0.10,0.0,faceAge)+0.90*smoothstep(-0.30,0.16,ndl);
   if(uGfxB.x>0.0){shs=mix(shs,max(shs,mix(sh,1.0,0.22)),uGfxB.x);bl=mix(bl,smoothstep(-0.10,0.16,ndl),0.75*uGfxB.x);} // v61 two clear values with one soft edge; a body's own shadow blotches less
   float lit=mix(bl,fl,faceK)*shs;
