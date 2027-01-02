@@ -63,8 +63,8 @@ const quint = (x, v, T, u) => { const s = u / T, s3 = s * s * s, vt = v * T; ret
 
 /* w1 the stroke of a tool (axe, mallet, hoe, pestle) is quick on purpose. Taken for a break in the pose it was smoothed away: the block had split and
    the peg was in while the tool still hung at head height. So a stroke keeps its own time from the first lift to the end. */
-const TOOLACT = { chop: 1, hoe: 1, mine: 1 };
-const blow = st => { const a = st.act || ''; if (TOOLACT[a]) return st.actT > 0.06 && st.actT < 0.94; if (!/^labor/.test(a)) return false; const q = G.Labor && G.Labor.on && G.Labor.q, h = q && q.K && q.K.hit; if (!h || !(q.c > 1)) return false; return true; };
+const TOOLACT = { chop: 0.34, hoe: 0.40, mine: 0.34 }; /* (from where the blow falls; the lift before it is smoothed like any other move) */
+const blow = st => { const a = st.act || ''; if (TOOLACT[a]) return st.actT > TOOLACT[a] && st.actT < 0.94; if (!/^labor/.test(a)) return false; const q = G.Labor && G.Labor.on && G.Labor.q, h = q && q.K && q.K.hit; if (!h || !(q.c > 1)) return false; return true; };
 M.blow = blow;
 M.inertialize = function (rig, st, t, choreo) {
   const n = rig.n * 3, z = rig.mz || (rig.mz = mk(n, t)), r = rig.rot, nj = Math.min(NJ, rig.n); let dt = t - z.t; z.t = t; if (!(dt > 0)) dt = 1 / 60; else if (dt > 0.25) dt = 0.25; clock();
