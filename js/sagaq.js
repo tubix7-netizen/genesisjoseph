@@ -74,7 +74,7 @@ function fvWait() { const m = Game.npc('fv_merti'); if (m) { m.talking = false; 
 { const k = EP.npcs.find(n => n.id === 'sgKenti'); if (k) { const sh = k.show; k.show = s => sh(s) && ((E('fv').s | 0) >= 2 || (s.side && s.side.done && s.side.done.fvBoat2 !== undefined)); } }
 
 // ------------------------------------------------------------------ 행동 단추
-Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.cineOn || G.UI.busy() || (G.DW && G.DW.on && G.DW.on())) return null; const out = [];
+Game.CTX.far(function (s) { const p = P(); if (!s || p.ride || p.act || Game.cineOn || G.UI.busy() || (G.DW && G.DW.on && G.DW.on())) return null; const out = [];
   const at = (pt, r, label, key, use) => { if (!pt) return; const d = Math.hypot(pt[0] - p.x, pt[1] - p.z); if (d < r) out.push({ d: Math.min(d - 1, 0.4), x: pt[0], z: pt[1], y: 1, label, key, story: true, noMagnet: true, use, ...(G.Fit && G.Fit.near && G.Fit.near(d)) }); };
   if (on('kfLamp2') && F('kfL2b')) { const k = E('kf').s | 0; if (!onKf() && !away()) { const dq = npcAt('sgDauroQ') || QUAY; if (k === 0) at(dq, 3, '다우로와 배에 짐 싣기', 'sqK0', kfLoad); if (k === 1 && !waiting('kf')) at(dq, 3.4, '나루에서 함께 바람 기다리기', 'sqK1', kfWait); }
     if (onKf() && k === 2 && !E('kf').walk) at(npcAt('sgDauroI'), 3, '다우로와 키라의 가게로 걷기', 'sqK2', kfWalk); }

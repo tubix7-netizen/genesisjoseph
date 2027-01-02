@@ -19,7 +19,7 @@ const inKf = () => { const s = S(); return !!(s && s.flags && s.flags.kaftor) &&
 const Q = { x: -104.4, z: -71.7 }; // v18.52 on the Byblos pier, beside the south ship
 Object.assign(Game.ITEMS, { kfPot: { n: '갑돌 토기', cat: 'good', p: 70, ic: 'bowl', c: '#2a2a3a' }, saffron: { n: '사프란', cat: 'good', p: 40, ic: 'flower', c: '#d86a2a' }, kfSeal: { n: '갑돌 인장', cat: 'key', p: 0, ic: 'stone', c: '#e5b552' } });
 EP.shops = EP.shops || {};
-EP.shops.kfShop = { n: '도공 키라', sells: ['good', 'crop', 'food'], no: ['kfPot', 'saffron', 'oil'], mul: { good: 1.3, crop: 1.1 }, buy: [{ n: '갑돌 토기', item: 'kfPot', qty: 1, price: 52, d: '달걀 껍질처럼 얇은 그릇 · 애굽에서 비싸게 팔려요' }, { n: '올리브기름 ×2', item: 'oil', qty: 2, price: 26 }, { n: '사프란', item: 'saffron', qty: 1, price: 30, d: '꽃 수술을 말린 귀한 물감이자 약' }, { n: '석청', item: 'honey', qty: 1, price: 16 }].filter(x => Game.ITEMS[x.item]) };
+EP.shops.kfShop = { n: '도공 키라', sells: ['good', 'crop', 'food'], no: ['kfPot', 'saffron', 'oil'], mul: { good: 1.3, crop: 1.1 }, buy: [{ n: '갑돌 토기', item: 'kfPot', qty: 1, price: 52, d: '새알 껍질처럼 얇은 그릇 · 애굽에서 비싸게 팔려요' }, { n: '올리브기름 ×2', item: 'oil', qty: 2, price: 26 }, { n: '사프란', item: 'saffron', qty: 1, price: 30, d: '꽃 수술을 말린 귀한 물감이자 약' }, { n: '석청', item: 'honey', qty: 1, price: 16 }].filter(x => Game.ITEMS[x.item]) };
 (EP.places = EP.places || []).push({ n: '나일 나루 · 갑돌 가는 배', x: Q.x, z: Q.z, when: () => vz() });
 /* the other modules ask G.Byblos.inBy() for 「overseas」 (no cart, no horse, no letters, no auto-walk, the Nile does not rise …): the island counts too.
    byblos.js itself uses its own closure, so Byblos's stage is not drawn here. */
@@ -29,7 +29,7 @@ EP.shops.kfShop = { n: '도공 키라', sells: ['good', 'crop', 'food'], no: ['k
 const lookOf = id => { const d = (EP.npcs || []).find(n => n.id === id); return d && d.look; };
 const tint = (b, o) => Object.assign({}, b || {}, o);
 const KFN = [];
-function person(d) { d.show = d.show || (() => inKf()); d.noBond = true; EP.npcs.push(d); KFN.push(d.id); return d; }
+function person(d) { if (!d.show) d.far = 1; d.show = d.show || (() => inKf()); d.noBond = true; EP.npcs.push(d); KFN.push(d.id); return d; }
 const L0 = lookOf('bySidon') || lookOf('byEdom') || lookOf('ct_fish'), LF = lookOf('byWoman') || lookOf('ct_wea') || L0;
 const CAP = '갑돌 배 선장 카르파';
 person({ id: 'kfSail', name: CAP, look: tint(L0, { top: 0x1f5a8a, trim: 0xe0b040, beard: 'short' }), x: BX + 8.5, z: BZ - 40.0, face: 0.6, talkR: 3 });
@@ -65,7 +65,7 @@ const lt0 = G.Life.talk; G.Life.talk = function (id) { const s = S(), done = () 
     const intro = s.flags.kfCap ? [] : [Ln(CAP, '애굽의 총리님! 저는 서쪽 바다 건너 갑돌 섬에서 온 선장 카르파예요.'), Ln(CAP, '애굽 사람들은 우리를 「케프티우」라고 부르지요. 우리 배가 기름과 토기를 싣고 애굽에 온답니다.')];
     s.flags.kfCap = 1; say(intro.concat([{ n: CAP, t: '우리 섬에 가 보시겠어요? 그발보다 먼 뱃길이지만, 바람이 좋으면 금방이에요.', choices: [{ t: '배 타고 갑돌 섬으로 가기', then: () => { done(); sail(true); } }, { t: '다음에요', then: done }] }]), done); return true; }
   if (id === 'kfSail') { say([{ n: CAP, t: '애굽으로 돌아가실까요?', choices: [{ t: '배 타고 애굽으로', then: () => { done(); sail(false); } }, { t: '조금 더 둘러볼게요', then: done }] }], done); return true; }
-  if (id === 'kfPotter') { say([Ln('도공 키라', '어서 오세요! 달걀 껍질처럼 얇은 우리 토기예요. 애굽 사람들이 참 좋아하지요.')], () => { done(); G.UI.shop('kfShop'); }); return true; }
+  if (id === 'kfPotter') { say([Ln('도공 키라', '어서 오세요! 새알 껍질처럼 얇은 우리 토기예요. 애굽 사람들이 참 좋아하지요.')], () => { done(); G.UI.shop('kfShop'); }); return true; }
   if (id === 'kfSteward') { const D = '궁의 청지기 다미', fam = after('c6_open'), today = s.flags.kfTrade === s.day, li = (s.inv && s.inv.linen) || 0, gr = (s.inv && s.inv.grain) || 0;
     const first = s.flags.kfSt ? [] : [Ln(D, '애굽의 총리님이 우리 섬에! 저는 이 궁의 곳간을 맡은 다미라 합니다.'), Ln(D, '우리 섬은 바다로 먹고살아요. 기름과 토기를 배에 실어 애굽과 그발로 보내고, 세마포와 곡식을 받아 오지요.')];
     s.flags.kfSt = 1;
@@ -235,10 +235,10 @@ const dyn0 = EP.dyn; EP.dyn = function (list) { if (dyn0) dyn0.apply(this, argum
   const s = S(); if (s && s.flags.kfSealQ && !s.flags.kfSealDone) { const got = sealGot(s); SEALS.forEach(([lx, lz], i) => { if (got[i]) return; G.m4trs(SM[i], BX + lx, BY + PH + 0.12 + Math.sin(t * 3 + i) * 0.04, BZ + lz, t * 2 + i, 0, 0, 1, 1, 1); list.push({ mesh: STAGE.seal, m: SM[i], emis: [0.55, 0.4, 0.08] }); }); }
 };
 // things to do by hand: pick up a seal, look at the frescoes
-Game.CTX.push(function (s) { if (!inKf() || Game.cineOn || G.UI.busy()) return null; const p = P(), lx = p.x - BX, lz = p.z - BZ, out = [];
+Game.CTX.far(function (s) { if (!inKf() || Game.cineOn || G.UI.busy()) return null; const p = P(), lx = p.x - BX, lz = p.z - BZ, out = [];
   if (s.flags.kfSealQ && !s.flags.kfSealDone) { const got = sealGot(s); SEALS.forEach(([x, z], i) => { if (got[i]) return; const d = Math.hypot(lx - x, lz - z); if (d < 1.7) out.push({ d: d - 1.0, label: '반짝이는 인장 줍기', x: BX + x, z: BZ + z, yAbs: BY + PH + 0.4, key: 'kfSeal' + i, use: () => { got[i] = 1; P().emote = { k: 'gather', t: 0, dur: 0.8 }; sfx('pickup'); const n = Object.keys(got).length; G.UI.quest && G.UI.quest(); pop(`인장 ${n}/${SEALS.length}`, n >= SEALS.length ? '서기 이다에게 가져다줘요' : '서쪽 창고 · 아직 남았어요', 'star'); } }); }); }
-  { const d = Math.hypot(lx - 0, lz - 29.6); if (d < 2.6) out.push({ d: d - 1.4, label: '소 뛰어넘기 벽화 보기', x: BX, z: BZ + 29.6, yAbs: BY + PH + 2.4, key: 'kfFr1', use: () => say([{ n: '', t: '붉은 황소가 내달리고, 한 젊은이가 그 등 위로 공중제비를 넘고 있어요. 황소 뿔을 붙잡은 사람, 뒤에서 받아 주려고 팔을 벌린 소녀도 보여요.' }, { n: '요셉', t: '애굽에서는 황소를 신으로 섬기는데… 이 섬 사람들은 황소와 함께 재주를 넘는구나.' }]) }); }
-  { const d = Math.hypot(lx - 11.4, lz - 20.75); if (d < 2.4) out.push({ d: d - 1.3, label: '돌고래 벽화 보기', x: BX + 11.4, z: BZ + 20.75, yAbs: BY + PH + 2.2, key: 'kfFr2', use: () => say([{ n: '', t: '푸른 바다에 돌고래들이 헤엄치고, 작은 물고기 떼가 그 사이를 지나가요. 바다를 벗 삼아 사는 섬사람들의 그림이에요.' }, { n: '요셉', t: '「하나님이 큰 물고기와 물에서 번성하여 움직이는 모든 생물을 그 종류대로… 창조하시니」… 바다 건너에서도 그분의 솜씨가 보이는구나.', ref: '창세기 1:21' }]) }); }
+  { const d = Math.hypot(lx - 0, lz - 29.6); if (d < 2.6) out.push({ d: d - 1.4, label: '소 뛰어넘기 벽화 보기', x: BX, z: BZ + 29.6, yAbs: BY + PH + 2.4, key: 'kfFr1', use: () => say([{ n: '', t: '붉은 황소가 내달리고, 한 젊은이가 그 등 위로 공중제비를 넘고 있어요. 황소 뿔을 붙잡은 사람, 뒤에서 받아 주려고 팔을 벌린 소녀도 보여요.' }]) }); }
+  { const d = Math.hypot(lx - 11.4, lz - 20.75); if (d < 2.4) out.push({ d: d - 1.3, label: '돌고래 벽화 보기', x: BX + 11.4, z: BZ + 20.75, yAbs: BY + PH + 2.2, key: 'kfFr2', use: () => say([{ n: '', t: '푸른 바다에 돌고래들이 헤엄치고, 작은 물고기 떼가 그 사이를 지나가요. 바다를 벗 삼아 사는 섬사람들의 그림이에요.' }, { n: '', t: '하나님이 큰 물고기와 물에서 번성하여 움직이는 모든 생물을 그 종류대로, 날개 있는 모든 새를 그 종류대로 창조하시니 하나님의 보시기에 좋았더라', ref: '창세기 1:21' }]) }); }
   return out.length ? out : null; });
 const q0 = EP.quiet; EP.quiet = function (s) { return inKf() || (q0 ? q0.apply(this, arguments) : false); };
 let modeOn = null;

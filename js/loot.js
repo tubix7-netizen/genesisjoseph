@@ -58,7 +58,7 @@ Lo.openChest = function (b) { if (!b || b.open) return; const S = Game.S(), P = 
   drop(b, got, (b.rich ? 8 : 4) + Math.floor(Math.random() * 8), b.insight || 0); S.stats.chests = (S.stats.chests || 0) + 1;
   const n = Lo.list.filter(x => x.k === 'chest' && x.open).length, N = Lo.list.filter(x => x.k === 'chest').length; setTimeout(() => G.UI.toast(`보물상자 ${n} / ${N}`), 1500); };
 // ------------------------------------------------------------------ interaction, smashing, finding places
-Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.climb || P.swim || P.act || Game.cineOn || (G.Phys && G.Phys.held)) return null; const out = [];
+Game.CTX.far(function (S) { const P = Game.P; if (P.ride || P.climb || P.swim || P.act || Game.cineOn || (G.Phys && G.Phys.held)) return null; const out = [];
   for (const d of Lo.drops) { if (d.t < 0.5) continue; const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < 1.5) out.push({ d: dd - 0.6, label: `줍기 · ${d.k === '$silver' ? '은' : Game.ITEMS[d.k].n} ×${d.n}`, x: d.x, z: d.z, yAbs: (d.gy !== undefined ? d.gy : d.y || 0) + 0.45, key: 'drop:' + Lo.drops.indexOf(d), noMagnet: true, use: () => Lo.pickDrop(d) }); }
   let best = null, bd = 1.7; for (const b of Lo.list) { if (b.gone || (b.k === 'chest' && b.open)) continue; const d = Math.hypot(b.x - P.x, b.z - P.z); if (d < bd && Math.abs(b.y - P.y) < 1.5) { bd = d; best = b; } }
   if (best) { const b = best;
@@ -81,7 +81,7 @@ Lo.update = function (dt) { const P = Game.P, S = Game.S(); if (!S) return;
   if (G.Phys) for (const pb of G.Phys.list) if (pb.lootUrn && pb.gone && !pb.spilled) { pb.spilled = true; Lo.smash(pb.lootUrn, 'throw', { x: pb.x, y: pb.y - pb.K.r, z: pb.z }); }
   for (const b of Lo.list) if (b.k === 'chest') { const want = b.open ? -1.9 : 0; b.lidA += (want - b.lidA) * Math.min(1, dt * 5); }
   if (G.Phys) for (const pb of G.Phys.list) { if (pb.gone || pb.sleep > 0.2 || pb === G.Phys.held) continue; const sp = Math.hypot(pb.vx, pb.vy, pb.vz); if (sp < 4) continue; for (const b of Lo.near(pb.x, pb.z, pb.K.r + 0.4)) if (pb.y < b.y + 1) { Lo.smash(b, 'throw'); pb.vx *= 0.3; pb.vz *= 0.3; } }
-  pT -= dt; if (pT <= 0) { pT = 0.5; const f = S.flags.found = S.flags.found || {}; for (const p of Lo.places) { if (f[p.id] || Math.hypot(p.x - P.x, p.z - P.z) > (p.r || 12) || Game.cineOn) continue; f[p.id] = 1;
+  pT -= dt; if (pT <= 0 && !(G.Lands && G.Lands.overseas()) /* (v61 the hidden places of Egypt lie far below a land overseas) */) { pT = 0.5; const f = S.flags.found = S.flags.found || {}; for (const p of Lo.places) { if (f[p.id] || Math.hypot(p.x - P.x, p.z - P.z) > (p.r || 12) || Game.cineOn) continue; f[p.id] = 1;
     const n = Lo.places.filter(q => f[q.id]).length; sfx('quest', { pitch: 1.05 }); G.UI.featCard && G.UI.featCard('place', { kick: `새로운 곳 발견 · ${n} / ${Lo.places.length}`, n: p.n, ic: 'map', d: p.d || '' }); if (Game.insight && p.insight) setTimeout(() => Game.insight(p.insight, p.n), 1800); } } };
 Lo.onDay = () => Lo.sync();
 Lo.dyn = function (list) { const P = Game.P; for (const d of Lo.drops) list.push({ mesh: dropMesh(d.k), m: d.m, outline: true }); for (const b of Lo.list) { if (b.gone || Math.hypot(b.x - P.x, b.z - P.z) > 70) continue; list.push({ mesh: meshOf(b), m: b.m, outline: true });
