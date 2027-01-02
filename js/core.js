@@ -1513,7 +1513,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       float dk=smoothstep(0.47+tw,0.47-tw,g1),pl=smoothstep(0.60-tw,0.60+tw,g1);
       col*=mix(vec3(1.0),vec3(0.84,0.765,0.70),dk*bare*(1.0-0.6*way));col*=mix(vec3(1.0),vec3(1.10,1.09,1.07),pl*bare);
       float cr=smoothstep(0.035,0.0,abs(g1-0.47+0.035*(n3-0.5)))*nr*(1.0-way);col*=1.0-0.10*cr*bare; // (the dried rim of a damp place)
-      float cl=smoothstep(0.56,0.72,noise(P*0.55+61.0));
+      float cl=smoothstep(0.56,0.72,noise(P*0.55+61.0));if(uLand.y>-900.0)cl*=smoothstep(0.10,0.42,vW.y-uLand.y); // (v70 no dry grass on the bed of the river)
       if(cl*nr>0.01){vec2 s2=dab(P,0.21,pt,0.5,0.75*cl,7.0),s3=dab(P+0.07,0.15,pt,-0.5,0.7*cl,77.0),s4=dab(P-0.05,0.26,pt,1.3,0.6*cl,137.0);if(s3.x>s2.x)s2=s3;if(s4.x>s2.x)s2=s4; // dry grass blown together in clusters
         float st=s2.x*nr*bare*(1.0-0.85*way);col*=1.0-0.10*cl*nr*bare;col=mix(col,mix(vec3(0.90,0.77,0.45),vec3(0.62,0.56,0.27),s2.y),st*0.8);}
     }
@@ -2173,19 +2173,19 @@ void main(){
   }
   float sh=shadowF(uShadowVP*vec4(vW,1.0)),day=uGfxD.w;
   // ---- the mirror
-  vec3 Ns=normalize(vec3(-g.x*0.6,1.0,-g.y*0.6));float cv=max(dot(Ns,V),0.0),F=min(0.045+0.955*pow(1.0-cv,3.9),0.90);
+  vec3 Ns=normalize(vec3(-g.x*0.6,1.0,-g.y*0.6));float cv=max(dot(Ns,V),0.0),F=min(0.07+0.93*pow(1.0-cv,2.7),0.90); // (a painter's mirror: more of it than the law gives, so that it can be read from a man's height)
   vec3 Rr=reflect(-V,Ns);Rr.y=abs(Rr.y);
   vec3 sky=mix(airCol(uSkyHor,uSunCol,uSunDir,Rr,day),uSkyTop,pow(clamp(Rr.y,0.0,1.0),0.55));sky+=uSunCol*pow(max(dot(Rr,uSunDir),0.0),20.0)*0.22;
   vec3 mir=tone(sky);
   float mk=uMirK.x*(1.0-smoothstep(0.10,0.30,abs(vW.y-uMirK.y)));
   if(mk>0.004){
-    vec4 mc=uMirVP*vec4(p.x,uMirK.y,p.y,1.0);vec2 mu=mc.xy/mc.w*0.5+0.5,hv=V.xz/max(length(V.xz),0.02),tilt=g+gs*0.35;
+    vec4 mc=uMirVP*vec4(p.x,uMirK.y,p.y,1.0);vec2 mu=mc.xy/mc.w*0.5+0.5,hv=V.xz/max(length(V.xz),0.02),tilt=(g+gs*0.12)*mix(1.0,0.42,smoothstep(10.0,55.0,dist));
     vec2 off=vec2(dot(tilt,vec2(-hv.y,hv.x))*(0.25+V.y),dot(tilt,hv))*uMirS*uMirK.z*min(1.0,dist*0.22);
-    float bl=uMirK.w*(0.35+wv)*(1.0+2.0*(1.0-kN))*min(1.0,dist*0.10);
+    float bl=uMirK.w*(0.35+wv)*min(1.0,dist*0.10),lod=clamp(log2(bl*float(textureSize(uMirT,0).y)*0.85),0.0,3.0); // (long and soft from top to bottom, as a mirror on moving water is)
 #ifdef LITE
-    vec3 m=texture(uMirT,mu+off+vec2(0.0,bl*0.5)).rgb*0.5+texture(uMirT,mu+off*0.7-vec2(0.0,bl*0.5)).rgb*0.5;
+    vec3 m=textureLod(uMirT,mu+off+vec2(0.0,bl*0.6),lod).rgb*0.5+textureLod(uMirT,mu+off*0.8-vec2(0.0,bl*0.6),lod).rgb*0.5;
 #else
-    vec3 m=texture(uMirT,mu+off).rgb*0.34+texture(uMirT,mu+off*1.12+vec2(0.0,bl)).rgb*0.22+texture(uMirT,mu+off*0.88-vec2(0.0,bl)).rgb*0.22+texture(uMirT,mu+off*1.3+vec2(bl*0.22,-bl*0.5)).rgb*0.11+texture(uMirT,mu+off*0.7+vec2(-bl*0.22,bl*0.5)).rgb*0.11;
+    lod=max(lod-0.7,0.0);vec3 m=textureLod(uMirT,mu+off,lod).rgb*0.40+textureLod(uMirT,mu+off*1.15+vec2(0.0,bl),lod).rgb*0.30+textureLod(uMirT,mu+off*0.85-vec2(0.0,bl),lod).rgb*0.30;
 #endif
     mir=mix(mir,m,mk);
   }
@@ -2228,6 +2228,7 @@ void main(){
   float dp=max(depth,0.0),own=uPool>0.5?0.0:0.62; // (garden pools and rain puddles keep the colours they were given)
   float kd=1.0-exp(-dp*0.95);kd=kd*kd*(3.0-2.0*kd);
   vec3 wc=mix(mix(uShallow,vec3(0.30,0.82,0.76),own),mix(uDeep,vec3(0.09,0.38,0.66),own),kd)*(uSkyAmb*0.95+uSunCol*0.60*sh);
+  float lowS=(1.0-smoothstep(0.10,0.42,uSunDir.y))*day;wc*=mix(vec3(1.0),vec3(0.86,0.66,0.72),lowS*own);F=min(F*(1.0+0.35*lowS),0.92); // (evening and morning: the water gives up its own blue to the sky's gold and rose)
   wc*=1.0+(hs*3.2+(calm-0.5)*0.10)*own; // the swell shows as broad soft bands of lighter and deeper colour
   wc+=vec3(0.03,0.16,0.13)*uSunCol*(clamp(hs*9.0+0.25,0.0,1.0)*own*sh*(1.0-cv)*0.55); // light shines through the crests
   float a0=uPool>0.5?mix(0.3,0.95,1.0-exp(-0.52*dp)):mix(0.14,0.96,smoothstep(0.0,1.15,dp));
@@ -2237,25 +2238,28 @@ void main(){
   float net=smoothstep(0.30,0.95,r3.a*0.62+r2.a*0.55)*kN*(1.0-smoothstep(0.12,1.5,dp))*smoothstep(0.02,0.20,dp)*sh*day*uGfxD.z*(1.0-F)*0.42*min(1.0,uSunCol.g);
   c=mix(c,vec3(0.86,1.0,0.90),net/max(a+net,0.05));a=a+net*(1.0-a);
   // ---- the road of the sun (or the moon): a patch flashes when its slope sends the light to the eye
-  vec3 Hh=normalize(V+uSunDir);vec2 want=-Hh.xz/max(Hh.y,0.06);float s2=(0.0075+0.011*wv)*(1.0+1.8*uRoad),road=exp(-dot(want,want)/(2.0*s2));
-  float lx=px*0.55,cell=exp2(floor(log2(lx*15.0))),fc=fract(log2(lx*15.0));vec2 hq=V.xz/max(length(V.xz),0.02),qv=vec2(dot(p,vec2(-hq.y,hq.x)),dot(p,hq)*max(V.y,0.05)*2.6);
-  float d0=noise(qv/cell+uTime*vec2(0.35,1.1)),d1=noise(qv/(cell*2.0)+uTime*vec2(-0.3,0.9)),dash=mix(d0,d1,fc); // (dashes that keep their size on the screen, near or far)
-  float gl=road*(0.20+1.1*smoothstep(0.55,0.72,dash))+smoothstep(0.055,0.018,length(g+gs*1.5-want))*kN*0.9*smoothstep(0.02,0.30,wv);
-  gl*=mix(sh,1.0,0.3)*mix(1.7,1.0,day);vec3 sc=uSunCol*vec3(1.0,0.93,0.82);c+=(1.0-min(c,vec3(1.0)))*(1.0-exp(-sc*gl));a=max(a,min(0.97,gl*0.9));
+  vec3 Hh=normalize(V+normalize(uSunDir*vec3(1.0,mix(0.42,1.0,day),1.0)));vec2 want=-Hh.xz/max(Hh.y,0.06),hq=V.xz/max(length(V.xz),0.02);
+  float s2=(0.0035+0.0085*wv)*(1.0+1.3*uRoad),road=exp(-dot(want,want)/(2.0*s2)); // (from afar: one band of light, in streaks)
+  float streak=smoothstep(0.40,0.66,r1.z*0.45+r2.z*0.55+0.10*road),far=1.0-smoothstep(0.05,0.30,px); // (far = 1 close by: there single facets flash)
+  float gs1=length(g+gs*1.7-want),facet=smoothstep(0.060+0.05*uRoad,0.022,gs1)*smoothstep(0.02,0.30,wv);
+  float gl=mix(road*(0.16+1.05*streak),facet*(0.55+0.60*road)+road*0.13,far)*mix(sh,1.0,0.3)*(0.72+0.28*day);
+  vec3 sc=uSunCol/max(max(uSunCol.r,uSunCol.g),max(uSunCol.b,0.01));sc=mix(sc,vec3(1.0,0.97,0.84),day*mix(0.34,0.66,smoothstep(0.050,0.012,gs1+0.03*(1.0-road)))); // (white gold in the heart of a flash, deeper at its rim)
+  gl=clamp(gl*min(1.0,dot(uSunCol,vec3(0.6))+0.25),0.0,0.96);c=mix(c,sc,gl);a=max(a,gl);
   if(uPtN>0&&uGfxE.z>0.0&&uMir>0.0){ // v66 fires and lamps lie on the water too: under each a long trembling streak of its own colour, broken by the ripples
     vec2 hr=-hq;float up=V.y/max(length(V.xz),0.05);
     for(int i=0;i<4;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-vW;float al=dot(d.xz,hr);if(al<0.2||al>34.0||d.y<0.0)continue;
       float sd=(dot(d.xz,vec2(-hr.y,hr.x))+(g.x+gs.x)*(2.0+al*0.6)*kN+hs*al*0.5)/(0.16+al*0.035),tl=(up-d.y/al)/(0.10+up*0.55);
-      if(abs(sd)>2.6)continue;float fs=exp(-sd*sd)*exp(-tl*tl)*(0.30+1.2*smoothstep(0.45,0.70,dash))*(1.0-smoothstep(18.0,34.0,al))*uMir;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);a=max(a,min(0.95,fs));}
+      if(abs(sd)>2.6)continue;float fs=exp(-sd*sd)*exp(-tl*tl)*(0.30+1.2*smoothstep(0.42,0.66,mix(r1.z*0.45+r2.z*0.55,r2.z*0.4+r3.z*0.6,far)))*(1.0-smoothstep(18.0,34.0,al))*uMir;c=c*(1.0-min(0.75,fs*0.8*min(1.0,uPtK[i].x)))+uPtK[i]*(fs*0.8);a=max(a,min(0.95,fs));}
   }
   // ---- a thin white line where the water meets the bank, lapping in and out, and one fainter lace line drifting farther out
   float lap=0.045+0.03*sin(uTime*1.3+calm*9.0+p.x*0.7);
-  float edge=1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp);
+  float fine=1.0-smoothstep(0.05,0.22,dg); // (where the whole lapping line is thinner than a pixel it is left out)
+  float edge=(1.0-smoothstep(lap,lap+max(0.045,dg*1.6),dp))*fine;
   float w2=0.30+0.09*sin(uTime*0.8+r1.z*5.0);
   float lace=(1.0-smoothstep(0.015,0.05+dg,abs(dp-w2)))*0.55*smoothstep(0.25,0.75,r2.a+calm*0.35)*kN;
   float foam=max(edge,lace),contact=clamp(ripple*0.72,0.0,1.0),fk=max(foam*0.88,contact*0.78);
   c=mix(c,tone(fog(vec3(0.93,0.985,0.98)*(uSkyAmb+uSunCol*0.71*sh),vW)),fk);
-  o=vec4(c,clamp(max(a,foam*0.9),0.0,0.985));
+  o=vec4(c,clamp(max(a,foam*0.9),0.0,0.985)*mix(smoothstep(-0.5,1.0,depth/max(dg,1e-3)),1.0,fine*step(uPool,0.5)+step(0.5,uPool)));
 }`;
 const VS_SKY = `layout(location=0) in vec3 aPos;out vec2 vP;void main(){vP=aPos.xy;gl_Position=vec4(aPos.xy,0.99999,1.0);}`;
 const FS_SKY = `in vec2 vP;out vec4 o;uniform mat4 uInvVP;uniform vec3 uCamPos,uSunDir,uSunCol,uTop,uHor,uGround,uCloudCol;uniform float uTime,uNight,uCloud,uFlash;
@@ -3085,7 +3089,7 @@ function mirrorTarget(W, H) {
   const M = MIR, w = Math.max(48, Math.round(W * M.k)), h = Math.max(48, Math.round(H * M.k)); if (M.fb && M.w === w && M.h === h) return true;
   if (!M.fb) { M.fb = gl.createFramebuffer(); M.tex = gl.createTexture(); M.rb = gl.createRenderbuffer(); }
   gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.activeTexture(gl.TEXTURE0);
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAX_LEVEL, 3]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.activeTexture(gl.TEXTURE0);
   gl.bindRenderbuffer(gl.RENDERBUFFER, M.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, M.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, M.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, M.rb);
   M.w = w; M.h = h; if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); M.k = 0; M.on = 0; return false; } return true;
@@ -3135,6 +3139,7 @@ function mirrorPass(S, W, H) {
   } finally {
     gl.frontFace(gl.CCW); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true); S.cam = c; VP.set(SAV[0]); V.set(SAV[1]); IVP.set(SAV[2]);
     if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
   }
 }
 function frustumPart(m, x0, y0, x1, y1) { // the planes of a part of the picture (its corners in −1 … 1)
@@ -3318,7 +3323,7 @@ R.render = function (S, W, H) {
     gl.depthMask(false);gl.disable(gl.CULL_FACE);
     G.RiverLife?.bind(gl,P.U); const M = MIR, U = P.U, wind = env.wind || 1, rn = S.rain || 0, sea = w.shore; // v70
     gl.uniform1i(U.uRip, 14); gl.uniform1i(U.uMirT, 13); if (!M.tex) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, R.ripTex); gl.activeTexture(gl.TEXTURE0); } gl.uniformMatrix4fv(U.uMirVP, false, M.VP);
-    gl.uniform4f(U.uMirK, M.body >= 0 && M.tex ? M.on : 0, M.lev, 0.62, 0.011); gl.uniform2f(U.uMirS, PR[0] * 0.5, PR[5] * 0.5);
+    gl.uniform4f(U.uMirK, M.body >= 0 && M.tex ? M.on : 0, M.lev, 0.46, 0.015); gl.uniform2f(U.uMirS, PR[0] * 0.5, PR[5] * 0.5);
     gl.uniform1f(U.uLevel, w.level); gl.uniform4fv(U.uMap, w.map); gl.uniform3fv(U.uShallow, w.shallow); gl.uniform3fv(U.uDeep, w.deep);
     gl.uniform3fv(U.uSkyTop, env.skyTop); gl.uniform3fv(U.uSkyHor, env.skyHor); gl.uniform4f(U.uShore, sea ? sea[0] : 0, sea ? sea[1] : 0, sea ? sea[2] : 0, sea ? sea[3] : 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, w.heightTex); gl.uniform1i(U.uHeight, 1);
