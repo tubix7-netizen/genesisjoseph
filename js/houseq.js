@@ -39,7 +39,7 @@ function waitAt(key, at, r, secs, endH, done) { if (G.Overnight && G.Overnight.n
 const waiting = k => !!(WT && WT.key === k);
 
 // ------------------------------------------------------------------ places
-const WOOL = [184.6, 170], MADDER = [150, 180], DYE = [167, 155], LINE = [159.5, 157];   /* Hebron: by the fold, the hillside, by Leah's tent, the drying line */
+const WOOL = [184.6, 170], MADDER = [150, 180], DYE = [167, 155], LINE = [155, 148];   /* Hebron: by the fold, the hillside, by Leah's tent, the drying line */
 const CORI = [160, 135], JSEAT = [172.5, 153], HERBP = [174, 144];                      /* the coriander, Jacob's seat, the new herb bed by his tent */
 const CHAN = [-13.2, 58.5], PALMW = [-23, 53.4], POOLW = [-18, 62.2], SAPL = [-31, 58]; /* Potiphar's garden: the pool's inlet, the date palms, the shade, the new palm */
 const SACKS = [-11.5, 64.6], HOLE = [-15.6, 67.6], WATCH = [-15.5, 63], CATK = [-15, 48.5]; /* the storeroom, its mouse hole, the kitchen's back */
@@ -62,7 +62,7 @@ function leahDye() { standAt('leah', [DYE[0] + 1.3, DYE[1] + 0.5], -1.6); const 
   say([L('leah', '뿌리를 찧어 솥에 넣고, 실을 담그고… 이제 불을 약하게 두고 기다리는 게다. 끓어 넘치면 색이 탁해지거든.'), T('레아 곁에 앉아 솥을 지켜요 · 자리를 뜨면 기다림이 멈춰요')],
     () => waitAt('leah', DYE, 4, 10, Math.min(19, hour() + 3), () => { E('leah').s = 3; G.UI.quest(); const n2 = Game.npc('leah'); if (n2) n2.sit = false; say([L('leah', '(막대로 실을 건져 올리며) 보렴, 붉게 들었다. 이제 볕에 널자.', 'happy')]); })); }
 function leahLine() { mg('rhythm', { title: '붉은 실 널기', hint: '젖은 실 타래를 털어 박자에 맞춰 줄에 하나씩 걸어요.', need: 6, beats: 10, btn: '걸기' },
-  () => { E('leah').s = 4; G.UI.quest(); sendHome('leah'); toast('붉은 실이 바람에 나부껴요 · 레아에게 말해요'); }); }
+  () => { E('leah').s = 4; G.UI.quest(); lineFilm(() => { sendHome('leah'); toast('어린 양이 붉은 실을 목에 두르고 안 내놓아요 · 레아에게 말해요'); }); }); }
 
 // ------------------------------------------------------------------ 나 ② 아버지의 고수 렌틸 수프
 tidy('d_lentil', {
@@ -78,7 +78,7 @@ function lentPick() { E('lent').s = 2; Game.give('coriander', 3, true); Game.giv
 function lentSup() { if (!Game.have('corianderLentil', 1)) { toast('고수 렌틸 수프가 없어요 · 불가에서 끓여 와요'); return; } standAt('jacob', [JSEAT[0] - 1.4, JSEAT[1] - 0.4], 1.4); const n = Game.npc('jacob'); if (n) n.sit = true;
   say([L('jacob', '해가 지려면 아직이구나. 여기 앉아 함께 기다리자.'), T('아버지 곁에 앉아 해 질 녘을 기다려요 · 자리를 뜨면 기다림이 멈춰요')],
     () => waitAt('lent', JSEAT, 4, 10, 18.4, () => { Game.take('corianderLentil', 1); sfx('pickup', { vol: 0.4 }); E('lent').s = 4; G.UI.quest();
-      say([T('노을 아래 둘이 수프를 나눠 먹어요.'), L('jacob', '…그래, 바로 이 맛이다. 베냐민을 낳고 길에서 떠난 네 어미를 나는 에브랏 길가에 묻었지. 그날 이후로 이 수프를 먹어 본 적이 없구나.', 'sad'), J('아버지, 고수 씨를 심어 두겠어요. 해마다 끓여 드릴게요.', 'tender')]); })); }
+      supFilm(() => say([T('노을 아래 둘이 수프를 나눠 먹어요.'), L('jacob', '…그래, 바로 이 맛이다. 베냐민을 낳고 길에서 떠난 네 어미를 나는 에브랏 길가에 묻었지. 그날 이후로 이 수프를 먹어 본 적이 없구나.', 'sad'), J('아버지, 고수 씨를 심어 두겠어요. 해마다 끓여 드릴게요.', 'tender')])); })); }
 function lentSeed() { mg('rhythm', { title: '고수 씨 심기', hint: '흙을 고르게 펴고 박자에 맞춰 씨를 한 줌씩 뿌린 뒤 가볍게 덮어요.', need: 6, beats: 10, btn: '뿌리기' },
   () => { E('lent').s = 5; G.UI.quest(); toast('고수 씨를 심었어요 · 아버지께 말해요'); }); }
 
@@ -153,6 +153,43 @@ function miceFilm(done) { const p = P(), JQ = [-13.6, 64.7]; let c = 0, sq = 0;
     { fn: () => { c = 0; sq = 0; }, cam: up(-16.5, 65.75, 1.45), look: up(-11.6, 65.2, 0.55), fov: 0.84, dur: 5.0, min: 2.6, each: t => { if (t > 0.3 && !c) { c = 1; p.cpose = null; p.emote = { k: 'clap', t: 0, dur: 1.1 }; } if (t > 0.62 && c === 1) { c = 2; sfx('clap', { vol: 0.5 }); } if (t < 2.1) mice(9 + t, 0, 9.7); else { mice(t, 2.2); if (t - sq > 0.35) { sq = t; sfx('rustle', { vol: 0.16, pitch: 2 }); } } } }
   ], () => { MICE = null; p.cpose = null; p.emote = null; done(); }); }
 /* 웃김 · 장부 위의 고양이: 쥐는 한 번에 사라지고, 고양이는 하필 펼쳐 둔 장부 위에 자리를 잡아요 */
+/* v61 웃김 · 붉은 실과 어린 양: 다 널었다 싶을 때 어린 양이 실 끝을 물고 가요. 당기고, 버티고, 놓아 버려요. 그 양은 붉은 실을 목에 두르고 줄 곁에 남아요 */
+let LAMB = null, YARN = null, HEAP = 0;
+{ const M0 = G.Motion, H = G.Human; if (M0 && M0._ && H && H.reach) { const { B, P: POSE, add } = M0._;
+  POSE.hangUp = (rig, p, t) => { const q = 0.05 * Math.sin(t * 2.1); H.reach(rig, 'L', 'w', [0.16 + q, 1.66, 0.34], 1); H.reach(rig, 'R', 'w', [-0.1 + q, 1.66, 0.34], 1); add(rig, B.head, -0.28, 0, 0, 1); };
+  POSE.tugBack = (rig, p, t) => { const q = 0.5 + 0.5 * Math.sin(t * 5.2), k = Math.min(1, t * 3), y = rig.def[B.footL][3]; rig.off[1] -= 0.13 * k; rig.off[2] -= (0.14 + 0.05 * q) * k; add(rig, B.pelvis, -0.16 * k, 0, 0, 1); add(rig, B.chest, (-0.14 - 0.1 * q) * k, 0, 0, 1); add(rig, B.head, 0.16 * k, 0, 0, 1); H.plant(rig, 'L', [0.13, y, 0.34], k); H.plant(rig, 'R', [-0.13, y, -0.12], k); H.reach(rig, 'L', 'w', [0.05, 0.98, 0.4 - 0.05 * q], 1); H.reach(rig, 'R', 'w', [-0.04, 0.95, 0.26 - 0.05 * q], 1); };
+  POSE.plop = (rig, p, t) => { const k = c01(t / 0.34), e = k * k; POSE.sitg(rig, p, t); rig.off[1] *= e; for (const b of [B.thighL, B.thighR, B.shinL, B.shinR]) for (let i = 0; i < 3; i++) rig.rot[b * 3 + i] *= e; const w = Math.exp(-Math.max(0, t - 0.34) * 2.6) * Math.cos(Math.max(0, t - 0.34) * 9); add(rig, B.chest, t < 0.34 ? -0.3 * k : -0.3 * w, 0, 0, 1); add(rig, B.head, t > 1.5 ? 0.12 : 0.3 * w, t > 1.5 ? 0.35 : 0, 0, 1); const u = t < 1.3 ? 0 : c01((t - 1.3) / 0.5); H.reach(rig, 'L', 'w', [0.3 - 0.2 * u, 0.3 + 0.62 * u, 0.02 + 0.16 * u], 1); H.reach(rig, 'R', 'w', [-0.3, 0.3, 0.02], 1); };
+  const bowl = (rig, x, y, z) => { H.reach(rig, 'L', 'w', [0.11 + x, y, z], 1); H.reach(rig, 'R', 'w', [-0.11 + x, y, z], 1); };
+  POSE.sit_rest = (rig, p, t) => { POSE.sitg(rig, p, t); };
+  POSE.sit_hold = (rig, p, t) => { POSE.sitg(rig, p, t); bowl(rig, 0, 0.5, 0.36); };
+  POSE.sit_smell = (rig, p, t) => { POSE.sitg(rig, p, t); const k = c01((t - 0.5) / 1.4), e = k * k * (3 - 2 * k); bowl(rig, 0, 0.5 + 0.1 * e, 0.36 - 0.03 * e); add(rig, B.chest, 0.1 * e, 0, 0, 1); rig.rot[B.head * 3 + 1] = 0; add(rig, B.head, 0.3 * e, 0, 0, 1); };
+  POSE.sit_give = (rig, p, t) => { POSE.sitg(rig, p, t); const k = c01((t - 0.4) / 1.1), e = k * k * (3 - 2 * k); add(rig, B.chest, 0.08 * e, -0.5 * e, 0, 1); rig.rot[B.head * 3 + 1] = -0.45 * e; bowl(rig, -0.3 * e, 0.5 - 0.02 * e, 0.36 - 0.04 * e); };
+  POSE.sit_get = (rig, p, t) => { POSE.sitg(rig, p, t); const k = c01((t - 0.2) / 0.9), e = k * k * (3 - 2 * k); add(rig, B.chest, 0.08 * e, 0.5 * e, 0, 1); rig.rot[B.head * 3 + 1] = 0.45 * e; bowl(rig, 0.3 * e, 0.5 - 0.1 * (1 - e), 0.32); };
+  if (M0.HOLD_IK_OFF) for (const k of ['sit_rest', 'hangUp', 'tugBack', 'plop', 'sit_hold', 'sit_smell', 'sit_give', 'sit_get']) M0.HOLD_IK_OFF.add(k); } }
+const UX = Math.cos(0.3), UZ = -Math.sin(0.3), lineAt = (u, n) => [LINE[0] + UX * u - UZ * n, LINE[1] + UZ * u + UX * n];
+const lamb = (q, f, sp, graze) => { const d = LAMB && LAMB.on ? Math.hypot(q[0] - LAMB.x, q[1] - LAMB.z) : 0; LAMB = Object.assign(LAMB || { phase: 0 }, { x: q[0], z: q[1], f, speed: sp || 0, graze: !!graze, on: 1 }); LAMB.phase += d * 7; return LAMB; };
+/* (줄의 천막 쪽: 반대쪽은 항아리 시렁이 가려요) */
+const at2 = (u, n) => lineAt(u, -n);
+function lineFilm(done) { const p = P(), J0 = at2(0.1, 0.62), fJ = Math.atan2(-UZ, UX), K0 = at2(3.6, 1.1), K1 = at2(1.28, 0.42), Jt = at2(0.15, 0.95), Kt = at2(1.8, 1.0), fK = Math.atan2(Jt[0] - Kt[0], Jt[1] - Kt[1]); let k = 0; const go = (c, q, f) => { Game.teleport(q[0], q[1], f); p.emote = null; p.cpose = { k: c, t: 0, dur: 60, hold: true }; }, C = (u, n, h) => { const q = at2(u, n); return up(q[0], q[1], h); };
+  film([
+    { fn: () => { k = 0; HEAP = 0; YARN = null; if (Game.hand && Game.hand()) Game.hold(null); go('hangUp', J0, fJ); lamb(K0, 0, 0); }, cam: C(-1.5, 4.5, 1.5), cam2: C(-1.2, 4.3, 1.42), look: C(0.9, 0.5, 0.95), fov: 0.92, dur: 3.6, min: 1.6, each: t => { const a = c01((t - 0.3) / 2.2), q = [ln(K0[0], K1[0], a), ln(K0[1], K1[1], a)]; lamb(q, Math.atan2(K1[0] - K0[0], K1[1] - K0[1]), a > 0 && a < 1 ? 1.1 : 0); if (a >= 1 && !k) { k = 1; sfx('rustle', { vol: 0.2, pitch: 1.5 }); } } },
+    { fn: () => { k = 0; }, cam: C(0.1, 2.7, 0.8), cam2: C(0.15, 2.55, 0.78), look: C(1.1, 0.35, 0.72), fov: 0.7, dur: 2.8, min: 1.3, each: t => { const a = c01((t - 1.1) / 1.2), e = a * a, q = at2(1.28 + 0.5 * e, 0.42 + 0.2 * e); lamb(q, Math.atan2(-UX, -UZ) - 0.25, a > 0 && a < 1 ? 0.5 : 0); YARN = t > 0.5 ? { a: 'line' } : null; if (t > 0.5 && !k) { k = 1; sfx('cloth', { vol: 0.35, pitch: 1.3 }); } } },
+    { fn: () => { k = 0; go('tugBack', Jt, fK + Math.PI); YARN = { a: 'hand' }; }, cam: C(0.8, 6.3, 1.1), cam2: C(0.8, 5.9, 1.05), look: C(0.85, 0.9, 0.7), fov: 0.86, dur: 3.8, min: 1.8, each: t => { const q = Math.sin(t * 5.2) * 0.07; lamb(at2(1.8 + q, 1.0), fK, 0); if (t > k * 1.2) { k++; sfx('cloth', { vol: 0.3, pitch: 0.9 }); } } },
+    { fn: () => { k = 0; go('plop', Jt, fK + Math.PI); }, cam: C(0.8, 5.9, 1.05), cam2: C(0.55, 4.4, 0.9), look: C(0.85, 0.9, 0.6), look2: C(0.5, 0.9, 0.55), fov: 0.86, dur: 4.2, min: 2.2, each: t => { lamb(at2(1.8, 1.0), fK, 0); YARN = null; HEAP = t > 0.2 ? 1 : 0; if (t > 0.34 && !k) { k = 1; sfx('thud', { vol: 0.4, pitch: 1.1 }); G.FX && G.FX.burst(p.x, p.y + 0.06, p.z, 8, { c: [0.76, 0.66, 0.48], sp: 1, up: 0.6, size: 0.14, g: 1.4, life: 0.7, a: 0.4 }); } } },
+    { fn: () => { lamb(at2(1.5, 0.75), 2.6, 0); LAMB.tie = 1; }, cam: C(1.2, 3.1, 0.62), cam2: C(1.2, 2.9, 0.6), look: C(1.5, 1.0, 0.42), fov: 0.62, dur: 2.8, min: 1.2, each: () => { lamb(at2(1.5, 0.75), 2.6, 0); } },
+    { fn: () => { HEAP = 0; Game.teleport(at2(0.1, 1.5)[0], at2(0.1, 1.5)[1], Math.atan2(UX * 1.4, UZ * 1.4) - 0.5); p.cpose = { k: 'standTall', t: 0, dur: 9, hold: true }; if (p.rig) p.rig.cut = 1; }, cam: C(-1.9, 4.4, 1.7), look: C(0.8, 0.8, 0.8), fov: 0.95, dur: 1.5, min: 0.6, home: true }
+  ], () => { YARN = null; HEAP = 0; p.cpose = null; p.emote = null; done(); }); }
+/* v61 감동 · 노을의 수프: 아버지는 그릇을 받고 한참 냄새만 맡아요. 아무도 말하지 않아요. 빈 그릇 둘이 그 자리에 남아요 */
+let BOWLS = null;
+function supFilm(done) { const p = P(), W = -Math.PI / 2, JA = [JSEAT[0] - 0.9, JSEAT[1] - 0.55], JO = [JSEAT[0] - 0.9, JSEAT[1] + 0.3]; let n = null, k = 0;
+  const pos = (ja, jo) => { n = Game.npc('jacob'); if (n) { Game.npcFollow('jacob', false); n.walk = n.wander = null; n.sit = false; n.talking = false; n.emote = null; Game.npcTo('jacob', JA[0], JA[1], W, false); n.face = n.homeFace = W; n.act = ja; if (n.rig) n.rig.cut = 1; } if (jo) { Game.teleport(JO[0], JO[1], W); p.emote = null; p.cpose = { k: jo, t: 0, dur: 90, hold: true }; } }, C = (dx, dz, h) => up(JSEAT[0] - 0.9 + dx, JSEAT[1] - 0.12 + dz, h);
+  film([
+    { fn: () => { BOWLS = ['hero']; pos('sit_rest', 'sit_hold'); if (G.Game.hand && G.Game.hand()) G.Game.hold(null); }, cam: C(3.7, 0.35, 1.2), cam2: C(3.3, 0.3, 1.12), look: C(-1.5, 0, 0.72), fov: 0.85, dur: 3.6, min: 1.6, music: 'j_hope' },
+    { fn: () => { k = 0; pos('sit_get', 'sit_give'); }, cam: C(-2.3, 0.35, 0.95), cam2: C(-2.15, 0.3, 0.92), look: C(0, 0, 0.62), fov: 0.74, dur: 3.0, min: 1.5, each: t => { if (t > 1.5 && !k) { k = 1; BOWLS = ['jacob']; sfx('pickup', { vol: 0.25 }); } } },
+    { fn: () => { pos('sit_smell', 'sit_rest'); BOWLS = ['jacob']; }, cam: C(-1.75, -1.0, 0.8), cam2: C(-1.6, -0.95, 0.8), look: up(JA[0] - 0.1, JA[1], 0.7), fov: 0.58, dur: 4.6, min: 2.4 },
+    { fn: () => { pos('sit_smell', null); if (n && n.rig) n.rig.cut = 0; p.cpose = { k: 'sit_hold', t: 0, dur: 90, hold: true }; BOWLS = ['jacob', 'hero']; }, cam: C(-2.3, 1.1, 0.9), cam2: C(-2.2, 1.0, 0.9), look: C(0, 0.05, 0.66), fov: 0.72, dur: 2.6, min: 1.2 },
+    { fn: () => { BOWLS = null; pos('sit_eat', 'sit_eat'); }, cam: C(2.8, -0.9, 1.2), cam2: C(3.5, -1.0, 1.35), look: C(-1.2, 0.05, 0.6), fov: 0.88, dur: 4.4, min: 1.8, home: true }
+  ], () => { BOWLS = null; p.cpose = null; p.emote = null; if (n) { n.act = null; n.sit = false; } done(); }); }
 function catFilm(done) { const p = P(), y1 = hAt(DESKC[0], DESKC[1]) + 0.53, C = (x, z, y, f, sp, pose) => { const d = CAT && CAT.on ? Math.hypot(x - CAT.x, z - CAT.z) : 0; CAT = Object.assign(CAT || { phase: 0 }, { x, z, y, f, speed: sp || 0, pose: pose || null, on: 1 }); CAT.phase += d * 5.5; }; let n = null, thud = 0;
   const A = [-13.4, 61.9], B = [-12.2, 64.1], ipi = v => { const q = Game.npc('scribe'); if (q) { q.forceVis = true; q.schedHidden = false; if (v) { q.walk = q.wander = null; q.sit = false; q.emote = null; Game.npcTo('scribe', DESKC[0] - 0.72, DESKC[1] + 0.05, Math.PI / 2, false); q.face = q.homeFace = Math.PI / 2; q.act = v; if (q.rig) q.rig.cut = 1; } } return q; };
   film([
@@ -213,7 +250,7 @@ Game.CTX.push(function (s) { const p = P(); if (!s || p.ride || p.act || Game.ci
   const vis = out.filter(o => !o.hide); return vis.length ? vis : null; });
 
 // ------------------------------------------------------------------ 기다림 · 저절로 넘어가는 것
-let tk = 0, catMesh = null, catT = 0;
+let tk = 0, catMesh = null, catT = 0, catW = 0;
 const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(this, arguments) : undefined; if (Game.mode !== 'play' || !s || !s.q || !s.flags) return r; const d = typeof dt === 'number' && dt < 1 ? dt : 1 / 60, p = P();
   try {
     if (WT && !G.UI.busy() && !(G.Cine && G.Cine.on)) { const dd = Math.hypot(p.x - WT.at[0], p.z - WT.at[1]);
@@ -228,7 +265,7 @@ const up0 = EP.update; EP.update = function (dt, s) { const r = up0 ? up0.apply(
     /* ④ the cat follows to the storeroom, then curls up on the sacks · after: it sleeps there */
     { const f = hq.ipi || {}; let c = Game.npc('hqCat'); if (on('d_store') && !catMesh) catMesh = Game.animalMesh('cat', 'plain'); /* (the fur is modelled in the background: ask for it in good time) */
       if (on('d_store') && f.cat && (f.s | 0) === 3) { if (!c) { c = Game.spawnNPC({ id: 'hqCat', name: '부엌 고양이', animal: 'cat', x: p.x + 1, z: p.z + 1, face: 0, noTalk: true, noTag: true, noBond: true, show: () => true }); Game.npcFollow('hqCat', true); }
-        if (c && !(catMesh && catMesh.wait && (catT += 0.3) < 12) && Math.hypot(c.x - SACKS[0], c.z - SACKS[1]) < 3.2 && Math.hypot(p.x - SACKS[0], p.z - SACKS[1]) < 4 && !G.UI.busy() && !(G.Cine && G.Cine.on)) { Game.npcFollow('hqCat', false); E('ipi').s = 4; catFilm(() => { G.UI.quest(); toast('이피에게 말해요'); }); } }
+        if (c && !(catMesh && catMesh.wait && (catT += 0.3) < 12) && (near => near && ((catW += 0.3) > 2.4 || Math.hypot(c.x - SACKS[0], c.z - SACKS[1]) < 4.6 || (near = 0)))(Math.hypot(p.x - SACKS[0], p.z - SACKS[1]) < 4.2 || (catW = 0, false)) && /* v61 고양이가 문턱에서 머뭇거려도, 요셉이 자루 곁에 잠깐 서 있으면 들어와요 */ !G.UI.busy() && !(G.Cine && G.Cine.on)) { Game.npcFollow('hqCat', false); E('ipi').s = 4; catFilm(() => { G.UI.quest(); toast('이피에게 말해요'); }); } }
       else if ((f.s | 0) >= 4) { /* (from now on it sleeps on the ledger) */ if (c) Game.removeNPC('hqCat'); const q = Game.npc('scribe'), here = Math.hypot(p.x - DESKC[0], p.z - DESKC[1]);
         if (on('d_store') && q && here < 40) { q.forceVis = true; q.schedHidden = false; if (!q.talking && Math.hypot(q.x - DESKC[0], q.z - DESKC[1]) > 2) Game.npcTo('scribe', DESKC[0] - 0.72, DESKC[1] + 0.05, Math.PI / 2, false); }
         if (here < 30 && !(G.Cine && G.Cine.on)) CAT = Object.assign(CAT || { phase: 0 }, { x: DESKC[0], z: DESKC[1] + 0.1, y: hAt(DESKC[0], DESKC[1]) + 0.53, f: 3.64, speed: 0, pose: here < 2.4 ? 'loaf' : 'curl', on: 1 }); else if (CAT && here > 30) CAT.on = 0; } }
@@ -243,6 +280,11 @@ function meshes() {
   MS.herbs = mkM(952, g => { g.box(1.6, 0.06, 1.0, { at: [0, 0.03, 0], c: 0x6a5032 }); for (let i = 0; i < 14; i++) g.sph(0.09, 5, 4, { at: [-0.65 + (i % 7) * 0.22, 0.12, -0.25 + Math.floor(i / 7) * 0.5], s: [1, 1.4, 1], c: [0x5a9a3a, 0x6aaa48][i % 2], j: 0.1 }); });
   MS.palm = mkM(953, g => { g.cyl(0.07, 0.1, 0.9, 6, { at: [0, 0.45, 0], c: 0x8a6a48 }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.box(0.08, 0.02, 0.8, { at: [Math.cos(a) * 0.32, 0.95, Math.sin(a) * 0.32], ry: -a + Math.PI / 2, rx: 0.5, c: 0x5a8a3a }); } g.cyl(0.4, 0.45, 0.08, 10, { at: [0, 0.04, 0], c: 0x5a4028 }); });
   MS.mouse = mkM(954, g => { g.sph(0.032, 10, 7, { at: [0, 0.03, 0], s: [0.9, 0.9, 1.65], c: 0x7d6c5c, j: 0.05 }); g.sph(0.02, 8, 6, { at: [0, 0.036, 0.058], s: [0.9, 0.9, 1.4], c: 0x85735f }); for (const k of [-1, 1]) { g.sph(0.012, 7, 5, { at: [k * 0.014, 0.058, 0.046], s: [1, 1, 0.4], c: 0xc99a88, ol: 0 }); g.sph(0.0035, 5, 4, { at: [k * 0.012, 0.043, 0.072], c: 0x140f0c, ol: 0 }); } g.sph(0.004, 5, 4, { at: [0, 0.035, 0.087], c: 0xc07a72, ol: 0 }); for (let i = 0; i < 5; i++) g.cyl(0.003 - i * 0.0004, 0.0034 - i * 0.0004, 0.03, 4, { at: [Math.sin(i * 0.7) * 0.008, 0.012, -0.06 - i * 0.027], rx: Math.PI / 2, c: 0xb98d7c, ol: 0 }); });
+  const cup = (g, c) => { g.lathe([[0.001, 0], [0.045, 0.004], [0.095, 0.045], [0.11, 0.075], [0.1, 0.075], [0.08, 0.045], [0.001, 0.02]], 16, { c: 0xa85c38, ds: true }); if (c) { g.cyl(0.092, 0.092, 0.006, 14, { at: [0, 0.058, 0], c }); for (let i = 0; i < 5; i++) g.sph(0.011, 5, 4, { at: [Math.sin(i * 2.3) * 0.05, 0.063, Math.cos(i * 2.3) * 0.05], s: [1, 0.4, 1], c: 0x5c9a3c, ol: 0 }); } };
+  MS.soup = mkM(961, g => cup(g, 0xa8622c)); MS.empty = mkM(962, g => cup(g, 0));
+  MS.thread = mkM(963, g => { for (const o of [[0.006, 0], [-0.006, 0.006]]) g.cyl(0.009, 0.009, 1, 5, { at: [o[0], o[1], 0.5], rx: Math.PI / 2, c: 0xb8302c, ol: 0 }); });
+  MS.heap = mkM(964, g => { for (let i = 0; i < 26; i++) { const a = i * 2.4, q = i / 26; g.cyl(0.011, 0.011, 0.16, 5, { at: [Math.cos(a) * 0.13 * (0.5 + q * 0.6), 0.4 - q * 0.07, 0.01 + Math.sin(a) * 0.13 * (0.5 + q * 0.6)], rz: Math.PI / 2, ry: a + 1.3, c: i % 3 ? 0xb8302c : 0xcc4434, ol: 0 }); } for (const o of [[0.155, 0.24, 0.05], [-0.16, 0.2, 0.02], [0.07, 0.27, 0.165]]) g.cyl(0.011, 0.013, 0.26, 5, { at: o, c: 0xb8302c, ol: 0 }); });
+  MS.tie = mkM(965, g => { const N = G.AB.sheep[11], b = G.AB.sheep[1], y = (N[3] - b[3]) * 0.5, z = (N[4] - b[4]) * 0.5; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; g.sph(0.027, 6, 4, { at: [Math.cos(a) * 0.17, y + Math.sin(a) * 0.14, z - Math.sin(a) * 0.1], c: i % 3 ? 0xb8302c : 0xcc4434, ol: 0 }); } g.cyl(0.012, 0.012, 0.16, 5, { at: [0.03, y - 0.2, z + 0.16], rz: 0.3, c: 0xb8302c, ol: 0 }); });
   MS.dish = mkM(955, g => { g.lathe([[0.001, 0], [0.045, 0.004], [0.095, 0.045], [0.11, 0.075], [0.1, 0.075], [0.08, 0.045], [0.001, 0.02]], 16, { c: 0xa85c38, ds: true }); g.sph(0.07, 9, 5, { at: [0, 0.045, 0], s: [1, 0.3, 1], c: 0xe8e0c0, j: 0.06 }); });
   const shelf = g => { g.box(0.95, 0.05, 0.34, { at: [0, 0.5, 0], c: 0x8a6848 }); for (const x of [-0.4, 0.4]) g.box(0.06, 0.5, 0.28, { at: [x, 0.25, 0], c: 0x6e5036 }); }, jar = (g, x, c, n) => { g.lathe([[0.001, 0], [0.06, 0.004], [0.1, 0.09], [0.095, 0.17], [0.06, 0.21], [0.068, 0.235], [0.001, 0.23]], 16, { at: [x, 0.525, 0], c }); if (n) { g.cyl(0.064, 0.064, 0.016, 12, { at: [x, 0.738, 0], c: 0xb0382c }); for (let i = 0; i < n; i++) g.sph(0.017, 7, 5, { at: [x + 0.012, 0.715 - i * 0.042, 0.082 + i * 0.008], c: 0xb0382c }); g.cyl(0.005, 0.005, 0.05 + n * 0.04, 4, { at: [x + 0.012, 0.7 - n * 0.02, 0.085], c: 0xb0382c }); } };
   MS.jarsK = mkM(956, g => { shelf(g); jar(g, -0.3, 0xc8a070, 1); jar(g, 0, 0xb07048, 2); jar(g, 0.3, 0xd0b48a, 3); });
@@ -259,6 +301,10 @@ const mouseDraw = list => { if (!MICE) return; for (const q of MICE) { if (q.hid
     if (!c.rig) { c.rig = new G.Rig(G.AB.cat); c.mesh = Game.animalMesh('cat', 'plain'); c.M = G.m4(); c.seed = 3.1; c.ast = { graze: false, legH: 0.18, seed: 3.1, headYaw: 0 }; }
     c.ast.speed = c.speed; c.ast.phase = c.phase; if (c.pose && G.Beast && G.Beast.catPose) G.Beast.catPose(c, c.pose, tt); else G.animAnimal(c.rig, c.ast, tt); /* (one or the other: both eased toward their own shape and the cat never lay down) */
     c.rig.update(G.m4trs(c.M, c.x, c.y, c.z, c.f, 0, 0, 1, 1, 1)); const k = c.sk || (c.sk = { mesh: c.mesh, bones: c.rig.bones, outline: true, bs: [0, 0, 0, 0.6] }); k.bs[0] = c.x; k.bs[1] = c.y + 0.2; k.bs[2] = c.z; list.push(k); } catch (e) { console.error('houseq cat', e); } }; }
+/* 붉은 실을 두른 어린 양: 영화 뒤에는 줄 곁에서 풀을 뜯어요 */
+{ const sk0 = EP.skinned; EP.skinned = function (list, s, g0, t) { if (sk0) sk0.apply(this, arguments); if (Game.mode !== 'play' || !s || !s.flags || !s.flags.hq) return; try { const film = G.Cine && G.Cine.on; if (!film) { const f = s.flags.hq.leah; if (!f || (f.s | 0) < 4 || Math.hypot(P().x - LINE[0], P().z - LINE[1]) > 45) { if (LAMB) LAMB.on = 0; return; } const q = lineAt(1.5, -0.75); LAMB = Object.assign(LAMB || { phase: 0 }, { x: q[0], z: q[1], f: 2.6, speed: 0, graze: true, on: 1 }); } const c = LAMB; if (!c || !c.on) return;
+    if (!c.rig) { c.rig = new G.Rig(G.AB.sheep); c.mesh = Game.animalMesh('sheep', 'plain'); c.M = G.m4(); c.ast = { graze: false, legH: 0.3, seed: 2.3, headYaw: 0 }; } const tt = typeof t === 'number' ? t : performance.now() / 1000; c.ast.speed = c.speed; c.ast.phase = c.phase; c.ast.graze = c.graze; G.animAnimal(c.rig, c.ast, tt); c.rig.update(G.m4trs(c.M, c.x, hAt(c.x, c.z), c.z, c.f, 0, 0, 0.62, 0.62, 0.62));
+    const k = c.sk || (c.sk = { mesh: c.mesh, bones: c.rig.bones, outline: true, bs: [0, 0, 0, 0.8] }); k.bs[0] = c.x; k.bs[1] = hAt(c.x, c.z) + 0.3; k.bs[2] = c.z; list.push(k); } catch (e) { console.error('houseq lamb', e); } }; }
 /* 이피가 장부 끝을 잡고 살살 당겨 봐요 */
 { const M0 = G.Motion, H = G.Human; if (M0 && M0._ && H && H.reach) { const { B, P: POSE, add } = M0._; POSE.pullRoll = (rig, p, t) => { POSE.squat(rig, p, t); const q = Math.max(0, Math.sin(t * 2.6)) * 0.07; add(rig, B.chest, -q * 1.6, 0, 0, 1); add(rig, B.head, 0.12, 0, 0.1 * Math.sin(t * 1.3), 1); H.reach(rig, 'L', 'w', [0.1, 0.56, 0.44 - q], 1); H.reach(rig, 'R', 'w', [-0.1, 0.56, 0.44 - q], 1); }; if (M0.HOLD_IK_OFF) M0.HOLD_IK_OFF.add('pullRoll'); } }
 const put = (list, mesh, q, ry) => { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, q[0], hAt(q[0], q[1]), q[1], ry || 0, 0, 0, 1, 1, 1); list.push({ mesh, m, outline: true }); };
@@ -266,12 +312,20 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
     mouseDraw(list);
     if (g('leah') >= 4 && within(LINE)) put(list, MS.yarn, LINE, 0.3);
     if (g('lent') >= 5 && within(HERBP)) put(list, MS.herbs, HERBP, 0.25);
+    if (YARN && LAMB && LAMB.rig) { const w = LAMB.rig.world[16] || LAMB.rig.world[11], f = LAMB.f, e = [w[12] + Math.sin(f) * 0.07, w[13] - 0.02, w[14] + Math.cos(f) * 0.07]; let a; if (YARN.a === 'hand') { const h = p.rig.world[G.HBI.handL]; a = [h[12], h[13] - 0.05, h[14]]; } else { const q = lineAt(0.8, 0); a = [q[0], hAt(q[0], q[1]) + 1.2, q[1]]; }
+      const sag = YARN.a === 'hand' ? 0.02 : 0.1, N = 4; let b0 = a; for (let i = 1; i <= N; i++) { const t = i / N, b = [ln(a[0], e[0], t), ln(a[1], e[1], t) - Math.sin(t * Math.PI) * sag, ln(a[2], e[2], t)], dx = b[0] - b0[0], dy = b[1] - b0[1], dz = b[2] - b0[2], l = Math.hypot(dx, dy, dz) || 1, m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, b0[0], b0[1], b0[2], Math.atan2(dx, dz), -Math.asin(dy / l), 0, 1, 1, l); list.push({ mesh: MS.thread, m, outline: false }); b0 = b; } }
+    if (HEAP) { const h = p.rig.world[G.HBI.head]; if (h) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; m.set(h); list.push({ mesh: MS.heap, m, outline: true }); } }
+    if (LAMB && LAMB.rig && (LAMB.tie || g('leah') >= 4 && !(G.Cine && G.Cine.on))) { const h = LAMB.rig.world[1]; if (h) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; m.set(h); list.push({ mesh: MS.tie, m, outline: true }); } }
+    for (const b of BOWLS || []) { const q = b === 'hero' ? p : Game.npc(b), w = q && q.rig && q.rig.world; if (!w) continue; const a = w[G.HBI.handL], c = w[G.HBI.handR], m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, (a[12] + c[12]) / 2 + Math.sin(q.face) * 0.04, (a[13] + c[13]) / 2 - 0.05, (a[14] + c[14]) / 2 + Math.cos(q.face) * 0.04, q.face, 0, 0, 1.15, 1.15, 1.15); list.push({ mesh: MS.soup, m, outline: true }); }
+    if (g('lent') >= 4 && within(JSEAT, 40) && !(G.Cine && G.Cine.on)) { put(list, MS.empty, [JSEAT[0] - 1.45, JSEAT[1] - 0.35], 0); put(list, MS.empty, [JSEAT[0] - 1.4, JSEAT[1] + 0.05], 1); }
     if (DISH && DISH.rig && DISH.rig.world && G.HBI) { const q = DISH.rig.world[G.HBI.handL]; if (q) { const m = MP[mk] || (MP[mk] = G.m4()); mk++; G.m4trs(m, q[12] + Math.sin(DISH.face) * 0.07, q[13] - 0.02, q[14] + Math.cos(DISH.face) * 0.07, 0, 0, 0, 1, 1, 1); list.push({ mesh: MS.dish, m, outline: true }); } }
     { const c = ((s.flags.dep || {}).d_cook || {}).nose; if (c && within(JARS, 30)) put(list, c === 'knot' ? MS.jarsK : MS.jarsT, JARS, JARF); }
     if ((on('d_garden') || g('gard') >= 3) && within(TRUNK, 40)) { if (!MS.marks) markMesh(); put(list, MS.marks, TRUNK, 0); if (CUT || ((s.flags.dep || {}).d_garden || {}).mark) put(list, MS.markJ, TRUNK, 0); }
     if (g('gard') >= 4 && within(SAPL)) put(list, MS.palm, SAPL, 0.6);
   } catch (e) { console.error('houseq dyn', e); } };
 if (G.Depth) { const Dp = G.Depth;
+  Dp.tale('d_winnow', () => '털을 고르고 꼭두서니 뿌리를 캐어 실을 붉게 물들였어요. 다 널었다 싶을 때 어린 양이 실 끝을 물고 갔지요. 줄 곁에는 지금도 붉은 실을 목에 두른 양이 풀을 뜯어요.');
+  Dp.tale('d_lentil', () => '아버지와 천천히 걸어 고수를 뜯고, 해 질 녘에 나란히 앉아 수프를 먹었어요. 아버지는 그릇을 받고 한참 냄새만 맡으셨어요. 장막 곁에 고수 씨를 심어 두었지요.');
   Dp.after('d_store', { who: 'scribe', days: 1, until: 'c2_flee', hail: '요셉! 셈이 또 안 맞네!', when: s => s.step !== 'c2_flee',
     lines: ['고양이가 밤새 잡은 쥐를 아침마다 내 자리에 늘어놓네. 나란히. 내가 세기 좋게.', '그제는 셋, 어제는 넷이라고 적었지. 그런데 오늘 보니 하나가 눈을 뜨고 달아나더군.', { n: '요셉', t: '(뭐라고 할까?)' }],
     ask: { k: 'count', opts: [{ t: '그럼 셋이라고 고쳐 적으시지요', v: 'three', r: ['이미 적은 걸 고치라고? …「넷. 하나는 나갔음.」 이러면 되겠구먼.'] }, { t: '장부는 이제 꺼내셨어요?', v: 'book', r: ['아직 그 밑에 있네. 새 장부를 샀지. 첫 줄에 「헌 장부 하나, 고양이가 쓰는 중」이라고 적었네.'] }] },
@@ -287,5 +341,5 @@ if (G.Depth) { const Dp = G.Depth;
     gift: { bread: 2 }, tale: '얼마 뒤 요리사의 코가 돌아왔어요. 그는 그동안 만든 것을 다 먹어 보고 한참 말이 없었대요.' });
   Dp.tale('d_cook', r => '무섭기로 소문난 요리사가 요셉의 손맛을 시험했어요. 알고 보니 감기로 맛을 잃어 요셉의 혀를 빌리려던 것이었지요. ' + (r.nose === 'knot' ? '부엌 단지에는 매듭 묶은 끈이 달렸어요. 소금은 하나, 꿀은 둘, 밀가루는 셋.' : r.nose ? '그 뒤로 부엌에는 요셉의 맛보기 접시가 놓였어요.' : ''));
 }
-G.HouseQ = { E, films: { miceFilm, catFilm, tasteFilm, markFilm }, WT: () => WT };
+G.HouseQ = { E, films: { miceFilm, catFilm, tasteFilm, markFilm, lineFilm, supFilm }, WT: () => WT };
 })(window.G);
