@@ -2606,7 +2606,7 @@ float F=log2(max(s,1e-6))*0.0294+(n2-0.5)*0.045*smoothstep(0.0,0.35,y),e=fwidth(
 float q=(n1-0.5)*0.05+(n2-0.5)*0.03,k1=smoothstep(-e,e+0.010,F),g=max(e-0.006,0.0),k2=smoothstep(0.016-g,0.034+e,F),k3=smoothstep(0.036-g,0.060+e,F+q-0.030*y),k4=smoothstep(0.074-g,0.112+e*0.6,F+q*1.2-0.085*y); /* (far off the tones melt into one warm gold) */
 vec3 c=mix(vec3(0.98,0.24,0.045),vec3(1.0,0.47,0.08),k2);c=mix(c,vec3(1.0,0.70,0.19),k3);c=mix(c,vec3(1.0,0.94,0.66),k4); /* red-orange rim, orange, gold, the pale heart low down */
 c=mix(c,c*vec3(1.0,0.72,0.55),0.5*max(-vA.y,0.0)); /* the sheet behind is deeper in colour */
-float lo=smoothstep(-0.02,0.15,y+F*0.25),al=k1*mix(0.70,0.98,k2)*mix(0.16,1.0,lo)*(1.0-0.45*smoothstep(0.85,1.35,y));c=mix(vec3(0.24,0.34,0.95),c,smoothstep(0.0,0.10,y+F*0.2)); /* a breath of blue where it leaves the wood */
+float lo=smoothstep(-0.02,0.15,y+F*0.25),al=k1*mix(0.70,0.98,k2)*mix(0.16,1.0,lo)*(1.0-0.45*smoothstep(0.85,1.35,y));c=mix(vec3(0.20,0.27,0.74),c,smoothstep(0.0,0.09,y+F*0.2)); /* a breath of blue where it leaves the wood */
 c=mix(c,c*0.90+vec3(0.10),uFs.x*0.6);c.gb*=1.0-vB.z*vec2(0.24,0.38); /* (the glow that js/post.js lays over it would turn a big flame yellow all over) */ al*=uFs.y*(1.0-0.20*uFs.x)*(1.0-0.45*max(vA.y,0.0)*(1.0-smoothstep(0.12,0.55,y)));o=vec4(c*al,al*mix(0.66,0.97,k2));}`;
 
 // ------------------------------------------------------------------ renderer
