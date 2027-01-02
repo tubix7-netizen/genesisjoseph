@@ -61,7 +61,8 @@ void main(){
   { // v41 a fine drawn line where one thing ends in front of another (1/z again: a flat floor never makes a line), and the soft contact shade
     float zc=1.0-texture(uZ,v).r;float sky=texture(uA,v).a;
 #ifdef AO
-    float ao=texture(uO,v).r;c*=mix(vec3(1.0),mix(vec3(0.56,0.50,0.60),vec3(0.66,0.62,0.80),uGfx.y),ao*mix(0.72,0.58,uGfx.y)); // (v61 the contact shade is lighter and cooler: a clean blue-violet, not soot)
+    float ao=texture(uO,v).r;float skn=uGfx.y*step(0.9885,sky)*(1.0-step(0.9960,sky)); // v67 on skin (marked in js/core.js) the shade is a deeper brown: the violet one laid a grey-mauve patch on every neck and open collar
+    c*=mix(vec3(1.0),mix(mix(vec3(0.56,0.50,0.60),vec3(0.66,0.62,0.80),uGfx.y),vec3(0.86,0.73,0.66),skn),ao*mix(0.72,0.58,uGfx.y)); // (v61 the contact shade is lighter and cooler: a clean blue-violet, not soot)
 #endif
     vec2 e=uPj.w*uPx;float l=1.0-texture(uZ,v-vec2(e.x,0.0)).r,r=1.0-texture(uZ,v+vec2(e.x,0.0)).r,u=1.0-texture(uZ,v+vec2(0.0,e.y)).r,d=1.0-texture(uZ,v-vec2(0.0,e.y)).r;
     float m=max(zc,1e-6),z=uPj.x/m,pxa=uPj.w*uPx.y/uPj.y*0.5; // (size of a pixel at one metre)
