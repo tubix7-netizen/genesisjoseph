@@ -40,6 +40,83 @@ const kill = id => { if (Game.npc(id)) { Game.npcFollow(id, false); Game.removeN
 const act = k => { const p = P(); p.emote = { k, t: 0, dur: 1.4 }; };
 const stageObj = (key, list) => list.map(([t, k]) => ({ t, ok: () => (F(key).s | 0) >= k }));
 
+
+// ------------------------------------------------------------------ v62 짧은 영화 넷 (말 없이). 웃김: 줄어드는 빵 · 마지막 무화과 / 감동: 어미와 새끼 / 교훈: 무른 말뚝, 단단한 말뚝
+const film = (shots, end) => { const f = G.EgyptQ && G.EgyptQ.sideFilm; if (!(G.Cine && G.Cine.play)) { end && end(); return; } (f || ((a, e) => G.Cine.play(a, e)))(shots.map(o => Object.assign({ cut: true, keepFrame: true }, o)), end); };
+const up = (x, z, h) => [x, hAt(x, z) + h, z], ln = (a, b, k) => a + (b - a) * k, c01 = k => Math.max(0, Math.min(1, k)), es = k => { k = c01(k); return k * k * (3 - 2 * k); };
+const pose = (n, k, f) => { if (!n) return; n.walk = n.wander = null; n.sit = false; n.talking = false; n.emote = null; n.act = k; if (f !== undefined) n.face = n.homeFace = f; if (n.rig) n.rig.cut = 1; };
+const hero = (x, z, f, k) => { const p = P(); Game.teleport(x, z, f); p.emote = null; p.cpose = k ? { k, t: 0, dur: 90, hold: true } : null; if (p.rig) p.rig.cut = 1; };
+{ const M0 = G.Motion, H = G.Human; if (M0 && M0._ && H && H.reach) { const { B, P: POSE, add } = M0._, N = [];
+  const def = (k, f) => { POSE[k] = f; N.push(k); };
+  /* (the children stand: a knee-high oven would hide them sitting) */
+  const belly = rig => { H.reach(rig, 'L', 'w', [0.1, 1.0, 0.2], 1); H.reach(rig, 'R', 'w', [-0.1, 1.0, 0.2], 1); }, back = rig => { H.reach(rig, 'L', 'w', [0.07, 0.94, -0.2], 1); H.reach(rig, 'R', 'w', [-0.07, 0.94, -0.2], 1); };
+  def('gqSit', (rig, p, t) => { belly(rig); add(rig, B.chest, 0.1, 0, 0, 1); add(rig, B.head, 0.34, 0, 0, 1); });
+  def('gqChew', (rig, p, t) => { const d = es((t - 1.2) / 0.5); H.reach(rig, 'L', 'w', [0.1, 1.0, 0.2], 1); H.reach(rig, 'R', 'w', [-0.03, 1.4 + 0.015 * Math.sin(t * 9) - 0.3 * d, 0.2], 1); add(rig, B.head, 0.05 + 0.06 * Math.sin(t * 9), 0, 0, 1); });
+  def('gqPeek', (rig, p, t) => { const y = 0.8 * (es(t / 0.3) - 2 * es((t - 0.75) / 0.35) + es((t - 1.45) / 0.3)), k = es((t - 1.65) / 0.5); belly(rig); add(rig, B.head, 0.05 + 0.15 * k, y, 0, 1); if (k > 0) { add(rig, B.pelvis, 0.3 * k, 0, 0, 1); add(rig, B.chest, 0.45 * k, 0, 0, 1); H.reach(rig, 'R', 'w', [-0.05, 0.86, 0.72], k); } });
+  def('gqSky', (rig, p, t) => { back(rig); add(rig, B.chest, -0.1, 0, 0.05 * Math.sin(t * 2), 1); add(rig, B.head, -0.5, 0, 0.1 * Math.sin(t * 2), 1); });
+  def('gqRope', (rig, p, t) => { const q = Math.sin(t * 7) * 0.03, y = rig.def[B.footL][3]; rig.off[1] -= 0.1; rig.off[2] -= 0.12; add(rig, B.pelvis, -0.14 + q, 0, 0, 1); add(rig, B.chest, -0.14 + q, 0, 0, 1); add(rig, B.head, 0.16, 0, 0, 1); H.plant(rig, 'L', [0.14, y, 0.28], 1); H.plant(rig, 'R', [-0.14, y, -0.16], 1); H.reach(rig, 'L', 'w', [0.05, 1.12, 0.42 + q], 1); H.reach(rig, 'R', 'w', [-0.05, 1.02, 0.3 + q], 1); });
+  def('gqArm', (rig, p, t) => { const q = Math.sin(t * 6) * 0.03; add(rig, B.chest, 0.16 + q, 0, 0, 1); add(rig, B.head, 0.22, 0, 0, 1); H.reach(rig, 'L', 'w', [0.0, 1.62 + q, 0.3], 1); H.reach(rig, 'R', 'w', [-0.2, 1.02, 0.2], 0.8); });
+  def('gqBask', (rig, p, t) => { H.reach(rig, 'L', 'w', [0.2, 1.0, 0.3], 1); H.reach(rig, 'R', 'w', [-0.2, 1.0, 0.3], 1); add(rig, B.head, 0.16, 0, 0, 1); });
+  def('gqBonk', (rig, p, t) => { const b = t < 0.05 ? 0 : Math.exp(-(t - 0.05) * 5) * Math.cos((t - 0.05) * 16), u = es((t - 1) / 0.5); rig.off[1] -= 0.05 * Math.max(0, b); H.reach(rig, 'L', 'w', [0.2, 1.0, 0.3], 1); H.reach(rig, 'R', 'w', [-0.2, 1.0, 0.3], 1); add(rig, B.head, 0.35 * b - 0.6 * u, 0, 0, 1); add(rig, B.chest, 0.1 * b - 0.08 * u, 0, 0, 1); });
+  def('gqWall', (rig, p, t) => { const q = Math.sin(t * 1.3) * 0.01; add(rig, B.chest, 0.14 + q, 0, 0, 1); add(rig, B.head, 0.1, 0, 0, 1); H.reach(rig, 'L', 'w', [0.16, 1.02, 0.42], 1); H.reach(rig, 'R', 'w', [-0.12, 1.02, 0.42], 1); });
+  if (M0.HOLD_IK_OFF) for (const k of N) M0.HOLD_IK_OFF.add(k); } }
+const FX = { loaf: null, figs: null, wind: 0, roll: null, lamb: null, ewe: null };
+/* 웃김 · 할아버지 몫: 한 덩이를 남겨 두었는데, 볼 때마다 작아져요 */
+const ovenAt = () => { const t = TENT.judah(); return [t[0] + 3.8, t[1] + 3.6]; };
+function loafFilm(done) { const O = ovenAt(), D = [-0.5, 0.866], R = [0.866, 0.5], at = (u, v) => [O[0] + R[0] * u + D[0] * v, O[1] + R[1] * u + D[1] * v], C = (u, v, h) => { const q = at(u, v); return up(q[0], q[1], h); }, fC = Math.atan2(D[0], D[1]); spawnKids();
+  const K = i => Game.npc('gqKid' + i), kid = (i, k) => { const q = at(i ? 0.5 : -0.5, -0.72), n = K(i); if (!n) return; if (Math.hypot(n.x - q[0], n.z - q[1]) > 0.05) Game.npcTo('gqKid' + i, q[0], q[1], fC, false); pose(n, k, Math.atan2(at(0, 0.7)[0] - q[0], at(0, 0.7)[1] - q[1])); };
+  const two = { cam: C(0, 3.1, 1.25), look: C(0, -0.35, 0.62), fov: 0.86 }, tick = () => sfx('eat', { vol: 0.3 });
+  film([
+    { fn: () => { kid(0, 'gqSit'); kid(1, 'gqSit'); const q = at(1.05, 0.5); hero(q[0], q[1], Math.atan2(O[0] - q[0], O[1] - q[1]), 'squat'); FX.loaf = 1; }, cam: C(-1.2, 4.1, 1.65), cam2: C(-0.9, 3.9, 1.5), look: C(0.16, -0.1, 0.62), fov: 0.96, dur: 4.2, min: 1.8, t: '마지막 한 덩이는 할아버지 몫으로 남겨 두었어요.' },
+    Object.assign({ fn: () => { const q = at(-3.4, -4.6); hero(q[0], q[1], fC + Math.PI); kid(0, 'gqPeek'); kid(1, 'gqSit'); } , dur: 2.5, min: 1.2 }, two),
+    Object.assign({ fn: () => { kid(0, 'gqChew'); kid(1, 'gqPeek'); FX.loaf = 2; tick(); }, dur: 2.5, min: 1.2 }, two),
+    Object.assign({ fn: () => { kid(0, 'gqPeek'); kid(1, 'gqChew'); FX.loaf = 3; tick(); }, dur: 2.5, min: 1.2 }, two),
+    { fn: () => { kid(0, 'gqSky'); kid(1, 'gqSky'); FX.loaf = 4; const q = at(1.05, 0.5); hero(q[0], q[1], Math.atan2(O[0] - q[0], O[1] - q[1]), 'squat'); }, cam: C(-0.9, 3.9, 1.5), cam2: C(-0.6, 3.4, 1.35), look: C(0.16, -0.1, 0.64), fov: 0.96, dur: 4.6, min: 2.2 }
+  ], () => { FX.loaf = null; const p = P(); p.cpose = null; p.emote = null; for (const i of [0, 1]) { const n = K(i); if (n) { n.act = null; n.wander = { r: 1.2, cx: n.x, cz: n.z, tx: null, wait: 3 }; } } done(); }); }
+/* 감동 · 어미와 새끼: 절뚝이며 걸어온 새끼의 냄새를 어미가 맡아요. 두 사람은 담 밖에서 보고만 있어요 */
+const EWE = () => { const p = PEN(); return [p[0] + 1.2, p[1] + 1.5]; };
+function lambFilm(done) { const p = PEN(), E0 = EWE(), A = [p[0] + 4.6, p[1] + 1.9], Z = [E0[0] + 1.32, E0[1] + 0.1], fE = Math.atan2(Z[0] - E0[0], Z[1] - E0[1]), fL = Math.atan2(E0[0] - A[0], E0[1] - A[1]), C = (x, z, h) => up(p[0] + x, p[1] + z, h), n = Game.npc('gqLamb'), r = Game.npc('reuben'); let b = 0;
+  const S0 = (k, o) => { FX[k] = Object.assign(FX[k] || { phase: 0 }, o); }, walk = t => { const a = c01(t), q = [ln(A[0], Z[0], a), ln(A[1], Z[1], a)], o = FX.lamb; const d = o ? Math.hypot(q[0] - o.x, q[1] - o.z) : 0; S0('lamb', { x: q[0], z: q[1], f: fL, speed: a > 0 && a < 1 ? 0.7 : 0, limp: a > 0 && a < 1 }); FX.lamb.phase += d * 9; };
+  const clear = () => { let i = 0; for (const a of Game.ENT.animals || []) if (Math.hypot(a.x - p[0] - 1.5, a.z - p[1] - 1) < 5.2) { a.x = p[0] - 4.2 + (i % 3) * 1.4; a.z = p[1] - 2.2 - (i / 3 | 0) * 0.9; if (a.tx !== undefined) { a.tx = a.x; a.tz = a.z; } i++; } for (const id of ['gad', 'asher', 'dan', 'simeon']) { const m = Game.npc(id); if (m && Math.hypot(m.x - p[0] - 2, m.z - p[1] - 1) < 6) { m.walk = null; Game.npcTo(id, p[0] + 5 + i * 1.2, p[1] - 7, 0.4, false); if (m.wander) m.wander = Object.assign({}, m.wander, { tx: null, wait: 25 }); i++; } } };
+  const men = () => { const q = C(8.0, 1.0, 0); hero(q[0], q[2], -1.45, 'gqWall'); if (r) { const w = C(7.9, 2.1, 0); Game.npcFollow('reuben', false); Game.npcTo('reuben', w[0], w[2], -1.6, false); pose(r, 'gqWall', -1.6); } };
+  film([
+    { fn: () => { if (n) { Game.npcFollow('gqLamb', false); n.forceVis = false; } clear(); men(); S0('ewe', { x: E0[0], z: E0[1], f: fE + 2.2, graze: true, head: 0, speed: 0 }); walk(0); }, cam: C(-2.2, 2.9, 1.7), cam2: C(-1.9, 2.8, 1.6), look: C(4.2, 1.4, 0.7), fov: 0.84, dur: 3.6, min: 1.6, music: 'j_hope', each: t => { if (t > 1 && !b) { b = 1; sfx('sheep', { soft: 1, pitch: 1.5 }); } const u = es((t - 1.3) / 0.9); S0('ewe', { graze: t < 1.3, f: fE + 2.2 * (1 - u), speed: u > 0 && u < 1 ? 0.4 : 0 }); } },
+    { fn: () => { b = 0; S0('ewe', { graze: false, f: fE, speed: 0 }); }, cam: C(2.7, -0.7, 0.7), cam2: C(2.4, -0.6, 0.6), look: C(4.1, 1.8, 0.38), look2: C(3.0, 1.7, 0.42), fov: 0.84, dur: 4.2, min: 1.8, each: t => walk((t + 0.2) / 4.9) },
+    { fn: () => { walk(1); b = 0; }, cam: C(1.9, -1.35, 0.95), cam2: C(1.95, -1.05, 0.85), look: C(1.9, 1.55, 0.48), fov: 0.8, dur: 4.6, min: 2.2, each: t => { walk(1); S0('ewe', { nuz: es((t - 0.4) / 1.1) }); if (t > 1.9 && !b) { b = 1; sfx('sheep', { soft: 1 }); } } },
+    { fn: () => { b = 0; }, cam: C(3.6, 0.4, 1.25), cam2: C(3.9, 0.5, 1.25), look: C(7.9, 1.55, 1.3), fov: 0.72, dur: 3.2, min: 1.5 },
+    { fn: () => { const p0 = P(); p0.cpose = null; }, cam: C(10.4, -0.3, 2.0), cam2: C(10.6, -0.4, 2.05), look: C(2.6, 1.3, 0.5), fov: 0.84, dur: 2.8, min: 1, home: true }
+  ], () => { FX.lamb = FX.ewe = null; const p0 = P(); p0.cpose = null; p0.emote = null; if (r) { r.act = null; } if (n) { n.forceVis = undefined; Game.npcTo('gqLamb', Z[0], Z[1], fL, false); n.wander = { r: 1.1, cx: Z[0] + 0.6, cz: Z[1], tx: null, wait: 4 }; } done(); }); }
+/* 교훈 · 모래바람: 무른 애굽 말뚝은 굴러가고, 공들여 깎은 말뚝은 버텨요 */
+const PEGS = [[3.6, 3.7], [1.5, 4.2], [-1.5, 4.2], [-3.6, 3.7]];
+const tentRy = () => { const b = (S().bld || []).find(q => q.pre && q.name === '레위의 장막'); return b ? b.ry || 0 : 1.1; };
+const tl = (lx, lz) => { const t = TENT.levi(), a = tentRy(); return [t[0] + lx * Math.cos(a) + lz * Math.sin(a), t[1] - lx * Math.sin(a) + lz * Math.cos(a)]; };
+function gust(a, b, h) { if (!G.FX) return; for (let i = 0; i < 3; i++) { const q = tl(a + Math.random() * 3, b + Math.random() * 3); G.FX.burst(q[0], hAt(q[0], q[1]) + Math.random() * (h || 1.6), q[1], 1, { c: [0.84, 0.74, 0.54], sp: 2.6, up: 0.2, size: 0.34, a: 0.26, life: 1.1, drag: 0.5 }); } }
+function pegFilm(done) { const C = (x, z, h) => { const q = tl(x, z); return up(q[0], q[1], h); }, a = tentRy(), n = Game.npc('levi'), fA = (q, w) => Math.atan2(w[0] - q[0], w[1] - q[1]); let g = 0, hit = 0;
+  const wind = (x, z, h) => t => { if (t > g) { g = t + 0.07; gust(x, z, h); } }, PL = tl(2.15, 3.35), PJ = tl(-0.5, 5.5);
+  film([
+    { hour: 15, fn: () => { g = 0; FX.wind = 1; FX.roll = null; if (n) { Game.npcFollow('levi', false); Game.npcTo('levi', PL[0], PL[1], 0, false); pose(n, 'gqRope', fA(PL, tl(1.45, 3.1))); } hero(PJ[0], PJ[1], fA(PJ, tl(0, 1.9)), 'gqArm'); }, cam: C(-1.6, 11.2, 2.0), cam2: C(-1.2, 10.6, 1.85), look: C(0.85, 3.0, 1.2), fov: 0.95, dur: 4.2, min: 1.8, sfx: 'wind', each: wind(-4, 2, 2.2) },
+    { fn: () => { g = 0; }, cam: C(2.5, 5.9, 0.42), cam2: C(2.35, 5.6, 0.36), look: C(1.5, 4.1, 0.16), fov: 0.6, dur: 3.4, min: 1.5, each: wind(0, 3, 0.5) },
+    { fn: () => { g = 0; hit = 0; }, cam: C(-1.0, 7.9, 1.15), cam2: C(-0.95, 7.6, 1.05), look: C(-0.95, 5.8, 0.1), fov: 0.72, dur: 3.8, min: 1.8, each: t => { wind(-3, 4, 0.6)(t); const k = es((t - 0.3) / 2.1); FX.roll = { q: tl(-2.3 + 1.55 * k, 6.15 - 0.2 * k), r: k * 15, a }; if (k >= 1 && !hit) { hit = 1; sfx('thud', { vol: 0.25, pitch: 1.8 }); } } },
+    { fn: () => { FX.wind = 0; if (n) pose(n, 'standTall', fA(PL, PJ)); hero(PJ[0], PJ[1], fA(PJ, PL), 'standTall'); }, cam: C(-1.2, 10.4, 1.8), look: C(0.85, 3.2, 1.15), fov: 0.95, dur: 3.6, min: 1.6, t: '무른 말뚝은 바람에 굴러갔고, 깎아 박은 말뚝은 꿈쩍도 하지 않았어요.' }
+  ], () => { FX.wind = 0; FX.roll = null; const p = P(); p.cpose = null; p.emote = null; if (n) n.act = null; done(); }); }
+/* 웃김 · 마지막 무화과: 다 떨어졌다 싶을 때 하나가 머리에 톡. 옆으로 비켜서자 또 톡 */
+function figFilm(done) { const a0 = [FIG[0] + 0.55, FIG[1] + 1.15], a1 = [FIG[0] - 0.55, FIG[1] + 1.25], C = (x, z, h) => up(FIG[0] + x, FIG[1] + z, h), n = Game.npc('simeon'); let hit = 0;
+  const drop = (q, t, t0) => { const y0 = 2.35, top = 1.86, d = t - t0; if (d < 0) { FX.figs = [{ q, y: y0 }]; return; } const y = y0 - 4.9 * d * d; if (y > top) { FX.figs = [{ q, y }]; return; } if (!hit) { hit = 1; P().cpose = { k: 'gqBonk', t: 0, dur: 90, hold: true }; sfx('thud', { vol: 0.35, pitch: 2 }); } const e = d - 0.316; const x = q[0] + Math.min(0.5, e * 0.9), h = Math.max(0.05, top + 1.4 * e - 4.9 * e * e); FX.figs = [{ q: [x, q[1] + Math.min(0.45, e * 0.8)], y: h }]; };
+  const wide = { cam: C(-0.1, 6.0, 1.5), look: C(-0.25, 0.9, 1.25), fov: 0.92 };
+  film([
+    Object.assign({ fn: () => { hit = 0; if (n) { const q = [FIG[0] - 1.45, FIG[1] + 0.45]; Game.npcTo('simeon', q[0], q[1], 0, false); pose(n, null, Math.atan2(a0[0] - q[0], a0[1] - q[1])); } hero(a0[0], a0[1], 0.1, 'gqBask'); }, dur: 4.4, min: 2, each: t => drop(a0, t, 1.5) }, wide),
+    { cam: C(0.9, 2.75, 1.55), cam2: C(0.85, 2.6, 1.55), look: C(0.55, 1.15, 1.6), fov: 0.6, dur: 2.2, min: 1, fn: () => { const c = P().cpose; if (c) c.t = 1.1; } },
+    Object.assign({ fn: () => { hit = 0; hero(a1[0], a1[1], 0.1, 'gqBask'); }, dur: 4.6, min: 2.2, each: t => drop(a1, t, 1.7) }, wide)
+  ], () => { FX.figs = null; const p = P(); p.cpose = null; p.emote = null; if (n) n.act = null; done(); }); }
+/* the ewe and the lamb of the film, and the ewe that stays by her lamb afterwards */
+{ const sk0 = EP.skinned; EP.skinned = function (list, s, g0, t) { if (sk0) sk0.apply(this, arguments); if (!s || Game.mode !== 'play' || !after(s)) return; try { const p = PEN(), tt = typeof t === 'number' ? t : performance.now() / 1000; if (Math.hypot(Game.CAM.x - p[0], Game.CAM.z - p[1]) > 60 && !(G.Cine && G.Cine.on)) return;
+    const f = s.flags.gq && s.flags.gq.lamb, stay = s.side && ((s.side.done && s.side.done.g_lamb !== undefined) || (s.side.act && s.side.act.g_lamb && f && (f.s | 0) >= 5)), act0 = s.side && s.side.act && s.side.act.g_lamb; let ewe = FX.ewe;
+    if (!ewe && (stay || act0)) { const q = EWE(); ewe = FX.eweStay || (FX.eweStay = { phase: 0 }); Object.assign(ewe, { x: q[0], z: q[1], f: stay ? 1.3 : Math.sin(tt * 0.3) * 1.2, graze: stay && Math.sin(tt * 0.21) > -0.3, speed: 0, nuz: 0 }); }
+    for (const [c, sc, k0] of [[ewe, 0.96, 'E'], [FX.lamb, 0.6, 'L']]) { if (!c) continue; const r = FX['r' + k0] || (FX['r' + k0] = { rig: new G.Rig(G.AB.sheep), mesh: Game.animalMesh('sheep', 'plain'), M: G.m4(), ast: { graze: false, legH: 0.3, seed: k0 === 'E' ? 5.1 : 2.7, headYaw: 0 } });
+      r.ast.speed = c.speed || 0; r.ast.phase = c.phase || 0; r.ast.graze = !!c.graze; G.animAnimal(r.rig, r.ast, tt); if (c.nuz && r.rig.rot) { r.rig.rot[3] += 0.62 * c.nuz + 0.05 * c.nuz * Math.sin(tt * 3); }
+      const hop = c.limp ? Math.abs(Math.sin(tt * 4.2)) : 0; r.rig.update(G.m4trs(r.M, c.x, hAt(c.x, c.z) + 0.02 * hop, c.z, c.f, 0.07 * hop, 0.05 * hop, sc, sc, sc)); const k = r.sk || (r.sk = { mesh: r.mesh, bones: r.rig.bones, outline: true, bs: [0, 0, 0, 1.2] }); k.bs[0] = c.x; k.bs[1] = hAt(c.x, c.z) + 0.5; k.bs[2] = c.z; list.push(k); }
+  } catch (e) { console.error('goshen sheep', e); } }; }
+
 // ------------------------------------------------------------------ ① 르우벤의 길 잃은 어린양
 QS.g_lamb = { giver: 'reuben', title: '르우벤의 길 잃은 어린양', when: after,
   offer: ['아우야, 어미양이 아침부터 울기만 한다. 새끼 하나가 안 보여.', '…예전 같으면 내가 너를 찾으러 갔어야 했는데. 같이 가 주겠느냐? 우리부터 보자.'],
@@ -47,17 +124,17 @@ QS.g_lamb = { giver: 'reuben', title: '르우벤의 길 잃은 어린양', when:
   obj: stageObj('lamb', [['양 우리 살피기', 1], ['발자국 따라 광야로 (르우벤과 함께)', 2], ['다친 어린양에게 부목 대기', 3], ['바위 그늘에서 하룻밤', 4], ['울타리 구멍 막기', 5]]),
   loc: () => { const s = F('lamb').s | 0; if (s === 0 || s === 4) return { x: PEN()[0] + 7.6, z: PEN()[1] }; if (s === 5) return 'npc:reuben'; if (s === 1) { const i = Math.min(TRACK.length - 1, F('lamb').k | 0); return { x: TRACK[i][0], z: TRACK[i][1] }; } if (s === 2 || s === 3) return { x: ROCK[0] - 1.6, z: ROCK[1] + 1 }; return null; }, /* (the pen is 12.6 × 9.6: stand outside it, on the camp side) */
   prog: () => ['우리부터 보자. 울타리 어디가 터졌을 거다.', '발자국을 놓치지 마라. 집중해서 보면 작은 발굽 자국이 보일 게다.', '저기다! 바위틈에… 다리를 다쳤구나.', '해가 졌다. 이 녀석을 안고 밤길을 갈 순 없지. 여기서 불을 피우자.', '우리로 돌아가자. 그 구멍부터 막아야지.', '…고맙다, 아우야.'][Math.min(5, F('lamb').s | 0)],
-  done: [L('reuben', '(어미양에게 새끼를 안겨 주며) 봐라, 어미가 금세 알아보는구나.', 'happy'), L('reuben', '…그날 도단에서 나는 너를 찾으러 다시 갔는데, 너는 없었다. 오늘은 찾았구나. 잃은 하나를 찾아 돌아오는 게 이렇게 기쁜 일이었구나.', 'tender'), T('르우벤의 어린양은 고센 양 우리에 남았어요. 우리 곁을 지나면 다리를 조금 절며 다가와요.')],
-  finish() { walkWith('reuben', false); goHome('reuben'); const l = Game.npc('gqLamb'); if (l) { Game.npcFollow('gqLamb', false); const p = PEN(); l.name = '르우벤의 어린양'; Game.npcTo('gqLamb', p[0], p[1], 0, false); l.wander = { r: 2.5, cx: p[0], cz: p[1], tx: null, wait: 3 }; } },
+  done: [L('reuben', '(어미양에게 새끼를 안겨 주며) 봐라, 어미가 금세 알아보는구나.', 'happy'), L('reuben', '…그날 도단에서 나는 너를 찾으러 다시 갔는데, 너는 없었다. 오늘은 찾았구나. 잃은 하나를 찾아 돌아오는 게 이렇게 기쁜 일이었구나.', 'tender'), T('르우벤의 어린양은 고센 양 우리에 남았어요. 이제는 어미 곁을 떠나지 않아요.')],
+  finish() { walkWith('reuben', false); goHome('reuben'); const l = Game.npc('gqLamb'); if (l) { Game.npcFollow('gqLamb', false); const p = PEN(); l.name = '르우벤의 어린양'; const q = EWE(); Game.npcTo('gqLamb', q[0] + 0.85, q[1] + 0.22, -1.7, false); l.wander = { r: 1.1, cx: q[0] + 1.4, cz: q[1] + 0.2, tx: null, wait: 3 }; } },
   reward: { silver: 8, items: { wool: 2, milk: 1 }, heart: 1 } };
-function lambPen() { const p = PEN(), h = hAt(p[0], p[1]); walkWith('reuben', true); cine([{ hour: 9, cam: [p[0] + 6, h + 2.4, p[1] + 6], look: [p[0], h + 0.6, p[1]], dur: 6, t: '어미양 한 마리가 울타리 모퉁이에서 자꾸 울어요. 아래쪽 가시나무 울이 뜯겨 있어요.' }],
+function lambPen() { const p = PEN(), h = hAt(p[0], p[1]); walkWith('reuben', true); cine([{ hour: 9, cam: [p[0] + 6, h + 2.4, p[1] + 6], look: [p[0], h + 0.6, p[1]], dur: 6, t: '어미양 한 마리가 울타리 모퉁이에서 자꾸 울어요. 담 모퉁이가 무너져 틈이 벌어져 있어요.' }],
   () => say([L('reuben', '여기로 빠져나갔구나. 발자국이 남쪽 광야로 나 있다. 같이 따라가자.', 'calm'), T('발자국이 이어져요. 「집중」을 켜면 더 잘 보여요. 르우벤이 함께 걸어요.')], () => { F('lamb').s = 1; F('lamb').k = 0; G.UI.quest(); })); }
 function lambSplint() { mg('balance', { title: '부목 대기', hint: '어린양 다리를 곧게 잡고, 막대와 천을 고르게 감아요. 한쪽으로 기울면 다리가 틀어져요.', dur: 9 }, () => { const f = F('lamb'); f.s = 3; sfx('sheep', { soft: 1 }); G.UI.quest();
   say([L('reuben', '목자 손이구나. 아버지가 너한테만 그런 걸 가르치셨지. …그땐 그게 그렇게 샘이 났다.', 'tender'), T('해가 졌어요. 바위 그늘에서 불을 피우고 밤을 지내요.')]); }); }
 function lambNight() { const r = ROCK, h = hAt(r[0], r[1]); cine([{ hour: 20.6, fn: () => { Game.teleport(r[0] - 1.6, r[1] + 1.2, 1.2); const n = Game.npc('reuben'); if (n) { Game.npcFollow('reuben', false); Game.npcTo('reuben', r[0] - 3.2, r[1] + 0.2, 1.4, false); n.sit = true; } Game.FX && Game.FX.burst(r[0] - 2.4, h + 0.3, r[1] + 1.4, 30, { c: [1, 0.6, 0.2], sp: 0.6, up: 1.6, size: 0.08, life: 1 }); sfx('fire', { vol: 0.5 }); },
   cam: [r[0] - 6, h + 1.8, r[1] + 5], look: [r[0] - 2, h + 0.8, r[1] + 0.6], dur: 8, t: '바위 그늘에 불을 피웠어요. 요셉은 어린양을 품에 안고, 르우벤은 불 건너편에서 밤새 불을 지켰어요.' }],
   () => sleepHere('fire', '불이 사위어 가고, 품속의 어린양이 따뜻했어요. 요셉은 별을 보다 잠이 들었어요.', () => { const f = F('lamb'); f.s = 4; const n = Game.npc('reuben'); if (n) n.sit = false; walkWith('reuben', true); const l = spawn('gqLamb', { name: '다친 어린양', animal: 'sheep', scale: 0.6, x: r[0] - 1, z: r[1] + 2, face: 0 }); l.noTalk = true; Game.npcFollow('gqLamb', true); G.UI.quest(); toast('어린양이 절뚝이며 따라와요 · 우리로 돌아가요'); })); }
-function lambFence() { mg('wrestle', { title: '울타리 구멍 막기', hint: '가시나무 가지를 엮어 뜯긴 울을 메워요. 르우벤이 말뚝을 잡아 줘요.', need: 6, dur: 14, btn: '엮기', unit: '번' }, () => { F('lamb').s = 5; sfx('rustle'); const p = PEN(), r = Game.npc('reuben'), l = Game.npc('gqLamb'); walkWith('reuben', false); if (r) { Game.npcTo('reuben', p[0] + 8.6, p[1] + 1.2, -Math.PI / 2, false); r.walk = null; r.wander = null; } if (l) { Game.npcFollow('gqLamb', false); Game.npcWalk('gqLamb', p[0], p[1], null, 0.8); } G.UI.quest(); toast('울타리를 막았어요 · 어린양이 어미에게 갔어요 · 르우벤에게 말해요'); }); } /* (he stops following, so he can be talked to) */
+function lambFence() { mg('wrestle', { title: '울타리 구멍 막기', hint: '무너진 담 틈에 가시나무 가지를 엮어 메워요. 르우벤이 말뚝을 잡아 줘요.', need: 6, dur: 14, btn: '엮기', unit: '번' }, () => { F('lamb').s = 5; sfx('rustle'); const p = PEN(), r = Game.npc('reuben'), l = Game.npc('gqLamb'); walkWith('reuben', false); if (r) { Game.npcTo('reuben', p[0] + 8.6, p[1] + 1.2, -Math.PI / 2, false); r.walk = null; r.wander = null; } if (l) Game.npcFollow('gqLamb', false); lambFilm(() => { if (r) { Game.npcTo('reuben', p[0] + 8.6, p[1] + 1.2, -Math.PI / 2, false); r.walk = r.wander = null; } G.UI.quest(); toast('어린양이 어미 곁에 있어요 · 르우벤에게 말해요'); }); }); } /* (he stops following, so he can be talked to) */
 
 // ------------------------------------------------------------------ ② 레위의 장막 말뚝
 QS.g_tent = { giver: 'levi', title: '레위의 장막 말뚝', when: after,
@@ -72,8 +149,7 @@ function tentPick() { say([{ n: '레위', t: '어떤 나무로 말뚝을 깎을�
   { t: '푸른 생가지', ok: false, fb: '생가지는 마르면서 줄어들어 모래에서 쑥 빠져요.' }, { t: '속이 빈 썩은 가지', ok: false, fb: '썩은 가지는 망치 한 번에 부서져요.' }] }], null); }
 function tentCarve() { mg('rhythm', { title: '손도끼로 말뚝 깎기', hint: '도끼날이 줄에 닿을 때 내리쳐요. 끝은 뾰족하게, 머리는 뭉툭하게.', need: 5 }, () => { F('tent').s = 2; sfx('thud'); G.UI.quest(); toast('말뚝 넷을 깎았어요 · 레위의 장막으로'); }); }
 function tentDrive() { const t = TENT.levi(), lv = Game.npc('levi'); walkWith('levi', false); if (lv) { Game.npcTo('levi', t[0] + 1.2, t[1] + 2.8, 0.6, false); lv.walk = null; lv.wander = null; } mg('count', { title: '말뚝 박기', hint: '레위가 줄을 팽팽히 잡는 동안, 망치로 말뚝 머리를 내리쳐요.', need: 5, btn: '탕!', unit: '번', onPress: () => sfx('thud', { pitch: 1.2, vol: 0.5 }) }, () => { const f = F('tent'); f.s = 3; f.day = S().day; G.UI.quest(); say([L('levi', '이제 기다려 보자. 내일 바람이 불면 알게 된다.', 'calm'), T('하루가 지나야 해요. 그동안 다른 일을 해도 돼요.')]); }); }
-function tentStorm() { const t = TENT.levi(), h = hAt(t[0], t[1]); cine([{ hour: 15, fn: () => { Game.teleport(t[0] + 4, t[1] + 4, -2.4); const n = Game.npc('levi'); if (n) Game.npcTo('levi', t[0] + 2.4, t[1] + 2.2, -2.2, false); }, cam: [t[0] + 8, h + 2.4, t[1] + 7], look: [t[0], h + 1, t[1]], dur: 8, sfx: 'wind',
-  each: tt => { if (Math.random() < 0.3 && Game.FX) Game.FX.burst(t[0] + 6, h + 1, t[1] + 3, 4, { c: [0.85, 0.75, 0.55], sp: 3, up: 0.4, size: 0.3, a: 0.4, life: 1.4, drag: 0.6 }); }, t: '이튿날 오후, 다시 모래바람이 불었어요. 장막 천이 부풀었다 가라앉았지만, 말뚝은 꿈쩍도 하지 않았어요.' }], () => { F('tent').s = 4; G.UI.quest(); }); }
+function tentStorm() { pegFilm(() => { F('tent').s = 4; G.UI.quest(); toast('장막이 버텼어요 · 레위에게 말해요'); }); }
 
 // ------------------------------------------------------------------ ③ 유다네 아이들의 빵
 QS.g_bread = { giver: 'judah', title: '유다네 아이들의 빵', when: after,
@@ -90,8 +166,8 @@ const bake = () => { const f = F('bread'); return f; };
 function breadMeet() { say([{ n: '유다의 손주', t: '진짜 총리님이에요? 우리 보러 오신 거예요?', e: 'awe' }, { n: '유다의 손주', t: '우리 빵 구워요? 화덕은 어디 있어요?', e: 'happy' }, T('화덕부터 쌓아요. 장막 옆 돌무더기와 우물가 진흙이면 돼요.')], () => { bake().s = 1; G.UI.quest(); }); }
 function breadOven() { mg('balance', { title: '돌 화덕 쌓기', hint: '납작한 돌을 둥글게 쌓고 틈에 진흙을 발라요. 한쪽으로 기울지 않게.', dur: 9 }, () => { bake().s = 2; sfx('thud'); G.UI.quest(); GG_bub('gqKid1', '화덕이다!'); }); }
 function breadKnead() { mg('push', { title: '반죽 치대기', hint: '꾹 눌러 치대다가, 팔이 아프면 잠깐 쉬어요. 아이들이 밀가루를 날려요.', btn: '치대기' }, () => { const f = bake(); f.s = 3; f.t0 = (S().day | 0) * 24 + S().time; /* v18.84 counted across days (the clock goes 6 → 30 and starts again) */ G.UI.quest(); say([T('반죽을 젖은 천으로 덮었어요. 반나절쯤 부풀어야 해요. 그동안 다른 일을 해도 돼요.')]); }); }
-function breadBake() { mg('rhythm', { title: '달군 돌판에 굽기', hint: '반죽을 돌판에 펴 얹었다가, 노릇해지면 뒤집어요.', need: 5 }, () => { const f = bake(); f.s = 5; sfx('eat'); G.UI.quest(); const t = TENT.judah(), h = hAt(t[0], t[1]);
-  cine([{ cam: [t[0] + 6, h + 1.8, t[1] + 6], look: [t[0] + 2.6, h + 0.8, t[1] + 3], dur: 7, t: '아이들이 뜨거운 빵을 호호 불며 먹었어요. 그리고 한 덩이를 천에 싸 두었어요. 「할아버지 거예요.」' }], () => toast('밤에 돌아온 유다에게 빵을 건네요')); }); }
+function breadBake() { mg('rhythm', { title: '달군 돌판에 굽기', hint: '반죽을 돌판에 펴 얹었다가, 노릇해지면 뒤집어요.', need: 5 }, () => { const f = bake(); f.s = 5; sfx('eat'); G.UI.quest();
+  loafFilm(() => toast('밤에 돌아온 유다에게 빵을 건네요')); }); }
 function GG_bub(id, t) { if (G.Life && G.Life.bubble && Game.npc(id)) G.Life.bubble(id, t, 2.6); }
 
 // ------------------------------------------------------------------ ④ 아버지와 저녁 이야기 (세 밤, 밤마다 다른 일)
@@ -142,7 +218,7 @@ QS.d_figs = { giver: 'simeon', title: '시므온과 무화과', when: after,
   prog: () => (F('figs').s | 0) === 2 ? '이틀은 말려야 달아진다. 기다려라.' : '무화과나무는 장막촌 동쪽에 있다.',
   done: [L('simeon', '(무화과 떡을 쪼개 주며) …애굽 옥에 혼자 남았던 날들 말이다(창 42:24). 형제들이 돌아올지 안 올지 몰랐지.', 'sad'), L('simeon', '그때 옥에서 받던 떡이 이것보다 훨씬 거칠었는데… 그 떡을 누가 보내 줬는지 이제 안다.', 'tender'), T('시므온의 장막 앞 돗자리에는 그 뒤로도 늘 무화과가 말라 가요.')],
   finish() { goHome('simeon'); }, reward: { items: { fig: 4, figAlmond: 1 }, heart: 1, xp: 14 } };
-function figsCatch() { mg('catch', { title: '무화과 받기', item: 'fig', need: 10, dur: 32 }, () => { F('figs').s = 1; G.UI.quest(); toast('바구니가 가득해요 · 돗자리에 널어요'); }); }
+function figsCatch() { mg('catch', { title: '무화과 받기', item: 'fig', need: 10, dur: 32 }, () => { F('figs').s = 1; G.UI.quest(); figFilm(() => toast('바구니가 가득해요 · 돗자리에 널어요')); }); }
 function figsLay() { const sm = Game.npc('simeon'); if (sm) Game.npcWalk('simeon', MAT[0] - 1.6, MAT[1] + 0.8, null, 1.4); act('gather'); const f = F('figs'); f.s = 2; f.day = S().day; sfx('rustle'); G.UI.quest(); say([L('simeon', '이렇게 한 알씩 떨어지게 널어야 곰팡이가 안 핀다. 이틀 지나면 달아질 거다.', 'calm'), T('이틀이 지나야 해요. 그동안 다른 일을 해도 돼요.')]); }
 function figsPress() { mg('push', { title: '무화과 떡 누르기', hint: '마른 무화과를 틀에 담고 꾹 눌러 한 덩이로 만들어요.', btn: '누르기' }, () => { F('figs').s = 4; G.UI.quest(); toast('무화과 떡이 됐어요 · 시므온에게'); }); }
 
@@ -217,9 +293,10 @@ const up0 = EP.update; EP.update = function (dt, s, g, t) { if (up0) up0.apply(t
     if (r && pit >= 2 && fp.hand && !fp.home) { if (!fp.back) { fp.back = 1; r.forceVis = undefined; const P0 = P(); Game.npcTo('reuben', P0.x - Math.sin(P0.face) * 1.6, P0.z - Math.cos(P0.face) * 1.6, P0.face, false); walkWith('reuben', true); toast('르우벤과 함께 고센으로 돌아가요'); }
       else if (near(GO, 24)) { fp.home = 1; walkWith('reuben', false); const t = TENT.reuben(); Game.npcTo('reuben', t[0] + 1.6, t[1] + 2.2, 0, false); r.walk = null; r.wander = null; }
       else if (!r.follow) walkWith('reuben', true); } }
-  if (s.side && s.side.done && s.side.done.g_lamb !== undefined && !Game.npc('gqLamb')) { const p = PEN(), l = spawn('gqLamb', { name: '르우벤의 어린양', animal: 'sheep', scale: 0.62, x: p[0], z: p[1], face: 0 }); if (l) l.wander = { r: 2.5, cx: p[0], cz: p[1], tx: null, wait: 3 }; } /* (the lamb stays in the fold, also after loading) */ };
+  if (s.side && s.side.done && s.side.done.g_lamb !== undefined && !Game.npc('gqLamb')) { const q = EWE(), l = spawn('gqLamb', { name: '르우벤의 어린양', animal: 'sheep', scale: 0.62, x: q[0] + 1, z: q[1] + 0.2, face: -1.7 }); if (l) l.wander = { r: 1.1, cx: q[0] + 1.4, cz: q[1] + 0.2, tx: null, wait: 3 }; } /* (the lamb stays in the fold, also after loading) */ };
 
 // ------------------------------------------------------------------ things to see: the footprints, the fig tree and the mat, the oven (dyn)
+const figBasket = empty => mk(empty ? 'gqBk0' : 'gqBk1', g => { for (let i = 0; i < 6; i++) { const r = 0.15 + i * 0.013; g.cyl(r + 0.012, r, 0.045, 12, { at: [0, 0.02 + i * 0.036, 0], c: i % 2 ? 0xc8a060 : 0xb08848, cap: i === 0 }); } if (!empty) for (let i = 0; i < 9; i++) g.sph(0.065, 6, 5, { at: [Math.cos(i * 2.4) * 0.03 * Math.sqrt(i) * 1.3, 0.22 + (i < 3 ? 0.04 : 0), Math.sin(i * 2.4) * 0.03 * Math.sqrt(i) * 1.3], c: i % 2 ? 0x6a3a5a : 0x7a4462 }); });
 const MESH = {}, mk = (k, fn) => { if (!MESH[k]) { const g = new G.GB(k.length * 7 + 5); fn(g); MESH[k] = G.R.mesh(g); } return MESH[k]; }, MX = {}, mat = (k, x, y, z, ry, sx, sy, sz) => G.m4trs(MX[k] || (MX[k] = G.m4()), x, y, z, ry || 0, 0, 0, sx || 1, sy || 1, sz || 1);
 const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, arguments); if (!s || !after(s) || Game.mode !== 'play') return; const act0 = (s.side && s.side.act) || {}, P0 = P(); if (Math.hypot(P0.x - GO[0], P0.z - GO[1]) > 90) return;
   if (act0.g_lamb && (F('lamb').s | 0) === 1) { const pr = mk('gqPrint', g => { for (let i = 0; i < 2; i++) g.sph(0.05, 5, 3, { at: [i * 0.07 - 0.035, 0.01, 0], s: [1, 0.15, 1.4], c: 0x6a5a40, j: 0 }); });
@@ -227,6 +304,19 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
   if (act0.g_lamb && (F('lamb').s | 0) >= 1) list.push({ mesh: mk('gqRock', g => { const R = [[0, 0.7, 0, 1.5, 1.2], [1.4, 0.5, -0.6, 1.1, 0.9], [-1.2, 0.45, -0.8, 1.0, 0.8], [0.4, 1.5, -0.4, 0.9, 0.7]]; R.forEach(([x, y, z, r, sy]) => g.sph(r, 6, 5, { at: [x, y, z], s: [1.2, sy, 1], c: 0xa89a84, flat: true, j: 0.08 })); }), m: mat('gqRock', ROCK[0] + 0.6, hAt(ROCK[0], ROCK[1]) - 0.1, ROCK[1] - 1.6, 0.3), outline: true }); /* the rocks the lamb hid among */
   if (act0.d_figs || (s.side && s.side.done && s.side.done.d_figs !== undefined)) { list.push({ mesh: mk('gqFigTree', g => { g.cyl(0.14, 0.2, 1.8, 7, { at: [0, 0.9, 0], c: 0x7a6a58 }); for (let i = 0; i < 6; i++) g.sph(0.8 - (i % 2) * 0.15, 7, 5, { at: [Math.cos(i * 1.05) * 0.8, 2.2 + (i % 3) * 0.25, Math.sin(i * 1.05) * 0.8], c: i % 2 ? 0x4a7a3a : 0x5a8a42 }); for (let i = 0; i < 10; i++) g.sph(0.07, 5, 4, { at: [Math.cos(i * 2.3) * 1.1, 1.8 + (i % 4) * 0.2, Math.sin(i * 2.3) * 1.1], c: 0x6a3a5a }); }), m: mat('gqFigTree', FIG[0], hAt(FIG[0], FIG[1]), FIG[1], 0.4), outline: true });
     const fs = F('figs').s | 0; if (fs >= 2 || (s.side.done && s.side.done.d_figs !== undefined)) list.push({ mesh: mk('gqMat', g => { g.box(1.6, 0.02, 1.0, { at: [0, 0.01, 0], c: 0xc8a868, j: 0 }); for (let i = 0; i < 18; i++) g.sph(0.06, 5, 3, { at: [-0.65 + (i % 6) * 0.26, 0.04, -0.3 + Math.floor(i / 6) * 0.3], s: [1, 0.6, 1], c: 0x6a3a4a }); }), m: mat('gqMat', MAT[0], hAt(MAT[0], MAT[1]), MAT[1], 0.2), outline: false }); }
+  /* what the films use and what stays: the thorn branches in the gap of the fold, the pegs and ropes of Levi's tent, the loaf on the oven, the last fig */
+  const dn = (s.side && s.side.done) || {}, ls = F('lamb').s | 0, ts = F('tent').s | 0;
+  if (act0.g_lamb && ls >= 5 || dn.g_lamb !== undefined) { const p = PEN(), x = p[0] + 6.7, z = p[1] + 3.4; list.push({ mesh: mk('gqThorn', g => { for (let i = 0; i < 11; i++) g.cyl(0.02, 0.03, 1.3, 4, { at: [-0.2 + 0.08 * (i % 5), 0.35 + (i % 4) * 0.16, -0.75 + i * 0.15], rx: 1.1 + 0.3 * Math.sin(i * 3), rz: 0.5 * Math.cos(i * 2.1), c: i % 2 ? 0x8a6a44 : 0x6a4e32 }); for (const k of [-0.7, 0, 0.7]) g.cyl(0.05, 0.06, 1.25, 6, { at: [0.05, 0.6, k], c: 0x7a5a3a }); for (let i = 0; i < 14; i++) g.sph(0.09, 5, 3, { at: [-0.15 + 0.3 * Math.abs(Math.sin(i * 1.7)), 0.3 + (i % 5) * 0.18, -0.75 + i * 0.11], s: [1, 0.6, 1.2], c: i % 2 ? 0x6f8a4a : 0x8a9a58 }); }), m: mat('gqThorn', x, hAt(x, z), z, 0), outline: true }); }
+  if (act0.g_tent || dn.g_tent !== undefined) { const ok = dn.g_tent !== undefined || ts >= 3, t = performance.now() / 1000, T0 = TENT.levi(); if (Math.hypot(P0.x - T0[0], P0.z - T0[1]) < 45) { PEGS.forEach(([lx, lz], i) => { const q = tl(lx, lz), h = hAt(q[0], q[1]), top = tl(Math.abs(lx) > 2 ? Math.sign(lx) * 2.68 : lx * 0.94, 1.86), ty = hAt(T0[0], T0[1]) + 2.3;
+      if (ok) { const sh = FX.wind ? 0.012 * Math.sin(t * 31 + i * 2) : 0; list.push({ mesh: mk('gqPeg', g => { g.cyl(0.045, 0.055, 0.42, 7, { at: [0, 0.16, 0], c: 0x9a6a3e }); g.cyl(0.06, 0.05, 0.05, 7, { at: [0, 0.38, 0], c: 0xc79a66 }); g.cyl(0.066, 0.066, 0.05, 7, { at: [0, 0.27, 0], c: 0xd8c49a }); }), m: G.m4trs(MX['peg' + i] || (MX['peg' + i] = G.m4()), q[0], h - 0.07, q[1], tentRy() + Math.atan2(lx - 0, lz), 0.3, 0, 1, 1, 1), outline: true });
+        const e = [q[0], h + 0.2, q[1]], dx = top[0] - e[0] + sh * 3, dy = ty - e[1], dz = top[1] - e[2] + sh * 3, l = Math.hypot(dx, dy, dz); list.push({ mesh: mk('gqRopeM', g => g.cyl(0.016, 0.016, 1, 5, { at: [0, 0, 0.5], rx: Math.PI / 2, c: 0xd8c49a })), m: G.m4trs(MX['rp' + i] || (MX['rp' + i] = G.m4()), e[0], e[1], e[2], Math.atan2(dx, dz), -Math.asin(dy / l), 0, 1, 1, l), outline: false }); } });
+      const old = mk('gqOld', g => { g.cyl(0.04, 0.025, 0.4, 6, { at: [0, 0.045, 0], rz: Math.PI / 2, c: 0xcdb98a }); g.cyl(0.03, 0.045, 0.07, 6, { at: [0.2, 0.045, 0], rz: Math.PI / 2, c: 0xb49a68 }); });
+      if (FX.roll) { const r = FX.roll; list.push({ mesh: old, m: G.m4trs(MX.roll || (MX.roll = G.m4()), r.q[0], hAt(r.q[0], r.q[1]) + 0.09 + 0.07 * Math.abs(Math.sin(r.r)), r.q[1], r.a + 1.3 + 0.3 * Math.sin(r.r * 0.4), 0, r.r, 1.5, 1.5, 1.5), outline: true }); } else if (ts < 3 && dn.g_tent === undefined) [[3.9, 4.0], [1.2, 4.9], [-2.2, 4.6], [-3.2, 3.2]].forEach((o, i) => { const q = tl(o[0], o[1]); list.push({ mesh: old, m: mat('old' + i, q[0], hAt(q[0], q[1]), q[1], i * 1.7), outline: true }); }); } }
+  for (const f of FX.figs || []) list.push({ mesh: mk('gqFig1', g => { g.sph(0.075, 8, 6, { s: [1, 1.1, 1], c: 0x6a3a5a }); g.cyl(0.008, 0.014, 0.05, 5, { at: [0, 0.09, 0], c: 0x6a8a3a }); }), m: mat('gqFig1', f.q[0], hAt(f.q[0], f.q[1]) + f.y, f.q[1]), outline: true });
+  if (G.Cine && G.Cine.on && P0.cpose && /^gqB/.test(P0.cpose.k) && P0.rig && G.HBI) { const a = P0.rig.world[G.HBI.handL], b = P0.rig.world[G.HBI.handR]; list.push({ mesh: figBasket(), m: mat('gqBask', (a[12] + b[12]) / 2, (a[13] + b[13]) / 2 - 0.14, (a[14] + b[14]) / 2, P0.face), outline: true }); }
+  if (act0.d_figs && (F('figs').s | 0) >= 2 || dn.d_figs !== undefined) list.push({ mesh: figBasket(1), m: mat('gqBask2', MAT[0] + 1.25, hAt(MAT[0] + 1.25, MAT[1] + 0.3), MAT[1] + 0.3), outline: true });
+  const loaf = FX.loaf || (act0.g_bread && (F('bread').s | 0) >= 5 ? 4 : dn.g_bread !== undefined ? 2 : 0); if (loaf) { const O = ovenAt(), y = hAt(O[0], O[1]) + 0.415; list.push({ mesh: mk('gqCloth', g => g.box(0.62, 0.012, 0.5, { c: 0xe8dcc0, j: 0 })), m: mat('gqCloth', O[0], y, O[1], 0.5), outline: true });
+    list.push({ mesh: mk('gqLoaf' + loaf, g => { const n = [0, 12, 8, 5, 2][loaf]; for (let i = 0; i < n; i++) { const a = i / 12 * 6.283 + 0.5; g.sph(0.1, 7, 5, { at: [Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15], s: [1, 0.62, 1], c: 0xc98a48 }); g.sph(0.09, 7, 5, { at: [Math.cos(a) * 0.07, 0.07, Math.sin(a) * 0.07], s: [1, 0.66, 1], c: 0xdda35c }); } }), m: mat('gqLoaf', O[0], y, O[1], 0, 0.78, 0.9, 0.78), outline: true }); }
   const bs = F('bread').s | 0; if ((act0.g_bread && bs >= 2) || s.flags.gqOven) { const t = TENT.judah(), x = t[0] + 3.8, z = t[1] + 3.6; list.push({ mesh: mk('gqOvenM', g => { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.sph(0.2, 5, 4, { at: [Math.cos(a) * 0.42, 0.18, Math.sin(a) * 0.42], s: [1.2, 0.8, 1], c: 0x8a8070, flat: true }); } g.cyl(0.4, 0.44, 0.06, 10, { at: [0, 0.38, 0], c: 0x6a625a }); }), m: mat('gqOvenM', x, hAt(x, z), z), outline: true }); }
 };
 
@@ -235,4 +325,10 @@ const dy0 = EP.dyn; EP.dyn = function (list, s) { if (dy0) dy0.apply(this, argum
 
 // ------------------------------------------------------------------ no more repeat errands: one that is done stays done (an old save keeps its record)
 for (const k in QS) if (QS[k].repeat) delete QS[k].repeat;
+if (G.Depth && G.Depth.tale) { const Dp = G.Depth;
+  Dp.tale('g_lamb', () => '르우벤과 발자국을 따라가 다리 다친 어린양을 찾았어요. 부목을 대고 하룻밤을 지새운 뒤 우리로 데려왔지요. 어린양은 절뚝이며 걸어가 어미 앞에 섰고, 어미는 고개를 숙여 오래 냄새를 맡았어요.');
+  Dp.tale('g_tent', () => '무른 말뚝이 뽑힌 자리에 아카시아 말뚝을 깎아 박았어요. 이튿날 모래바람이 다시 불었지만, 굴러간 것은 헌 말뚝뿐이었지요.');
+  Dp.tale('g_bread', () => '유다네 손주들과 화덕을 쌓고 빵을 구웠어요. 할아버지 몫으로 남긴 한 덩이는 볼 때마다 조금씩 작아졌어요.');
+  Dp.tale('d_figs', () => '시므온과 무화과를 땄어요. 다 땄다 싶을 때 하나가 머리 위로 톡 떨어졌어요. 비켜섰더니 또 하나가 톡.'); }
+G.GoshenQ = { F, films: { loafFilm, lambFilm, pegFilm, figFilm } };
 })(window.G);
