@@ -1430,6 +1430,11 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float dry=smoothstep(0.42,0.75,noise(vW.xz*0.055+31.0));col=mix(col,vec3(0.56,0.49,0.34)*(0.72+0.5*n2),green*(0.22+0.42*dry));
   }
 #endif
+  if(uLand.x>0.0&&uLand.y>-900.0){ // v68 the edge of the water: sand and earth are dark and smooth as far as the last ripple ran, with a soft broken line where it dries
+    float wl=vW.y-uLand.y,lap=0.17+0.10*n1+0.05*n2+0.018*sin(uTime*0.55+n1*9.0),wet=(1.0-smoothstep(lap-0.05,lap+0.05,wl))*smoothstep(-1.2,-0.05,wl)*(1.0-slope)*(1.0-0.55*green)*uLand.x;
+    col*=mix(vec3(1.0),vec3(0.66,0.66,0.72),wet);
+    col*=1.0+0.10*uLand.x*(1.0-green)*(1.0-smoothstep(0.0,0.035,abs(wl-lap-0.045)))*detail;
+  }
   if(uLand.x>0.0){ // v68 what the ground is made of, near the eye: wind-combed sand, crumbs of soil, mud cracked by the sun beside the water, layers in the cut of a slope
     float px=max(fwidth(vW.x),fwidth(vW.z)),rk=smoothstep(0.24,0.42,slope),s=rk>0.5?3.1:2.3,lod=log2(max(px,1e-5)*256.0/s),f=uLand.x*(1.0-smoothstep(3.1,5.2,lod));
     if(f>0.01){
@@ -1871,7 +1876,8 @@ void main(){
     float flower=smoothstep(.364,.652,wbN(base*.287+19.));
     sc*=mix(.72,1.26,flower)*smoothstep(.022,.39,flower);
   }
-  sc*=mix(0.12,1.0,smoothstep(0.8,mix(3.0,4.6,spike),eye)); // v66 right before the lens the blades stay low, seed heads more so (big pale seeds there looked cut from paper)
+  float cb=uTuft.x*step(uPatch,12.0)*(1.0-spike); // (the fine blades, v68, may stand nearer: the foot of the picture was bare lawn)
+  sc*=mix(0.12+.14*cb,1.0,smoothstep(0.8-.25*cb,mix(3.0,4.6,spike)-1.1*cb,eye)); // v66 right before the lens the blades stay low, seed heads more so (big pale seeds there looked cut from paper)
   if(sc<.008){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
   float ang=iA.z*61.0+iA.w*13.0,c=cos(ang),s=sin(ang);
   float wd=(.85+.4*sc)*(1.0+dl*mix(.075,.021,fine));
@@ -2647,7 +2653,7 @@ R.grassInit = function (count, patch) {
   g.set(arr.map(a => [a[0], a[1], a[2], a[3], 1, 1, 1, 1])); g.patch = patch; R.grass = g;
   // A short repeated patch can carry more bend segments than the far
   // meadow. The coordinates stay locked to the world while the eye moves.
-  const n=Math.ceil(count*.117),fine=g.fine=R.inst(R.mesh(R.fineBlades),n);
+  const n=Math.ceil(count*.18),fine=g.fine=R.inst(R.mesh(R.fineBlades),n);
   if(G.Vista){
     const k=Math.ceil(count*.029);
     const seed=g.seed=R.inst(R.mesh(G.Vista.oats()),k),a=rng(472);

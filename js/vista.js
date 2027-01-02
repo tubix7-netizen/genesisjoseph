@@ -80,10 +80,10 @@ void main(){
   vec3 c=vPaint;
   if(uRidge*vHill.w>.01){ // v68 buttresses and gullies running down, layers of stone running round: broad brush marks, so that a far range is a body and not a cut-out
     float a=atan(vHill.x,vHill.y)*40.7436654,h=vHill.z; // (256 cells round the sky: the noise closes on itself)
-    float g=noise(vec2(a*2.,h*1.3))*.64+noise(vec2(a*6.,h*3.+7.))*.36;
+    float g=noise(vec2(a+h*1.6,h*3.1))*.66+noise(vec2(a*3.-h*2.2,h*7.+7.))*.34; // (a slant: no combed stripes)
     float y=h*11.+g*1.9,b=noise(vec2(a,y))*.7+noise(vec2(a*3.,y*2.7))*.3,px=fwidth(y);
     float m=(smoothstep(.40,.56,g)-.5)*.72+(smoothstep(.38,.60,b)-.5)*.62*(1.-smoothstep(.35,1.2,px));
-    c*=1.+uRidge*vHill.w*m*vec3(.19,.165,.12);
+    c*=1.+uRidge*vHill.w*m*vec3(.27,.235,.17);
   }
   o=vec4(tone(c+vec3(.75,.8,1.)*uFlash),.28);
 }`;
