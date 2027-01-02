@@ -61,6 +61,11 @@ const mk = (n, t) => ({ t, on: false, key: '', air: false, mode: '', prev: new F
 /* position x and speed v come to rest at 0 after T, starting and ending without a jerk of force (x¨ = 0 at both ends) */
 const quint = (x, v, T, u) => { const s = u / T, s3 = s * s * s, vt = v * T; return x * (1 + s3 * (-10 + s * (15 - 6 * s))) + vt * (s + s3 * (-6 + s * (8 - 3 * s))); };
 
+/* w1 the stroke of a tool (axe, mallet, hoe, pestle) is quick on purpose. Taken for a break in the pose it was smoothed away: the block had split and
+   the peg was in while the tool still hung at head height. So a stroke keeps its own time from the first lift to the end. */
+const TOOLACT = { chop: 1, hoe: 1, mine: 1 };
+const blow = st => { const a = st.act || ''; if (TOOLACT[a]) return st.actT > 0.06 && st.actT < 0.94; if (!/^labor/.test(a)) return false; const q = G.Labor && G.Labor.on && G.Labor.q, h = q && q.K && q.K.hit; if (!h || !(q.c > 1)) return false; return true; };
+M.blow = blow;
 M.inertialize = function (rig, st, t, choreo) {
   const n = rig.n * 3, z = rig.mz || (rig.mz = mk(n, t)), r = rig.rot, nj = Math.min(NJ, rig.n); let dt = t - z.t; z.t = t; if (!(dt > 0)) dt = 1 / 60; else if (dt > 0.25) dt = 0.25; clock();
   const key = keyOf(st), lm = rig.lm || {}, mode = lm.mode || '', far = dt > 0.026 ? dt * 60 : 1;
@@ -82,7 +87,7 @@ M.inertialize = function (rig, st, t, choreo) {
     // The leap curve is continuous through the apex and ground contact.
     // Restarting the correction at each reversal kept the arms behind the
     // body until the legs had already straightened. Entry still blends.
-    const own = !!st.flight || !!st.ladder || key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '')); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
+    const own = !!st.flight || !!st.ladder || key === z.key && (/^(dodge|stagger|knock|getOn)$/.test(st.act || '') || !!(G.Swift && !G.Swift.off) && /^(swing|thrust)/.test(st.act || '') || blow(st)); /* v54 the snap of a blow is meant */ /* v52 a tumble keeps its own time: smoothed twice, his hips stayed in the air */
     for (let j = 0; j < nj; j++) { if (SKIP(j)) continue; const o = j * 3, a = rv(r, z.raw, o, V), br = BR[j] * far, ex = Math.hypot(V[0] - z.rvel[o] * dt, V[1] - z.rvel[o + 1] * dt, V[2] - z.rvel[o + 2] * dt);
       const jump = !own && !(LEG[j] && key === 'loco' && from === 'loco' && mode === 'move' && z.mode === 'move' && !cutRun(st)) && !z.jf[j] && a > br && ex > Math.max(br * 0.8, a * 0.5) && !(inFight && a < 0.45); let k = all || legs || (jump ? 1 : 0);
       z.jf[j] = jump && ARM[j] ? 1 : 0; /* v60 arms only (feet and trunk want the soft way): the frame after a break only tells how fast the new pose moves; judged at once, a quick arm was a new break in every frame, and it hung in the air and then shot after */

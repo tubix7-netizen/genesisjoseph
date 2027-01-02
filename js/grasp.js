@@ -103,7 +103,9 @@ const ACT = {
   fish: (rig, st, t, k) => { if (G.Angler && G.Angler.pose(rig, k)) return; R(rig, [-0.12, 1.08, 0.3], k); aim(rig, false, up(0.62, 0), k, 1.1); second(rig, -0.2, k); },
   cast: (rig, st, t, k) => { const p = st.actT || 0, u = p < 0.4 ? sst(0, 0.4, p) : 1 - sst(0.4, 0.62, p); R(rig, [-0.16, lerp(1.12, 1.4, u), lerp(0.36, 0.2, u)], k); aim(rig, false, up(lerp(0.5, 2.1, u), -0.12), k, 1.2); second(rig, -0.22, k); },
   thrust: (rig, st, t, k) => { aim(rig, false, [0.02, 0.02, 1], k, 1.35); if (rig.tgK === 'spear') second(rig, 0.34, k); } };
-const HOE = two(2.0, -0.78, -0.3, [-0.13, 1.5, 0.2], [-0.06, 0.55, 0.6]); /* v61 날이 땅에 닿도록 손을 무릎 높이까지 (허리는 human.js 가 굽혀요) */ /* v61 날이 땅에 닿도록: 허리를 굽히고 손을 무릎 높이까지 내려요 (날이 땅 위 두 뼘에서 멈췄어요) */ ACT.thrust2 = ACT.thrust3 = ACT.thrust;
+/* w1 v61 folded him double to get the short hoe down, and the blade landed between his own feet. The low end of the stroke is a place on the earth before him. */
+const HOE_LO = [-0.07, 0.6, 0.44], HOE = (rig, st, t, k) => { const u = strike(st.actT || 0), a = H.pointOn(rig, 'c', [-0.13, 1.5, 0.2]), dr = (st.actT || 0) > 0.64 ? 0.13 * sst(0.64, 0.92, st.actT) : 0.13 * (1 - sst(0, 0.16, st.actT || 0)); /* the blade is drawn back through the soil */
+  H.reach(rig, 'R', 'w', [lerp(HOE_LO[0], a[0], u), lerp(HOE_LO[1] + rig.off[1] * 0.4, a[1], u), lerp(HOE_LO[2] - dr, a[2], u)], k, [1, -0.5, -0.2]); aim(rig, false, up(lerp(-0.78, 2.0, u), 0.06), k, 1.15); second(rig, -0.3, k); }; ACT.thrust2 = ACT.thrust3 = ACT.thrust;
 const FREE = /^(sling|dodge|climb|swim|fallen|sleep|lie|swingStaff)/;
 /* v59 the same turn of the arm can be written in two ways, half a turn apart on every axis. The holds below scale and mix the angles themselves, so they
    need the near one: after a deed that ended on the far one the arm with the tool swung once round the shoulder on its way down */

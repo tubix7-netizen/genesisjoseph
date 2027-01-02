@@ -28,6 +28,16 @@ const CALM = ['calmA', 'calmB', 'calmC'], DEV = [0, 1, 2, 6, 7, 8, 9, 10, 11], B
 function arm(rig, L, w, amp, spread) { const o = L ? 12 : 17, u = (L ? B.uArmL : B.uArmR) * 3, f = (L ? B.fArmL : B.fArmR) * 3, r = rig.rot, s = L ? 1 : -1; if (w < 0.004) return;
   const z = W[NC + o + 2] + W[o + 2] * amp; r[u] = lerp(r[u], W[NC + o] + W[o] * amp, w); r[u + 1] = lerp(r[u + 1], W[NC + o + 1] + W[o + 1] * amp, w); r[u + 2] = lerp(r[u + 2], s * Math.max(0.015, s * z) + s * spread, w);
   r[f] = lerp(r[f], Math.min(-0.06, W[NC + o + 3] + W[o + 3] * amp), w); r[f + 1] = lerp(r[f + 1], W[NC + o + 4] + W[o + 4] * amp, w); r[f + 2] *= 1 - w; }
+/* w1 THE WEIGHT of a body that gains or loses speed. Setting off, it falls into the first strides; pulled up, the hips stay behind the feet and
+   sink, the back leans away, and the trunk swings once over upright before it is still; at a run it leans the way it goes.
+   Turned on before the feet are set, so the soles stay in their prints. Once per frame, whoever sets the feet. */
+R.heave = function (rig, st, t) {
+  const lm = rig.lm, h = rig.hv || (rig.hv = { t, a: 0, v: 0 }); if (h.at === t || !lm || R.weightOff) return; h.at = t; let dt = t - h.t; h.t = t; if (!(dt > 0) || dt > 0.1) dt = 1 / 60;
+  const load = st.carry || st.pole ? 0.5 : 1, run = lm.run || 0, free = !st.act && !st.air && !st.flight && !st.crouch && !st.swim, want = free ? clamp((lm.acc || 0) * 0.024, -0.21, 0.15) * load : 0;
+  for (let n = dt > 0.02 ? 2 : 1, d = dt / n; n--;) { h.v += ((want - h.a) * 95 - h.v * 12.5) * d; h.a += h.v * d; } if (!free) return;
+  const a = clamp(h.a, -0.2, 0.16), b = (0.055 * run + 0.06 * (lm.spr || 0)) * load, r = rig.rot, back = Math.max(0, -a); if (Math.abs(a) + b < 0.002) return;
+  r[B.pelvis * 3] += a * 0.5 + b * 0.45; r[B.chest * 3] += a * 0.55 + b * 0.55; r[B.head * 3] -= a * 0.7 + b * 0.8; rig.off[2] += a * 0.42; rig.off[1] -= back * 0.3 + Math.max(0, a) * 0.06;
+  if (back > 0.01 && !st.carry && !st.staff) { r[B.uArmL * 3 + 2] += back * 0.9; r[B.uArmR * 3 + 2] -= back * 0.9; } };
 const AL = [0, 0, 0], AR = [0, 0, 0], PO = [0, 0, 0];
 /* the knee points the way the foot stands, whatever the hips are turning to */
 const pole = (rig, x) => { const a = rig.rot[B.pelvis * 3 + 1], c = Math.cos(a), s = Math.sin(a); PO[0] = x * c - s; PO[1] = 0; PO[2] = x * s + c; return PO; };
@@ -40,7 +50,7 @@ R.walk = function (rig, st, t) {
   const amp = clamp(Math.pow(sp / (v || 1), 0.6), 0.4, 1.3) * p.a, r = rig.rot; if (!(amp > 0)) return;
   for (let i = 0; i < 2; i++) { const q = H.frameOf(rig, i ? B.footR : B.footL).p, o = i ? AR : AL; o[0] = q[0]; o[1] = q[1]; o[2] = q[2]; }
   if (lm.mode === 'move') { const z = rig.wf || (rig.wf = { l: [0, 0, 0], r: [0, 0, 0], t: 0 }); for (let c = 0; c < 3; c++) { z.l[c] = AL[c]; z.r[c] = AR[c]; } z.t = t; } // where the last whole stride had them
-  const d = w * amp; for (let i = 0; i < 9; i++) r[BONE[i]] += W[DEV[i]] * d * (i > 5 ? 0.8 : i === 3 && !st.hero ? 1 : 0.85); rig.off[0] += W[3] * d * 0.9;
+  R.heave(rig, st, t); const d = w * amp; for (let i = 0; i < 9; i++) r[BONE[i]] += W[DEV[i]] * d * (i > 5 ? 0.8 : i === 3 && !st.hero ? 1 : 0.85); rig.off[0] += W[3] * d * 0.9;
   if (low > 0.01) { r[B.chest * 3] += 0.07 * low * w; r[B.head * 3] += 0.16 * low * w; }
   // the hips may move, the feet stay on their own way
   H.plant(rig, 'L', AL, 1, pole(rig, 0.06)); H.plant(rig, 'R', AR, 1, pole(rig, -0.06));
@@ -75,7 +85,7 @@ R.feet = function (rig, st, t, dt, steady) {
     for (let i = 0; i < 2; i++) { const w = walk && rig.wf && t - rig.wf.t < 0.12 ? rig.wf : null, a = w ? (i ? w.r : w.l) : H.frameOf(rig, i ? B.footR : B.footL).p; p.f.push(walk ? { x: a[0], z: a[2], y: 0, u: 1, h: a[1] - fy } : { x: (i ? -1 : 1) * (fx + p.st[i][0]), z: p.st[i][1], y: i ? -0.1 : 0.1, u: 1, h: 0 }); } }
   const da = clamp(G.angDiff(p.face, face), -1, 1), c = Math.cos(da), s = Math.sin(da), go = (st.speed || 0) * dt; p.t = t; p.face = face;
   const back = f => { const x = f.x * c - f.z * s, z = f.x * s + f.z * c - go; f.x = x; f.z = z; f.y -= da; }; for (const f of p.f) { back(f); if (f.u < 1) back(f.o); }
-  const rate = clamp(lm.turn || 0, -4, 4), lead = clamp(rate * 0.2, -0.55, 0.55), cl = Math.cos(lead), sl = Math.sin(lead), want = i => { const x = (i ? -1 : 1) * (fx + p.st[i][0]), z = p.st[i][1] + (st.speed || 0) * 0.16; return { x: x * cl + z * sl, z: -x * sl + z * cl, y: lead + (i ? -0.1 : 0.1) }; };
+  R.heave(rig, st, t); const rate = clamp(lm.turn || 0, -4, 4), lead = clamp(rate * 0.2, -0.55, 0.55), cl = Math.cos(lead), sl = Math.sin(lead), want = i => { const x = (i ? -1 : 1) * (fx + p.st[i][0]), z = p.st[i][1] + (st.speed || 0) * 0.16; return { x: x * cl + z * sl, z: -x * sl + z * cl, y: lead + (i ? -0.1 : 0.1) }; };
   const calm = Math.abs(rate) < 0.5 && (st.speed || 0) < 0.06;
   if (calm && t > p.nx && Math.abs(rig.off[0]) > (steady ? 0.008 : 0.015)) { const i = rig.off[0] > 0 ? 1 : 0; p.n++; p.st[i] = [0.008 + 0.04 * hashf(q + p.n), -0.02 + 0.09 * hashf(q + p.n * 1.9)]; p.nx = t + 9 + 14 * hashf(q + p.n * 2.3); }
   const busy = p.f[0].u < 1 || p.f[1].u < 1; if (!busy) { let bi = -1, bv = 1; for (let i = 0; i < 2; i++) { const f = p.f[i], w = want(i), e = Math.hypot(f.x - w.x, f.z - w.z) / (calm ? 0.028 : 0.1) + Math.abs(G.angDiff(f.y, w.y)) / (calm ? 0.16 : 0.34) + (f.h > 0.012 ? 50 : 0); if (e > bv) { bv = e; bi = i; } }
@@ -84,6 +94,16 @@ R.feet = function (rig, st, t, dt, steady) {
   for (let i = 0; i < 2; i++) { const f = p.f[i]; let y = Math.max(0, f.h), pitch = 0;
     if (f.u < 1) { f.u = Math.min(1, f.u + dt / f.T); const w = want(i), e = sst(0, 1, f.u), a = Math.sin(PI * f.u); f.x = lerp(f.o.x, w.x, e); f.z = lerp(f.o.z, w.z, e); f.y = f.o.y + G.angDiff(f.o.y, w.y) * e; y = f.L * a + f.h0 * (1 - e); pitch = 0.3 * a * (1 - f.u); }
     f.y = clamp(f.y, -0.95, 0.95); rig.gf[i] = pitch; LP[0] = f.x; LP[1] = fy + y; LP[2] = f.z; const a = f.y - rig.rot[B.pelvis * 3 + 1]; PO[0] = Math.sin(a); PO[1] = 0; PO[2] = Math.cos(a); H.plant(rig, i ? 'R' : 'L', LP, 1, PO); } };
+
+/* w1 THE STROKE of an axe, a hoe or a pick, from a man splitting wood: the weight goes back onto the far hip with the tool, the whole trunk unwinds,
+   the back folds after the blow and the knees take it. a = the stroke's own clock, K = [clock, second of the record]; the hands stay with the tool. */
+const CUT = { act: [[0, 0], [0.2, 0.83], [0.45, 1.23], [0.64, 1.43], [0.8, 1.68], [1, 2]], axe: [[0, 0.5], [0.16, 0.95], [0.34, 1.23], [0.46, 1.43], [0.62, 1.66], [1, 2]] };
+R.stroke = function (kind, a) { if (!R.on || M.rec === false || !C.chopA) return null; const K = CUT[kind]; a = clamp(a, 0, 1); let i = 1; while (i < K.length - 1 && a > K[i][0]) i++; const p = K[i - 1], q = K[i], s = p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); T.fill(0); take(C.chopA, Math.min(s * FPS, C.chopA.n - 1.001), false, false, 1, T); return T; };
+for (const n of ['hoe', 'chop', 'mine']) { const f0 = M.POSES[n]; if (!f0) continue; const f = function (rig, p, t, st) {
+    f0(rig, p, t, st); if (rig.n < 17 || st && (st.sit || st.ride)) return; const k = R.stroke('act', p); if (!k) return; const r = rig.rot, v = i => k[i] + k[NC + i], hit = sst(0.5, 0.64, p) * (1 - sst(0.72, 1, p)), back = sst(0.02, 0.3, p) * (1 - sst(0.45, 0.6, p)), deep = n === 'hoe' && rig.tgK === 'hoe' ? 1 - (p < 0.45 ? sst(0, 0.45, p) : 1 - sst(0.45, 0.68, p)) : 0, fy = rig.def[B.footL][3], fx = rig.def[B.footL][2];
+    r[B.pelvis * 3] = v(0) * 0.7 + 0.2 * deep; r[B.pelvis * 3 + 1] = v(1); r[B.pelvis * 3 + 2] = v(2); r[B.chest * 3] = v(6) * 0.8 + 0.12 * deep; r[B.chest * 3 + 1] = v(7); r[B.chest * 3 + 2] = v(8) * 0.7; r[B.head * 3] = clamp(v(9) * 0.5, -0.2, 0.25) - 0.1 * deep; r[B.head * 3 + 1] = -(v(1) + v(7)) * 0.6; r[B.head * 3 + 2] = -v(8) * 0.35;
+    rig.off[0] = k[3] - 0.035 * back; rig.off[1] = k[4] - 0.045 - 0.065 * hit - 0.06 * deep; rig.off[2] = k[5] * 0.7 - 0.03 * back - 0.07 * deep;
+    H.plant(rig, 'L', [fx + 0.07, fy, 0.09], 1, pole(rig, 0.22)); H.plant(rig, 'R', [-fx - 0.08, fy, -0.05], 1, pole(rig, -0.28)); }; f.up = f0.up; M.POSES[n] = f; }
 
 // =================================================================== 말하기
 const TALK = ['talkA', 'talkB', 'talkC', 'talkD', 'talkE', 'talkF', 'talkG'], REST = [0.04, 0.1, 0.05, -0.3, -0.3, 0.03, -0.1, -0.05, -0.28, 0.3];
