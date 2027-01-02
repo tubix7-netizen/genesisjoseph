@@ -85,6 +85,7 @@ const chip = document.createElement('div'); chip.id = 'climChip'; chip.hidden = 
   const drink = (gain, why, cup) => { const P = Game.P, own = !cup && G.DrawWater && G.DrawWater.sip(() => sfx('water', { vol: 0.4, pitch: 1.2 })); /* v59 with a jar he drinks from the jar */ const H = Game.S().hero, cap = (G.Vitals && G.Vitals.cap) || (H.stamMax || 140); P.stam = Math.min(cap, P.stam + gain); P.exhausted = false; if (!own && G.Acts) G.Acts.play('drink', { quiet: true }); if (!own) sfx('water', { vol: 0.6 }); G.UI.toast(why); G.UI.hud(); };
   Game.CTX.push(function (S) { const P = Game.P; if (P.ride || P.swim || P.act || Game.cineOn) return null; const EP = Game.EP();
     for (const st of G.DrawWater ? G.DrawWater.wells(S) : EP.stations || []) { if (st.type !== 'well' || (st.on && !st.on(S, Game))) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d > (st.r || 2.6)) continue;
+      if (G.DrawWater && G.DrawWater.walled && G.DrawWater.walled(st)) continue; /* v61 out of a walled well one drinks what one has drawn (js/drawwater.js) */
       const day = S.day + Math.floor(S.time / 6); if (S.flags.wellDrink === day) continue;
       if ((Game.tool('jar') || Game.tool('bigjar')) && S.water < S.jarMax) continue; /* v18.21 with a jar at a well, A draws water (it used to offer only a drink) */
       return [{ d: d - 0.9, label: '우물물 마시기', x: st.x, z: st.z, y: 1.2, key: 'drinkWell:' + st.id, well: G.DrawWater ? G.DrawWater.geo(st).stand : 1.75, use: () => { S.flags.wellDrink = day; drink(60, '시원한 우물물 · 기력이 차올라요'); } }]; }
