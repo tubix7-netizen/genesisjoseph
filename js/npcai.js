@@ -533,6 +533,7 @@ AI.quietNow = function (S) {
   if (S.q && S.q.riding || P.ride || (G.Ride && G.Ride.isHorse && G.Ride.isHorse()) || (G.Extras && G.Extras.patrol && G.Extras.patrol.on) || (S.q && S.q.dlJob) || (G.Cart && G.Cart.auto && G.Cart.auto())) return true; /* v18.41 nobody stops a moving wagon or a timed run to chat (P.spd stays 0 on the wagon) */
   if (G.UI.busy() || Game.cineOn || (G.Combat && G.Combat.inCombat) || P.spd > 4.6 || P.act || (G.Build && G.Build.placing) || (G.Life.approaching && G.Life.approaching())) return true;
   if ((st && st.quiet) || (EP.quiet && EP.quiet(S))) return true;
+  const D = G.Homes && G.Homes.doors; if (G.Homes && G.Homes.inside && G.Homes.inside() || D && (D.visit && D.visit() || D.pending && D.pending())) return true; /* a guest, or one who waits at a door, is not called away from it (the street's talk used to open in the host's room) */
   if (performance.now() - (G.UI.lastTalk || 0) < 35000) return true;
   const tg = Game.curTarget; if (tg && !tg.wp && !tg.side && st && st.target && Math.hypot(tg.x - P.x, tg.z - P.z) < 40) return true; // heading for the story objective
   return false;
