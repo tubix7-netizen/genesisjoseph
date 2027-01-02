@@ -2413,7 +2413,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   }
   R.fabTex = null; weaveTex();
-  R.leafTex = leafAtlas(); for (const k in P) ready(P[k]); if (GFX.on && GFX.land) R.landLoad('assets/land.webp?v=59g');
+  R.leafTex = leafAtlas(); for (const k in P) ready(P[k]); if (GFX.on && GFX.land) R.landLoad('assets/land.webp?v=60a');
   /* v26 noise table for the shaders' noise() (terrain grain, cloud shadows, sky, water): texel (x, y) = the random values at the lattice corners
      (x, y), (x+1, y), (x, y+1), (x+1, y+1), wrapping at 256. It sits on texture unit 7 for good (nothing else uses that unit). */
   { const N = 256, h = new Uint8Array(N * N), r = rng(2611); for (let i = 0; i < N * N; i++) h[i] = Math.floor(r() * 256) & 255;
