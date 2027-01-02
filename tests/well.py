@@ -22,7 +22,7 @@ def check(p, port):
       const label=()=>(g.ctx()||{}).label;
       g.giveTool('jar');s.jarMax=s.jarMax||12;s.water=0;
       at();
-      out.first=label();act();out.afterDraw=[s.water,label(),(G.Cart.bCtx()||{}).label];
+      out.first=label();s.hand='jar';g.pressAction();let hk=0;while(!P.act&&hk++<150)stepFrames(1);stepFrames(24);out.hand=s.hand;while(P.act&&hk++<500)stepFrames(1);stepFrames(6);out.afterDraw=[s.water,label(),(G.Cart.bCtx()||{}).label];
       act();out.afterPour=[s.water>0,label()];
       s.water=s.jarMax;act();out.fullJar=label();
       const b=s.water;act();out.drunk=[s.water===b];
@@ -31,6 +31,7 @@ def check(p, port):
     }""")
     print(r, flush=True)
     assert r['first'] == '물 긷기', r
+    assert not r['hand'], r  # the rope takes both hands
     assert r['afterDraw'][0] == 0 and r['afterDraw'][1] == '항아리에 붓기' and r['afterDraw'][2] == '마시기', r
     assert r['afterPour'] == [True, '물 긷기'], r
     assert r['fullJar'] == '마시기', r

@@ -117,7 +117,7 @@ Object.assign(Game, { inv, have, give, take, tool, giveTool, silver, stat, hand,
    thing in front of him needs it too, then goes back. All of it happens in one place, handsTick(), just before he is drawn. */
 const HANDS = Game.HANDS = {
   hoe: ['hoe'], chop: ['axe'], mine: ['hammer', 'axe'], harvest: ['sickle'], fish: ['fishrod'], cast: ['fishrod'],
-  water: ['jar', 'bigjar'], drawWater: ['jar', 'bigjar'], drink: ['jar', 'bigjar'],
+  water: ['jar', 'bigjar'], drawWater: [], sipBucket: [], drink: ['jar', 'bigjar'],
   look: '*', lookAround: '*', nod: '*' };
 let heldLast = null, stowing = null, frameN = 0; // what was in his fist on the last drawn frame; a tool on its way to his back
 const LABOR_KEEP = { hoe: ['hoe'], axe: ['axe'], mallet: ['hammer'], fend: ['staff'] }; // hand tasks of js/labor.js that are done WITH the tool he holds
