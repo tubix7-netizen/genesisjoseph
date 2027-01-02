@@ -18,7 +18,7 @@ const QS = EP.quests, S = () => Game.S(), P = () => Game.P;
 const F = k => { const s = S(), f = s.flags.gq || (s.flags.gq = {}); return f[k] || (f[k] = { s: 0 }); };
 const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), pop = (a, b, c) => (G.UI.pop || G.UI.toast)(a, b, c), toast = m => G.UI.toast(m);
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o), cine = (sh, cb) => G.Cine.play(sh, cb);
-const nm = id => { const n = Game.npc(id); return n ? n.name : id; };
+const nm = id => { const n = Game.npc(id) || (EP.npcs || []).find(d => d.id === id); return n ? n.name : id; }; /* (also before anybody stands in the world) */
 const L = (id, t, e, ref) => ({ n: nm(id), t, e, ref }), J = (t, e) => ({ n: '요셉', t, e }), T = (t, ref) => ({ n: '', t, ref });
 const hAt = (x, z) => Game.W().heightAt(x, z), hour = () => S().time % 24, night = () => { const h = hour(); return h >= 18.5 || h < 4.5; };
 const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });

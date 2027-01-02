@@ -19,11 +19,11 @@ const WED_GUESTS = [['wg0', '궁의 신하', LOOK.official, 'sit'], ['wg1', '궁
     const [x, z] = SPOTS.basin, h = hAt(x, z);
     G.teleport(x + 1.72, z, -1.57); /* v50 he stood inside the well's stone ring */
     cine([
-      { fn: () => cpose('shave', 0, true), cam: [x + 0.55, h + 1.5, z - 1.15], cam2: [x + 0.7, h + 1.5, z - 0.95], look: [x + 1.72, h + 1.47, z], dur: 4.5, fov: 0.6,
+      { fn: () => { cpose('shave', 0, true); G.P.holdProp = 'knife'; /* the bronze razor */ }, keepFrame: true, cam: [x + 0.3, h + 1.52, z - 0.95], cam2: [x + 0.42, h + 1.5, z - 0.8], look: [x + 1.68, h + 1.38, z - 0.02], dur: 4.5, fov: 0.66,
         t: '요셉이 곧 수염을 깎고', ref: '창세기 41:14' },
-      { fn: () => { cpose(null); G.setOutfit('josephShaved'); G.sfx('whoosh'); }, cam: [x - 0.7, h + 1.5, z + 2.0], look: [x + 1.72, h + 1.1, z],
+      { fn: () => { cpose(null); if (G.P.holdProp === 'knife') G.P.holdProp = null; G.setOutfit('josephShaved'); G.sfx('whoosh'); }, cam: [x - 0.7, h + 1.5, z + 2.0], look: [x + 1.72, h + 1.1, z],
         dur: 4, t: '그 옷을 갈아입고', ref: '창세기 41:14' }
-    ], () => { C4(S).dressed = 1; G.checkStep(); });
+    ], () => { if (G.P.holdProp === 'knife') G.P.holdProp = null; C4(S).dressed = 1; G.checkStep(); });
   };
 } }
 Object.assign(steps.c4_shave, {

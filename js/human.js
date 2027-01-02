@@ -205,7 +205,7 @@ late('tearClothes', (r, p, t, st) => { const k = sst(0.1, 0.4, st.npcLoop ? 0.5 
 late('beg', (r, p, t) => { const s = 0.015 * Math.sin(t * 2.2); reach(r, 'L', 'c', [0.075, 1.16 + s, 0.34], 1, IN); reach(r, 'R', 'c', [-0.075, 1.17 - s, 0.35], 1, IN); });
 late('grabCloth', (r, p, t) => { const s = 0.015 * Math.sin(t * 5); reach(r, 'R', 'c', [-0.06, 1.27, 0.42 - Math.abs(s)], 1, IN); reach(r, 'L', 'c', [0.05, 1.18, 0.38 - Math.abs(s)], 1, IN); });
 late('present', (r) => { reach(r, 'L', 'c', [0.07, 1.13, 0.36], 1, IN); reach(r, 'R', 'c', [-0.07, 1.13, 0.36], 1, IN); });
-late('shave', (r, p, t) => { const s = 0.03 * Math.sin(t * 3); reach(r, 'R', 'h', [-0.1, 1.5 + s, 0.13], 1, [1, -0.5, 0.2]); reach(r, 'L', 'h', [0.08, 1.45, 0.14], 1, [0.7, -1, 0.1]); });
+late('shave', (r, p, t) => { const u = (t * 0.62) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, o = u < 0.62 ? 0 : 0.05 * Math.sin((u - 0.62) / 0.38 * Math.PI); /* slow strokes down the cheek, off the skin on the way up */ reach(r, 'R', 'h', [-0.165 - o, 1.3 + 0.055 * s, 0.125 + o], 1, [0.5, -1, 0.1]); reach(r, 'L', 'c', [0.14, 1.16, 0.3], 1, [0.5, -1, -0.2]); });
 late('kneelPray', (r, p, t) => pair(r, 1.27 + 0.006 * Math.sin(t * 1.3), 0.21));
 late('grace', (r, p, t) => pair(r, 1.23 + 0.006 * Math.sin(t * 1.2), 0.2));
 

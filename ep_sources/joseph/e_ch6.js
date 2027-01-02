@@ -41,7 +41,7 @@ CH6.c6_open = {
   done(S, G, next) {
     for (const id of ['A', 'B', 'C']) (S.q.opened = S.q.opened || {})[id] = 1;
     const g = GRA6('A'), h = hAt(g.x, g.z); /* 받은 자루를 지고 돌아가는 사람들 (예전에는 아무도 없는 저녁 장터가 지나갔다) */
-    cine([{ fn: () => { queue6(true); G.teleport(g.x - 1.5, g.z + 3.7, .9); porters5([g.x - 2.2, g.z + 5.2], [g.x - 9, g.z + 13.5], 1.9, 1.1); }, each: () => { sacks5(); for (const id of POR5) { const n = Gm().npc(id); if (n && n._ld) n._ld.k = 'basket'; } } /* a basket of grain in both arms */, hour: 10, fadeIn: .6, keepFrame: true, cam: [g.x - 7.8, h + 2.4, g.z + 13.6], cam2: [g.x - 7.1, h + 2.1, g.z + 12.6], look: [g.x - 1.4, h + 1.5, g.z + 4.4], fov: .9, dur: 8,
+    cine([{ fn: () => { queue6(true); G.teleport(g.x - 1.5, g.z + 3.7, .9); porters5([g.x - 4.2, g.z + 7.6], [g.x - 9.6, g.z + 14.2], 1.5, 1.05); }, each: () => { sacks5(); for (const id of POR5) { const n = Gm().npc(id); if (n && n._ld) n._ld.k = 'basket'; } } /* a basket of grain in both arms */, hour: 10, fadeIn: .6, keepFrame: true, cam: [g.x - 7.8, h + 2.4, g.z + 13.6], cam2: [g.x - 7.1, h + 2.1, g.z + 12.6], look: [g.x - 1.4, h + 1.5, g.z + 4.4], fov: .9, dur: 8,
       title: '모든 창고를 열고', sub: '', part: 1, t: '온 지면에 기근이 있으매 요셉이 모든 창고를 열고 애굽 백성에게 팔새, 애굽 땅에 기근이 심하며.', ref: '창세기 41:56', fadeOut: .7 }], () => { noPorters5(); queue6(false); next(); });
   },
   next: 'c6_sell',
