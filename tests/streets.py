@@ -225,7 +225,10 @@ def check(page, port):
         stepFrames(40,-.72);
         if(s.flags.inHouse!==h || !h.inPlace)blocked.push([k,'walk in']);
         stepFrames(54,.94);stepFrames(6);
-        if(H.inside() || g.npc('hHost') || !D.threshold(d).solid)blocked.push([k,'walk out']);
+        // The host stays in the room while the leaf still swings, and is gone once it is shut.
+        if(H.inside() || !D.threshold(d).solid || !!g.npc('hHost')!==D.threshold(d).angle>0)blocked.push([k,'walk out']);
+        stepFrames(12);
+        if(g.npc('hHost') || D.threshold(d).angle)blocked.push([k,'host after the door']);
       }
       return [count,blocked];
     }""")
