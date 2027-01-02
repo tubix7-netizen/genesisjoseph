@@ -22,7 +22,7 @@ const seedOf = rig => ((rig.lm && rig.lm.seed) || 0) * 3.7 + ((rig.fid && rig.fi
 /* how much of the swing the record gives now (asked by locoPose before it draws its own) */
 R.weight = function (rig, st, lm, sp, dt) {
   const want = R.on && M.rec !== false && (lm.mode === 'move' || lm.mode === 'stop') && !st.limp && !st.swim && !st.air && !st.crouch && !st.ready && !st.hurt ? sst(0.05, 0.7, lm.reach || 0) * (1 - 0.4 * (lm.run || 0)) : 0;
-  return lm.rw = lerp(lm.rw || 0, want, -Math.expm1(-dt * 9)); };
+  return lm.rw = lerp(lm.rw || 0, want, -Math.expm1(-dt * (st.air || st.flight ? 30 : 9))); /* in the air the jump owns the whole body */ };
 const CALM = ['calmA', 'calmB', 'calmC'], DEV = [0, 1, 2, 6, 7, 8, 9, 10, 11], BONE = [B.pelvis * 3, B.pelvis * 3 + 1, B.pelvis * 3 + 2, B.chest * 3, B.chest * 3 + 1, B.chest * 3 + 2, B.head * 3, B.head * 3 + 1, B.head * 3 + 2];
 function arm(rig, L, w, amp, spread) { const o = L ? 12 : 17, u = (L ? B.uArmL : B.uArmR) * 3, f = (L ? B.fArmL : B.fArmR) * 3, r = rig.rot, s = L ? 1 : -1; if (w < 0.004) return;
   const z = W[NC + o + 2] + W[o + 2] * amp; r[u] = lerp(r[u], W[NC + o] + W[o] * amp, w); r[u + 1] = lerp(r[u + 1], W[NC + o + 1] + W[o + 1] * amp, w); r[u + 2] = lerp(r[u + 2], s * Math.max(0.015, s * z) + s * spread, w);
