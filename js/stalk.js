@@ -80,7 +80,7 @@ if (G.Focus) { const f0 = G.Focus.press; G.Focus.press = function () { const b =
 
 // =================================================================== 맞은 짐승 · 빗나간 돌
 St.loosed = (t, d) => { St.shot = { a: t, d, t: St.T }; };
-St.thud = p => { if (p.vx === undefined) return; for (const a of C.wild()) if (alive(a) && St.prey(a)) { const d = hyp(a.x - p.x, a.z - p.z); if (d < 9) a.alert = Math.max(a.alert || 0, d < 5 ? 1.15 : 0.8); } sfx(p.kind === 'arrow' ? 'arrowHit' : 'hit', { x: p.x, z: p.z, vol: 0.3, pitch: 1.5 }); };
+St.thud = p => { if (p.vx === undefined) return; for (const a of C.wild()) if (alive(a) && St.prey(a)) { const d = hyp(a.x - p.x, a.z - p.z); if (d < 9) a.alert = Math.max(a.alert || 0, d < 5 ? 1.15 : 0.8); /* v61 곁을 스쳐 지나간 것에도 놀라요 */ const v = hyp(p.vx, p.vz) || 1, s = ((p.x - a.x) * p.vx + (p.z - a.z) * p.vz) / v; if (s > 0 && s < hyp(p.x - P.x, p.z - P.z) && Math.abs((p.x - a.x) * p.vz - (p.z - a.z) * p.vx) / v < 3.4) a.alert = Math.max(a.alert || 0, 1.15); } sfx(p.kind === 'arrow' ? 'arrowHit' : 'hit', { x: p.x, z: p.z, vol: 0.3, pitch: 1.5 }); };
 /* it is hurt and runs, but not far: it tires, drags a foot, lies down, and does not get up */
 St.wound = a => { if (a.special || !a.hurtT) { a.hurtT = a.hurtT || 0.01; a.hurtL = rnd(9, 15) * clamp(a.hp / (a.hpMax || 1) + 0.45, 0.6, 1.2); } a.lame = clamp(0.5 + a.hp / (a.hpMax || 1) * 0.42, 0.5, 0.9); };
 function hurtTick(a, dt) { if (!a.hurtT || !alive(a) || !St.prey(a) || a.special) return; if (a.st === 'stun') return; a.hurtT += dt; const k = clamp(a.hurtT / a.hurtL, 0, 1); a.lame = Math.min(a.lame, 0.92 - 0.62 * k); if (a.st === 'idle' && k < 1) a.alert = Math.max(a.alert || 0, 0.5);

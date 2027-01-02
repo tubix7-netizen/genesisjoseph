@@ -538,7 +538,7 @@ function hitAnimal(p,a){
   return true;
 }
 function moveShot(p,dt,W){
-  const stone=p.kind==='stone',before=stone?{x:p.x,y:p.y,z:p.z}:null;
+  const stone=p.kind==='stone',before={x:p.x,y:p.y,z:p.z};
   p.t+=dt;p.vy-=9.8*dt;
   if(p.tg&&!p.hitA)lead(p,dt);
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
@@ -549,8 +549,9 @@ function moveShot(p,dt,W){
       sfx('splash',{vol:.55,x:p.x,z:p.z});
       return true;
     }
-    if(!p.tg?.mark&&G.Habitat&&!G.Habitat.clear(before,p))return true;
   }
+  // v61 an arrow stops at a tent wall or a trunk just as a stone does.
+  if(!p.tg?.mark&&G.Habitat&&!G.Habitat.clear(before,p))return true;
   for(const a of C.wild())if(hitAnimal(p,a))return true;
   return !!G.Phys?.hitAt(p.x,p.y,p.z,p.vx,p.vy,p.vz);
 }
