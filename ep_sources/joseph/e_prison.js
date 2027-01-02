@@ -269,7 +269,7 @@ function tug3(t) { const x = -38.25, h = hAt(x, -5), s = 0.075 * Math.sin(t * 4.
 function fight(S, G) { const x = -38.25, h = hAt(x, -5), A = FIGHT3.a, B = FIGHT3.b, tug = tug3; FQ3 = 1;
   const pair = () => { place('prisA', ...A, { act: 'hand3' }); place('prisB', ...B, { act: 'hand3' }); };
   cine([
-    { fn: () => { pair(); G.teleport(x + 2.9, -2.9, -2.1); }, cut: true, keepFrame: true, bars: true, cam: [x + 0.12, h + 1.85, -1.45], cam2: [x + 0.06, h + 1.78, -1.75], look: [x, h + 1.08, -5.5], fov: 1, dur: 3, n: NM.prisA, t: '이 마른 짚은 내가 먼저 봤다니까!', e: 'angry', each: tug },
+    { fn: () => { pair(); G.teleport(x + 2.9, -2.9, -2.1); }, cut: true, keepFrame: true, bars: true, cam: [x + 1.3, h + 1.74, -2.75], cam2: [x + 1.14, h + 1.69, -2.95], look: [x - 0.62, h + 1.14, -5.6], focus: 'prisA', fov: 0.92, /* v60 the one who shouts, across the straw (from the middle there was only the pier) */ dur: 3, n: NM.prisA, t: '이 마른 짚은 내가 먼저 봤다니까!', e: 'angry', each: tug },
     { keepFrame: true, bars: true, cam: [x - 1.65, h + 1.7, -3.4], cam2: [x - 1.45, h + 1.66, -3.55], look: [x + 0.75, h + 1.16, -5.6], fov: 0.86, dur: 3, n: NM.prisB, t: '내 자리는 바닥에 물이 고였어! 이리 내!', e: 'angry', each: tug },
     { fn: () => { G.teleport(x + 1.6, -3.3, -2.3); cpose(null); }, keepFrame: true, cam: [x - 1.95, h + 1.8, -2.85], cam2: [x - 1.75, h + 1.74, -2.95], look: [x + 0.05, h + 1.05, -5.0], fov: 0.94, dur: 5.2, t: '요셉은 짚단을 받아 끈을 풀고, 반씩 나누어 건넸습니다.', each: t => {
         if (t < 1.3) { runHero(G.P, [x + 1.6, -3.3], [x, -4.42], sst(0, 1.3, t), 1.5); tug(t); return; }
