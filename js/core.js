@@ -51,7 +51,9 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   /* gloss = gold and brass shine */
   gloss: 1,
   /* weave = linen, wool and leather show their own surface near the eye, cloth falls in soft folds (people and what they wear; assets/look/weave.webp, docs/출처.md) */
-  weave: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  weave: 1,
+  /* worn = lived-in walls: splashed mud along the foot, warm brick showing where the plaster has come away, repaired patches, streaks of rain (the height over the ground comes with the wall, see _emit) */
+  worn: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -194,6 +196,7 @@ function roofOf(w, h, d, o) { const c = o.c; if (typeof c !== 'number' || o.b !=
   const m = o.m, a = (o.ry || 0) + (m ? Math.atan2(-m[2], m[0]) : 0) + (w > d ? Math.PI / 2 : 0), q = Math.round((((a / Math.PI) % 1 + 1) % 1) * 40) % 40; // (a = the way the logs run, 0 = along x)
   return Object.assign({}, o, { b: -(846 + q) / 256 }); }
 const mScale = m => m ? Math.hypot(m[0], m[1], m[2]) : 1;
+const P0y = (P, M) => { let y = 1e9; for (let i = 0; i < P.length; i += 3) y = Math.min(y, M[1] * P[i] + M[5] * P[i + 1] + M[9] * P[i + 2] + M[13]); return y; };
 class GB {
   /* v18.12: vertices used to be pushed into one plain JS array (8 bytes per number, doubled again while it grew). Building the whole
      world that way peaked at ~650-880 MB of JS memory, which killed the tab on iPhone. Now they are written straight into Float32
@@ -219,7 +222,7 @@ class GB {
   get d() { return this._flat(); }
   set d(v) { this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; if (v && v.length) { const f = v instanceof Float32Array ? v : Float32Array.from(v); this._f = f; this._k = this._cap = f.length; } }
   take() { const f = this._flat(); delete f.push; this._f = null; this._bl = []; this._tot = this._k = this._cap = 0; return f; } // hand over the data and let go of it
-  _emit(P, N, o, colFn) {
+  _emit(P, N, o, flat) { // flat: every face is a plane (box, tri)
     const gr = o._gr || null;
     const m = m4trs(TMP, o.at ? o.at[0] : 0, o.at ? o.at[1] : 0, o.at ? o.at[2] : 0, o.ry || 0, o.rx || 0, o.rz || 0,
       o.s ? o.s[0] : 1, o.s ? o.s[1] : 1, o.s ? o.s[2] : 1);
@@ -227,6 +230,7 @@ class GB {
     const b = o.b || 0, sw = o.sw || 0, j = o.j === undefined ? 0.05 : o.j, bf = o.bf || null;
     // ol: outline weight 0..1 (stored as negative "sway" so the outline shader can thin it)
     const olv = o.ol === undefined || o.ol >= 1 ? (o.soft ? clamp(o.soft, 0, 1) * 0.5 + 0.01 : null) : -(1 - clamp(o.ol, 0, 1)) - 1e-4;
+    const foot = (flat || o.foot) && !gr && !bf && !sw && olv === null && b < -2.75 && b > -3.25 ? (o.m ? o.m[13] : P0y(P, M)) : null; // a wall knows how high over its foot every corner lies (w1 worn)
     const base = typeof o.c === 'number' ? hexRGB(o.c) : [1, 1, 1];
     const fn = typeof o.c === 'function' ? o.c : null; const dk = o.dark || 0;
     for (let t = 0; t < P.length; t += 9) {
@@ -246,7 +250,7 @@ class GB {
         // for local coordinates, with no change to the vertex stride.
         const uv=o.fibre?o.fibre(x,y,z):gr?gr(x,y,z,nx,ny,nz):null;
         this._v(wx, wy, wz, ox, oy, oz, clamp(c[0] * kk, 0, 1), clamp(c[1] * kk, 0, 1), clamp(c[2] * kk, 0, 1),
-          uv ? -8-uv[1] : swv, uv ? -uv[0]*8-uv[2] : bf ? bf(wx, wy, wz) : b);
+          uv ? -8-uv[1] : foot !== null ? -12 - clamp(wy - foot, -3, 16) : swv, uv ? -uv[0]*8-uv[2] : bf ? bf(wx, wy, wz) : b);
       }
     }
     return this;
@@ -254,7 +258,7 @@ class GB {
   tri(a, b, c, o) { // raw world-ish triangle with flat normal
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    return this._emit([...a, ...b, ...c], [nx, ny, nz, nx, ny, nz, nx, ny, nz], o || {});
+    return this._emit([...a, ...b, ...c], [nx, ny, nz, nx, ny, nz, nx, ny, nz], o || {}, true);
   }
   quadN(a, b, c, d, o) { this.tri(a, b, c, o); this.tri(a, c, d, o); return this; }
   box(w, h, d, o) {
@@ -268,7 +272,7 @@ class GB {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       P.push(...a, ...b, ...c, ...a, ...c, ...dd); for (let i = 0; i < 6; i++) N.push(nx, ny, nz);
     }
-    return this._emit(P, N, this.plain ? o : roofOf(w, h, d, wallOf(w, h, d, grainOf(w, h, d, o))));
+    return this._emit(P, N, this.plain ? o : roofOf(w, h, d, wallOf(w, h, d, grainOf(w, h, d, o))), true);
   }
   cyl(rt, rb, h, seg, o) {
     o = o || {}; seg = finer(seg || 8, Math.max(rt, rb), o); const y0 = o.base ? 0 : -h / 2, y1 = y0 + h, P = [], N = [];
@@ -884,7 +888,7 @@ float contact(vec3 foot){
 #ifdef LEAF
 in vec3 vLeaf;uniform sampler2D uLeaf;uniform float uA2C;
 #endif
-uniform vec4 uSight;uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall,uWood,uLens; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
+uniform vec4 uSight;uniform vec3 uTint,uEmis,uRock;uniform float uBlade,uGone,uDet,uTime,uCloudSh,uCloudLo,uWall,uWorn,uWood,uLens; // uWall: v66 G.GFX.wall · uCloudSh: v18.3 P10 how dark a passing cloud's shadow is (0 = none)
 #ifdef TEX
 in vec2 vUV;uniform sampler2D uTex;
 /* v23 마을 사람: 요셉 모델 하나를 사람마다 다시 칠한다 (js/folk.js). uMask 층 0 = 피부·머리카락·겉옷, 1 = 밝은 천·가죽·수염 자리,
@@ -1243,6 +1247,18 @@ void main(){
       col*=1.0+clamp((mask-.49)*.77-.054,-.11,.23);
     }
     col*=max(.54,1.0+relief*.68*clamp(vCoat.w,0.0,1.0));
+    { // w1 the coat as a whole: wool hangs in clumps with a shaded parting between them; hair lies in broad locks; dust and dung colour the belly and the legs, the sun bleaches the back
+      float body=smoothstep(.25,.45,p.y),c1=.5,part=0.;
+      if(fleece>.5){ // tufts lie round the barrel of the body like shingles (2 x 2 nearest of a jittered lattice)
+        vec2 cu=vec2(atan(p.x,p.y-.60)*4.4,p.z*13.5+.35*p.y);cu+=.22*sin(cu.yx*1.9);vec2 ci=floor(cu-.5),cf=cu-ci;float d1=9.,hh=0.;
+        for(int k=0;k<4;k++){vec2 o=vec2(float(k&1),float(k>>1));vec4 r=texelFetch(uNoise,ivec2(mod(ci+o+64.,256.)),0);vec2 e=o+.28+.44*r.xy-cf;float d=dot(e,e);if(d<d1){d1=d;hh=r.z;}}
+        d1=sqrt(d1);c1=hh;part=smoothstep(.30,.74,d1);
+      }
+      float dust=(1.0-smoothstep(.20,.60,p.y+.16*(c1-.5)))*(.35+.65*fleece);
+      float lk=noise(vec2(p.z*5.0-p.y*2.2,p.y*2.1+p.x*3.0)+2.0);
+      col*=mix(1.0,(1.03-.34*part)*(.92+.14*c1),fleece*body)*mix(.84+.34*lk,1.0,fleece);
+      col=mix(col,col*vec3(1.04,1.0,.90),fleece);col=mix(col,(col*.55+vec3(.13,.09,.05))*vec3(1.05,.93,.76),dust*.55);
+    }
   }
 #endif
 #ifdef TEX
@@ -1745,10 +1761,18 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
       vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45;
-      float mk=vSoft<-3.1?1.0:vSoft>-2.9?0.0:smoothstep(0.655-e,0.655+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      float hk=step(0.5,vGrowth.x)*uWorn,hh=vGrowth.x-4.0,hm=hh+(mid2.y-w.y)*0.72,n1=hk>0.0?noise(w*vec2(1.5,0.9)+31.0):0.5,pale=vSoft>-2.9?0.36:1.0;
+      float th=0.655+hk*(0.05-0.20*(1.0-smoothstep(0.15,1.25,hm)));
+      float mk=vSoft<-3.1?1.0:vSoft>-2.9?0.0:smoothstep(th-e,th+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
+      if(hk>0.0){ // w1 a wall that people live behind: patches of newer plaster, rain streaks under the roof, mud splashed up along the foot with a ragged edge
+        float pn=noise(w*vec2(0.62,0.80)+57.0)+0.10*(noise(w*5.0)-0.5),pt=smoothstep(0.66-e,0.68+e,pn),pe=pt*(1.0-smoothstep(0.68,0.71+pw,pn));
+        col=mix(col,col*vec3(1.13,1.06,0.93),pt*hk*(1.0-mk)*pale);col*=1.0-0.13*pe*hk*(1.0-mk)*pale;
+        float sk=smoothstep(0.60,0.80,noise(vec2(w.x*3.4+3.0,w.y*0.20+8.0)))*smoothstep(0.9,2.5,hh+1.1*(noise(vec2(w.x*3.4,7.0))-0.5));col*=mix(vec3(1.0),vec3(0.80,0.74,0.70),sk*hk*pale*(1.0-0.6*mk));
+        float mu=1.0-smoothstep(0.05,1.25,hh+1.1*(n1-0.5)),tl=1.0-smoothstep(0.0,0.05+pw,abs(hh+0.9*(n1-0.5)-0.62));
+        col=mix(col,vec3(0.58,0.42,0.26)*(0.60+0.45*dot(col,vec3(0.34))),mu*0.85*hk*pale);col*=1.0-0.12*tl*hk*pale;}
       if(mk+bn>0.0){ // (whole plaster far off: nothing to draw)
       vec4 rb=texelFetch(uNoise,ivec2(mod(id,256.0)),0);vec2 ed=min(f,1.0-f)*sz;float jw=0.011+pw*0.5,jt=1.0-smoothstep(jw*0.55,jw*1.25,min(ed.x,ed.y));
-      vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
+      vec3 br=col*mix(vec3(0.90,0.80,0.68),vec3(1.0,0.90,0.77),rb.x);br=mix(br,mix(vec3(0.53,0.35,0.21),vec3(0.70,0.48,0.30),rb.x)*(0.66+0.40*dot(col,vec3(0.34))),0.80*hk);br=mix(br,br*mix(vec3(1.0),vec3(0.79,0.74,0.77),jt),bn);
       float lip=mk*(1.0-smoothstep(0.0,0.05+pw,abs(mk-0.5)))*bn;
       vec2 tilt=vec2(smoothstep(0.045,0.0,(1.0-f.x)*sz.x)-smoothstep(0.045,0.0,f.x*sz.x),smoothstep(0.045,0.0,(1.0-f.y)*sz.y)-smoothstep(0.045,0.0,f.y*sz.y))*0.42+(rb.yz-0.5)*0.22;
       float pr=mk+(1.0-mk)*0.10;tilt*=bn*pr*uWall;N=normalize(N+vec3(wt.x*tilt.x,tilt.y,wt.y*tilt.x));ndl=dot(N,uSunDir);
@@ -1876,6 +1900,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float glass=smoothstep(.0,.9,envRef.y)*.13+.052*pow(1.0-max(dot(N,V),0.0),2.0);
     c+=uSkyAmb*glass+uSunCol*pow(max(dot(envRef,uSunDir),0.0),44.0)*.13*sh;
     c+=vec3(.045,.023,.009)*smoothstep(.16,.94,-envRef.y);
+    vec3 cl=normalize(V+vec3(0.0,0.62,0.0)+0.30*cross(vec3(0.0,1.0,0.0),V));c=mix(c,vec3(0.95,0.96,1.0),0.9*smoothstep(0.955,0.975,dot(N,cl))); // w1 the sky as a small bright point: the eye is alive from any side
   }
 #endif
   c=c*uTint+uEmis;
@@ -2960,7 +2985,7 @@ R.render = function (S, W, H) {
   frustum(VP);
   // terrain (v26: the sky is drawn after the solid things, below, so its clouds and stars are worked out only where the sky shows)
   // statics + dynamic
-  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); openSight(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1); if (P.U.uWall) gl.uniform1f(P.U.uWall, GFX.on ? GFX.wall : 0);
+  const seen = seenStatics(S); let P = R.P.lit; gl.useProgram(P.p); setCommon(P, S); openSight(P, S); if (P.U.uDet) gl.uniform1f(P.U.uDet, 1); if (P.U.uWall) gl.uniform1f(P.U.uWall, GFX.on ? GFX.wall : 0); if (P.U.uWorn) gl.uniform1f(P.U.uWorn, GFX.on ? GFX.worn : 0);
   gl.disable(gl.CULL_FACE); UQ = P.U.uQ;
   for (let i = 0; i < seen.length; i++) { const m = seen[i]; if (!m.leaf) drawStatic(m, R.farK < 1 || R.lodDist ? S.cam : null, R.farK < 1 ? (m.cullDist || R_FAR) : 0, R.lodDist); }
   let dynLeaf = 0; if (P.U.uDet) gl.uniform1f(P.U.uDet, 0);
