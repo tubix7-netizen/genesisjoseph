@@ -101,7 +101,7 @@ function shade(g,M,c,far){
   const r=rng(c%977+3),n=far?5:11;
   for(let j=0;j<n;j++){
     const a=j*2.39996+r()*.4,inner=j>n*.6,l=(inner?.13:.25)+.08*r();
-    blade(g,M,[.02*cos(a),-.02,.02*sin(a)],a,l,inner?.27+.08*r():.13+.07*r(),.030+.012*r(),mixHex(c,j%3?0x2f5a30:0xa8c060,.18),.3,.34,inner?.03:.075,far);
+    blade(g,M,[.02*cos(a),-.02,.02*sin(a)],a,l,inner?.27+.08*r():.13+.07*r(),.030+.012*r(),mixHex(c,j%3?0x5c7030:0xd0cc78,.18),.3,.34,inner?.03:.075,far);
   }
 }
 const models={flowers:bloom,dryGrass:straw,reeds:reed,shade};
@@ -155,7 +155,7 @@ F.place=(W,kind,x,z,o,r)=>{
   return true;
 };
 // v68 undergrowth round the foot of the trees that stand on green ground. Nothing within a wall, a path or another body.
-const GREENS=[0x5f9440,0x4f8648,0x7a9c48];
+const GREENS=[0x98a84e,0x8a9c46,0xa8b060];
 const taken=(W,x,z,m)=>{
   for(const c of W.near(x,z)){
     if(c.on===false)continue;
@@ -173,9 +173,9 @@ F.under=W=>{
   for(const t of T){
     const n=3+Math.floor(r()*3),a0=r()*TAU,g=GREENS[Math.floor(r()*3)],f=colors[Math.floor(r()*3)],bloomHere=r()<.4;
     for(let i=0;i<n;i++){
-      const a=a0+(i>>1)*2.1+(r()-.5)*.9,d=(.75+1.5*r())*Math.min(1.5,t.s),x=t.x+cos(a)*d,z=t.z+sin(a)*d,ry=r()*TAU,k=.75+.6*r(),fl=bloomHere&&i===n-1;
+      const a=a0+(i>>1)*2.1+(r()-.5)*.9,d=(.75+1.5*r())*Math.min(1.5,t.s),x=t.x+cos(a)*d,z=t.z+sin(a)*d,ry=r()*TAU,k=.48+.38*r(),fl=bloomHere&&i===n-1;
       if(W.surfAt(x,z)!=='grass'||taken(W,x,z,.25))continue;
-      const v=.94+.12*r();add(fl?'flowers':'shade',fl?f:g,[x,W.heightAt(x,z),z,ry,k*(fl?.95:1),v,v,v]);
+      const v=.94+.12*r();add(fl?'flowers':'shade',fl?f:g,[x,W.heightAt(x,z),z,ry,k*(fl?1.5:1),v,v,v]);
     }
   }
 };
