@@ -54,6 +54,9 @@ D.shell = function (g, m, o) {
     const ground=building.heightAt(...world(r,u*(hw-0.24),v*(hd-0.24)));
     r.floor=Math.max(r.floor,ground+0.035);
   }
+  // The leaf also swings out over the ground before the wall: its foot (.06 above r.y) never runs through a rise there.
+  if(!o.retreat)for(let t=.17;t<=sweep;t+=.17) for(const q of [.5,.98])
+    r.floor=Math.max(r.floor,building.heightAt(...world(r,-gap+q*Math.cos(t),hd+.04+q*Math.sin(t)))+.08);
   r.y=r.floor-0.13;
   // The slab in env.house is centred .10 m above the wall and .25 m
   // thick. The old wall collision included the parapet in the entire roof.

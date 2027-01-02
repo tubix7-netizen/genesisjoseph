@@ -118,10 +118,15 @@ class World {
       const T = m4(); T[0] = q + nz * nz * e; T[1] = -nx; T[2] = -nx * nz * e; T[4] = nx; T[5] = q; T[6] = nz; T[8] = -nx * nz * e; T[9] = -nz; T[10] = q + nx * nx * e;
       for (let c = 0; c < 3; c++) { const a = M[c * 4], b = M[c * 4 + 1], d = M[c * 4 + 2]; M[c * 4] = T[0] * a + T[4] * b + T[8] * d; M[c * 4 + 1] = T[1] * a + T[5] * b + T[9] * d; M[c * 4 + 2] = T[2] * a + T[6] * b + T[10] * d; } }
     const g = o.gb || this.gb(x, z, o.detail); const r = rng(o.seed || ((x * 73856093) ^ (z * 19349663)));
+    const fit = (fn === 'rockField' || fn === 'outcrop') && !o.gb && (o.s || 1) > 0.5 && (o.col === undefined && !o.noCol || o.col === 'fit' || o.stones); if (fit && (o.stones || o.col === 'fit') && G.EP && G.EP.joseph && (G.EP.joseph.npcs || []).some(n => Math.hypot(n.x - x, n.z - z) < 3.2 * (o.s || 1))) return { x, y, z }; /* (a scattered one never lands on somebody's place) */ if (o.col === 'fit') o = Object.assign({}, o, { col: null }); if (fit) G._stones = [];
     if (!(typeof fn === 'string' && G.FieldPlants.place(this,fn,x,z,o,r))) {
       (typeof fn === 'string' ? G.env[fn] : fn)(g, M, r, ...(o.args || []));
     }
     const kind = o.kind || (typeof fn === 'string' ? fn : kindOf(fn));
+    /* boulders up to 7 m long had a body of 1 m: he walked into the stone and the lens stood inside it. Each big one is two crossed boxes, as wide as it is drawn */
+    if (fit) { const k = o.s || 1, a0 = o.ry || 0, ca = Math.cos(a0), sa = Math.sin(a0); for (const b of G._stones) { const A = b.s[0] * k, B = b.s[2] * k, h = (b.at[1] + b.s[1] * 0.92) * k; if (Math.max(A, B) < 0.8 || h < 0.5) continue; const bx = b.at[0] * k, bz = b.at[2] * k;
+        for (const [u, v, t] of [[1.76, 1, 0.8], [1.16, 1.7, 1]]) this.addCol({ x: x + bx * ca + bz * sa, z: z - bx * sa + bz * ca, w: A * u, d: B * v, a: a0 + (b.ry || 0), y0: y - 1, y1: y + h * t, cam: h > 1.3, noTop: true, noClimb: true, stone: true }); }
+      G._stones = null; if (o.col === undefined) o = Object.assign({}, o, { col: null }); }
     if (kind === 'oak' && o.col && o.col.r) o = Object.assign({}, o, { col: Object.assign({}, o.col, { r: Math.max(o.col.r, 0.8 * (o.s || 1)) }) }); /* v60 the trunk grew (models.js ×1.85–2.2) and its body did not: people stood half inside it */
     if (kind === 'well' || fn === G.env.well) { /* v59 one measure for the wall, the collider and whoever draws there; taller than he can jump, so nobody stands over the shaft */
       const basin = !!(o.args && o.args[0] && o.args[0].basin), w = basin ? G.BASIN : G.WELL; (this.wells || (this.wells = [])).push({ x, z, y, basin, a: (o.ry || 0) + Math.PI / 2 });
@@ -130,6 +135,7 @@ class World {
     if (kind && /^(bush|desertShrub|tamarisk|pomegranate|fig|olive|reeds)$/.test(kind)) (this.shrubs || (this.shrubs = [])).push({ x, z, r: (kind === 'reeds' ? 1.2 : kind === 'bush' || kind === 'desertShrub' ? 1.3 : 2.2) * (o.s || 1), y1: y + (kind === 'bush' || kind === 'desertShrub' ? 1.9 : 4) * (o.s || 1) }); /* v31 low leaves a camera must not stand in */
     /* a slender leafy or hanging thing that is no wall: the play camera leans round it (game.js peekAt) instead of looking through it. veil: [radius, bottom, top] */
     const veil = o.veil || VEIL[kind || fn.name]; if (veil && !o.gb) { const k = o.s || 1; (this.veils || (this.veils = [])).push({ t: 'c', on: true, x, z, r: veil[0] * k, y0: y + veil[1] * k, y1: y + veil[2] * k }); }
+    if (kind === 'shaduf' && !o.gb) { const k = o.s || 1, q = 2.25 * k; (this.veils || (this.veils = [])).push({ t: 'c', on: true, x: x + Math.sin(o.ry || 0) * q, z: z + Math.cos(o.ry || 0) * q, r: 0.3 * k, y0: y + 1.4 * k, y1: y + 2.3 * k }); } /* (its jar hangs at the end of the beam, at eye height) */
     if (o.col) this.addCol(Object.assign({ x, z, a: o.ry || 0, y0: y - (o.col.below || 0), y1: y + (o.col.h || 3) }, o.col)); /* (below: reaches down into the ground) */
     return { x, y, z };
   }
@@ -165,7 +171,7 @@ class World {
   }
   dropCol(c) { c.on = false; const i = this.cols.indexOf(c); if (i < 0) return; this.cols.splice(i, 1); const H = this.HC, ext = (c.t === 'c' ? c.r : Math.hypot(c.hw, c.hd)) + 0.9; for (let gx = Math.floor((c.x - ext) / H); gx <= Math.floor((c.x + ext) / H); gx++) for (let gz = Math.floor((c.z - ext) / H); gz <= Math.floor((c.z + ext) / H); gz++) { const a = this.hash.get(gx * 10007 + gz), j = a ? a.indexOf(c) : -1; if (j >= 0) a.splice(j, 1); } }
   /* v18.85 is (x, z) inside a building, tent, pyramid or cave mouth (a solid box wider than a fence), or under a walk-in roof? (m: how far outside it still counts · above: only walls that reach higher than this, for a tree's crown) */
-  inBuilding(x, z, m, above) { m = m || 0; const H = this.HC, seen = new Set(); for (let gx = Math.floor((x - m) / H); gx <= Math.floor((x + m) / H); gx++) for (let gz = Math.floor((z - m) / H); gz <= Math.floor((z + m) / H); gz++) for (const c of this.hash.get(gx * 10007 + gz) || []) { if (seen.has(c)) continue; seen.add(c); if (!c.on || c.t !== 'b' || c.hw < 0.3 || c.hd < 0.3 || c.npcOnly || (above !== undefined && c.y1 < above)) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m) return true; }
+  inBuilding(x, z, m, above) { m = m || 0; const H = this.HC, seen = new Set(); for (let gx = Math.floor((x - m) / H); gx <= Math.floor((x + m) / H); gx++) for (let gz = Math.floor((z - m) / H); gz <= Math.floor((z + m) / H); gz++) for (const c of this.hash.get(gx * 10007 + gz) || []) { if (seen.has(c)) continue; seen.add(c); if (!c.on || c.stone || c.t !== 'b' || c.hw < 0.3 || c.hd < 0.3 || c.npcOnly || (above !== undefined && c.y1 < above)) continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca; if (Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m) return true; }
     for (const r of this.roofs || []) { if (above !== undefined && r.y < above) continue; const dx = x - r.x, dz = z - r.z, ca = Math.cos(r.a || 0), sa = Math.sin(r.a || 0), lx = dx * ca - dz * sa, lz = dx * sa + dz * ca; if (Math.abs(lx) < r.w / 2 + m && Math.abs(lz) < r.d / 2 + m) return true; } return false; }
   near(x, z) { return this.hash.get(Math.floor(x / this.HC) * 10007 + Math.floor(z / this.HC)) || NONE; }
   collide(p, r, y) {

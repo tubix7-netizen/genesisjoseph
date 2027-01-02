@@ -1491,6 +1491,7 @@ function limbTree(g, M, r, o) {
 /* v29 a rounded, chunky boulder: a ball cut by a few planes with worn edges — broad light faces, soft bevels, a mossy or dusty cap */
 const ROCK_DIR = [[0, 1, 0]]; for (let i = 0; i < 11; i++) { const y = 0.75 - i * 0.15, a = i * 2.39996, q = Math.sqrt(1 - y * y); ROCK_DIR.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
 function boulder(g, M, r, o) { // o: at, s [x,y,z], ry, c, moss (0..1), nu, nv
+  if (G._stones) G._stones.push(o); /* (world.js gives the big ones a body of their own size) */
   const D = ROCK_DIR.map(d => { const j = 0.35, v = [d[0] + (r() - 0.5) * j, d[1] + (r() - 0.5) * j * 0.6, d[2] + (r() - 0.5) * j], l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l, 0.74 + r() * 0.24]; });
   const nu = o.nu || (G.treeLod ? 11 : 14), nv = o.nv || (G.treeLod ? 6 : 8), c = o.c || 0xb7a58a, moss = o.moss === undefined ? 0 : o.moss, sh = mixHex(c, 0x4a4a78, 0.34), li = mixHex(c, 0xfff2d8, 0.34), s = o.s || [1, 1, 1];
   const rad = (x, y, z) => { let m = 0; for (const d of D) { const k = (x * d[0] + y * d[1] + z * d[2]) / d[3]; if (k > 0) m += Math.pow(k, 14); } return Math.pow(m, -1 / 14); };
