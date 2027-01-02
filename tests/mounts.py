@@ -1,4 +1,6 @@
-"""Mount and dismount from both sides, check hands, seat and obstacles."""
+"""Mount and dismount from both sides, check hands, seat and obstacles.
+The attack button must do what is written on it: with empty hands it gets Joseph
+down from the wagon and every mount, and he does not take up his staff instead."""
 from streets import BOOT, QuietHandler, ThreadingHTTPServer, Thread, Path, os, sync_playwright, partial
 
 
@@ -82,6 +84,32 @@ def check(page, port):
           });
         }""")
         assert len(result)==2 and all(q[0:2]==["camel","L"] and q[3] for q in result)
+    # A real press on the button, with empty hands and the staff in his bag.
+    run("""()=>{
+      const b=document.getElementById('btnAtk'),label=document.getElementById('btnAtkL');
+      window.fps=30;S.time=12;S.q.chariotOk=1;S.q.needCart=0;S.hand=null;S.tools.staff=1;
+      window.pressB=()=>{const said=label.textContent,at={bubbles:true,cancelable:true,pointerId:7,button:0,isPrimary:true};
+        b.dispatchEvent(new PointerEvent('pointerdown',at));dispatchEvent(new PointerEvent('pointerup',at));
+        return said;};
+    }""")
+    for mount in ["wagon","horse","donkey","camel"]:
+        run("""mount=>{
+          S.hand=null;S.q.chariotOk=mount==='wagon'?1:0;gotoPoint(x,z-3); // (who goes by wagon does not ride)
+          if(mount==='wagon'){S.q.cartAt={x,z,f:0};stepFrames(3);G.Cart.mount();}
+          else{window.a=R.add(mount,'여행',x+1.3,z-3);a.face=a.m.face=0;stepFrames(4);}
+        }""",mount)
+        if mount!="wagon":
+            page.wait_for_function("!G.Beast.busy()")
+            run("R.mount(a)")
+        run("stepFrames(150)")
+        assert run("!!(S.q.riding||P.ride)&&!P.board"),("not up",mount)
+        said=run("pressB()")
+        held=run("S.hand")
+        run("stepFrames(150)")
+        down=run("!S.q.riding&&!P.ride&&!P.board")
+        print("button",mount,said,held,down,flush=True)
+        assert said=="내리기" and held is None and down,(mount,said,held,down)
+        run("()=>{if(S.q.cartAt)S.q.cartAt=null;if(window.a&&R.list.includes(a))R.remove(a.m.id);stepFrames(4);}")
     run("gotoPoint(189,176);stepFrames(16)")
     assert run("""()=>{
        S.time=20.39;stepFrames(1);
