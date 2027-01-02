@@ -20,7 +20,7 @@ const E = k => { const s = S(), f = s.flags.dq2 || (s.flags.dq2 = {}); return f[
 const on = id => { const s = S(); return !!(s && s.side && s.side.act && s.side.act[id]); };
 const say = (l, cb) => G.UI.say(l, cb), narr = (c, cb) => G.UI.narr(c, cb), toast = m => G.UI.toast(m);
 const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
-const nm = id => { const n = Game.npc(id); return n ? n.name : id; };
+const nm = id => { const n = Game.npc(id); return n ? n.name : DW.nameOf && DW.nameOf(id) || id; }; /* (also before they stand in the field: the plate read 「dAngel1」) */
 const L = (id, t, e) => ({ n: nm(id), t, e }), J = (t, e) => ({ n: '요셉', t, e }), T = t => ({ n: '', t }), V = (t, ref) => ({ n: '', t, ref });
 const mg = (kind, o, then) => G.UI.minigame(kind, o, ok => { if (!ok) { toast('한 번 더 해 봐요'); return; } then(); });
 const ask = (q, right, wrong, then, again) => say([{ n: '', t: q, choices: [right].concat(wrong).sort(() => Math.random() - 0.5).map(c => ({ t: c[0], then: () => setTimeout(() => { if (c === right) then(); else say([T(c[1])], () => again && again()); }, 30) })) }], null);

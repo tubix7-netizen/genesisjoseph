@@ -111,6 +111,7 @@ DW.bloom = function (mid, after, o) { if (blooming) { setTimeout(() => DW.bloom(
     setTimeout(() => { blooming = false; try { after && after(); } catch (e) { console.error('dream', e); } }, wake ? 900 : 1500); setTimeout(() => { if (!blooming) bloomEl.classList.remove('out', 'run', 'wake'); }, 2000); }, T2); }, T1); };
 // ------------------------------------------------------------------ in and out
 /* v18.47 every angel has words of their own (chat: greetings in turn · tales: 「안부 묻기」) — nothing an angel would not say */
+DW.nameOf = id => { const a = ANGELS.find(q => q.id === id); return a && a.n; };
 const ANGELS = [
   { id: 'dAngel1', n: '빛나는 천사', z: 'hub', dx: 4, dz: 0, chat: ['평안하라, 요셉아. 이곳은 네가 잠든 사이 열리는 들판이란다.', '꿈은 하나님이 주시는 말씀일 때가 있단다. 네가 그것을 가장 잘 알지.', '이 들판의 빛은 해에서 오지 않는단다. 그래서 저물지도 않지.'],
     tales: ['안부라… 우리는 지치지도 주리지도 않는단다. 우리의 기쁨은 보내신 분의 말씀을 전하는 것이지.', '네가 구덩이 속에서 울던 밤, 나는 그 위에 서 있었단다. 너는 혼자가 아니었다.', '사람의 꿈터를 지키는 것이 내 일이란다. 네 꿈은 유난히 밝아서 멀리서도 보였지.'] },
