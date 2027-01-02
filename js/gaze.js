@@ -8,7 +8,7 @@
 (function (G) {
 const Game = G.Game, M = G.Motion, B = G.HBI; if (!Game || !M || !B || /[?&]gaze=0\b/.test(location.search)) return;
 const Z = G.Gaze = {}, { clamp, lerp, angDiff } = G, PI = Math.PI, R = Math.random, hyp = Math.hypot;
-const BLOCK = /^(sick3|sip3|pleadFamily|seekSilver|seeSilver|dreamPetition|dreamCup|dreamReceive|dreamLoad|wheatTie|nightRest|drawBasin|receiveFather|receiveSon|seized|onHisFeet|leadLeft|leadRight|ropeRise|hauler|pitStand|pitRise|pitLook|riseFromFire|cordTie|liftWheat|prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
+const BLOCK = /^(sick3|sip3|doze|pleadFamily|seekSilver|seeSilver|dreamPetition|dreamCup|dreamReceive|dreamLoad|wheatTie|nightRest|drawBasin|receiveFather|receiveSon|seized|onHisFeet|leadLeft|leadRight|ropeRise|hauler|pitStand|pitRise|pitLook|riseFromFire|cordTie|liftWheat|prostrate|bow|pray|lie|sleep|weep|kneelRest|dance|dance2|swing|thrust|shoot|sling|cast|climb|fallen|dodge|drink|stretch|flute|roll|shakeMat|smoothMat|sitHug)/;
 const HANDS = /^(pet|shear|cr_|harvest|gather|plant|pick|grind|knead|weave|hammer|chop|saw|sweep|wash|water|cook|stir|write|carve|dig|hoe|milk|spin|eat|pour)/;
 const get = rig => rig.gz || (rig.gz = { on: false, w: 0, yaw: 0, pit: 0, vy: 0, vp: 0, chest: 0, vc: 0, x: 0, y: 0, z: 0, next: R() * 2, bl: 0 });
 
