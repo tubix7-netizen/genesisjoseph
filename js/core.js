@@ -2272,16 +2272,16 @@ float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07
 /* v69 heaped clouds (GFX.skies). q = (angle round the sky, height over the rim). One slow noise says where a heap stands and how high it goes, lobes (|2n-1|: round
    tops, sharp creases) make its outline and its body; the same field a step toward the light tells which lobe is lit. */
 float lobes(vec2 p){float a=abs(noise(p)*2.0-1.0),b=abs(noise(p*2.13+vec2(5.3,1.7))*2.0-1.0),c=abs(noise(p*4.7+vec2(2.1,8.3))*2.0-1.0);return a*0.60+b*0.28+c*0.12;}
-float heap(vec2 q,vec3 k,vec2 wq,out float y,out float lb){ // k: heaps per radian, height, where the foot lies
-  y=(q.y-k.z)/k.y;float m=noise(vec2(q.x*k.x,k.x*7.0+3.0))*0.70+noise(vec2(q.x*k.x*3.3,y*1.5+k.x*5.0))*0.30,top=smoothstep(0.49-0.12*uCloud,0.84,m);
+float heap(vec2 q,vec3 k,float gap,vec2 wq,out float y,out float lb){ // k: heaps per radian, height, where the foot lies
+  y=(q.y-k.z)/k.y;float m=noise(vec2(q.x*k.x,k.x*7.0+3.0))*0.70+noise(vec2(q.x*k.x*3.3,y*1.5+k.x*5.0))*0.30,top=smoothstep(0.49-0.12*uCloud,0.84,m)*gap;
   lb=lobes(q/k.y*vec2(2.7,2.9)+k.x+wq);return top-max(y,0.0)*0.95+(lb-0.50)*0.70*smoothstep(0.03,0.45,top)*mix(0.30,1.0,smoothstep(0.02,0.40,y));}
-void heaps(inout vec3 c,vec2 q,vec3 k,vec2 ld,float sd,float low,float day,float far){
+void heaps(inout vec3 c,vec2 q,vec3 k,vec2 ld,float sd,float low,float day,float far,float gap){
   if(q.y<k.z-k.y*0.08||q.y>k.z+k.y*1.35)return;
-  vec2 wq=vec2(noise(q/k.y*1.5+3.0),noise(q/k.y*1.5+31.0))*0.45;float y,lb,d=heap(q,k,wq,y,lb);float al=smoothstep(0.0,0.055+0.05*far,d)*smoothstep(-0.07,0.05,y);if(al<0.004)return;
-  float l2=lobes((q+ld*k.y*0.075)/k.y*vec2(2.7,2.9)+k.x+wq),li=0.46+(lb-l2)*1.55+(min(y,0.9)-0.24)*0.38+(1.0-smoothstep(0.0,0.35,d))*0.16;
+  vec2 wq=vec2(noise(q/k.y*1.5+3.0),noise(q/k.y*1.5+31.0))*0.45;float y,lb,d=heap(q,k,gap,wq,y,lb);float al=smoothstep(0.0,0.055+0.05*far,d)*smoothstep(-0.07,0.05,y);if(al<0.004)return;
+  float l2=lobes((q+ld*k.y*0.075)/k.y*vec2(2.7,2.9)+k.x+wq),li=0.46+(lb-l2)*2.1+(min(y,0.9)-0.30)*0.28+(1.0-smoothstep(0.0,0.35,d))*0.16;
   li=0.50*smoothstep(0.22,0.46,li)+0.50*smoothstep(0.50,0.74,li); // two broad steps of the brush
   li=mix(li,0.40+0.60*li,1.0-smoothstep(0.12,0.40,q.y)); // (low over the rim the air takes the modelling out of them)
-  vec3 sh=mix(uCloudCol*vec3(0.50,0.66,0.95),uHor,0.20)*mix(1.0,0.93,smoothstep(0.35,0.0,y)),lt=uCloudCol*1.10+uSunCol*vec3(0.16,0.11,0.05);
+  vec3 sh=mix(uCloudCol*vec3(0.50,0.66,0.95),uHor,0.20)*mix(1.0,0.93,smoothstep(0.35,0.0,y)),lt=uCloudCol*1.02+uSunCol*vec3(0.12,0.08,0.03);
   sh=mix(sh,uTop*0.9+uSunCol*vec3(0.30,0.10,0.20),0.55*low);lt=mix(lt,uSunCol*vec3(1.05,0.98,0.80)+vec3(0.14,0.05,0.04),0.75*low); // a low sun: gold and rose on blue-violet
   sh*=mix(1.0,0.62,uNight);lt*=mix(1.0,0.85,uNight);
   vec3 cc=mix(sh,lt,li*(0.42+0.58*max(day,0.5)));
@@ -2357,12 +2357,12 @@ void main(){
     }
 #else
     if(uGfxS.w>0.0){
-      float a0=atan(dir.x,dir.z),gap=smoothstep(3.14,2.98,abs(a0)); // (the seam of the angle lies to the north, in a stretch of open sky)
+      float a0=atan(dir.x,dir.z),gap=smoothstep(3.13,2.72,abs(a0)); // (the seam of the angle lies to the north, in a stretch of open sky)
       vec2 ld=normalize(vec2(sin(atan(L.x,L.z)-a0),clamp(sel-el,-0.4,1.0)*1.1+0.30));
       vec3 c1=c;
-      heaps(c1,vec2(a0+uTime*0.00030+9.0,el),vec3(3.3,0.20,0.060),ld,sd,low,day,1.0);
-      heaps(c1,vec2(a0+uTime*0.00055+4.0,el),vec3(1.95,0.42,0.12),ld,sd,low,day,0.0);
-      c=mix(c,c1,gap);
+      heaps(c1,vec2(a0+uTime*0.00030+9.0,el),vec3(3.3,0.20,0.060),ld,sd,low,day,1.0,gap);
+      heaps(c1,vec2(a0+uTime*0.00055+4.0,el),vec3(1.95,0.42,0.12),ld,sd,low,day,0.0,gap);
+      c=c1;
     }else if(el<0.75){
       float wob=(noise(vec2(az*9.0,el*20.0)+uTime*0.02)-0.5)*0.030+(noise(vec2(az*28.0,el*55.0))-0.5)*0.012;
 #ifdef PAINT
