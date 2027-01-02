@@ -373,8 +373,8 @@ function cinMarket(S, G) {
       cam: [bx - 1.5, bh + 1.3, bz + 9.2], cam2: [bx - 1.25, bh + 0.95, bz + 7.5], look: [bx - 0.1, bh + 1.0, bz], focus: 'hero', dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
     { cam: [bx + 0.9, bh + 0.5, bz + 3.4], cam2: [bx + 0.7, bh + 0.55, bz + 3.1], look: [bx - 1.3, bh + 1.5, bz + 0.2], fov: 0.8, dur: 6, fn: () => emote('auctioneer', 'wave', 4), /* from among the buyers: he turns to the boy while he cries his price, and from the other side only the back of his head was seen */ ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
-    { fn: () => { place('mkC4', bx - 0.06, bz + 0.86, Math.atan2(0.66, -0.36)); emote('mkC4', 'present', 5); place('mkC2', bx + 1.3, bz + 1.95, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
-      cam: [bx + 2.7, bh + 0.75, bz + 3.1], cam2: [bx + 2.5, bh + 0.72, bz + 2.8], look: [bx + 0.5, bh + 1.2, bz + 0.5], who: 'hero', keepFrame: true, focus: 'hero', dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
+    { fn: () => { place('mkC4', bx + 0.08, bz + 0.62, Math.atan2(0.52, -0.12)); emote('mkC4', 'present', 5); place('mkC2', bx + 1.42, bz + 1.85, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
+      cam: [bx + 2.7, bh + 0.75, bz + 3.1], cam2: [bx + 2.5, bh + 0.72, bz + 2.8], look: [bx + 0.4, bh + 1.16, bz + 0.5], who: 'hero', keepFrame: true, focus: 'hero', dur: 6, fov: 0.72, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
     { fn: () => {
         place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
         walkTo('potiphar',entrance,walkZ,1.52,n=>{
