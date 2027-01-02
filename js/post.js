@@ -34,7 +34,7 @@ void main(){float c=iz(v);if(c<1e-5){o=vec4(0.0);return;}float z=uPj.x/c;float s
 const FS_SMEAR = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec4 uC,uV;void main(){vec2 d=(v-uC.xy)*uC.z+uV.xy;float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 s=vec3(0.0);float t=0.0;for(int i=0;i<11;i++){float u=(float(i)+j)/11.0-0.35,w=1.0-abs(u-0.1)*0.9;s+=vec3(texture(uA,v-d*(u+0.05)).r,texture(uA,v-d*u).g,texture(uA,v-d*(u-0.05)).b)*w;t+=w;}o=vec4(s/t,1.0);}`;
 const FS_LAY = `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec4 uC,uV;void main(){vec2 q=(v-uC.xy)*vec2(uC.w,1.0);float r=length(q),m=max(smoothstep(0.09,0.40,r)*min(uC.z*4.5,1.0),smoothstep(0.05,0.30,r)*uV.w);
   vec2 e=v-0.5;float ed=smoothstep(0.16,0.62,dot(e,e)*1.5+dot(e,-uV.xy)*3.2*step(0.0001,dot(uV.xy,uV.xy))*0.5)*uV.z;vec3 c=texture(uA,v).rgb;float l=dot(c,vec3(0.3,0.59,0.11));c=mix(c,vec3(l*0.95+0.10,l*0.22,l*0.18),ed*0.8);o=vec4(c,clamp(max(m,ed),0.0,0.96));}`;
-const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof;uniform float uAA,uNight,uT,uPj2;uniform vec4 uWarp;uniform vec4 uGfx; // v61 G.GFX (js/core.js): x = the line, y = the contact shade; 0 = as before
+const FS_FIN = `in vec2 v;out vec4 o;uniform sampler2D uA,uB,uS,uD,uO;uniform highp sampler2D uZ;uniform vec4 uPj;uniform vec2 uPx;uniform vec4 uK;uniform vec3 uSunCol;uniform vec4 uDof,uLens;uniform float uAA,uNight,uT,uPj2,uPj0;uniform vec4 uWarp;uniform vec4 uGfx; // v61 G.GFX (js/core.js): x = the line, y = the contact shade; 0 = as before
 float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 /* v50 between waking and dreaming the picture itself ripples like water and slowly turns (uWarp.x), and in a dream its edges stay soft (uWarp.y) */
 vec2 warpV(vec2 p){if(uWarp.x<0.002)return p;vec2 a=vec2(uPx.y/uPx.x,1.0),q=(p-vec2(0.5,0.54))*a;float r=length(q),k=uWarp.x;q+=q/max(r,0.001)*sin(r*34.0-uWarp.z*5.5)*0.022*k*smoothstep(0.0,0.12,r);float t=k*k*1.15*exp(-r*2.0),c=cos(t),s=sin(t);q=mat2(c,s,-s,c)*q*(1.0-0.3*k*k);return clamp(q/a+vec2(0.5,0.54),0.001,0.999);}
@@ -53,9 +53,17 @@ void main(){
     else{vec3 av=(a+b+d+e)*0.25;c=clamp(c+(c-av)*0.45,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e))));}
   }
 #endif
+  float soft=0.0;
 #ifdef DOF
-  if(uDof.x>0.01){float z=texture(uZ,v).r*2.0-1.0;z=2.0*uDof.z*uDof.w/(uDof.w+uDof.z-z*(uDof.w-uDof.z));
-    float k=smoothstep(uDof.y*1.35+1.2,uDof.y*3.2+9.0,z)*uDof.x;c=mix(c,texture(uD,v).rgb,k);}
+  if(uDof.x>0.01){ // v60 uLens (js/lens.js): x..y the far side goes soft, z..w the near side (a shoulder, a jar before the lens), with a soft rim
+    float n2=2.0*uDof.z*uDof.w,sm=uDof.w+uDof.z,df=uDof.w-uDof.z;
+#define ZAT(p) (n2/(sm-(texture(uZ,p).r*2.0-1.0)*df))
+    float z=ZAT(v),k=smoothstep(uLens.x,uLens.y,z);
+    {vec2 e=uPx*uPj0*9.0;float n=1.0-smoothstep(uLens.z,uLens.w,z),f=0.0,q; // (four looks round about: a soft rim for what is near, and no halo of the sharp man in the soft hills behind him)
+      q=ZAT(v+e);f+=smoothstep(uLens.x*0.8,uLens.x*1.1,q);n+=1.0-smoothstep(uLens.z,uLens.w,q);q=ZAT(v-e);f+=smoothstep(uLens.x*0.8,uLens.x*1.1,q);n+=1.0-smoothstep(uLens.z,uLens.w,q);e.x=-e.x;
+      q=ZAT(v+e);f+=smoothstep(uLens.x*0.8,uLens.x*1.1,q);n+=1.0-smoothstep(uLens.z,uLens.w,q);q=ZAT(v-e);f+=smoothstep(uLens.x*0.8,uLens.x*1.1,q);n+=1.0-smoothstep(uLens.z,uLens.w,q);
+      k*=f*f*0.0625;if(uLens.w>0.0)k=max(k,n*0.2);}
+    k*=uDof.x;soft=k;c=mix(c,texture(uD,v).rgb,k);}
 #endif
 #ifdef INK
   { // v41 a fine drawn line where one thing ends in front of another (1/z again: a flat floor never makes a line), and the soft contact shade
@@ -78,7 +86,7 @@ void main(){
     vec3 ik=c*vec3(0.40,0.30,0.30)+vec3(0.020,0.008,0.012);float ka=k*0.80;
     if(uGfx.x>0.0){ // v61 the line: a third as strong, gone by the middle distance, and a darker, fuller tone of what lies under it instead of one brown-violet
       float li=lum(c);ik=mix(ik,clamp(mix(vec3(li),c,1.7),0.0,1.0)*vec3(0.50,0.46,0.56),uGfx.x);ka*=mix(1.0,0.40*(1.0-smoothstep(12.0,34.0,z)),uGfx.x);}
-    c=mix(c,ik,ka);
+    c=mix(c,ik,ka*(1.0-0.85*soft));
   }
 #endif
   if(uWarp.x+uWarp.y>0.002){vec2 q=v-0.5;float k=clamp(uWarp.x*0.85+uWarp.y*smoothstep(0.10,0.42,dot(q,q)*1.6),0.0,1.0);c=mix(c,texture(uD,v).rgb,k);c+=vec3(0.30,0.22,0.36)*uWarp.x*uWarp.x*0.6;}
@@ -146,7 +154,7 @@ const fin = (aa, dof, sh, ink) => R.ready(give(aa, dof, sh, ink));
 /* v48 the finish with a soft background is first needed when a scene begins, and the one with sun shafts when he turns to the sun: made only then,
    they held that very frame. Now all of them are handed over at the start and each is tried once on a single point, one a frame. */
 let wk = -1, WL = [];
-function ahead(aa, ink, lite) { const k = finK(aa, 0, 0, ink) + (lite ? 64 : 0); if (k !== wk) { wk = k; WL = []; for (const [d, s] of lite ? [[0, 1]] : [[1, 0], [0, 1], [1, 1]]) WL.push(give(aa, d, s, ink)); WL.t = 12; return; } /* v63 lite: the tier without a far blur still gets its finish with sun rays ahead of time */ if (!WL.length || --WL.t > 0) return; WL.t = 3;
+function ahead(aa, ink, lite) { const k = finK(aa, 0, 0, ink) + (lite ? 64 : 0); if (k !== wk) { wk = k; WL = []; for (const [d, s] of lite ? [[0, 1], [1, 0], [1, 1]] : [[1, 0], [0, 1], [1, 1]]) WL.push(give(aa, d, s, ink)); WL.t = 12; return; } /* v63 lite: the tier without a far blur still gets its finish with sun rays ahead of time */ if (!WL.length || --WL.t > 0) return; WL.t = 3;
   const P = R.ready(WL.shift()), z = P.U; gl.useProgram(P.p); for (const [u, n] of [['uA', 0], ['uB', 1], ['uS', 2], ['uD', 3], ['uZ', 5], ['uO', 6]]) if (z[u]) gl.uniform1i(z[u], n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); }
 // Until the next begin(), these textures and the final program's
 // uniforms are exactly those of the last frame, even after WebGL
@@ -179,7 +187,7 @@ Post.begin = function (W, H) {
 };
 const SV = [0, 0, 0];
 Post.end = function (W, H, S) {
-  const T = Post.t, env = S.env, full = Post.level >= 2, dof = full && Post.dof > 0.01, ink = !!T.ao && !Post.noInk, pj = [S.near || 0.15, 0.5 / Math.tan((S.fov || 1) / 2), H / W, Math.max(1, H / 1000)];
+  const T = Post.t, env = S.env, full = Post.level >= 2, dof = (full || Post.lens && T.ao && !Post.noInk) && Post.dof > 0.01 /* v60 phones on the middle tier too, while a scene or a talk runs (js/lens.js): two quarter-size passes */, ink = !!T.ao && !Post.noInk, pj = [S.near || 0.15, 0.5 / Math.tan((S.fov || 1) / 2), H / W, Math.max(1, H / 1000)];
   if (T.msf) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msf); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.main); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | (dof || ink ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
     if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
   gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.fs.vao);
@@ -195,11 +203,11 @@ Post.end = function (W, H, S) {
   if (shaft > 0.02) pass(Pg.shaft, T.fs, T.w8, T.h8, T.q, 0, 0, u => { gl.uniform2f(u.uSun, SV[0], SV[1]); gl.uniform1f(u.uAsp, W / H); if (u.uRay) gl.uniform1f(u.uRay, gx ? 0.72 : 0); if (u.uBand) gl.uniform1f(u.uBand, gx && G.GFX.beam ? G.GFX.beam : 0); if (u.uTm) gl.uniform1f(u.uTm, (performance.now() / 1000) % 1000); });
   if (dof) { pass(Pg.blur, T.fq2, T.w4, T.h4, T.q, 1.25 / T.w4, 0); pass(Pg.blur, T.fq, T.w4, T.h4, T.q2, 0, 1.25 / T.h4); }
   if (ink && full) { pass(Pg.ao, T.fa, T.w4, T.h4, T.dep, 1 / T.w4, 1 / T.h4, u => gl.uniform4fv(u.uPj, pj)); pass(Pg.blur, T.fa2, T.w4, T.h4, T.ao, 0.9 / T.w4, 0); pass(Pg.blur, T.fa, T.w4, T.h4, T.ao2, 0, 0.9 / T.h4); }
-  const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); else if (gx) ahead(!T.msf, ink, 1); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
+  const P = fin(!T.msf, dof, shaft > 0.02, ink), U = P.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); if (full) ahead(!T.msf, ink); else if (gx || G.Lens) ahead(!T.msf, ink, 1); gl.useProgram(P.p); /* v37 the canvas may be finer than the picture */
   const bind = (n, t, u) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); };
   bind(0, T.col, U.uA); bind(1, T.b2, U.uB); bind(2, T.s, U.uS); bind(3, T.q, U.uD); bind(5, T.dep, U.uZ); if (U.uGfx) { const g = G.GFX || {}, on = g.on ? 1 : 0; gl.uniform4f(U.uGfx, on * (g.ink || 0), on * (g.ao || 0), on * (g.glow || 0) * (1 - (env.night || 0)) * (S.indoor ? 0.4 : 1), 0); } if (ink) { if (full) bind(6, T.ao, U.uO); gl.uniform4fv(U.uPj, pj); gl.uniform1f(U.uPj2, (Post.ink === undefined ? 1 : Post.ink) * (Im && Im.on ? 1 - 0.85 * Math.min(1, (Im.rad + Im.dir) * 2.2) : 1)); } gl.activeTexture(gl.TEXTURE0);
   if (U.uPx) gl.uniform2f(U.uPx, 1 / W, 1 / H); gl.uniform4f(U.uK, (0.50 + 0.35 * env.night) * (Post.glow || 1) * (G.GFX && G.GFX.on && G.GFX.glow ? 1 + 0.18 * G.GFX.glow : 1), 0.62 * shaft * (gx ? gx * (0.95 + 0.75 * env.atm.halo) : 1), 0.13 + 0.09 * Math.min(1, Post.dof || 0), 1); if (U.uSunCol) gl.uniform3fv(U.uSunCol, env.sunCol); { const D = G.DW; if (U.uWarp) gl.uniform4f(U.uWarp, D ? D.warp || 0 : 0, D && D.on && D.on() ? 0.7 : 0, (performance.now() / 1000) % 1000, 0); } if (U.uT) gl.uniform1f(U.uT, Math.floor((S.time || 0) * 14) % 61);
-  if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof), Post.dofDist, S.near || 0.15, S.far || 900);
+  if (U.uDof) gl.uniform4f(U.uDof, Math.min(1, Post.dof) * (Post.lens ? Post.lensK : 1), Post.dofDist, S.near || 0.15, S.far || 900); if (U.uLens) { const d = Post.dofDist, L = Post.lens; if (L) gl.uniform4f(U.uLens, L[0], L[1], L[2], L[3]); else gl.uniform4f(U.uLens, d * 1.35 + 1.2, d * 3.2 + 9, 0, 0); } if (U.uPj0) gl.uniform1f(U.uPj0, pj[3]);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);
   lastProgram=P;

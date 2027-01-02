@@ -2237,8 +2237,8 @@ function render(dt) {
   scene.pts.n = FX.update(dt * (Game.mode === 'play' ? Game.worldScale || 1 : 1)); // v18.12 sparks and dust slow down with the world
   const Wd = G.UI.cw, Hd = G.UI.ch;
   if (R.post) { // v29 the far background softens while someone is talking or a scene plays (js/post.js)
-    const cine = Game.cineOn, want = SET.quality === 'low' ? 0 : cine ? 0.72 : (Game.dlgW || 0) * 0.6, fd = Math.hypot(scene.target[0] - CAM.x, scene.target[1] - CAM.y, scene.target[2] - CAM.z), pk = R.post, e = 1 - Math.exp(-dt * 5);
-    pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
+    const cine = Game.cineOn, want = SET.quality === 'low' ? 0 : cine ? (G.Lens && G.Lens.on ? 0.92 : 0.72) : (Game.dlgW || 0) * 0.6, fd = Math.hypot(scene.target[0] - CAM.x, scene.target[1] - CAM.y, scene.target[2] - CAM.z), pk = R.post, e = 1 - Math.exp(-dt * 5);
+    pk.dof += (want - pk.dof) * e; if (pk.dof < 0.02 && !want) pk.dof = 0; if (!(G.Lens && G.Lens.pull(pk, scene, fd, dt))) pk.dofDist += (clamp(fd, 1.5, 24) - pk.dofDist) * e; scene.indoor = !!P.indoor; }
   if (G.Impact) { G.Impact.fade(dt); scene.roll = Game.cineOn || Game.cineCam ? 0 : G.Impact.roll; }
   R.render(scene, Wd, Hd);
   if(G.Sling?.on)G.Sling.draw();
