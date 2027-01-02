@@ -1283,6 +1283,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       sk=mix(sk,smoothstep(0.30,0.58,sk),bod);skinM=mix(skinM,sk,bod);
       s0=mix(s0,ref*(0.975+0.07*(clamp(L/0.76,0.45,1.05)-0.9)),bod);lim*=1.0-bod;
     }
+    if(uWeave>0.0&&uBald>0.3&&uRe>0.5&&uFx0.w>8.0){ // v68 a shaven head is not an egg: where the hair grows the skin is cooler and darker, with a hairline over the brow, round the ears and down to the nape
+      float l0=1.660+0.078*smoothstep(-0.02,0.085,vBP.z)-0.010*smoothstep(0.03,0.0,f.x)*step(0.0,vBP.z)-0.085*smoothstep(0.0,-0.085,vBP.z),sv=smoothstep(l0-0.004,l0+0.012,vBP.y+0.004*sin(vBP.x*130.0))*(1.0-0.75*faceAge*smoothstep(1.72,1.76,vBP.y));
+      s0*=mix(vec3(1.0),vec3(0.84,0.835,0.86),uWeave*sv*(1.0-0.5*ear)*(0.85+0.3*noise(vBP.xy*260.0+vBP.z*190.0)));}
     col=mix(col,s0,sk*(1.0-art)*(1.0-0.12*lim));
     vec3 h0=hc*(.93+.14*smoothstep(.02,.3,L))*mix(.78,1.06,smoothstep(1.5,1.72,vBP.y));
     if(hr>.001||vLoose>.5)h0*=hairSheen(vBP,0.0);
@@ -1295,7 +1298,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float eb=(1.0-smoothstep(0.7,1.0,length(vec2((f.x-0.044)/0.043,(f.y-1.6675)/0.011))))*(1.0-mm.g); // wipe the painted brow (hair strands over it stay)
     col=mix(col,sk,eb);
     float up=clamp(max(smoothstep(0.05,0.5,uShut),smoothstep(0.0018,0.004,uFx0.x)),0.0,1.0);if(up>0.0)col=mix(col,sk,up*(1.0-smoothstep(0.75,1.0,length(vec2((f.x-0.046)/0.040,(f.y-1.6585)/0.0125))))*(1.0-mm.g)*step(1.6335+0.0165*sqrt(max(0.0,1.0-pow((f.x-0.0475)/0.0265,2.0)))*(1.0-uShut)+0.0012,f.y)); // v54 a raised brow leaves no smudge of the old one below it
-    float u=(f.x-0.011)/0.068,yc=1.6635+uFx0.x+uFx0.w*0.026*u*(1.0-u)+uFx0.z*(0.5-u)*0.013,th=uFx0.y*(1.0-0.5*u)*smoothstep(-0.03,0.07,u);
+    float u=(f.x-0.011)/0.068,ak=floor((uFx0.w+3.0)*0.1),yc=1.6635+uFx0.x+(ak>0.5?(ak-1.5)*0.0022*sign(vBP.x):0.0)+(uFx0.w-10.0*ak)*0.026*u*(1.0-u)+uFx0.z*(0.5-u)*0.013,th=uFx0.y*(1.0-0.5*u)*smoothstep(-0.03,0.07,u);
     float bw=(1.0-smoothstep(th*0.5-px,th*0.5+px,abs(f.y-yc)))*step(0.0,u)*(1.0-smoothstep(0.88,1.02,u))*max(mm.r,eb);
     col=mix(col,uBrowC,bw*0.95);
     vec3 dk=col*0.45;float sm=uFx1.x,ag=uFx1.y,la=uFx1.z;

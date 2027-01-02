@@ -126,7 +126,7 @@ function faceOf(n) {
   const brow = hl > 0.6 ? mixHex(hair, 0x8a8078, 0.35) : mixHex(hair, 0x000000, 0.35);
   const thick = (fem || kid ? 0.0048 + rnd(h, 1) * 0.0016 : 0.0086 + rnd(h, 1) * 0.0036) * (shape.brow ?? 1);
   const tilt = (fem ? -0.12 : -0.05) + (L.browAng !== undefined ? -L.browAng * 1.1 : 0) + (rnd(h, 2) - 0.5) * 0.6;
-  const arch = fem ? 1.2 + rnd(h, 3) * 0.5 : 0.25 + rnd(h, 3) * 0.8;
+  const arch = (fem ? 1.2 + rnd(h, 3) * 0.5 : 0.25 + rnd(h, 3) * 0.8) + (L.faceShape || kid ? 0 : rnd(h, 21) < 0.5 ? 10 : 20); // (+10, +20: one brow sits a millimetre higher than the other, as in most faces; those with a face of their own keep it)
   const eye = L.eye !== undefined ? L.eye : EYES[Math.floor(rnd(h, 4) * EYES.length)];
   const smile = L.smile !== undefined ? L.smile * 0.9 : (rnd(h, 5) - 0.4) * 0.6;
   const age = old ? 0.8 + rnd(h, 6) * 0.2 : 0;
