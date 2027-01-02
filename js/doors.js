@@ -42,6 +42,25 @@ function stairway(g,m,r,ca,cb) {
   r.steps={x0,x1,front,back,land,low,top,rise,tread,n};
 }
 
+/* w1 what years do to a house: bricks that stand bare at the corners (courses of the same wall, so they meet the lines the
+   wall shader draws, js/core.js code -3.2) and the soot of evening lamps over the door. Nothing stands out more than 2 cm. */
+function worn(g,m,r,seed,clay) {
+  if(G.GFX && G.GFX.worn===0)return;
+  const R=G.rng(seed*7+3), C=0.17, y0=m[13], lo=Math.ceil((y0+.05)/C), hi=Math.floor((y0+r.h-.35)/C);
+  for(const sx of [-1,1]) for(const sz of [1,-1]) {
+    const up=lo+2+Math.floor(R()*6), a=lo+8+Math.floor(R()*5), b=a+(R()<.6 ? 2+Math.floor(R()*4) : 0);
+    for(let k=lo;k<hi;k++) {
+      const foot=k<up, top=k>=a&&k<b; if(!foot&&!top)continue;
+      const t=foot ? 1-(k-lo)/(up-lo+1) : .5, u=.20+.44*t*(.6+.6*R()), v=.20+.44*t*(.6+.6*R()), e=.004+.008*R(), c=clay(0,(k*C-y0)-r.h/2);
+      g.box(u+e,C,v+e,{m,at:[sx*(r.hw+e-(u+e)/2),(k+.5)*C-y0,sz*(r.hd+e-(v+e)/2)],c,j:.02,b:-3.2});
+    }
+  }
+  if(seed%5<3) { // soot: the wall itself darkens over the lintel, widest just above it
+    const H=r.h-tall-.42, W=gap*2+.5; if(H>.2)g.surf((u,v)=>[(u-.5)*W,tall+.19+H*v,r.hd+.006],12,7,{m,j:0,b:-3,flip:true,
+      cuv:(u,v)=>{const q=Math.abs(u-.5)*2, s=Math.max(0,1-q*q*(1+1.2*v))*(1-v); return G.mixHex(clay(0,tall+.19+H*v-r.h/2),0x49331f,.66*Math.min(1,s*1.25));}});
+  }
+}
+
 // Egyptian village doors and the two marked, abandoned houses on the old road.
 D.shell = function (g, m, o) {
   if (!building || o.doorX || !o.w || !o.d || (!o.retreat && (!o.stair || o.h<2.9))) return false;
@@ -120,13 +139,14 @@ D.shell = function (g, m, o) {
       G.Shelters.facade(g,m,r);
       return;
     }
+    worn(g,m,r,seed,clay);
     // A flat roof is a room of its own: a knee-high wall runs all round it,
     // open only where the ladder and the outside stair arrive.
     r.rim=[];
     const rim=(x0,x1,z0,z1)=>{
       if(x1-x0<.05||z1-z0<.05)return;
       const X=(x0+x1)/2,Z=(z0+z1)/2;
-      box(X,h+.425,Z,x1-x0,.44,z1-z0,(px,py)=>G.mixHex(clay(px,h/2),0xfff4dc,py>0?.2:0));
+      g.box(x1-x0,.44,z1-z0,{m,at:[X,h+.425,Z],j:0.02,b:-3,c:(px,py)=>G.mixHex(clay(px,h/2),0xfff4dc,py>0?.2:0)});
       r.rim.push([X,Z,x1-x0,z1-z0]);
     };
     const ox=hw+.13, oz=hd+.13, t=.19, door=r.steps ? r.steps.back+r.steps.land+.04 : -oz+t;
