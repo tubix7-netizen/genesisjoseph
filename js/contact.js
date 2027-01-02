@@ -22,7 +22,7 @@ function body(out, rig, x, y, z, face, sc, air, far, night) { if (night < 0.03) 
     const gx = floor ? 0 : W.heightAt(bx + 0.2, bz) - W.heightAt(bx - 0.2, bz), gz = floor ? 0 : W.heightAt(bx, bz + 0.2) - W.heightAt(bx, bz - 0.2), w = sc * (1.25 - 0.25 * k);
     m4trs(s.m, bx, gy + 0.016, bz, face, 0, 0, p[1] * w, 1, p[2] * w); // laid on the slope: the disc's own axes are sheared by the ground's rise
     s.m[1] = (s.m[0] * gx + s.m[2] * gz) / 0.4; s.m[9] = (s.m[8] * gx + s.m[10] * gz) / 0.4;
-    s.color[3] = p[4] * k * k * night; out.push(s); }
+    s.pull = i > 1 && i < 5 ? 2600 : 0; /* v72 the wide discs: where the ground folds it cut them off along a straight line */ s.color[3] = p[4] * k * k * night; out.push(s); }
 }
 C.flats = function (out) { const Game = G.Game; C.n = 0; if (!C.on || Game.SET.quality === 'low') return; const P = Game.P, S = Game.S(), ENT = Game.ENT, cam = Game.CAM; if (!P.rig || !P.rig.world) return; if (!disc) disc = mesh();
   const nt = Game.scene.env ? 1 - 0.45 * (Game.scene.env.night || 0) : 1, lim = Game.COARSE ? 6 : 14;

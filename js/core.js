@@ -792,6 +792,11 @@ uniform highp sampler2D uShadowD; // v64 the same map read as plain depth (a sam
 uniform vec4 uShK; // v64 soft shadows (G.GFX.soft): x = 0 the old four taps · 1 one tap (the lowest tier) · 2 a soft disc of one width · 3 a disc that is tight at the caster's foot and widens with the distance to it; y = width at the foot, z = widening per unit of depth, w = the widest (all in the map's own measure)
 uniform vec4 uGfxE; // v64 G.GFX part 3b: x = the warm edge of a shadow, y = cloud shadows one sees, z = the new falloff of lamps and fires, w = how faint a shadow is by moonlight
 const vec2 SHD[12]=vec2[12](vec2(0.2041,0.0),vec2(-0.2607,0.2388),vec2(0.0399,-0.4547),vec2(0.3286,0.4286),vec2(-0.6030,-0.1067),vec2(0.5712,-0.3634),vec2(-0.1911,0.7108),vec2(-0.3642,-0.7017),vec2(0.7905,0.2887),vec2(-0.8225,0.3395),vec2(0.3966,-0.8472),vec2(0.2929,0.9341));
+#ifdef TERRAIN
+const float GZC=0.008; // v72 open ground under a low sun runs steeply in depth: held at 0.003 the shadow of a dune ended in stairs
+#else
+const float GZC=0.003;
+#endif
 float shadowF0(vec4 S){
   if(uShadowOn<0.5)return 1.0;
   vec3 c=S.xyz/S.w*0.5+0.5;
@@ -812,7 +817,7 @@ float shadowF0(vec4 S){
   /* five probes over the widest disc say at once whether the point lies wholly in the light or wholly in the shade (most points do: they cost what the old four taps cost).
      Only along an edge the distance to the caster is read (plain depth at the same five places) and a disc of twelve taps is laid out: tight at the caster's foot, wider far from it.
      Nothing in it is left to chance: the pattern is fixed to the map, and the map moves in whole texels, so the edge neither crawls nor sparkles. */
-  vec2 k=vec2(uShK.w*0.62,-uShK.w*0.62);float g1=clamp(dot(gz,k.xx),-0.003,0.003),g2=clamp(dot(gz,k.yx),-0.003,0.003);
+  vec2 k=vec2(uShK.w*0.62,-uShK.w*0.62);float g1=clamp(dot(gz,k.xx),-GZC,GZC),g2=clamp(dot(gz,k.yx),-GZC,GZC);
   float ps=texture(uShadow,vec3(c.xy,z))+texture(uShadow,vec3(c.xy+k.xx,z+g1))+texture(uShadow,vec3(c.xy-k.xx,z-g1))+texture(uShadow,vec3(c.xy+k.yx,z+g2))+texture(uShadow,vec3(c.xy-k.yx,z-g2));
   if(ps>4.995)return 1.0;
   if(ps<0.005)return e;
@@ -826,8 +831,11 @@ float shadowF0(vec4 S){
     d=texture(uShadowD,c.xy-k.yx).r;if(d<z-g2){zb+=d;nb+=1.0;}
     r=nb>0.5?clamp(uShK.y+(z-zb/nb)*uShK.z,uShK.y,uShK.w):uShK.y;
   }
+#ifdef TERRAIN
+  r=mix(r,uShK.w,0.85*(1.0-smoothstep(0.14,0.36,uSunDir.y))); // v72 (the width read from single texels jumped from one to the next)
+#endif
   float s=0.0;
-  for(int i=0;i<12;i++){vec2 o=SHD[i]*r;s+=texture(uShadow,vec3(c.xy+o,z+clamp(dot(gz,o),-0.003,0.003)));}
+  for(int i=0;i<12;i++){vec2 o=SHD[i]*r;s+=texture(uShadow,vec3(c.xy+o,z+clamp(dot(gz,o),-GZC,GZC)));}
   return mix(s*0.083333,1.0,e);
 }
 float shadowF(vec4 S){float s=shadowF0(S);return uGfxE.w>0.0?mix(s,1.0,uGfxE.w):s;} // v64 by moonlight a shadow is faint (uGfxE.w: how much of it the night takes away)
@@ -2097,8 +2105,8 @@ void main(){
     float nb=wbN(base*2.1),dm=4.0*dens*(1.0-dens),tn=(wbN(base*0.83+3.0)-0.5)*0.50+(nb-0.5)*0.50;
     dens=mix(dens,smoothstep(0.24,0.80,dens+tn*dm),uSand.z*smoothstep(0.05,0.45,dm));
     float dry=smoothstep(0.17,0.28,ct.r-ct.b)*(1.0-smoothstep(0.84,0.95,ct.g/max(ct.r,0.05)))*(1.0-smoothstep(0.30,0.60,ct.a));
-    float gr=smoothstep(0.655,0.76,wbN(base*0.55+61.0)*0.72+nb*0.28)*smoothstep(0.04,0.07,ct.a);
-    straw0=dry*uSand.z;dens=mix(dens,mix(dens*0.10,0.50,gr),straw0);straw0*=gr;
+    float gr=smoothstep(0.69,0.80,wbN(base*0.55+61.0)*0.72+nb*0.28)*smoothstep(0.04,0.07,ct.a);
+    straw0=dry*uSand.z;dens=mix(dens,mix(dens*0.10,0.42,gr),straw0);straw0*=gr;
   }
   float dl=length(base-uCenter);
   float fade=1.0-smoothstep(uPatch*0.30,uPatch*0.49,dl);
@@ -2152,7 +2160,7 @@ void main(){
     float grn=clamp((g0.g-max(g0.r*0.94,g0.b))*7.0,0.0,1.0);
     g0=mix(g0,g0*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,brg)),0.75*grn);
     vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+mix(vec3(0.15,0.17,0.04),vec3(0.27,0.28,0.17),uTuft.y)*band+vec3(0.05,0.035,0.0)*(iA.w-0.5);
-    t2=mix(t2,vec3(0.72,0.63,0.32)*(0.86+0.28*iA.w),straw0*0.80);
+    t2=mix(t2,vec3(0.47,0.385,0.155)*(0.84+0.30*iA.w),max(straw0*0.92,0.80*uSand.z*(1.0-grn)));g0=mix(g0,g0*vec3(0.86,0.83,0.72),straw0);
     vec3 v2=mix(g0+mix(vec3(0.075,0.085,0.02),vec3(0.155,0.165,0.105),uTuft.y)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
     vC=mix(vC,v2,uGfxB.w);
   }
