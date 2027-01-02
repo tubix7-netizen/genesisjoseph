@@ -7,12 +7,18 @@ const g=G.Game, D=G.DLC, E=G.EP.joseph, X=G.DLCEP, U=G.UI;
 if(!E || !D || !X)return;
 const key='petra', F=()=>D.st(key), P=()=>g.P;
 const {sin,cos,PI,hypot,abs,min,max}=Math, tau=PI*2;
-const x0=215.6,z0=215.1, sand=0xcb8062, gold=0xf6bd76, black=0x223447, rock=0x8a4640, blue=0x52e8e3;
+// The same far city opens from two splits in the rock: south-east of Hebron and south of Goshen.
+const SEAMS=[[215.6,215.1],[80,188]];
+const nearSeam=()=>{const p=P();return hypot(p.x-215.6,p.z-215.1)<hypot(p.x-80,p.z-188)?SEAMS[0]:SEAMS[1];};
+const sand=0xcb8062, gold=0xf6bd76, black=0x223447, rock=0x8a4640, blue=0x52e8e3;
 const M=G.PetraMore;
 const roam=s=>G.FarCity?G.FarCity.open(s):s.step==='j_end';
 const aWorld=E.build;
 E.build=function(W){
   aWorld.apply(this,arguments);
+  for(const [x0,z0] of SEAMS)seam(W,x0,z0);
+};
+function seam(W,x0,z0){
   const gb=W.gb(x0,z0);
   // A low seam of banded rocks, legible mainly from the abandoned channel.
   for(const [dx,dz,r,h] of [[-4.4,-1.1,2.5,3],[-3.2,1.7,2.2,4.4],[3.3,1.8,2.1,5.1],[5,.1,2,3.5],[.3,5,3.1,4.1]]){
@@ -36,17 +42,18 @@ E.build=function(W){
     if(j<18)A.box(.21,.019,.81,{at:[x,Y+.126,z],ry,rx,c:j<4?0x53d4d2:0x478986});
     if(j%5===0)A.sph(.31,7,6,{at:[x+.53,Y+.1,z],s:[1.22,.61,.8],c:0xbd785e,j:.18});
   }
-};
+}
 const previous=E.flats;
 E.flats=function(list,s,Gm,t){
   previous?.apply(this,arguments);
+  const [x0,z0]=nearSeam();
   if(!roam(s)||hypot(P().x-x0,P().z-z0)>20)return;
   const y=g.W().heightAt(x0,z0);
   G.Haze?.draw(list,'ptseam',[x0-.28,y+2.6,z0+1.6],[x0,y+.06,z0-.33],.39,[.32,.86,.99],.55+.15*sin(t*1.8),t,{noSource:true});
 };
 g.CTX.push(s=>{
   if(g.EP()!==E||!roam(s)||P().act||P().ride||U.busy()||g.cineOn)return;
-  const p=P();
+  const p=P(),[x0,z0]=nearSeam();
   if(abs(p.x-x0)<1.62&&p.z>z0-2.24&&p.z<z0+1.96)
     return [{x:x0,z:z0+.6,y:1.27,key:'ptSeam',d:-1,story:true,noMagnet:true,
       label:s.flags.foundPetra?'물길 너머로 돌아가기':'바위 틈의 물소리 따라가기',use:()=>D.enter(key)}];
