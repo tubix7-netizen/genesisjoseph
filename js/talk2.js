@@ -32,7 +32,7 @@ T.top = function (lines, o) { const ch = [].concat(o.act ? [o.act] : [], o.chat 
     if (/^dAngel[34]$/.test(id) && s && s.side && s.side.act && s.side.act.d_angels) { const A = s.flags.dAng || (s.flags.dAng = {});
       if (!A[id]) { A[id] = 1; const n = Game.npc(id), fin = () => { if (n) n.talking = false; };
         const L = { dAngel3: ['나는 땅의 기도를 가지고 하늘로 올라가는 길이란다.', '「내가 너와 함께 있어 네가 어디로 가든지 너를 지키며」 그 약속은 애굽에서도 끝나지 않았단다.'],
-          dAngel4: ['나는 하늘의 말씀을 가지고 내려오는 길이란다.', '「나를 이리로 보낸 이는 당신들이 아니요 하나님이시라.」 네가 형들에게 한 그 말이 하늘에서도 들렸단다.'] }[id];
+          dAngel4: ['나는 하늘의 말씀을 가지고 내려오는 길이란다.', '「나를 이리로 보낸 자는 당신들이 아니요 하나님이시라.」 네가 형들에게 한 그 말이 하늘에서도 들렸단다.'] }[id];
         const left = 2 - Object.keys(A).length;
         G.UI.say(L.map(t => ({ n: n ? n.name : '천사', t })).concat([{ n: '', t: left > 0 ? '(다른 천사에게도 말을 걸어 보아요.)' : '(사다리를 지키는 천사에게 돌아가 이야기해요.)' }]), () => { G.UI.quest && G.UI.quest(); fin(); }); return true; } }
     return lt0.apply(this, arguments); }; }

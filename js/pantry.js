@@ -32,14 +32,14 @@ const D = {
   curdMint: ['박하 엉긴 젖', 'milk', '#eef4e8', 30, 70, 'bowl', '엉긴 젖 + 박하나 고수', '', [0xf4f0e0, 0x6ab06a]],
   pomSalad: ['석류 들나물 무침', 'berry', '#c0303a', 30, 55, 'bowl', '석류 + 약초나 고수', '', [0x6a9a4a, 0xc0303a]],
   mustardGreens: ['겨자 나물 무침', 'herb', '#7a9a3a', 30, 45, 'bowl', '겨자씨 + 나물', '겨자씨 한 알 (마 13:31)', [0x7a9a3a, 0xd8a830]],
-  raisinCake: ['건포도 떡', 'bread', '#6a3a3a', 35, 120, 'bake', '건포도 + 곡식', '떡 한 덩이와 고기 한 조각과 건포도 떡 한 덩이씩 (삼하 6:19)', [0x8a5a3a, 0x5a2a3a]],
+  raisinCake: ['건포도 떡', 'bread', '#6a3a3a', 35, 120, 'bake', '건포도 + 곡식', '떡 한 개와 고기 한 조각과 건포도떡 한 덩이씩 (삼하 6:19)', [0x8a5a3a, 0x5a2a3a]],
   almondCake: ['아몬드 꿀과자', 'bread', '#d8a860', 40, 130, 'bake', '아몬드 + 꿀 + 곡식', '', [0xd8a860, 0xc8a070]],
   roastNuts: ['볶은 견과', 'seed', '#b8905a', 20, 70, 'roast', '아몬드나 피스타치오', '', [0xc8a070, 0x9ab060]],
   jacobGift: ['야곱의 선물 꾸러미', 'seed', '#d8b050', 50, 150, 'bowl', '꿀 + 피스타치오 + 아몬드', '이 땅의 가장 좋은 소산 — 유향 조금, 꿀 조금, 향품, 몰약, 비자(피스타치오), 파단행(아몬드) (창 43:11)', [0xe8b040, 0x9ab060]],
   melonCool: ['시원한 참외', 'veg', '#e8d060', 25, 60, 'bowl', '참외', '애굽에서 먹던 참외 (민 11:5)', [0xe8d060, 0xf0e8b0]],
-  grapeJuice: ['포도즙 한 잔', 'berry', '#6a3a8a', 20, 90, 'bowl', '포도 두 송이 이상', '포도를 따서 바로의 잔에 짜서 (창 40:11)', [0x6a2a5a, 0x8a4a9a]],
+  grapeJuice: ['포도즙 한 잔', 'berry', '#6a3a8a', 20, 90, 'bowl', '포도 두 송이 이상', '내가 포도를 따서 그 즙을 바로의 잔에 짜서 (창 40:11)', [0x6a2a5a, 0x8a4a9a]],
   garlicBread: ['마늘 납작빵', 'bread', '#e0b060', 35, 80, 'bake', '곡식 + 마늘', '', [0xe0b060, 0xefe6d6]],
-  feast: ['잔치 상차림', 'bread', '#d8a050', 120, 180, 'bake', '고기 · 곡식 · 단것 · 채소 · 다섯 가지 이상', '살진 송아지를 잡고 즐기자 (눅 15:23)', [0xc8904a, 0xa8582a]] };
+  feast: ['잔치 상차림', 'bread', '#d8a050', 120, 180, 'bake', '고기 · 곡식 · 단것 · 채소 · 다섯 가지 이상', '살진 송아지를 끌어다가 잡으라 우리가 먹고 즐기자 (눅 15:23)', [0xc8904a, 0xa8582a]] };
 delete D.curd;
 for (const k in D) { const [n, ic, c, hp, stam, m, how, ref, look] = D[k]; if (!Game.ITEMS[k]) Game.ITEMS[k] = { n, cat: 'food', p: Math.round((hp + stam) / 5), ic, c, hp, stam };
   H.DISH[k] = { n, ic, c, hp, stam, food: Math.round(stam * 0.4 + hp * 0.2), pot: m, how, ref }; H.METHOD[k] = m; H.LOOKS[k] = look; if (G.Surv && G.Surv.FOOD) G.Surv.FOOD[k] = H.DISH[k].food; if (!H.ALL.includes(k)) H.ALL.push(k); }

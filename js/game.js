@@ -326,6 +326,11 @@ Game.start = function (epId, fresh, preview) {
   G.JumpMotion.cancel(P);
   G.Continuity?.reset(P);
   P.x = S.player.x; P.z = S.player.z; P.face = S.player.face; P.y = W.heightAt(P.x, P.z); P.vx = P.vz = P.vy = 0; P.stam = 100; P.follow = []; P.carry = P.holdProp = P.actProp = null; if (G.Chore) G.Chore.on = null; P.act = null; P.actFn = null; P.emote = P.petTarget = P.farewell = null; if (G.Chem) G.Chem.torchT = S.hand === 'torch' ? 90 : 0; if (S.flags) S.flags.handBack = undefined; if (S.hand && !GEAR_TOOL[S.hand]) S.hand = null; workT = null; /* v18.34 nothing carried over from the game before; a saved torch is lit. v59 a work tool is not (the vizier went about the land for years with a clay jar in his hand) */
+  { /* w1 a saved place that lies inside a thing (the houses grew, a jar was turned) is left at once: beside it, never in it */
+    const q = { x: P.x, z: P.z }, free = (x, z) => { const k = { x, z }; W.collide(k, 0.34, W.heightAt(x, z)); return Math.hypot(k.x - x, k.z - z) < 0.02; };
+    if (!(S.flags && S.flags.inHouse) && !free(q.x, q.z)) { const k = { x: q.x, z: q.z }; for (let i = 0; i < 4; i++) W.collide(k, 0.36, P.y); let got = free(k.x, k.z) && Math.hypot(k.x - q.x, k.z - q.z) < 1.6 ? k : null;
+      for (let R = 0.4; !got && R < 3.2; R += 0.35) for (let i = 0; i < 12 && !got; i++) { const x = q.x + Math.sin(i * PI / 6) * R, z = q.z + Math.cos(i * PI / 6) * R; if (free(x, z) && (!W.ray || W.ray(q.x, P.y + 1.9, q.z, x, P.y + 1.9, z) >= 1)) got = { x, z }; }
+      if (got) { P.x = got.x; P.z = got.z; P.y = W.heightAt(P.x, P.z); } } }
   setOutfit(S.outfit);
   if (G.Combat) G.Combat.reset(S); if (G.Vitals) G.Vitals.reset(); if (G.Phys) G.Phys.reset(); if (G.Loot) G.Loot.reset(); if (G.Lock) G.Lock.reset(); if (G.Life) G.Life.reset(); if (G.Ride) G.Ride.reset(S); if (G.NpcAI) G.NpcAI.reset(S); Q.firstFrame = true; Game.refreshLook();
   CAM.yaw = P.face + PI; CAM.pitch = camCfg().pRest; snapCam();

@@ -22,10 +22,10 @@ H.cookable = k => !!KIND[k];
 const DISH = {
   lentilStew: { n: '붉은 렌틸 죽', ic: 'bean', c: '#b8502a', hp: 55, stam: 80, food: 50, pot: 'pot', water: 1, how: '렌틸콩 + 물 (+ 양파·약초·곡식)', ref: '야곱이 떡과 팥죽을 에서에게 주매 (창 25:34)' },
   fishStew: { n: '나일 생선 국', ic: 'fish', c: '#c8a060', hp: 60, stam: 70, food: 48, pot: 'pot', water: 1, how: '생선 + 양파나 곡식 + 물', ref: '' },
-  fishHoney: { n: '구운 생선과 꿀', ic: 'fish', c: '#d8a040', hp: 45, stam: 95, food: 40, pot: 'spit', how: '생선 + 꿀이나 대추야자', ref: '구운 생선 한 토막과 벌집꿀 (눅 24:42)' },
+  fishHoney: { n: '구운 생선과 꿀', ic: 'fish', c: '#d8a040', hp: 45, stam: 95, food: 40, pot: 'spit', how: '생선 + 꿀이나 대추야자', ref: '이에 구운 생선 한 토막을 드리매 (눅 24:42)' },
   honeyMeat: { n: '대추꿀 고기구이', ic: 'meat', c: '#b8602a', hp: 60, stam: 100, food: 48, pot: 'spit', how: '고기 + 꿀이나 대추야자', ref: '' },
-  flatbread: { n: '기름 바른 납작빵', ic: 'bread', c: '#e0b060', hp: 30, stam: 70, food: 40, pot: 'stone', how: '밀이나 보리 + 올리브', ref: '고운 가루에 기름을 섞은 과자 (레 2:4)' },
-  parched: { n: '볶은 곡식', ic: 'grain', c: '#d8b040', hp: 15, stam: 45, food: 22, pot: 'stone', how: '밀이나 보리만', ref: '보아스가 볶은 곡식을 주매 (룻 2:14)' },
+  flatbread: { n: '기름 바른 납작빵', ic: 'bread', c: '#e0b060', hp: 30, stam: 70, food: 40, pot: 'stone', how: '밀이나 보리 + 올리브', ref: '기름을 바른 무교병 (레 2:4)' },
+  parched: { n: '볶은 곡식', ic: 'grain', c: '#d8b040', hp: 15, stam: 45, food: 22, pot: 'stone', how: '밀이나 보리만', ref: '그가 볶은 곡식을 주매 (룻 2:14)' },
   porridge: { n: '젖 보리죽', ic: 'bowl', c: '#efe6cc', hp: 40, stam: 75, food: 45, pot: 'pot', how: '곡식 + 염소젖', ref: '' },
   milkHoney: { n: '젖과 꿀 한 그릇', ic: 'milk', c: '#f0d890', hp: 25, stam: 130, food: 30, pot: 'bowl', how: '염소젖이나 치즈 + 꿀이나 대추야자', ref: '젖과 꿀이 흐르는 땅 (출 3:8)' },
   figCake: { n: '무화과 뭉치', ic: 'berry', c: '#7a4a6a', hp: 20, stam: 90, food: 32, pot: 'stone', how: '무화과 두 개 이상 (+ 쥐엄 열매)', ref: '무화과 뭉치 이백 개 (삼상 25:18)' },

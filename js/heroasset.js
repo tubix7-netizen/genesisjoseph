@@ -4,7 +4,7 @@
    ?glb=0 이면 끈다 (예전 코드 캐릭터와 비교할 때). */
 'use strict';
 (function (G) {
-const H = G.HeroAsset = { assets: {}, off: /[?&]glb=0/.test(location.search), av: 'a30' }; // av: bump when the files in assets/heroes change (browser cache)
+const H = G.HeroAsset = { assets: {}, off: /[?&]glb=0/.test(location.search), av: 'a31' }; // av: bump when the files in assets/heroes change (browser cache)
 
 H.load = function (name, base) {
   if (H.off) return Promise.resolve(null);
@@ -17,12 +17,15 @@ H.load = function (name, base) {
   const get = (url, as, n = 2) => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r[as](); }).catch(e => { if (!n) throw e; return new Promise(ok => setTimeout(ok, 500)).then(() => get(url, as, n - 1)); });
   a.ready = Promise.all([
     get(dir + '.json?' + H.av, 'json').then(meta => H.img(root + (meta.tex || name + '.jpg')).then(img => [meta, img])),
-    get(dir + '.bin?' + H.av, 'arrayBuffer'), G.R.whenUp, /^joseph/.test(name) ? H.img(root + 'folk_mask.png?m3').catch(() => null) : null
+    get(dir + '.bin?' + H.av, 'arrayBuffer'), G.R.whenUp, /^joseph/.test(name) ? H.img(root + 'folk_mask.png?m4').catch(() => null) : null
   ]).then(([[meta, img], bin, , mask]) => {
     const nv = meta.verts; let o = 0;
     const take = (T, n) => { const v = new T(bin, o, n); o += n * T.BYTES_PER_ELEMENT; return v; };
     const pos = take(Float32Array, nv * 3), nrm = take(Float32Array, nv * 3), uv = take(Float32Array, nv * 2),
       bone = take(Float32Array, nv), soft = take(Float32Array, nv), idx = take(Uint16Array, meta.tris * 3);
+    /* v61 the pieces of the painted picture lie edge to edge, so a point read at the rim of one piece took in the colour of the next (hair, gold and leather ran down a white robe as thin
+       slits). For drawing, the rims lie up to a point further in (tools/uvinset.py); what a place is made of is still looked up where it was painted. */
+    let uvD = uv; if (meta.inset) { const q = take(Int8Array, nv * 2), W = img.width * meta.inset; uvD = new Float32Array(uv.length); for (let i = 0; i < uvD.length; i++) uvD[i] = uv[i] + q[i] / W; }
     const hull = cleanNormals(pos, nrm, uv, bone, idx, mask); // v30
     const d = new Float32Array(nv * 11);
     for (let i = 0; i < nv; i++) { const b = i * 11;
@@ -30,10 +33,10 @@ H.load = function (name, base) {
       d[b + 3] = nrm[i * 3]; d[b + 4] = nrm[i * 3 + 1]; d[b + 5] = nrm[i * 3 + 2];
       d[b + 6] = hull[i * 3]; d[b + 7] = hull[i * 3 + 1]; d[b + 8] = hull[i * 3 + 2]; /* v30 (was one constant line colour) the direction the ink line is pushed out */ d[b + 9] = soft[i]; d[b + 10] = bone[i]; }
     let fl = null; if (mask) try { fl = swayWeights(d, pos, uv, bone, idx, mask); } catch (e) { console.warn('[HeroAsset] sway', e); }
-    a.mesh = G.R.meshTex(d, uv, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img, null, 3));
-    if (mask) a.src = { d, uv, idx, img: mask }; // (js/folk.js asks for a shaven head: H.shaven)
+    a.mesh = G.R.meshTex(d, uvD, idx); a.mesh.hull = 1; a.mesh.folkUV = mask ? 1 : 0; a.tex = img.glTex || (img.glTex = G.R.texture(img, null, 3));
+    if (mask) a.src = { d, uv, uvD, idx, img: mask }; // (js/folk.js asks for a shaven head: H.shaven)
     a.def = meta.def.map(e => [e[0], e[1], e[2], e[3], e[4]]); a.meta = meta; a.cpu = { pos, bone, fl }; // v23 js/folk.js measures the head and body outlines from these
-    if (name === 'joseph') prepareJoseph(a, d, uv, idx, img);
+    if (name === 'joseph') prepareJoseph(a, d, uv, uvD, idx, img);
     return a;
   }).catch(e => { console.warn('[HeroAsset] ' + name + ' 불러오기 실패', e); a.failed = true; return null; });
   return a.ready;
@@ -172,7 +175,7 @@ const OPEN = new Set(['dreamPetition', 'pray', 'wave', 'clap', 'present', 'reach
 H.curl = function (now, act, sp, hold, talk, dt) { const want = act ? OPEN.has(act) ? 0.08 : (act==='tapDoor' || act==='latch' || GRIP.has(act)) ? 1 : 0.4 : hold ? 0.95 : talk ? 0.22 : 0.34 + 0.6 * G.clamp((sp - 1.8) / 2.2, 0, 1); return now === undefined ? want : now + (want - now) * Math.min(1, dt * 9); };
 H.get = name => { const a = H.assets[name]; return a && a.mesh ? a : null; };
 
-function prepareJoseph(asset, data, uv, indices, img) {
+function prepareJoseph(asset, data, uv, uvD, indices, img) {
   const { handL, handR } = G.HBI;
   // Taper the deformation out at the wrist so the original hand and sleeve stay joined.
   for (let i = 0; i < data.length; i += 11) {
@@ -187,9 +190,9 @@ function prepareJoseph(asset, data, uv, indices, img) {
     data[i + 1] = y + (data[i + 1] - y) * scale;
     data[i + 2] = z + (data[i + 2] - z) * scale;
   }
-  asset.playerMesh = G.R.meshTex(data, uv, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
+  asset.playerMesh = G.R.meshTex(data, uvD, indices); asset.playerMesh.hull = asset.playerMesh.folkUV = 1;
   if(G.Fleece&&asset.cpu.fl) asset.mesh.locks=asset.playerMesh.locks=G.Fleece.hair(data,uv,indices);
-  const mask = asset.src && asset.src.img, shape = { pos: asset.cpu.pos, uv, indices };
+  const mask = asset.src && asset.src.img, shape = { pos: asset.cpu.pos, uv, indices, bone: asset.cpu.bone };
   asset.makeCloth = () => Object.assign(H.clothZones(clothPixels(img, mask, shape)), { img });
   /* v59 worked out in the background thread while the title is up; made here on the spot only when he is needed sooner than that */
   if (G.Details && G.Details.enabled) try { G.Details.ask('cloth', clothPixels(img, mask, shape), r => { if (r && r.zones && !asset.clothAtlas) asset.clothAtlas = Object.assign(r, { img }); }); } catch (e) { }
@@ -222,8 +225,8 @@ function clothPixels(img, mask, shape) {
     x.clearRect(0, 0, w, h); x.drawImage(mask, 0, mask.height / 3, mask.width, mask.height / 3, 0, 0, w, h); const e = x.getImageData(0, 0, w, h).data; hide = new Uint8Array(w * h); for (let i = 0; i < hide.length; i++) hide[i] = e[i * 4 + 1]; c.width = c.height = 0; } // v37 bare skin is read from the painted mask, not guessed from its colour (orange stripes of the coat were taken for skin and stayed on every other robe)
   return Object.assign({ src, bare, hide, w, h }, shape);
 }
-H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices }) { // (js/details.js runs this in the background thread too)
-  const zones = new Uint8Array(w * h);
+H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices, bone }) { // (js/details.js runs this in the background thread too)
+  const zones = new Uint8Array(w * h), held = bone ? new Uint8Array(w * h) : null; // held: points of the belt and the collar
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
     const ax = uv[a * 2] * w, ay = uv[a * 2 + 1] * h;
@@ -240,9 +243,10 @@ H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices }) { // (js/d
       const ix = y * w + x, t = ix * 4;
       if (zones[ix] === CLOTH.skin) continue;
       const l = 1 - j - k;
-      zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
+      const zone = zones[ix] = clothZone(pos[a * 3] * l + pos[b * 3] * j + pos[c * 3] * k,
         pos[a * 3 + 1] * l + pos[b * 3 + 1] * j + pos[c * 3 + 1] * k,
         pos[a * 3 + 2] * l + pos[b * 3 + 2] * j + pos[c * 3 + 2] * k, src[t], src[t + 1], src[t + 2], bare ? bare[ix] : -1, hide ? hide[ix] : -1);
+      if (held && (zone === CLOTH.leather || zone === CLOTH.collar || zone === CLOTH.collarEdge)) held[ix] = 1;
     }
   }
   // v37 The zones were judged point by point from the painted colours, so their edges were frayed and full of single stray points
@@ -255,6 +259,18 @@ H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices }) { // (js/d
       let best = z, m = c[z]; for (let k = 2; k < 10; k++) if (c[k] > m) { m = c[k]; best = k; } zones[i] = best;
     }
   }
+  /* v61 a face that is long on the body but only a hair wide in the picture has no point of its own there, and the thin tips of the others lost theirs to their neighbours just above:
+     leather, skin and gold ran down the white robe as thin slits. On the plain of the robe (between belt and hem, and between belt and collar) the faces are laid in last, almost a point
+     wider than they are, with the lightness of the cloth round them instead of what the picture happens to have there. */
+  const thin = bone ? new Uint8Array(w * h) : null; if (bone) for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i], b = indices[i + 1], c = indices[i + 2], y = (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1]) / 3, k0 = bone[a] % 32;
+    if (!((y > 0.485 && y < 0.9) || (y > 1.07 && y < 1.24)) || !(k0 < 2 || k0 === 7 || k0 === 9)) continue;
+    const U = [uv[a * 2] * w, uv[b * 2] * w, uv[c * 2] * w], V = [uv[a * 2 + 1] * h, uv[b * 2 + 1] * h, uv[c * 2 + 1] * h];
+    const x0 = Math.max(1, Math.floor(Math.min(...U) - 1)), x1 = Math.min(w - 2, Math.ceil(Math.max(...U) + 1)), y0 = Math.max(1, Math.floor(Math.min(...V) - 1)), y1 = Math.min(h - 2, Math.ceil(Math.max(...V) + 1));
+    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const px = xx + 0.5, py = yy + 0.5; let best = 9; // how far the point lies from the face
+      for (let n = 0; n < 3; n++) { const m = (n + 1) % 3, ex = U[m] - U[n], ey = V[m] - V[n], t = G.clamp(((px - U[n]) * ex + (py - V[n]) * ey) / (ex * ex + ey * ey || 1), 0, 1); best = Math.min(best, Math.hypot(px - U[n] - ex * t, py - V[n] - ey * t)); }
+      const ix = yy * w + xx; if (best < 0.85 && !held[ix] && zones[ix] !== CLOTH.robe && zones[ix] !== CLOTH.lining && zones[ix] !== CLOTH.hem && zones[ix] !== CLOTH.cuff) { zones[ix] = CLOTH.robe; thin[ix] = 1; } }
+  }
   // Every empty point of the atlas takes after the nearest garment or skin (seams used to show hairlines of the old striped coat).
   const from = new Int32Array(w * h); let q = []; for (let i = 0; i < from.length; i++) { from[i] = i; if (zones[i]) { const x = i % w; if ((x && !zones[i - 1]) || (x < w - 1 && !zones[i + 1]) || (i >= w && !zones[i - w]) || (i < from.length - w && !zones[i + w])) q.push(i); } }
   for (let n = 0; n < 14 && q.length; n++) { const nx = [], grow = (i, j) => { if (!zones[j]) { zones[j] = zones[i]; from[j] = from[i]; nx.push(j); } };
@@ -263,6 +279,7 @@ H.clothZones = function ({ src, bare, hide, w, h, pos, uv, indices }) { // (js/d
      seams. The four full-size pictures this used to hold as well (20 MB of a phone's memory for the whole game) are made when they are needed. */
   const t0 = new Float32Array(w * h), tone = new Int8Array(w * h), W = w, skin = []; // how light or dark each point of the cloth is against its own dye, softened so no single point stands out
   for (let i = 0; i < zones.length; i++) { const zone = zones[i]; if (zone && zone < CLOTH.robe && from[i] !== i && i > W && i < zones.length - W - 1) skin.push(i, from[i]); if (zone < CLOTH.robe) continue; const p = from[i] * 4, r = src[p], g = src[p + 1], b = src[p + 2], l = r * 0.24 + g * 0.65 + b * 0.11, neutral = Math.max(r, g, b) - Math.min(r, g, b) < 44;
+    if (thin && thin[i]) { t0[i] = -12; continue; }
     t0[i] = G.clamp(l - (zone === CLOTH.leather || zone === CLOTH.sandals ? 109 : neutral && l > 159 ? 190 : g > r + 7 ? 128 : b > r + 12 ? 115 : 130), -90, 55); }
   for (let i = W + 1; i < zones.length - W - 1; i++) { if (zones[i] < CLOTH.robe) continue; let s = 0, n = 0; for (let r = i - W; r <= i + W; r += W) for (let j = r - 1; j <= r + 1; j++) if (zones[j] >= CLOTH.robe) { s += t0[j]; n++; } tone[i] = Math.round(s / n * TONE); }
   return { zones, tone, skin: Int32Array.from(skin), w, h };
@@ -289,6 +306,7 @@ H.josephClothes = function (asset, look) {
     if (zones[i - 1] !== zone || zones[i + 1] !== zone || zones[i - W] !== zone || zones[i + W] !== zone) { let r = 0, g = 0, b = 0, n = 0; for (const j of [i - W - 1, i - W, i - W + 1, i - 1, i, i, i + 1, i + W - 1, i + W, i + W + 1]) { const z = zones[j]; if (z >= CLOTH.robe) { r += rgb[z][0]; g += rgb[z][1]; b += rgb[z][2]; n++; } } a = [r / n, g / n, b / n]; } // (the line between two dyes is soft)
     dst[p] = a[0] + shade; dst[p + 1] = a[1] + shade; dst[p + 2] = a[2] + shade;
   }
+  for (let x = 0; x < W; x++) for (const [to, of] of [[x, x + W], [zones.length - W + x, zones.length - 2 * W + x]]) if (zones[to] >= CLOTH.robe && zones[of] >= CLOTH.robe) for (let c = 0; c < 3; c++) dst[to * 4 + c] = dst[of * 4 + c]; // v61 the first and the last row too (they kept the old striped coat)
   P.x.putImageData(P.d, 0, 0);
   asset.clothTex = G.R.texture(P.c, asset.clothTex); P.c.width = P.c.height = 0;
   asset.clothKey = key;
