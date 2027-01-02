@@ -51,7 +51,7 @@ Ls.make({ key: 'midian', name: '미디안', BX: 140, BZ: -120, BY: 64, hours: 7,
     for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, r = 130 + rng() * 60; box(30 + rng() * 30, 18 + rng() * 26, 20, Math.cos(a) * r, BY + 4, Math.sin(a) * r, [RED, RED2, 0xb86a44][i % 3], { ry: a, j: 0.1 }); } // mesas on the horizon
     for (const [x, z, r] of [[-20, -20, 2.2], [26, -24, 1.8], [-30, 8, 1.6], [34, 0, 2], [-10, 34, 1.4]]) { sph(r, x, BY + r * 0.4, z, RED2, { s: [1.3, 0.9, 1.1], j: 0.12 }); colR(x, z, r * 1.2, BY + r * 1.3); }
     // the oasis: palms round the pool, reeds, grass
-    box(16, 0.05, 16, POOL[0], BY + 0.015, POOL[1], 0x7a8a4a, { j: 0.08 });
+    g.surf((u, v) => { const a = -u * Math.PI * 2, r = 5.9 + v * (2.7 + 0.5 * Math.sin(a * 3) + 0.3 * Math.sin(a * 7 + 1)); return [X + POOL[0] + Math.cos(a) * r, BY + 0.03, Z + POOL[1] + Math.sin(a) * r]; }, 48, 2, { c: 0x7a8a4a, j: 0.08, ds: true }); // v61 (a slab lay over the pool)
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, x = POOL[0] + Math.cos(a) * 7.2, z = POOL[1] + Math.sin(a) * 7.2; put(i % 2 ? 'datePalm' : 'palm', x, z, { s: 1 + (i % 3) * 0.1 }); colR(x, z, 0.4); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = POOL[0] + Math.cos(a) * 5.4, z = POOL[1] + Math.sin(a) * 5.4; put('reeds', x, z, { s: 0.7 }); }
     // the tent village (black goat-hair tents), a fire, camels kneeling, loads of incense
