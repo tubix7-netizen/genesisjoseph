@@ -102,10 +102,12 @@ function bag5(S, G) { act('pick', 1); MG5('count', { title: '자루에 담기', 
 // ------------------------------------------------------------------ ③ 성읍 곳간 · 직접 공들여 (41:48)
 const W5 = ['일꾼 메리', '일꾼 세티', '일꾼 아메'];
 const WK5 = [[-3.6, 4.2, 'swing'], [3.8, 4.4, 'gather'], [5.8, -1.2, 'pick']];
-function workers5(on) {
-  const G = Gm(), s = GR5('granA');
-  WK5.forEach(([dx, dz, act], i) => {
-    const id = 'gw5_' + i;
+/* (the crews of the two other towns: close enough together for a phone held upright) */
+const WKX5 = [[1.0, 4.9, 'swing'], [3.3, 4.7, 'gather'], [5.0, 5.2, 'pick']];
+function workers5(on, site, pre) {
+  const G = Gm(), s = site || GR5('granA');
+  (site ? WKX5 : WK5).forEach(([dx, dz, act], i) => {
+    const id = (pre || 'gw5_') + i; if (site && site.id === 'granC') dx = -dx; /* (there the lens stands on the other side) */
     if (on && !G.npc(id)) G.spawnNPC({ id, name: W5[i], look: i === 1 ? LOOK.farmerThin : LOOK.farmer,
       x: s.x + dx, z: s.z + dz, face: Math.atan2(-dx, -dz), noTalk: true, noTag: true, noBond: true, act });
     if (!on && G.npc(id)) G.removeNPC(id);
@@ -139,10 +141,13 @@ function twoGranaries5(S, G, next) {
   const b = GR5('granB'), c = GR5('granC'), hb = hAt(b.x, b.z), hc = hAt(c.x, c.z);
   const fin = id => finishGranary5(S, G, GR5(id), { shape: 'dome', finish: id === 'granB' ? 'ochre' : 'white', band: id === 'granB' ? 'red' : 'green' });
   workers5(false);
-  cine([{ cam: [b.x + 12, hb + 6, b.z + 12], cam2: [b.x + 9, hb + 5, b.z + 9], look: [b.x, hb + 1.5, b.z], dur: 6, music: 'j_plenty', t: '서쪽 마을에서도 일꾼들이 같은 차례로 곳간을 지었습니다. 터를 다지고, 벽돌을 말리고, 하루에 한 켜씩.' },
-    { fn: () => fin('granB'), cam: [b.x + 8, hb + 4, b.z + 10], look: [b.x, hb + 2.4, b.z], dur: 5, t: '서쪽 마을 곳간이 섰습니다.' },
-    { cam: [c.x + 12, hc + 6, c.z - 12], cam2: [c.x + 9, hc + 5, c.z - 9], look: [c.x, hc + 1.5, c.z], dur: 6, t: '남쪽 마을의 곳간은 강물이 닿지 않는 언덕 위에 섰습니다.' },
-    { fn: () => fin('granC'), cam: [c.x + 8, hc + 4, c.z - 10], look: [c.x, hc + 2.4, c.z], dur: 5, t: '이렇게 곳간 셋이 섰습니다.', ref: '창세기 41:48' }], () => { GG.Game.musicOverride = null; next(); }); }
+  /* v62 the words told of men building, and the picture was an empty field: half a wall stands, three men are at it, and it rises by a course while we look */
+  const raise = (id, n) => { if (S.built[id]) return; S.siteWork = S.siteWork || {}; S.siteWork[id] = { opt: { shape: 'dome', finish: id === 'granB' ? 'ochre' : 'white', band: id === 'granB' ? 'red' : 'green' }, n }; G.buildSiteMeshes(); }, crew = (s, on) => workers5(on, s, 'gwx_'); let up5 = 0;
+  const grow = (id, t, a, z) => { const n = a + Math.min(z - a, Math.floor(Math.max(0, t - 1.2) / 1.9)); if (n > up5) { up5 = n; raise(id, n); const s = GR5(id); G.FX.burst(s.x, hAt(s.x, s.z) + 1.6, s.z, 18, { c: [0.82, 0.68, 0.48], sp: 2, up: 1.2, spread: 5, size: 0.11, life: 1.2 }); G.sfx('thud', { vol: 0.4, pitch: 0.9 }); } };
+  cine([{ fn: () => { up5 = 4; raise('granB', 4); crew(b, true); }, each: t => grow('granB', t, 4, 6), cam: [b.x + 9.5, hb + 3.1, b.z + 11.5], cam2: [b.x + 7.4, hb + 2.7, b.z + 10], look: [b.x + 0.6, hb + 1.5, b.z + 0.8], fov: 0.92, keepFrame: true, dur: 6, music: 'j_plenty', t: '서쪽 마을에서도 일꾼들이 같은 차례로 곳간을 지었습니다. 터를 다지고, 벽돌을 말리고, 하루에 한 켜씩.' },
+    { fn: () => { crew(b, false); fin('granB'); }, cam: [b.x + 8, hb + 4, b.z + 10], look: [b.x, hb + 2.4, b.z], dur: 5, t: '서쪽 마을 곳간이 섰습니다.' },
+    { fn: () => { up5 = 5; raise('granC', 5); crew(c, true); }, each: t => grow('granC', t, 5, 7), cam: [c.x - 9.5, hc + 3.1, c.z + 11.5], cam2: [c.x - 7.4, hc + 2.7, c.z + 10], look: [c.x - 0.6, hc + 1.7, c.z + 0.8], fov: 0.92, keepFrame: true, dur: 6, t: '남쪽 마을의 곳간은 강물이 닿지 않는 언덕 위에 섰습니다.' },
+    { fn: () => { crew(c, false); fin('granC'); }, keepFrame: true, cam: [c.x - 9, hc + 3.4, c.z + 12], cam2: [c.x - 10, hc + 4.2, c.z + 14.5], look: [c.x, hc + 2.4, c.z], fov: 0.9, /* v62 from the front, where the doors are (from behind, a dark post stood right before the lens) */ dur: 5, t: '이렇게 곳간 셋이 섰습니다.', ref: '창세기 41:48' }], () => { crew(c, false); GG.Game.musicOverride = null; next(); }); }
 
 // ------------------------------------------------------------------ ④ ⑥ two sons (41:50–52) · only the Bible's words
 function birthScene(S, G, which) { /* v18.77 (redeclared: no made-up words of Asenath's, no look east, no toddling Manasseh) */
