@@ -16,7 +16,7 @@ SCENES = dict(
     cinAccuse=('c2_flee',0,10),
     cinPharaohDream=('f_years',6,8),
     cinReunion=('g7_goshen',0,8),
-    cinIAmJoseph=('g5_reveal',7,9),
+    cinIAmJoseph=('g5_reveal',10,12), # 45:4-5 and 45:12-13 are cut finer: three takes more before the embrace
 )
 
 PLAY = """([name,step,first,last,hz,start])=>{
@@ -137,7 +137,7 @@ PLAY = """([name,step,first,last,hz,start])=>{
       expect(['pg1','pg2'].every(id=>{const n=g.npc(id);return n&&Math.abs(Math.hypot(n.x-x,n.z-z)-.558)<.05;}),'missed the guards');arrival=true;
     }
     if(name==='cinPharaohDream'&&C.i===7&&g.npc('messenger')?.vis)arrival=true;
-    if((name==='cinIAmJoseph'&&C.i===9||name==='cinReunion'&&C.i===3)&&C.t>1){
+    if((name==='cinIAmJoseph'&&C.i===12||name==='cinReunion'&&C.i===3)&&C.t>1){
       const b=g.npc(name==='cinIAmJoseph'?'benjamin2':'jacob');
       expect(b.vis&&b.act==='receiveSon'&&act==='receiveFather','hold lost');
       expect(Math.abs(Math.hypot(x-b.x,z-b.z)-.35)<.041,'shoulder separation');
