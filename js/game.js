@@ -1518,10 +1518,23 @@ function converse(n,dist,dt){
 
 /* someone on a chair, a mat, a mount or their knees */
 const rooted = n => !!(n.sit || n.d.sit || n.d.kneel || n.seatY || n.d.fixedFace) && !n.walk && !n.follow;
+/* v62 who walks behind him goes round a corner the way he went: when a wall stands between the follower and the place at his side, the
+   follower heads for the newest of his footsteps that can be reached in a straight line (a cat behind the storeroom used to push at the wall) */
+const CRUMB = [];
+function crumbs() { if (!P.follow.length) { CRUMB.length = 0; return; } const l = CRUMB[CRUMB.length - 1], d = l ? Math.hypot(P.x - l[0], P.z - l[1]) : 9; if (l && d > 4) CRUMB.length = 0; if (d > 0.5) { CRUMB.push([P.x, P.z]); if (CRUMB.length > 70) CRUMB.shift(); } }
+function wayClear(ax, az, bx, bz) { const L = Math.hypot(bx - ax, bz - az), k = Math.ceil(L / 0.35); for (let i = 1; i < k; i++) if (solidAt(ax + (bx - ax) * i / k, az + (bz - az) * i / k, 0.26)) return false; return true; }
+function crumbFor(n, tx, tz, dt) {
+  const c = n.crumb; n.crumbT = (n.crumbT || 0) - dt; if (c && Math.hypot(c[0] - n.x, c[1] - n.z) < 0.35) n.crumbT = 0; if (n.crumbT > 0) return c; n.crumbT = 0.3;
+  const L = Math.hypot(tx - n.x, tz - n.z); if (L < 0.8 || L > 30 || wayClear(n.x, n.z, tx, tz)) return n.crumb = null;
+  if (Math.hypot(P.x - n.x, P.z - n.z) < 2 && wayClear(n.x, n.z, P.x, P.z)) return n.crumb = [n.x, n.z]; /* (beside him already: wait there) */
+  for (let i = CRUMB.length - 1; i >= 0; i--) { const q = CRUMB[i], d = Math.hypot(q[0] - n.x, q[1] - n.z); if (d < 9 && d > 0.3 && wayClear(n.x, n.z, q[0], q[1])) return n.crumb = q; }
+  return n.crumb = null;
+}
 let npcFrame = 0;
 function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Details?.enabled ?
     npcFrame % 5 === 0 && G.Details.pending < 2 :
     npcFrame % 12 === 0 && dt < 0.036 && P.spd < 0.2 && !Game.cineOn)) G.Folk.ahead();
+  crumbs();
   for (const id in ENT.npcs) {
     const n = ENT.npcs[id]; n.vis = npcVisible(n); n.col.on = n.vis && !n.follow && !n.pass; if (!n.vis) continue;
     const dist = Math.hypot(n.x - P.x, n.z - P.z); const cc = Game.cineCam; n.near = dist < 90 || (!!cc && Math.hypot(n.x - cc.x, n.z - cc.z) < 90); if (!n.near) continue;
@@ -1535,11 +1548,11 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     else if (n.follow) {
       const idx = P.follow.indexOf(n); const back = 2.4 + Math.floor(idx / 2) * 1.6; const lat = (idx % 2 ? 1 : -1) * (SET.view === 'classic' ? 0.9 : 1.6); const sl = G.Companion && !n.d.animal ? G.Companion.slot(n, idx, dt) : null; // v17.8 P7: the best of eight spots (js/companion.js)
       const tx = sl ? sl[0] : P.x - Math.sin(P.face) * back + Math.cos(P.face) * lat, tz = sl ? sl[1] : P.z - Math.cos(P.face) * back - Math.sin(P.face) * lat;
-      const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz);
-      if (d > 0.4) { speed = pace*Math.min(d * 2.2, P.spd > 5 ? 7.5 : 5); const ox = n.x, oz = n.z; W.move(n, dx / d * speed * dt, dz / d * speed * dt, 0.32); W.avoid(n, ox, oz);
+      const way = Game.cineOn ? null : crumbFor(n, tx, tz, dt), dx = (way ? way[0] : tx) - n.x, dz = (way ? way[1] : tz) - n.z, d = Math.hypot(dx, dz), far = way ? Math.hypot(tx - n.x, tz - n.z) : d;
+      if (d > (way ? 0.15 : 0.4)) { speed = pace*Math.min((way ? Math.max(far, 1.2) : d) * 2.2, P.spd > 5 ? 7.5 : 5); const ox = n.x, oz = n.z; W.move(n, dx / d * speed * dt, dz / d * speed * dt, 0.32); W.avoid(n, ox, oz);
         const mv = Math.hypot(n.x - ox, n.z - oz); n.fstuck = mv < speed * dt * 0.25 ? (n.fstuck || 0) + dt : 0; n.face += angDiff(n.face, Math.atan2(dx, dz)) * Math.min(1, dt * 8); }
       // lost behind a wall, or far behind: catch up by appearing on the hero's side of the wall (never through it)
-      if ((d > 30 || (n.fstuck > 2.2 && d > 3)) && (!G.Companion || G.Companion.canWarp(n))) { const q = { x: P.x - Math.sin(P.face) * 1.2, z: P.z - Math.cos(P.face) * 1.2 }; W.collide(q, 0.32); n.x = q.x; n.z = q.z; n.fstuck = 0; }
+      if ((far > 30 || (n.fstuck > 2.2 && far > 3)) && (!G.Companion || G.Companion.canWarp(n))) { const q = { x: P.x - Math.sin(P.face) * 1.2, z: P.z - Math.cos(P.face) * 1.2 }; W.collide(q, 0.32); n.x = q.x; n.z = q.z; n.fstuck = 0; }
     } else if (n.pass) { // riding behind the hero
       if (G.Ride) G.Ride.passSeat(n); speed = P.spd;
     } else if (n.walk) {
