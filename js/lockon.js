@@ -13,7 +13,7 @@ const sfx = (n, o) => G.Audio && G.Audio.sfx(n, o);
 const alive = a => a && a.st !== 'dead' && a.st !== 'gone' && (a.near === undefined || a.near);
 const posOf = t => t.K ? { x: t.x, y: t.y, z: t.z } : { x: t.x, y: (t.y || 0) + (t.fy || 0) + (t.d && t.d.big ? 0.9 : 0.5), z: t.z };
 function candidates() { const P = Game.P, CAM = Game.CAM, fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), out = [];
-  if (G.Combat) for (const a of G.Combat.wild()) { if (!alive(a)) continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz); if (d > 28) continue; const dot = (dx * fx + dz * fz) / (d || 1); if (dot < -0.1 && d > 4) continue; out.push({ t: a, s: d * (1.7 - dot), ang: Math.atan2(dx, dz) }); }
+  if (G.Combat) for (const a of G.Combat.wild()) { if (!alive(a)) continue; const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz); if (d > 28 || (a.blind && d > 5 && a !== L.target)) continue; /* v61 천막이나 바위 너머는 겨눌 수 없어요 */ const dot = (dx * fx + dz * fz) / (d || 1); if (dot < -0.1 && d > 4) continue; out.push({ t: a, s: d * (1.7 - dot), ang: Math.atan2(dx, dz) }); }
   if (G.Phys && G.Phys.held) for (const b of G.Phys.list) { if (b.gone || b === G.Phys.held) continue; const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz); if (d > 16 || d < 1.2) continue; const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.2) continue; out.push({ t: b, s: d * (1.7 - dot) + 3, ang: Math.atan2(dx, dz) }); }
   if (G.Loot) for (const t of G.Loot.targets()) { const dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz); if (d > 16 || d < 1.2) continue; const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.2) continue; out.push({ t, s: d * (1.7 - dot) + 2, ang: Math.atan2(dx, dz) }); }
   return out.sort((a, b) => a.s - b.s); }
@@ -59,6 +59,7 @@ L.update = function (dt) { const P = Game.P, CAM = Game.CAM, IN = Game.INPUT;
   if (L.target && Math.hypot(L.target.x - P.x, L.target.z - P.z) > 34) L.target = null;
   /* 달아난 짐승은 놓아줘요: 멀어졌거나 시야에서 벗어난 채 잠시 지나면 이름도 조준도 조용히 사라져요 (물매를 돌리는 동안은 그대로) */
   if (L.target && !L.target.K && L.target.st === 'flee' && !(G.Sling && G.Sling.on)) { const d = Math.hypot(L.target.x - P.x, L.target.z - P.z); L.gone = d > 17 ? (L.gone || 0) + dt * (d > 24 ? 2 : 1) : 0; if (L.gone > 1.1) { L.target = null; L.gone = 0; } } else L.gone = 0;
+  if (L.target && !L.target.K && L.target.blind && !(G.Sling && G.Sling.on) && Math.hypot(L.target.x - P.x, L.target.z - P.z) > 5) { if ((L.hid = (L.hid || 0) + dt) > 1.4) { L.target = null; L.hid = 0; } } else L.hid = 0;
   if (L.pick && (!L.pick.vis || L.pick._inCart || L.pick._board || Math.hypot(L.pick.x - P.x, L.pick.z - P.z) > 16)) L.pick = null;
   const cart = carting(); if (cart && L.pick && G.Cart.paxWhy(L.pick) !== null) L.pick = null; if (L.none && (!cart || Math.hypot(P.x - L.none.x, P.z - L.none.z) > 6)) L.none = null; const auto = cart && !L.target && !L.none ? G.Cart.cand() : null; /* v60 */
   const p = L.target ? posOf(L.target) : L.aim ? L.point() : null;

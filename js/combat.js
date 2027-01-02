@@ -538,7 +538,7 @@ function hitAnimal(p,a){
   return true;
 }
 function moveShot(p,dt,W){
-  const stone=p.kind==='stone',before=stone?{x:p.x,y:p.y,z:p.z}:null;
+  const stone=p.kind==='stone',before={x:p.x,y:p.y,z:p.z};
   p.t+=dt;p.vy-=9.8*dt;
   if(p.tg&&!p.hitA)lead(p,dt);
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
@@ -549,8 +549,9 @@ function moveShot(p,dt,W){
       sfx('splash',{vol:.55,x:p.x,z:p.z});
       return true;
     }
-    if(!p.tg?.mark&&G.Habitat&&!G.Habitat.clear(before,p))return true;
   }
+  // v61 an arrow stops at a tent wall or a trunk just as a stone does.
+  if(!p.tg?.mark&&G.Habitat&&!G.Habitat.clear(before,p))return true;
   for(const a of C.wild())if(hitAnimal(p,a))return true;
   return !!G.Phys?.hitAt(p.x,p.y,p.z,p.vx,p.vy,p.vz);
 }
@@ -562,6 +563,7 @@ function updateProjectiles(dt){
     const count=p.kind==='stone'?Math.max(1,Math.ceil(dt/.01)):1;
     let done=false;
     for(let n=0;n<count&&!done;n++)done=moveShot(p,dt/count,W);
+    if(!done&&G.Stalk?.whiz)G.Stalk.whiz(p);
     if(!done&&p.kind==='stone'&&G.Marksman)G.Marksman.flying(p,dt);
     if (done && !p.hitA && p.kind === 'stone' && G.Loot && G.Loot.spill) { /* v18.12j a sling stone that lands on the ground or knocks into something cracks: most leave a stone to pick up again */ const gy = W.heightAt(p.x, p.z); if (!(W.water && gy < W.water.level)) { if (Math.random() < 0.7) { G.Loot.spill(p.x, gy, p.z, { [p.sk || 'stone']: 1 }); } else G.FX.burst(p.x, gy + 0.1, p.z, 8, { c: [0.7, 0.66, 0.58], sp: 1.4, up: 1.2, size: 0.07, g: 9 }); } }
     if (done && !p.hitA && G.Stalk) G.Stalk.thud(p); /* v42 */
