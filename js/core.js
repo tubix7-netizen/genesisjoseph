@@ -1749,7 +1749,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       each brick a small bent plane with a lit edge and a shaded joint; the bricks fade before their joints get thinner than a pixel, the bare places keep their tone at any distance */
       vec2 wt=normalize(vec2(-N.z,N.x)),w=vec2(dot(vW.xz,wt),vW.y),sz=vec2(0.44,0.17);float row=floor(w.y/sz.y);vec2 b=vec2(w.x/sz.x+0.5*mod(row,2.0),w.y/sz.y),id=floor(b),f=b-id;
       vec2 mid2=vec2((id.x+0.5-0.5*mod(row,2.0))*sz.x,(row+0.5)*sz.y),mq=mix(w,mid2,0.72);float pw=max(fwidth(w.x),fwidth(w.y)),bn=1.0-smoothstep(0.016,0.044,pw),e=0.012+pw*0.45;
-      float hk=step(0.5,vGrowth.x)*uWorn,hh=vGrowth.x-4.0,hm=hh+(mid2.y-w.y)*0.72,n1=hk>0.0?noise(w*vec2(1.5,0.9)+31.0):0.5,pale=vSoft>-2.9?0.5:1.0;
+      float hk=step(0.5,vGrowth.x)*uWorn,hh=vGrowth.x-4.0,hm=hh+(mid2.y-w.y)*0.72,n1=hk>0.0?noise(w*vec2(1.5,0.9)+31.0):0.5,pale=vSoft>-2.9?0.36:1.0;
       float th=0.655+hk*(0.05-0.20*(1.0-smoothstep(0.15,1.25,hm)));
       float mk=vSoft<-3.1?1.0:vSoft>-2.9?0.0:smoothstep(th-e,th+e,noise(mq*vec2(0.42,0.62)+21.0)*0.74+noise(mq*2.3+4.0)*0.26);
       if(hk>0.0){ // w1 a wall that people live behind: patches of newer plaster, rain streaks under the roof, mud splashed up along the foot with a ragged edge
