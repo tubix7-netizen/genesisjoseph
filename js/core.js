@@ -59,7 +59,11 @@ const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, gro
   /* worn = lived-in walls: splashed mud along the foot, warm brick showing where the plaster has come away, repaired patches, streaks of rain (the height over the ground comes with the wall, see _emit) */
   worn: 1,
   /* reflect = the scene lies mirrored on the water (mirrorPass: drawn once more from below into a small picture; 0 = the water shows the sky alone) */
-  reflect: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
+  reflect: 1,
+  /* fire2 = the drawn fire: a flame of tongues that lick, part and tear off at the tip, in two or three sheets; coals that glow in patches; few sparks in curls and a thin smoke;
+     and its light: a round warm pool in two or three soft steps that breathes and wanders with the flame, a warm and a blue side on whoever stands by it (0 = the fire of v66)
+     fireSh = the strongest fire close by throws long soft shadows that sway with the flame (0 = none; never on 「낮음」) */
+  fire2: 1, fireSh: 1 }; /* flames = whatever burns gives light (js/firesim.js tells where) · /* moonCool = silver-blue moonlight on the ground from the first hour of the night */ /* window = houses light their windows at dusk, one after another (js/doors.js) · beam = the sun's rays gathered into a few soft beams through trees, colonnades and awnings (0 = the even glow of part three) */ /* moonSh = shadows by moonlight through the whole night */
 try { if (typeof window !== 'undefined' && window.__GFX) Object.assign(GFX, window.__GFX); if (typeof location !== 'undefined' && /[?&]gfx=0\b/.test(location.search)) GFX.on = 0; } catch (e) { }
 // ------------------------------------------------------------------ math
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -455,6 +459,11 @@ uniform vec4 uQ;vec3 aPos,aNrm;vec4 aCol;float aBone;
 layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 #endif
 uniform mat4 uVP,uModel,uShadowVP;uniform float uTime,uWind;
+#ifdef PANO
+/* v70 the shadows of a fire (G.GFX.fireSh): everything as the flame sees it, laid out flat: x = the bearing all the way round, y = how steeply up or down. uPano: the flame, the bearing in the middle · uPano2: nothing nearer than x counts, y = where the bearing starts, z, w = the steepest down and the scale */
+uniform vec4 uPano,uPano2;out vec3 vPa;
+vec4 pano(vec3 w){vPa=w-uPano.xyz;float h=length(vPa.xz),a=mod(atan(vPa.z,vPa.x)-uPano.w-uPano2.y,6.2831853)+uPano2.y;return vec4(a*0.31830989,(vPa.y/max(h,0.05)-uPano2.z)*uPano2.w*2.0-1.0,h<uPano2.x?-2.0:h*0.2-1.0,1.0);}
+#endif
 uniform vec4 uBreeze;
 #if defined(INST) && !defined(DEPTH) && !defined(LEAF)
 uniform highp sampler2D uNoise;uniform float uGust;
@@ -737,10 +746,14 @@ void main(){
   if(leafK>0.5)vS=uShadowVP*(w+vec4(uSunDir*1.5,0.0)); // a crown is shaded by its own round shape, not by speckles of its own shadow
 #endif
 #endif
+#ifdef PANO
+  gl_Position=pano(w.xyz);
+#else
 #ifdef DEPTH
   gl_Position=uVP*w;
 #else
   gl_Position=uVP*w;
+#endif
 #endif
 }`;
 const WIND_BAND = `
@@ -833,6 +846,42 @@ vec3 ptL(vec3 p,vec3 n,float k){
     float l=dot(s,vec3(0.3,0.5,0.2));if(l<=0.44)return s; // (several lamps together never burn a wall or a coat out)
     return s*((0.44+0.36*(1.0-exp((0.44-l)/0.36)))/l);}
   float s=0.0;for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float r=length(d),a=max(1.0-r/uPt[i].w,0.0);s+=a*a*mix(1.0,max(dot(n,d/max(r,0.05)),0.0),k);}s=s<0.55?s:0.55+0.45*(1.0-exp((0.55-s)/0.45));return uPtC*s;}
+/* v70 the light of the drawn fire (G.GFX.fire2): a round pool, near the flame bright and yellowish, farther out deeper orange, sinking in three soft steps into the blue of the night.
+   uFl: x on · y how much it is day (then only what lies in the shade takes the light) · z how dark the shadows of light 0 are · w time.
+   kind: 0 walls, things · 4 open ground and grass · 1 people and animals: a warm bright side, a thin warm edge, and the side turned away keeps the night · 2 leaves · 3 what polished brass mirrors */
+uniform vec4 uFl;
+/* uFlA: the flame as its map was drawn, the bearing in the middle · uFlB: steepest down, scale, nearest caster, size of the flame · uFlW: how far the heart of the flame has wandered from there */
+uniform highp sampler2D uFlS;uniform vec4 uFlA,uFlB,uFlW;
+vec4 fsAt(vec3 e){return textureLod(uFlS,vec2((atan(e.z,e.x)-uFlA.w)*0.15915494+0.5,(e.y/max(length(e.xz),0.05)-uFlB.x)*uFlB.y),0.0);}
+float fireSh(vec3 p,vec3 n,int kind){
+  vec3 e=p-uFlA.xyz;if(kind!=4)e+=n*(0.02+0.030*length(e)*(1.0-max(-dot(n,e)/max(length(e),0.1),0.0)));float h=length(e.xz),t=(e.y/max(h,0.05)-uFlB.x)*uFlB.y;if(h<uFlB.z*1.02||t<=0.0||t>=1.0)return 1.0;
+  vec4 m=fsAt(e);if(max(m.r,m.b)<0.008)return 1.0; /* nothing stands that way */
+  float D=uFlB.z*(m.b>m.r?m.b/max(m.a,0.002):m.r/max(m.g,0.002)),q=clamp(h/max(D,0.1)-1.0,0.0,2.5);
+  m=fsAt(e+uFlW.xyz*q); /* the farther behind its caster, the wider the shadow swings when the flame sways */
+  float k=smoothstep(0.008,0.085,uFlB.w*(1.0/max(D,0.1)-1.0/h)); /* and the softer is its edge */
+  vec2 c=mix(m.rg,m.ba,max(k,0.15));if(c.x<0.004)return 1.0;D=uFlB.z*c.x/max(c.y,0.002);
+  float bi=kind==4?0.10:kind==1?0.34:0.14+0.035*h*h/max(abs(e.y),0.15); /* (nobody shades himself: his own dark side does that) */
+  return 1.0-uFl.z*smoothstep(0.0,0.92,c.x)*smoothstep(bi*0.35,bi,h-D)*mix(1.0,0.55,smoothstep(0.5,6.0,h-D));}
+float fireNear=0.0; // how deep in the pool a point lies, whether the light reaches it or not
+vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
+  vec3 s=vec3(0.0);float far=smoothstep(24.0,40.0,distance(p,uCamPos)),w=0.05*sin(p.x*1.9+1.6*sin(p.z*1.7)+0.9*p.y),bounce=mix(0.08,0.27,uGfxB.z); /* (between walls the light comes back from everywhere) */
+  for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float q=uPt[i].w,r2=dot(d,d),x=r2/(q*q);if(x>=1.0)continue;
+    float r=sqrt(r2),u=r/(q*(0.215+0.085*uGfxB.z))+w;u-=0.072*sin(6.9813*u); /* the steps: wide soft bands, their edges a little uneven as if laid on with a brush */
+    float e=(1.0-x)*(1.0-x)/(1.0+u*u),a;
+    if(kind==0||kind==4)d.y+=max(0.06*q,0.36)*smoothstep(0.045*q,0.23*q,r)*max(n.y,0.0); /* (open ground and walls take it as from a little higher up: a flame is tall) */
+    float nd=dot(n,d)/max(length(d),0.05);
+    if(kind==1){float ne=smoothstep(1.7,0.5,r);a=smoothstep(-0.34-0.18*ne,0.34,nd)*mix(0.66,1.0,smoothstep(0.25,0.85,nd));a=max(a,max(0.20+0.06*ne,bounce));float nv=1.0-max(dot(n,v),0.0);a+=0.40*nv*nv*nv*smoothstep(-0.55,0.15,nd);a*=mix(0.60,1.0,smoothstep(0.35,1.5,r));} /* (a little of it comes back from the ground: the dark side is never black) */
+    else if(kind==2)a=0.50+0.42*nd;
+    else if(kind==3)a=max(nd,0.0);
+    else{a=smoothstep(-0.06,0.16,nd)*mix(mix(0.16,0.42,smoothstep(0.7,2.2,r)),1.0,max(nd,0.0));a=mix(bounce+(1.0-bounce)*a,0.62+0.18*nd,far);}
+    fireNear=max(fireNear,e*clamp(uPtK[i].r-0.9,0.0,1.0));if(a<=0.001)continue;
+    if(i==0&&uFl.z>0.0){float am=min(a,bounce);a=am+(a-am)*fireSh(p,n,kind);} /* (what comes back from the walls fills the shadow) */
+    vec3 k=uPtK[i];s+=k*(k.b>k.r?vec3(1.0):exp2(log2(max(e,0.0001))*vec3(0.0,0.22,0.44)*(1.0-0.6*uGfxB.z)))*(e*a);}
+  float l=dot(s,vec3(0.3,0.5,0.2));return l<=0.72?s:s*((0.72+0.36*(1.0-exp((0.72-l)/0.36)))/l);}
+/* laid over what the night shows: greens turn to olive and gold, and where the fire rules, the blue of the moon gives way */
+vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.84+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}
+  s*=col/(0.82+(kind==1?0.55:0.95)*dot(col,vec3(0.3,0.5,0.2)));float ls=dot(s,vec3(0.3,0.5,0.2));float t0=kind==1?0.24:0.21,t1=kind==1?0.22:0.18;if(ls>t0){float m=t0+t1*(1.0-exp((t0-ls)/t1));s*=m/ls*mix(vec3(1.0),vec3(1.06,0.95,0.80),(m-t0)/t1);} /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
+  return c*((1.0-(kind==1?0.14:0.45)*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+s;} /* (the eye gets used to the fire: beside it the night looks darker) */
 #ifdef PAINT
 vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}
 float stp(float a,float b,float x){return smoothstep(a,b,x);}
@@ -884,7 +933,7 @@ uniform highp float uFleece;in vec4 vCoat;in vec3 vComb;uniform float uCoverage;
 #endif
 #endif
 #ifdef CONTACT
-uniform vec3 uFootL,uFootR;
+uniform vec3 uFootL,uFootR;uniform vec4 uBed[2];
 float contact(vec3 foot){
   vec3 delta=vW-foot;
   float radial=dot(delta.xz,delta.xz);
@@ -1932,19 +1981,33 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
 #endif
 #endif
 #ifdef SKIN
-  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.62)*1.05,1.0);
+  if(uPtN>0){if(uFl.x>0.5)c=fireOn(c,col,vW,N,V,1,lit);else c+=ptS(c,col*ptL(vW,N,0.62)*1.05,1.0);}
 #elif defined(LEAF)
-  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,leaf?0.35:0.72),0.25);
+  if(uPtN>0){if(uFl.x>0.5)c=fireOn(c,col,vW,N,V,leaf?2:0,lit);else c+=ptS(c,col*ptL(vW,N,leaf?0.35:0.72),0.25);}
 #else
 #ifdef TERRAIN
   c=moonC(c);
 #endif
-  if(uPtN>0)c+=ptS(c,col*ptL(vW,N,0.72),0.25);
+#if defined(CONTACT)&&!defined(TERRAIN)
+  if(uFl.x>0.5)for(int i=0;i<2;i++){if(uBed[i].w<=0.0)break;vec3 q=vW-uBed[i].xyz;float rr=length(q.xz)/uBed[i].w;if(rr>1.9||q.y<-0.35||q.y>0.75)continue;
+    /* v70 the bed of the fire: what lies in its heart is charcoal that glows in slow patches, brighter in the cracks; log ends and the feet of the sticks smoulder */
+    bool coal=vC.r>0.45&&vC.b<vC.r*0.20&&vC.g<vC.r*0.42;
+    float n0=noise(vW.xz*17.0+vec2(vW.y*13.0,uFl.w*0.10)),n1=noise(vW.zx*43.0+vW.y*31.0),br=0.5+0.5*sin(uFl.w*0.75+n0*11.0+float(i)*2.0);
+    float heat=(1.0-smoothstep(0.55,coal?1.9:1.45,rr+0.5*(n0-0.5)))*(1.0-smoothstep(0.02,0.34,q.y+0.18*(n0-0.5))),g=heat*smoothstep(0.30,0.72,n0*0.62+n1*0.26+br*0.26);
+    if(coal){c*=0.10;g=heat*smoothstep(0.36,0.80,n0*0.35+n1*0.50+br*0.22);}
+    c=mix(c,c*0.45,heat*0.75)+mix(vec3(0.62,0.05,0.008),vec3(1.55,0.38,0.055),g*g)*(g*(1.0-0.35*uFl.y));}
+#endif
+#ifdef TERRAIN
+#define FKIND 4
+#else
+#define FKIND 0
+#endif
+  if(uPtN>0){if(uFl.x>0.5)c=fireOn(c,col,vW,N,V,FKIND,lit);else c+=ptS(c,col*ptL(vW,N,0.72),0.25);}
 #ifndef TERRAIN
   if(uGlo>0.0&&vC.r>0.70&&vC.b<vC.r*0.335){ // v66 gold and polished brass (known by their colour) shine: one clean highlight of the sun, a band of the sky, the lamps in it
     float au=uGlo*smoothstep(0.335,0.30,vC.b/vC.r)*smoothstep(0.742,0.757,vC.g/vC.r)*smoothstep(0.85,0.825,vC.g/vC.r) /* (ochre dye lies just below; woven patterns are kept out where they are made: GB._emit) */;vec3 R2=reflect(-V,N);
     float sl=dot(uSkyAmb,vec3(0.3,0.5,0.2));c+=au*(uSunCol*vec3(1.0,0.90,0.62)*(smoothstep(0.90,0.945,max(dot(N,normalize(uSunDir+V)),0.0))*0.85*sh)+vec3(0.95,0.62,0.16)*(sl*(0.20*(1.0-lit)+0.42*smoothstep(0.10,0.22,R2.y)*smoothstep(0.50,0.38,R2.y))));
-    if(uPtN>0){vec3 pl=ptL(vW,R2,1.0);c+=au*pl*pl*vec3(1.5,1.3,1.0);}}
+    if(uPtN>0){vec3 pl=uFl.x>0.5?fireL(vW,R2,V,3)*0.75:ptL(vW,R2,1.0);c+=au*pl*pl*vec3(1.5,1.3,1.0);}}
 #endif
 #endif
 #if defined(SKIN) && !defined(TEX)
@@ -2001,6 +2064,14 @@ void main(){if(vLeaf.z>.5&&texture(uLeaf,vLeaf.xy).a<(vLeaf.z>4.5?.315:vLeaf.z>3
 #else
 void main(){o=vec4(1.0);}
 #endif`;
+/* v70 the fire's own shadow map: red = something stands there, green = how near (times red). What lies flat on the ground round the fire throws nothing (uFloor); a triangle torn across the seam is left out */
+const FS_PANO = `in vec3 vPa;out vec4 o;uniform vec4 uPano,uPano2;uniform float uFloor;
+void main(){if(vPa.y<uFloor)discard;float h=length(vPa.xz),a=atan(vPa.z,vPa.x)-uPano.w-(gl_FragCoord.x*${(2 / 512).toFixed(8)}-1.0)*3.14159265;a=abs(mod(a+3.14159265,6.2831853)-3.14159265);if(a>0.6||h<uPano2.x)discard;o=vec4(1.0,uPano2.x/h,0.0,1.0);}`;
+const VS_FULL = `out vec2 v;void main(){vec2 p=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0);v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}`;
+/* first wide across, then down; the finished map holds both the clear shape (red, green) and the soft one (blue, alpha) */
+const FS_PBH = `in vec2 v;out vec4 o;uniform sampler2D uA;void main(){vec2 s=texture(uA,v).rg*0.0945;const float w[5]=float[5](0.1740,0.1380,0.0850,0.0400,0.0158);for(int i=0;i<5;i++){float d=(float(i)*2.0+1.5)/512.0;s+=(texture(uA,v+vec2(d,0.0)).rg+texture(uA,v-vec2(d,0.0)).rg)*w[i];}o=vec4(s,0.0,1.0);}`;
+const FS_PBV = `in vec2 v;out vec4 o;uniform sampler2D uA,uB;void main(){const float k=1.0/128.0;vec2 s=texture(uB,v).rg*0.24+(texture(uB,v+vec2(0.0,1.5*k)).rg+texture(uB,v-vec2(0.0,1.5*k)).rg)*0.28+(texture(uB,v+vec2(0.0,3.5*k)).rg+texture(uB,v-vec2(0.0,3.5*k)).rg)*0.10;
+vec2 c=vec2(0.55/512.0,0.55*k),q=(texture(uA,v+c).rg+texture(uA,v-c).rg+texture(uA,v+vec2(c.x,-c.y)).rg+texture(uA,v+vec2(-c.x,c.y)).rg)*0.25;o=vec4(q,s);}`;
 /* v29 grass: the foot of every blade has exactly the ground's colour and light, so a meadow reads as one soft carpet with sunlit tips
    (it used to be dark tufts standing on a pale floor). Farther tufts are wider so the field stays closed, and bands of wind run through. */
 const VS_GRASS = `
@@ -2115,7 +2186,7 @@ void main(){
   float bk=pow(max(dot(normalize(vW-uCamPos),uSunDir),0.0),4.0);
   c+=vC*vec3(1.1,1.15,0.4)*uSunCol*(0.05+0.55*bk)*vY*sh;
   c=moonC(c);
-  if(uPtN>0)c+=ptS(c,vC*ptL(vW,vec3(0.0,1.0,0.0),0.72),0.25);
+  if(uPtN>0){if(uFl.x>0.5)c=fireOn(c,vC,vW,vec3(0.0,1.0,0.0),vec3(0.0,1.0,0.0),4,lit);else c+=ptS(c,vC*ptL(vW,vec3(0.0,1.0,0.0),0.72),0.25);}
 #ifdef PAINT
   o=vec4(tone(fog(c,vW)),.778);
 #else
@@ -2463,7 +2534,7 @@ const VS_PTS = `layout(location=0) in vec3 aPos;layout(location=2) in vec4 aCol;
 void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float ps=aSize*uScale/max(p.w,0.1);gl_PointSize=clamp(ps,1.0,256.0);vC=aCol;vT=vec2(0.0);if(aCol.a>=2.0){vec2 q=floor(aCol.xy*0.5);vC=vec4(aCol.xy-q*2.0,aCol.z,aCol.a-2.0);vT=vec2(q.x*0.10134,max(q.y*0.05,0.12));}vC.a*=1.0-smoothstep(170.0,330.0,ps);}`; /* v65 a puff right before the lens thins out instead of filling the screen */ // (v64 256: the soft glow round a flame is a wide sprite)
 const FS_PTS = `in vec4 vC;flat in vec2 vT;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;if(vT.y>0.0){ /* v66 a falling leaf: turned by x, tipped to the lens by y */ d=vec2(cos(vT.x)*d.x-sin(vT.x)*d.y,(sin(vT.x)*d.x+cos(vT.x)*d.y)/vT.y)*2.0;float w=0.52*(1.0-d.x*d.x)*(1.0-0.28*d.x);if(abs(d.x)>1.0||abs(d.y)>w)discard;o=vec4(vC.rgb*(d.y>0.0?1.0:0.74),vC.a);return;}float r=dot(d,d)*4.0;if(r>1.0)discard;o=vec4(vC.rgb,vC.a*(1.0-r));}`;
 /* v18.35 fire: soft round puffs, premultiplied so flames add up and soot covers */
-const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
+const FS_FIRE = `in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;if(vC.a<0.0){float b=(1.0-r)*(1.0-r)*-vC.a;o=vec4(vC.rgb*b,b);return;} /* (v70 smoke with a colour of its own) */ float a=exp(-r*3.4)*vC.a;float soot=step(vC.r,0.11);o=vec4(vC.rgb*a*(1.0+1.1*(1.0-soot)),a*mix(0.32,1.0,soot));}`;
 
 /* v66 the flame itself: one upright card a fire, its shape cut out of rising noise: a deep orange coat, a gold body and a pale heart, with tongues that part and lick upward, as in a painted film */
 const VS_FLAME = `uniform mat4 uVP;uniform vec4 uF[12];uniform vec4 uFs;uniform vec3 uCam;out vec2 v;flat out vec2 vS;
@@ -2479,6 +2550,43 @@ float F=w-abs(x)-max(g-0.42,0.0)*0.82*smoothstep(0.12,0.8,y)-0.10*(b-0.3)*y;
 float e=fwidth(F)+0.012,k1=smoothstep(0.0,e+0.02,F),k2=smoothstep(0.10,0.10+e+0.03,F-0.05*y),k3=smoothstep(0.23,0.25+e+0.03,F-0.12*y);if(k1<0.01)discard;
 vec3 c=mix(vec3(1.0,0.34,0.07),vec3(1.0,0.66,0.17),k2);c=mix(c,vec3(1.0,0.93,0.58),k3);c=mix(c,vec3(0.95,0.30,0.08),smoothstep(0.55,1.0,y)*0.5);
 float al=k1*mix(0.80,1.0,k2)*(1.0-0.75*smoothstep(0.55,0.95,y))*smoothstep(0.0,0.10,y+0.03)*uFs.w;o=vec4(c*al,al*0.86);}`;
+
+/* v70 the drawn fire (G.GFX.fire2). A fire = up to three upright sheets, one behind the other. In each the tongues are true shapes: born on the wood, they grow, sway, narrow to a point, let go of the bed and go out
+   as a torn lick above it. They stand round the bed in the world, so going round the fire shows others, and the sheets slide over each other.
+   uF: foot x,y,z and height · uG: half-width of the bed, lean at the tip x,z (in heights), kind (0 oil lamp, 1 torch, 2 wood fire) + its own number 0…1 · uT: its own clock · uFs: day 0…1, strength */
+const VS_FLAME2 = `uniform mat4 uVP;uniform vec4 uF[12],uG[12];uniform float uT[12];uniform vec3 uCam;uniform vec4 uFs;out vec2 v;flat out vec4 vA,vB,T0,T1,T2,T3,T4;
+float h1(float n){return fract(sin(n*12.9898+4.1)*43758.5453);}
+void main(){int i=gl_InstanceID/3,k=gl_InstanceID-i*3;vec4 f=uF[i],g=uG[i];float kd=floor(g.w),sd=g.w-kd,H=f.w,R=g.x/H,t=uT[i],sh=float(k)-1.0;
+if((kd<0.5&&k!=1)||(kd>0.5&&kd<1.5&&k==0)){gl_Position=vec4(2.0,2.0,2.0,1.0);return;} /* a lamp is one sheet, a torch two */
+if(kd<1.5)sh=kd<0.5?0.0:sh*2.0-1.0;
+vec2 c=vec2(gl_VertexID==1||gl_VertexID==4||gl_VertexID==5?1.0:-1.0,gl_VertexID==2||gl_VertexID==3||gl_VertexID==5?1.0:0.0);
+vec3 e=uCam-f.xyz;vec2 d=e.xz/max(length(e.xz),0.01),r=vec2(d.y,-d.x);float lr=dot(g.yz,r),ld=dot(g.yz,d);
+vec4 T[5];for(int j=0;j<5;j++)T[j]=vec4(0.0,0.0,0.01,0.0);int m=0,N=kd>1.5?9:kd>0.5?4:1;
+for(int j=0;j<N&&m<5;j++){float J=float(j)+(kd<1.5?sh*4.0+4.0:0.0),h=h1(J+sd*17.0),h2=h1(J*3.7+sd*31.0),a=J*2.39996+sd*6.2832+0.35*sin(t*0.37+J*1.7),p=j==0?0.10:sqrt((float(j)+0.3)/float(N));vec2 o=vec2(cos(a),sin(a))*(p*R);
+float q=kd>1.5?dot(o,d)/(R*0.62)-sh:0.0,w=smoothstep(1.0,0.35,abs(q));if(w<0.02)continue; /* which sheet it stands in: it passes softly from one to the next as the eye goes round */
+float y0=0.0,y1=1.0,wd=R;if(kd>0.5){float l=t/mix(0.95,1.55,h)+h2*7.0,hj=mix(0.72,1.08,h1(J*5.1+sd*7.0+floor(l)))*(1.0-0.36*p*p)*mix(0.6,1.0,w);l=fract(l);
+y1=hj*(0.40+0.64*smoothstep(0.0,0.50,l)+0.36*smoothstep(0.52,1.0,l));y0=hj*1.05*smoothstep(0.58,1.0,l)-0.04;wd=R*mix(0.46,0.68,h2)*smoothstep(0.0,0.20,l)*(1.0-smoothstep(0.72,1.0,l));if(kd<1.5)wd*=1.35;}
+if(wd<0.004)continue;T[m]=vec4(dot(o,r),y0,y1,J+min(wd,0.95));m++;}
+T0=T[0];T1=T[1];T2=T[2];T3=T[3];T4=T[4];
+float X=R*1.15+0.34+abs(lr)*1.2,Y=1.52;v=vec2(c.x*X,mix(-0.06,Y,c.y));
+vec3 up=normalize(vec3(0.0,1.0,0.0)-vec3(d.x,0.0,d.y)*(0.5*clamp(e.y/max(length(e),0.01),0.0,1.0))); /* seen from above, the sheets lie back a little */
+vec3 P=f.xyz+(vec3(r.x,0.0,r.y)*v.x+up*v.y+vec3(d.x,0.0,d.y)*(sh*0.34*R+ld*v.y*max(v.y,0.0)))*H;vA=vec4(R,sh,lr,sd*40.0+kd*100.0);vB=vec4(t,H,uFs.z*smoothstep(0.015,0.11,g.x/max(length(e),0.1)),0.0);gl_Position=uVP*vec4(P,1.0);}`;
+const FS_FLAME2 = `in vec2 v;flat in vec4 vA,vB,T0,T1,T2,T3,T4;out vec4 o;uniform vec4 uFs;uniform sampler2D uNoise;
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+float tg(vec4 T,float x,float y,float t,float am){float j=floor(T.w),w=T.w-j;if(w<0.003)return 0.0;float L=T.z-T.y,u=(y-T.y)/L,c=clamp(u,0.0,1.0);
+float xc=T.x*(1.0-0.46*min(y,1.0))+am*y*(sin(y*5.2-t*5.0+j*2.1)+0.45*sin(y*9.5-t*8.3+j*4.7));
+return exp2(34.0*(w*smoothstep(-0.02,0.30+1.1*max(T.y,0.0),c)*(1.0-c)*(1.0+0.9*c*(1.0-c))*(1.25+1.2*max(T.y,0.0))-abs(x-xc)-abs(u-c)*L*0.6));} /* (torn off, it is pointed at both ends) */
+void main(){float kd=floor(vA.w*0.01),sd=vA.w-kd*100.0,t=vB.x,R=vA.x,x=v.x,y=v.y;x-=vA.z*y*abs(y); /* the wind lays it over, more toward the tip */
+float n1=noise(vec2(x*4.6+sd+vA.y*9.0,y*2.7-t*2.6)),n2=noise(vec2(x*9.0-sd+vA.y*5.0,y*5.2-t*4.4));
+x+=(n1-0.5)*0.16*y*(kd<0.5?0.35:1.0);float am=kd<0.5?0.020:0.060,bw=R*(kd<0.5?0.0:0.94-0.16*vA.y*vA.y),yb=y/(kd<0.5?0.2:0.52);
+float s=exp2(34.0*(bw*sqrt(max(1.0-yb,0.0))*smoothstep(-0.10,0.10,y)-abs(x-0.05*y*sin(t*2.1+sd))-max(yb-1.0,0.0)*0.5-max(-y,0.0))); /* the low broad body on the wood */
+s+=tg(T0,x,y,t,am)+tg(T1,x,y,t,am)+tg(T2,x,y,t,am)+tg(T3,x,y,t,am)+tg(T4,x,y,t,am);
+float F=log2(max(s,1e-6))*0.0294+(n2-0.5)*0.045*smoothstep(0.0,0.35,y),e=fwidth(F)*0.9+0.003;if(F<-e)discard;
+float q=(n1-0.5)*0.05+(n2-0.5)*0.03,k1=smoothstep(-e,e+0.010,F),g=max(e-0.006,0.0),k2=smoothstep(0.016-g,0.034+e,F),k3=smoothstep(0.036-g,0.060+e,F+q-0.030*y),k4=smoothstep(0.074-g,0.112+e*0.6,F+q*1.2-0.085*y); /* (far off the tones melt into one warm gold) */
+vec3 c=mix(vec3(0.98,0.24,0.045),vec3(1.0,0.47,0.08),k2);c=mix(c,vec3(1.0,0.70,0.19),k3);c=mix(c,vec3(1.0,0.94,0.66),k4); /* red-orange rim, orange, gold, the pale heart low down */
+c=mix(c,c*vec3(1.0,0.72,0.55),0.5*max(-vA.y,0.0)); /* the sheet behind is deeper in colour */
+float lo=smoothstep(-0.02,0.15,y+F*0.25),al=k1*mix(0.70,0.98,k2)*mix(0.16,1.0,lo)*(1.0-0.45*smoothstep(0.85,1.35,y));c=mix(vec3(0.20,0.27,0.74),c,smoothstep(0.0,0.09,y+F*0.2)); /* a breath of blue where it leaves the wood */
+c=mix(c,c*0.90+vec3(0.10),uFs.x*0.6);c.gb*=1.0-vB.z*vec2(0.24,0.38); /* (the glow that js/post.js lays over it would turn a big flame yellow all over) */ al*=uFs.y*(1.0-0.20*uFs.x)*(1.0-0.45*max(vA.y,0.0)*(1.0-smoothstep(0.12,0.55,y)));o=vec4(c*al,al*mix(0.66,0.97,k2));}`;
 
 // ------------------------------------------------------------------ renderer
 const R = {};
@@ -2512,7 +2620,7 @@ R.init = function (canvas, opt) { // v18.11 opt.aa === false: no multisampling (
   P.outSkin = handOver(VS_LIT, FS_OUT, ['SKIN', 'OUTLINE']); P.out = handOver(VS_LIT, FS_OUT, ['OUTLINE']);
   P.dLit = handOver(VS_LIT, FS_DEPTH, ['DEPTH']); P.dSkin = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'SKIN']); P.dInst = handOver(VS_LIT, FS_DEPTH, ['DEPTH', 'INST']);
   P.grass = handOver(VS_GRASS, FS_GRASS); P.water = handOver(VS_WATER, FS_WATER); P.waterLite = handOver(VS_WATER, FS_WATER, ['LITE']); /* v18.24 phones: the same water with fewer noise lookups per pixel */ P.sky = handOver(VS_SKY, FS_SKY);
-  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.flame = handOver(VS_FLAME, FS_FLAME); P.rain = handOver(VS_RAIN, FS_RAIN);
+  P.flat = handOver(VS_FLAT, FS_FLAT); P.pts = handOver(VS_PTS, FS_PTS); P.fire = handOver(VS_PTS, FS_FIRE); P.flame = handOver(VS_FLAME, FS_FLAME); P.flame2 = handOver(VS_FLAME2, FS_FLAME2); R.FP = { skin: handOver(VS_LIT, FS_PANO, ['DEPTH', 'PANO', 'SKIN']), lit: handOver(VS_LIT, FS_PANO, ['DEPTH', 'PANO']), inst: handOver(VS_LIT, FS_PANO, ['DEPTH', 'PANO', 'INST']), bh: handOver(VS_FULL, FS_PBH), bv: handOver(VS_FULL, FS_PBV) }; /* v70 (asked for only when the first fire throws shadows) */ P.rain = handOver(VS_RAIN, FS_RAIN);
   if(G.Vista&&R.skyOn)P.hills=G.Vista.make(gl,handOver,NOISE+FS_COMMON);
   R.fibreTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);
   { const {data,n}=G.Fleece?G.Fleece.tile():{n:1,data:new Uint8Array([128,128,128,255])};
@@ -2905,6 +3013,7 @@ function setAtm(u, S) {
   if (u.uRoad) gl.uniform1f(u.uRoad, a ? clamp(a.low * (0.55 + 0.45 * Math.min(1, a.halo)) * GFX.road, 0, 1) : 0);
   if (u.uAtmL) { if (a) { const d = e.sunDir, q = (1 - (R.gfxRoom || 0) * GFX.room) / Math.max(0.25, Math.hypot(d[0], d[2])); gl.uniform4f(u.uAtmL, a.w[0] * q, a.w[1] * q, a.w[2] * q, a.halo); } else gl.uniform4f(u.uAtmL, 0, 0, 0, 0); }
 }
+const NOBED = new Float32Array(8);
 function setCommon(P, S) {
   if (P.U.uFootL) {
     const l = S.footL, r = S.footR;
@@ -2924,6 +3033,8 @@ function setCommon(P, S) {
   if (u.uSunCol) gl.uniform3fv(u.uSunCol, S.env.sunCol);
   if (u.uSkyAmb) gl.uniform3fv(u.uSkyAmb, S.env.skyAmb);
   if (u.uGndAmb) gl.uniform3fv(u.uGndAmb, S.env.gndAmb);
+  if (u.uFl) { const f = S.fl; if (f) gl.uniform4f(u.uFl, 1, f[0], f[1], f[2]); else gl.uniform4f(u.uFl, 0, 0, 0, 0); if (u.uBed) gl.uniform4fv(u.uBed, f ? S.bed : NOBED);
+    if (u.uFlS) { const q = f && f[1] > 0 && R.fsh ? R.fsh : null; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, q ? q.C : R.noiseTex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uFlS, 15); if (q) { gl.uniform4fv(u.uFlA, q.a); gl.uniform4fv(u.uFlB, q.b); gl.uniform4fv(u.uFlW, q.w); } } }
   if (u.uPtN) { gl.uniform1i(u.uPtN, S.ptN || 0); if (S.ptN) { gl.uniform4fv(u.uPt, S.pt); gl.uniform3fv(u.uPtC, S.ptC); if (u.uPtK && S.ptK) gl.uniform3fv(u.uPtK, S.ptK); } }
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
@@ -3154,7 +3265,7 @@ function mirrorPass(S, W, H) {
     if (il) { P = mirrorUse(R.P.instLeaf, S); for (const s of S.insts) if (s.n && s.mesh.leaf && !s.noMir && !farOff(s, c, far) && visible(s.bs)) instDraw(s, 2, c, Math.min(far, s.cullDist || far)); }
     gl.enable(gl.CULL_FACE); drawPeople(S, M.men);
     if (S.air > .001 && R.P.hills) G.Vista.draw(gl, R.P.hills, S, setCommon);
-    gl.disable(gl.CULL_FACE); drawSky(S); drawFlames(S);
+    gl.disable(gl.CULL_FACE); drawSky(S); if (S.flames && S.flames.two) drawFire2(S, VP, 0, 1); else drawFlames(S);
   } finally {
     gl.frontFace(gl.CCW); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true); S.cam = c; VP.set(SAV[0]); V.set(SAV[1]); IVP.set(SAV[2]);
     if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -3185,6 +3296,43 @@ function rippleTile() {
 /* scene: {cam:[x,y,z], target:[x,y,z], fov, near, far, env:{...}, time, focus:[x,y,z], shadowOn,
    terrain:[mesh], statics:[mesh], insts:[inst], dyn:[{mesh, m, tint, emis, outline}], skinned:[{mesh, bones, outline, tint}],
    grass:{on, center, map, heightTex, colTex, h}, water:{mesh, level, ...}, flats:[{mesh,m,color}], pts:{n}} */
+/* v70 the shadows of a fire (G.GFX.fireSh). js/firelight.js says which fire throws them (S.fsh: its place, its wandering heart, how dark). Everything round it is drawn once as the flame sees it, unrolled into one
+   strip of 512×128: what stands still is kept and copied, people and loose things are drawn anew (on phones every second time). Two small passes soften it. The sway is not in the map: the ground that looks it up
+   moves the question by the flame's own wandering, so it stays smooth however seldom the map is drawn. Texture unit 15. */
+function fsMake() { const W = 512, H = 128, tex = (i, f, w) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, i, w || W, H); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  const fb = (t, dep) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); if (dep) { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r); } return f; };
+  gl.activeTexture(gl.TEXTURE0); const S0 = tex(gl.RG8), A = tex(gl.RG8), B = tex(gl.RG8, 0, 256), C = tex(gl.RGBA8), q = { S0, A, B, C, fS: fb(S0, 1), fA: fb(A, 1), fB: fb(B), fC: fb(C), a: new Float32Array(4), b: new Float32Array(4), w: new Float32Array(4), key: '', age: 99, n: 0, last: -99 };
+  q.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); return R.fsh = q; }
+function fsBox(x, y, z, r) { for (let i = 0; i < 6; i++) { const k = i >> 1, s = i & 1 ? -1 : 1, c = k === 0 ? x : k === 1 ? y : z; FR[i * 4] = k === 0 ? s : 0; FR[i * 4 + 1] = k === 1 ? s : 0; FR[i * 4 + 2] = k === 2 ? s : 0; FR[i * 4 + 3] = r - s * c; } } /* (what lies within r of the fire, for visible()) */
+function fsSet(P, SV, q, f, lo) { gl.useProgram(P.p); setCommonDepth(P, SV); gl.uniform4f(P.U.uPano, q.a[0], q.a[1], q.a[2], q.a[3]); gl.uniform4f(P.U.uPano2, q.b[2], lo, q.b[0], q.b[1]); gl.uniform1f(P.U.uFloor, f.gy + 0.13 - q.a[1]); }
+const SV = { cam: null, env: null, time: 0, breeze: null, shadowOn: 0 }; // (the scene as the depth programs need it)
+function fireShadow(S) {
+  const f = S.fsh, on = f && f.k > 0.01 && !R.shadowOne && R.FP; if (!on) return; const q = R.fsh || fsMake(); if (!q.ok) { f.k = 0; S.fl[1] = 0; return; }
+  const FP = R.FP, coarse = f.coarse, still = f.key !== 'hand', fresh = q.key !== f.key || q.n !== S.statics.length || Math.hypot(q.a[0] - f.x, q.a[1] - f.y, q.a[2] - f.z) > 0.25 && still; q.age++;
+  if (fresh || q.age >= (coarse ? 2 : 1)) { q.age = 0;
+    SV.cam = S.cam; SV.env = S.env; SV.time = S.time; SV.breeze = S.breeze; if (!still || fresh) { q.a[0] = f.x; q.a[1] = f.y; q.a[2] = f.z; q.a[3] = 0.6; const dn = Math.max(1.05, (f.y - f.gy) * 1.12); q.b[0] = -dn; q.b[1] = 1 / (dn + 1.35); q.b[2] = f.near; q.b[3] = f.size; }
+    gl.viewport(0, 0, 512, 128); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); fsBox(f.x, f.y, f.z, f.r); let P;
+    if (fresh || !still) { q.key = f.key; q.n = S.statics.length; gl.bindFramebuffer(gl.FRAMEBUFFER, q.fS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+    if (fresh && still) { /* (a torch that is carried lights walls and posts, but only people and loose things throw shadows from it) walls, posts, seats, jars, trunks: three times over, so that what crosses the seam is whole on both sides */
+      for (let k = 0; k < 3; k++) { P = ready(FP.lit); fsSet(P, SV, q, f, k === 0 ? -Math.PI : k === 1 ? 0 : -2 * Math.PI); UQ = P.U.uQ; for (const m of S.statics) if (m.shadow !== false && !m.leaf && visible(m.bs)) drawStatic(m, null, 0, 0);
+        { let any = 0; for (const s of S.insts) if (s.n && s.shadow && !s.mesh.leaf && visible(s.bs)) { if (!any++) { P = ready(FP.inst); fsSet(P, SV, q, f, k === 0 ? -Math.PI : k === 1 ? 0 : -2 * Math.PI); } instDraw(s, true, null, 0); } } } }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, q.fS); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, q.fA); gl.blitFramebuffer(0, 0, 512, 128, 0, 0, 512, 128, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, q.fA);
+    P = ready(FP.lit); fsSet(P, SV, q, f, -Math.PI); for (const d of S.dyn) { if (d.shadow === false || d.mesh.leaf || d.mesh.bs && d.mesh.bs[3] > 6 || !visible(d.mesh.bs, d.m) || f.not && Math.hypot(d.m[12] - f.px, d.m[14] - f.pz) < 1.1) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
+    P = ready(FP.skin); fsSet(P, SV, q, f, -Math.PI); for (const k of S.skinned) { if (k === f.not || k.shadow === false || k.bs && !visible(k.bs)) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); }
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); if (!R.noVao) R.noVao = gl.createVertexArray(); gl.bindVertexArray(R.noVao); gl.activeTexture(gl.TEXTURE0);
+    P = ready(FP.bh); gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.fB); gl.viewport(0, 0, 256, 128); gl.bindTexture(gl.TEXTURE_2D, q.A); gl.uniform1i(P.U.uA, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    P = ready(FP.bv); gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.fC); gl.viewport(0, 0, 512, 128); gl.uniform1i(P.U.uA, 0); gl.uniform1i(P.U.uB, 15); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, q.B); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); }
+  q.w[0] = f.x + f.wx - q.a[0]; q.w[1] = f.y + f.wy - q.a[1]; q.w[2] = f.z + f.wz - q.a[2]; q.w[3] = 0;
+}
+/* v70 the drawn fire: first what hangs round it (its glow, smoke, sparks), then the flames over it, so that they stay clear; the far fires before the near ones */
+function drawFire2(S, VP, H, mir) { // (mir: in the water only the flame itself, no sparks)
+  let P; const F = S.flames;
+  if (!mir && S.fire && S.fire.n && R.fireBuf) { const pb = R.fireBuf; P = R.P.fire; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uScale, H * 0.9); gl.bindBuffer(gl.ARRAY_BUFFER, pb.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pb.data, 0, S.fire.n * 8); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(pb.vao); gl.drawArrays(gl.POINTS, 0, S.fire.n); gl.depthMask(true); gl.disable(gl.BLEND); }
+  if (!F.n || !R.noiseTex) return;
+  if (!R.noVao) R.noVao = gl.createVertexArray(); P = R.ready(R.P.flame2); gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform4fv(P.U.uF, F.f); gl.uniform4fv(P.U.uG, F.g); gl.uniform1fv(P.U.uT, F.p); gl.uniform4f(P.U.uFs, F.day, 1, R.post && R.post.level > 0 ? 1 - 0.6 * F.day : 0, 0); gl.uniform3f(P.U.uCam, S.cam[0], S.cam[1], S.cam[2]); gl.uniform1i(P.U.uNoise, 7);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(R.noVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, F.n * 3); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+}
 R.render = function (S, W, H) {
   const env = S.env;
   { const t = S.indoor ? 1 : 0, r = R.gfxRoom || 0; R.gfxRoom = Math.abs(t - r) < 0.01 ? t : r + (t - r) * 0.12; } // v61 under a roof the light turns warm over half a second, not at the doorstep
@@ -3249,6 +3397,7 @@ R.render = function (S, W, H) {
     shadowMovers(S, SV, P); gl.uniformMatrix4fv(P.U.uModel, false, IDM); shadowSkinned(S, SV);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
+  if (S.fsh && S.fl) fireShadow(S); // v70
   mirrorPass(S, W, H);
   // ---- main pass (v29: into the picture js/post.js finishes, when it is on)
   const post = !!(R.post && R.post.begin(W, H, S)); if (!post) gl.viewport(0, 0, W, H);
@@ -3385,9 +3534,11 @@ R.render = function (S, W, H) {
     }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
+  if (S.flames && S.flames.two) drawFire2(S, VP, H); else {
   drawFlames(S);
   // v18.35 fire
   if (S.fire && S.fire.n && R.fireBuf) { const pb = R.fireBuf; P = R.P.fire; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uScale, H * 0.9); gl.bindBuffer(gl.ARRAY_BUFFER, pb.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pb.data, 0, S.fire.n * 8); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(pb.vao); gl.drawArrays(gl.POINTS, 0, S.fire.n); gl.depthMask(true); gl.disable(gl.BLEND); }
+  }
   // particles
   if (S.pts && S.pts.n && R.ptsBuf) {
     const pb = R.ptsBuf; P = R.P.pts; gl.useProgram(P.p); gl.uniformMatrix4fv(P.U.uVP, false, VP); gl.uniform1f(P.U.uScale, H * 0.9);
