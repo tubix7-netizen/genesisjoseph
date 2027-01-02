@@ -114,6 +114,7 @@ function make(){
     for(let k=0;k<3;k++)for(let i=0;i<7;i++){const a=i*tau/7;b.sph(.13,6,4,{at:[45.1+k*1.1+cos(a)*.24,TOP+.75+.1*r(),-15+sin(a)*.24],c:[0xf06a5a,0xffc257,0xf7efe0][(i+k)%3]});}
   });
 }
+let afloat=false; // the clay boat has left its stand and lies on the water before his hands
 M.dyn=(list,t)=>{
   if(!m)make();
   const p=P(),f=F(),T=now(),put=(o,x,y,z,a=0,rx=0,rz=0,s=1)=>{G.m4trs(o.m,x,y,z,a,rx,rz,s,s,s);list.push(o);};
@@ -121,7 +122,7 @@ M.dyn=(list,t)=>{
     const k=sail>0?T-sail:f.boat?99:-1;
     put(m.water,hall[0],.1+.012*sin(T*1.3),hall[1]-.1);
     m.lines.forEach((o,i)=>{const v=k<0?.05:sm(i*.75+.4,i*.75+1.3,k)*(.62+.2*sin(T*1.7-i*.8));o.emis[0]=.12*v;o.emis[1]=1.7*v;o.emis[2]=1.9*v;put(o,hall[0],.13,hall[1]+9.5-i*4);});
-    if(k<0)put(m.boat,hall[0],.95,hall[1],.5);
+    if(k<0)afloat?put(m.boat,hall[0]+.57,.14+.015*sin(T*3),hall[1]-1.5,PI):put(m.boat,hall[0],.95,hall[1],.5);
     else if(k<9)put(m.boat,hall[0]+.35*sin(k*.9),.14+.02*sin(T*3),hall[1]-1.9-sm(0,8.5,k)*10.2,PI+.16*sin(k*.9),0,.06*sin(T*2.4));
     return;
   }
@@ -199,10 +200,10 @@ function squeeze(x,z,a){
 function launch(save){
   const [x,z]=hall,f=F();
   G.Cine.play([
-    {fn:()=>{g.teleport(x+.75,z-.9,PI+.3);pose('kneelRest');},cam:[x+2.3,1.05,z-2.6],cam2:[x+1.9,.85,z-2.9],look:[x+.1,.55,z-1.3],fov:.8,dur:2.2},
+    {fn:()=>{afloat=true;g.teleport(x+.75,z-.9,PI+.3);pose('kneelRest');},cam:[x+2.3,1.05,z-2.6],cam2:[x+1.9,.85,z-2.9],look:[x+.1,.55,z-1.3],fov:.8,dur:2.2},
     {fn:()=>{sail=now();f.boat=1;G.Audio?.sfx?.('splash',{vol:.4,pitch:1.3});},cam:[x+1.6,.75,z+1],cam2:[x+1.2,1.5,z-.6],look:[x,.3,z-4],look2:[x,.6,z-9],fov:.84,dur:4.6},
     {fn:()=>pose('standTall'),cam:[x+.3,3.4,z+9.5],cam2:[x-.2,4.8,z+11.2],look:[x,2,z-4],look2:[x,2.4,z-6],fov:1.05,dur:4.6,t:'오늘 만든 배를 물에 놓아요. 어느 날 받을 친구에게.',ref:'벽에 남은 작은 글씨'}
-  ],()=>{free();save();});
+  ],()=>{afloat=false;free();save();});
 }
 function ring(save){
   const f=F();
