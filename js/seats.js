@@ -72,7 +72,7 @@ Se.set = (r, me) => { const f = r.f, W = Game.W(), wl = W.water ? W.water.level 
 /* a seat between the camera and Joseph would hide him */
 const onLine = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, t = ((x - ax) * dx + (z - az) * dz) / l; return t > -0.05 && t < 0.93 ? hyp(ax + dx * t - x, az + dz * t - z) : 9; };
 Se.blocks = (r, q) => { const c = r.cam, P = Game.P; return !!c && onLine(q.x, q.z, c.x, c.z, P.x, P.z) < 0.62; };
-Se.pick = (r, i, guest) => { const P = Game.P, mine = r.come.map(c => c.spot).filter(Boolean), L = real(r.f).filter(q => !taken(q.x, q.z,guest) && !Se.blocks(r, q) && !mine.some(m => hyp(m.x - q.x, m.z - q.z) < 0.6)); if (!L.length) return null; L.sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z)); const s = L[0], a = Math.atan2(s.x - r.f.x, s.z - r.f.z); return { a, x: s.x, z: s.z, stool: 1 }; };
+Se.pick = (r, i, guest) => { const P = Game.P, mine = r.come.map(c => c.spot).filter(Boolean), L = real(r.f).filter(q => !taken(q.x, q.z,guest) && !Se.blocks(r, q) && !mine.some(m => hyp(m.x - q.x, m.z - q.z) < 0.6)); if (!L.length) return null; const far = q => hyp(q.x - P.x, q.z - P.z) * (guest ? 0.2 : 1) + (guest ? hyp(q.x - guest.x, q.z - guest.z) : 0); /* the seat on their own side of the fire */ L.sort((a, b) => far(a) - far(b)); const s = L[0], a = Math.atan2(s.x - r.f.x, s.z - r.f.z); return { a, x: s.x, z: s.z, stool: 1 }; };
 /* they stop in front of the seat, then step back and sit down on it */
 Se.settle = (n, s, f) => { n._chair=null; n._seat = { x0: n.x, z0: n.z, x: s.x, z: s.z, t: 0, f }; };
 Se.on = n => !!(n && real({ x: n.x, z: n.z - 1.5 }).some(q => hyp(q.x - n.x, q.z - n.z) < 0.3));

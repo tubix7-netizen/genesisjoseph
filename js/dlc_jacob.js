@@ -55,7 +55,7 @@ const YEAR_CARD = [ /* v18.82 one verse a year (개역한글) */
   ['셋째 해', '내가 이와 같이 낮에는 더위를 무릅쓰고 밤에는 추위를 당하며 눈붙일 겨를도 없이 지내었나이다', '창세기 31:40'],
   ['넷째 해', '물려 찢긴 것은 내가 외삼촌에게로 가져가지 아니하고 스스로 그것을 보충하였으며', '창세기 31:39'],
   ['다섯째 해', '…눈 붙일 겨를도 없이 지내었나이다.', '창세기 31:40'],
-  ['여섯째 해', '때에 라반은 양털을 깎으러 갔었으므로…', '창세기 31:19'],
+  ['여섯째 해', '때에 라반이 양털을 깎으러 갔으므로…', '창세기 31:19'],
   ['일곱째 해', '내가 오기 전에는 외삼촌의 소유가 적더니 번성하여 떼를 이루었나이다 나의 공력을 따라 여호와께서 외삼촌에게 복을 주셨나이다', '창세기 30:30']];
 const YEARS = [ /* v18.82 one thing a year, each different, each with its own game (no more four seasons of the same chores) · at: where the year starts */
   { se: 0, hour: 9.5, wx: 'clear', title: '들의 우물', at: [WELL[0] + 2, WELL[1] + 3.3, -2.6], steps: ['들의 우물 · 다른 떼가 다 모이기를 기다리기', '떼마다 차례로 두레박 물 붓기'] },
@@ -400,7 +400,7 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     for (const [x, z] of [[-60, -6], [-54, 50], [-6, -50], [40, 52], [48, 30]]) { put('outcrop', x, z, { s: 1.1 + rng() * 0.5 }); colR(x, z, 1.6); }
 
     return {}; } });
-D.add({ key: 'jacob', land: 'dlcj', dayLabel: s0 => (s0.ch | 0) === 3 && s0.T && YEARS[s0.T.y - 1] ? `${YEAR_CARD[s0.T.y - 1][0]} ${SEA[YEARS[s0.T.y - 1].se]}` : (s0.ch | 0) > 3 ? '일곱 해 뒤' : '하란', backTo: '아버지의 이야기를 잠시 멈추고 고센으로 돌아갈까요?', hero: '야곱', outfit: 'dlcJacob', title: '창세기 야곱 편 · 라헬을 위한 일곱 해', spawn: s0 => { const c = (s0 && s0.ch) | 0, Y = c === 3 && s0.T && s0.T.v === 2 ? YEARS[s0.T.y - 1] : null; /* v18.83 a story carried on starts where its work is (not back on the west road) */
+D.add({ key: 'jacob', land: 'dlcj', last: 6, after: '하란의 농장 이어서 꾸리기', hero3d: true, dayLabel: s0 => (s0.ch | 0) === 3 && s0.T && YEARS[s0.T.y - 1] ? `${YEAR_CARD[s0.T.y - 1][0]} ${SEA[YEARS[s0.T.y - 1].se]}` : (s0.ch | 0) > 3 ? '일곱 해 뒤' : '하란', backTo: '아버지의 이야기를 잠시 멈추고 고센으로 돌아갈까요?', hero: '야곱', outfit: 'dlcJacob', title: '창세기 야곱 편 · 라헬을 위한 일곱 해', spawn: s0 => { const c = (s0 && s0.ch) | 0, Y = c === 3 && s0.T && s0.T.v === 2 ? YEARS[s0.T.y - 1] : null; /* v18.83 a story carried on starts where its work is (not back on the west road) */
     if (Y) return Y.at.slice(); if (c === 2 || c === 4) return [GATE[0], GATE[1] - 3, Math.PI]; if (c === 5) return [GATE[0] + 2, GATE[1] - 1.6, 0.6]; if (c >= 6) return [GATE[0], GATE[1] - 3, Math.PI]; if (c === 1) return [WELL[0] + 3, WELL[1] + 5, -2.6]; return [OUT[0] + 2.5, OUT[1] + 3, Math.PI / 2]; },
   kit: () => ({ inv: { bread: 3, cheese: 1, fig: 2 }, tools: ['staff'], hand: 'staff', silver: 0, water: 6 }),
   target(s0) { const c = s0.ch | 0, T0 = s0.T, np = id => { const n = npc(id); return n && n.vis ? [n.x - BX, n.z - BZ] : null; };

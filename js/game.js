@@ -407,7 +407,7 @@ Game.refreshLook = function () { if (!S) return; const base = (EP.outfits && EP.
   P.look = look; // v17.2 P12: a new outfit's mesh (≈40 ms+) is built in the worker; the old one stays on screen until it is ready (render() swaps it in)
   P.assetClothes = EP.hero === '요셉' && ((base !== EP.outfits.default && S.outfit !== 'wCoat') || !!(ar && ar.mantle && !base.noArmor)) ? look : null;
   P.assetTex = null;
-  P.rig.body = G.Motion.bodyOf(look); P.limp = !!base.limp || !!S.flags.limp;
+  P.rig.body = G.Motion.bodyOf(look); P.limp = base.limp || S.flags.limp || false;
   if (EP.hero === '요셉' && G.HeroAsset && !G.HeroAsset.off) {
     G.HeroAsset.load('joseph');
     if (G.HeroAsset.get('joseph')) { P.pend = null; return; }
@@ -470,12 +470,15 @@ function heroAsset() {
   const HA = G.HeroAsset, map = EP && EP.heroAssets;
   const name = HA && !HA.off && S ? (map ? map[S.outfit] : EP.hero === '요셉' ? 'joseph' : null) : null;
   if (name && !HA.assets[name]) HA.load(name);
-  const role = EP?.dlcKey, folk = (role === 'jacob' || role === 'abraham') &&
+  // (hero3d in the story's definition: true, or the id of the person whose face he wears)
+  const role = EP?.dlcKey, h3 = role && G.DLC?.defs[role]?.hero3d, folk = !!h3 &&
     Game.mode === 'play' && G.Folk?.on && G.Folk.ready && !HA.off;
+  const look = folk && (EP.outfits[S.outfit] || EP.outfits.default);
   const a = folk ? G.Folk.hi : name ? HA.get(name) : null;
   if (!folk) lead = null;
   else if (!lead || lead.id !== role || lead.rig !== P.rig)
-    lead = {id:role, d:{look:EP.outfits.default},scale:1};
+    lead = {id:role, d:{look,faceId:h3 === true ? role : h3},scale:1};
+  else lead.d.look = look;
   if (a !== (P.ha || null)) {
     P.rig = HA.swapRig(P.rig, a ? a.def : HB); P.ha = a; P.sk = null; }
 }
@@ -1469,7 +1472,7 @@ function converse(n,dist,dt){
   let q=n.exchange;
   n.st.replyBeat=0;
   const ui=G.UI,dlg=ui.inDialog();
-  if(Game.cineOn||Game.mode!=='play'||n.d.animal||n._inCart||n.pass||n.sleep||dist>7.2){
+  if(Game.cineOn||Game.mode!=='play'||n.d.animal||n._inCart||n.pass||n.sleep||n.toFire||dist>7.2){
     n.exchange=null;return false;
   }
   const speaking=(n.talking&&(dlg||ui.busy()||G.NpcAI?.speaking===n))||
@@ -1636,7 +1639,7 @@ function updateNPCs(dt, t) { npcFrame++; if (G.Folk && G.Folk.ahead && (G.Detail
     n.st.listen = !n.st.talk && ((n.talking||n.exchange&&!n.exchange.returning) || !!(shot && shot.listeners?.includes(n.id) && !n.walk));
      if (G.Actor && G.Actor.pose && !n.d.animal) { if (n.st.talk || (Game.cineOn && dist < 40)) G.Actor.pose(line && shot.actorId ? shot.n : n.name, n.st, dt); else if (n.st.hd) G.Actor.off(n.st); } n.st.cold = G.Surv && G.Surv.cold > 8;
     if (n.emote) { n.emote.t += dt; if (n.emote.t >= n.emote.dur || n.walk || n.talking) n.emote = null; else if (!n.emote.amb && !rooted(n)) n.face += angDiff(n.face, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 5); }
-    const emo = n.emote && n.emote.t >= 0 && !(n._ldK && !Game.cineOn) ? n.emote : null; /* v31 (with a jar on the head nobody claps) */ n.st.act = emo ? emo.k : G.Craft && !n.d.animal ? G.Craft.act(n, dt) : n.act; n.st.actT = emo ? Math.min(1, emo.t / emo.dur) : G.Craft && !n.d.animal ? G.Craft.clock(n, t) : (t * 0.8) % 1; /* v31 each at their own trade and their own beat */ n.st.tool = n.d.prop === 'jar' ? 'jarHang' : n._ldK || (n.st.act && n.st.act.slice(0, 3) === 'cr_') ? null : n.d.prop || null; n.st.pole = n.d.prop === 'staff' && !n.st.act && !n.d.sit && !n.sit && !n.sleep && !n.d.kneel && !n.seatY && !n.pass; n.st.kneel = n.d.kneel; n.st.sit = (n.d.sit || n.sit) && !n.noSit; n.st.sleep = n.sleep; n.st.limp = n.d.limp; n.st.long = n.d.look && n.d.look.long; n.st.ride = !!((n.pass && !n._inCart) || n.seatY); /* v18.23 in the chariot they sit on its floor, not astride */ { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(n.name) : null; n.st.emo = em && !n.d.animal ? em[0] : null; n.st.emoK = em ? em[1] : 1; /* v16.8 acting */ n.hopY = 0; if (!n.d.animal && G.Voice && (n._va || (!Game.cineOn && n.talking))) G.Voice.act(n, t, Game.cineOn); /* v18.49 a laugh, a start, a little hop */ } n.st.passenger = !!n.pass && !n._inCart; n.st.rideSp = n.pass ? P.spd : n.aspd; n.st.ridePh = n.pass ? (P.ride ? P.ride.ph || 0 : 0) : (n.mph || 0); n.st.shiver = n.shiver;
+    const emo = n.emote && n.emote.t >= 0 && !(n._ldK && !Game.cineOn) ? n.emote : null; /* v31 (with a jar on the head nobody claps) */ n.st.act = emo ? emo.k : G.Craft && !n.d.animal ? G.Craft.act(n, dt) : n.act; n.st.actT = emo ? Math.min(1, emo.t / emo.dur) : G.Craft && !n.d.animal ? G.Craft.clock(n, t) : (t * 0.8) % 1; /* v31 each at their own trade and their own beat */ n.st.tool = n.d.prop === 'jar' ? 'jarHang' : n._ldK || (n.st.act && n.st.act.slice(0, 3) === 'cr_') ? null : n.d.prop || null; n.st.pole = n.d.prop === 'staff' && !n.st.act && !n.d.sit && !n.sit && !n.sleep && !n.d.kneel && !n.seatY && !n.pass; n.st.kneel = n.d.kneel; n.st.sit = (n.d.sit || n.sit) && !n.noSit; n.st.sleep = n.sleep; n.st.limp = n.d.limp ?? n.d.look?.limp; n.st.long = n.d.look && n.d.look.long; n.st.ride = !!((n.pass && !n._inCart) || n.seatY); /* v18.23 in the chariot they sit on its floor, not astride */ { const em = G.Cine && G.Cine.emoOf ? G.Cine.emoOf(n.name) : null; n.st.emo = em && !n.d.animal ? em[0] : null; n.st.emoK = em ? em[1] : 1; /* v16.8 acting */ n.hopY = 0; if (!n.d.animal && G.Voice && (n._va || (!Game.cineOn && n.talking))) G.Voice.act(n, t, Game.cineOn); /* v18.49 a laugh, a start, a little hop */ } n.st.passenger = !!n.pass && !n._inCart; n.st.rideSp = n.pass ? P.spd : n.aspd; n.st.ridePh = n.pass ? (P.ride ? P.ride.ph || 0 : 0) : (n.mph || 0); n.st.shiver = n.shiver;
     n.st.graze = n.d.animal && !speed && Math.sin(t * 0.3 + n.x) > 0.2;
     /* v18.24 phones: people far away or behind the camera re-pose every 2nd-4th frame (their place still moves every frame; the pose clock is absolute, so nothing drifts) */
     if (COARSE && !Game.cineOn && !n.talking && n.rig.bones && n.M) { if (n._ah === undefined) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; n._ah = Math.abs(h); }

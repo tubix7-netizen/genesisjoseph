@@ -499,7 +499,7 @@ function gaitStyle(rig, st, t, A, dt) {
     if (A < 0.1) { add(rig, B.thighL, 0, 0, 0.045 * m, 1); add(rig, B.thighR, 0, 0, -0.045 * m, 1); add(rig, B.chest, -0.03, 0, 0, 1); }
   }
   if (bd.old) { // stoop and shorter stride
-    add(rig, B.chest, 0.15, 0, 0, 1); add(rig, B.head, -0.12, 0, 0, 1); for (const b of [B.thighL, B.thighR]) rig.rot[b * 3] *= 0.8; add(rig, B.shinL, 0.06, 0, 0, 1); add(rig, B.shinR, 0.06, 0, 0, 1); rig.off[1] -= 0.012;
+    add(rig, B.chest, 0.15, 0, 0, 1); add(rig, B.head, -0.12, 0, 0, 1); if (!st.limp) for (const b of [B.thighL, B.thighR]) rig.rot[b * 3] *= 0.8; /* (a limp sets its own short steps, and its feet keep to their prints) */ add(rig, B.shinL, 0.06, 0, 0, 1); add(rig, B.shinR, 0.06, 0, 0, 1); rig.off[1] -= 0.012;
   }
   // braking skid: lead leg plants forward, torso leans back, arms come forward
   const fl = M.feel(), br = (rig.brk = lerp(rig.brk || 0, clamp((-(st.hero ? (rig.acF = lerp(rig.acF || 0, clamp((sp - (rig.spF ?? sp)) / Math.max(dt, 0.004), -24, 16), Math.min(1, dt * 20))) : lm.acc || 0) - 3.2) / 6, 0, 1) * sst(2.6, 5, lm.sp0 = Math.max(sp, (lm.sp0 || 0) * Math.exp(-(st.hero ? 2.2 : 6.32) * dt))) * fl.brake * (st.act ? 0 : 1) * (1 - clamp((Math.abs(lm.turn || 0) - 1) / 2.5, 0, 1)) /* v50 coming about on the run is no braking skid: the lead leg shot out and the trunk fell back at every bend */, Math.min(1, dt * 16)));

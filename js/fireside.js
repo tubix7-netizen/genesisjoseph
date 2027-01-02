@@ -91,6 +91,14 @@ function invite(r, S) { const cand = companions(r.f, S);
   cand.forEach(id => { const n = npc(id); if (!n) return; const fol = !!n.follow, cf = castFire(id), want = fol || (cf && cf.sure) ? 1 : kinNow(id) ? 0.8 : 0.55; /* v58t (a child he has befriended always comes: 미가) */ if (Math.random() > want) return;
     r.come.push({ id, t: fol ? 0.6 + Math.random() * 2 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
 function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] + (i >= r.seats.length ? 0.4 : 0) : r.a0 + [0.95, -0.95, 1.85, -1.85][i % 4]; return { a, x: r.f.x + Math.sin(a) * 1.75, z: r.f.z + Math.cos(a) * 1.75 }; }
+/* to the side of a log and onto it: between the logs and the fire there is no room to walk. Round the ring from outside, never across it */
+const free = (x, z) => !Game.solidAt(x, z, 0.32, true), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+function beside(f, n, s) { const r = Math.hypot(s.x - f.x, s.z - f.z) + 0.1, a0 = Math.atan2(n.x - f.x, n.z - f.z), at = o => [f.x + Math.sin(s.a + o) * r, f.z + Math.cos(s.a + o) * r, s.a + o], L = [0.42, -0.42].map(at).filter(q => free(q[0], q[1]) && !(G.Seats && G.Seats.busy(q[0], q[1], n)));
+  return L.sort((p, q) => Math.abs(turn(a0, p[2])) - Math.abs(turn(a0, q[2])))[0] || null; }
+function wayRound(f, n, q) { const AI = G.NpcAI, a0 = Math.atan2(n.x - f.x, n.z - f.z), d = turn(a0, q[2]), sd = d < 0 ? -1 : 1, at = (a, k) => [f.x + Math.sin(a) * k, f.z + Math.cos(a) * k], out = []; let p = [n.x, n.z];
+  const go = t => { const way = AI && AI.blocked(p[0], p[1], t[0], t[1], true) && AI.pathTo(p[0], p[1], t[0], t[1], true); if (way) out.push(...way); out.push(p = t); };
+  for (let u = 0.6; u < Math.abs(d) + 0.3; u += 0.6) { const a = a0 + sd * Math.min(u, Math.abs(d)), i = at(a, 1.3), k = [2.75, 3.2, 3.7].map(k => at(a, k)).find(t => free(t[0], t[1]) && !(AI && AI.blocked(i[0], i[1], t[0], t[1], true))); if (k) go(k); } /* (a place the fire can be seen from: not inside a tent) */
+  go(q); out.pop(); return out.length ? out : null; }
 function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c.gone = 1; return; } c.walking = true; c.seat = r.nSeat++;
   let s=G.Seats?.pick(r,c.seat,n);
   if(!s){
@@ -100,9 +108,9 @@ function walkIn(r, c) { const n = npc(c.id), S = Game.S(); if (!n || !n.vis) { c
     }
   }
   if(!s||G.Seats&&!G.Seats.reserve(n,s)){c.gone=1;c.walking=false;return;}
-  c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.sit = false; n.act = null; n.emote = null; n.wander = null;
-  Game.npcWalk(c.id, s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, () => arrive(r, c, s), 0.9 + Math.random() * 0.4); if (S.npcPos) delete S.npcPos[c.id]; }
-function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
+  c.spot=s; const st = s.stool ? 0.64 : 0; /* v55 a real seat first (js/seats.js): they stop just in front of it */ if (c.fol) { n.follow = false; c.wasFol = 1; } n.talking = true; n.toFire = 1; /* (on the way over: the talk at the fire does not stop them, js/game.js converse) */ n.sit = false; n.act = null; n.emote = null; n.wander = null;
+  const q = s.stool && beside(r.f, n, s) || [s.x - Math.sin(s.a) * st, s.z - Math.cos(s.a) * st, s.a]; Game.npcWalk(c.id, q[0], q[1], () => arrive(r, c, s), 0.9 + Math.random() * 0.4, wayRound(r.f, n, q)); if (S.npcPos) delete S.npcPos[c.id]; }
+function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && kept.r === r); if (n) n.toFire = 0; if (!live || !n) return; c.walking = false; /* (still seated people count while Joseph cooks) */
   if (G.Seats?.busy(s.x,s.z,n) || Math.hypot(n.x - s.x, n.z - s.z) > 1.4) { c.gone = 1; letGo(c); return; } /* couldn't get round to the fire: goes back to what they were doing */
   const f0 = n.face; n.homeFace = s.a + Math.PI; if (!s.stool) n.face = n.homeFace; n.act = s.stool ? 'stoolWarm' : 'sitg'; if (s.stool) G.Seats.settle(n, s, f0); n.sit = false; r.ids.push(c.id); c.sat = 1;
   const nm = npc(c.id).name, cf = castFire(c.id), line = quiet(c.id) ? null : cf && cf.join ? rnd(cf.join) : one(npc(c.id), { adult: ['불 좀 같이 쬐어도 될까요?', '아, 불 쬐러 오셨네요. 저도 좀 앉을게요.', '이 불은 누구나 쬐는 불이에요. 편히 앉아 계세요.'], old: ['불 좀 같이 쬐어도 되겠나?', '늙은 무릎엔 불이 약이지. 나도 좀 앉겠네.'], kid: ['저도 불 쬘래요!'] });
@@ -110,7 +118,7 @@ function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && ke
   /* v18.56 「아버지와 저녁 이야기」 (a request of Jacob's) ends here at the fire */
   const L = G.Life, S0 = Game.S(), QS = Game.EP().quests || {}; if (c.id === 'jacob' && L && L.active) for (const qid of L.active(S0)) { const q = QS[qid]; if (!q || q.giver !== 'jacob' || !L.qOk || !L.qOk(S0, qid) || !q.done) continue; r.doneQ = qid; break; }
   if (r.atMenu && ring === r) menu(); }
-function letGo(c, toHome) { const n = npc(c.id); if (!n) return; G.Seats?.leave(n);c.spot=null;if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
+function letGo(c, toHome) { const n = npc(c.id); if (!n) return; n.toFire = 0; G.Seats?.leave(n);c.spot=null;if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
   if (c.wasFol) { n.follow = true; return; } if (c.sched) { n.schedSlot = -1; return; } /* back to their day (js/life.js) */
   if (toHome !== false && c.home && Math.hypot(n.x - c.home[0], n.z - c.home[1]) > 1.2) { const S = Game.S(); Game.npcWalk(c.id, c.home[0], c.home[1], () => { n.face = n.homeFace = c.home[2]; }, 1.2); if (S.npcPos) delete S.npcPos[c.id]; } }
 function arrTick(dt) { const r = ring; if (!r || !r.come) return; for (const c of r.come) { if (c.gone || c.sat || c.walking) continue; if ((c.t -= dt) <= 0) walkIn(r, c); } }
@@ -151,7 +159,8 @@ function news(r) { const ls = r.news.splice(0); return ls; }
 function menu() { const S = Game.S(), r = ring; if (!r) return; r.atMenu = false;
   if (r.doneQ) { const qid = r.doneQ, L = G.Life, q = (Game.EP().quests || {})[qid]; r.doneQ = null; if (q && L.qOk(S, qid)) { const dl = typeof q.done === 'function' ? q.done(S, Game) : q.done; const ls = news(r).concat(dl.map(l => typeof l === 'string' ? { n: npc('jacob').name, t: l } : l)); G.UI.say(ls, () => { L.complete(qid); setTimeout(menu, 400); }); return; } }
   if (inTalk && r.ids.length) { talkMenu(); return; } /* v18.60 three ways at most: talk (stories in and out, one by one), pray, get up — cooking sits inside 「활동하기」 */
-  const ch = [];
+  const ch = [], W = G.DLC; /* at the fire in Goshen, once his own story is told: the older ones (js/dlc.js). He keeps his seat until he goes */
+  if (W && W.atFire && W.atFire(r.f)) ch.push({ t: '조상들의 길 걸어 보기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(() => W.paths({ go: () => stand(true), back: menu }), 30); } });
   if (r.ids.length) ch.push({ t: '이야기 나누기', then: () => { r.atMenu = false; setTimeout(talkMenu, 30); } });
   else ch.push({ t: '활동하기', then: () => { r.atMenu = false; setTimeout(soloMenu, 30); } });
   if (r.ids.length && G.Hearth) ch.push({ t: '요리하기', then: () => { r.atMenu = false; setTimeout(cook, 30); } }); else ch.push({ t: '기도하기', then: () => { r.atMenu = false; setTimeout(pray, 30); } }); /* v54 with people beside him he can cook for them; the prayer together sits inside the talk */ ch.push({ t: '일어나기', then: () => { r.atMenu = false; inTalk = 0; setTimeout(stand, 30); } });
@@ -193,7 +202,8 @@ function tell(s) { const S = Game.S(), r = ring, told = S.flags.told = S.flags.t
     for (const id of r.ids) { const b = B && B.get(id); if (b && b.fire !== r.key) { b.fire = r.key; B.add(id, 4, '모닥불 이야기'); } }
     if (fresh) { G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(8); if (Object.keys(told).length === STORIES.length && !S.flags.storyteller) { S.flags.storyteller = 1; sfx('quest');
       G.UI.featCard && G.UI.featCard('story', { kick: '모닥불 이야기꾼', n: '여섯 이야기를 모두 들려주었어요', ic: 'star', d: '조상들의 하나님 이야기가 애굽 사람들의 불가로 퍼져 나가요. 깨달음 +2' }); Game.insight && Game.insight(2, '모닥불 이야기꾼'); } }
-    menu(); }); }
+    const W = G.DLC, w = W && W.tale && W.tale(s.k); if (!w) { menu(); return; } /* a tale told in the dark becomes ground under the feet */
+    G.UI.say([{ n: '', t: '그 밤을 걸어 볼까요?', choices: [{ t: '걸어 보기', then: () => setTimeout(() => { const no = W.why(); if (no) { G.UI.toast(no); menu(); return; } stand(true); W.enterAt(w.key, w.n); }, 30) }, { t: '다음에', then: () => setTimeout(menu, 30) }] }], null); }); }
 function listen(id) { const n = npc(id), B = G.Bond, cf = castFire(id); const lv = B ? B.level(id).i : 0, pool = talkOf(n), nod = { n: '', t: '요셉이 고개를 끄덕이며 귀를 기울였어요.' }; /* v18.73 Joseph listens (no made-up replies) */
   if (cf && cf.listen) { const ls = [{ n: n.name, t: Cs().next(id, 'fire:' + era(), cf.listen) }, nod];
     G.UI.say(ls, () => { const b = B && B.get(id); if (b && ring && b.fire !== ring.key) { b.fire = ring.key; B.add(id, 4, '불가의 이야기'); } menu(); }); return; }
