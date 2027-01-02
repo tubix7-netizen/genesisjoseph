@@ -41,7 +41,7 @@ const DREAMS = [
     art: SV('#e8c890', `<rect y="110" width="320" height="70" fill="#5a8ab0"/><rect y="104" width="320" height="10" fill="#7a9a50"/>${[30, 70, 110, 150].map(x => cow(x, 90, true, '#c87a3a')).join('')}${[190, 230, 270, 300].map(x => cow(x, 92, false, '#6a5a4a')).join('')}`),
     dream: '나일 강에서 살지고 아름다운 소 일곱이 올라와 풀을 뜯는데, 뒤이어 흉하고 마른 소 일곱이 올라와 살진 소들을 먹어 버렸어요. 그래도 여전히 말랐어요.',
     mean: '요셉의 풀이: 일곱 해 큰 풍년 뒤에 일곱 해 흉년이 온다. 그러니 풍년 동안 곡식을 거두어 쌓아 두어야 해요.',
-    heart: '"내가 아니라 하나님께서 바로에게 편안한 대답을 하시리이다" (창 41:16)' },
+    heart: '「이는 내게 있는 것이 아니라 하나님이 바로에게 평안한 대답을 하시리이다」 (창 41:16)' },
   { id: 'ears', t: '바로의 일곱 이삭', ref: '창세기 41:5–7', open: () => after('c4_court'),
     art: SV('#f0dcaa', `<rect y="140" width="320" height="40" fill="#b89a58"/>${[40, 65, 90, 115, 140, 160, 185].map(x => ear(x, 150, true)).join('')}${[210, 228, 246, 264, 282, 296, 310].map(x => ear(x, 150, false)).join('')}<path d="M320 60 Q260 70 200 50" stroke="#d8a060" stroke-width="3" fill="none" opacity=".6"/>`),
     dream: '한 줄기에 무성하고 충실한 이삭 일곱이 나오더니, 뒤이어 동풍에 마른 이삭 일곱이 나와 충실한 이삭을 삼켜 버렸어요.',
@@ -50,7 +50,7 @@ const DREAMS = [
   { id: 'ladder', t: '아버지 야곱의 사다리', ref: '창세기 28:12–15', open: () => { const s = S(); return !!(s && s.step === 'j_end'); },
     art: SV('#0e1430', `${stars(50, 31)}<path d="M130 180 L180 10 M160 180 L210 10" stroke="#e8d8a0" stroke-width="3"/>${Array.from({ length: 12 }, (_, i) => { const y = 170 - i * 14, k = (180 - y) / 170 * 50; return `<path d="M${130 + k} ${y} L${160 + k} ${y}" stroke="#e8d8a0" stroke-width="2"/>`; }).join('')}<circle cx="190" cy="14" r="30" fill="#fff6c0" opacity=".25"/><ellipse cx="90" cy="168" rx="30" ry="8" fill="#5a4a3a"/>`),
     dream: '아버지 야곱이 벧엘에서 돌베개를 베고 잘 때, 땅에서 하늘까지 닿은 사다리 위로 천사들이 오르내렸어요.',
-    mean: '하나님은 "내가 너와 함께 있어 네가 어디로 가든지 너를 지키리라" 약속하셨어요. 그 약속은 요셉에게도 이루어졌어요.',
+    mean: '하나님은 "내가 너와 함께 있어 네가 어디로 가든지 너를 지키며…" 약속하셨어요. 그 약속은 요셉에게도 이루어졌어요.',
     heart: '아버지의 하나님이 요셉의 하나님이 되셨어요. 꿈은 대를 이어 이어지는 약속이었어요.' },
 ];
 const seen = () => { const s = S(); return (s.flags.dreamsSeen = s.flags.dreamsSeen || {}); };

@@ -51,12 +51,12 @@ const SHADE = [RIVER - 6.4, -24], BRUSH = [FOLD[0] + 10, FOLD[1] - 6], STORE = [
 const EWE = [FOLD[0] - 2.2, FOLD[1] + 1.2], TORN = [FOLD[0] + 14, FOLD[1] - 14], FIRE5 = [FOLD[0] - 6.8, FOLD[1] + 0.6], GATEF = [FOLD[0], FOLD[1] + 6.4]; /* v18.82 the ewe in labour · where the torn one lies · the frost-night fire · outside the fold's gate */
 const YEAR_CARD = [ /* v18.82 one verse a year (개역한글) */
   ['첫 해', '야곱이 라헬을 위하여 칠 년 동안 라반을 봉사하였으나, 그를 연애하는 까닭에 칠 년을 수일같이 여겼더라.', '창세기 29:20'],
-  ['둘째 해', '내가 이 이십 년을 외삼촌과 함께 하였거니와 외삼촌의 암양들이나 암염소들이 낙태하지 아니하였고', '창세기 31:38'],
-  ['셋째 해', '내가 이와 같이 낮에는 더위와 밤에는 추위를 무릅쓰고', '창세기 31:40'],
+  ['둘째 해', '내가 이 이십 년에 외삼촌과 함께 하였거니와 외삼촌의 암양들이나 암염소들이 낙태하지 아니하였고', '창세기 31:38'],
+  ['셋째 해', '내가 이와 같이 낮에는 더위를 무릅쓰고 밤에는 추위를 당하며 눈붙일 겨를도 없이 지내었나이다', '창세기 31:40'],
   ['넷째 해', '물려 찢긴 것은 내가 외삼촌에게로 가져가지 아니하고 스스로 그것을 보충하였으며', '창세기 31:39'],
   ['다섯째 해', '…눈 붙일 겨를도 없이 지내었나이다.', '창세기 31:40'],
   ['여섯째 해', '때에 라반은 양털을 깎으러 갔었으므로…', '창세기 31:19'],
-  ['일곱째 해', '내가 오기 전에는 외삼촌의 소유가 적더니 번성하여 떼를 이루었으니, 내 발이 이르는 곳마다 여호와께서 외삼촌에게 복을 주셨나이다.', '창세기 30:30']];
+  ['일곱째 해', '내가 오기 전에는 외삼촌의 소유가 적더니 번성하여 떼를 이루었나이다 나의 공력을 따라 여호와께서 외삼촌에게 복을 주셨나이다', '창세기 30:30']];
 const YEARS = [ /* v18.82 one thing a year, each different, each with its own game (no more four seasons of the same chores) · at: where the year starts */
   { se: 0, hour: 9.5, wx: 'clear', title: '들의 우물', at: [WELL[0] + 2, WELL[1] + 3.3, -2.6], steps: ['들의 우물 · 다른 떼가 다 모이기를 기다리기', '떼마다 차례로 두레박 물 붓기'] },
   { se: 0, hour: 21, wx: 'clear', title: '새끼 낳는 밤', at: [FOLD[0], FOLD[1] + 8.4, Math.PI], steps: ['밤 · 우리 안 해산하는 어미양 곁에서 기다리기', '어미양을 달래며 새끼 받기', '갓 난 새끼를 마른 짚으로 닦아 주기'] },
@@ -118,7 +118,7 @@ function waitDone() { const T0 = TY(), y = T0.y; sit(false);
 /* first year · each flock to its trough in turn, then the stone goes back (29:3) */
 function pour1() { const T0 = TY(); T0.pour = 1; sfx('pour'); pop(NAME1[0] + '가 먼저 마셔요', '먼저 온 떼부터 차례로', 'star');
   const step = () => { if (!on() || ch() !== 3 || TY() !== T0 || T0.y !== 1) return; if (T0.pour < 4) { T0.pour++; sfx('pour'); toast(NAME1[T0.pour - 1] + (T0.pour === 4 ? ' · 이제 내가 치는 떼 차례예요' : ' 차례예요')); setTimeout(step, 2600); return; }
-    T0.pour = 0; say([Ln(OLD, '돌은 도로 덮어 두세. 저녁에 또 모이세나.'), T('목자들이 돌을 우물 아귀 그 자리에 다시 덮었습니다.')], () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 0; yearDone(); }); };
+    T0.pour = 0; say([Ln(OLD, '돌은 도로 덮어 두세. 저녁에 또 모이세나.'), T('목자들이 돌을 우물 아구 그 자리에 다시 덮었습니다.')], () => { fin('djShep'); sfx('thud', { pitch: 0.6 }); T0.open = 0; yearDone(); }); };
   setTimeout(step, 2600); }
 /* the steps' buttons: year*10 + step → [where, how near, label, what it does] */
 function stepAct(T0) { const k = T0.y * 10 + T0.k;
@@ -141,7 +141,7 @@ function stepAct(T0) { const k = T0.y * 10 + T0.k;
     case 60: return [SHED, 3.4, '양털 깎기', () => G.UI.minigame('rhythm', { title: '양털 깎기', hint: '동그라미가 금에 닿을 때 가위질해요. 털이 한 장으로 이어지게 깎아요.', need: 8, beats: 14, btn: '가위질' }, ok => {
       if (!ok) { toast('털이 끊어졌어요 · 다시 깎아 봐요'); return; } const p = P(); haulWool(true, [p.x - BX + Math.sin(p.face) * 0.5, p.z - BZ + Math.cos(p.face) * 0.5], () => { T0.wool = 1; setLoad(true); next('양털 한 장을 깎아 뭉쳤어요', '머리에 이고 라반의 집 마당 동쪽 끝 곳간으로'); }); })];
     case 61: return [WOOLAT, 2.9, '곳간에 양털 들이기', () => haulWool(false, WOOLAT, () => { T0.wool = 2; setLoad(false); say([Ln(SON1, '올해 털이 이렇게 많이 나온 건 처음이야!', 'happy'), T('라반의 곳간에 양털이 쌓여 갔습니다.')], () => yearDone()); })];
-    case 70: return [GATEF, 3.4, '지팡이 아래로 양 떼 세기', () => G.UI.minigame('count', { title: '지팡이 아래로 양 떼 세기', hint: '양이 한 마리씩 지팡이 아래로 지나 우리에 들어가요. 지날 때마다 눌러 세요. (렘 33:13 「양 떼가 다시 세는 자의 손 아래로 지나리라」)', need: flockVis(), btn: '하나 세기',
+    case 70: return [GATEF, 3.4, '지팡이 아래로 양 떼 세기', () => G.UI.minigame('count', { title: '지팡이 아래로 양 떼 세기', hint: '양이 한 마리씩 지팡이 아래로 지나 우리에 들어가요. 지날 때마다 눌러 세요. (렘 33:13 「양 무리가 다시 계수하는 자의 손 아래로 지나리라」)', need: flockVis(), btn: '하나 세기',
       onPress: () => { const a = HERD.find(q => q.grp === 'flock' && q.vis && !q.inF); if (a) { a.inF = true; a.tx = null; } sfx('bleat', { vol: 0.25, pitch: 1 + Math.random() * 0.3 }); } }, /* each tap sends the next sheep in through the gate */
       () => say([T('양 떼가 하나하나 지팡이 아래로 지나 우리에 들었습니다.')], () => narr([D.card('일곱 해의 끝', '라반의 양 떼', `처음 맡은 양 ${START}마리 → 이제 ${T0.n}마리`)], () => yearDone())))];
   }
@@ -149,11 +149,11 @@ function stepAct(T0) { const k = T0.y * 10 + T0.k;
 
 // ------------------------------------------------------------------ 이야기 마디
 function atWell() { say([J('나의 형제여, 어디로서뇨?', '창세기 29:4'), Ln(OLD, '하란에서로라.'), J('너희가 나홀의 손자 라반을 아느냐?', '창세기 29:5'), Ln(OLD, '아노라.'), J('그가 평안하냐?', '창세기 29:6'), Ln(OLD, '평안하니라. 그 딸 라헬이 지금 양을 몰고 오느니라.'),
-    J('해가 아직 높은즉 짐승 모일 때가 아니니 양에게 물을 먹이고 가서 뜯기라.', '창세기 29:7'), Ln(OLD, '우리가 그리하지 못하겠노라. 떼가 다 모이고 목자들이 우물 아귀에서 돌을 옮겨야 우리가 양에게 물을 먹이느니라.', '', '창세기 29:8')],
+    J('해가 아직 높은즉 짐승 모일 때가 아니니 양에게 물을 먹이고 가서 뜯기라.', '창세기 29:7'), Ln(OLD, '우리가 그리하지 못하겠노라. 떼가 다 모이고 목자들이 우물 아구에서 돌을 옮겨야 우리가 양에게 물을 먹이느니라.', '', '창세기 29:8')],
   () => { fin('djShep'); st().ch = 1; const r = npc('djRachel'); if (r) { r.x = BX + 4; r.z = BZ - 30; Game.npcWalk('djRachel', BX + WELL[0] + 5, BZ + WELL[1] + 0.8, () => { r.face = r.homeFace = -1.73; r.d.x = r.x; r.d.z = r.z; }, 1.7); } flockAt(); toast('라헬이 아버지의 양 떼를 몰고 와요'); G.UI.quest(); }); }
-function rollStone() { G.UI.minigame('push', { title: '우물 아귀의 큰 돌', hint: '목자 여럿이 함께 굴리는 돌이에요. 꾹 눌러 밀다가, 힘이 빠지면 잠깐 놓았다가 다시 밀어요.', btn: '꾹 눌러 밀기' }, ok => { if (!ok) { toast('돌이 꿈쩍도 안 해요 · 다시 밀어 봐요'); return; }
-    sfx('thud', { pitch: 0.6 }); st().stoneOff = 1; narr([D.card('창세기 29:10', '우물 아귀의 돌', '야곱이 그 외삼촌 라반의 딸 라헬과 그 외삼촌의 양을 보고 나아가서 우물 아귀에서 돌을 옮기고 외삼촌 라반의 양 떼에게 물을 먹이고', '창세기 29:10')],
-      () => say([T('야곱이 라헬에게 입맞추고 소리 내어 울며, 라헬에게 자기가 그의 아비의 생질이요 리브가의 아들 됨을 고하였더니', '창세기 29:11–12'), T('라헬이 달려가서 그 아비에게 고하매, 라반이 그 생질 야곱의 소식을 듣고 달려와서 그를 영접하여 안고 입맞추고 자기 집으로 인도하여 들이니', '창세기 29:12–13')], /* v18.82 (no made-up words of Rachel's) */
+function rollStone() { G.UI.minigame('push', { title: '우물 아구의 큰 돌', hint: '목자 여럿이 함께 굴리는 돌이에요. 꾹 눌러 밀다가, 힘이 빠지면 잠깐 놓았다가 다시 밀어요.', btn: '꾹 눌러 밀기' }, ok => { if (!ok) { toast('돌이 꿈쩍도 안 해요 · 다시 밀어 봐요'); return; }
+    sfx('thud', { pitch: 0.6 }); st().stoneOff = 1; narr([D.card('창세기 29:10', '우물 아구의 돌', '야곱이 그 외삼촌 라반의 딸 라헬과 그 외삼촌의 양을 보고 나아가서 우물 아구에서 돌을 옮기고 외삼촌 라반의 양 떼에게 물을 먹이고', '창세기 29:10')],
+      () => say([T('그가 라헬에게 입맞추고 소리내어 울며 그에게 자기가 그의 아비의 생질이요 리브가의 아들 됨을 고하였더니', '창세기 29:11–12'), T('라헬이 달려가서 그 아비에게 고하매, 라반이 그 생질 야곱의 소식을 듣고 달려와서 그를 영접하여 안고 입맞추고 자기 집으로 인도하여 들이니', '창세기 29:12–13')], /* v18.82 (no made-up words of Rachel's) */
         () => { fin('djRachel'); st().ch = 2; const r = npc('djRachel'); if (r) Game.npcWalk('djRachel', BX + RACHEL_HOME[0], BZ + RACHEL_HOME[1], () => { r.face = r.homeFace = Math.PI; r.d.x = r.x; r.d.z = r.z; }, 2.4); flockAt(); G.UI.quest(); pop('라반의 집으로', '남동쪽 마당 대문 앞의 라반에게 가요', 'star'); })); }); }
 function wage() { say([Ln('라반', '너는 참으로 나의 골육이로다.', 'happy', '창세기 29:14'), T('야곱이 한 달을 그와 함께 거하더니', '창세기 29:14'), Ln('라반', '네가 비록 나의 생질이나 어찌 공으로 내 일만 하겠느냐? 무엇이 네 보수겠느냐? 내게 고하라.', '', '창세기 29:15'),
     T('라반이 두 딸이 있으니 형의 이름은 레아요 아우의 이름은 라헬이라. 레아는 안력이 부족하고 라헬은 곱고 아리따우니', '창세기 29:16–17'),
@@ -167,7 +167,7 @@ function wedding() { say([J('내 기한이 찼으니 내 아내를 내게 주소
       () => G.UI.fade(() => { S().time = 6.5; st().ch = 5; placeCast(); Game.teleport(BX + GATE[0], BZ + GATE[1] - 1.6, 0.6); }, () => say([T('야곱이 아침에 보니 레아라.', '창세기 29:25'), J('외삼촌이 어찌하여 내게 이같이 행하셨나이까? 내가 라헬을 위하여 외삼촌께 봉사하지 아니하였나이까? 외삼촌이 나를 속이심은 어찜이니이까?', '창세기 29:25', 'angry'),
         Ln('라반', '형보다 아우를 먼저 주는 것은 우리 지방에서 하지 아니하는 바이라.', 'cold', '창세기 29:26'), Ln('라반', '이를 위하여 칠 일을 채우라. 우리가 그도 네게 주리니, 네가 그를 위하여 또 칠 년을 내게 봉사할지니라.', '', '창세기 29:27')], /* v18.82 (Laban's 「좋다!」, the narrator's comment, Leah's plea and the choice were made up · gone) */
         () => { fin('djLaban'); G.UI.quest(); pop('칠 일을 채웠어요', '라헬에게 가요', 'star'); })))); }); }
-function rachel() { const f = st().fin || { n: NS[6] }; say([T('야곱이 그대로 하여 그 칠 일을 채우매 라반이 딸 라헬도 그에게 아내로 주고, 또 그 여종 빌하를 그 딸 라헬에게 주어 시녀가 되게 하매', '창세기 29:28–29'), T('야곱이 또한 라헬에게로 들어갔고 그가 레아보다 라헬을 더 사랑하고 다시 칠 년을 라반에게 봉사하였더라.', '창세기 29:30')], /* v18.82 (no made-up words of Rachel's or Jacob's) */
+function rachel() { const f = st().fin || { n: NS[6] }; say([T('야곱이 그대로 하여 그 칠 일을 채우매 라반이 딸 라헬도 그에게 아내로 주고 라반이 또 그 여종 빌하를 그 딸 라헬에게 주어 시녀가 되게 하매', '창세기 29:28–29'), T('야곱이 또한 라헬에게로 들어갔고 그가 레아보다 라헬을 더 사랑하고 다시 칠 년을 라반에게 봉사하였더라.', '창세기 29:30')], /* v18.82 (no made-up words of Rachel's or Jacob's) */
   () => { fin('djRachel'); const first = !st().done; st().done = 1; st().ch = 6; st().best = Math.max(st().best || 0, f.n); Game.save(true);
     narr([D.card('창세기 29:20', '칠 년을 수일같이', '야곱이 라헬을 위하여 칠 년 동안 라반을 봉사하였으나, 그를 연애하는 까닭에 칠 년을 수일같이 여겼더라.', '창세기 29:20'),
       D.card('야곱 편을 마쳤어요', '하란의 일곱 해', `들의 우물 · 새끼 낳는 밤 · 한낮 더위 · 밤의 맹수 · 서리 내린 밤 · 양털 깎는 날 · 양 떼를 세는 날\n처음 맡은 양 ${START}마리 → ${farm.summary(st())}\n\n훗날 이 라헬이 낳은 아들이 요셉이에요(창 30:22–24).\n\n생각해 볼 질문 · 아버지를 속여 복을 받았던 야곱이 이번에는 속임을 당했어요(창 27:35 · 29:25). 그날 야곱은 무엇을 생각했을까요?`)],
@@ -286,13 +286,13 @@ LAND = XL.make({ key: 'dlcj', story: 'jacob', name: '하란 (아버지의 이야
     djRachel(s) { if (ch() === 5) { rachel(); return true; } return nod('djRachel'); },
     djLeah(s) { return nod('djLeah'); }, djZilpah(s) { return nod('djZilpah'); }, djBilhah(s) { return nod('djBilhah'); } },
   ctx(s, lx, lz) { const out = farm.actions(st(),lx,lz,advanceYear), c = ch(), near = (p, r) => Math.hypot(p[0] - lx, p[1] - lz) < (r || 3), at = (p, o) => Object.assign({ x: BX + p[0], z: BZ + p[1], y: 1.1, noMagnet: true }, o);
-    if (c === 1 && near(WELL, 4)) out.push(at(WELL, { d: -1, label: '우물 아귀의 돌 굴리기', key: 'djStone', use: rollStone }));
+    if (c === 1 && near(WELL, 4)) out.push(at(WELL, { d: -1, label: '우물 아구의 돌 굴리기', key: 'djStone', use: rollStone }));
     if (c !== 3 || farm.pending(st())) return out; const T0 = TY(); if (!T0) return out;
     const a = stepAct(T0); if (!a) return out;
     const p0 = PAST[0], inside = a[1] === 0 ? Math.abs(lx - p0.x) < p0.w / 2 + 2 && Math.abs(lz - p0.z) < p0.d / 2 + 2 : near(a[0], a[1]); /* (the noon flock: anywhere in the north pasture) */
     if (inside) out.push(a[1] === 0 ? { x: P().x, z: P().z, y: 1.1, noMagnet: true, story: true, d: -1, label: a[2], key: 'djY' + YK(), use: a[3] } : at(a[0], Object.assign({ d: -1, story: true, label: a[2], key: 'djY' + YK(), use: a[3] }, T0.y === 6 && T0.k === 1 && G.Fit && !G.Fit.off ? { approach: 0.6, soft: 1 } : null))); /* (story: before chatting with whoever stands there) */
     return out; },
-  quest(s) { const c = ch(), T0 = TY(); if (c === 0) return [{ t: '들의 우물 곁 목자들과 이야기하기', ok: false }]; if (c === 1) return [{ t: '우물 아귀의 큰 돌 굴려 내기', ok: false }]; if (c === 2) return [{ t: '외삼촌 라반과 이야기하기 (남동쪽 마당 대문 앞)', ok: false }];
+  quest(s) { const c = ch(), T0 = TY(); if (c === 0) return [{ t: '들의 우물 곁 목자들과 이야기하기', ok: false }]; if (c === 1) return [{ t: '우물 아구의 큰 돌 굴려 내기', ok: false }]; if (c === 2) return [{ t: '외삼촌 라반과 이야기하기 (남동쪽 마당 대문 앞)', ok: false }];
     if (c === 4) return [{ t: '칠 년이 찼어요 · 대문 앞의 라반에게 말하기', ok: false }]; if (c === 5) return [{ t: '라헬에게 가기', ok: false }]; if (c >= 6) return [{ t: farm.summary(st()), ok: true }, {t:'라반의 집 대문이나 농장에서 다음 철 맞기',ok:false}];
     if (farm.pending(st())) return [{ t:'농장 결산 이어가기', ok:false }];
     const Y = YR(); if (!T0 || !Y) return []; const C = YEAR_CARD[T0.y - 1], rows = [{ t: `라헬을 위한 일곱 해 · ${C[0]} ${SEA[Y.se]} · ${Y.title}`, ok: false }];
@@ -412,5 +412,5 @@ D.add({ key: 'jacob', land: 'dlcj', dayLabel: s0 => (s0.ch | 0) === 3 && s0.T &&
     if (s0.ch >= 3) farm.init(s0);
     if ((s0.ch | 0) === 3) { const Y = YEARS[s0.T.y - 1]; S().time = Y.hour; s0.T.wt = 0; s0.T.pour = 0; if (G.Weather && G.Weather.set) G.Weather.set(Y.wx, 3); }
     else { S().time = 13; if (G.Weather && G.Weather.set) G.Weather.set('clear', 6); } },
-  intro(s0) { if (!s0.ch) narr([D.card('창세기 29:1–2', '야곱 편 · 라헬을 위한 일곱 해', '야곱이 발행하여 동방 사람의 땅에 이르러 본즉, 들에 우물이 있고 그 곁에 양 세 떼가 누웠으니 이는 목자들이 그 우물에서 물을 양 떼에게 먹임이라. 큰 돌로 우물 아귀를 덮었다가…', '창세기 29:1–2'), D.card('아버지의 이야기', '젊은 야곱이 되어', '이 이야기 속에서 요셉은 젊은 날의 아버지 야곱이 되어 걸어요. 큰길을 따라 동쪽으로 가면 들의 우물이 있어요. 우물 곁의 목자들에게 말을 걸어 보세요.\n화면 오른쪽 위 「이야기에서 나오기」로 언제든 고센에 돌아갈 수 있어요. 한 만큼은 남아요.')]); else { toast('아버지의 이야기를 이어서 들어요'); if ((s0.ch | 0) === 3 && s0.T) setTimeout(() => { if (on() && ch() === 3) yearCard(); }, 900); } } });
+  intro(s0) { if (!s0.ch) narr([D.card('창세기 29:1–2', '야곱 편 · 라헬을 위한 일곱 해', '야곱이 발행하여 동방 사람의 땅에 이르러 본즉, 들에 우물이 있고 그 곁에 양 세 떼가 누웠으니 이는 목자들이 그 우물에서 물을 양 떼에게 먹임이라. 큰 돌로 우물 아구를 덮었다가…', '창세기 29:1–2'), D.card('아버지의 이야기', '젊은 야곱이 되어', '이 이야기 속에서 요셉은 젊은 날의 아버지 야곱이 되어 걸어요. 큰길을 따라 동쪽으로 가면 들의 우물이 있어요. 우물 곁의 목자들에게 말을 걸어 보세요.\n화면 오른쪽 위 「이야기에서 나오기」로 언제든 고센에 돌아갈 수 있어요. 한 만큼은 남아요.')]); else { toast('아버지의 이야기를 이어서 들어요'); if ((s0.ch | 0) === 3 && s0.T) setTimeout(() => { if (on() && ch() === 3) yearCard(); }, 900); } } });
 })(window.G);
