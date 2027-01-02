@@ -282,9 +282,14 @@ function shut() {
   if(r.walls){ for(const c of r.walls)c.on=false; r.roof.on=false; }
   r.solid.on=true; r.closing=true; r.waited=0;
   r.last=r.retreat ? null : active.h; // the room stays drawn until the leaf has covered it
-  if(active.s===state() || active.entered)H.dropHost();
+  // Whoever let him in stays in the room as long as it can be seen past the leaf.
+  const n=game.ENT?.npcs.hHost;
+  r.left=null;
+  if(n && active.s===state() && r.angle>0){ r.left=n; n.noTalkNow=true; if(n.act==='inviteIn')n.act=null; }
+  else if(active.s===state() || active.entered)H.dropHost();
   active=null;
 }
+function emptied(r){ if(r.left && game.ENT?.npcs.hHost===r.left)H.dropHost(); r.left=null; }
 function find(d) { return d && rooms.find(q=>q.solid && Math.hypot(q.dx-d.x,q.dz-d.z)<0.24); }
 D.roomOf=find;
 D.threshold=function(d) {
@@ -550,6 +555,10 @@ E.floor=function(x,z) {
       }
     }
   }
+  else for(const r of rooms)if(r.left && r.closing){
+    const [u,v]=local(r,x,z);
+    if(Math.abs(u)<r.hw && Math.abs(v)<r.hd)return r.floor;
+  }
   const own=floor && floor.apply(this,arguments);
   return typeof own==='number' ? own : game.W()?.stairAt?.(x,z) ?? own;
 };
@@ -667,14 +676,14 @@ E.dyn=function(list,s,g,time) {
   dyn.apply(this,arguments);
   const C=game.cineCam || game.CAM, p=player();
   for (const r of rooms) {
-    if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92) continue;
+    if (Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>92 && Math.abs(r.x-C.x)+Math.abs(r.z-C.z)>92){ if(r.closing && r.left){ emptied(r); r.closing=false; r.angle=0; r.last=null; } continue; }
     if(r.closing){
       const dt=Math.min(0.1,Math.max(0,time-(r.t ?? time)));
       if(r.angle!==1 ? !(r.out && touches(r,p,dt)) : !inSweep(r,dt)){
         if(r.out && r.angle===1)sound(.76);
         r.angle=Math.max(0,r.angle-dt/(r.out ? .85 : .65));
       }
-      if(!r.angle){ r.closing=false; r.last=null; }
+      if(!r.angle){ r.closing=false; r.last=null; emptied(r); }
       else if(r.last && active?.r!==r)furnish(list,r.last,r);
     }
     r.t=time;
