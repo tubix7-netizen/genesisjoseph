@@ -75,8 +75,10 @@ const silent = id => { const n = npc(id), nt = n && n.d.noTalk; return typeof nt
 const castFire = id => { const v = Cs() ? Cs().fire(id) : undefined; return v && quiet(id) ? { quiet: 1 } : v; }; /* v18.56 who this person is, by the fire (js/cast.js) · v18.73 no words for people of the Bible */
 const kinNow = id => FAM.includes(id) || !!(Cs() && Cs().kin(id));
 const nameGa = nm => G.Quiet ? G.Quiet.ga(nm) : nm + ((c => c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28)(nm.charCodeAt(nm.length - 1)) ? '이' : '가');
-function companions(f, S) { const P = Game.P, out = [];
-  for (const id of FAM) { const n = npc(id); if (n && n.vis && (n.follow || Math.hypot(n.x - P.x, n.z - P.z) < 25)) out.push(id); }
+/* v72 whoever walks with him sits down with him, a child and a person he is helping too */
+const walkers = () => (Game.P.follow || []).filter(n => n.follow && n.vis && !n.d.animal && !n.d.mount && !n._inCart && Math.hypot(n.x - Game.P.x, n.z - Game.P.z) < 30).map(n => n.id);
+function companions(f, S) { const P = Game.P, out = walkers().slice(0, 3);
+  for (const id of FAM) { const n = npc(id); if (n && n.vis && !out.includes(id) && (n.follow || Math.hypot(n.x - P.x, n.z - P.z) < 25)) out.push(id); }
   /* v18.56 Joseph's own people come first: in Hebron his father, Benjamin, Leah and Dinah; in Goshen his father and brothers */
   const PRI = ['jacob', 'benjamin', 'benjamin2', 'leah', 'dinah', 'reuben', 'judah']; /* father and Benjamin first, then the others */
   const pool = near(P.x, P.z, 25).concat(Object.keys(Game.ENT.npcs).filter(id => { const n = npc(id); return n && n.vis && n.follow && !FAM.includes(id); }));
@@ -88,8 +90,8 @@ let ring = null; // { f, ids (seated), key, seats, come: [{ id, t, seat, walking
 let kept = null; /* while cooking: the people stay seated by the fire */
 /* v18.73 nobody appears by the fire any more: whoever wants to come gets up and walks over slowly, each in their own time (some don't come at all) */
 function invite(r, S) { const cand = companions(r.f, S);
-  cand.forEach(id => { const n = npc(id); if (!n) return; const fol = !!n.follow, cf = castFire(id), want = fol || (cf && cf.sure) ? 1 : kinNow(id) ? 0.8 : 0.55; /* v58t (a child he has befriended always comes: 미가) */ if (Math.random() > want) return;
-    r.come.push({ id, t: fol ? 0.6 + Math.random() * 2 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
+  cand.forEach((id, i) => { const n = npc(id); if (!n) return; const fol = !!n.follow, cf = castFire(id), want = fol || (cf && cf.sure) ? 1 : kinNow(id) ? 0.8 : 0.55; /* v58t (a child he has befriended always comes: 미가) */ if (Math.random() > want) return;
+    r.come.push({ id, t: fol ? 0.3 + i * 0.7 : 2 + Math.random() * 14, walking: false, home: [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face], sched: !!n.d.sched, fol }); }); }
 function seatOf(r, i) { const a = r.seats.length ? r.seats[i % r.seats.length] + (i >= r.seats.length ? 0.4 : 0) : r.a0 + [0.95, -0.95, 1.85, -1.85][i % 4]; return { a, x: r.f.x + Math.sin(a) * 1.75, z: r.f.z + Math.cos(a) * 1.75 }; }
 /* to the side of a log and onto it: between the logs and the fire there is no room to walk. Round the ring from outside, never across it */
 const free = (x, z) => !Game.solidAt(x, z, 0.32, true), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -121,7 +123,7 @@ function arrive(r, c, s) { const n = npc(c.id), live = ring === r || (kept && ke
 function letGo(c, toHome) { const n = npc(c.id); if (!n) return; n.toFire = 0; G.Seats?.leave(n);c.spot=null;if (n.walk && c.walking) n.walk = null; n.emote = null; n.sit = false; n.act = null; n.talking = false; c.walking = false;
   if (c.wasFol) { n.follow = true; return; } if (c.sched) { n.schedSlot = -1; return; } /* back to their day (js/life.js) */
   if (toHome !== false && c.home && Math.hypot(n.x - c.home[0], n.z - c.home[1]) > 1.2) { const S = Game.S(); Game.npcWalk(c.id, c.home[0], c.home[1], () => { n.face = n.homeFace = c.home[2]; }, 1.2); if (S.npcPos) delete S.npcPos[c.id]; } }
-function arrTick(dt) { const r = ring; if (!r || !r.come) return; for (const c of r.come) { if (c.gone || c.sat || c.walking) continue; if ((c.t -= dt) <= 0) walkIn(r, c); } }
+function arrTick(dt) { const r = ring || kept && kept.r; if (!r || !r.come) return; for (const c of r.come) { if (c.gone || c.sat || c.walking) continue; if ((c.t -= dt) <= 0) walkIn(r, c); } }
 /* v46 a log, a stool or a bench by the fire: he sits on it, not on the ground */
 const sitK = () => ring && ring.seat ? 'stoolWarm' : 'sitg';
 function seatNear(f) { const P = Game.P, L = [], add = (x, z, r) => { const d = Math.hypot(x - f.x, z - f.z); if (d > 0.9 && d < 3.4) L.push([Math.hypot(x - P.x, z - P.z), x, z]); };
@@ -151,7 +153,7 @@ F.sit = function (f, back) { const S = Game.S(), P = Game.P, C = G.Climate; if (
     if (back) { menu(); return; } /* back from cooking: straight to the menu */
     const wetNow = C && (C.wet > 0.2 || C.cold), w = G.Weather && G.Weather.rainy() ? '빗소리 사이로 불이 타닥타닥 타요.' : !isNight(S) && !wetNow ? rnd(['모닥불 곁에 앉았어요. 장작이 타닥타닥 타요.', '불가에 앉으니 마음이 느긋해져요.']) : isNight(S) ? rnd(['밤하늘에 별이 쏟아질 듯해요. 불꽃이 타닥타닥 튀어 올라요.', egypt(S) ? '나일 쪽에서 서늘한 바람이 불어오고, 모닥불이 따뜻하게 일렁여요.' : '서늘한 밤바람이 불어오고, 모닥불이 따뜻하게 일렁여요.']) /* v18.76 (no Nile in Canaan) */ : '젖은 옷에서 김이 피어올라요. 불기운이 몸을 녹여요.';
     const intro = [{ n: '', t: w }]; if (first) intro.push({ n: '', t: (wetNow ? '몸이 마르고 따뜻해졌어요' : '몸이 따뜻해졌어요') + ' · 정신력 +15' });
-    if (ring.come.length) intro.push({ n: '', t: '불빛을 보고 누군가 이쪽으로 오려는 것 같아요.' });
+    const wf = ring.come.filter(c => c.fol).map(c => npc(c.id) && npc(c.id).name).filter(Boolean); if (wf.length) intro.push({ n: '', t: `함께 걷던 ${wf.slice(0, 2).join(', ')}도 불가에 자리를 잡아요.` }); else if (ring.come.length) intro.push({ n: '', t: '불빛을 보고 누군가 이쪽으로 오려는 것 같아요.' });
     G.UI.say(intro, () => { if (G.Recall && !ring.come.length && (S.recallNew || 0) >= 3 && isNight(S)) G.Recall.play(menu); else menu(); }); }); };
 let inTalk = 0, idleT = 0; /* after a story, back to the talk (not the top menu) */
 /* what happened while you were busy (someone sat down), then the choices */
@@ -218,8 +220,14 @@ function pray() { const S = Game.S(), r = ring, P = Game.P; P.emote = null; P.em
   if (others.length && !others.some(id => castFire(id) && castFire(id).amen)) ls.push({ n: npc(others[0]).name, t: G.Cast && G.Cast.gentile && G.Cast.gentile(npc(others[0])) ? one(npc(others[0]), { adult: ['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는군요. 처음 봐요.', vzNow() ? '총리님이 섬기시는 신은 형상이 없다면서요. 그런데도 들으신다니 신기해요.' : '히브리 사람의 신은 형상이 없다면서요? 그런데도 듣는다니 신기하네요.'], old: ['(말없이 불을 바라보며 기도가 끝나기를 기다린다)', '…히브리 사람은 그렇게 비는구먼. 처음 보네.'] }) : rnd(['…아멘.', '(조용히 눈을 감고 함께 기도한다)']) });
   G.UI.say(ls, () => { P.emote = null; P.emote = { k: sitK(), t: 0, dur: 1e4 }; if (S.flags.fsPray !== r.key) { S.flags.fsPray = r.key; G.Vitals && G.Vitals.mindGain && G.Vitals.mindGain(20); G.UI.toast('마음이 고요해졌어요 · 정신력 +20'); } menu(); }); }
 /* 요리하기: get up quietly, open the cooking sheet; when the dish is done (or the sheet is closed) sit back down by the same fire (the others stay seated) */
-function cook() { const r = ring; if (!r) return; const f = r.f; stand(true, true); G.Hearth.open(f); let n = 0, free = 0;
-  const iv = setInterval(() => { const el = $('cookUI'); if (++n > 600) { clearInterval(iv); release(); return; } if ((el && !el.hidden) || calm() || G.Share && G.Share.on) { free = 0; return; } if (++free < 3) return; /* (the eating scene opens a moment after the cooking one) */ clearInterval(iv); if (Math.hypot(Game.P.x - f.x, Game.P.z - f.z) < 4) F.sit(f, true); else release(); }, 300); }
+function cook() { const r = ring; if (!r) return; const f = r.f; stand(true, true); G.Hearth.open(f); after(f, () => F.sit(f, true)); }
+function after(f, back) { let n = 0, free = 0;
+  const iv = setInterval(() => { const el = $('cookUI'); if (++n > 600) { clearInterval(iv); release(); return; } if ((el && !el.hidden) || calm() || G.Share && G.Share.on) { free = 0; return; } if (++free < 3) return; /* (the eating scene opens a moment after the cooking one) */ clearInterval(iv); if (back && Math.hypot(Game.P.x - f.x, Game.P.z - f.z) < 4) back(); else release(); }, 300); }
+/* v72 he cooks straight away, without sitting down first: those who walk with him take their places by the fire meanwhile, and get up when he is done */
+if (G.Hearth && G.Hearth.open) { const o0 = G.Hearth.open; G.Hearth.open = function (st) { const r0 = o0.apply(this, arguments); try { if (st && !st.oven && !st.torchOnly && Number.isFinite(st.x + st.z) && !ring && !kept && !(G.Share && G.Share.fire) && Game.EP() === EPJ() && walkers().length) { const P = Game.P, r = { f: st, ids: [], key: nightKey(Game.S()), told: 0, come: [], news: [], seats: [], nSeat: 0, atMenu: false, a0: Math.atan2(P.x - st.x, P.z - st.z) };
+  const W = Game.W(), wl = W.water ? W.water.level : -99; r.seats = [0.95, -0.95, 1.85, -1.85].map(d => r.a0 + d).filter(a => W.heightAt(st.x + Math.sin(a) * 1.75, st.z + Math.cos(a) * 1.75) > wl + 0.25); if (G.Seats) G.Seats.set(r); invite(r, Game.S()); r.come = r.come.filter(c => c.fol); kept = { f: st, r }; after(st, null); } } catch (e) { console.error('fireside', e); } return r0; }; }
+/* the meal is ready and someone who walks with him is still on the way round the fire: he sits by the time the picture opens */
+F.settle = () => { const r = ring || kept && kept.r; if (!r) return; for (const c of r.come) { if (!c.fol || c.sat || c.gone) continue; if (!c.walking) walkIn(r, c); const n = npc(c.id), s = c.spot; if (!n || !s) continue; n.walk = null; const st = s.stool ? 0.64 : 0; n.x = s.x - Math.sin(s.a) * st; n.z = s.z - Math.cos(s.a) * st; arrive(r, c, s); } };
 function release() { const k = kept; kept = null; if (!k) return; for (const c of k.r.come) if (c.sat || c.walking) letGo(c); }
 function stand(quiet0, keep) { const P = Game.P, r = ring; ring = null; P.emote = null; Game.noDlgCam = false; if (Game.cineCam && !(G.Cine && G.Cine.on)) Game.cineCam = null; if (!r) return; r.atMenu = false;
   if (keep) kept = { f: r.f, r }; else for (const c of r.come) if (c.sat || c.walking) letGo(c); /* everyone gets up and goes back to what they were doing */

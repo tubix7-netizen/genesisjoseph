@@ -11,7 +11,7 @@ const N = id => Game.ENT.npcs[id];
 /* v58t 이야기 속의 불(요리 화면으로 바로 들어가는 불)에도 곁에 앉은 사람이 있으면 나눠 먹어요: Sh.fire = { x, z } 를 잠깐 걸어 둬요 (미가와 메추라기) */
 Sh.fire = null; { const f0 = FS.fireOf; FS.fireOf = () => (f0 && f0()) || Sh.fire || null; }
 /* 불가에 함께 앉은 사람: 와서 앉은 이들 + 저녁이면 원래 둘러앉아 있던 이들 */
-Sh.with = () => { const f = FS.fireOf && FS.fireOf(); if (!f) return []; const L = FS.company().filter(id => N(id) && N(id).vis); for (const id in Game.ENT.npcs) { const n = N(id); if (L.length >= 4) break; if (!n.vis || n.d.animal || L.includes(id) || hyp(n.x - f.x, n.z - f.z) > 3.4 || !(n.sit || /^sit/.test(n.act || ''))) continue; L.push(id); } return L.slice(0, 4); };
+Sh.with = () => { const f = FS.fireOf && FS.fireOf(); if (!f) return []; FS.settle?.(); const L = FS.company().filter(id => N(id) && N(id).vis); for (const id in Game.ENT.npcs) { const n = N(id); if (L.length >= 4) break; if (!n.vis || n.d.animal || L.includes(id) || hyp(n.x - f.x, n.z - f.z) > 3.4 || !(n.sit || /^sit/.test(n.act || ''))) continue; L.push(id); } return L.slice(0, 4); };
 
 // =================================================================== 건네는 몸 · 받는 몸
 MO.POSES.shareGive = Object.assign((rig, p) => { const k = sst(0, 0.35, p) * (1 - sst(0.82, 1, p)), y = rig.def[B.footL][3]; rig.off[1] = -0.2 * k; const lo = 1 - (Sh.high || 0) * 2.2; set(rig, B.pelvis, 0.34 * k * lo, 0, 0); set(rig, B.chest, 0.3 * k * lo, 0, 0); set(rig, B.head, -0.28 * k, 0, 0); H.plant(rig, 'L', [0.11, y, 0.12 * k], 1); H.plant(rig, 'R', [-0.11, y, -0.16 * k], 1);

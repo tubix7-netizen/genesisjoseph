@@ -339,12 +339,12 @@ def check(page, port):
     run('G.Game.setSlot(2)')
     run(BOOT)
     run("""()=>{
-      quick();approach('jump');u.titleWait=true;
+      quick();approach('jump');/* held shut: the title's own timer may not open it before the crossing */Object.defineProperty(u,'titleWait',{configurable:true,get:()=>true,set(){}});
       u.pop('꿈 앨범에 새 그림','지상에서 받은 소식','star');
       u.help('outsideTest','밖에서','지상에서 하는 일');
       u.featCard('outsideLesson',{n:'지상에서 쓸 도구',d:'야외 도구입니다.'});
       use('cvInjump',55);
-      u.titleWait=false;tick(12);
+      Object.defineProperty(u,'titleWait',{configurable:true,writable:true,enumerable:true,value:false});tick(12);
       // This separate milestone timer used to notice all seven pictures
       // after the scene changed, even with no outstanding dream cards.
       const s=stat();s.flags.trail={};
