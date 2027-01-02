@@ -4,6 +4,11 @@ const MP = GG.Motion.POSES, B = GG.HBI;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const bset = (rig, b, x, y, z) => rig.set(b, x, y || 0, z || 0);
 function addPose(name, up, fn, holdIK) { MP[name] = fn; fn.up = !!up; if (holdIK && GG.Motion.HOLD_IK_OFF) GG.Motion.HOLD_IK_OFF.add(name); }
+addPose('feelArm', true, (rig, p, t) => { // a buyer's hand on the boy's forearm: takes hold, turns it, lets his eyes go over it
+  const H = GG.Human, n = Gm().npc('mkC4'), P = Gm().P, w = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.handR], e = P.rig && P.rig.world && GG.HBI && P.rig.world[GG.HBI.foreR || GG.HBI.shinR]; if (!H || !n || !w) return;
+  const k = Math.min(1, t / 0.9), q = k * k * (3 - 2 * k), sc = n.scale || 1, y0 = n.y + (n.d.dy || 0), loc = (x, y, z) => { const dx = (x - n.x) / sc, dz = (z - n.z) / sc, s = Math.sin(n.face), c = Math.cos(n.face); return [dx * c - dz * s, (y - y0) / sc, dx * s + dz * c]; };
+  const a = loc(w[12], w[13] + 0.05 + 0.02 * Math.sin(t * 2.1), w[14]), M = GG.Motion._, add = M.add, B = M.B;
+  add(rig, B.chest, 0.16 * q, 0, 0, 1); add(rig, B.head, 0.28 * q, 0, 0, 1); H.reach(rig, 'L', 'w', [a[0] + 0.03, a[1], a[2] - 0.05], q); H.reach(rig, 'R', 'w', [a[0] - 0.1, a[1] + 0.09, a[2] - 0.06], q * 0.95); }, true);
 addPose('bound', true, (rig, p, t) => { // wrists tied in front, head low (the rope / the fetters)
   bset(rig, B.uArmL, -0.45, 0, -0.36); bset(rig, B.uArmR, -0.45, 0, 0.36); bset(rig, B.fArmL, -1.0, 0.35); bset(rig, B.fArmR, -1.0, -0.35);
   bset(rig, B.chest, 0.14); bset(rig, B.head, 0.3 + Math.sin(t * 0.7) * 0.03); rig.faceE = 0.55; });
@@ -373,7 +378,7 @@ function cinMarket(S, G) {
       cam: [bx - 1.5, bh + 1.3, bz + 9.2], cam2: [bx - 1.25, bh + 0.95, bz + 7.5], look: [bx - 0.1, bh + 1.0, bz], focus: 'hero', dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
     { cam: [bx + 0.9, bh + 0.5, bz + 3.4], cam2: [bx + 0.7, bh + 0.55, bz + 3.1], look: [bx - 1.3, bh + 1.5, bz + 0.2], fov: 0.8, dur: 6, fn: () => emote('auctioneer', 'wave', 4), /* from among the buyers: he turns to the boy while he cries his price, and from the other side only the back of his head was seen */ ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
-    { fn: () => { place('mkC4', bx + 0.08, bz + 0.62, Math.atan2(0.52, -0.12)); emote('mkC4', 'present', 5); place('mkC2', bx + 1.42, bz + 1.85, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
+    { fn: () => { place('mkC4', bx + 0.02, bz + 0.78, Math.atan2(0.58, -0.28), { act: 'feelArm', dy: 0.9 }); /* v62 up on the stand with him, and his hand really on the arm (the stand pushed him off to the ground, out of the picture) */ place('mkC2', bx + 1.42, bz + 1.85, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
       cam: [bx + 2.7, bh + 0.75, bz + 3.1], cam2: [bx + 2.5, bh + 0.72, bz + 2.8], look: [bx + 0.4, bh + 1.16, bz + 0.5], who: 'hero', keepFrame: true, focus: 'hero', dur: 6, fov: 0.72, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
     { fn: () => {
         place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
