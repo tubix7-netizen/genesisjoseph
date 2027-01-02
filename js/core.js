@@ -851,8 +851,8 @@ uniform vec4 uFl;
 /* uFlA: the flame as its map was drawn, the bearing in the middle · uFlB: steepest down, scale, nearest caster, size of the flame · uFlW: how far the heart of the flame has wandered from there */
 uniform highp sampler2D uFlS;uniform vec4 uFlA,uFlB,uFlW;
 vec4 fsAt(vec3 e){return textureLod(uFlS,vec2((atan(e.z,e.x)-uFlA.w)*0.15915494+0.5,(e.y/max(length(e.xz),0.05)-uFlB.x)*uFlB.y),0.0);}
-float fireSh(vec3 p,int kind){
-  vec3 e=p-uFlA.xyz;float h=length(e.xz),t=(e.y/max(h,0.05)-uFlB.x)*uFlB.y;if(h<uFlB.z*1.02||t<=0.0||t>=1.0)return 1.0;
+float fireSh(vec3 p,vec3 n,int kind){
+  vec3 e=p-uFlA.xyz;if(kind!=4)e+=n*(0.02+0.030*length(e)*(1.0-max(-dot(n,e)/max(length(e),0.1),0.0)));float h=length(e.xz),t=(e.y/max(h,0.05)-uFlB.x)*uFlB.y;if(h<uFlB.z*1.02||t<=0.0||t>=1.0)return 1.0;
   vec4 m=fsAt(e);if(max(m.r,m.b)<0.008)return 1.0; /* nothing stands that way */
   float D=uFlB.z*(m.b>m.r?m.b/max(m.a,0.002):m.r/max(m.g,0.002)),q=clamp(h/max(D,0.1)-1.0,0.0,2.5);
   m=fsAt(e+uFlW.xyz*q); /* the farther behind its caster, the wider the shadow swings when the flame sways */
@@ -862,22 +862,24 @@ float fireSh(vec3 p,int kind){
   return 1.0-uFl.z*smoothstep(0.0,0.92,c.x)*smoothstep(bi*0.35,bi,h-D)*mix(1.0,0.55,smoothstep(0.5,6.0,h-D));}
 float fireNear=0.0; // how deep in the pool a point lies, whether the light reaches it or not
 vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
-  vec3 s=vec3(0.0);float far=smoothstep(24.0,40.0,distance(p,uCamPos)),w=0.05*sin(p.x*1.9+1.6*sin(p.z*1.7)+0.9*p.y);
+  vec3 s=vec3(0.0);float far=smoothstep(24.0,40.0,distance(p,uCamPos)),w=0.05*sin(p.x*1.9+1.6*sin(p.z*1.7)+0.9*p.y),bounce=mix(0.08,0.27,uGfxB.z); /* (between walls the light comes back from everywhere) */
   for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float q=uPt[i].w,r2=dot(d,d),x=r2/(q*q);if(x>=1.0)continue;
-    float r=sqrt(r2),u=r/(q*0.215)+w;u-=0.105*sin(6.9813*u); /* the steps: wide soft bands, their edges a little uneven as if laid on with a brush */
+    float r=sqrt(r2),u=r/(q*0.215)+w;u-=0.072*sin(6.9813*u); /* the steps: wide soft bands, their edges a little uneven as if laid on with a brush */
     float e=(1.0-x)*(1.0-x)/(1.0+u*u),a;
-    if(kind==0||kind==4)d.y+=0.06*q*smoothstep(0.6,3.2,r); /* (open ground and walls take it as from a little higher up: a flame is tall) */
+    if(kind==0||kind==4)d.y+=max(0.06*q,0.36)*smoothstep(0.045*q,0.23*q,r)*max(n.y,0.0); /* (open ground and walls take it as from a little higher up: a flame is tall) */
     float nd=dot(n,d)/max(length(d),0.05);
-    if(kind==1){a=smoothstep(-0.03,0.20,nd)*mix(0.60,1.0,smoothstep(0.28,0.80,nd));float nv=1.0-max(dot(n,v),0.0);a+=0.45*nv*nv*nv*smoothstep(-0.55,0.15,nd);}
+    if(kind==1){float ne=smoothstep(1.7,0.5,r);a=smoothstep(-0.16-0.25*ne,0.26,nd)*mix(0.62,1.0,smoothstep(0.25,0.85,nd));a=max(a,max(0.10+0.10*ne,bounce));float nv=1.0-max(dot(n,v),0.0);a+=0.40*nv*nv*nv*smoothstep(-0.55,0.15,nd);} /* (a little of it comes back from the ground: the dark side is never black) */
     else if(kind==2)a=0.50+0.42*nd;
     else if(kind==3)a=max(nd,0.0);
-    else a=mix(smoothstep(-0.06,0.16,nd)*mix(mix(0.16,0.42,smoothstep(0.7,2.2,r)),1.0,max(nd,0.0)),0.62+0.18*nd,far);
-    fireNear=max(fireNear,e*min(uPtK[i].r,1.0));if(a<=0.001)continue;
-    if(i==0&&uFl.z>0.0)a*=fireSh(p,kind);
+    else{a=smoothstep(-0.06,0.16,nd)*mix(mix(0.16,0.42,smoothstep(0.7,2.2,r)),1.0,max(nd,0.0));a=mix(bounce+(1.0-bounce)*a,0.62+0.18*nd,far);}
+    fireNear=max(fireNear,e*clamp(uPtK[i].r-0.9,0.0,1.0));if(a<=0.001)continue;
+    if(i==0&&uFl.z>0.0)a*=fireSh(p,n,kind);
     vec3 k=uPtK[i];s+=k*(k.b>k.r?vec3(1.0):exp2(log2(max(e,0.0001))*vec3(0.0,0.24,0.50)))*(e*a);}
   float l=dot(s,vec3(0.3,0.5,0.2));return l<=0.72?s:s*((0.72+0.36*(1.0-exp((0.72-l)/0.36)))/l);}
 /* laid over what the night shows: greens turn to olive and gold, and where the fire rules, the blue of the moon gives way */
-vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.90+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}return c*((1.0-0.45*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+col*s;} /* (the eye gets used to the fire: beside it the night looks darker) */
+vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.90+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}
+  s*=col;float ls=dot(s,vec3(0.3,0.5,0.2));if(ls>0.30)s*=(0.30+0.27*(1.0-exp((0.30-ls)/0.27)))/ls; /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
+  return c*((1.0-(kind==1?0.26:0.45)*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+s;} /* (the eye gets used to the fire: beside it the night looks darker) */
 #ifdef PAINT
 vec3 tone(vec3 c){c*=0.96;c=clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0);return clamp(mix(vec3(dot(c,vec3(0.299,0.587,0.114))),c,1.16),0.0,1.0);}
 float stp(float a,float b,float x){return smoothstep(a,b,x);}
@@ -2601,11 +2603,11 @@ x+=(n1-0.5)*0.16*y*(kd<0.5?0.35:1.0);float am=kd<0.5?0.020:0.060,bw=R*(kd<0.5?0.
 float s=exp2(34.0*(bw*sqrt(max(1.0-yb,0.0))*smoothstep(-0.10,0.10,y)-abs(x-0.05*y*sin(t*2.1+sd))-max(yb-1.0,0.0)*0.5-max(-y,0.0))); /* the low broad body on the wood */
 s+=tg(T0,x,y,t,am)+tg(T1,x,y,t,am)+tg(T2,x,y,t,am)+tg(T3,x,y,t,am)+tg(T4,x,y,t,am);
 float F=log2(max(s,1e-6))*0.0294+(n2-0.5)*0.045*smoothstep(0.0,0.35,y),e=fwidth(F)*0.9+0.003;if(F<-e)discard;
-float q=(n1-0.5)*0.05+(n2-0.5)*0.03,k1=smoothstep(-e,e+0.010,F),k2=smoothstep(0.016,0.034+e,F),k3=smoothstep(0.045,0.072+e,F+q-0.045*y),k4=smoothstep(0.088,0.130+e,F+q*1.2-0.11*y);
+float q=(n1-0.5)*0.05+(n2-0.5)*0.03,k1=smoothstep(-e,e+0.010,F),k2=smoothstep(0.016,0.034+e,F),k3=smoothstep(0.036,0.060+e,F+q-0.030*y),k4=smoothstep(0.074,0.112+e,F+q*1.2-0.085*y);
 vec3 c=mix(vec3(0.98,0.24,0.045),vec3(1.0,0.47,0.08),k2);c=mix(c,vec3(1.0,0.70,0.19),k3);c=mix(c,vec3(1.0,0.94,0.66),k4); /* red-orange rim, orange, gold, the pale heart low down */
 c=mix(c,c*vec3(1.0,0.72,0.55),0.5*max(-vA.y,0.0)); /* the sheet behind is deeper in colour */
-float lo=smoothstep(-0.02,0.15,y+F*0.25),al=k1*mix(0.66,0.94,k2)*mix(0.16,1.0,lo)*(1.0-0.45*smoothstep(0.85,1.35,y));c=mix(vec3(0.24,0.34,0.95),c,smoothstep(0.0,0.10,y+F*0.2)); /* a breath of blue where it leaves the wood */
-c=mix(c,c*0.90+vec3(0.10),uFs.x*0.6);c.gb*=1.0-vB.z*vec2(0.27,0.40); /* (the glow that js/post.js lays over it would turn a big flame yellow all over) */ al*=uFs.y*(1.0-0.20*uFs.x)*(1.0-0.45*max(vA.y,0.0)*(1.0-smoothstep(0.12,0.55,y)));o=vec4(c*al,al*mix(0.62,0.88,k2));}`;
+float lo=smoothstep(-0.02,0.15,y+F*0.25),al=k1*mix(0.70,0.98,k2)*mix(0.16,1.0,lo)*(1.0-0.45*smoothstep(0.85,1.35,y));c=mix(vec3(0.24,0.34,0.95),c,smoothstep(0.0,0.10,y+F*0.2)); /* a breath of blue where it leaves the wood */
+c=mix(c,c*0.90+vec3(0.10),uFs.x*0.6);c.gb*=1.0-vB.z*vec2(0.24,0.38); /* (the glow that js/post.js lays over it would turn a big flame yellow all over) */ al*=uFs.y*(1.0-0.20*uFs.x)*(1.0-0.45*max(vA.y,0.0)*(1.0-smoothstep(0.12,0.55,y)));o=vec4(c*al,al*mix(0.66,0.97,k2));}`;
 
 // ------------------------------------------------------------------ renderer
 const R = {};
@@ -3150,12 +3152,12 @@ function fireShadow(S) {
   if (fresh || q.age >= (coarse ? 2 : 1)) { q.age = 0;
     const SV = { cam: S.cam, env: S.env, time: S.time, breeze: S.breeze, shadowOn: 0 }; if (!still || fresh) { q.a[0] = f.x; q.a[1] = f.y; q.a[2] = f.z; q.a[3] = 0.6; const dn = Math.max(1.05, (f.y - f.gy) * 1.12); q.b[0] = -dn; q.b[1] = 1 / (dn + 1.35); q.b[2] = f.near; q.b[3] = f.size; }
     gl.viewport(0, 0, 512, 128); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); fsBox(f.x, f.y, f.z, f.r); let P;
-    if (fresh || !still) { /* walls, posts, seats, jars, trunks: three times over, so that what crosses the seam is whole on both sides */
-      q.key = f.key; q.n = S.statics.length; gl.bindFramebuffer(gl.FRAMEBUFFER, q.fS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (fresh || !still) { q.key = f.key; q.n = S.statics.length; gl.bindFramebuffer(gl.FRAMEBUFFER, q.fS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+    if (fresh && still) { /* (a torch that is carried lights walls and posts, but only people and loose things throw shadows from it) walls, posts, seats, jars, trunks: three times over, so that what crosses the seam is whole on both sides */
       for (let k = 0; k < 3; k++) { P = ready(FP.lit); fsSet(P, SV, q, f, k === 0 ? -Math.PI : k === 1 ? 0 : -2 * Math.PI); UQ = P.U.uQ; for (const m of S.statics) if (m.shadow !== false && !m.leaf && visible(m.bs)) drawStatic(m, null, 0, 0);
-        if (still || !coarse) { let any = 0; for (const s of S.insts) if (s.n && s.shadow && !s.mesh.leaf && visible(s.bs)) { if (!any++) { P = ready(FP.inst); fsSet(P, SV, q, f, k === 0 ? -Math.PI : k === 1 ? 0 : -2 * Math.PI); } instDraw(s, true, null, 0); } } } }
+        { let any = 0; for (const s of S.insts) if (s.n && s.shadow && !s.mesh.leaf && visible(s.bs)) { if (!any++) { P = ready(FP.inst); fsSet(P, SV, q, f, k === 0 ? -Math.PI : k === 1 ? 0 : -2 * Math.PI); } instDraw(s, true, null, 0); } } } }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, q.fS); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, q.fA); gl.blitFramebuffer(0, 0, 512, 128, 0, 0, 512, 128, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, q.fA);
-    P = ready(FP.lit); fsSet(P, SV, q, f, -Math.PI); for (const d of S.dyn) { if (d.shadow === false || d.mesh.leaf || d.mesh.bs && d.mesh.bs[3] > 6 || !visible(d.mesh.bs, d.m)) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
+    P = ready(FP.lit); fsSet(P, SV, q, f, -Math.PI); for (const d of S.dyn) { if (d.shadow === false || d.mesh.leaf || d.mesh.bs && d.mesh.bs[3] > 6 || !visible(d.mesh.bs, d.m) || f.not && Math.hypot(d.m[12] - f.px, d.m[14] - f.pz) < 1.1) continue; gl.uniformMatrix4fv(P.U.uModel, false, d.m); gl.bindVertexArray(d.mesh.vao); R.draw(d.mesh); }
     P = ready(FP.skin); fsSet(P, SV, q, f, -Math.PI); for (const k of S.skinned) { if (k === f.not || k.shadow === false || k.bs && !visible(k.bs)) continue; const mm = k.meshS || k.mesh.far || k.mesh; skinBones(P, k); gl.bindVertexArray(mm.vao); R.draw(mm); }
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); if (!R.noVao) R.noVao = gl.createVertexArray(); gl.bindVertexArray(R.noVao); gl.activeTexture(gl.TEXTURE0);
     P = ready(FP.bh); gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.fB); gl.viewport(0, 0, 256, 128); gl.bindTexture(gl.TEXTURE_2D, q.A); gl.uniform1i(P.U.uA, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
