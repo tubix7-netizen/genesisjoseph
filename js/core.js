@@ -3339,7 +3339,7 @@ function mirrorPass(S, W, H) {
   if (!(GFX.on && GFX.reflect) || !(M.k > 0) || !S.env) { M.on = 0; return; }
   for (let i = 0; i < 4; i++) mirrorQuery(i);
   const jump = Math.hypot(c[0] - M.last[0], c[1] - M.last[1], c[2] - M.last[2]) > 2.2; M.last[0] = c[0]; M.last[1] = c[1]; M.last[2] = c[2]; if (jump) M.hold = 6; else if (M.hold) M.hold--;
-  const warm = R.warm > 0 && S.cam[1] > -900, b0 = mirrorFind(S), b = b0 < 0 && warm ? 0 : b0; if (b0 < 0 && warm) { M.nl = S.water ? Math.min(S.water.level, c[1] - 1) : c[1] - 4; M.x0 = M.y0 = -1; M.x1 = M.y1 = 1; } // (while loading it is drawn once whatever is in sight, into a few pixels: the browser prepares each kind of draw the first time it is used)
+  const warm = R.warm === 1 && S.cam[1] > -900, b0 = mirrorFind(S), b = b0 < 0 && warm ? 0 : b0; if (b0 < 0 && warm) { M.nl = S.water ? Math.min(S.water.level, c[1] - 1) : c[1] - 4; M.x0 = M.y0 = -1; M.x1 = M.y1 = 1; } // (while loading it is drawn once whatever is in sight, into a few pixels: the browser prepares each kind of draw the first time it is used)
   if (b < 0 || !(M.hold || M.seen[b] || warm)) { M.on = Math.max(0, M.on - 0.2); if (!M.on) M.body = -1; return; }
   const fresh = M.body !== b || Math.abs(M.lev - M.nl) > 0.05;
   if (!fresh && !jump && M.rate > 1 && M.n % M.rate) return; // (the last picture still serves: the surface finds its place in it through the matrix it was drawn with)

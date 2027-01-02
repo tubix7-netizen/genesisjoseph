@@ -1,7 +1,7 @@
 /* 약속의 길 — 멀리서 보이는 바위 도시 (farcity.js · petra.js 다음)
    헤브론 골짜기 동남쪽과 고센 남쪽, 두 바위 틈에서 시작하는 「물의 기억」(IF)을 눈으로 찾아낼 수 있게 해요.
    · 멀리서: 낮에는 큰 새들이 바위 위를 돌고, 해가 지면 바위 틈이 푸르게 숨 쉬어요. 골짜기 어귀부터 끊어진 물길이 차례로 밝아지며 길을 가리켜요.
-   · 가까이서: 물소리가 커져요. 45 m 안에 들거나 길손에게서 들으면 지도에 이름이 생겨요.
+   · 가까이서: 물소리가 커져요. 지도에는 처음부터 「?」로 적혀 있고, 45 m 안에 들면 「?」가 빠져요.
    · 어디서든: 메뉴의 일지와 타이틀에 「어느 먼 날의 꿈」 한 줄. 꿈에서 나오면 떠난 자리 · 떠난 때 그대로예요.
    끄기: ?farcity=0    API: G.FarCity.open(s) · dream() · leaf() */
 'use strict';
@@ -9,7 +9,7 @@
 const g = G.Game, D = G.DLC, E = G.EP && G.EP.joseph, U = G.UI; if (!g || !D || !E || !D.defs.petra) return;
 const { sin, cos, PI, hypot, min, max } = Math, KEY = 'petra';
 const OFF = /[?&]farcity=0\b/.test(location.search);
-const SITES = [{ x: 215.6, z: 215.1, n: '헤브론의 푸른 물길', land: 'canaan' }, { x: 80, z: 188, n: '고센 남쪽 푸른 물길', land: 'egypt' }];
+const SITES = [{ x: 215.6, z: 215.1, n: '바위 도시 · 헤브론 동남쪽', land: 'canaan' }, { x: 80, z: 188, n: '바위 도시 · 고센 남쪽', land: 'egypt' }];
 const F = G.FarCity = { SITES };
 /* the split in the rock on his side of the wilderness (js/petra.js SEAMS) */
 const site = () => { const p = g.P, d = q => hypot(p.x - q.x, p.z - q.z); return d(SITES[0]) < d(SITES[1]) ? SITES[0] : SITES[1]; };
@@ -20,7 +20,7 @@ if (OFF) return;
 for (const q of SITES) (E.places = E.places || []).push({ n: q.n, x: q.x, z: q.z - 2.5, when: F.open });
 // ------------------------------------------------------------------ 길손의 말 (js/npcai.js newsOf)
 const SAID = { kid: '푸른 물길 봤어요? 밤이 되면 바위까지 반짝반짝 이어진대요!', old: w => `${w} 바위에 푸른 물길이 있다더군. 해가 지면 저 혼자 빛난다네.`, any: w => `${w} 바위에 푸른 물길이 있대요. 해가 지면 저 혼자 빛난다던데요.` };
-F.rumor = (s, k) => { if (!inJoseph() || !F.open(s)) return null; const land = (E.landOf && E.landOf(s)) || (g.P.x > 112 ? 'canaan' : 'egypt'), q = SITES.find(a => a.land === land), m = s.flags.mapKnown || {}; if (!q || m[q.n]) return null; G.MapFog?.markName(q.n, 'heard'); const t = SAID[k] || SAID.any; return typeof t === 'string' ? t : t(land === 'egypt' ? '고센 남쪽' : '헤브론 동남쪽'); };
+F.rumor = (s, k) => { if (!inJoseph() || !F.open(s)) return null; const land = (E.landOf && E.landOf(s)) || (g.P.x > 112 ? 'canaan' : 'egypt'), q = SITES.find(a => a.land === land), m = s.flags.mapKnown || {}; if (!q || m[q.n] === 'seen' || s.flags.farTold) return null; s.flags.farTold = 1; G.MapFog?.markName(q.n, 'heard'); const t = SAID[k] || SAID.any; return typeof t === 'string' ? t : t(land === 'egypt' ? '고센 남쪽' : '헤브론 동남쪽'); };
 // ------------------------------------------------------------------ 끊어진 물길 · 새 · 빛
 const line = (X0, Z0) => { const slabs = [], more = []; for (let j = 0; j < 32; j++) if (![9, 10, 17, 21].includes(j)) slabs.push([X0 - j * .453 + .45 * sin(j * .38), Z0 - j * .66, .60 - .16 * cos(j * .38), 1]);
   for (let k = 0; k < 15; k++) if (k !== 4 && k !== 9) { const u = k / 14; more.push([X0 - 15.2 - 18.6 * u + 1.5 * sin(u * 7), Z0 - 21.5 - 27.8 * u, .56 + .1 * sin(k * 2), 0]); } return { slabs, more }; };
@@ -51,7 +51,7 @@ const here = s => inJoseph() && g.mode === 'play' && F.open(s) && !(G.DW?.on?.()
     G.Haze.draw(list, 'farIn', [X0, y + 3.4, Z0 - .6], [X0, y + .4, Z0 - 1.6], 4.2, [.2, .9, 1], .8 * k * b * q, t, {}); }; }
 // ------------------------------------------------------------------ 물소리 · 지도
 if (G.Audio && G.Audio.ambient) { const a0 = G.Audio.ambient; G.Audio.ambient = function (o, dt) { try { if (o && !o.cave && here(g.S())) { const d = near(); if (d < 50) o.water = min(o.water === undefined ? 99 : o.water, d * .55); } } catch (e) { } return a0.apply(this, arguments); }; }
-let tk = 0; { const u0 = E.update; E.update = function (dt, s) { const r = u0 ? u0.apply(this, arguments) : undefined; if ((tk -= typeof dt === 'number' && dt < 1 ? dt : .016) <= 0) { tk = .5; if (here(s) && near() < 45) G.MapFog?.markName(site().n, 'seen'); } return r; }; }
+let tk = 0; { const u0 = E.update; E.update = function (dt, s) { const r = u0 ? u0.apply(this, arguments) : undefined; if ((tk -= typeof dt === 'number' && dt < 1 ? dt : .016) <= 0) { tk = .5; if (here(s)) { if (s.flags.mapKnown) for (const q of SITES) G.MapFog?.markName(q.n, 'heard', true); /* on the map from the start: one can set out for it */ if (near() < 45) G.MapFog?.markName(site().n, 'seen'); } } return r; }; }
 // ------------------------------------------------------------------ 어느 먼 날의 꿈 (메뉴 · 타이틀)
 F.leaf = () => inJoseph() ? '<button class="farL" data-far><span>어느 먼 날의 꿈 · 바위 도시 <small style="opacity:.7">IF</small></span></button>' : '';
 F.dream = () => { const p = g.P, s = g.S(); if (!inJoseph() || g.cineOn || G.Cine?.on) return;
