@@ -11,7 +11,7 @@ window.G = window.G || {};
    ink/ao = the drawn line and the contact shade of js/post.js (thinner, in the colour of what lies under it)
    dream  = how much of shade, bounce, ground and cel reaches the dream and vision lands (their moods are painted light: mostly left alone)
    sGain, sViolet, sVeil, bK: the numbers behind shade and bounce (level of the shade light, its violet, the sky veil laid into it, strength of the bounce). */
-const GFX = G.GFX = { on: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1,
+const GFX = G.GFX = { on: 1, skin: 1, shade: 1, bounce: 1, room: 1, flat: 1, ground: 1, cel: 1, rim: 1, ink: 1, ao: 1, dream: 0.3, sGain: 1.12, sViolet: 1, sVeil: 1, bK: 1,
   /* v62 part two: water = clear stylised water (colour by depth, calm far water, the sun's road, a foam line, the sky in it) · caustic = the net of light on a shallow bed
      air = the distance fades into the colour the sky has in that direction, low land hazier than heights, clean far ridges · hours = the colour script by hour (js/world.js)
      cloud = clouds with a lit edge and a cool underside, a soft sun with a wide glow · grass = blades that grow out of the ground's own colour · glow = the soft glow of js/post.js */
@@ -854,7 +854,7 @@ uniform mediump sampler2DArray uMask;uniform float uRe;uniform vec3 uRcSkin,uRcH
 /* v24 얼굴: the painted brows are wiped and drawn again per person (uFx0: height, thickness, tilt (+ = inner ends up: worried;
    - = down: stern), arch), with eye colour, lashes, age lines, the corners of the mouth and freckles (uFx1: smile, age, lashes,
    freckles). Emotions in a scene move the brows and the mouth (js/folk.js). Coordinates: the Joseph mesh's bind pose, metres. */
-in vec3 vBP;in float vLoose;uniform float uPlain,uClean;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
+in vec3 vBP;in float vLoose;uniform float uPlain,uClean,uGfxSkin;uniform highp float uBald;uniform float uFx;uniform vec4 uFx0,uFx1;uniform vec3 uBrowC,uEyeC;uniform float uShut,uMou;
 float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h);}
 float line(vec2 p,vec2 a,vec2 b,float w,float px){return 1.0-smoothstep(w*0.5-px,w*0.5+px,sdSeg(p,a,b));}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1248,6 +1248,11 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     vec3 s0=ref*(1.0+mix(0.3,1.0,max(ear,lim*0.3))*(clamp(L/0.76,mix(0.86,0.55,max(ear,lim)),1.08)-1.0));
     float bl=fr*(1.0-smoothstep(0.35,1.0,length((f-vec2(0.066,1.594))/vec2(0.03,0.017))));s0=mix(s0,s0*vec3(1.02,0.85,0.83),bl*(0.14+0.4*max(uFx1.z,0.0))*(1.0-faceAge)); // a little colour in the cheeks
     s0=mix(s0,s0*vec3(1.0,0.9,0.88),(1.0-smoothstep(0.006,0.014,length(f-vec2(0.0,1.603))))*fr*0.5);
+    { // v67 one colour from the face to the collar, the cuffs and the feet: below the chin the paint keeps only a breath of its own light and dark, and where skin meets cloth it is one or the other, never a pale mixture
+      float bod=uGfxSkin*(1.0-smoothstep(1.50,1.535,f.y))*(1.0-smoothstep(0.0,0.2,hr));
+      sk=mix(sk,smoothstep(0.30,0.58,sk),bod);skinM=mix(skinM,sk,bod);
+      s0=mix(s0,ref*(0.975+0.07*(clamp(L/0.76,0.45,1.05)-0.9)),bod);lim*=1.0-bod;
+    }
     col=mix(col,s0,sk*(1.0-art)*(1.0-0.12*lim));
     vec3 h0=hc*(.93+.14*smoothstep(.02,.3,L))*mix(.78,1.06,smoothstep(1.5,1.72,vBP.y));
     if(hr>.001||vLoose>.5)h0*=hairSheen(vBP,0.0);
@@ -1510,15 +1515,16 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   // v16.5 cel look (anime adventure style): cloth and hair get a crisp two-tone edge; faces stay evenly lit (only a truly
   // back-lit face falls into shadow) so features read cleanly; shadows are tinted (warm peach on skin, cool violet on cloth)
   // instead of grey, lit areas are flat and bright, and a soft rim outlines the silhouette.
-  float faceK=smoothstep(0.6,1.0,vSoft),neckK=0.0;
+  float faceK=smoothstep(0.6,1.0,vSoft),neckK=0.0,skinL=0.0;
 #ifdef TEX
-  { float s1=smoothstep(0.35,0.75,skinM);neckK=s1*(1.0-faceK);faceK=max(faceK,s1); } // v46 one skin, one light: the neck, the chest and the hands were shaded as cloth (cool, hard-edged) under a warm, evenly lit face
+  { float s1=smoothstep(0.35,0.75,skinM);neckK=s1*(1.0-faceK);faceK=max(faceK,s1);skinL=uGfxSkin*faceK; } // v46 one skin, one light: the neck, the chest and the hands were shaded as cloth (cool, hard-edged) under a warm, evenly lit face
 #endif
 #ifdef PAINT
   { }
   float hk=clamp(1.0-abs(vSoft-0.45)*6.0,0.0,1.0),fr=1.0-max(dot(N,V),0.0);
   col=mix(col,pow(col,vec3(0.94)),1.0);
-  float shs=mix(sh,1.0,mix(0.08,0.30,faceK)+0.34*neckK);
+  amb=mix(amb,dot(amb,vec3(0.30,0.59,0.11))*vec3(1.13,0.97,0.86),0.72*skinL); // v67 the shade on skin is the same skin, darker: sky light turned a neck under the chin and the open collar grey and mauve beside a warm face
+  float shs=mix(sh,1.0,mix(0.08,0.30,faceK)+(0.34+0.14*skinL)*neckK);
   float bl=0.66*smoothstep(-0.13,0.09,ndl)+0.34*smoothstep(0.30,0.58,ndl),fl=mix(0.10,0.0,faceAge)+0.90*smoothstep(-0.30,0.16,ndl);
   if(uGfxB.x>0.0){shs=mix(shs,max(shs,mix(sh,1.0,0.22)),uGfxB.x);bl=mix(bl,smoothstep(-0.10,0.16,ndl),0.75*uGfxB.x);} // v61 two clear values with one soft edge; a body's own shadow blotches less
   float lit=mix(bl,fl,faceK)*shs;
@@ -1531,7 +1537,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float mx=max(col.r,max(col.g,col.b)),sa=(mx-min(col.r,min(col.g,col.b)))/max(mx,0.05); // (dyed cloth keeps its depth: the coat of many colours must stay vivid)
     aP=mix(aP,mix(al*cool*mix(mix(uGfxC.x*1.04,0.98,sa*sa),0.86,lit),aP*1.05,faceK),uGfxB.x);}
   vec3 c=col*(aP+sunS*1.12*lit+(amb*0.55+uSunCol*0.18+vec3(0.10,0.095,0.11))*fill);
-  c+=col*sunS*vec3(0.42,0.10,0.03)*faceK*smoothstep(0.02,0.25,lit)*(1.0-smoothstep(0.35,0.85,lit))*0.55; // the warm edge where skin turns away from the sun
+  c+=col*sunS*vec3(0.42,0.10,0.03)*faceK*(1.0-0.6*neckK*skinL)*smoothstep(0.02,0.25,lit)*(1.0-smoothstep(0.35,0.85,lit))*0.55; // the warm edge where skin turns away from the sun
   vec3 Hv=normalize(uSunDir+V);float nh=max(dot(N,Hv),0.0);
   c+=uSunCol*(smoothstep(0.90,0.935,nh)*0.10*hk*col*4.0+pow(nh,20.0)*0.05*faceK)*shs;
   vec2 sx=normalize(uSunDir.xz+vec2(1e-4)),nx=N.xz/max(length(N.xz),1e-3);float side=smoothstep(-0.25,0.55,dot(nx,sx));
@@ -1727,6 +1733,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
   c=c*uTint+uEmis;
 #ifndef LEAF
   c+=vec3(1.0,0.74,0.32)*gnE*1.3;
+#endif
+  #if defined(SKIN)&&defined(PAINT)
+  if(faceK>0.5)oa=min(oa,0.9922); // v67 skin is marked for the contact shade of js/post.js
 #endif
   o=vec4(tone(fog(c,vW)),oa);
 #ifndef LEAF
@@ -2839,7 +2848,7 @@ R.render = function (S, W, H) {
   if (nTex) { // v19 textured GLB characters: the same cel shading, colour from their texture (unit 3)
     P = R.P.skinTex; gl.useProgram(P.p); setCommon(P, S); gl.uniform1i(P.U.uTex, 3);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.folkMask || R.dummyArr()); gl.uniform1i(P.U.uMask, 4);
-    if (R.folkRef) { gl.uniform3fv(P.U.uRefS, R.folkRef.s); gl.uniform4fv(P.U.uRefL, R.folkRef.l); } let re = -1;
+    if (P.U.uGfxSkin) gl.uniform1f(P.U.uGfxSkin, GFX.skin); if (R.folkRef) { gl.uniform3fv(P.U.uRefS, R.folkRef.s); gl.uniform4fv(P.U.uRefL, R.folkRef.l); } let re = -1;
     gl.activeTexture(gl.TEXTURE3);
     for (const k of S.skinned) {
       if (k.cull || !k.tex) continue; skinBones(P, k); gl.bindTexture(gl.TEXTURE_2D, k.tex); if (P.clean !== (k.mesh.folkUV || 0)) gl.uniform1f(P.U.uClean, P.clean = k.mesh.folkUV || 0);
