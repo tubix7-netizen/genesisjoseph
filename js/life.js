@@ -50,7 +50,7 @@ L.clearBubbles = () => { bubbles.forEach(b => b.el.remove()); bubbles.length = 0
 const chat = { t: 4, cool: {}, run: null };
 function chatter(dt, S) {
   const EP = Game.EP(), P = Game.P, ENT = Game.ENT;
-  if (chat.run) { const r = chat.run; r.t -= dt; if (r.t <= 0) { if (r.i >= r.lines.length) { chat.run = null; return; } const [who, txt] = r.lines[r.i]; const id = who === 0 ? r.a : who === 1 ? r.b : who; L.bubble(id, txt, 3.4); const n = ENT.npcs[id], o = ENT.npcs[id === r.a ? r.b : r.a]; if (n && o && !n.walk) n.face = Math.atan2(o.x - n.x, o.z - n.z); r.i++; r.t = 3.3; } return; }
+  if (chat.run) { const r = chat.run; r.t -= dt; if (r.t <= 0) { if (r.i >= r.lines.length) { chat.run = null; return; } const [who, txt] = r.lines[r.i]; const id = who === 0 ? r.a : who === 1 ? r.b : who; L.bubble(id, txt, 3.4); const n = ENT.npcs[id], o = ENT.npcs[id === r.a ? r.b : r.a]; if (n && o && !n.walk && !(Game.rooted && Game.rooted(n))) n.face = Math.atan2(o.x - n.x, o.z - n.z); r.i++; r.t = 3.3; } return; }
   chat.t -= dt; if (chat.t > 0 || !EP.chatter) return; chat.t = 6 + Math.random() * 8;
   const pool = EP.chatter.filter((c, i) => { if ((chat.cool[i] || 0) > S.day * 24 + S.time % 24) return false; if (c.when && !c.when(S, Game)) return false;
     const a = ENT.npcs[c.a], b = c.b ? ENT.npcs[c.b] : null; if (!a || !a.vis || a.talking || (c.b && (!b || !b.vis || b.talking))) return false;
@@ -72,7 +72,7 @@ function approach(dt, S) {
     a.rt -= dt; if (a.rt <= 0) { a.rt = 0.6; const k = 1.6 / Math.max(1, d); Game.npcWalk(a.id, P.x + (n.x - P.x) * k, P.z + (n.z - P.z) * k, null, a.def.speed || 2.6); delete S.npcPos[a.id]; }
     return; }
   appr.t -= dt; if (appr.t > 0) return; appr.t = 12 + Math.random() * 14;
-  if (G.UI.busy() || P.spd > 5 || P.act || (G.Combat && G.Combat.inCombat) || Game.cineOn || (G.Build && G.Build.placing) || Game.SET.chatty === 'off') return;
+  if (G.UI.busy() || P.spd > 5 || P.act || (G.Combat && G.Combat.inCombat) || Game.cineOn || (G.Build && G.Build.placing) || (Game.SET.chatty || 'off') === 'off') return;
   const now = S.day * 24 + S.time;
   const pool = EP.approach.filter(a => { if (a.once && S.flags['ap:' + a.key]) return false; if ((appr.cool[a.key] || 0) > now) return false; if (a.when && !a.when(S, Game)) return false; const n = ENT.npcs[a.id]; if (!n || !n.vis || n.walk || n.talking || n.follow) return false; const d = Math.hypot(n.x - P.x, n.z - P.z); return d < (a.range || 20) && d > 3.2; });
   if (!pool.length) return; const def = pool[Math.floor(Math.random() * pool.length)], n = ENT.npcs[def.id];

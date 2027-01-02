@@ -82,7 +82,11 @@ player.vz = player.spd = 0;
 const d = person('d', 0, 2);
 state.bond.d = { p: 15 };
 street.tick(0.2);
-assert.equal(d.emote.k, 'wave');
+assert(!d.emote); // everybody minds their own business...
+G.Game.SET.chatty = 'often';
+street.tick(0.2);
+assert.equal(d.emote.k, 'wave'); // ...unless the player asked for friendly neighbours
+G.Game.SET.chatty = 'off';
 d.emote = null;
 street.tick(8);
 assert(!d.emote);

@@ -1,5 +1,6 @@
 /* 약속의 길 — v31 알아보는 눈 (heed.js)
-   마을 사람들이 요셉의 차림과 행동을 보고 반응해요. 말을 걸지 않아도 세상이 요셉을 알아봐요.
+   v61 사람들은 저마다 제 할 일을 해요. 지나간다고 쳐다보거나 몸을 돌리거나 먼저 인사하지 않아요. 부딪히거나, 말을 걸거나, 무기를 겨누거나, 짐승으로 덮칠 듯 달려올 때만 반응해요.
+   (설정 「주민이 먼저 말 걸기」를 「자주」로 두면 예전처럼 요셉의 차림과 행동을 알아보고 말해요.)
    · 짐승을 타고 달려오면 비켜서고, 무기를 겨누면 뒷걸음치며 손을 들어요. 바로 곁에서 휘두르면 움찔해요.
    · 흠뻑 젖었거나 다쳤으면 걱정하고(하루 한 번은 약초를 나눠 줘요), 무거운 것을 들면 비켜 주고, 높은 데 올라가면 내려오라고 해요.
    · 웅크리고 숨어 있으면 수상해하고(아이들은 숨바꼭질인 줄 알아요), 빤히 쳐다보고 서 있으면 머쓱해해요. 개를 데리고 다니면 신기해해요.
@@ -34,7 +35,7 @@ const SAY = { /* a: grown-ups · o: an old man to a young Joseph · k: children 
 const CD = { ride: 3.5, aim: 6, swing: 7, wet: 60, hurt: 40, hurt2: 60, carry: 45, sneak: 26, high: 30, night: 50, stare: 30, dog: 55, torch: 70, swim: 45 }, last = {}, who = {}, hops = []; let clk = 0, T = 0, mute = 0, sneakT = 0, stareT = 0, stareId = null;
 const ready = (k, id) => clk - (last[k] || -99) > CD[k] && clk - (who[id] || -99) > 9;
 function voice(n, id, k, wait) { last[k] = clk; who[id] = clk; if (quiet(n) || mute > clk || !G.Life || !G.Life.bubble) return; const p = SAY[k][kidOf(n) ? 'k' : SAY[k].o && G.NpcAI && G.NpcAI.tone && G.NpcAI.tone(n) === 'old' ? 'o' : 'a'], l = rnd(p); mute = clk + 2.4; const go = () => { if (n.vis && !n.talking) { G.Life.bubble(id, l, 2.4); sfx('blip', { pitch: kidOf(n) ? 1.7 : (n.d.look && n.d.look.fem) ? 1.35 : 0.9, vol: 0.4, x: n.x, z: n.z }); } }; if (wait) setTimeout(go, wait); else go(); }
-const faceP = n => { if (!n.walk && !n.sit && !n.d.sit) n.face = Math.atan2(P().x - n.x, P().z - n.z); };
+const faceP = n => { if (G.Gaze) G.Gaze.at(n, 'hero', 1.6); if (!n.walk && !n.sit && !n.d.sit && !(Game.rooted && Game.rooted(n))) n.face = Math.atan2(P().x - n.x, P().z - n.z); }, look1 = (n, t) => { if (G.Gaze) G.Gaze.at(n, 'hero', t || 1.4); }, open = () => Game.SET.chatty === 'often'; // open: they speak first
 const act = (n, k, dur) => { if (!n.sit && !n.d.sit && !n.walk) n.emote = { k, t: 0, dur: dur || 1.6, amb: true, idle: true }; };
 /* a quick step out of the way: the body gives, the feet follow */
 function hop(n, dx, dz, m) { if (n.sit || n.d.sit || n.d.fixed || n.d.kneel) return; const l = hyp(dx, dz) || 1; hops.push({ n, x: dx / l, z: dz / l, m: m || 1, t: 0.34 }); if (G.Motion && G.Motion.react && n.rig) G.Motion.react(n.rig, dx / l, dz / l, n.face, 0.5); }
@@ -44,12 +45,12 @@ const sees = n => { const p = P(), a = Math.abs(G.angDiff(n.face, Math.atan2(p.x
 let nodT = 0; const near0 = new WeakMap();
 function passBy(L, p, fx, fz, h) { if (p.ride || p.act || p.carry || p.swim || p.indoor || p.spd < 0.5) return; const run = p.spd > 4.6, viz = /Vizier|^w[A-Z]/.test(S().outfit || '');
   for (const [d, id, n] of L) { if (d > 5) break; const q = near0.get(n) || {}, dx = n.x - p.x, dz = n.z - p.z, a = dx * fx + dz * fz, side = dx * fz - dz * fx, free = !n.walk && !n.sit && !n.d.sit && !n.act && !n.d.act && !(n.emote && !n.emote.idle) && !n._chat && !n.exchange; if (!free || n.d.fixed) continue;
-    if (a > 0.2 && a < (run ? 2.6 : 1.7) && Math.abs(side) < 0.72 && clk - (q.hop || -99) > 3.5) { q.hop = clk; near0.set(n, q); const w = side >= 0 ? 1 : -1; const c = hops.length; hop(n, fz * w, -fx * w, run ? 0.62 : 0.4); if (hops[c]) { hops[c].t = hops[c].T = run ? 0.4 : 0.55; hops[c].rot = G.angDiff(n.face, Math.atan2(-dx, -dz)) * 0.45; } /* the shoulder turns with the step */ if (run) setTimeout(() => { if (n.vis && !n.talking) faceP(n); }, 500); continue; }
-    if (!run && !quiet(n) && a > 0.8 && d > 1.9 && d < 4.4 && clk - nodT > 5 && clk - (q.nod || -99) > 75 && sees(n) && h > 4.5 && h < 22) { q.nod = nodT = clk; near0.set(n, q); if (G.Gaze) G.Gaze.at(n, 'hero', 2.6); act(n, kidOf(n) ? 'wave' : viz ? 'bow' : 'nod', viz ? 1.7 : 1.3); } } }
+    if (a > 0.2 && a < (run ? 2.6 : 1.7) && Math.abs(side) < 0.72 && clk - (q.hop || -99) > 3.5) { q.hop = clk; near0.set(n, q); const w = side >= 0 ? 1 : -1; const c = hops.length; hop(n, fz * w, -fx * w, run ? 0.62 : 0.4); if (hops[c]) { hops[c].t = hops[c].T = run ? 0.4 : 0.55; if (open()) hops[c].rot = G.angDiff(n.face, Math.atan2(-dx, -dz)) * 0.45; } if (run) look1(n, 1.1); /* v61 he makes room with half a step and goes on with what he was doing */ continue; }
+    if (open() && !run && !quiet(n) && a > 0.8 && d > 1.9 && d < 4.4 && clk - nodT > 5 && clk - (q.nod || -99) > 75 && sees(n) && h > 4.5 && h < 22) { q.nod = nodT = clk; near0.set(n, q); if (G.Gaze) G.Gaze.at(n, 'hero', 2.6); act(n, kidOf(n) ? 'wave' : viz ? 'bow' : 'nod', viz ? 1.7 : 1.3); } } }
 function look(dt) { const s = S(), p = P(), h = s.time % 24, hero = s.hero || {}, C = G.Combat, fx = Math.sin(p.face), fz = Math.cos(p.face); const L = people(14); if (!L.length) { sneakT = stareT = 0; return; } const awake = L.filter(x => !x[2].sleep && !x[2].sleeping), near = awake[0]; if (!near) return;
   passBy(awake, p, fx, fz, h);
   // riding hard at somebody
-  if (p.ride && p.spd > 5.5) { for (const [d, id, n] of awake) { if (d > 6.5) break; const dx = n.x - p.x, dz = n.z - p.z, a = dx * fx + dz * fz, side = dx * fz - dz * fx; if (a > 0.6 && Math.abs(side) < 1.7 && clk - (n.hopT || -9) > 2.2) { n.hopT = clk; const q = side >= 0 ? 1 : -1; hop(n, fz * q, -fx * q, 1.5 - Math.abs(side) * 0.5); if (ready('ride', id)) { voice(n, id, 'ride'); setTimeout(() => faceP(n), 400); } } } return; }
+  if (p.ride && p.spd > 5.5) { for (const [d, id, n] of awake) { if (d > 6.5) break; const dx = n.x - p.x, dz = n.z - p.z, a = dx * fx + dz * fz, side = dx * fz - dz * fx; if (a > 0.6 && Math.abs(side) < 1.7 && clk - (n.hopT || -9) > 2.2) { n.hopT = clk; const q = side >= 0 ? 1 : -1; hop(n, fz * q, -fx * q, 1.5 - Math.abs(side) * 0.5); look1(n, 1.6); if (ready('ride', id)) voice(n, id, 'ride'); } } return; }
   // a weapon pointed at them, or swung beside them
   const aim = (Game.CAM.aimK || 0) > 0.6 && hero.mode === 'ranged'; if (aim) for (const [d, id, n] of awake) { if (d > 13) break; const a = Math.abs(G.angDiff(p.face, Math.atan2(n.x - p.x, n.z - p.z))); if (a < 0.24 && sees(n) && ready('aim', id)) { voice(n, id, 'aim'); faceP(n); hop(n, n.x - p.x, n.z - p.z, 0.9); act(n, 'raiseHands', 2.4); if (!quiet(n)) Eco.remember(id, '무기를 겨누어 겁을 주었어요'); break; } }
   if (p.act && /^swing/.test(p.act)) for (const [d, id, n] of awake) { if (d > 3.2) break; if (ready('swing', id)) { voice(n, id, 'swing'); if (!kidOf(n)) hop(n, n.x - p.x, n.z - p.z, 0.8); else act(n, 'clap', 1.6); break; } }
@@ -57,12 +58,14 @@ function look(dt) { const s = S(), p = P(), h = s.time % 24, hero = s.hero || {}
   const [d, id, n] = near, W = Game.W(), seen = awake.find(x => x[0] < 7.5 && sees(x[2]));
   // hurt, wet, burdened
   if (seen) { const [, i2, m] = seen, hp = hero.hpMax ? hero.hp / hero.hpMax : 1, wet = G.Climate ? G.Climate.wet : 0;
-    if (hp < 0.4 && !quiet(m)) { if (hero.careDay !== s.day && !kidOf(m) && ready('hurt', i2)) { hero.careDay = s.day; voice(m, i2, 'hurt'); faceP(m); act(m, 'point', 1.4); setTimeout(() => { hero.hp = Math.min(hero.hpMax, hero.hp + hero.hpMax * 0.35); sfx('pickup', { pitch: 1.2 }); G.UI.toast && G.UI.toast(`${m.name}이(가) 약초를 나눠 주었어요 · 체력 회복`.replace(/(.)이\(가\)/, (q, c) => { const k = c.charCodeAt(0) - 0xac00; return c + (k >= 0 && k % 28 ? '이' : '가'); })); G.UI.hud(); Eco.remember(i2, '다친 요셉에게 약초를 나누어 주었어요'); }, 1200); return; } if (ready('hurt2', i2)) { voice(m, i2, 'hurt2'); faceP(m); return; } }
+    if (hp < 0.4 && !quiet(m)) { if (hero.careDay !== s.day && !kidOf(m) && seen[0] < 3.2 && ready('hurt', i2)) { hero.careDay = s.day; voice(m, i2, 'hurt'); faceP(m); act(m, 'point', 1.4); setTimeout(() => { hero.hp = Math.min(hero.hpMax, hero.hp + hero.hpMax * 0.35); sfx('pickup', { pitch: 1.2 }); G.UI.toast && G.UI.toast(`${m.name}이(가) 약초를 나눠 주었어요 · 체력 회복`.replace(/(.)이\(가\)/, (q, c) => { const k = c.charCodeAt(0) - 0xac00; return c + (k >= 0 && k % 28 ? '이' : '가'); })); G.UI.hud(); Eco.remember(i2, '다친 요셉에게 약초를 나누어 주었어요'); }, 1200); return; } if (open() && ready('hurt2', i2)) { voice(m, i2, 'hurt2'); faceP(m); return; } }
+    if (!open()) return;
     if (wet > 0.6 && !p.swim && ready('wet', i2)) { voice(m, i2, 'wet'); faceP(m); act(m, 'point'); return; }
     if (p.carry && p.spd > 0.4 && ready('carry', i2)) { voice(m, i2, 'carry'); faceP(m); if (seen[0] < 1.8) hop(m, m.x - p.x, m.z - p.z, 0.5); return; }
     if (p.swim && ready('swim', i2)) { voice(m, i2, 'swim'); faceP(m); act(m, 'wave'); return; } if (p.y > W.heightAt(p.x, p.z) + 2.4 && !p.ride && ready('high', i2)) { voice(m, i2, 'high'); faceP(m); act(m, 'point', 2); return; }
     if ((h > 21.5 || h < 4.5) && p.spd > 5 && ready('night', i2)) { voice(m, i2, 'night'); faceP(m); return; }
     if (G.Dogs && seen[0] < 5 && p.spd < 3 && ready('dog', i2) && G.Dogs.list.some(q => q.near && q.st === 'follow' && hyp(q.x - p.x, q.z - p.z) < 4)) { voice(m, i2, 'dog'); faceP(m); act(m, kidOf(m) ? 'cheer' : 'laugh'); return; } }
+  if (!open()) return;
   // lurking and staring
   if (p.crouch && d < 6 && sees(n)) { sneakT += dt; if (sneakT > 2.6 && ready('sneak', id)) { sneakT = 0; voice(n, id, 'sneak'); faceP(n); act(n, kidOf(n) ? 'point' : 'crossArms', 2); } } else sneakT = 0;
   if (!p.crouch && p.spd < 0.15 && d < 2.6 && Math.abs(G.angDiff(p.face, Math.atan2(n.x - p.x, n.z - p.z))) < 0.4 && !Game.lookingAt) { if (stareId !== id) { stareId = id; stareT = 0; } stareT += dt; if (stareT > 9 && ready('stare', id)) { stareT = 0; voice(n, id, 'stare'); faceP(n); act(n, 'think', 2); } } else stareT = 0; }

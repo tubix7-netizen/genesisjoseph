@@ -361,8 +361,7 @@ function stepAside(n, p) {
     n._mw = clock + 3;
     const face = n.homeFace;
     localWalk(n.id, tx, tz, () => { n.homeFace = face; }, 2.3);
-    if (G.Gaze) G.Gaze.at(n, 'hero', 0.8);
-    return;
+    return; /* v61 (he steps aside without a look) */
   }
 }
 function streetLook(s) {
@@ -383,6 +382,7 @@ function streetLook(s) {
     if (n.wander && n.wander.tx !== null && n.wander.wait <= 0 && d > 3) pass(n, n.wander, p);
     if (!onFoot || d > 3.8 || !free(n) || n.sit || n.act || n.emote || n._ldK || n._mw > clock || n.d.sit) continue;
     if (p.spd > 1.6) { stepAside(n, p); continue; }
+    if (Game.SET.chatty !== 'often') continue; /* v61 저마다 제 할 일을 한다 */
     // A familiar face gets a silent greeting, once per day. No cut or dialogue box.
     if (nextHello > clock || n._helloDay === s.day || p.act || p.crouch || G.Combat && G.Combat.inCombat) continue;
     const bond = (s.bond && s.bond[n.id] && s.bond[n.id].p) || 0, friend = (s.fr && s.fr[n.id]) || 0;
@@ -395,7 +395,7 @@ function streetLook(s) {
 ST.on = () => true;
 ST.tick = function (dt) { const s = S(); if (!s || Game.mode !== 'play' || /^p_/.test(s.step)) return;
   if (Game.cineOn || (G.Cine && G.Cine.on) || (G.Weather && G.Weather.rainy()) || (G.DW && G.DW.on && G.DW.on())) { if (runs.length + games.length + visits.length + helps.length) ST.clear(); return; }
-  try { clock += dt; streetLook(s); tickVisits(dt); tickRuns(dt); tickGames(dt); tickHelps(dt); if ((pickT -= dt) <= 0) { pickT = 3.5 + Math.random() * 4; if (!G.UI.busy() && Game.SET.chatty !== 'off') pick(); } } catch (e) { console.error('street', e); } };
+  try { clock += dt; streetLook(s); tickVisits(dt); tickRuns(dt); tickGames(dt); tickHelps(dt); if ((pickT -= dt) <= 0) { pickT = 3.5 + Math.random() * 4; if (!G.UI.busy()) pick(); /* v61 (what neighbours do with each other goes on whether or not they speak to Joseph first) */ } } catch (e) { console.error('street', e); } };
 ST.clear = function () { for (const r of runs) { release(r.a, true); release(r.b, true); } for (const g of games) { release(g.a, true); release(g.b, true); } for (const v of visits) { release(v.n, true); release(v.o); } for (const e of helps) { release(e.w); release(e.h, true); }
   runs.length = games.length = visits.length = helps.length = 0; };
 ST.state = () => ({ runs: runs.length, games: games.length, visits: visits.length, helps: helps.length });

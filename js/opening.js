@@ -30,7 +30,7 @@ function setup() {
   const seg = (k, opts, cur) => `<div class="seg">${opts.map(o => `<button data-k="${k}" data-v="${o[0]}" class="${cur === o[0] ? 'on' : ''}">${o[1]}</button>`).join('')}</div>`;
   $('opSetup').innerHTML = `<div class="n-kick">여정을 떠나기 전에</div><h2>처음 설정</h2>
     <div class="set"><span>시점</span>${seg('view', [['shoulder', '어깨 너머'], ['classic', '멀리서 보기']], SET.view === 'classic' ? 'classic' : 'shoulder')}</div>
-    <div class="set"><span>주민이 먼저 말 걸기</span>${seg('chatty', [['often', '자주'], ['some', '가끔'], ['off', '끄기']], SET.chatty || 'some')}</div>
+    <div class="set"><span>주민이 먼저 말 걸기</span>${seg('chatty', [['often', '자주'], ['some', '가끔'], ['off', '끄기']], SET.chatty || 'off')}</div>
     <div class="set"><span>음악</span>${seg('music', [['0.6', '켜기'], ['0', '끄기']], (SET.music === 0 ? '0' : '0.6'))}</div>
     <p class="op-tip">설정은 나중에 메뉴 → 설정에서 언제든 바꿀 수 있어요.</p><button class="btn big" id="opGo">${D.def.startLabel || ((Game.EP().hero || '') + '의 이야기 시작하기')}</button>`;
   $('opSetup').onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();

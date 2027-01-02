@@ -333,17 +333,20 @@ const BMP = {}; Pe.bump = BMP;
 let lpx = null, lpz = null, clk = 0;
 function bumpTick(dt) { clk += dt; const Pl = P(), now = clk, ENT = Game.ENT; if (!ENT) return; // game time, so a pause does not count
   const mv = lpx === null ? 0 : Math.hypot(Pl.x - lpx, Pl.z - lpz) / Math.max(dt, 1e-3); lpx = Pl.x; lpz = Pl.z; const sp = mv > 15 ? 0 : Math.max(mv, Pl.spd || 0); // how fast the hero really moved (a jump across the map is not a bump)
-  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || n.talking || n.follow || n.pass || n.seatY || n.d.fixed || n.d.sit || n.sit || n.sleep || (typeof n.d.noTalk === 'function' && n.d.noTalk(Game.S(), Game))) continue; // (no friendly 「oops」 from someone the story keeps silent)
+  for (const id in ENT.npcs) { const n = ENT.npcs[id]; if (!n.vis || n.talking || n.follow || n.pass || n.d.fixed || n.sleep || (typeof n.d.noTalk === 'function' && n.d.noTalk(Game.S(), Game))) continue; // (no friendly 「oops」 from someone the story keeps silent)
     const dx = n.x - Pl.x, dz = n.z - Pl.z, d = Math.hypot(dx, dz), b = BMP[id] || (BMP[id] = { t: -9, anc: null, idle: 0 });
+    /* v61 앉은 사람과 일하는 사람: 부딪히면 움찔하고 고개만 들어 본다. 자리에서 밀려나거나 앉은 채로 돌지 않는다 */
+    const still = n.sit || n.d.sit || n.seatY || (Game.rooted && Game.rooted(n)) || (!n.d.animal && !n.walk && !!n.act);
     // remember where a person who stands still belongs
     if (!n.walk && !n.wander && !b.off) { b.idle += dt; if (b.idle > 1.5) b.anc = [n.x, n.z, n.homeFace !== undefined ? n.homeFace : n.face]; } else if (n.walk || n.wander) { b.idle = 0; b.anc = null; }
     const R = n.d.animal ? 1.25 : 0.95; // the hero's and their colliders meet at about 0.8 m
     if (d < R && sp > 1.1 && now - b.t > 2.6 && !(G.Cine && G.Cine.on) && !Game.cineOn) { b.t = now;
-      const k = Math.min(0.35, (R - d) + sp * 0.04); n.x += dx / (d || 1) * k; n.z += dz / (d || 1) * k; if (b.anc) b.off = true;
+      if (!still) { const k = Math.min(0.35, (R - d) + sp * 0.04); n.x += dx / (d || 1) * k; n.z += dz / (d || 1) * k; if (b.anc) b.off = true; }
+      if (!n.d.animal) { if (G.Gaze) G.Gaze.at(n, 'hero', 1.9); if (G.Motion && G.Motion.react && n.rig) G.Motion.react(n.rig, dx / (d || 1), dz / (d || 1), n.face, still ? 0.3 : 0.5); }
       if (n.d.animal) { G.Life && G.Life.bubble && G.Life.bubble(id, BUMP.animal[Math.floor(Math.random() * 3)], 1.8); continue; }
       const p = Pe.of(id); if (!p) continue; const pool = BUMP[p.grp !== 'kid' && grand() ? 'v' : p.grp][p.mbti[0]], l = fill(pool[Math.floor(Math.random() * pool.length)], { you: youOf(p) || '' });
-      G.Life && G.Life.bubble && G.Life.bubble(id, l, 2.2); n.face = Math.atan2(Pl.x - n.x, Pl.z - n.z);
-      n.emote = { k: p.age === 'kid' ? (p.mbti[0] === 'E' ? 'laugh' : 'think') : p.mbti[0] === 'E' ? 'wave' : 'think', t: 0, dur: 1.4, amb: true, idle: true };
+      G.Life && G.Life.bubble && G.Life.bubble(id, l, 2.2); if (!still) n.face += Math.max(-0.6, Math.min(0.6, G.angDiff(n.face, Math.atan2(Pl.x - n.x, Pl.z - n.z))));
+      if (!still) n.emote = { k: p.age === 'kid' ? (p.mbti[0] === 'E' ? 'laugh' : 'think') : p.mbti[0] === 'E' ? 'wave' : 'think', t: 0, dur: 1.4, amb: true, idle: true };
       G.Audio && G.Audio.sfx('blip', { pitch: p.age === 'kid' ? 1.7 : p.fem ? 1.35 : 0.9, vol: 0.4, x: n.x, z: n.z }); }
     // walk back to their place once the hero has stepped away
     if (b.off && b.anc && !n.walk && d > 1.6 && now - b.t > 2.4) { const [ax, az, af] = b.anc, g = Math.hypot(n.x - ax, n.z - az);
