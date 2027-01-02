@@ -2265,6 +2265,7 @@ void main(){
 #else
     lod=max(lod-0.7,0.0);vec3 m=textureLod(uMirT,mu+off,lod).rgb*0.40+textureLod(uMirT,mu+off*1.15+vec2(0.0,bl),lod).rgb*0.30+textureLod(uMirT,mu+off*0.85-vec2(0.0,bl),lod).rgb*0.30;
 #endif
+    { float lm=dot(m,vec3(0.30,0.55,0.15)),dw=smoothstep(0.25,0.6,dot(uSkyHor,vec3(0.333)))*0.60; m=mix(m,mix(mir,lm*vec3(0.40,0.98,1.30),0.7),dw); } // (by day the water keeps a clear blue of its own, also where it mirrors sand)
     mir=mix(mir,m,mk);
   }
   // A broken reflection of the adjacent vessel, in hull coordinates, where no mirrored picture serves; the cream along its waterline always.
