@@ -1436,9 +1436,9 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col*=1.0+0.10*uLand.x*(1.0-green)*(1.0-smoothstep(0.0,0.035,abs(wl-lap-0.045)))*detail;
   }
   if(uLand.x>0.0){ // v68 what the ground is made of, near the eye: wind-combed sand, crumbs of soil, mud cracked by the sun beside the water, layers in the cut of a slope
-    float px=max(fwidth(vW.x),fwidth(vW.z)),rk=smoothstep(0.24,0.42,slope),s=rk>0.5?3.1:2.3,lod=log2(max(px,1e-5)*256.0/s),f=uLand.x*(1.0-smoothstep(3.1,5.2,lod));
+    float px=max(fwidth(vW.x),fwidth(vW.z)),rk=smoothstep(0.24,0.42,slope),s=rk>0.5?3.1:2.3,lod=log2(max(px,1e-5)*256.0/s),f=uLand.x*(1.0-smoothstep(3.1,5.2,lod+uLand.z));
     if(f>0.01){
-      vec4 t;float k=0.0,kt=0.0;
+      vec4 t;
       if(rk>0.01){vec2 sd=abs(N.x)>abs(N.z)?vec2(vW.z,vW.y):vec2(vW.x,vW.y);float ly=uRock.r-uRock.b>0.17?4.0:3.0;t=landAt(sd/3.1+vec2(0.0,n1*0.05),ly,max(lod,0.0));
         vec3 tg=abs(N.x)>abs(N.z)?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0);N=normalize(N+(tg*t.r+vec3(0.0,1.0,0.0)*t.g)*(0.42*f*rk));
         col*=1.0+(0.17*t.b-0.22*smoothstep(0.25,0.85,-t.a))*f*rk;}
@@ -1461,7 +1461,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float px=max(fwidth(vW.x),fwidth(vW.z)),lod=log2(max(px,1e-5)*256.0/1.25),f=uLand.x*(1.0-smoothstep(3.3,5.4,lod));
     if(f>0.01){vec4 t=landAt(vW.xz/1.25,1.0,max(lod,0.0));N=normalize(N+vec3(t.r,0.0,t.g)*0.46*f);col*=1.0+f*(0.20*t.b+0.16*smoothstep(0.35,0.9,t.a)-0.24*smoothstep(0.25,0.85,-t.a));}
   }else if(vSoft< -14.5){ /* v68 a rock (code -15): the layers of the stone go round it, a crack is a dark line with a lit lip, and the top is plain weathered stone */
-    vec2 ax=abs(N.xz);bool sx=ax.x>ax.y;float s=2.9,px=length(fwidth(vW))*0.7,lod=log2(max(px,1e-5)*256.0/s),f=uLand.x*(1.0-smoothstep(3.3,5.4,lod));
+    vec2 ax=abs(N.xz);bool sx=ax.x>ax.y;float s=2.9,px=length(fwidth(vW))*0.7,lod=log2(max(px,1e-5)*256.0/s),f=uLand.x*(1.0-smoothstep(3.3,5.4,lod+uLand.z));
     float far=1.0-smoothstep(0.10,0.55,px),y=vW.y+0.22*noise(vW.xz*0.55); // (broad layers carry it on into the distance)
     float bd=noise(vec2(y*1.9,3.0))*0.62+noise(vec2(y*5.3,9.0))*0.38;
     col*=mix(vec3(1.0),mix(vec3(0.84,0.82,0.86),vec3(1.10,1.06,0.98),smoothstep(0.36,0.60,bd)),far*uLand.x*smoothstep(0.95,0.55,N.y));
@@ -2743,7 +2743,7 @@ function setCommon(P, S) {
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, S.env.fogCol);
   if (u.uFogDen) gl.uniform1f(u.uFogDen, S.env.fogDen);
   if(u.uFibre){gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,R.fibreTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uFibre,8);}
-  if(u.uLandT){gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D_ARRAY,R.landTex||R.dummyArr());gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uLandT,9);gl.uniform4f(u.uLand,GFX.on&&R.landTex?GFX.land*(S.cam&&S.cam[0]>1500?GFX.dream:1):0,S.water?.level??-1000,0,0);}
+  if(u.uLandT){gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D_ARRAY,R.landTex||R.dummyArr());gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uLandT,9);gl.uniform4f(u.uLand,GFX.on&&R.landTex?GFX.land*(S.cam&&S.cam[0]>1500?GFX.dream:1):0,S.water?.level??-1000,R.shadowOne?1.3:0,0);} // (z: the lowest tier keeps it to the nearest ground)
   if(u.uTuft){const o=GFX.on?1:0;gl.uniform2f(u.uTuft,o*GFX.clump,o*GFX.gust);}
   if(u.uGust)gl.uniform1f(u.uGust,GFX.on?GFX.gust:0);
   if(u.uLens)gl.uniform1f(u.uLens,GFX.on?GFX.lens:0);

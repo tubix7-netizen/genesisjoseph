@@ -80,8 +80,8 @@ void main(){
   vec3 c=vPaint;
   if(uRidge*vHill.w>.01){ // v68 buttresses and gullies running down, layers of stone running round: broad brush marks, so that a far range is a body and not a cut-out
     float a=atan(vHill.x,vHill.y)*40.7436654,h=vHill.z; // (256 cells round the sky: the noise closes on itself)
-    float g=noise(vec2(a+h*1.6,h*3.1))*.66+noise(vec2(a*3.-h*2.2,h*7.+7.))*.34; // (a slant: no combed stripes)
-    float y=h*11.+g*1.9,b=noise(vec2(a,y))*.7+noise(vec2(a*3.,y*2.7))*.3,px=fwidth(y);
+    bool lo=uRidge<1.;float g=lo?noise(vec2(a*2.+h*1.6,h*4.1)):noise(vec2(a+h*1.6,h*3.1))*.66+noise(vec2(a*3.-h*2.2,h*7.+7.))*.34; // (a slant: no combed stripes)
+    float y=h*11.+g*1.9,b=lo?noise(vec2(a,y*1.3)):noise(vec2(a,y))*.7+noise(vec2(a*3.,y*2.7))*.3,px=fwidth(y);
     float m=(smoothstep(.40,.56,g)-.5)*.72+(smoothstep(.38,.60,b)-.5)*.62*(1.-smoothstep(.35,1.2,px));
     c*=1.+uRidge*vHill.w*m*vec3(.27,.235,.17);
   }
@@ -150,7 +150,7 @@ V.make=function(gl,compile,common){
 V.draw=function(gl,p,scene,set){
   gl.useProgram(p.p);set(p,scene);
   gl.uniform3fv(p.U.uTop,scene.env.skyTop);
-  gl.uniform1f(p.U.uAir,scene.air);gl.uniform1f(p.U.uRidge,G.GFX&&G.GFX.on?G.GFX.ridge:0);
+  gl.uniform1f(p.U.uAir,scene.air);gl.uniform1f(p.U.uRidge,G.GFX&&G.GFX.on?G.GFX.ridge*(G.R.shadowOne?.9:1):0);
   gl.uniform1f(p.U.uFlash,scene.env.flash||0);
   gl.bindVertexArray(p.vao);gl.disable(gl.CULL_FACE);
   gl.drawElements(gl.TRIANGLE_STRIP,p.length,gl.UNSIGNED_SHORT,0);
