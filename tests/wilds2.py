@@ -7,7 +7,9 @@ MORE="""()=>{
  window.press=(n=60)=>{g.pressAction();sim(n);let k=0;while(g.cineOn&&k++<40){C.skipAll();sim(6)}return sim(12)};
  window.W2=G.Wilds2;window.A=G.Wilds2.AT;
  window.off=(k,dx,dz)=>[A[k][0]+dx,A[k][1]+dz];
- window.trip=(st,x,z)=>{s().step=st;s().time=13.37;g.teleport(x,z,1.2);sim(6);g.CAM.yaw=2.2;
+ window.trip=(st,x,z)=>{s().step=st;s().time=13.37;
+  if(st==='j_end')s().q.goshen=s().flags.freeIntro=1; // what every real save of the last step holds: without it the epilogue film plays on loading
+  g.teleport(x,z,1.2);sim(6);g.CAM.yaw=2.2;
   const S0=s(),a=[P.x,P.y,P.z,P.face,S0.time,S0.day,S0.silver,JSON.stringify(S0.inv)];
   G.FarCity.dream();sim(3);const inside=d.cur();d.leave();const S1=s(),b=[P.x,P.y,P.z,P.face,S1.time,S1.day,S1.silver,JSON.stringify(S1.inv)];
   return [inside,d.cur(),S1.step,a.every((v,i)=>typeof v==='number'?Math.abs(v-b[i])<.06:v===b[i]),Math.abs(g.CAM.yaw-2.2)<.01,a.join()+' > '+b.join()]};
@@ -24,7 +26,7 @@ def check(page,port):
     r=page.evaluate
     def run(code,expected):
         actual=r(code)
-        assert actual==expected,(code,actual,expected,r("[d.cur(),g.ctx()?.key,P.x,P.y,P.z,g.cineOn,U.busy(),s().flags.w2]"))
+        assert actual==expected,(code,actual,expected,r("[d.cur(),g.ctx()?.key,P.x,P.y,P.z,g.cineOn,U.busy(),JSON.stringify(U._bf),s().step,s().flags.w2]"))
     r(BOOT);r(MORE)
     for st,x,z in (('p_wake',172,160),('c2_work',-42,60),('c5_farm',-64,-142),('j_end',-12,-204)):
         t=r(f"trip('{st}',{x},{z})");assert t[:5]==['petra',None,st,True,True],t
@@ -32,7 +34,7 @@ def check(page,port):
 
     # not offered to a prisoner; open to a free man; found on the map by coming near
     run("s().step='c3_days';G.FarCity.open(s())",False)
-    run("s().step='c5_farm';s().flags.mapKnown={};G.FarCity.rumor(s(),'any').includes('고센 남쪽')",True)
+    run("s().step='f_year1';s().flags.mapKnown={};G.FarCity.rumor(s(),'any').includes('고센 남쪽')",True)
     run("s().time=12;go(62,160);sim(30);[s().flags.mapKnown[G.FarCity.SITES[1].n],G.FarCity.rumor(s(),'any')]",['seen',None])
     run("go(60,164);step([[79,184.2],[80,187.04]])",'ptSeam')
 
@@ -57,7 +59,7 @@ def check(page,port):
 
     # the four places
     run("s().step='j_end';s().time=12;s().flags.w2={};go(...off('star',12,14));step([off('star',3,4)]);[1,3,6].map((i,n)=>{const a=i*Math.PI*2/7+.3,x=A.star[0]+Math.sin(a)*4.8,z=A.star[1]+Math.cos(a)*4.8;let k=0;while(k++<7&&(s().flags.w2.st||[2,1,3])[n]){g.teleport(x,z,a);sim(4);press(58)}return k<8});!!s().flags.w2.star",True)
-    run("go(...off('eagle',6.5,-8.4))",'w2chick')
+    run("go(...off('eagle',6.4,-7.9))",'w2chick')
     run("press(50);P.carry",'eaglet')
     run("step([off('eagle',3.2,-5.2),off('eagle',3.2,3.2),off('eagle',-3.2,3.2),off('eagle',-3.2,-3.2),off('eagle',1.3,-3.2),off('eagle',.9,-.9)])",'w2nest')
     run("press();[s().flags.w2.eagle,P.carry,Math.abs(P.y-W2.eagTop)<.2]",[1,None,True])
