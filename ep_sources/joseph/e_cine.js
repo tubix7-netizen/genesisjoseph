@@ -226,7 +226,7 @@ function cinSold(S, G, next) {
       t: '때에 미디안 사람 상고들이 지나는지라 그들이 요셉을 구덩이에서 끌어올리고…', ref: '창세기 37:28', sfx: 'rope' },
     { fn: () => { path.ready(); place('midian', top[0] + 2.7, top[1] - 1.6, -0.75); place('judah', top[0] + 1.75, top[1] - 0.55, 2.4); place('levi', top[0] - 1.5, top[1] + 1.7, 2.4); place('simeon', top[0] - 1.9, top[1] - 0.6, 1.6); }, who: ['judah', 'midian'],
       cam: [top[0] + 4.4, hAt(top[0], top[1]) + 1.5, top[1] + 0.6], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.3, top[1] - 0.6], dur: 4 },
-    { cam: [top[0] + 0.2, hAt(top[0], top[1]) + 1.5, top[1] + 2.4], look: [top[0] + 1.4, hAt(top[0], top[1]) + 1.4, top[1]], who: 'judah', dur: 3 }, /* v18.42 no haggling over the boy */
+    { cam: [top[0] + 0.2, hAt(top[0], top[1]) + 1.5, top[1] + 2.4], look: [top[0] + 1.4, hAt(top[0], top[1]) + 1.4, top[1]], who: 'midian', dur: 3 }, /* v18.42 no haggling over the boy */
     { cam: [top[0] + 3.4, hAt(top[0], top[1]) + 1.3, top[1] - 0.2], look: [top[0] + 1.8, hAt(top[0], top[1]) + 1.0, top[1] - 0.8], who: ['judah', 'midian'], dur: 5.5, sfx: 'coins', t: '은 이십 개에 그를 이스마엘 사람들에게 팔매', ref: '창세기 37:28', fn: () => { emote('midian', 'present', 4); setTimeout(() => emote('judah', 'present', 3), 700); } },
     { cam: [top[0] - 1.8, hAt(top[0], top[1]) + 1.4, top[1] - 1.2], look: t => [G.P.x, G.P.y + lerp(1.32, 0.78, sst(0, 1.25, t)), G.P.z], keepFrame: true, /* the picture sinks to his knees with him (he dropped out of it and was looked for afterwards) */ dur: 7, fov: 0.74, t: '요셉이 애걸하였으나, 형들은 듣지 아니하였습니다.', ref: '창세기 42:21', e: 'cry', each: () => { G.P.y = hAt(G.P.x, G.P.z); }, fn: () => cpose('plea', 1.314, true) },
     { fn:path.leave,each:path.march,min:3.66,cam:[top[0]+1.2,hAt(...top)+1.6,top[1]+3.2],
@@ -236,7 +236,7 @@ function cinSold(S, G, next) {
       dur:8.641,fadeOut:.76,t:'요셉을 데리고 애굽으로 갔더라.',ref:'창세기 37:28',music:'j_mourn' },
     { hour: 18.4, fadeIn:.62, fn: () => { path.done(); S.q.caravanOn = 0; const [x, z] = [PIT.x + 6.4, PIT.z - 1.4]; place('reuben', x, z, Math.atan2(PIT.x - x, PIT.z - z), { act: 'tearClothes', vis: true }); },
       /* v18.40 across the empty pit from its far side (the camera used to sit inside the pit wall) */ cam: [PIT.x - 4.6, Math.max(PIT.rim, hAt(PIT.x - 4.6, PIT.z + 0.8)) + 2.3, PIT.z + 0.8], look: [PIT.x + 6.4, PIT.rim + 1.0, PIT.z - 1.4], dur: 6, t: '르우벤이 돌아와서 구덩이에 이르러 본즉 거기 요셉이 없는지라. 옷을 찢고', ref: '창세기 37:29' },
-    { cam: [PIT.x + 9.4, PIT.rim + 1.7, PIT.z - 3.2], look: [PIT.x + 6.4, PIT.rim + 1.3, PIT.z - 1.4], dur: 6, n: '르우벤', t: '아이가 없도다! 나는 나는 어디로 갈까!', ref: '창세기 37:30', e: 'cry' },
+    { cam: [PIT.x + 4.0, PIT.rim + 1.5, PIT.z + 0.5], cam2: [PIT.x + 4.2, PIT.rim + 1.5, PIT.z + 0.35], look: [PIT.x + 6.4, PIT.rim + 1.25, PIT.z - 1.4], dur: 6, n: '르우벤', t: '아이가 없도다! 나는 나는 어디로 갈까!', ref: '창세기 37:30', e: 'cry' },
     { hour: 21, fn: () => { const n = G.npc('reuben'); if (n) n.act = null; stage(S, G); }, cam: [fx + 6, fh + 3, fz + 6], cam2: [fx + 4, fh + 2.2, fz + 4], look: [fx, fh + 0.8, fz], dur: 6, t: '그들이 요셉의 옷을 취하고 수염소를 죽여 그 옷을 피에 적시고, 그 채색옷을 보내어 그 아비에게로 가져다가', ref: '창세기 37:31–32' },
     { hour: 10, fn: () => { S.q.heb = 1; S.q.broShow = 1; ['judah', 'reuben', 'simeon', 'levi', 'dan', 'naphtali', 'gad', 'asher', 'issachar', 'zebulun'].forEach((id, i) => place(id, heb[0] - 3 + (i % 5) * 1.5, heb[1] + 5 + Math.floor(i / 5) * 1.6, Math.PI));
         place('jacob', heb[0], heb[1] + 2.6, 0); place('benjamin', heb[0] - 2.6, heb[1] + 3.0, 1.75); }, /* v18.76 Benjamin stands left of his father (he stood on the basin's stool and blocked the shot) */
@@ -370,10 +370,11 @@ function cinMarket(S, G) {
   cine([
     { fn: () => { S.q.caravanOn = 0; S.q.bound = 1; RT.car = null; G.teleport(bx + 0.6, bz + 0.5, 0); G.P.y = bh; cpose('bound', 0, true); place('auctioneer', bx - 1.3, bz + 0.2, 0.4);
         place('ishmael', bx + 3.2, bz + 2.2, -0.6); for (let i = 0; i < 7; i++) { const id = 'mkC' + i; if (!G.npc(id)) G.spawnNPC({ id, name: '구경꾼', look: [LOOK.farmer, LOOK.woman, LOOK.official, LOOK.elder, LOOK.farmerThin, LOOK.maid, LOOK.priest][i], x: bx+[-4.36,-2.97,-1.91,-.68,2.31,3.48,4.54][i], z: bz+[4.25,4.9,4.16,5.04,5.56,4.07,5.21][i], face: Math.PI + (i - 3) * 0.19, noTalk: true, noTag: true, show: s => s.step === 'c1_market' }); crowd.push(id); } },
-      cam: [bx + 2, bh + 2, bz + 11], cam2: [bx + 1, bh + 1.4, bz + 8], look: [bx, bh + 1.2, bz], dur: 7, sfx: 'crowd', music: 'j_egypt',
+      cam: [bx - 1.5, bh + 1.3, bz + 9.2], cam2: [bx - 1.25, bh + 0.95, bz + 7.5], look: [bx - 0.1, bh + 1.0, bz], focus: 'hero', dur: 7, sfx: 'crowd', music: 'j_egypt',
       t: '애굽의 장터. 이스마엘 상인들은 요셉을 장터에 세웠습니다.' },
     { cam: [bx + 0.9, bh + 0.5, bz + 3.4], cam2: [bx + 0.7, bh + 0.55, bz + 3.1], look: [bx - 1.3, bh + 1.5, bz + 0.2], fov: 0.8, dur: 6, fn: () => emote('auctioneer', 'wave', 4), /* from among the buyers: he turns to the boy while he cries his price, and from the other side only the back of his head was seen */ ...EG('auctioneer', '헴! 헴 네페르! 가나안의 젊은 종입니다!', '종입니다! 좋은 종! 가나안에서 온 젊은 종입니다!', 'shout') },
-    { cam: [bx + 2.6, bh + 0.6, bz + 2.2], look: [bx + 0.6, bh + 1.3, bz + 0.5], dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
+    { fn: () => { place('mkC4', bx - 0.06, bz + 0.86, Math.atan2(0.66, -0.36)); emote('mkC4', 'present', 5); place('mkC2', bx + 1.3, bz + 1.95, Math.PI + 0.5); ['mkC4', 'mkC2'].forEach(id => GG.Gaze?.at(G.npc(id), 'hero', 6)); }, /* v60 the buyers the words speak of: one at his arm, one before the lens */
+      cam: [bx + 2.7, bh + 0.75, bz + 3.1], cam2: [bx + 2.5, bh + 0.72, bz + 2.8], look: [bx + 0.5, bh + 1.2, bz + 0.5], who: 'hero', keepFrame: true, focus: 'hero', dur: 6, fov: 0.62, t: '사람들이 요셉의 팔을 만져 보고, 이를 들여다보고, 값을 불렀습니다. 요셉은 땅만 내려다보았습니다.' },
     { fn: () => {
         place('potiphar', entrance, bz+9.52, Math.PI, {vis:true});
         walkTo('potiphar',entrance,walkZ,1.52,n=>{

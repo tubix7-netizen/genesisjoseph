@@ -8,7 +8,7 @@ const prisonRow7 = () => { const [yx, yz] = SPOTS.yard; brosRow(yx + 1, yz + 1.5
 function cinSpies(S, G, next) { /* v18.78 (redeclared): 42:9–17 · the test and the three days */ const [gx, gz] = G7GRAN, gh = hAt(gx, gz), jx = gx, jz = gz - 1.6, [yx, yz] = SPOTS.yard, yh = hAt(yx, yz);
   cine([
     { hour: 10, fn: () => { ageBrothers(); S.q.broShow = 1; G.teleport(jx, jz, 0); brosRow(gx, gz + 4, Math.PI); },
-      cam: [gx + 6, gh + 2.2, gz + 9], look: [gx, gh + 1.2, gz + 3], dur: 6, music: 'j_mourn', t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고 그들에게 이르되,', ref: '창세기 42:9' },
+      cam: [jx + 0.42, gh + 2.0, jz - 2.3], cam2: [jx + 0.4, gh + 1.92, jz - 1.95], look: [gx - 0.1, gh + 0.95, gz + 4], keepFrame: true, focus: t => t < 1.6 ? 'hero' : 'levi' /* his shoulder first, then the men before him */, dur: 6, music: 'j_mourn', t: '요셉이 그들에게 대하여 꾼 꿈을 생각하고 그들에게 이르되,', ref: '창세기 42:9' },
     { cam: [jx + 1.4, gh + 1.7, jz + 1.2], look: [jx, gh + 1.6, jz], dur: 6, n: '요셉', t: '너희는 정탐들이라. 이 나라의 틈을 엿보려고 왔느니라.', ref: '창세기 42:9', e: 'cold' },
     { cam: [gx - 2, gh + 1.3, gz + 1.8], look: [gx - 0.6, gh + 1.1, gz + 4], dur: 9, n: '형들', t: '내 주여 아니니이다. 종들은 곡물을 사러 왔나이다. 우리는 다 한 사람의 아들로서 독실한 자니, 종들은 정탐이 아니니이다.', ref: '창세기 42:10–11', e: 'fear' },
     { cam: [jx + 1.2, gh + 1.7, jz + 1.3], look: [jx, gh + 1.6, jz], dur: 5, n: '요셉', t: '아니라, 너희가 이 나라의 틈을 엿보러 왔느니라.', ref: '창세기 42:12', e: 'cold' },
