@@ -428,7 +428,10 @@ function doubleYoke(g,start,wood) {
 function wagon() { const g = new G.GB(43), PI = Math.PI, GOLD = 0xe2b440, GOLDH = 0xf6d878, WHITE = 0xf4efe4, IVORY = 0xe6dccb, LAPIS = 0x2c4f9a, RED = 0xa83a2a, WOOD = 0x8a5a32, F = BED_Y;
   // floor (a woven leather floor in a wooden frame) and the axle under its back edge
   g.box(1.12, 0.05, 0.86, { at: [0, F - 0.03, -0.1], c: IVORY }); for (const z of [-0.52, 0.32]) g.box(1.14, 0.06, 0.05, { at: [0, F - 0.02, z], c: GOLD });
-  for (let i = 0; i < 6; i++) g.box(0.02, 0.012, 0.82, { at: [-0.45 + i * 0.18, F + 0.0, -0.1], c: 0xb89a6a, j: 0 });
+  /* w1 the floor is woven of rawhide straps; the axle hangs in lashings of cord; the white sides are hide laced to the rail */
+  for (let i = 0; i < 13; i++) for (let k = 0; k < 9; k++) g.box(0.08, 0.008, 0.086, { at: [-0.5 + i * 0.0835, F + ((i + k) % 2 ? 0.003 : -0.002), -0.46 + k * 0.09], c: (i + k) % 2 ? 0xc89f66 : 0xa67a48, j: 0.04 });
+  for (const sx of [1, -1]) for (let q = 0; q < 5; q++) g.box(0.014, 0.13, 0.11, { at: [sx * 0.42 + (q - 2) * 0.017, 0.52 - 0.02, -0.42], c: q % 2 ? 0xd8c49a : 0xb89a68, j: 0 });
+  for (let i = 0; i < 12; i++) { const t = (i - 5.5) / 5.5, x = t * 0.55, z = 0.34 - t * t * 0.12 + 0.03, a = Math.atan(t * 0.45); g.box(0.013, 0.07, 0.03, { at: [x, F + 0.575, z], ry: a, rz: i % 2 ? 0.4 : -0.4, c: 0x6a4426, j: 0 }); }
   g.cyl(0.04, 0.04, 1.95, 8, { at: [0, 0.52, -0.42], rz: PI / 2, c: WOOD }); for (const sx of [1, -1]) g.cyl(0.05, 0.05, 0.08, 8, { at: [sx * 0.6, 0.52, -0.42], rz: PI / 2, c: GOLD });
   // the front: a curved breastwork to the hip, white with a lapis panel and a gold sun disc; the sides sweep back and down to the open rear
   for (let i = 0; i < 7; i++) { const t = (i - 3) / 3, x = t * 0.52, z = 0.34 - t * t * 0.12, a = Math.atan(t * 0.45); g.box(0.17, 0.58, 0.05, { at: [x, F + 0.3, z], ry: a, c: WHITE }); g.box(0.18, 0.04, 0.07, { at: [x, F + 0.6, z], ry: a, c: GOLD }); }
@@ -514,10 +517,13 @@ Ct.setVeh = function (k) { const s = S(); if (!VEH[k]) return false; if (s.q.rid
   s.flags.veh = k; applyVeh(); pop(`${VEH[k].n}로 다녀요`, '「수레 부르기」로 불러요', 'donkey'); return true; };
 /* one open spoked wheel centred on its hub (axle along x), white and gold */
 function wheelMesh(r, n) { const g = new G.GB(44 + n), PI = Math.PI, GOLD = 0xe2b440, GOLDH = 0xf6d878, WHITE = 0xf4efe4, N = 24, seg = 2 * PI * r / N * 1.12;
-  for (let k = 0; k < N; k++) { const a = k / N * 2 * PI; g.box(0.075, 0.07, seg, { at: [0, Math.cos(a) * (r - 0.035), Math.sin(a) * (r - 0.035)], rx: a, c: GOLD, j: 0 });
-    g.box(0.085, 0.025, seg, { at: [0, Math.cos(a) * (r - 0.085), Math.sin(a) * (r - 0.085)], rx: a, c: WHITE, j: 0 }); }
-  for (let k = 0; k < n; k++) g.box(0.035, 0.035, (r - 0.08) * 2, { at: [0, 0, 0], rx: k * PI / n, c: k % 2 ? 0xb6844d : 0xd2aa72, j: 0 });
-  g.cyl(0.1, 0.1, 0.16, 12, { at: [0, 0, 0], rz: PI / 2, c: GOLD, j: 0 }); g.cyl(0.055, 0.055, 0.2, 10, { at: [0, 0, 0], rz: PI / 2, c: GOLDH, j: 0 }); return G.R.mesh(g); }
+  /* w1 a wheel as the wheelwright made it: a felloe of bent wood, a tyre of rawhide shrunk on it, six gilded clasps over the joints, and every spoke lashed at both ends */
+  const ring = (R, h, w, c) => { const P = [[R - h, -w / 2], [R, -w / 2], [R, w / 2], [R - h, w / 2], [R - h, -w / 2]]; for (let q = 0; q < 4; q++) g.surf((u, v) => { const a = u * 2 * PI, A = P[q], B = P[q + 1], rr = A[0] + (B[0] - A[0]) * v; return [A[1] + (B[1] - A[1]) * v, Math.cos(a) * rr, Math.sin(a) * rr]; }, 36, 1, { c, j: 0, ds: true, inner: 0 }); };
+  ring(r - 0.014, 0.062, 0.062, 0xa46c3a); ring(r, 0.02, 0.076, 0x5a3a26);
+  for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * 2 * PI; g.box(0.074, 0.068, 0.075, { at: [0, Math.cos(a) * (r - 0.046), Math.sin(a) * (r - 0.046)], rx: a, c: GOLD, j: 0 }); }
+  for (let k = 0; k < n * 2; k++) { const a = k * PI / n, at = d => [0, Math.cos(a) * d, Math.sin(a) * d]; g.cyl(0.017, 0.026, r - 0.15, 8, { at: at((r - 0.07) / 2 + 0.035), rx: a, c: 0xc08a4e, j: 0 });
+    for (let q = 0; q < 3; q++) { g.cyl(0.027, 0.027, 0.011, 8, { at: at(r - 0.088 - q * 0.015), rx: a, c: q % 2 ? 0xd8c49a : 0xb89a68, j: 0 }); g.cyl(0.033, 0.033, 0.012, 8, { at: at(0.115 + q * 0.016), rx: a, c: q % 2 ? 0xd8c49a : 0xb89a68, j: 0 }); } }
+  g.cyl(0.075, 0.075, 0.2, 14, { at: [0, 0, 0], rz: PI / 2, c: 0x8a5a32, j: 0 }); for (const x of [-0.085, 0.085]) g.cyl(0.088, 0.088, 0.03, 14, { at: [x, 0, 0], rz: PI / 2, c: GOLD, j: 0 }); g.cyl(0.045, 0.045, 0.25, 10, { at: [0, 0, 0], rz: PI / 2, c: GOLDH, j: 0 }); g.box(0.02, 0.15, 0.026, { at: [0.118, 0, 0], c: 0x5e4026, j: 0 }); g.box(0.02, 0.15, 0.026, { at: [-0.118, 0, 0], c: 0x5e4026, j: 0 }); return G.R.mesh(g); }
 let WHEELS = [[0.84, -0.42, 0.55, 3], [-0.84, -0.42, 0.55, 3]]; const WMs = [G.m4(), G.m4(), G.m4(), G.m4()]; /* v18.43 two six-spoked wheels (3 diameters = 6 spokes) */
 let wheelMs = null;
 /* v18.58 cutscenes: Joseph steps down before the scene starts, and the wagon (with its horses) stays out of the picture so its cover can never fill the frame.
