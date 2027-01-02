@@ -232,7 +232,7 @@ function field(s,g,world,dt,reset){
 V.frame=function(s,g,world,dt){
   const b=soil.wind,w=G.Stalk?.wind,c=G.Weather?.cur;
   b[0]=w?.[0]??.905;b[1]=w?.[1]??.425;
-  const speed=clamp(c?.wind??s.env.wind,.1,3);
+  const speed=clamp((c?.wind??s.env.wind)+(G.Weather?.gust||0),.1,3); // v72 a gust of js/sandwind.js runs through the grass too
   b[2]+=Math.min(dt,.105)*(.323+.751*speed);
   b[3]=speed;
   s.breeze=b;

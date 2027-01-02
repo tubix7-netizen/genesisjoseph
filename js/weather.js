@@ -63,7 +63,7 @@ Wx.apply = function (env, S) {
   env.fogDen *= 1 + c.fog * 3.2 + c.dust * 5 + c.rain * 0.8;
   if (c.fog > 0.01) env.fogCol = mix3(env.fogCol, [0.74 * nt, 0.76 * nt, 0.78 * nt], c.fog * 0.55);
   if (c.dust > 0.01) { const d = [0.8 * nt, 0.64 * nt, 0.44 * nt]; env.fogCol = mix3(env.fogCol, d, c.dust * 0.75); env.skyHor = mix3(env.skyHor, d, c.dust * 0.75); env.skyTop = mix3(env.skyTop, [0.72 * nt, 0.6 * nt, 0.46 * nt], c.dust * 0.6); env.sunCol = mix3(env.sunCol, [env.sunCol[0], env.sunCol[1] * 0.85, env.sunCol[2] * 0.6], c.dust); }
-  env.wind = Math.max(env.wind || 1, c.wind);
+  env.wind = Math.max(env.wind || 1, c.wind) + (Wx.gust || 0); /* v72 js/sandwind.js */
   env.flash = Wx.flash * clamp(c.rain, 0, 1); if (env.flash > 0) { env.skyAmb = env.skyAmb.map(v => v + env.flash * 0.7); env.gndAmb = env.gndAmb.map(v => v + env.flash * 0.3); }
 };
 /* how much the weather cools the body (warmth gauge) */

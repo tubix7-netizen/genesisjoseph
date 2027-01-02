@@ -776,7 +776,7 @@ function clothSim(rig, st, t) {
   const lean = rig.rot[B.chest * 3] + rig.rot[B.pelvis * 3];
   const low = LOWC[st.act] !== undefined ? LOWC[st.act] : st.crouch ? 0.12 - lean * 0.15 : undefined; /* v18.41 kneeling / squatting / sitting on the ground: the coat swings back over the hips and heels instead of the legs coming through it */
   let target = st.sleep ? 0 : low !== undefined ? low : (st.kneel || st.sit) ? -lean * 0.5 + 0.2 : st.ride ? -lean * 0.5 + 0.35 : -lean + Math.min(0.8, sp * ((CLOTHM[rig.mat] || CLOTHM.wool).sw)) + (st.air ? 0.4 : 0) + (st.act === 'dodge' ? 0.6 : 0);
-  const CM = CLOTHM[rig.mat] || CLOTHM.wool; if (!st.sleep && low === undefined && !(st.kneel || st.sit)) target += CM.wind * (Math.sin(t * 1.7 + c.ph) + 0.6 * Math.sin(t * 3.1 + c.ph * 2)) * ((G.Weather && G.Weather.cur && G.Weather.cur.wind) || 1); /* the hem stirs in the air, more for linen */
+  const CM = CLOTHM[rig.mat] || CLOTHM.wool; if (!st.sleep && low === undefined && !(st.kneel || st.sit)) target += CM.wind * (Math.sin(t * 1.7 + c.ph) + 0.6 * Math.sin(t * 3.1 + c.ph * 2)) * (((G.Weather && G.Weather.cur && G.Weather.cur.wind) || 1) + ((G.Weather && G.Weather.gust) || 0)); /* the hem stirs in the air, more for linen */
   c.v += acc * CM.acc + ((target - c.a) * CM.k - c.v * CM.d) * dt; c.a = clamp(c.a + c.v * dt, -0.7, 1.35);
   let turn = 0; if (st.face !== undefined) { turn = angDiff(c.face, st.face) / dt; c.face = st.face; }
   c.zv += ((clamp(-turn * 0.07, -0.45, 0.45) - c.z) * 38 - c.zv * 6) * dt; c.z = clamp(c.z + c.zv * dt, -0.5, 0.5);

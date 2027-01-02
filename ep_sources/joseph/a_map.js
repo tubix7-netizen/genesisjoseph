@@ -54,6 +54,8 @@ const PADS = [
   { x: -30, z: -162, r: 34, set: 1, dh: 0.4 }, { x: 10, z: -140, r: 13, set: 1 }, { x: 16, z: -64, r: 9, set: 1 }, { x: 12, z: -96, r: 12, set: 1 },  // 궁 · 총리의 집 · 곳간 · 신전
   { x: -140, z: -40, r: 22, set: 1 }, { x: -145, z: 128, r: 22, set: 1 }, { x: -152, z: -20, r: 8, set: 1 }, { x: -160, z: 150, r: 8, set: 1 },
   { x: -78, z: -200, r: 22, keep: 1 }, { x: 6, z: 56, r: 16 }];
+/* v72 what stands near the western and southern rim of the land: x, z, radius (see rimK) */
+const RIM = [-226,226,7.4,-205.9,0,8,-9.6,190,6.8,-191,80,6.8,-210.4,128,6.8,-204.4,-90,6.8,-185,86,5.9,-206,128,5.3,-200,-90,5.3,-201.5,0,7.6,-14,190,5.3,-197,83.8,3.7,86.6,197.1,3.5,80.3,193,4.7,41.4,201.1,4,60.1,188,4.5,114.2,189.7,3,-187.1,92,4,-194.9,92,4,37.8,184.7,4.1,74.2,201.3,2.8,-188.8,50.9,4,75.6,186.9,2.6,47.9,182.7,2.6,-165.2,199.6,2.5,-201.1,-46.9,3.8,58.6,189.8,2.4,76.8,189.7,2.3,83.3,189.8,2.2,-179.3,-119.4,2.1,-199.6,-5.2,2.1,95.3,188.2,3.3,67,191.6,2.1,85,188.1,2.1,70.6,187.9,2.1,103.1,194.8,2.1,51.4,179.1,2,74.4,193.5,2,72.7,197.8,2,34.4,179,1.9,51.5,183.1,1.9,-125.5,180.5,1.9,38.2,189.8,1.9,46.9,195.5,1.9,-21.9,178.8,1.9,39.4,179.7,1.9,74.4,197.2,1.8,95.3,190.3,1.8,-3,195,3.6,-1,197.8,1.7,-197,88.5,1.7,-11.2,179.4,1.6,-14.2,178.8,1.6,-9,200,1.6,25.8,191.4,1.6,-35.3,194.9,1.5,-5.6,196,1.4,-1.2,193.2,1.4,-181.6,113.7,1.4,24.8,182.9,1.4,-193.6,-66.6,1.4,-193.8,25.3,1.4,107.6,204.4,1.4,51.2,188.7,1.4,-201.5,-106.3,1.4,2.2,182.8,1.4,-190.4,173.2,1.4,-201.7,144.5,1.4,23.6,184.5,1.4,-183.2,137.3,1.4,116.7,196.2,1.3,-178.1,-104.6,1.2,-71.7,187,0.9,-182.2,13.6,0.9,-69.5,180,0.9,-62,197.4,0.9,-95.5,194,0.9,-77.1,201,0.9,-204.6,77.4,0.8,48.5,198.1,0.8,-198.9,135.7,0.8,14.6,203.3,0.8,-132.2,203,0.8,-195.3,19.5,0.8,-72.3,196.8,0.8,-55.7,179.4,0.8,-52.6,195.5,0.8,-201.7,120.6,0.8,-106.3,197.8,0.8,-105.6,185.3,0.8,-162.7,179.8,0.7,15.2,178.2,0.6,1.8,189.1,0.6,105,198.8,0.6];
 const fert = (x, z) => 1 - smooth(34, 70, Math.abs(x - nileX(z)));     // 검은 땅 (범람원)
 const goshK = (x, z) => 0.8 * (1 - smooth(16, 34, Math.hypot(x - 78, z - 56))); // v18.42 고센: 「애굽의 좋은 땅」(창 47:6) — 풀 많은 목초지 (색·풀만, 땅 높이는 그대로)
 const canaanK = x => smooth(92, 126, x);
@@ -112,6 +114,19 @@ function townGround(x, z, h) {
   return d < q.fall ? lerp(q.y, h, smooth(0, q.fall, d)) : h;
 }
 function height(x, z) { let h = height1(x, z); for (const q of LEVEL) { const dx = Math.max(q[0] - x, 0, x - q[1]), dz = Math.max(q[2] - z, 0, z - q[3]), d = Math.hypot(dx, dz); if (d < q[5]) h = lerp(h, q[4], 1 - smooth(0, q[5], d)); } return townGround(x, z, yardGround(x,z,h)); }
+/* v72 the western and southern rim of the land: where a broken rock wall stood behind the sand there are long dunes now, a low one in front (gentle to windward, its slip face to leeward, never steeper than one can walk) and a higher one behind it.
+   Nothing that stands anywhere moves: the ground is exactly as it was within 11 m of everything in RIM (trees, rocks, caves, camps, people, the sites of homes: x, z, radius) and goes over into the dunes softly beyond that. */
+function rimK(x, z) {
+  const e = Math.max(Math.abs(x), Math.abs(z)); if (e <= 196 || x > 112 || z < -84 || x > -190 && z < 190) return 0;
+  let k = (1 - smooth(52, 92, x)) * smooth(-80, -52, z) * smooth(34, 60, Math.abs(x - nileX(z))) * smooth(196, 201, e);
+  for (let i = 0; i < RIM.length && k > 0; i += 3) { const dx = x - RIM[i], dz = z - RIM[i + 1], r = RIM[i + 2] + 11, q = dx * dx + dz * dz; if (q < r * r) return 0; if (q < (r + 17) * (r + 17)) k *= smooth(0, 17, Math.sqrt(q) - r); }
+  return k;
+}
+function rimDune(x, z) {
+  const e = Math.max(Math.abs(x), Math.abs(z)), s = Math.atan2(z, x) * 215, c = 217.5 + 5 * Math.sin(s * 0.031 + 1.3) + 2.5 * Math.sin(s * 0.083 + 0.4);
+  const wi = c - 198, h1 = Math.min(6.6 + 1.9 * Math.sin(s * 0.022 + 2) + 1 * Math.sin(s * 0.061), 0.35 * wi), d = e - c;
+  return d < 0 ? h1 * smooth(0, 1, 1 + d / wi) : h1 * (1 - 0.36 * smooth(0, 10, d)) + (3.8 + 0.36 * h1) * smooth(6, 27, d);
+}
 function height1(x, z) {
   let h = baseH(x, z);
   for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 12) h = lerp(h, p.h, 1 - smooth(p.r, p.r + 12, d)); }
@@ -143,7 +158,8 @@ function height1(x, z) {
     const opening=lerp(smooth(196,236,e),smooth(212,240,e)*0.6,giza);
     const depth=smooth(196,240,e+Math.min(1,opening*3)*(rough-.53)*13);
     const clear=protect*smooth(9,19,rd);
-    h+=lerp(opening*old,depth*ridge,clear);
+    const dune=rimK(x,z); // v72
+    h+=dune>0?lerp(lerp(opening*old,depth*ridge,clear),rimDune(x,z),dune):lerp(opening*old,depth*ridge,clear);
   }
   return h;
 }
@@ -153,6 +169,24 @@ PIT.floor = padH(PIT.x, PIT.z) - PIT.depth; PIT.rim = padH(PIT.x, PIT.z);
    cut — people standing or walking on the collar sank into it (and the camera/drag shots dipped). The collar is a floor now. */
 function pitFloor(x, z) { const d = Math.hypot(x - PIT.x, z - PIT.z); return d > PIT.wall + 0.3 && d < PIT.wall + 4.6 ? PIT.rim + 0.03 : null; }
 function aridAt(x, z) { const C = canaanK(x); return clamp((1 - Math.max(fert(x, z), goshK(x, z))) * (1 - C) * 0.9 + C * 0.25, 0, 1); }
+/* v72 for the light of the ground only (js/world.js groundForm), never for heights. How trodden a place is: roads, towns, yards, the workers' camp */
+function trodAt(x, z) {
+  let k = 1 - smooth(1.5, 3.3, roadD(x, z));
+  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 5) k = Math.max(k, (p.set ? 1 : 0.7) * (1 - smooth(p.r * 0.72, p.r + 4, d))); }
+  const box = (x0, x1, z0, z1, f) => { const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d < f) k = Math.max(k, 1 - smooth(0, f, d)); };
+  box(workTown.x0 + 3, workTown.x1 - 3, workTown.z0 + 3, workTown.z1 - 3, 9); for (const q of LEVEL) box(q[0], q[1], q[2], q[3], 4); for (const q of goshenYards) box(q[0] - 7, q[0] + 7, q[1] - 7, q[1] + 7, 4);
+  return k;
+}
+/* the painted dunes of the open desert: long waves across the wind, 27 m from crest to crest, gentle to windward and short to leeward, whose crests bend, join and end like the ripples'
+   (the free room between rocks, trees and camps is nowhere wide enough to move the earth itself). out = slope in x, in z, and how much of the land's own small lumps give way to them. */
+const WNDX = 0.9052, WNDZ = 0.4250;
+function duneH(x, z) { const a = x * WNDX + z * WNDZ, w1 = vnoise(x * 0.019 + 41, z * 0.019 - 7) - 0.47, w2 = vnoise(x * 0.022 - 13, z * 0.022 + 29) - 0.5, ph = a * 0.2327 + 2.6 * (vnoise(x * 0.04 + 3, z * 0.04 + 17) - 0.5) + Math.atan2(w2, w1), q = ph - 0.55 * Math.sin(ph);
+  return Math.sin(q) * smooth(0.02, 0.16, Math.hypot(w1, w2)) * (0.55 + 0.9 * vnoise(x * 0.013 + 71, z * 0.013 + 5)); }
+function formAt(x, z, out) {
+  const C = canaanK(x), e = Math.max(Math.abs(x), Math.abs(z)); let m = smooth(0.45, 0.9, (1 - Math.max(fert(x, z), goshK(x, z))) * (1 - C)) * (1 - smooth(192, 206, e)); if (m < 0.01) return;
+  m *= 1 - trodAt(x, z); const rd = roadD(x, z); m *= smooth(2, 9, rd); for (const p of PADS) m *= smooth(p.r - 2, p.r + 9, Math.hypot(x - p.x, z - p.z)); if (m < 0.01) return;
+  const h = duneH(x, z); out[0] = (duneH(x + 0.7, z) - h) / 0.7 * 0.95 * m; out[1] = (duneH(x, z + 0.7) - h) / 0.7 * 0.95 * m; out[2] = 0.45 * m;
+}
 function waterDist(x, z) { return Math.max(0, Math.abs(x - nileX(z)) - 8); }
 // season of the land: 'normal' | 'plenty' | 'famine' (ch5/6 recolour the terrain)
 let LAND = 'normal';
@@ -187,7 +221,7 @@ function color1(x, z, h, ny) {
   }
   const dp = Math.hypot(x - PIT.x, z - PIT.z); if (dp < PIT.r + 2) { c = dp < PIT.wall + 0.6 ? [0.42, 0.355, 0.285] : [0.55, 0.47, 0.38]; dens = 0; }
   { const db = Math.hypot(x - SPOTS.restBed[0], z - SPOTS.restBed[1]); if (db < 2.8) dens *= smooth(1.7, 2.8, db); } /* v18.42 trampled ground round the first night's straw bed: no grass through Joseph's body */
-  const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 196) { const k = smooth(196, 225, e); c = c.map((v, i) => lerp(v, C > 0.5 ? [0.58, 0.56, 0.48][i] : [0.78, 0.64, 0.46][i], k)); }
+  const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 196) { const k = smooth(196, 225, e); c = c.map((v, i) => lerp(v, C > 0.5 ? [0.58, 0.56, 0.48][i] : [0.78, 0.64, 0.46][i], k)); const kd = rimK(x, z); if (kd > 0) c = c.map((v, i) => lerp(v, [0.84, 0.64, 0.405][i], kd)), dens *= 1 - kd; }
   // Feet have worn the grass away under the tents and the small mats.
   if (x>144 && x<196 && (z>135 && z<169 || z>-163 && z<-149)) {
     for(const [tx,tz,ry,scale] of tentLots) {

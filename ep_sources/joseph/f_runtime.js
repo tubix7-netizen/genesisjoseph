@@ -552,7 +552,7 @@ G.EP.joseph = {
   chapters: [{ t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', p: '꿈꾸는 자' }, { t: '프롤로그 · 꿈꾸는 자', r: '창 37:2–36', p: '빈 구덩이', same: 1 }, { t: '1장 · 보디발의 집', r: '창 39:1–20' }, { t: '2장 · 왕의 옥', r: '창 39:20–41:14' },
     { t: '3장 · 바로의 꿈, 풍년과 흉년', r: '창 41:14–42:9', p: '바로의 꿈' }, { t: '3장 · 바로의 꿈, 풍년과 흉년', r: '창 41:14–42:9', p: '일곱 해 풍년', same: 1 }, { t: '3장 · 바로의 꿈, 풍년과 흉년', r: '창 41:14–42:9', p: '일곱 해 흉년', same: 1 },
     { t: '4장 · 형제들과 고센 땅', r: '창 42:9–47:26', p: '형제들' }, { t: '4장 · 형제들과 고센 땅', r: '창 42:9–47:26', p: '고센 땅', same: 1 }, { t: '에필로그 · 고센의 이스라엘', r: '창 47:27' }],
-  spec: { size: SIZE, cell: 2, seed: 37, height, color, water: { level: -0.35, shallow: [0.36, 0.62, 0.56], deep: [0.14, 0.32, 0.36] } },
+  spec: { size: SIZE, cell: 2, seed: 37, height, color, trod: trodAt, form: formAt, water: { level: -0.35, shallow: [0.36, 0.62, 0.56], deep: [0.14, 0.32, 0.36] } },
   build, npcs, pens, fields, sites, specials, shops, stations, spots: SPOTS, tents: tentLots, steps, talk, chatter, envx: ENVX, quests: QUESTS,
   outfits: Object.assign({ default: LOOK.josephCoat }, ...['josephCoat', 'josephPlain', 'josephSlave', 'josephServant', 'josephSteward', 'josephFled', 'josephPrisoner', 'josephFettered', 'josephShaved', 'josephVizier'].map(k => ({ [k]: LOOK[k] })), { prisoner: LOOK.josephPrisoner }, WARD_LOOKS),
   start: { step: 'p_dream', x: 177.11, z: 153.76, face: -2.2, /* v18.35 by the fire, out in the open */ time: 6.4, silver: 0, inv: {}, tools: {}, outfit: 'josephCoat' },

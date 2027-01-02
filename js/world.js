@@ -54,7 +54,7 @@ class World {
     this.colTexData = tex;
     this.heightTex = R.tex(N, N, h, 'r16f'); this.colTex = R.tex(N, N, tex);
     this.map = [-this.half, -this.half, this.size, 0];
-    this.rebuildTerrainMesh();
+    this.groundForm(); this.rebuildTerrainMesh();
     // water
     if (s.water) {
       const lv = s.water.level, d = [], st = 4, n = this.size / st;
@@ -68,6 +68,19 @@ class World {
       this.water = { mesh: R.mesh(new Float32Array(d)), level: lv, map: this.map, heightTex: this.heightTex, shallow: s.water.shallow || [0.35, 0.7, 0.68], deep: s.water.deep || [0.1, 0.33, 0.42], has: (x, z) => this.heightAt(x, z) < lv + 0.02 };
     }
   }
+  /* v72 what the ground's light needs beside its height, once for every corner: how trodden it is (spec.trod: towns, roads, yards) and the slope of the painted dunes
+     (spec.form(x, z, out): x and z slope, and how much of the land's own small lumps they take the place of). Heights, walking and placing never see it. */
+  groundForm() {
+    const N = this.N, s = this.spec, g = G.GFX || {}, on = g.on !== 0, q = [0, 0, 0]; this.trodA = null; this.formA = null;
+    if (s.trod) { const t = this.trodA = new Uint8Array(N * N); for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) t[iz * N + ix] = Math.round(15 * clamp(s.trod(-this.half + ix * this.cell, -this.half + iz * this.cell), 0, 1)); }
+    if (s.form && on && g.dunes) { const f = this.formA = new Float32Array(N * N * 2); for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) { const i = iz * N + ix; q[0] = q[1] = q[2] = 0; s.form(-this.half + ix * this.cell, -this.half + iz * this.cell, q); const e = 1 / Math.max(this.ny[i], 0.2), k = 1 - q[2]; f[i * 2] = this.nx[i] * e * k - q[0] * g.dunes; f[i * 2 + 1] = this.nz[i] * e * k - q[1] * g.dunes; } }
+  }
+  /* v72 pebbles lie by rocks and at the roadside: how stony each corner is (0…255), worked out when everything stands */
+  groundStones() {
+    const N = this.N, c = this.cell, st = this.stoneA = new Uint8Array(N * N), put = (x, z, r, k) => { const n = Math.ceil(r / c), ix = Math.round((x + this.half) / c), iz = Math.round((z + this.half) / c); for (let j = iz - n; j <= iz + n; j++) for (let i = ix - n; i <= ix + n; i++) { if (i < 0 || j < 0 || i >= N || j >= N) continue; const d = Math.hypot(i * c - this.half - x, j * c - this.half - z), v = 255 * k * (1 - smooth(r * 0.35, r, d)), o = j * N + i; if (v > st[o]) st[o] = v; } };
+    for (const q of this.cols) if (q.stone) put(q.x, q.z, 3.4 + (q.r || Math.hypot(q.hw || 0, q.hd || 0)), 0.9);
+    const t = this.trodA; if (t && this.spec.trod) for (let i = 0; i < N * N; i++) { const a = t[i]; if (a > 1 && a < 11) { const v = 110; if (v > st[i]) st[i] = v; } } // (along the edge of what is trodden)
+  }
   /* v59 the ground: every corner once (25 × 25 a piece) with one index list that all pieces share. Written out triangle by triangle it was 9.7 MB, made anew at every change
      of the land's colours; now 1.8 MB, and a change of colours only writes the corners again. The picture is the same. */
   rebuildTerrainMesh() {
@@ -79,7 +92,9 @@ class World {
     for (let cz = 0; cz < N - 1; cz += C) for (let cx = 0; cx < N - 1; cx += C) {
       const w = Math.min(C, N - 1 - cx), d = Math.min(C, N - 1 - cz), f = new Float32Array((w + 1) * (d + 1) * 11); let y0 = 1e9, y1 = -1e9, o = 0;
       for (let z = 0; z <= d; z++) for (let x = 0; x <= w; x++, o += 11) { const i = (cz + z) * N + cx + x, y = h[i]; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        f[o] = -half + (cx + x) * cell; f[o + 1] = y; f[o + 2] = -half + (cz + z) * cell; f[o + 3] = this.nx[i]; f[o + 4] = this.ny[i]; f[o + 5] = this.nz[i]; f[o + 6] = this.col[i * 3]; f[o + 7] = this.col[i * 3 + 1]; f[o + 8] = this.col[i * 3 + 2]; }
+        f[o] = -half + (cx + x) * cell; f[o + 1] = y; f[o + 2] = -half + (cz + z) * cell; f[o + 3] = this.nx[i]; f[o + 4] = this.ny[i]; f[o + 5] = this.nz[i]; f[o + 6] = this.col[i * 3]; f[o + 7] = this.col[i * 3 + 1]; f[o + 8] = this.col[i * 3 + 2];
+        { const fm = this.formA; let a = this.nx[i], b = this.nz[i]; if (fm) { a = fm[i * 2]; b = fm[i * 2 + 1]; const l = 1 / Math.sqrt(1 + a * a + b * b); a *= l; b *= l; f[o + 3] = a; f[o + 4] = l; f[o + 5] = b; } // v72 (js/core.js VS_LIT unpacks it)
+          f[o + 9] = this.stoneA ? -this.stoneA[i] / 255 : 0; f[o + 10] = 1 + Math.round((a * 0.5 + 0.5) * 1023) + 1024 * Math.round((b * 0.5 + 0.5) * 1023) + 1048576 * (this.trodA ? this.trodA[i] : 0); } }
       let m = old && old[q++]; if (m && !m.freed) R.groundSet(m, f); else { m = R.ground(f, ind(w, d, (cx + cz) % 2)); const r = C * cell / 2; m.bs = [-half + (cx + C / 2) * cell, (y0 + y1) / 2, -half + (cz + C / 2) * cell, Math.hypot(r, r, (y1 - y0) / 2) + 1]; }
       L.push(m);
     }
@@ -154,6 +169,7 @@ class World {
     for (const [k, g] of this.chunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; this.statics.push(m); if (!(G.Game && G.Game.cellAskBlocks && G.Game.cellAskBlocks(m, q))) q.blocks.length = 0; } // v18.12: uploaded from the blocks, then the blocks are handed to the worker (transferred = freed on the spot, not waiting for the garbage collector) // v17.3 P13: the worker sorts big chunks into 12 m cells
     for (const [k, g] of this.dchunks) { if (!g.count) continue; const bs = g.bounds(), q = g.takeBlocks(); const m = R.meshStill(q.blocks, q.n); m.bs = bs; m.cullDist = 75; m.shadow = true; this.statics.push(m); }
     G.FieldPlants.finish(this);
+    if (this.trodA) { this.groundStones(); this.rebuildTerrainMesh(); } // v72
     this.chunks.clear(); this.dchunks.clear();
   }
   /* v59 the grass is gone round a point (the ground texture says where it grows); k: how much of it is left */
