@@ -453,7 +453,7 @@ uniform vec4 uBreeze;
 #if defined(INST) && !defined(DEPTH) && !defined(LEAF)
 uniform highp sampler2D uNoise;uniform float uGust;
 float gustN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 h=texelFetch(uNoise,ivec2(mod(i,256.0)),0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
-float gustAt(vec2 p){vec2 d=uBreeze.xy;float t=uBreeze.z,a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,gustN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*gustN(vec2(a*0.5-t*2.2,b*0.3)));} // (the same gust as WIND_BAND)
+float gustAt(vec2 p){vec2 d=uBreeze.xy;float t=uBreeze.z,a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,gustN(vec2(a*0.185-t*1.02,b*0.052+3.0)))*(0.55+0.45*gustN(vec2(a*0.5-t*2.2,b*0.3)));} // (the same gust as WIND_BAND)
 #endif
 float waveTravel(vec3 w){
   float phase=dot(w.xz,uBreeze.xy);
@@ -750,7 +750,7 @@ float cloudLight(vec2 p,float cover,float mobile){
   if(cover>=2.){float cv=cover-2.,n=big*.813+.187*soft,th=mix(.66,.40,cv);return 1.-smoothstep(th,th+.19,n)*mix(.42,.58,cv);} // v65 cloud shadows one sees: under a clear sky a few dark, soft-edged islands drift over the land; more and wider ones as it clouds over
   return 1.-smoothstep(.427,.704,big*.813+.187*soft)*cover*.542;
 }
-float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.105-t*0.62,b*0.034+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
+float windBand(vec2 p,float t){vec2 d=uBreeze.xy;t=uBreeze.z;float a=dot(p,d),b=dot(p,vec2(-d.y,d.x));return smoothstep(0.60,0.86,wbN(vec2(a*0.185-t*1.02,b*0.052+3.0)))*(0.55+0.45*wbN(vec2(a*0.5-t*2.2,b*0.3)));}
 `;
 /* v62 the colour the air has at the horizon in one direction: warmer and brighter toward the sun, a little rose-violet away from a low sun.
    The far land (fog), the far ridges (js/vista.js), the foot of the sky and the sky mirrored in water all take it, so they sit in one air. */
@@ -1409,7 +1409,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     col=mix(col,col*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,br)),0.75*green);
     col*=1.0+(st-0.5)*0.07*green*(0.35+0.65*detail);
     float ribbon=windBand(vW.xz,uTime);
-    col+=vec3(0.075,0.085,0.02)*ribbon*green*(1.0+0.9*uTurf);
+    col=mix(col*(1.0-0.07*green*uTurf),col+mix(vec3(0.075,0.085,0.02),vec3(0.155,0.165,0.105),uTurf),ribbon*green); // v69 the crest of a gust is silver-green, the grass between two gusts a little deeper
     // On the gentle slopes, overlapping swaths carry the last visible
     // blades into the field. Keep single strokes below the skyline.
     float bed=smoothstep(.338,.661,br*.698+.302*n1);
@@ -1417,7 +1417,7 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
     float grassMix=green*(.67+.33*slopeLight);
     float cut=smoothstep(.523,.766,st*.785+.215*n1)*detail;
     col*=1.+grassMix*((bed-.49)*.114+(cut-.28)*.089);
-    col+=ribbon*green*vec3(.039,.037,.011)*(.36+.64*bed);
+    col+=ribbon*green*vec3(.039,.037,.021)*(.36+.64*bed);
   }
   float strata=sin(vW.y*2.1+3.5*n1+0.55*n2);
   vec3 stone=mix(uRock*vec3(0.79,0.83,0.89),uRock*vec3(1.14,1.08,0.99),smoothstep(-0.65,0.65,strata)*detail+0.5*(1.0-detail));
@@ -1508,8 +1508,8 @@ q=(1.0-step(0.5,ma.r))*smoothstep(0.36,0.43,sa);ma=mix(ma,vec3(0.0,0.0,1.0),q);m
       }
       float fp=smoothstep(0.60,0.72,noise(P*0.21+121.0)*0.8+n1*0.2)*(1.0-smoothstep(0.02,0.085,pt));
       if(fp>0.01){ // drifts of small flowers; every drift keeps to one colour
-        vec2 q=P*4.2,ci=floor(q);vec4 h=texelFetch(uNoise,ivec2(mod(ci+vec2(13.0,201.0),256.0)),0);vec2 v=q-ci-vec2(0.28)-0.44*h.xy;float rr=length(v),rd=0.10+0.10*h.z,aa=pt*4.2+0.02;
-        float on=step(h.w,0.62*fp+0.05)*fp,pe=rd*(0.78+0.22*cos(atan(v.y,v.x)*5.0+h.z*6.0));
+        vec2 q=P*4.2,ci=floor(q);vec4 h=texelFetch(uNoise,ivec2(mod(ci+vec2(13.0,201.0),256.0)),0);vec2 v=q-ci-vec2(0.28)-0.44*h.xy;float rr=length(v),rd=0.085+0.08*h.z,aa=pt*4.2+0.02;
+        float on=step(h.w,0.40*fp+0.03)*fp,pe=rd*(0.78+0.22*cos(atan(v.y,v.x)*5.0+h.z*6.0));
         float kd=noise(P*0.06+15.0);vec3 fc=kd<0.42?vec3(0.98,0.96,0.90):kd<0.58?vec3(1.0,0.80,0.24):vec3(0.74,0.56,0.94);
         col*=1.0-0.32*on*mead*(1.0-smoothstep(rd,rd*1.9,length(v-vec2(0.05,0.05))));
         col=mix(col,fc,on*mead*(1.0-smoothstep(pe-aa,pe+aa,rr)));col=mix(col,vec3(0.95,0.66,0.15),on*mead*(1.0-smoothstep(rd*0.28,rd*0.28+aa,rr)));
@@ -2044,8 +2044,8 @@ void main(){
     float n1g=wbN(base*0.35),brg=wbN(base*0.13+7.0);vec3 g0=ct.rgb*(0.955+0.11*n1g);
     float grn=clamp((g0.g-max(g0.r*0.94,g0.b))*7.0,0.0,1.0);
     g0=mix(g0,g0*mix(vec3(0.86,0.96,0.92),vec3(1.16,1.09,0.84),smoothstep(0.35,0.65,brg)),0.75*grn);
-    vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+vec3(0.075,0.085,0.02)*band*(2.0+1.6*uTuft.y)+vec3(0.05,0.035,0.0)*(iA.w-0.5);
-    vec3 v2=mix(g0+vec3(0.075,0.085,0.02)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
+    vec3 t2=g0*vec3(1.17,1.15,0.90)+vec3(0.045,0.05,0.0)+mix(vec3(0.15,0.17,0.04),vec3(0.27,0.28,0.17),uTuft.y)*band+vec3(0.05,0.035,0.0)*(iA.w-0.5);
+    vec3 v2=mix(g0+mix(vec3(0.075,0.085,0.02),vec3(0.155,0.165,0.105),uTuft.y)*band*grn,t2,smoothstep(0.18,1.0,y01))*(1.-.138*sink);
     vC=mix(vC,v2,uGfxB.w);
   }
   if(spike>.5){
@@ -2273,14 +2273,14 @@ float fbm3(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(p);p=p*2.07
    tops, sharp creases) make its outline and its body; the same field a step toward the light tells which lobe is lit. */
 float lobes(vec2 p){float a=abs(noise(p)*2.0-1.0),b=abs(noise(p*2.13+vec2(5.3,1.7))*2.0-1.0),c=abs(noise(p*4.7+vec2(2.1,8.3))*2.0-1.0);return a*0.60+b*0.28+c*0.12;}
 float heap(vec2 q,vec3 k,vec2 wq,out float y,out float lb){ // k: heaps per radian, height, where the foot lies
-  y=(q.y-k.z)/k.y;float m=noise(vec2(q.x*k.x,k.x*7.0+3.0))*0.70+noise(vec2(q.x*k.x*3.3,y*1.5+k.x*5.0))*0.30,top=smoothstep(0.49-0.16*uCloud,0.84,m);
+  y=(q.y-k.z)/k.y;float m=noise(vec2(q.x*k.x,k.x*7.0+3.0))*0.70+noise(vec2(q.x*k.x*3.3,y*1.5+k.x*5.0))*0.30,top=smoothstep(0.49-0.12*uCloud,0.84,m);
   lb=lobes(q/k.y*vec2(2.7,2.9)+k.x+wq);return top-max(y,0.0)*0.95+(lb-0.50)*0.70*smoothstep(0.03,0.45,top)*mix(0.30,1.0,smoothstep(0.02,0.40,y));}
 void heaps(inout vec3 c,vec2 q,vec3 k,vec2 ld,float sd,float low,float day,float far){
   if(q.y<k.z-k.y*0.08||q.y>k.z+k.y*1.35)return;
   vec2 wq=vec2(noise(q/k.y*1.5+3.0),noise(q/k.y*1.5+31.0))*0.45;float y,lb,d=heap(q,k,wq,y,lb);float al=smoothstep(0.0,0.055+0.05*far,d)*smoothstep(-0.07,0.05,y);if(al<0.004)return;
   float l2=lobes((q+ld*k.y*0.075)/k.y*vec2(2.7,2.9)+k.x+wq),li=0.46+(lb-l2)*1.55+(min(y,0.9)-0.24)*0.38+(1.0-smoothstep(0.0,0.35,d))*0.16;
   li=0.50*smoothstep(0.22,0.46,li)+0.50*smoothstep(0.50,0.74,li); // two broad steps of the brush
-  li=mix(li,0.62,0.75*(1.0-smoothstep(0.12,0.34,q.y))); // (low over the rim the air takes the modelling out of them)
+  li=mix(li,0.40+0.60*li,1.0-smoothstep(0.12,0.40,q.y)); // (low over the rim the air takes the modelling out of them)
   vec3 sh=mix(uCloudCol*vec3(0.50,0.66,0.95),uHor,0.20)*mix(1.0,0.93,smoothstep(0.35,0.0,y)),lt=uCloudCol*1.10+uSunCol*vec3(0.16,0.11,0.05);
   sh=mix(sh,uTop*0.9+uSunCol*vec3(0.30,0.10,0.20),0.55*low);lt=mix(lt,uSunCol*vec3(1.05,0.98,0.80)+vec3(0.14,0.05,0.04),0.75*low); // a low sun: gold and rose on blue-violet
   sh*=mix(1.0,0.62,uNight);lt*=mix(1.0,0.85,uNight);
@@ -2361,7 +2361,7 @@ void main(){
       vec2 ld=normalize(vec2(sin(atan(L.x,L.z)-a0),clamp(sel-el,-0.4,1.0)*1.1+0.30));
       vec3 c1=c;
       heaps(c1,vec2(a0+uTime*0.00030+9.0,el),vec3(3.3,0.20,0.060),ld,sd,low,day,1.0);
-      heaps(c1,vec2(a0+uTime*0.00055+4.0,el),vec3(1.45,0.42,0.13),ld,sd,low,day,0.0);
+      heaps(c1,vec2(a0+uTime*0.00055+4.0,el),vec3(1.95,0.42,0.12),ld,sd,low,day,0.0);
       c=mix(c,c1,gap);
     }else if(el<0.75){
       float wob=(noise(vec2(az*9.0,el*20.0)+uTime*0.02)-0.5)*0.030+(noise(vec2(az*28.0,el*55.0))-0.5)*0.012;
