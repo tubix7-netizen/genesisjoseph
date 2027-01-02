@@ -1665,7 +1665,7 @@ function peekAt(dt, dist, cp) { const W = Game.W(), of = CAM.cOff || 0, bx = Mat
   const A = good(0), Bq = good(1); if (!pkS || !(pkS > 0 ? Bq : A)) pkS = A && (!Bq || A <= Bq) ? -1 : Bq ? 1 : 0; return pkS < 0 ? -A : pkS > 0 ? Bq : 0; }
 /* v59b his back (almost) to a wall and no room for the lens: it used to end 75 cm behind him, off to one side, so that he was cut by the edge of the picture and the rest was bare wall.
    Standing still, the view swings round to the nearest side with room (at once after a film or a jump of place); walking, the lens goes over the middle of his head (CAM.sq). */
-let roomT = 0, roomA = 0;
+let roomT = 0, roomA = 0, tightT = 0;
 function roomAt(dist, cp, roof) { const W = Game.W(), h = Math.sin(CAM.pitch) * dist, free = a => { const w = CAM.yaw + a, x = Math.sin(w) * cp, z = Math.cos(w) * cp, px = CAM.tx + Math.cos(w) * (CAM.cOff || 0) * (1 - 0.9 * (CAM.sqO || 0)), pz = CAM.tz - Math.sin(w) * (CAM.cOff || 0) * (1 - 0.9 * (CAM.sqO || 0)); let d = dist * W.ray(px, CAM.ty, pz, px + x * dist, CAM.ty + h, pz + z * dist); if (W.roofs.length) for (let i = 0; i < 5 && d > 0.8 && W.inRoof(px + x * d, pz + z * d, CAM.ty + h * d / dist, roof, P.x, P.z); i++) d *= 0.8; return d; };
   const now = free(0), ok = Math.min(2.5, dist * 0.8); if (now > 1.7) return 0; let b = 0, bd = now + 0.5; for (let i = 1; i <= 7; i++) for (const q of roomA < 0 ? [-1, 1] : [1, -1]) { const a = q * i * 0.38, d = free(a); if (d >= ok) return a; if (d > bd + 0.25) { bd = d; b = a; } } return b; }
 function updateCamera(dt, snap) {
@@ -1737,8 +1737,10 @@ function updateCamera(dt, snap) {
   if(close)dist=lerp(dist,greet?.dist?(isPortrait()?greet.dist*1.225:greet.dist):clamp(dist*.71,2.28,3.92),close);
   if(hands)dist=lerp(dist,Math.min(dist,isPortrait()?2.43:2.04),hands.k*.83);
   if (!caveRoom && !greet && !hands && aw < 0.05 && !Game.cineOn && !CAM.regK && !CAM.tripK && !(G.Deed && G.Deed.k) && !P.ride && W.roofs && !(G.CamFree && G.CamFree.zone(P))) { /* (where a place turns the eye itself, only one of the two does it) */ const still = (P.spd || 0) < 0.25 && Math.abs(INPUT.mx) + Math.abs(INPUT.my) < 0.05 && !live && CAM.last > 0.7 && SET.autoCam && !SET.fixView;
-    if (snap || (roomT -= dt) <= 0) { roomT = 0.2; roomA = snap || still ? roomAt(dist, Math.cos(CAM.pitch), roof) : 0; }
-    if (!still && !snap) roomA = 0; if (roomA) { const q = snap ? roomA : Math.sign(roomA) * Math.min(Math.abs(roomA), dt * Math.min(1.9, 0.35 + Math.abs(roomA) * 2.2)); CAM.yaw += q; orbit += q; roomA -= q; } } else roomA = 0;
+    /* v59f walking into a wall with the lens in front of him: after a moment the view swings round to the free side here too (his way stays straight: CAM.lag) */
+    const tight = !still && !snap && !live && CAM.lookT > 0.7 && SET.autoCam && !SET.fixView && !CAM.lagX && !(roof && !over); tightT = tight && (CAM.cDist || 9) < (roomA ? 2.2 : 1.35) ? Math.min(0.5, tightT + dt) : 0; const turn = still || tightT > 0.3;
+    if (snap || (roomT -= dt) <= 0) { roomT = 0.2; roomA = snap || turn ? roomAt(dist, Math.cos(CAM.pitch), roof) : 0; }
+    if (!turn && !snap) roomA = 0; if (roomA) { const q = snap ? roomA : Math.sign(roomA) * Math.min(Math.abs(roomA), dt * Math.min(1.9, 0.35 + Math.abs(roomA) * 2.2)); CAM.yaw += q; orbit += q; roomA -= q; if (!still && !snap) CAM.lag = (CAM.lag || 0) + q; } } else roomA = 0;
   const rx=Math.cos(orbit),rz=-Math.sin(orbit);
   let off=lerp(sh ? C.off * side : 0, AC.off * side, aw2)*(1-.94*close);
   if(hands)off=lerp(off,-.16,hands.k);
@@ -1782,6 +1784,9 @@ function updateCamera(dt, snap) {
   { const k = clamp((1.7 - dist) / 0.7, 0, 1); CAM.sq = snap ? k : lerp(sq, k, 1 - Math.exp(-dt * (k > sq ? 9 : 3))); }
   if (snap || CAM.cDist === undefined || dist < CAM.cDist) CAM.cDist = dist; else CAM.cDist = lerp(CAM.cDist, dist, 1 - Math.exp(-dt * 3.5)); /* v18.42 the boom shortens at once when a wall comes between (it slid behind walls for a few frames), and eases back out */
   let ex2 = px + dx * CAM.cDist, ey2 = py + dy * CAM.cDist, ez2 = pz + dz * CAM.cDist;
+  if (!caveRoom) for (const c of W.near(ex2, ez2)) { /* v59f never inside a pillar or a trunk: the lens slides round its skin */
+    if (!c.on || c.t !== 'c' || c.npcOnly || c.r < 0.2 || c.r > 1.3 || c.y1 - c.y0 < 2.1 || ey2 < c.y0 || ey2 > c.y1) continue;
+    const x = ex2 - c.x, z = ez2 - c.z, d = Math.hypot(x, z), R = c.r + 0.16; if (d >= R) continue; const k = d > 1e-3 ? R / d : 0; ex2 = k ? c.x + x * k : c.x - dx / cp * R; ez2 = k ? c.z + z * k : c.z - dz / cp * R; }
   const gAt = (x, z) => { if(caveRoom)return caveRoom.st.y; const h = W.heightAt(x, z); if (!EP.floor) return h; const f = EP.floor(x, z, S); return f != null && f > h ? f : h; }; /* v18.34 floors (caves, rooms, the stage) count as ground for the camera too: it sank under the cave floor */
   for (let i = 1; i <= 3; i++) { const tt = i / 3; const gx = lerp(px, ex2, tt), gz = lerp(pz, ez2, tt), gy = lerp(py, ey2, tt); const gh = gAt(gx, gz) + (i === 3 ? 0.4 : 0.35); if (gy < gh) { ey2 += (gh - gy) * (1 / tt); } }
   const groundLift = ey2 - (py + dy * CAM.cDist);
