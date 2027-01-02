@@ -402,7 +402,7 @@ function fidgets(rig, st, t, dt, A) {
   if (!f.k && f.idle > f.next + (st.hero && !film ? 5 : 0)) {
     const choices = st.fidgetSet && st.fidgetSet.length ? st.fidgetSet : FKEYS;
     f.k = quiet ? 'shiftWeight' : choices[Math.floor(Math.random() * choices.length)];
-    f.t = 0; f.dur = 2 + Math.random() * 1.6; f.next = f.idle + 5 + Math.random() * 9;
+    f.t = 0; f.dur = 2 + Math.random() * 1.6; f.next = f.idle + (5 + Math.random() * 9) * (G.Recorded && G.Recorded.on && !st.fidgetSet ? 2.4 : 1);
   }
   if (f.k) { f.t += dt; const q = f.t / f.dur; if (q >= 1) { f.k = null; return; } FID[f.k](rig, bell(q) * (st.hero ? 0.5 : 1), q, t); }
 }
@@ -421,7 +421,8 @@ function convo(rig, st, t, A, dt) {
   if (!role) return;
   const elapsed = t - rig.roleStart, sd = rig.roleSeed;
   const free = !handsBusy(st);
-  if (free && G.Human) {
+  const rec = G.Recorded && G.Recorded.on && G.Human;
+  if (free && G.Human && !(rec && role === 2)) {
     rig.set(B.uArmL, 0.04, 0.1, 0.04); rig.set(B.fArmL, -0.28, -0.35, 0);
     rig.set(B.uArmR, 0.03, -0.1, -0.04); rig.set(B.fArmR, -0.26, 0.35, 0);
   }
@@ -432,6 +433,7 @@ function convo(rig, st, t, A, dt) {
     const rest = phase >= 1 && hashf(slot + 0.37) < 0.22;
     rig.gk = lerp(rig.gk ?? 1, st.gest ?? 1, -Math.expm1(-dt * 8));
     const e = sst(0, 0.22, q) * (1 - sst(0.68, 1, q)) * (rest ? 0.12 : 1) * (0.7 + 0.3 * hashf(slot + 5.1)) * rig.gk;
+    if (rec) { G.Recorded.speak(rig, st, t, elapsed, sd, free); if (st.lookDn) add(rig, B.head, st.lookDn, 0, 0, 1); return; }
     if (free) GEST[Math.floor(hashf(slot) * GEST.length)](rig, e * (st.emo ? .54 : .78), elapsed);
     add(rig, B.head, Math.sin(elapsed * 3.1) * 0.03, Math.sin(elapsed * 0.8) * 0.065, 0, 1);
   } else {
@@ -835,6 +837,7 @@ function animHuman(rig, st, t) { rig.nod = 0;
   if (!hold) {
     const swk = swimPose(rig, st, t, dt); /* v18.34 breaststroke / treading water replaces the walk in deep water (gait styling, skid and slope lean are for feet on the ground) */
     if (swk < 0.99) gaitStyle(rig, st, t, A * (1 - swk), dt);
+    if (G.Recorded) G.Recorded.walk(rig, st, t); // the recorded trunk and arms over the same footsteps
     if (M.stand) M.stand(rig, st, t, A); // v33 the weight goes from one leg to the other, the feet stay where they are
     const a = st.act, fn = a && P[a];
     if (a) {

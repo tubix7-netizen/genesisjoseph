@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 global.window = global;
 global.location = { search: '' };
 Math.random = () => 0.56;
-for (const name of ['core', 'models', 'motion', 'human', 'muscle']) require('../js/' + name + '.js');
+for (const name of ['core', 'models', 'motion', 'human','mocap','recorded','muscle']) require('../js/' + name + '.js');
 const { HBI: B } = G;
 G.UI = {};
 G.EP = { joseph: {} };

@@ -61,7 +61,7 @@ function retarget(b) {
     o.push(...eul(mul(tr(Rp), Rc)), ...eul(mul(tr(Rc), Rh)));
     for (const s of ['Left', 'Right']) { const a = q(s + 'Arm'), e = q(s + 'ForeArm'), h = q(s + 'Hand'), T = tr(Rc); o.push(...arm(nrm(app(T, sub(e, a))), nrm(app(T, sub(h, e))), s === 'Left' ? 1 : -1)); }
     if (pe) for (let c = 0; c < NC; c++) if (c < 3 || c > 5) o[c] = pe[c] + wrap(o[c] - pe[c]); pe = o; out.push(o);
-    const L = q('LeftFoot'), R = q('RightFoot'), rel = n => { const v = app(U, [f.P[id(n)][0] - mx[i], 0, f.P[id(n)][2] - mz[i]]); return [v[0] * sc, f.P[id(n)][1] * sc, v[2] * sc]; }; legs.push({ L: L.map(v => v * sc), R: R.map(v => v * sc), wl: rel('LeftFoot'), wr: rel('RightFoot') }); });
+    const L = q('LeftFoot'), R = q('RightFoot'), rel = n => { const v = app(U, [f.P[id(n)][0] - mx[i], 0, f.P[id(n)][2] - mz[i]]); return [v[0] * sc, f.P[id(n)][1] * sc, v[2] * sc]; }; legs.push({ mid: [0, 2].map(c => (f.P[id('LeftFoot')][c] + f.P[id('RightFoot')][c]) / 2), hip: hp[i], U,  L: L.map(v => v * sc), R: R.map(v => v * sc), wl: rel('LeftFoot'), wr: rel('RightFoot') }); });
   const vel = i => { const a = Math.max(0, i - 30), c = Math.min(N - 1, i + 30); return Math.hypot(mx[c] - mx[a], mz[c] - mz[a]) * sc / ((c - a) / 120); };
   return { K: out, legs, N, vel, head, raw: F, ix, sc };
 }
@@ -71,3 +71,26 @@ module.exports = { read, retarget, strikes, mul, app, tr, rx, ry, rz, eul, sub, 
 if (require.main === module && process.argv[3] === 'info') for (const f of fs.readdirSync(DIR).filter(f => /\.bvh$/.test(f)).sort()) {
   const r = retarget(read(path.join(DIR, f))), s = strikes(r), m = CH.map((_, c) => { let a = 0, lo = 9, hi = -9; for (const k of r.K) { a += k[c]; lo = Math.min(lo, k[c]); hi = Math.max(hi, k[c]); } return (a / r.N).toFixed(2) + '±' + ((hi - lo) / 2).toFixed(2); });
   const v = s.length > 1 ? s.slice(1).map((e, i) => r.vel((e + s[i]) >> 1).toFixed(2) + '/' + ((e - s[i]) / 120).toFixed(2)).join(' ') : ''; console.log(f, (r.N / 120).toFixed(1) + 's', '|', v, '\n   ', CH.map((c, i) => c + ' ' + m[i]).join('  ')); }
+
+// ---------------------------------------------------------------- what goes into the game
+/* walks: [name, clip, first cycle, cycles] · the rest: [name, clip, from s, to s] */
+const WALK = [['calmA', '104_19', 0, 3], ['calmB', '137_29', 0, 5], ['calmC', '82_11', 0, 2], ['slowA', '07_05', 0, 2], ['slowB', '08_04', 0, 2], ['briskA', '07_12', 1, 1], ['briskB', '08_01', 0, 1], ['sad', '91_13', 0, 3], ['old', '137_33', 6, 5], ['load', '111_36', 5, 2], ['runA', '35_17', 0, 1], ['runB', '35_22', 0, 1]];
+const TAKE = [['idleA', '40_11', 39.5, 49.5], ['idleB', '137_28', 0.6, 8.6], ['idleC', '113_21', 0.4, 10.6], ['idleD', '77_02', 0.3, 7.6], ['idleE', '40_10', 3.5, 10.5], ['idleF', '137_28', 11.5, 17.5],
+  ['talkA', '19_08', 0.7, 5.1], ['talkB', '19_08', 9.5, 14.2], ['talkC', '18_08', 11.4, 17.2], ['talkD', '19_10', 2.2, 5.6], ['talkE', '19_10', 6.4, 9.6], ['talkF', '18_11', 4.4, 9.2], ['talkG', '19_11', 2.2, 5.2],
+  ['hearA', '18_08', 1.6, 9.8], ['hearB', '18_10', 7, 14.6]];
+const KEYS = 16, FPS = 12;
+function build(out) {
+  const J = {}, cache = {}, get = c => cache[c] || (cache[c] = (r => { const K = r.K; r.S = K.map((_, i) => { const o = new Array(NC).fill(0); let n = 0; for (let k = -6; k <= 6; k++) { const g = 0.5 + 0.5 * Math.cos(PI * k / 7), q = K[Math.max(1, Math.min(r.N - 1, i + k))]; n += g; for (let c = 0; c < NC; c++) o[c] += q[c] * g; } return o.map(v => v / n); }); return r; })(retarget(read(path.join(DIR, c + '.bvh')))));
+  const at = (r, f) => { const i = Math.max(1, Math.min(r.N - 2, Math.floor(f))), k = f - i; return r.S[i].map((v, c) => v + (r.S[i + 1][c] - v) * k); };
+  const pack = (name, K, x) => { const lo = [], st = [], n = K.length, b = Buffer.alloc(n * NC), mean = []; for (let c = 0; c < NC; c++) { let a = 1e9, z = -1e9, m = 0; for (const k of K) { a = Math.min(a, k[c]); z = Math.max(z, k[c]); m += k[c]; } lo.push(+a.toFixed(4)); st.push(+Math.max(1e-5, (z - a) / 255).toFixed(6)); mean.push(+(m / n).toFixed(3)); K.forEach((k, i) => { b[i * NC + c] = Math.max(0, Math.min(255, Math.round((k[c] - lo[c]) / st[c]))); }); } J[name] = Object.assign({ n, lo, st, m: mean, d: b.toString('base64') }, x); };
+  for (const [name, c, a, n] of WALK) { const r = get(c), s = strikes(r); if (s.length < a + n + 1) { console.error('!!', name, c, s.length); continue; }
+    const K = []; let v = 0; for (let y = 0; y < n; y++) for (let k = 0; k < KEYS; k++) { const f = s[a + y] + (s[a + y + 1] - s[a + y]) * k / KEYS; v += r.vel(Math.round(f)) / n / KEYS; K.push(at(r, f)); }
+    const e = at(r, s[a + n]), d = e.map((x, i) => x - K[0][i]); K.forEach((q, i) => { const w = i / K.length - 0.5; for (let c = 0; c < NC; c++) q[c] -= d[c] * w; }); // the last step runs into the first one
+    pack(name, K, { cyc: n, v: +v.toFixed(2) }); console.error(name, c, 'cycles', n, 'speed', v.toFixed(2), 'gap', Math.max(...d.map(Math.abs)).toFixed(2)); }
+  for (const [name, c, a, z] of TAKE) { const r = get(c), n = Math.round((z - a) * FPS), K = []; for (let i = 0; i < n; i++) { const f = Math.round((a + i / FPS) * 120), k = at(r, f); let x = 0, y = 0, m = 0; // standing: the hips are measured from the feet, or a slow shift of the weight is lost
+      for (let j = -50; j <= 50; j++) { const g = 0.5 + 0.5 * Math.cos(PI * j / 51), l = r.legs[Math.max(1, Math.min(r.N - 1, f + j))]; x += l.mid[0] * g; y += l.mid[1] * g; m += g; }
+      const l = r.legs[f], o = app(l.U, [l.hip[0] - x / m, 0, l.hip[2] - y / m]); k[3] = o[0] * r.sc; k[5] = o[2] * r.sc; K.push(k); } pack(name, K, {}); }
+  fs.writeFileSync(out, `/* 약속의 길 — 기록된 사람의 움직임 (tools/mocap.cjs 가 만든 자료, 손으로 고치지 않는다)
+   The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. */
+window.G=window.G||{};G.MOCAP={keys:${KEYS},fps:${FPS},ch:${NC},clips:${JSON.stringify(J).replace(/"(\w+)":/g, '$1:')}};\n`); console.error(fs.statSync(out).size, 'bytes'); }
+if (require.main === module && process.argv[3] === 'build') build(process.argv[4] || path.join(__dirname, '../js/mocap.js'));

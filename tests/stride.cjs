@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 global.window=global;
 global.location={search:''};
 Math.random=()=>.56;
-for(const f of ['core','models','motion','human','muscle','continuity'])require('../js/'+f+'.js');
+for(const f of ['core','models','motion','human','mocap','recorded','muscle','continuity'])require('../js/'+f+'.js');
 G.Game={S:()=>({q:{}}),SET:{feel:'calm'}};
 const {HBI:B,Continuity:C}=G;
 const def=require('../assets/heroes/joseph.json').def;

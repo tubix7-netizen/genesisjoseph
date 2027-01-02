@@ -69,6 +69,8 @@ M.stand = function (rig, st, t, A) {
   hs.k += ((ok ? k0 : 0) - hs.k) * -Math.expm1(-dt * (ok ? (lm.mode === 'move' ? 19 : 5) : 12)); const k = hs.k; if (k < 0.01) return;
   const q = seedOf(rig); if (t > hs.nx) { hs.from = hs.s; hs.to = -Math.sign(hs.to) * (0.6 + 0.4 * hashf(Math.floor(t) + q)); hs.t0 = t; hs.nx = t + (st.talk ? 3.5 : 6) + 6 * hashf(Math.floor(t) * 1.7 + q); }
   const steady = st.hero && !(G.Game && G.Game.cineOn);
+  const rec = G.Recorded && G.Recorded.on && !st.act ? G.Recorded.idle(rig, st, t) : null; if (rec) { G.Recorded.stand(rig, st, t, dt, k, rec, steady, plant); if (!st.talk && !st.listen && !st.carry && !st.torch && !(st.emo && !st.idle)) { const v = hashf(Math.floor(t / 17 + q) + q * 3), x = (t / 17 + q) % 1, e = k * sst(0, 0.1, x) * (1 - sst(0.9, 1, x)); /* now and then a hand on the belt */
+    if (!steady && !st.staff && !st.prop && !st.pole && !(rig.fid && rig.fid.k)) { if (v < 0.1) reach(rig, 'L', 'c', [0.16, 1.055, 0.12], e, [1, -0.45, -0.7]); else if (v < 0.2) both(rig, 'c', [0.045, 1.03, -0.17], e, [1, -0.35, -0.5]); } } return; }
   const u = sst(0, steady ? 1.9 : 1.3, t - hs.t0), s = (hs.s = lerp(hs.from, hs.to, u)) * (steady ? 0.55 : 1), step = Math.sin(Math.min(1, u) * PI), W = (st.staff || st.carry ? 0.55 : 1) * k, br = Math.sin(t * 1.55 + q), sw = Math.sin(t * 0.47 + q) * 0.5 + Math.sin(t * 0.83 + q * 2) * 0.5;
   // (s > 0: on the left leg)
   rig.off[0] += (0.036 * s + 0.005 * sw) * W; rig.off[2] += 0.006 * Math.sin(t * 0.61 + q) * W; rig.off[1] -= (0.014 + (steady ? 0.004 : 0.01) * step + 0.0025 * br) * W;

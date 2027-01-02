@@ -882,6 +882,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
      phase, high knee drive and heel kick, forward trunk lean, arms bent to ~90° pumping across the body. */
   const run = G.smooth(2.2, 4.6, sp);
   const R = lm.run = lerp(lm.run ?? run, run, -Math.expm1(-ldt * 16));
+  const own = lm.own = 1 - (G.Recorded ? G.Recorded.weight(rig, st, lm, sp, ldt) : 0); // the part of the swing that is still drawn by formula (js/recorded.js brings the rest)
   const W1 = 1 - R, stp = st.strideLength || stepLen(sp), limpK = st.limp ? 0.55 : 1;
   /* v14 transitions. START: from standing the first step is a real step — the stride is set so one foot pushes off and
      swings through first, with a small forward lean of anticipation. STOP: when the stick is released mid-stride the
@@ -902,7 +903,7 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   const spr = lm.spr = lerp(lm.spr || 0, st.sprint ? 1 : 0, -Math.expm1(-ldt * 6));
   // The phase already follows distance. Scaling horizontal reach again by speed
   // (or by the length of a robe) made slow walkers skate with every step.
-  const reach = lm.mode === 'move' ? sm01(0, 0.55, sp) : lm.mode === 'turn' ? 0.32 : 0;
+  const reach = lm.mode === 'move' ? sm01(0, 0.34, sp) : lm.mode === 'turn' ? 0.32 : 0;
   const gk = lm.reach = lerp(lm.reach || 0, reach, -Math.expm1(-ldt * (reach > (lm.reach || 0) ? 18 : 13)));
   lm.duty = gaitDuty(R, spr, stp);
   const hipK = gaitHip(uL, R, spr, gk, stp), pelP = 0.02 * A * W1 + (0.05 + 0.07 * spr) * R;
@@ -927,12 +928,12 @@ function locoPose(rig, st, t) { // returns true when a full-body hold pose (slee
   armS(B.uArmL, B.fArmL, swL, dgL, 1, lm.asym); armS(B.uArmR, B.fArmR, swR, -dgL, -1, 2 - lm.asym);
   /* v50 a runner in a bend: a small, slow lean of the whole body (it was thrown over by 20° at once and swung back, as if falling) */ lm.lean = (lm.lean || 0) + (clamp(-lm.turn * sp * 0.012, -0.11, 0.11) * (1 - turnK) - (lm.lean || 0)) * Math.min(1, ldt * 5); const lean = lm.lean, accLean = clamp(lm.acc * 0.013, -0.08, 0.1);
   const breath = Math.sin(t * 1.7 + lm.seed) * 0.018 * (1 - A), shift = Math.sin(t * 0.33 + lm.seed) * (1 - A);
-  const twP = -(0.1 * W1 + (0.15 + 0.04 * spr) * R) * Ag * Math.cos(cyc) + clamp(lm.turn, -3, 3) * 0.06 * turnK, twC = (0.13 * W1 + (0.24 + 0.05 * spr) * R) * Ag * Math.cos(cyc - 0.18) * (1 - turnK * 0.7);
-  const drop = (0.05 * W1 + 0.035 * R) * Ag * Math.sin(cyc);
+  const twP = -(0.1 * W1 + (0.15 + 0.04 * spr) * R) * Ag * own * Math.cos(cyc) + clamp(lm.turn, -3, 3) * 0.06 * turnK, twC = (0.13 * W1 + (0.24 + 0.05 * spr) * R) * Ag * own * Math.cos(cyc - 0.18) * (1 - turnK * 0.7);
+  const drop = (0.05 * W1 + 0.035 * R) * Ag * own * Math.sin(cyc);
   rig.set(B.pelvis, pelP, twP, lean + drop + shift * 0.022 + (st.hero && A < 0.1 ? 0.035 : 0)); /* v16.7 야숨: at rest the hero stands hip-shot */ // the sprinter leans from the ankles
-  const bounce = Math.cos(4 * PI * (uL - lm.duty / 2) - 0.5), chP = 0.045 + R * (0.075 + 0.14 * spr) + accLean + breath + 0.05 * lm.startK + 0.03 * R * Ag * bounce + 0.012 * W1 * Ag * bounce; // the trunk folds a touch as the foot takes the weight, and opens in the air
+  const bounce = Math.cos(4 * PI * (uL - lm.duty / 2) - 0.5), chP = 0.045 + R * (0.075 + 0.14 * spr) + accLean + breath + 0.05 * lm.startK + (0.03 * R + 0.012 * W1) * Ag * bounce * own; // the trunk folds a touch as the foot takes the weight, and opens in the air
   rig.set(B.chest, chP, twC - twP, -lean * 0.45 - drop * 0.75);
-  rig.off[0] = -Math.sin(cyc) * 0.028 * Ag * (W1 + 0.4 * R) + shift * 0.014;
+  rig.off[0] = -Math.sin(cyc) * 0.028 * Ag * own * (W1 + 0.4 * R) + shift * 0.014;
   rig.off[1] = hipK + (st.limp ? Math.max(0, -Math.sin(cyc)) * -0.05 * A : 0) - lm.land * 0.07;
   const idleLook = st.idle && A < 0.1 && !st.talk && st.look === undefined ? Math.sin(t * 0.21 + lm.seed) * 0.22 * Math.max(0, Math.sin(t * 0.09 + lm.seed * 2)) : 0;
   rig.set(B.head, -0.03 - (chP - 0.045 - breath) * 0.8 - pelP * 0.7 + (st.lookDown || 0), (st.look || 0) - twC * 0.9 + idleLook + clamp(lm.turn, -3, 3) * 0.1 * turnK, -lean * 0.3 + drop * 0.4); // eyes stay level and forward

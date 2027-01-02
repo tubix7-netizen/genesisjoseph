@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 global.window = global;
 global.location = { search: '' };
 Math.random = () => 0.56; // consistent initial resting pose
-for (const file of ['core', 'models', 'motion', 'human', 'muscle']) require('../js/' + file + '.js');
+for (const file of ['core', 'models', 'motion', 'human','mocap','recorded','muscle']) require('../js/' + file + '.js');
 const { HBI: B } = G;
 
 function walker(fps, long, slope = 0) {
