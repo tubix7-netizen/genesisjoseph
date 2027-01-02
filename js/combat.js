@@ -563,6 +563,7 @@ function updateProjectiles(dt){
     const count=p.kind==='stone'?Math.max(1,Math.ceil(dt/.01)):1;
     let done=false;
     for(let n=0;n<count&&!done;n++)done=moveShot(p,dt/count,W);
+    if(!done&&G.Stalk?.whiz)G.Stalk.whiz(p);
     if(!done&&p.kind==='stone'&&G.Marksman)G.Marksman.flying(p,dt);
     if (done && !p.hitA && p.kind === 'stone' && G.Loot && G.Loot.spill) { /* v18.12j a sling stone that lands on the ground or knocks into something cracks: most leave a stone to pick up again */ const gy = W.heightAt(p.x, p.z); if (!(W.water && gy < W.water.level)) { if (Math.random() < 0.7) { G.Loot.spill(p.x, gy, p.z, { [p.sk || 'stone']: 1 }); } else G.FX.burst(p.x, gy + 0.1, p.z, 8, { c: [0.7, 0.66, 0.58], sp: 1.4, up: 1.2, size: 0.07, g: 9 }); } }
     if (done && !p.hitA && G.Stalk) G.Stalk.thud(p); /* v42 */
