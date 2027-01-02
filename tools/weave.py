@@ -1,4 +1,5 @@
 # 천의 결: Poly Haven(CC0) 높이 그림 → 이음매 없는 256칸 넉 장(아마포, 양털, 가죽, 삼베)을 한 장에
+# 쓰는 법: 원본 <이름>_Displacement.jpg(1k) 넉 장이 있는 폴더에서 python3 weave.py <weave.webp 자리>
 import numpy as np,sys
 from PIL import Image,ImageFilter
 S=512;B=96
@@ -21,4 +22,4 @@ def tile(f,hp,x0=200,y0=200,con=.2,inv=1):
 t=[tile('rough_linen_Displacement.jpg',40),tile('knitted_fleece_Displacement.jpg',26),tile('brown_leather_Displacement.jpg',16),tile('hessian_230_Displacement.jpg',40)]
 o=np.vstack([np.hstack(t[:2]),np.hstack(t[2:])])
 im=Image.fromarray((o*255).astype('uint8'))
-im.save(sys.argv[1],quality=62,method=6);im.save('atlas.png')
+im.save(sys.argv[1],quality=62,method=6)
