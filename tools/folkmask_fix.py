@@ -37,12 +37,12 @@ with np.errstate(invalid='ignore'):
     bag = on & (x > .07) & (x < .172) & (y > .68) & (y < 1.08) & (z > -.02) # 주머니와 고리는 손대지 않는다 (게임이 납작하게 눌러 천으로 칠한다)
     stripes = coat & ~shirt & ~bag & ((sat > 46) | (ax > .1)) & ~((ax < .075) & (z > .02))
     box = on & (z > .03) & (x > -.012) & (x < .058) & (y > .79) & (y < 1.07)
-    for _ in range(2): # 끈의 가장자리 한두 칸까지 가죽
+    for _ in range(1): # 끈의 가장자리 한 칸까지 가죽
         g2 = strap.copy(); g2[1:] |= strap[:-1]; g2[:-1] |= strap[1:]; g2[:, 1:] |= strap[:, :-1]; g2[:, :-1] |= strap[:, 1:]; strap = g2 & box
-    flap = bag & (x < .165) & (y > 1.064) & (y < 1.125) & (a[..., 0] < 110)
+    flap = bag & (x < .135) & (y > 1.064) & (y < 1.125) & (a[..., 0] < 110)
 def put(q, A0, C0): a[q] = A0; c[q] = C0
 put(strap | belt | flap, (0, 0, 0), (0, 255, 0)); put(shirt, (0, 0, 0), (255, 0, 0)); put(stripes, (0, 0, 255), (0, 0, 0))
-put(hands & (y < .935) & peach, (255, 0, 0), (0, 0, 0)); put(hands & ~bag & (y >= .935), (0, 0, 255), (0, 0, 0)); put(hands & ~peach & (y > .92) & ~bag, (0, 0, 255), (0, 0, 0))
+put(hands & (y < .935) & (y > .885) & peach, (255, 0, 0), (0, 0, 0)); put(hands & ~bag & (y >= .935), (0, 0, 255), (0, 0, 0)); put(hands & ~peach & (y > .92) & ~bag, (0, 0, 255), (0, 0, 0))
 M[:S], M[S:2 * S] = a, c
 Image.fromarray(M).save(sys.argv[1] if len(sys.argv) > 1 else A + 'folk_mask.png', optimize=True)
 print('strap', strap.sum(), 'belt', belt.sum(), 'shirt', shirt.sum(), 'stripes', stripes.sum(), 'hands', (hands & peach).sum())

@@ -24,7 +24,7 @@ F.load = function () {
   if (F._p || !F.on || (G.HeroAsset && G.HeroAsset.off)) return F._p;
   const HA = G.HeroAsset;
   F._p = fetch(ROOT + 'folk.json?' + G.HeroAsset.av).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(meta => Promise.all([HA.load(meta.base), HA.load(meta.lo), meta.lo2 ? HA.load(meta.lo2) : null, HA.img(ROOT + meta.mask + '?m2')]).then(([hi, lo, lo2, mask]) => {
+    .then(meta => Promise.all([HA.load(meta.base), HA.load(meta.lo), meta.lo2 ? HA.load(meta.lo2) : null, HA.img(ROOT + meta.mask + '?m3')]).then(([hi, lo, lo2, mask]) => {
       if (!hi || !mask) throw new Error('folk asset');
       G.R.folkMask = G.R.texArray(mask, meta.layers || 3);
       const r = meta.ref; G.R.folkRef = { s: r.skin.slice(0, 3), l: [r.hair[3], r.coat[3], r.cloth[3], r.leather[3]] };
