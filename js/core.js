@@ -864,7 +864,7 @@ float fireNear=0.0; // how deep in the pool a point lies, whether the light reac
 vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
   vec3 s=vec3(0.0);float far=smoothstep(24.0,40.0,distance(p,uCamPos)),w=0.05*sin(p.x*1.9+1.6*sin(p.z*1.7)+0.9*p.y),bounce=mix(0.08,0.27,uGfxB.z); /* (between walls the light comes back from everywhere) */
   for(int i=0;i<8;i++){if(i>=uPtN)break;vec3 d=uPt[i].xyz-p;float q=uPt[i].w,r2=dot(d,d),x=r2/(q*q);if(x>=1.0)continue;
-    float r=sqrt(r2),u=r/(q*0.215)+w;u-=0.072*sin(6.9813*u); /* the steps: wide soft bands, their edges a little uneven as if laid on with a brush */
+    float r=sqrt(r2),u=r/(q*(0.215+0.085*uGfxB.z))+w;u-=0.072*sin(6.9813*u); /* the steps: wide soft bands, their edges a little uneven as if laid on with a brush */
     float e=(1.0-x)*(1.0-x)/(1.0+u*u),a;
     if(kind==0||kind==4)d.y+=max(0.06*q,0.36)*smoothstep(0.045*q,0.23*q,r)*max(n.y,0.0); /* (open ground and walls take it as from a little higher up: a flame is tall) */
     float nd=dot(n,d)/max(length(d),0.05);
@@ -873,11 +873,11 @@ vec3 fireL(vec3 p,vec3 n,vec3 v,int kind){
     else if(kind==3)a=max(nd,0.0);
     else{a=smoothstep(-0.06,0.16,nd)*mix(mix(0.16,0.42,smoothstep(0.7,2.2,r)),1.0,max(nd,0.0));a=mix(bounce+(1.0-bounce)*a,0.62+0.18*nd,far);}
     fireNear=max(fireNear,e*clamp(uPtK[i].r-0.9,0.0,1.0));if(a<=0.001)continue;
-    if(i==0&&uFl.z>0.0)a*=fireSh(p,n,kind);
-    vec3 k=uPtK[i];s+=k*(k.b>k.r?vec3(1.0):exp2(log2(max(e,0.0001))*vec3(0.0,0.22,0.44)))*(e*a);}
+    if(i==0&&uFl.z>0.0){float am=min(a,bounce);a=am+(a-am)*fireSh(p,n,kind);} /* (what comes back from the walls fills the shadow) */
+    vec3 k=uPtK[i];s+=k*(k.b>k.r?vec3(1.0):exp2(log2(max(e,0.0001))*vec3(0.0,0.22,0.44)*(1.0-0.6*uGfxB.z)))*(e*a);}
   float l=dot(s,vec3(0.3,0.5,0.2));return l<=0.72?s:s*((0.72+0.36*(1.0-exp((0.72-l)/0.36)))/l);}
 /* laid over what the night shows: greens turn to olive and gold, and where the fire rules, the blue of the moon gives way */
-vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.90+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}
+vec3 fireOn(vec3 c,vec3 col,vec3 p,vec3 n,vec3 v,int kind,float lit){vec3 s=fireL(p,n,v,kind)*(1.0-uFl.y*lit);float l=min(dot(s,vec3(0.3,0.5,0.2))*1.7,1.0);if(kind!=1){col.g=mix(col.g,min(col.g,col.r*0.84+0.02),0.8);col=mix(col,vec3(dot(col,vec3(0.36,0.50,0.14))),0.30);}
   s*=col/(0.82+(kind==1?0.55:0.95)*dot(col,vec3(0.3,0.5,0.2)));float ls=dot(s,vec3(0.3,0.5,0.2));float t0=kind==1?0.24:0.21,t1=kind==1?0.22:0.18;if(ls>t0){float m=t0+t1*(1.0-exp((t0-ls)/t1));s*=m/ls*mix(vec3(1.0),vec3(1.06,0.95,0.80),(m-t0)/t1);} /* white linen and limewash turn to honey and never burn out: the flame stays the brightest thing */
   return c*((1.0-(kind==1?0.14:0.45)*fireNear*(1.0-uFl.y))*(1.0-l*(1.0-uFl.y)*vec3(0.0,0.09,0.30)))+s;} /* (the eye gets used to the fire: beside it the night looks darker) */
 #ifdef PAINT
