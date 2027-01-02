@@ -174,7 +174,7 @@ let ordOf = null, ordL = null; Game.stepOrder = () => { if (Game.mode !== 'play'
 function featCheck(quiet) { const at = EP.featAt; if (!at || !S) return; const order = Game.stepOrder(), i = order.indexOf(S.step); for (const k in at) { const j = order.indexOf(at[k]); if (j >= 0 && i >= j) Game.unlockFeat(k, quiet); } }
 Game.featCheck = featCheck;
 // other modules add interaction candidates here: fn(S, Game) -> [{ d, label, x, z, y, use, key }]
-Game.CTX = [];
+Game.CTX = []; Game.CTX.far = f => { f.far = 1; Game.CTX.push(f); }; /* (far: also offered in a land overseas) */
 
 function newState(ep) {
   return {
@@ -1020,8 +1020,9 @@ let ctxN = 0;
 function resolveContext() {
   const cands = [];
   const fx = Math.sin(P.face), fz = Math.cos(P.face);
+  const over = P.x < 1000 && !!G.Lands && G.Lands.overseas(), none = []; /* v61 in a land overseas the wells, fields, stores and cats of Egypt lie 60 m below: only what belongs to that land is offered (Game.CTX.far) */
   // specials
-  for (const sp of ENT.specials) {
+  for (const sp of over ? none : ENT.specials) {
     const d = Math.hypot(sp.x - P.x, sp.z - P.z); if (d > (sp.r || 2.4)) { if ((++ctxN & 15) === 0 && sp.on) sp.on(S, Game); continue; } if (sp.on && !sp.on(S, Game)) continue; /* v48 how far first, then whether (the few that note something down when asked are still asked now and then) */
     cands.push({ d: d - 1.5, label: typeof sp.label === 'function' ? sp.label(S, Game) : sp.label, x: sp.x, z: sp.z, y: sp.y || 1.6, use: () => sp.use(S, Game), key: 'sp:' + sp.id, reach: sp.reach || 0.8, post: typeof sp.post === 'function' ? sp.post() : sp.post, approach: sp.approach, soft: sp.soft, far: sp.far }); /* (post: 서야 할 자리와 볼 쪽이 정해진 곳: 문, 책상) */ // v16.6: step right up to the thing you pick up
   }
@@ -1030,26 +1031,26 @@ function resolveContext() {
     if (Math.abs(P.y - (n.y || 0)) > 1.4) continue; /* v18.14 on a roof (or below one): too far up to talk */
     cands.push({ d: d - 0.6, label: G.Persona && G.Persona.asleep(n) ? '깨우기' : n.d.label || '말하기', x: n.x, z: n.z, yAbs: n.y + (n.d.animal ? 1.4 : 2.1) * (n.scale || 1), use: () => talkTo(id), key: 'npc:' + id, npc: id }); }
   // stations
-  for (const st of EP.stations || []) { if (st.on && !st.on(S, Game)) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d > (st.r || 2.4)) continue;
+  for (const st of (!over && EP.stations) || none) { if (st.on && !st.on(S, Game)) continue; const d = Math.hypot(st.x - P.x, st.z - P.z); if (d > (st.r || 2.4)) continue;
     const a = stationAction(st); if (a) cands.push(Object.assign({ d: (st.type === 'well' || st.type === 'shop') && !a.disabled ? d - 1.2 : d, x: st.x, z: st.z, y: 1.4, key: 'st:' + st.id }, a)); } /* v18.21 drawing water comes before chatting with whoever stands at the well */
   // pens
-  for (const p of EP.pens || []) { if (p.hidden && p.hidden(S)) continue; const gx = p.gx === undefined ? p.x : p.gx, gz = p.gz === undefined ? p.z : p.gz; const d = Math.hypot(gx - P.x, gz - P.z); if (d > 3) continue;
+  for (const p of (!over && EP.pens) || none) { if (p.hidden && p.hidden(S)) continue; const gx = p.gx === undefined ? p.x : p.gx, gz = p.gz === undefined ? p.z : p.gz; const d = Math.hypot(gx - P.x, gz - P.z); if (d > 3) continue;
     cands.push({ d: d + 0.2, label: `${p.n} 돌보기`, noMagnet:true, x: gx, z: gz, y: 1.4, use: () => G.UI.pen(p.id), key: 'pen:' + p.id }); }
   // sites
-  for (const s of ENT.sites) { if (siteBuilt(s.id) || (s.avail && !s.avail(S))) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > (s.r || 4)) continue;
+  for (const s of over ? none : ENT.sites) { if (siteBuilt(s.id) || (s.avail && !s.avail(S))) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > (s.r || 4)) continue;
     const pr = S.siteWork && S.siteWork[s.id];
     if (pr && s.puzzle && G.Puzzle) { cands.push({ d: d + 0.3, label: `${s.n} · ${(s.stages || [])[pr.n] || '짓기'}`, x: s.x, z: s.z, y: 1.6, use: () => G.Puzzle.work(s), key: 'site:' + s.id }); continue; } // v18.14 granaries: each stage is a brick puzzle
     if (pr) { cands.push({ d: d + 0.3, label: `${s.n} 짓기 · ${(s.stages || [])[pr.n] || '일하기'} (${pr.n + 1}/${s.work})`, x: s.x, z: s.z, y: 1.6, anim: 'hoe', dur: 0.55, hits: 3, prop: 'hammer', fn: () => Game.siteWork(s), key: 'site:' + s.id, repeat: true }); continue; }
     cands.push({ d: d + 0.3, label: `${s.n} 짓기`, x: s.x, z: s.z, y: 1.6, use: () => G.UI.site(s), key: 'site:' + s.id }); }
   // plot ahead
-  const t = tileAt(P.x + fx * 1.05, P.z + fz * 1.05) || tileAt(P.x, P.z);
+  const t = over ? null : tileAt(P.x + fx * 1.05, P.z + fz * 1.05) || tileAt(P.x, P.z);
   if (t) { const a = plotAction(t); if (a) cands.push(Object.assign({ d: 0.6, x: t.x, z: t.z, y: 0.8, tile: t, key: 'plot:' + t.id }, a)); }
   // nodes
   const nearbyNodes = nodeCells.get(nodeCellKey(Math.floor(P.x / nodeCellSize), Math.floor(P.z / nodeCellSize)));
-  for (const n of nearbyNodes || emptyNodes) { const d = Math.hypot(n.x - P.x, n.z - P.z) - NODE[n.type].r; if (d > 1.6) continue; const a = nodeAction(n); if (a) cands.push(Object.assign({ d: d + 0.1, x: n.x, z: n.z, yAbs: n.y + (NODE[n.type].tree ? 2.4 : 0.9), node: n, key: 'node:' + n.id, repeat: true }, a)); }
+  for (const n of !over && nearbyNodes || emptyNodes) { const d = Math.hypot(n.x - P.x, n.z - P.z) - NODE[n.type].r; if (d > 1.6) continue; const a = nodeAction(n); if (a) cands.push(Object.assign({ d: d + 0.1, x: n.x, z: n.z, yAbs: n.y + (NODE[n.type].tree ? 2.4 : 0.9), node: n, key: 'node:' + n.id, repeat: true }, a)); }
   if (G.Combat) for (const c of G.Combat.context()) cands.push(c);
-  for (const pv of Game.CTX) { if (EP.dlc && !pv.dlcOk) continue; /* v18.64 a story's own map: Joseph's fires, doors and beds are not offered there */ const cs = pv(S, Game); if (cs) for (const c of cs) if (c) cands.push(c); }
-  if (EP.context) for (const c of EP.context(S, Game) || []) cands.push(c);
+  for (const pv of Game.CTX) { if (EP.dlc && !pv.dlcOk) continue; /* v18.64 a story's own map: Joseph's fires, doors and beds are not offered there */ if (over && !pv.far) continue; const cs = pv(S, Game); if (cs) for (const c of cs) if (c && !(over && c.yAbs !== undefined && Math.abs(c.yAbs - P.y) > 8)) cands.push(c); }
+  if (EP.context && !over) for (const c of EP.context(S, Game) || []) cands.push(c);
   if (S.step==='p_dream' && G.DW?.stage) {
     for (let i=cands.length-1;i>=0;i--) if(!cands[i].story) cands.splice(i,1);
   }
@@ -2233,7 +2234,7 @@ function render(dt) {
   scene.flats.length = 0;
   const tg = Game.target(); Game.curTarget = tg;
   if (tg && !tg.noRing && Game.mode === 'play' && !Game.cineOn && !EP.noRing) { const d = Math.hypot(tg.x - P.x, tg.z - P.z); /* v12: no light pillar — the goal is shown on the minimap and the compass; a soft ring marks it on arrival */
-    m4trs(ringM, tg.x, W.heightAt(tg.x, tg.z) + 0.08, tg.z, tAll * 0.8); scene.flats.push({ mesh: ringMesh, m: ringM, color: tg.side ? [0.55, 0.85, 1, 0.65] : [1, 1, 1, 0.6] }); }
+    m4trs(ringM, tg.x, (G.ground ? G.ground(tg.x, tg.z) : W.heightAt(tg.x, tg.z)) + 0.08, tg.z, tAll * 0.8); scene.flats.push({ mesh: ringMesh, m: ringM, color: tg.side ? [0.55, 0.85, 1, 0.65] : [1, 1, 1, 0.6] }); }
   if (G.Contact) G.Contact.flats(scene.flats);
   if (G.Build) G.Build.flats(scene.flats);
   if (EP.flats) EP.flats(scene.flats, S, Game, tAll);

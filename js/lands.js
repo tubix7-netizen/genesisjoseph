@@ -21,6 +21,11 @@ const anyOn = () => LANDS.some(L => L.on());
    Only people and beasts with `far` live on a stage; the height under anything comes from G.ground. */
 Ls.overseas = () => G.Byblos.inBy();
 G.ground = (x, z) => { const s = S(); if (s && Ls.overseas() && EP.floor) { const f = EP.floor(x, z, s); if (typeof f === 'number') return f; } return Game.W().heightAt(x, z); };
+/* a goal in Egypt: the way there begins with the one who takes him home (the arrow pointed through the floor at a field 60 m below) */
+const tg0 = Game.target, HERE = /^(hr|kf|by|ku|md|sn|pu|sg_sea)/; Ls.home = () => { const s = S(), L = LANDS.find(l => l.on()); return L ? (L.spec.arrive || {}).id : s.flags.byblos ? 'bySail' : 'kfSail'; };
+Game.target = function () { const t = tg0.apply(this, arguments); if (!t || P().x > 1000 || !Ls.overseas()) return t; const n = t.npc && Game.npc(t.npc); if (n && n.d.far) return t;
+  const q = t.side && G.Life.tracked && G.Life.tracked(S()); if (!n && q && HERE.test(q.id) && typeof EP.floor(t.x, t.z, S()) === 'number') return t;
+  const g = Game.npc(Ls.home()); return g ? { x: g.x, z: g.z, npc: g.d.id, side: t.side, home: true, noRing: true } : null; };
 Ls.town = (x, z) => { const s = S(); if (s.flags.byblos) { const b = G.Byblos.stage(), lx = x - b.x, lz = z - b.z; return Math.abs(lx) < 46.5 && lz > -18 && lz < 26; } const L = LANDS.find(l => l.on()); return !!(L && L.spec.town && L.spec.town(x - L.spec.BX, z - L.spec.BZ)); };
 const FLAGS = () => ['byblos', 'kaftor'].concat(LANDS.map(L => 'land_' + L.key));
 
@@ -86,7 +91,7 @@ Ls.make = function (spec) {
     sc.terrain = EMPTY; sc.statics = STAGE.statics; sc.water = STAGE.water || null; sc.pools = null; sc.insts.length = 0;
     for (let i = list.length - 1; i >= 0; i--) { const m = list[i] && list[i].m; if (!m || Math.hypot(m[12] - BX, m[14] - BZ) > 150 || m[13] < BY - 12) list.splice(i, 1); }
     if (spec.dyn) try { spec.dyn(list, performance.now() / 1000, Object.assign(K, { stage: STAGE })); } catch (e) { console.error('land dyn ' + key, e); } };
-  if (spec.ctx) Game.CTX.push(function (s) { if (!on() || Game.cineOn || G.UI.busy()) return null; const p = P(); try { const r = spec.ctx(s, p.x - BX, p.z - BZ, K); return r && r.length ? r : null; } catch (e) { return null; } });
+  if (spec.ctx) Game.CTX.far(function (s) { if (!on() || Game.cineOn || G.UI.busy()) return null; const p = P(); try { const r = spec.ctx(s, p.x - BX, p.z - BZ, K); return r && r.length ? r : null; } catch (e) { return null; } });
   const q0 = EP.quiet; EP.quiet = function (s) { return on() || (q0 ? q0.apply(this, arguments) : false); };
   let modeOn = null;
   function sync(force) { const o = on(); if (o === modeOn && !force) return; modeOn = o; if (o && LATE) LATE(); for (const c of COLS) c.on = o; if (o) EP.noGrass = true; else if (!G.Byblos.inBy()) EP.noGrass = false;

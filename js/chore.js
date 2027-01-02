@@ -20,7 +20,7 @@ const q0 = UI.quest; UI.quest = function () { const r = q0.apply(this, arguments
 const h0 = UI.hud; UI.hud = function () { const r = h0.apply(this, arguments), l = Game.S() && Ch.load(), b = $('handBtn'); if (l && b) { b.hidden = false; const k = 'load:' + l; if (b.dataset.l !== k) { b.dataset.l = k; b.textContent = l; } } return r; };
 const hb = $('handBtn'), hc = hb && hb.onclick; if (hb) hb.onclick = function () { if (UI.busy() || (G.Cine && G.Cine.on)) return; const l = Ch.load(); if (!l) return hc.apply(this, arguments); if (Ch.on && Ch.on.stop) { Ch.stop(); return; } UI.toast(`${l}을(를) 들고 있어요 · 가야 할 곳에 내려놓아요`); };
 /* the main button always offers a way out when nothing nearer is there */
-Game.CTX.push(function () { const o = Ch.on, p = Game.P; if (!o || !o.stop || p.act || Game.cineOn || UI.busy()) return null; return [{ d: 9, label: o.quit || '그만하기', x: p.x, z: p.z, y: 1, key: 'choreQuit', noMagnet: true, use: Ch.stop }]; });
+Game.CTX.far(function () { const o = Ch.on, p = Game.P; if (!o || !o.stop || p.act || Game.cineOn || UI.busy()) return null; return [{ d: 9, label: o.quit || '그만하기', x: p.x, z: p.z, y: 1, key: 'choreQuit', noMagnet: true, use: Ch.stop }]; });
 
 // ------------------------------------------------------------------ one quiet line: what now, which way, how far
 const css = document.createElement('style'); css.textContent = `
